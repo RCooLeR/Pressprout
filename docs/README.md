@@ -2,7 +2,7 @@
 
 Pressprout is an all-in-one, self-hosted publishing and content platform written in Go — shipping a single static executable, an embedded React/TypeScript publishing Desk, three-engine SQL support (PostgreSQL, MySQL, MariaDB), native AI and Remote MCP integration, built-in firewall and security controls, privacy-first analytics and regional consent, a durable SQL job queue, and a live developer diagnostics stack out of the box.
 
-> **Current baseline:** Core schema version `355` · Extension API `1.3.0` · Theme API `1.0.0` · 19 switchable built-in modules · 16 role capabilities · 30 Desk interface languages.
+> **Current baseline:** Core schema version `360` · Extension API `1.3.0` · Theme API `1.0.0` · 19 switchable built-in modules · 16 role capabilities · 30 Desk interface languages.
 
 ---
 
@@ -25,7 +25,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 ### Architecture & Internals
 - [Filesystem Layout](architecture/filesystem-layout.md) — Repository tree and production runtime directories (`--private-files-dir`, `--themes-dir`, `--backup-dir`, `--import-dir`, `--mail-secrets-dir`, Aegrail Gate state, GeoIP MMDB, and secret `*_FILE` discipline).
 - [Code Structure & Request Lifecycle](architecture/code-structure.md) — Accurate map of `cmd/`, `pkg/host`, `pkg/extension` (`1.3.0`), all `internal/*` packages by layer, the React/TypeScript Desk (`admin/src/features/*`), Mermaid request diagrams, invariants, and trust boundaries.
-- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `355`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 190+ tables by domain.
+- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `360`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 190+ tables by domain.
 
 ### Guides
 - [Quickstart](guides/quickstart.md) — Install locally in 5 minutes, initialize a site, run the bilingual demo, or deploy in a single container.

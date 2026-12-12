@@ -54,11 +54,11 @@ so you never guess type IDs, field keys, layout keys, or locales:
    `site_id`, `default_locale`, `locales`, `enabled_modules`, `theme`,
    `content_types`).
 2. **Content type schema**: read `pressprout://types/{id}/schema` (or call
-   `list_types` then `type_schema`) to get exact custom field keys, types,
+   `listTypes` then `typeSchema`) to get exact custom field keys, types,
    required flags, and choices.
 3. **Writing guide**: read `pressprout://writing-guides/{locale}` (or
    `get_writing_guide`) before drafting or translating in that locale.
-4. **Layouts & taxonomies**: call `list_layouts` and `list_taxonomy_terms` when
+4. **Layouts & taxonomies**: call `listLayouts` and `listTaxonomyTerms` when
    setting a layout key or assigning categories/tags.
 5. **Existing article ETag**: before updating any existing item, call
    `get_article` (or `pressprout://articles/{id}`) and pass its strong ETag on
@@ -103,16 +103,21 @@ the editor picker. Always complete all four steps:
    - Inline block image → approve `inline-rendition`
    - Cover / featured / reference image → approve `featured-rendition`
 4. Save localized `alt` text (and optional `caption`) for each target locale via
-   `save_media_texts` (or `PUT /api/v1/media/versions/{id}/texts?locale=<tag>`).
+   `setMediaTexts` (or `PUT /api/v1/media/versions/{id}/texts?locale=<tag>`).
 
 ## 5. Approval Inbox & Safety Discipline
 
 By default, 9 high-impact mutations queue into **Tools › Approval Inbox**
 (`/admin/agents/requests`) instead of executing immediately:
 
-- **Article lifecycle (5)**: `publish`, `unpublish`, `schedule`, `trash`, `purge`
-- **Site-wide ops (4)**: `activate_theme`, `toggle_module`,
-  `toggle_maintenance`, `update_security_rules`
+- **Article lifecycle (5)**: `publish`, `unpublish`, `schedule`,
+  `cancelSchedule`, `trashArticle`
+- **Site-wide ops (4)**: `purgeCache`, `saveSiteDesign`, `createContentType`,
+  `updateContentTypeSchema` (from the `purge_cache`, `save_site_design`,
+  `create_content_type` and `update_content_type_schema` tools)
+
+There is no MCP tool for theme activation, module switching, maintenance mode
+or security rules.
 
 Follow these guardrails:
 - Default to creating/updating **drafts** unless the user explicitly asks to
@@ -123,8 +128,8 @@ Follow these guardrails:
 - Respect locale path fencing: default locale lives at `/...`; secondary locales
   must live under `/<locale>/...` (e.g., `/uk/...`).
 - After publishing structural changes (menus, layouts, homepages, bulk docs),
-  purge the HTML cache (`purge_html_cache`) if enabled and verify the rendered
-  page or `get_site_health`.
+  purge the HTML cache (`purge_cache`, itself an approval request unless the
+  connection runs directly) and verify the rendered page or `getSiteHealth`.
 
 ## 6. Diagnostics, Queue & Compiled Module Jobs
 
@@ -134,6 +139,7 @@ For operational triage (with `ops` or `all` profile and `settings` capability):
 - Inspect `pressprout://queue/overview` (`get_queue_overview`,
   `list_queue_jobs`) to check worker heartbeats, paused queues, and failed jobs
   before retrying (`retry_queue_job`).
-- Call `list_module_jobs` to discover custom compiled Go module jobs exposed via
-  `MCPExpose: true` (`module_job_<sanitized_id>`). Invoking one enqueues a
-  durable job and returns its `job_id` immediately.
+- Compiled Go module jobs with `MCPExpose: true` appear in `tools/list` as
+  `module_<job_id>` (dots and hyphens become underscores), for site-wide
+  `settings` grants while the module is enabled. Invoking one enqueues a
+  durable job and returns the job immediately.

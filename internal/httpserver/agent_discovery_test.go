@@ -59,6 +59,12 @@ func TestAgentDiscoveryLiveSelectionsAndValidators(t *testing.T) {
 	if !strings.Contains(body, `Native \[title\] \<script\>`) || strings.Count(body, "format=markdown") != 1 || !strings.Contains(body, "%2Fuk%2F%25D0%259D%25D0%25BE%25D0%25B2%25D0%25B0") || !strings.Contains(body, "Development documentation") || strings.Contains(body, "/missing") || strings.Contains(body, "/old") || strings.Contains(body, "mutated") {
 		t.Fatalf("incorrect bounded public index: %s", body)
 	}
+	// Plain prose keeps its punctuation; only markup characters are escaped.
+	for _, prose := range []string{"# public.example\n", "): Read-only JSON and Markdown routes, limits and pagination.\n", "language uk. Software release next; topic intro. Development documentation, not a released version.\n"} {
+		if !strings.Contains(body, prose) {
+			t.Fatalf("over-escaped prose %q in: %s", prose, body)
+		}
+	}
 	if tag == "" || w.Header().Get("Content-Type") != "text/plain; charset=utf-8" || w.Header().Get("Cache-Control") != "no-cache" || w.Header().Get("X-Robots-Tag") != "noindex" {
 		t.Fatal("incorrect discovery headers")
 	}

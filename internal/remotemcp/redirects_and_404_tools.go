@@ -260,7 +260,7 @@ func (s *Server) registerRedirectAnd404Tools(server *mcp.Server, c caller, grant
 			})
 			switch {
 			case errors.Is(err, storage.ErrConflict):
-				return toolFailure("This prefix redirect changed or already exists. Reload list_prefix_redirects first."), nil
+				return toolFailure("This prefix redirect changed or already exists. Reload listPrefixRedirects first."), nil
 			case errors.Is(err, storage.ErrInvalid):
 				return toolFailure("Use two different prefixes in the same language, each ending in /*, such as /en/old/* and /en/new/*."), nil
 			case err != nil:

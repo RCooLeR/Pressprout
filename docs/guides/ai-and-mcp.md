@@ -34,8 +34,10 @@ By default, an AI agent can **read**, **create drafts**, **save draft revisions*
 
 | Category | Guarded Operations in Approval Inbox |
 | --- | --- |
-| **Article lifecycle (5 ops)** | `publish`, `unpublish`, `schedule`, `trash`, `purge` |
-| **Site-wide operations (4 ops)** | `activate_theme`, `toggle_module`, `toggle_maintenance`, `update_security_rules` |
+| **Article lifecycle (5 ops)** | `publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle` |
+| **Site-wide operations (4 ops)** | `purgeCache`, `saveSiteDesign`, `createContentType`, `updateContentTypeSchema` |
+
+The site-wide requests come from the `purge_cache`, `save_site_design`, `create_content_type` and `update_content_type_schema` tools. There is no MCP tool for activating a theme, switching a module, maintenance mode or security rules, so none of those reaches the inbox.
 
 Site administrators can optionally grant direct-execution permission per connection when appropriate, and every queued, approved, or rejected action is logged in **Tools › Audit log**.
 

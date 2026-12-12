@@ -27,15 +27,15 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules 
 			topic := strings.TrimSpace(req.Params.Arguments["topic"])
 			typeKey := strings.TrimSpace(req.Params.Arguments["type_key"])
 			if typeKey == "" {
-				typeKey = "core/article (or the primary editorial type from list_types)"
+				typeKey = "core/article (or the primary editorial type from listTypes)"
 			}
 			text := fmt.Sprintf(
 				"Draft a new Pressprout article in locale %q about: %s.\n\n"+
 					"Workflow:\n"+
 					"1. Read the site writing guide for %q using get_writing_guide (or resource pressprout://writing-guides/%s).\n"+
-					"2. Inspect available content types using list_types and read the schema for %s with type_schema.\n"+
-					"3. Check existing taxonomy terms (list_taxonomy_terms) and layouts (list_layouts) so categories/tags and layout match the site.\n"+
-					"4. Create the draft via create_draft (never publish automatically unless explicitly requested). Include well-structured blocks, clear headings, and concise SEO metadata via save_editorial_seo.\n"+
+					"2. Inspect available content types using listTypes and read the schema for %s with typeSchema.\n"+
+					"3. Check existing taxonomy terms (listTaxonomyTerms) and layouts (listLayouts) so categories/tags and layout match the site.\n"+
+					"4. Create the draft via createDraft (never publish automatically unless explicitly requested). Include well-structured blocks, clear headings, and concise SEO metadata via saveEditorialSEO.\n"+
 					"5. If the content quality module is enabled, run check_article_quality on the created draft and fix any findings before reporting back.",
 				locale, topic, locale, locale, typeKey,
 			)
@@ -61,11 +61,11 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules 
 			text := fmt.Sprintf(
 				"Translate Pressprout article %s into locale %q.\n\n"+
 					"Workflow:\n"+
-					"1. Read the source article draft with get_article (content_id=%s) and inspect existing translations with list_translations.\n"+
+					"1. Read the source article draft with get_article (content_id=%s) and inspect existing translations with listTranslations.\n"+
 					"2. Read the target locale's writing guide with get_writing_guide (locale=%q).\n"+
-					"3. If no translation exists in %q, create a linked draft with create_translation; otherwise load the existing translation with get_article.\n"+
+					"3. If no translation exists in %q, create a linked draft with createTranslation; otherwise load the existing translation with get_article.\n"+
 					"4. Save the localized title, blocks, and custom fields with save_article (using the current strong ETag), preserving shared media and internal links.\n"+
-					"5. Update localized SEO metadata via save_editorial_seo. Do not publish unless the user explicitly asks.",
+					"5. Update localized SEO metadata via saveEditorialSEO. Do not publish unless the user explicitly asks.",
 				contentID, target, contentID, target, target,
 			)
 			return &mcp.GetPromptResult{
@@ -94,9 +94,9 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules 
 			text := fmt.Sprintf(
 				"Run a Pressprout SEO audit covering %s.\n\n"+
 					"Workflow:\n"+
-					"1. Read SEO overview and article SEO summaries using list_editorial_seo / get_seo_overview (and get_site_seo_settings if available).\n"+
-					"2. Check top 404 hits with list_not_found_report and existing redirects with list_site_redirects / list_prefix_redirects.\n"+
-					"3. Check crawler readiness (get_crawler_readiness) if available.\n"+
+					"1. Read SEO overview and article SEO summaries using listEditorialSEODrafts / getSEOOverview (and getSiteSEOSettings if available).\n"+
+					"2. Check top 404 hits with list_not_found_report and existing redirects with listSiteRedirects / listPrefixRedirects.\n"+
+					"3. Check crawler readiness (getCrawlerReadiness) if available.\n"+
 					"4. Produce a prioritized report grouped by: (a) missing/duplicate titles & descriptions, (b) broken URLs needing redirects, (c) focus keyword gaps, and (d) concrete next actions.",
 				scopeNote,
 			)
@@ -118,7 +118,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules 
 					"Workflow:\n" +
 					"1. Call list_not_found_report to inspect top 404 paths.\n" +
 					"2. Separate obvious vulnerability scanner probes (.env, wp-login.php, xmlrpc.php, etc.) from real human/broken-link paths.\n" +
-					"3. For real broken paths, search published content via list_articles and existing rules via list_site_redirects / list_prefix_redirects.\n" +
+					"3. For real broken paths, search published content via listArticles and existing rules via listSiteRedirects / listPrefixRedirects.\n" +
 					"4. Present a clear table of proposed 301/308 redirects (exact via set_article_redirect or prefix via set_prefix_redirect) and ask before applying bulk changes."
 				return &mcp.GetPromptResult{
 					Description: "404 Not Found triage and redirect recommendation workflow.",
@@ -138,11 +138,11 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules 
 		}, func(_ context.Context, _ *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
 			text := "Perform a complete Pressprout site health check.\n\n" +
 				"Workflow:\n" +
-				"1. Read pressprout://site/overview and call get_site_health and get_operational_settings.\n" +
+				"1. Read pressprout://site/overview and call getSiteHealth and get_operational_settings.\n" +
 				"2. Check recent server warnings and errors via list_diagnostic_logs and slow/errored traces via list_diagnostic_traces.\n" +
 				"3. Check background queue health via get_queue_overview (and list_queue_jobs with state=failed if any jobs failed).\n" +
 				"4. Check HTML cache efficiency via get_cache_stats and outbound mail health via get_mail_health.\n" +
-				"5. Check crawler readiness via get_crawler_readiness.\n" +
+				"5. Check crawler readiness via getCrawlerReadiness.\n" +
 				"6. Summarize status (Healthy / Needs attention / Action required) with concrete remediation steps."
 			return &mcp.GetPromptResult{
 				Description: "Comprehensive Pressprout operational health check.",

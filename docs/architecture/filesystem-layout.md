@@ -20,7 +20,7 @@ Pressprout/
 │   ├── remotemcp/               # Zero-config Remote MCP (/mcp), OAuth 2.1 + PKCE, 180+ tools, resources, prompts, DCR, module bridge
 │   ├── storage/                 # SQL repositories (PostgreSQL / MySQL / MariaDB) & embedded migrations/
 │   │   └── migrations/
-│   │       ├── postgres/        # Core schema 000317_baseline → 000355+ (.up.sql / .down.sql)
+│   │       ├── postgres/        # Core schema 000317_baseline → 000360+ (.up.sql / .down.sql)
 │   │       ├── mysql/           # MySQL 8.4+ compatible mirrors (1 DDL statement per post-baseline file)
 │   │       └── mariadb/         # MariaDB 11.4+ compatible mirrors (1 DDL statement per post-baseline file)
 │   ├── rendering/               # Go html/template engine, HTML cache, responsive images, built-in theme & locales/

@@ -36,7 +36,7 @@ const { items, next_cursor } = await res.json();
 
 The Desk itself is simply the first client of `/api/v1/*` — there are no private undocumented endpoints.
 
-- **Discover available operations**: `GET /api/v1/operations` returns the live machine-readable operation catalog for your current account/key.
+- **Discover available operations**: `GET /api/v1/openapi.json` returns the OpenAPI document with every operation ID and its `x-pressprout-operation` classification; `GET /api/v1/session/integration-keys/operations` lists the operations your account may give a personal key.
 - **Optimistic concurrency**: Every write (`PUT` / `PATCH`) requires an `If-Match` strong ETag from the prior `GET` so two concurrent writers can never silently overwrite each other.
 - **Personal Integration Keys**: Create scoped Bearer keys in the Desk under **Integration keys** (`api-keys` module).
 
@@ -72,18 +72,20 @@ curl -sX PUT \
 
 ### Tool Families (~180+ Tools)
 
+Tool names come in two forms. Catalogued site operations keep their Admin REST operation ID (`listArticles`, `publish`, `getSiteHealth`); the other agent tools use snake_case names (`get_article`, `purge_cache`). A connection lists only the tools its role, granted scopes and enabled modules allow.
+
 | Domain | Representative MCP Tools |
 | --- | --- |
-| **Content & Revisions** | `list_articles`, `get_article`, `create_draft`, `save_article`, `list_revisions`, `restore_revision`, `create_preview_link`, `list_translations`, `create_translation`, `check_article_quality`, `get_writing_guide`, `save_writing_guide` |
-| **Publishing & Reviews** | `publish_article`*, `unpublish_article`*, `schedule_article`*, `trash_article`*, `purge_article`*, `request_review`, `submit_review_decision`, `add_review_comment`, `list_campaigns` |
-| **Site Structure & Design** | `get_page_tree`, `save_page_tree`, `list_site_sections`, `save_site_section`, `list_reusable_sections`, `list_block_patterns`, `list_menus`, `save_menu`, `list_layouts`, `get_visual_design`, `save_visual_design`, `activate_theme`* |
-| **Schemas & Taxonomies** | `list_types`, `type_schema`, `create_type`, `update_type_schema`, `list_taxonomy_terms`, `create_taxonomy_term`, `list_option_pages`, `save_option_edition` |
-| **Media & Forms** | `list_media`, `upload_media`, `approve_media_rendition`, `save_media_texts`, `save_media_rights`, `media_where_used`, `list_forms`, `save_form`, `list_form_submissions`, `list_comments`, `moderate_comment` |
-| **SEO, Redirects & Analytics** | `get_seo_overview`, `list_editorial_seo`, `save_editorial_seo`, `get_site_seo_settings`, `list_site_redirects`, `set_article_redirect`, `list_prefix_redirects`, `set_prefix_redirect`, `list_not_found_report`, `get_crawler_readiness`, `get_analytics_summary`, `get_consent_settings` |
-| **Diagnostics, Queue & Ops** | `get_site_health`, `list_diagnostic_traces`, `list_diagnostic_logs`, `get_cache_stats`, `purge_html_cache`, `list_audit_log`, `get_queue_overview`, `list_queue_jobs`, `retry_queue_job`, `pause_queue`, `resume_queue`, `list_webhooks`, `save_webhook`, `test_webhook`, `get_mail_health`, `list_backups`, `create_backup`, `get_operational_settings`, `set_maintenance_mode`*, `list_modules`, `toggle_module`*, `update_security_rules`* |
-| **Compiled Module Bridge** | `list_module_jobs` + dynamic `module_job_<sanitized_id>` for every active compiled Go module `JobSpec` with `MCPExpose: true`. |
+| **Content & Revisions** | `listArticles`, `listArticleFilters`, `get_article`, `createDraft`, `save_article`, `restoreRevision`, `create_preview_link`, `listTranslations`, `createTranslation`, `check_article_quality`, `get_writing_guide`, `set_writing_guide`, `list_recent_edits`, `list_editorial_calendar` |
+| **Publishing & Reviews** | `publish`*, `unpublish`*, `getSchedule`, `schedule`*, `cancelSchedule`*, `trashArticle`*, `restoreTrashedArticle`, `requestEditorialReview`, `decideEditorialReview`, `listEditorialReviews`, `appendEditorialReviewComment`, `get_approval_request` |
+| **Site Structure & Design** | `get_page_tree`, `place_page_tree_node`, `remove_page_tree_node`, `list_site_sections`, `save_site_section`, `list_reusable_sections`, `list_block_patterns`, `listNavigationMenus`, `saveNavigationMenu`, `assignNavigationLocations`, `listLayouts`, `get_site_design`, `save_site_design`*, `list_theme_releases`, `get_theme_selection` |
+| **Schemas & Taxonomies** | `listTypes`, `typeSchema`, `export_schema`, `create_content_type`*, `update_content_type_schema`*, `set_type_settings`, `listTaxonomyTerms`, `createTaxonomyTerm`, `list_option_pages`, `save_option_edition` |
+| **Media & Forms** | `listMedia`, `upload_media`, `import_media_from_url`, `set_featured_rendition`, `set_inline_rendition`, `setMediaTexts`, `saveMediaRights`, `list_media_version_usage`, `list_public_forms`, `save_public_form`, `listFormSubmissions`, `listDiscussion`, `moderateDiscussion` |
+| **SEO, Redirects & Analytics** | `getSEOOverview`, `listEditorialSEODrafts`, `saveEditorialSEO`, `getSiteSEOSettings`, `listSiteRedirects`, `set_article_redirect`, `listPrefixRedirects`, `set_prefix_redirect`, `list_not_found_report`, `getCrawlerReadiness`, `getAnalyticsSummary`, `getConsentSettings` |
+| **Diagnostics, Queue & Ops** | `getSiteHealth`, `list_diagnostic_traces`, `list_diagnostic_logs`, `get_cache_stats`, `purge_cache`*, `list_audit_log`, `get_queue_overview`, `list_queue_jobs`, `retry_queue_job`, `run_scheduled_task_now`, `list_webhooks`, `create_webhook`, `test_webhook`, `get_mail_health`, `list_backups`, `create_backup`, `get_operational_settings` |
+| **Compiled Module Bridge** | One `module_<job_id>` tool (dots and hyphens become underscores) for every compiled module `JobSpec` with `MCPExpose: true` whose module is enabled, listed for site-wide `settings` grants. |
 
-*\* Operations marked with `*` queue in **Tools › Approval Inbox** for human approval by default unless direct execution is explicitly allowed for that connection.*
+*\* Tools marked with `*` run the operations `publish`, `unpublish`, `schedule`, `cancelSchedule`, `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType` and `updateContentTypeSchema`. These queue in **Tools › Approval Inbox** for human approval unless direct execution is explicitly allowed for that connection. There is no MCP tool for theme activation, module switching, maintenance mode or security rules.*
 
 ### Built-in MCP Resources (8)
 
