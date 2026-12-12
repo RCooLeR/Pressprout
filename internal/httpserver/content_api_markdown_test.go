@@ -33,10 +33,10 @@ func TestPublicMarkdownProjection(t *testing.T) {
 	}
 	text := string(raw)
 	for _, expected := range []string{
-		`# Guide \<script\> \& \[title\]`, `Software release: v0\.1\.0`, `Topic: guides\.first`,
-		`## A \# heading`, `\<script\>alert\(1\)\<\/script\> \!\[fake\]\(javascript\:evil\)`,
+		`# Guide \<script\> \& \[title\]`, `Software release: v0.1.0`, `Topic: guides.first`,
+		`## A \# heading`, `\<script\>alert(1)\</script\> !\[fake\](javascript:evil)`,
 		"`` Exact `code` ``", `[Local](<https://public.example/next?q=1&amp;copy=2#part>)`,
-		"> First\n> \n> Second", "- 0\\. Zero\n  - Nested\n- \\-1\\. Negative", `![\[image\]](<https://public.example/_media/approved?q=1&amp;copy=2>)`,
+		"> First\n> \n> Second", "- 0\\. Zero\n  - Nested\n- \\-1. Negative", `![\[image\]](<https://public.example/_media/approved?q=1&amp;copy=2>)`,
 		`- [ar](<https://public.example/ar/guide>)`, "This text omits content or formatting",
 	} {
 		if !strings.Contains(text, expected) {
@@ -59,8 +59,19 @@ func TestPublicMarkdownPlainTextAndCode(t *testing.T) {
 			t.Fatalf("code %q: %q != %q", test.text, got, test.want)
 		}
 	}
-	if got := markdownText("[a]\n# b\x00\u2028<script> &copy;"); got != `\[a\] \# b  \<script\> \&copy\;` {
-		t.Fatalf("text could create markup: %q", got)
+	for _, test := range []struct{ text, want string }{
+		{"[a]\n# b\x00\u2028<script> &copy;", `\[a\] \# b  \<script\> \&copy;`},
+		// Block markers are escaped where the text may start a line.
+		{"- item", `\- item`}, {"  + item", `  \+ item`}, {"\n* item", ` \* item`}, {"> quote", `\> quote`},
+		{"12. item", `12\. item`}, {"3) item", `3\) item`}, {"---", `\---`}, {"===", `\===`}, {"## title ##", `\#\# title \#\#`},
+		{"Look!", `Look\!`}, {"![x](y)", `!\[x\](y)`}, {"a *b* _c_ `d` |e| ~f~", "a \\*b\\* \\_c\\_ \\`d\\` \\|e\\| \\~f\\~"},
+		// Ordinary prose keeps its punctuation.
+		{"pressprout.org, read-only: limits (and pagination); 50% @ 1-2 \"q\" 'q' ok? 7.5/10! {x} $5 ^", `pressprout.org, read-only: limits (and pagination); 50% @ 1-2 "q" 'q' ok? 7.5/10! {x} $5 ^`},
+		{"2026 - 1.0", "2026 - 1.0"}, {"v1.2", "v1.2"},
+	} {
+		if got := markdownText(test.text); got != test.want {
+			t.Fatalf("text %q: %q != %q", test.text, got, test.want)
+		}
 	}
 	base, _ := url.Parse("https://public.example/guide")
 	for _, target := range []string{"javascript:alert(1)", "data:text/html,evil", "https://user:secret@example.test/", "/evil\nlink", "https://example.test/\\x"} {

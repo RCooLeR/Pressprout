@@ -237,14 +237,40 @@ func markdownDestination(target *url.URL) string {
 	return strings.NewReplacer("<", "%3C", ">", "%3E", "\\", "%5C", " ", "%20", "&", "&amp;").Replace(target.String())
 }
 
+// markdownText writes untrusted text as literal CommonMark inline content on
+// one line. Characters that can open markup anywhere in a line (links and
+// images, emphasis, code, raw HTML, entity references, GFM tables and
+// strikethrough, heading closers) are always escaped. Characters that open a
+// block (list item, ordered list marker, thematic break, setext underline) are
+// escaped only where the text starts, since a caller may put it at the start of
+// a line, and a final '!' is escaped because a caller may follow it with a
+// link. Other punctuation stays literal, so prose such as "pressprout.org" or
+// "read-only" reads as written.
 func markdownText(text string) string {
 	var out strings.Builder
-	for _, r := range text {
+	start, digits := true, false // only spaces, then only digits, so far
+	for i, r := range text {
 		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			out.WriteByte(' ')
-			continue
+			r = ' '
 		}
-		if r < 128 && strings.ContainsRune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", r) {
+		escape := r < 128 && strings.ContainsRune("\\`*_[]<>&|~#", r)
+		if start {
+			switch {
+			case r == ' ' && !digits:
+			case r >= '0' && r <= '9':
+				digits = true
+			case digits:
+				escape = escape || r == '.' || r == ')'
+				start = false
+			default:
+				escape = escape || r == '-' || r == '+' || r == '='
+				start = false
+			}
+		}
+		if r == '!' && i == len(text)-1 {
+			escape = true
+		}
+		if escape {
 			out.WriteByte('\\')
 		}
 		out.WriteRune(r)
