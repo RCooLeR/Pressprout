@@ -354,6 +354,7 @@
   }
   .ps-consent-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: .45rem;
     margin-top: auto;
     padding-top: .25rem;

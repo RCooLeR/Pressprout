@@ -17,6 +17,7 @@ import {visualThemeID, sameRelease} from "./themes-catalog";
 import {themesMessages} from "./themes-messages";
 import {ThemeLivePreview} from "./theme-live-preview";
 import {ThemeReview} from "./theme-review";
+import {customizePath} from "./themes-paths";
 import {themesPath} from "./themes-screen";
 import {ReorderList} from "./ui/reorder-list";
 import {SegmentedButtons} from "./ui/segmented-buttons";
@@ -109,6 +110,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
       {release && <span className="ps-theme-muted">{t("Based on saved version {version}", {version: release.version})}</span>}
     </>}/>
     <p className="ps-theme-intro">{t("Design the site's own theme: colours, width, typeface, header and the order of blocks. Saving creates a release you can preview with real articles before it goes live.")}{" "}
+      <a href={deskHref(customizePath)}>{t("To adjust the active theme's colours and fonts instead, use Customize.")}</a>{" "}
       <a href={deskHref(themesPath)}>{t("All themes")}</a></p>
     {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
       onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}><p>{t(state.notice)}</p></Notice>}

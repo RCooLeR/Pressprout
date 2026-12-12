@@ -36,8 +36,18 @@ function utcStamp(value: string, previous?: string) {
   return new Date(value + "Z").toISOString();
 }
 
-function displayTime(value?: string) {
-  return value ? value.replace("T", " ").replace(/Z$/, " UTC") : "—";
+/** A rights time in the desk language. Rights are entered in UTC, so they are shown in UTC too: "1 груд. 2026 р., 14:00 UTC". */
+function displayTime(value: string | undefined, locale: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value
+    : new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short", timeZone: "UTC"}).format(date) + " UTC";
+}
+
+/** A territory code's region name, such as "UA" → "Україна". */
+function regionName(code: string, locale: string) {
+  if (!/^[A-Z]{2}$/.test(code)) return "";
+  try { return new Intl.DisplayNames([locale], {type: "region"}).of(code) ?? ""; } catch { return ""; }
 }
 
 export function MediaRightsEditor({selection, close, select}: {
@@ -132,9 +142,9 @@ export function MediaRightsEditor({selection, close, select}: {
     {saved?.rights_revision ? <details onToggle={event=>{if (event.currentTarget.open && !history) void readHistory();}}>
       <summary>{t("Rights history")}</summary>
       {history && <ul>{history.items.map(item=><li key={item.rights_revision}>
-        <strong>{t("Revision {revision}", {revision: item.rights_revision})}</strong> · {displayTime(item.changed_at)}
+        <strong>{t("Revision {revision}", {revision: item.rights_revision})}</strong> · {displayTime(item.changed_at, locale)}
         <p>{[item.credit, item.license, item.use_scope].filter(Boolean).join(" · ")}</p>
-        <p>{t("{from} to {to}", {from: displayTime(item.valid_from), to: displayTime(item.expires_at)})}</p>
+        <p>{t("{from} to {to}", {from: displayTime(item.valid_from, locale), to: displayTime(item.expires_at, locale)})}</p>
       </li>)}</ul>}
       {history?.next && <button type="button" disabled={busy} onClick={()=>void readHistory(history.next)} className="rc-button">{t("Older rights terms")}</button>}
     </details> : null}
@@ -166,6 +176,12 @@ export function MediaExpiryReport(props: ExpiryReportProps) {
   const [busy, setBusy] = useState(false);
   const activeRequest = useRef<AbortController | null>(null);
   useEffect(() => () => activeRequest.current?.abort(), []);
+  // Show the next 30 days at once instead of an empty report.
+  useEffect(() => {
+    const params = new URLSearchParams({from: new Date(from + "Z").toISOString(), to: new Date(to + "Z").toISOString()});
+    if (editorial) params.set("scope", stage);
+    void query(params.toString());
+  }, []);
 
   function clearReport() {
     activeRequest.current?.abort();
@@ -216,14 +232,15 @@ export function MediaExpiryReport(props: ExpiryReportProps) {
       <label>{t("Until (UTC, exclusive)")}<input type="datetime-local" required step="1" value={to} disabled={!editorial && busy}
         onChange={event => {if (editorial) clearReport(); setTo(event.target.value);}} /></label>
       <label>{t("Filter by territory")}<input value={territory} pattern={territoryPattern} maxLength={6} disabled={!editorial && busy}
-        onChange={event => {if (editorial) clearReport(); setTerritory(event.target.value.toUpperCase());}} /></label>
+        onChange={event => {if (editorial) clearReport(); setTerritory(event.target.value.toUpperCase());}} />
+        {regionName(territory, locale) && <small className="ps-muted">{regionName(territory, locale)}</small>}</label>
       <button type="submit" className="rc-button" disabled={busy}>{t("Find expiring rights")}</button>
     </form>
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {busy && <p role="status">{t("Loading expiration report…")}</p>}
     {report?.items.length === 0 && <p role="status">{t("No rights expire in this interval.")}</p>}
     {!!report?.items.length && <ul>{report.items.map(item=><li key={item.version_id+"-"+item.territory}>
-      <strong>{item.name}</strong> · {item.territory} · <time dateTime={item.expires_at}>{displayTime(item.expires_at)}</time>
+      <strong>{item.name}</strong> · {item.territory} · <time dateTime={item.expires_at}>{displayTime(item.expires_at, locale)}</time>
       {editorial ? <ReferenceUsage endpoint={`/media/versions/${item.version_id}/usage`} onOpen={props.onOpen} stage={stage}
         summaryLabel={t("Where used for {name}, {territory}", {name: item.name, territory: item.territory})}
         change={props.canEdit && stage === "draft" ? {kind:"media", id:item.version_id} : undefined}

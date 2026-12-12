@@ -1,3 +1,4 @@
+import {browserTimeZone} from "./desk-time";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 import {useEffect, useMemo, useState} from "react";
@@ -44,7 +45,7 @@ const messages = defineMessages("editorial-campaigns", [
 type Action = "publish" | "replace" | "withdraw";
 const labels = {publish:"Publish", replace:"Replace live revision", withdraw:"Withdraw"} as const;
 const endpoint = "/editorial-campaigns";
-const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const timezone = browserTimeZone;
 const maxMembers = 20;
 type CampaignArticle = ArticleSummary & {schedule_generation: number};
 interface ProposalRow {

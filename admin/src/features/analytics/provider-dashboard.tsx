@@ -12,7 +12,7 @@ import {
   type ProviderID,
 } from "./provider-api";
 import {providerMessages} from "./provider-messages";
-import {DeltaBadge, DonutBreakdown, formatCompact, TrendLineChart} from "./ui/provider-charts";
+import {DeltaBadge, DonutBreakdown, formatCompact, formatPercent, TrendLineChart} from "./ui/provider-charts";
 
 export function GenericProviderDashboard({
   provider,
@@ -28,6 +28,7 @@ export function GenericProviderDashboard({
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const pct = (value: number) => formatPercent(value, locale);
 
   const [days, setDays] = useState<7 | 28 | 90>(28);
   const [data, setData] = useState<GenericProviderDashboardData>();
@@ -97,9 +98,9 @@ export function GenericProviderDashboard({
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
     <ScreenHeader
-      title={<span className="ps-pd-title"><span className="ps-consent-logo" style={{background: meta.badgeBg, color: meta.badgeColor}}>{meta.badge}</span> {meta.name}</span>}
+      title={<span className="ps-pd-title"><span className="ps-consent-logo" aria-hidden="true" style={{background: meta.badgeBg, color: meta.badgeColor}}>{meta.badge}</span> {meta.name}</span>}
       actions={<div className="ps-pd-actions">
-        <select className="form-select ps-pd-range" aria-label="Date range" value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
+        <select className="form-select ps-pd-range" aria-label={t("Date range")} value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
           <option value={7}>{t("Last 7 days")}</option>
           <option value={28}>{t("Last 28 days")}</option>
           <option value={90}>{t("Last 90 days")}</option>
@@ -122,31 +123,32 @@ export function GenericProviderDashboard({
       <div className="ps-pd-kpi-grid">
         <div className="ps-pd-kpi-card">
           <h3>{t("Tag status & consent")}</h3>
-          <div className="ps-pd-kpi-big is-text">{data.connection.linked_services?.length ? "Active" : "Not linked"}</div>
+          <div className="ps-pd-kpi-big is-text">{data.connection.linked_services?.length ? t("Active") : t("Not linked")}</div>
           <p className="ps-muted" lang="en">{data.connection.linked_services?.[0]?.tag_id || "—"}</p>
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("Visitor consent acceptance")}</h3>
-          <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? `${Math.round(data.first_party.consent_accept_rate * 10) / 10}%` : "—"}</div>
-          <p className="ps-muted">{data.first_party.consent_accepted} of {data.first_party.consent_total} {data.first_party.consent_category} choices granted</p>
+          <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? pct(data.first_party.consent_accept_rate) : "—"}</div>
+          <p className="ps-muted">{t(data.first_party.consent_category === "marketing" ? "Marketing allowed in {accepted} of {total} choices" : "Analytics allowed in {accepted} of {total} choices",
+            {accepted: data.first_party.consent_accepted, total: data.first_party.consent_total})}</p>
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("First-party platform referrals")}</h3>
           <div className="ps-pd-kpi-big">{formatCompact(data.first_party.referred_views, locale)}</div>
-          <p className="ps-muted">Views referred in last {days} days</p>
+          <p className="ps-muted">{t("Views referred in the last {days} days", {days})}</p>
           <DeltaBadge change={refChange}/>
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("API connection")}</h3>
-          <div className="ps-pd-kpi-big is-text">{data.connection.connected ? t("Connected") : meta.supportsLiveAPI ? t("Not connected") : "Tag-only"}</div>
-          <p className="ps-muted">{meta.supportsLiveAPI ? "Live reporting supported" : "Open vendor console for campaign reports"}</p>
+          <div className="ps-pd-kpi-big is-text">{data.connection.connected ? t("Connected") : meta.supportsLiveAPI ? t("Not connected") : t("Tag only")}</div>
+          <p className="ps-muted">{meta.supportsLiveAPI ? t("Live reports are available.") : t("Open the vendor's console for campaign reports.")}</p>
         </div>
       </div>
 
       {data.live?.error && <Notice tone="warning">{data.live.source}: <span lang="en">{data.live.error}</span></Notice>}
 
       {data.live && !data.live.error && <>
-        {data.live.metrics?.length > 0 && <PostBox title={`${meta.name} Live Metrics (${data.live.source})`} className="ps-pd-box">
+        {data.live.metrics?.length > 0 && <PostBox title={t("Live metrics from {source}", {source: data.live.source})} className="ps-pd-box">
           <div className="ps-an-tiles">
             {data.live.metrics.map(m => <div key={m.key} className="ps-an-tile">
               <p className="ps-an-tile-label">{m.label}</p>
@@ -154,45 +156,45 @@ export function GenericProviderDashboard({
               {m.change !== undefined && <p className="ps-an-tile-detail"><DeltaBadge change={m.change}/></p>}
             </div>)}
           </div>
-          {data.live.series && data.live.series.length > 0 && <TrendLineChart series={data.live.series} label="Visitors" color={meta.badgeColor} locale={locale}/>}
+          {data.live.series && data.live.series.length > 0 && <TrendLineChart series={data.live.series} label={t("Visitors")} color={meta.badgeColor} locale={locale}/>}
         </PostBox>}
 
         <div className="ps-an-columns">
           {data.live.top_pages && data.live.top_pages.length > 0 && <PostBox title={t("Top pages")} className="ps-an-box">
             <table className="ps-an-table">
-              <thead><tr><th>Page</th><th className="ps-an-number">Views</th></tr></thead>
+              <thead><tr><th>{t("Page")}</th><th className="ps-an-number">{t("Views")}</th></tr></thead>
               <tbody>{data.live.top_pages.map(p => <tr key={p.path}><td className="ps-an-path" lang="en">{p.path}</td><td className="ps-an-number">{formatCompact(p.views, locale)}</td></tr>)}</tbody>
             </table>
           </PostBox>}
-          {data.live.breakdowns && data.live.breakdowns.length > 0 && <PostBox title="Event breakdown" className="ps-an-box">
-            <DonutBreakdown locale={locale} tabs={[{key: "events", label: "Events", items: data.live.breakdowns}]}/>
+          {data.live.breakdowns && data.live.breakdowns.length > 0 && <PostBox title={t("Event breakdown")} className="ps-an-box">
+            <DonutBreakdown locale={locale} tabs={[{key: "events", label: t("Events"), items: data.live.breakdowns}]}/>
           </PostBox>}
         </div>
       </>}
 
       {data.first_party.matched_hosts && data.first_party.matched_hosts.length > 0 && <PostBox title={t("First-party platform referrals")} className="ps-an-box">
         <table className="ps-an-table">
-          <thead><tr><th>Referrer host</th><th className="ps-an-number">Views</th><th className="ps-an-number">Share</th></tr></thead>
+          <thead><tr><th>{t("Referring host")}</th><th className="ps-an-number">{t("Views")}</th><th className="ps-an-number">{t("Share")}</th></tr></thead>
           <tbody>{data.first_party.matched_hosts.map(h => <tr key={h.label}>
             <td><code lang="en">{h.label}</code></td>
             <td className="ps-an-number">{formatCompact(h.value, locale)}</td>
-            <td className="ps-an-number">{Math.round(h.share * 10) / 10}%</td>
+            <td className="ps-an-number">{pct(h.share)}</td>
           </tr>)}</tbody>
         </table>
       </PostBox>}
 
-      {canManage && meta.supportsLiveAPI && <PostBox title={`${meta.name} ${t("API connection")}`}>
-        {meta.apiHelp && <p className="ps-muted">{meta.apiHelp}</p>}
+      {canManage && meta.supportsLiveAPI && <PostBox title={t("{provider} API connection", {provider: meta.name})}>
+        {meta.apiHelp && <p className="ps-muted">{t(meta.apiHelp as Parameters<typeof t>[0])}</p>}
         <FormTable>
-          {meta.apiKind === "meta" && <FormTableRow label="Meta Ad Account ID (optional)" description="Optional act_123456789 for Ad Insights (impressions, reach, clicks, spend).">
+          {meta.apiKind === "meta" && <FormTableRow label={t("Meta ad account ID (optional)")} description={t("An act_123456789 ID for Ad Insights: impressions, reach, clicks and spend.")}>
             {control => <input {...control} className="form-control" lang="en" value={adAccountID} placeholder="act_123456789" onChange={e => setAdAccountID(e.target.value)}/>}
           </FormTableRow>}
-          {(meta.apiKind === "plausible" || meta.apiKind === "matomo" || meta.apiKind === "umami") && <FormTableRow label="API Base URL (optional)" description="Leave blank for cloud defaults, or enter your self-hosted instance URL.">
+          {(meta.apiKind === "plausible" || meta.apiKind === "matomo" || meta.apiKind === "umami") && <FormTableRow label={t("API base address (optional)")} description={t("Leave blank for the cloud service, or enter the address of your own instance.")}>
             {control => <input {...control} className="form-control" lang="en" value={apiHost} placeholder="https://analytics.example.com" onChange={e => setAPIHost(e.target.value)}/>}
           </FormTableRow>}
           <FormTableRow
-            label={meta.apiKind === "meta" ? "Access Token" : meta.apiKind === "matomo" ? "Matomo token_auth" : "API Key / Token"}
-            description={(data.connection.has_secrets.access_token || data.connection.has_secrets.api_key) ? "Credential stored (leave blank to keep it)." : "Encrypted at rest with AES-256-GCM."}>
+            label={meta.apiKind === "meta" ? t("Access token") : meta.apiKind === "matomo" ? "Matomo token_auth" : t("API key or token")}
+            description={(data.connection.has_secrets.access_token || data.connection.has_secrets.api_key) ? t("A credential is stored. Leave blank to keep it.") : t("Stored encrypted.")}>
             {control => <input {...control} type="password" className="form-control" lang="en" autoComplete="new-password" value={secretInput} onChange={e => setSecretInput(e.target.value)}/>}
           </FormTableRow>
         </FormTable>

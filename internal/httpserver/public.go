@@ -328,7 +328,7 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		cancel()
 		return
 	}
-	handled := (h.discovery != nil && h.discovery.Route(ctx, w, r)) || h.serveSearch(ctx, w, r, path) || h.serveCollection(ctx, w, r, path)
+	handled := h.serveFavicon(ctx, w, r, path) || (h.discovery != nil && h.discovery.Route(ctx, w, r)) || h.serveSearch(ctx, w, r, path) || h.serveCollection(ctx, w, r, path)
 	if handled {
 		cancel()
 		return
@@ -817,4 +817,24 @@ func matchesETag(values []string, etag string) bool {
 		}
 	}
 	return match
+}
+
+// serveFavicon answers browsers that ask for /favicon.ico whatever the page declares: when the
+// active theme declares a "favicon" asset, the request goes there instead of the 404 report.
+func (h *publicHandler) serveFavicon(ctx context.Context, w http.ResponseWriter, r *http.Request, path string) bool {
+	if path != "/favicon.ico" || h.theme == nil {
+		return false
+	}
+	theme, err := h.theme(ctx)
+	if err != nil {
+		return false
+	}
+	target, ok := theme.AssetURL("favicon")
+	if !ok {
+		return false
+	}
+	// The asset address carries the release digest, so the redirect follows theme changes within a day.
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	http.Redirect(w, r, target, http.StatusFound)
+	return true
 }

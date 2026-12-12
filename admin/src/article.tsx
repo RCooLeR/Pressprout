@@ -2,7 +2,9 @@ import {useEffect, useId, useMemo, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {Notice, Snackbar, revealRow} from "@rcooler/react-admin";
 import type {SnackbarNotice} from "@rcooler/react-admin";
-import {useDeskLanguage, useMessages} from "./desk-language";
+import {useDeskLanguage, useDocumentTitle, useMessages} from "./desk-language";
+import {useTypeLabels} from "./features/types/type-labels";
+import {languageLabel, SiteLanguageSelect} from "./site-language-select";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
@@ -279,6 +281,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     });
     return () => request.abort();
   }, [selectedTypeID, schemaScope]);
+  // The heading and the browser tab name the article's type: "Edit page", "New post".
+  const typeLabels = useTypeLabels();
+  const headingType = types.find(type => type.type_id === (article?.type_id ?? selectedTypeID));
+  const heading = !article && translationSource ? t("New translation")
+    : headingType ? (article ? typeLabels(headingType).edit : typeLabels(headingType).create) : t(article ? "Edit article" : "New article");
+  useDocumentTitle(article && (draft.title || article.title) ? `${heading}: ${draft.title || article.title}` : heading);
   const schema = schemaState?.scope === schemaScope ? schemaState.schema : undefined;
   const schemaError = schemaState?.scope === schemaScope ? schemaState.error : undefined;
   const schemaFields = useMemo(() => schema?.definition.fields ?? [], [schema]);
@@ -763,10 +771,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     </>}
   </>};
   const languageBox: ColumnBox = {id:"language", title:t("Language"), className:"ps-language-box", render:() => <>
-    {!article ? <label>{t("Locale")}<input form="article-draft-form" required value={draft.locale} onChange={event => {
-      const locale = event.target.value;
+    {!article ? <label>{t("Locale")}<SiteLanguageSelect form="article-draft-form" required value={draft.locale} onChange={locale => {
       setDraft(previous => ({...previous, locale, termIDs: ""}));
-    }} disabled={!can(session, "content") || locked || !!session.locale} maxLength={35} /></label> : <p lang={article.locale}>{article.locale}</p>}
+    }} disabled={!can(session, "content") || locked || !!session.locale}/></label> : <p>{languageLabel(article.locale, deskLocale)}</p>}
     {article && <Translations article={article} editableAcrossLocales={editableAcrossLocales}
       disabled={saveBlocked || dirty} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/>}
   </>};
@@ -869,7 +876,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     </div>
     <div className="ps-page-heading ps-editor-heading">
       <div className="ps-editor-heading-actions">
-        <h1 id="article-heading">{t(article ? "Edit article" : translationSource ? "New translation" : "New article")}</h1>
+        <h1 id="article-heading">{heading}</h1>
         {article && onNew && <button type="button" onClick={onNew} disabled={locked}>{t("New article")}</button>}
       </div>
       <div className="ps-editor-quick-links">

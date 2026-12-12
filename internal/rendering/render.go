@@ -182,6 +182,8 @@ type block struct {
 
 // Renderer holds immutable templates and can serve concurrent render calls.
 type Renderer struct {
+	// assets are the theme's declared asset URLs by name, such as "favicon".
+	assets             map[string]string
 	collections        map[string][]NamedCollection
 	entries            map[string]*template.Template
 	sources            map[string]string
@@ -413,4 +415,13 @@ func (p Page) excerpt() string {
 		return p.Excerpt
 	}
 	return article.ReadExcerpt(p.Body)
+}
+
+// AssetURL returns the public URL of an asset the theme declares, such as its "favicon".
+func (r *Renderer) AssetURL(name string) (string, bool) {
+	if r == nil {
+		return "", false
+	}
+	url := r.assets[name]
+	return url, url != ""
 }

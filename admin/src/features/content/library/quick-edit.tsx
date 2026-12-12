@@ -10,11 +10,10 @@ import {hasUnpublishedChanges, libraryState} from "./library-api";
 import type {LibraryItem} from "./library-api";
 import {libraryMessages} from "./library-messages";
 import type {LibraryMessage} from "./library-messages";
+import {browserTimeZone as browserZone} from "../../../desk-time";
 
 // Quick edit: title, slug, status and the publication time of one article, in place of its row.
 // Escape or Cancel closes it without saving. Everything else about the article stays in Edit.
-
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 /** An instant as the value of a datetime-local field in this browser's time zone. */
 function localMinute(value: string | undefined) {
@@ -37,7 +36,8 @@ export function QuickEdit({item, canPublish, onCancel, onSaved}: {
   const [title, setTitle] = useState(item.title);
   const [slug, setSlug] = useState(item.slug ?? "");
   const [status, setStatus] = useState<StatusTarget | "scheduled">(initialState);
-  const [due, setDue] = useState(localMinute(item.scheduled_at));
+  // A published article shows when it went live until another time is scheduled.
+  const [due, setDue] = useState(localMinute(item.scheduled_at ?? item.published_at));
   const [occurrence, setOccurrence] = useState("");
   const live = !!item.published_revision;
   const [publishDraft, setPublishDraft] = useState(live && !hasUnpublishedChanges(item));

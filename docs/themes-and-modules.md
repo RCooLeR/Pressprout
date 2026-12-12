@@ -65,6 +65,8 @@ Optional manifest fields describe a release under Appearance → Themes in the d
 
 `name` and `author` are one line of plain text of up to 120 characters. `description` is plain text of up to 1,000 characters, with line breaks between paragraphs. `screenshot` names a PNG, JPEG, WebP, AVIF or GIF asset declared in the same manifest; a 4:3 image such as 1200 × 900 fills the desk's card. The desk reads it from its own origin through the API, so its content security policy needs no other image source. A child does not inherit these four fields: without its own, the desk shows the theme ID and a placeholder. `navigation_locations` gives up to 64 menu locations a label of up to 120 characters for the Menus screen. A child inherits its parent's labels and can replace each one. The fields belong to theme API 1.0: an older 1.0 host rejects a manifest that uses them, so leave them out of packages that must install there.
 
+An asset named `favicon` is the site's icon: besides the `<link rel="icon">` a template writes, the host answers a browser's request for `/favicon.ico` with a redirect to it, so that request no longer fills the 404 report. Without one, `/favicon.ico` stays missing.
+
 ### Design tokens
 
 A theme can declare design tokens: typed values its stylesheets read as CSS custom properties. Appearance → Customize in the desk shows them as form fields, and a site's values become a generated child release, so activation, rollback, previews and the digest chain work as for any release.

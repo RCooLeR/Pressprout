@@ -57,16 +57,12 @@ interface DiscussionComment {
 interface DiscussionPage {items: DiscussionComment[]; next?: string;}
 interface DiscussionPolicy {comments_open: boolean; version: number;}
 
+// The Discussion box is itself collapsible, so its settings and comments sit in it directly.
 export function Discussion({articleID}: {articleID: string}) {
-  const t = useMessages(screenMessages);
-  const [expanded, setExpanded] = useState(false);
-  return <details onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary>{t("Discussion")}</summary>
-    {expanded && <div key={articleID}>
-      <DiscussionPolicyEditor articleID={articleID} />
-      <DiscussionModeration articleID={articleID} />
-    </div>}
-  </details>;
+  return <div key={articleID}>
+    <DiscussionPolicyEditor articleID={articleID} />
+    <DiscussionModeration articleID={articleID} />
+  </div>;
 }
 
 function DiscussionPolicyEditor({articleID}: {articleID: string}) {

@@ -2,6 +2,7 @@ import {useId, useState} from "react";
 import {ListTable} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {usePagedRows} from "../../desk/paged-rows";
 import {GateNotices} from "./common";
 import type {SecurityMessage} from "./common";
 import type {Gate} from "./gate";
@@ -39,6 +40,7 @@ export function LiveTraffic({gate}: {gate: Gate}) {
   const site = gate.data;
   const hits = site?.traffic ?? [];
   const rows = filterHits(hits, action, search);
+  const paged = usePagedRows(rows, 50, `${action}\n${search}`);
   const policy = site?.active.policy;
   const blocked = new Set(policy?.protection?.block_ips ?? []);
   const block = (ip: string) => {
@@ -48,7 +50,8 @@ export function LiveTraffic({gate}: {gate: Gate}) {
   return <section className="ps-security-live" aria-labelledby={`${id}-heading`}>
     <h2 className="ps-security-heading" id={`${id}-heading`}>{t("Live traffic")}</h2>
     <GateNotices gate={gate}/>
-    <ListTable<GateHit> label={t("Live traffic")} rows={rows} rowKey={hit => hit.request_id} labels={labels.listTable}
+    <ListTable<GateHit> label={t("Live traffic")} rows={paged.rows} rowKey={hit => hit.request_id} labels={labels.listTable}
+      pagination={paged.pageCount > 1 ? {page: paged.page, pageCount: paged.pageCount, total: paged.total, labels: labels.paginationLabels, onPage: paged.setPage} : undefined}
       empty={hits.length ? t("No requests match these filters.") : t("No requests in the last 24 hours.")}
       filters={<div className="ps-security-filters">
         <div className="ps-security-filter">

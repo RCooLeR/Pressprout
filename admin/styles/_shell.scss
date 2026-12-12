@@ -496,8 +496,18 @@
       clip-path: inset(50%);
     }
 
+    // A globe instead of a truncated "Як у бр": the open list still names every language.
     .ps-account .ps-desk-language select {
-      max-width: 6.5rem;
+      width: 2.5rem;
+      min-width: 2.5rem;
+      max-width: 2.5rem;
+      padding: 0;
+      overflow: hidden;
+      color: transparent;
+      text-indent: 3rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eef2ee' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E");
+      background-position: center;
+      background-size: 1.15rem;
     }
 
     // Every tool keeps a 44 px target in the 320 px top bar.

@@ -96,6 +96,19 @@ export function deskTitle(locale: DeskLocale) {
   return translateMessage(locale, languageMessages, "Pressprout Admin");
 }
 
+/**
+ * Names the browser tab after what a screen shows ("Редагувати сторінку: Features ‹ …") instead of the
+ * screen's menu name. The workspace titles a screen as it opens; this runs after it.
+ */
+export function useDocumentTitle(title: string | undefined) {
+  const {locale} = useDeskLanguage();
+  useEffect(() => {
+    if (!title) return;
+    const timer = window.setTimeout(() => { document.title = `${title} ‹ ${deskTitle(locale)}`; });
+    return () => window.clearTimeout(timer);
+  }, [title, locale]);
+}
+
 type MessageCatalog = Readonly<Record<string, string>>;
 type MessageValues = Readonly<Record<string, string | number>>;
 

@@ -7,6 +7,7 @@ import {accountMessages, isAccountMessage} from "./account-messages";
 import {DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language";
 import {Brand} from "./desk-brand";
 import {DeskThemeToggle} from "./desk-theme";
+import {setDeskTimeZone} from "./desk-time";
 import {openAuthorizationURL, reservePassiveSignIn} from "./passive-sign-in";
 
 const brand = <>
@@ -158,6 +159,8 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
 }) {
   const t = useMessages(accountMessages);
   const [session, setSession] = useState<Session | null>();
+  // Every screen shows times in the site's zone from General settings.
+  setDeskTimeZone(session?.site_dates?.time_zone);
   const [problem, setProblem] = useState(initialProblem);
   const [workspace, setWorkspace] = useState<typeof import("./workspace") | null>();
   const [reset, setReset] = useState({link: initialResetLink, revision: 0});

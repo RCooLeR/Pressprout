@@ -105,6 +105,13 @@
     border-inline-start: 1px solid var(--ps-control);
   }
 
+  // On touch screens the actions always show and wrap onto several lines, where a separator would
+  // start a line as a stray bar: space them apart instead.
+  @media (hover: none), (max-width: 782px) {
+    .rc-row-actions { gap: .4rem 1rem; }
+    .rc-row-action + .rc-row-action { margin-inline-start: 0; padding-inline-start: 0; border-inline-start: 0; }
+  }
+
   .rc-admin-menu-fold {
     padding: 0 14px;
   }

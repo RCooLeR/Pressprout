@@ -10,6 +10,12 @@ import {consentMessages} from "./consent-messages";
 import {ConsentServiceCatalog, consentVendorPresets} from "./consent-service-wizard";
 import {consentWizardMessages} from "./consent-wizard-messages";
 import {listProviderIntegrations, type ProviderConnectionView, type ProviderID} from "./provider-api";
+import {languageLabel} from "../../site-language-select";
+
+/** A country code by name in the desk language: "UA" → "Україна". */
+function regionLabel(code: string, locale: string) {
+  try { return new Intl.DisplayNames([locale], {type: "region"}).of(code.toUpperCase()) ?? code; } catch { return code; }
+}
 
 type Settings = Omit<ConsentSettingsValue, "enabled"> & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
 type MeasurementSetting = {enabled: boolean; measurement_id: string; version: number; default_article_slot: "present" | "missing" | "unknown"};
@@ -254,7 +260,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           <PostBox title={t("Footer privacy links")}>
             <p className="ps-muted">{t("Add a native privacy link directly to your site footer menu so visitors never see an extra bar:")}</p>
             <ol className="ps-consent-steps">
-              <li><a href={deskHref("menus")}>{t("Open Appearance › Menus and edit your footer menu.")}</a></li>
+              <li><a href={deskHref("menus")}>{t("Open Appearance › Menus and edit the menu your theme shows in its footer.")}</a></li>
               <li>{t("Add a custom link with URL #privacy-preferences (e.g. “Privacy preferences”).")}</li>
               <li>{t("Optionally add #do-not-sell for US opt-out regions (auto-hidden elsewhere).")}</li>
             </ol>
@@ -291,8 +297,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
               r.choices.analytics && t("Analytics"),
               r.choices.marketing && t("Marketing"),
             ].filter(Boolean).join(", ") || t("Rejected optional")},
-            {key: "locale", header: t("Language"), render: r => <code lang="en">{r.locale}</code>},
-            {key: "region", header: t("Region"), render: r => r.region?.subdivision ?? r.region?.country ?? t("Unknown")},
+            {key: "locale", header: t("Language"), render: r => languageLabel(r.locale, locale)},
+            {key: "region", header: t("Region"), render: r => r.region?.subdivision ?? (r.region?.country ? regionLabel(r.region.country, locale) : t("Unknown"))},
             {key: "restrictions", header: t("Privacy restrictions"), render: r => [
               r.privacy_signals?.gpc && t("Global Privacy Control"),
               r.restrictions?.sale && t("Sale"),

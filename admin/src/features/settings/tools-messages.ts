@@ -165,7 +165,7 @@ export const toolsMessages = defineMessages("features/settings/tools-messages", 
   "Where backups are read",
   "Folder",
   "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.",
-  "Take a backup",
+  "From the command line",
   "Run on the server, with a new bundle folder inside the backups folder:",
   // Redirects
   "Every redirect on this site. An article redirect sends one old path to an article and follows it when the article moves; a prefix redirect moves a whole section.",

@@ -217,20 +217,20 @@ $pages-phone: 760px;
   list-style: none;
 }
 
+// The same language chip as the article list ("en", rounded, soft green when published).
 .ps-page-tree-state {
   min-width: 2rem;
-  padding: 0 .35rem;
+  padding: 0 7px;
   border: 1px solid var(--ps-border);
-  border-radius: .25rem;
+  border-radius: 11px;
   font-size: .75rem;
-  font-weight: 600;
+  font-weight: 620;
   line-height: 1.4rem;
   text-align: center;
-  text-transform: uppercase;
   &.is-published {
-    border-color: var(--ps-green);
-    background: var(--ps-green);
-    color: var(--ps-on-green);
+    border-color: var(--ps-success-border);
+    background: var(--ps-soft);
+    color: var(--ps-green);
   }
   &.is-changed {
     border-color: var(--ps-green);

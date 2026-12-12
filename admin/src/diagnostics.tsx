@@ -83,6 +83,7 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "Evictions",
   "Entries",
   "Purge site cache",
+  "coalesced: {count}",
   "Site cache purged.",
 ]);
 
@@ -508,6 +509,8 @@ function LogsPanel({refreshKey}: {refreshKey: number}) {
 
 function CachePanel({refreshKey}: {refreshKey: number}) {
   const t = useMessages(screenMessages);
+  const {locale} = useDeskLanguage();
+  const kilobytes = (bytes: number) => new Intl.NumberFormat(locale, {style: "unit", unit: "kilobyte", unitDisplay: "short", maximumFractionDigits: 0}).format(bytes / 1024);
   const [stats, setStats] = useState<CacheStatsPayload | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -533,16 +536,17 @@ function CachePanel({refreshKey}: {refreshKey: number}) {
     }
   };
 
-  const ratio = stats && (stats.hits + stats.misses) > 0 ? `${Math.round((stats.hits / (stats.hits + stats.misses)) * 100)}%` : "—";
+  const ratio = stats && (stats.hits + stats.misses) > 0
+    ? new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0}).format(stats.hits / (stats.hits + stats.misses)) : "—";
   return <PostBox title={t("Anonymous HTML cache")}>
     {notice && <Notice tone="success"><p>{notice}</p></Notice>}
     {error && <Notice tone="error"><p>{error}</p></Notice>}
     {stats && <table className="widefat striped">
       <tbody>
         <tr><th>{t("Hit ratio")}</th><td><strong>{ratio}</strong></td></tr>
-        <tr><th>{t("Hits")} / {t("Misses")}</th><td>{stats.hits} / {stats.misses} (coalesced: {stats.coalesced})</td></tr>
+        <tr><th>{t("Hits")} / {t("Misses")}</th><td>{stats.hits} / {stats.misses} ({t("coalesced: {count}", {count: stats.coalesced})})</td></tr>
         <tr><th>{t("Bypasses")} / {t("Evictions")}</th><td>{stats.bypasses} / {stats.evictions}</td></tr>
-        <tr><th>{t("Entries")}</th><td>{stats.entries} / {stats.max_entries} ({Math.round(stats.bytes / 1024)} KB / {Math.round(stats.max_bytes / 1024)} KB)</td></tr>
+        <tr><th>{t("Entries")}</th><td>{stats.entries} / {stats.max_entries} ({kilobytes(stats.bytes)} / {kilobytes(stats.max_bytes)})</td></tr>
       </tbody>
     </table>}
     <p style={{marginTop: "12px"}}><button type="button" className="rc-button rc-button-primary" onClick={() => void purge()}>{t("Purge site cache")}</button></p>

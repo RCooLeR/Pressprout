@@ -60,10 +60,10 @@ test("counts stay exact and sizes use decimal units", async () => {
   assert.equal(isZero(undefined), true);
   assert.equal(isZero(0), true);
   assert.equal(isZero(big), false);
-  assert.equal(formatBytes(512, "en-US"), "512 B");
+  assert.equal(formatBytes(512, "en-US"), "512 byte");
   assert.equal(formatBytes(4_402_118, "en-US"), "4.4 MB");
   assert.equal(formatBytes(352_000_000, "en-US"), "352 MB");
-  assert.equal(formatBytes(1_500_000_000_000, "uk"), "1,5 TB");
+  assert.equal(formatBytes(1_500_000_000_000, "uk"), "1,5 ТБ");
 });
 
 test("API queries leave empty values out and the export link carries the filters", async () => {

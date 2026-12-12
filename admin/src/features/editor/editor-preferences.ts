@@ -10,7 +10,7 @@ import {useEffect, useSyncExternalStore} from "react";
 import {api, APIError} from "../../api";
 
 export type EditorChoice = "classic" | "block";
-export interface BoxLayout {order?: string[]; collapsed?: string[]; opened?: string[]; hidden?: string[]}
+export interface BoxLayout {order?: string[]; collapsed?: string[]; opened?: string[]; hidden?: string[]; shown?: string[]}
 export interface EditorPreferences {
   boxes?: Record<string, BoxLayout>;
   editors?: {content_id: string; editor: EditorChoice}[];
@@ -47,7 +47,7 @@ const list = (value: unknown, limit = maxBoxes) => Array.isArray(value)
 function cleanLayout(value: unknown): BoxLayout {
   const record = typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
   const layout: BoxLayout = {};
-  for (const key of ["order", "collapsed", "opened", "hidden"] as const) {
+  for (const key of ["order", "collapsed", "opened", "hidden", "shown"] as const) {
     const items = list(record[key]);
     if (items.length) layout[key] = items;
   }

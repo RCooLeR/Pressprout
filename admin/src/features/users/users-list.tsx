@@ -137,7 +137,7 @@ export function UsersList({session, location, onBusy, close}: {
     {key: "language", header: t("Language"), render: user => user.locale ? <bdi>{user.locale}</bdi> : t("All languages")},
     {key: "sign-in", header: t("Sign-in"), render: user => user.authenticator || user.linked_sign_in ? <span className="ps-users-badges">
       {user.authenticator && <StatusBadge on>{t("Authenticator")}</StatusBadge>}
-      {user.linked_sign_in && <StatusBadge on>{t("Linked")}</StatusBadge>}
+      {user.linked_sign_in && <StatusBadge on>{t("Linked account")}</StatusBadge>}
     </span> : <span className="ps-muted">{t("Password only")}</span>},
   ];
   const held = counts?.roles ?? [];

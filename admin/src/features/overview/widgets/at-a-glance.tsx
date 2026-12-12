@@ -14,6 +14,7 @@ import type {Summary} from "../overview-data";
 import {overviewMessages} from "../overview-messages";
 import type {OverviewMessage} from "../overview-messages";
 import {LoadProblem} from "../ui/load-problem";
+import {useTypeLabels} from "../../types/type-labels";
 
 const mediaFiles: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} media file", other: "{count} media files"});
 const users: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} user", other: "{count} users"});
@@ -35,10 +36,11 @@ export function AtAGlance({session, types, paths}: {session: Session; types: Con
   const media = useSummary<MediaMonths>(can(session, "media") ? paths.media : null);
   const people = useSummary<UserCounts>(can(session, "users") ? paths.users : null);
   const number = new Intl.NumberFormat(locale);
+  const typeLabels = useTypeLabels();
 
   const typeRow = (count: TypeCount) => {
     const type = types.find(item => item.type_id === count.type_id);
-    const label = type?.settings?.plural_label || type?.label || count.key;
+    const label = type ? typeLabels(type).plural : count.key;
     const parts = views.filter(view => Number(count.counts[view.status] ?? 0) > 0).map(view =>
       <a key={view.status} href={deskHref("articles", {type: count.key, status: view.status})}>
         {t(view.label)} ({number.format(Number(count.counts[view.status]))})

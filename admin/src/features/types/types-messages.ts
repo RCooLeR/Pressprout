@@ -12,6 +12,9 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Import and export",
   "All {label}",
   "Add new {label}",
+  "Edit {label}", "New {label}",
+  "Post", "Posts", "All posts", "Add new post", "Edit post", "New post",
+  "Page", "Pages", "All pages", "Add new page", "Edit page", "New page",
   // Type list
   "Content types",
   "Each type has its own fields, admin menu section and public archive.",
@@ -236,6 +239,7 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Download JSON",
   "Import a field group",
   "Field group export file",
+  "Choose file", "Choose another file", "Drop a file here or choose one.",
   "Select a Pressprout field group export.",
   "Choose a file no larger than 2 MiB.",
   "Ready to create {title}.",

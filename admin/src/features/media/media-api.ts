@@ -120,16 +120,17 @@ export function monthLabel(month: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(Date.UTC(year, number - 1, 1)));
 }
 
+/** A file size in the desk language's units: "461 KB", "461 КБ". */
 export function fileSize(bytes: number, locale: string) {
-  const units = ["B", "KB", "MB", "GB"] as const;
+  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
   let value = bytes;
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit++;
   }
-  const format = new Intl.NumberFormat(locale, {maximumFractionDigits: unit === 0 || value >= 10 ? 0 : 1});
-  return `${format.format(value)} ${units[unit]}`;
+  return new Intl.NumberFormat(locale, {style: "unit", unit: units[unit], unitDisplay: "short",
+    maximumFractionDigits: unit === 0 || value >= 10 ? 0 : 1}).format(value);
 }
 
 /** The file name's extension in capitals, for type tiles: "PDF". */

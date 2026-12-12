@@ -48,8 +48,9 @@ test("months, sizes and extensions read naturally", async () => {
   assert.equal(monthLabel("2026-11", "en"), "November 2026");
   assert.equal(monthLabel("2026-01", "uk"), "січень 2026 р.");
   assert.equal(monthLabel("bad", "en"), "bad");
-  assert.equal(fileSize(512, "en"), "512 B");
-  assert.equal(fileSize(1536, "en"), "1.5 KB");
+  assert.equal(fileSize(512, "en"), "512 byte");
+  assert.equal(fileSize(1536, "en"), "1.5 kB");
+  assert.equal(fileSize(461 * 1024, "uk"), "461 кБ");
   assert.equal(fileSize(5 * 1024 * 1024, "en"), "5 MB");
   assert.equal(extension("plot-map.final.pdf"), "PDF");
   assert.equal(extension("README"), "");

@@ -10,15 +10,27 @@ import {
   type MicrosoftDashboardData,
 } from "./provider-api";
 import {providerMessages} from "./provider-messages";
-import {DeltaBadge, DonutBreakdown, formatCompact, formatDuration, TrendLineChart} from "./ui/provider-charts";
+import {DeltaBadge, DonutBreakdown, formatCompact, formatDuration, formatPercent, TrendLineChart} from "./ui/provider-charts";
 
 type MicrosoftTab = "overview" | "clarity" | "bing" | "services";
+
+// Clarity reports friction signals by metric name; the desk names them in its own language.
+const signalLabels = {
+  DeadClickCount: "Dead clicks",
+  RageClickCount: "Rage clicks",
+  QuickbackClick: "Quick backs",
+  ExcessiveScroll: "Excessive scrolling",
+  ScriptErrorCount: "JavaScript errors",
+  ErrorClickCount: "Error clicks",
+} as const;
 
 export function MicrosoftDashboard({session, refreshSession}: {session: Session; refreshSession: () => Promise<void>}) {
   const t = useMessages(providerMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const pct = (value: number) => formatPercent(value, locale);
+  const decimal = (value: number, digits = 1) => new Intl.NumberFormat(locale, {maximumFractionDigits: digits}).format(value);
 
   const [tab, setTab] = useState<MicrosoftTab>(() => {
     const raw = window.location.hash.replace(/^#microsoft-/, "") as MicrosoftTab;
@@ -102,9 +114,9 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
     <ScreenHeader
-      title={<span className="ps-pd-title"><span className="ps-consent-logo" style={{background: "#e6f4fb", color: "#0a7ab8"}}>MS</span> {t("Microsoft")}</span>}
+      title={<span className="ps-pd-title"><span className="ps-consent-logo" aria-hidden="true" style={{background: "#e6f4fb", color: "#0a7ab8"}}>MS</span> {t("Microsoft")}</span>}
       actions={<div className="ps-pd-actions">
-        <select className="form-select ps-pd-range" aria-label="Date range" value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
+        <select className="form-select ps-pd-range" aria-label={t("Date range")} value={days} onChange={e => setDays(Number(e.target.value) as 7 | 28 | 90)}>
           <option value={7}>{t("Last 7 days")}</option>
           <option value={28}>{t("Last 28 days")}</option>
           <option value={90}>{t("Last 90 days")}</option>
@@ -120,7 +132,7 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
         <button type="button" className="rc-button" onClick={() => load(false)}>{t("Retry")}</button></Notice>}
     </ScreenHeader>
 
-    <div className="ps-pd-pills" role="tablist" aria-label="Microsoft dashboard sections">
+    <div className="ps-pd-pills" role="tablist" aria-label={t("Dashboard sections")}>
       {([
         ["overview", t("Overview")],
         ["clarity", t("Clarity UX")],
@@ -139,46 +151,46 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
 
     {data && tab === "overview" && <>
       {!connected && <Notice tone="info">
-        Your Microsoft tags are active. Add your Clarity Data Export API token and/or Bing Webmaster Tools API key in{" "}
-        <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button> to view live UX heatmaps metrics and Bing search performance here.
+        {t("Your Microsoft tags are active. Add a Clarity Data Export API token or a Bing Webmaster Tools API key to see Clarity and Bing reports here.")}{" "}
+        <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button>
       </Notice>}
       {clarity?.error && <Notice tone="warning">Microsoft Clarity API: <span lang="en">{clarity.error}</span></Notice>}
       {bing?.error && <Notice tone="warning">Bing Webmaster API: <span lang="en">{bing.error}</span></Notice>}
 
       <div className="ps-pd-kpi-grid">
         <div className="ps-pd-kpi-card">
-          <h3>{t("Sessions")} (Clarity 3d)</h3>
+          <h3>{t("Clarity sessions, last {days} days", {days: clarity?.days ?? 3})}</h3>
           <div className="ps-pd-kpi-big">{clarity && !clarity.error ? formatCompact(clarity.sessions, locale) : "—"}</div>
-          <p className="ps-muted">{clarity && !clarity.error ? `${formatCompact(clarity.distinct_users, locale)} distinct users` : "Connect Clarity Export API"}</p>
+          <p className="ps-muted">{clarity && !clarity.error ? t("Distinct users: {count}", {count: formatCompact(clarity.distinct_users, locale)}) : t("Connect the Clarity Data Export API.")}</p>
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("Active time")}</h3>
-          <div className="ps-pd-kpi-big">{clarity && !clarity.error ? formatDuration(clarity.active_time_sec) : "—"}</div>
-          <p className="ps-muted">{clarity && !clarity.error ? `Avg scroll depth: ${Math.round(clarity.avg_scroll_depth)}%` : "Engagement & scroll depth"}</p>
+          <div className="ps-pd-kpi-big">{clarity && !clarity.error ? formatDuration(clarity.active_time_sec, locale) : "—"}</div>
+          <p className="ps-muted">{clarity && !clarity.error ? t("Average scroll depth: {depth}", {depth: pct(clarity.avg_scroll_depth)}) : t("Engagement and scroll depth")}</p>
         </div>
         <div className="ps-pd-kpi-card">
-          <h3>Bing {t("Impressions")} ({days}d)</h3>
+          <h3>{t("Bing impressions, last {days} days", {days})}</h3>
           <div className="ps-pd-kpi-big">{bing && !bing.error ? formatCompact(bing.impressions.current, locale) : "—"}</div>
-          <p className="ps-muted">{bing && !bing.error ? `${formatCompact(bing.clicks.current, locale)} clicks` : "Connect Bing Webmaster API"}</p>
+          <p className="ps-muted">{bing && !bing.error ? t("Clicks: {count}", {count: formatCompact(bing.clicks.current, locale)}) : t("Connect the Bing Webmaster API.")}</p>
           {bing && !bing.error && <DeltaBadge change={bing.impressions.change}/>}
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("Visitor consent acceptance")}</h3>
-          <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? `${Math.round(data.first_party.consent_accept_rate * 10) / 10}%` : "—"}</div>
-          <p className="ps-muted">{data.first_party.consent_accepted} of {data.first_party.consent_total} analytics choices granted</p>
+          <div className="ps-pd-kpi-big">{data.first_party.consent_total > 0 ? pct(data.first_party.consent_accept_rate) : "—"}</div>
+          <p className="ps-muted">{t("Analytics allowed in {accepted} of {total} choices", {accepted: data.first_party.consent_accepted, total: data.first_party.consent_total})}</p>
         </div>
       </div>
 
       {clarity && !clarity.error && clarity.ux_signals?.length > 0 && <PostBox title={t("UX friction signals")} className="ps-pd-box">
         <div className="ps-pd-vitals-grid">
           {clarity.ux_signals.map(sig => <div key={sig.key} className={`ps-pd-vital ${sig.session_rate > 10 ? "is-poor" : sig.session_rate > 4 ? "is-needs-improvement" : "is-good"}`}>
-            <span className="ps-pd-vital-label">{sig.label}</span>
+            <span className="ps-pd-vital-label">{sig.key in signalLabels ? t(signalLabels[sig.key as keyof typeof signalLabels]) : sig.label}</span>
             <strong>{formatCompact(sig.count, locale)}</strong>
-            <span className="ps-muted">{Math.round(sig.session_rate * 10) / 10}% of sessions</span>
+            <span className="ps-muted">{t("{share} of sessions", {share: pct(sig.session_rate)})}</span>
           </div>)}
         </div>
         <p className="ps-an-note">
-          Clarity Live Insights covers the last {clarity.days} days and is cached for 6 hours to respect Clarity’s 10 calls/day quota.
+          {t("Clarity reports cover the last {days} days and are cached for 6 hours, because Clarity allows 10 requests a day.", {days: clarity.days})}
         </p>
       </PostBox>}
 
@@ -192,18 +204,18 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
         <div className="ps-an-tiles">
           <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Sessions")}</p><p className="ps-an-tile-value">{formatCompact(clarity.sessions, locale)}</p></div>
           <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Distinct users")}</p><p className="ps-an-tile-value">{formatCompact(clarity.distinct_users, locale)}</p></div>
-          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Pages per session")}</p><p className="ps-an-tile-value">{Math.round(clarity.pages_per_session * 100) / 100}</p></div>
-          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Active time")}</p><p className="ps-an-tile-value">{formatDuration(clarity.active_time_sec)}</p></div>
-          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Avg scroll depth")}</p><p className="ps-an-tile-value">{Math.round(clarity.avg_scroll_depth)}%</p></div>
+          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Pages per session")}</p><p className="ps-an-tile-value">{decimal(clarity.pages_per_session, 2)}</p></div>
+          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Active time")}</p><p className="ps-an-tile-value">{formatDuration(clarity.active_time_sec, locale)}</p></div>
+          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Avg scroll depth")}</p><p className="ps-an-tile-value">{pct(clarity.avg_scroll_depth)}</p></div>
         </div>
         <div className="ps-an-columns">
           <PostBox title={t("Top pages")} className="ps-an-box">
             {clarity.top_pages?.length ? <table className="ps-an-table">
-              <thead><tr><th>URL</th><th className="ps-an-number">Visits</th></tr></thead>
+              <thead><tr><th>{t("Address")}</th><th className="ps-an-number">{t("Visits")}</th></tr></thead>
               <tbody>{clarity.top_pages.map(p => <tr key={p.path}><td className="ps-an-path" lang="en">{p.path}</td><td className="ps-an-number">{formatCompact(p.views, locale)}</td></tr>)}</tbody>
-            </table> : <p className="ps-an-empty">No popular pages returned.</p>}
+            </table> : <p className="ps-an-empty">{t("Clarity returned no popular pages.")}</p>}
           </PostBox>
-          <PostBox title="Audience breakdown" className="ps-an-box">
+          <PostBox title={t("Audience breakdown")} className="ps-an-box">
             <DonutBreakdown locale={locale} tabs={[
               {key: "devices", label: t("Devices"), items: clarity.devices ?? []},
               {key: "countries", label: t("Locations"), items: clarity.countries ?? []},
@@ -212,7 +224,7 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
             ]}/>
           </PostBox>
         </div>
-      </> : <Notice tone="info">Connect your Microsoft Clarity Data Export API token in <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button> to see Clarity session, scroll depth, and UX friction reports.</Notice>}
+      </> : <Notice tone="info">{t("Add your Microsoft Clarity Data Export API token to see Clarity sessions, scroll depth and friction reports.")}{" "}<button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button></Notice>}
     </>}
 
     {data && tab === "bing" && <>
@@ -220,8 +232,8 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
         <div className="ps-an-tiles">
           <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Impressions")}</p><p className="ps-an-tile-value">{formatCompact(bing.impressions.current, locale)}</p><p className="ps-an-tile-detail"><DeltaBadge change={bing.impressions.change}/></p></div>
           <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Clicks")}</p><p className="ps-an-tile-value">{formatCompact(bing.clicks.current, locale)}</p><p className="ps-an-tile-detail"><DeltaBadge change={bing.clicks.change}/></p></div>
-          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Average CTR")}</p><p className="ps-an-tile-value">{Math.round(bing.ctr.current * 10) / 10}%</p></div>
-          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Indexed pages")}</p><p className="ps-an-tile-value">{formatCompact(bing.indexed_pages, locale)}</p><p className="ps-an-tile-detail">{bing.crawl_errors} {t("Crawl errors").toLowerCase()}</p></div>
+          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Average CTR")}</p><p className="ps-an-tile-value">{pct(bing.ctr.current)}</p></div>
+          <div className="ps-an-tile"><p className="ps-an-tile-label">{t("Indexed pages")}</p><p className="ps-an-tile-value">{formatCompact(bing.indexed_pages, locale)}</p><p className="ps-an-tile-detail">{t("Crawl errors: {count}", {count: bing.crawl_errors})}</p></div>
         </div>
         <PostBox title={t("Bing Webmaster Tools")} className="ps-pd-box">
           <TrendLineChart series={bing.series} label={t("Impressions")} color="#0a7ab8" locale={locale}/>
@@ -229,53 +241,53 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
         <div className="ps-an-columns">
           <PostBox title={t("Top search queries")} className="ps-an-box">
             {bing.top_queries?.length ? <table className="ps-an-table">
-              <thead><tr><th>Query</th><th className="ps-an-number">Clicks</th><th className="ps-an-number">Impr.</th><th className="ps-an-number">Pos.</th></tr></thead>
+              <thead><tr><th>{t("Query")}</th><th className="ps-an-number">{t("Clicks")}</th><th className="ps-an-number">{t("Impressions")}</th><th className="ps-an-number">{t("Position")}</th></tr></thead>
               <tbody>{bing.top_queries.map(q => <tr key={q.query}>
                 <td>{q.query}</td>
                 <td className="ps-an-number">{formatCompact(q.clicks, locale)}</td>
                 <td className="ps-an-number">{formatCompact(q.impressions, locale)}</td>
-                <td className="ps-an-number">{Math.round(q.position * 10) / 10}</td>
+                <td className="ps-an-number">{decimal(q.position)}</td>
               </tr>)}</tbody>
-            </table> : <p className="ps-an-empty">No Bing search queries yet.</p>}
+            </table> : <p className="ps-an-empty">{t("No Bing search queries yet.")}</p>}
           </PostBox>
           <PostBox title={t("Top pages in Search")} className="ps-an-box">
             {bing.top_pages?.length ? <table className="ps-an-table">
-              <thead><tr><th>URL</th><th className="ps-an-number">Clicks</th><th className="ps-an-number">Impr.</th></tr></thead>
+              <thead><tr><th>{t("Address")}</th><th className="ps-an-number">{t("Clicks")}</th><th className="ps-an-number">{t("Impressions")}</th></tr></thead>
               <tbody>{bing.top_pages.map(p => <tr key={p.path}>
                 <td className="ps-an-path" lang="en">{p.path}</td>
                 <td className="ps-an-number">{formatCompact(p.clicks ?? 0, locale)}</td>
                 <td className="ps-an-number">{formatCompact(p.impressions ?? 0, locale)}</td>
               </tr>)}</tbody>
-            </table> : <p className="ps-an-empty">No Bing page stats yet.</p>}
+            </table> : <p className="ps-an-empty">{t("No Bing page statistics yet.")}</p>}
           </PostBox>
         </div>
-      </> : <Notice tone="info">Add your Bing Webmaster Tools API key in <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button> to see Bing search queries, impressions, and crawl health.</Notice>}
+      </> : <Notice tone="info">{t("Add your Bing Webmaster Tools API key to see Bing search queries, impressions and crawl health.")}{" "}<button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button></Notice>}
     </>}
 
     {data && tab === "services" && <div className="ps-pd-services-stack">
       {notice && <Notice tone={notice.tone} dismissLabel={labels.dismiss} onDismiss={() => setNotice(undefined)}>{notice.text}</Notice>}
-      <PostBox title="Microsoft Tags on This Site">
+      <PostBox title={t("Microsoft tags on this site")}>
         {data.connection.linked_services?.length ? <ul className="ps-pd-tag-list">
           {data.connection.linked_services.map(tag => <li key={tag.id}>
             <strong>{tag.name}</strong>
             <code lang="en">{tag.tag_id || "—"}</code>
-            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? "Enabled" : "Paused"}</span>
+            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? t("Enabled") : t("Paused")}</span>
           </li>)}
-        </ul> : <p className="ps-muted">No Microsoft tags declared yet.</p>}
+        </ul> : <p className="ps-muted">{t("No Microsoft tags declared yet.")}</p>}
       </PostBox>
-      {canManage && <PostBox title="Microsoft API Credentials">
+      {canManage && <PostBox title={t("Microsoft API credentials")}>
         <FormTable>
-          <FormTableRow label="Clarity Data Export API Token" description={data.connection.has_secrets.clarity_api_token
-            ? "Token stored (leave blank to keep it). Generate in Microsoft Clarity › Settings › Data Export."
-            : "Generate a Bearer Token in Microsoft Clarity › Settings › Data Export."}>
+          <FormTableRow label={t("Clarity Data Export API token")} description={data.connection.has_secrets.clarity_api_token
+            ? t("A token is stored. Leave blank to keep it. Generate one in Microsoft Clarity › Settings › Data Export.")
+            : t("Generate a token in Microsoft Clarity › Settings › Data Export.")}>
             {control => <input {...control} type="password" className="form-control" lang="en" autoComplete="new-password" value={clarityToken} onChange={e => setClarityToken(e.target.value)}/>}
           </FormTableRow>
-          <FormTableRow label="Bing Webmaster Site URL">
+          <FormTableRow label={t("Bing Webmaster site address")}>
             {control => <input {...control} className="form-control" lang="en" value={bingSiteURL} placeholder={session.public_origin || "https://example.com/"} onChange={e => setBingSiteURL(e.target.value)}/>}
           </FormTableRow>
-          <FormTableRow label="Bing Webmaster API Key" description={data.connection.has_secrets.bing_api_key
-            ? "API key stored (leave blank to keep it). Found in Bing Webmaster Tools › Settings › API Access."
-            : "Generate an API Key in Bing Webmaster Tools › Settings › API Access."}>
+          <FormTableRow label={t("Bing Webmaster API key")} description={data.connection.has_secrets.bing_api_key
+            ? t("An API key is stored. Leave blank to keep it. It is in Bing Webmaster Tools › Settings › API Access.")
+            : t("Generate an API key in Bing Webmaster Tools › Settings › API Access.")}>
             {control => <input {...control} type="password" className="form-control" lang="en" autoComplete="new-password" value={bingKey} onChange={e => setBingKey(e.target.value)}/>}
           </FormTableRow>
         </FormTable>

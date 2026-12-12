@@ -2,6 +2,7 @@ import {useEffect, useId, useState} from "react";
 import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isStale, mailRoutes, problemCode, reloadMailCredentials, saveMailRoutes} from "./mail-api";
 import type {MailRoutes, WorkerReport} from "./mail-api";
@@ -172,7 +173,7 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
         return <li key={worker.worker_id}><code>{worker.worker_id}</code>{" · "}
           {stale ? t("Not reporting") : own ? t("Worker uses its own settings.") : none ? t("No mail transport") : status && t(status.message, status.values)}
           {worker.transport?.configuration === "site" && worker.transport.generation ? <> · {t("Version {version}", {version: new Intl.NumberFormat(locale).format(worker.transport.generation)})}</> : null}{" · "}
-          {new Date(worker.reported_at).toLocaleString(locale)}</li>;
+          {formatDeskDateTime(worker.reported_at, locale)}</li>;
       })}
     </ul>}
     {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>

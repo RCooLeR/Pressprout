@@ -3,7 +3,9 @@ import {FormActions, FormTable, FormTableRow, ListTable, NavTabs, Notice, PostBo
 import {api, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {deskHref} from "../../desk/router";
 import {useCapabilityLabel} from "../users/use-roles";
 import {agentMessages} from "./agent-messages";
 
@@ -22,7 +24,7 @@ type AgentSettings = {any_client: boolean; allow_loopback_dcr: boolean; client_d
 
 function useDate() {
   const {locale} = useDeskLanguage();
-  return (value?: string) => value ? new Date(value).toLocaleString(locale) : "—";
+  return (value?: string) => formatDeskDateTime(value, locale);
 }
 
 const commonAgentHosts = ["claude.ai", "chatgpt.com", "cursor.com", "vscode.dev"] as const;
@@ -33,6 +35,13 @@ type MCPClientTab = typeof mcpClientTabs[number];
 function initialMCPClientTab(): MCPClientTab {
   const raw = window.location.hash.replace(/^#mcp-/, "") as MCPClientTab;
   return mcpClientTabs.includes(raw) ? raw : "claude-code";
+}
+
+// The connection snippets live on Connected agents; the other agent screens point there instead
+// of repeating the whole card.
+function SetupCardLink() {
+  const t = useMessages(agentMessages);
+  return <p className="ps-muted"><a href={deskHref("agents")}>{t("Connect an AI client on the Connected agents screen.")}</a></p>;
 }
 
 function MCPSetupCard() {
@@ -247,7 +256,12 @@ export function AgentRequestsScreen() {
           {item.outcome && <><dt>{t("Outcome")}</dt><dd><code>{item.outcome}</code></dd></>}
         </dl>
         <dl className="ps-agent-request-arguments">{Object.entries(item.arguments && typeof item.arguments === "object" ? item.arguments as Record<string, unknown> : {})
-          .filter(([key]) => key !== "content_id").map(([key, value]) => <div key={key}><dt><code>{key}</code></dt><dd><code>{typeof value === "string" ? value : JSON.stringify(value)}</code></dd></div>)}</dl>
+          .filter(([key]) => !hiddenArguments.has(key)).map(([key, value]) => {
+            const label = Object.hasOwn(argumentLabels, key) ? argumentLabels[key as keyof typeof argumentLabels] : undefined;
+            const text = key === "visibility" && (value === "public" || value === "private") ? t(value === "public" ? "Public" : "Private")
+              : typeof value === "string" ? (value.length > 160 ? value.slice(0, 160) + "…" : value) : JSON.stringify(value);
+            return <div key={key}><dt>{label ? t(label) : <code>{key}</code>}</dt><dd>{label ? <bdi>{text}</bdi> : <code>{text}</code>}</dd></div>;
+          })}</dl>
         {item.can_decide && <FormActions>
           <button type="button" className="ps-primary btn btn-primary" disabled={busy} onClick={() => void decide(item, true)}>{t("Approve")}</button>
           <input className="form-control" style={{maxWidth: "20rem"}} type="text" maxLength={500} placeholder={t("Reason for rejecting (optional)")} value={reasons[item.id] ?? ""} disabled={busy}
@@ -257,9 +271,14 @@ export function AgentRequestsScreen() {
       </PostBox>;
       })}</div>}
     {next && <FormActions><button type="button" className="rc-button" disabled={busy} onClick={() => setBefore(next)}>{t("Next page")}</button></FormActions>}
-    <MCPSetupCard/>
+    <SetupCardLink/>
   </main>;
 }
+
+// Readable names for the arguments agents send most. if_match only guards against an article
+// that changed after the request, so it is not shown; long values are cut short.
+const argumentLabels = {revision: "Revision", path: "Public address", visibility: "Visibility"} as const;
+const hiddenArguments = new Set(["content_id", "if_match"]);
 
 /** The hosts allowed to register and how long an agent connection lives. */
 export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
@@ -322,7 +341,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
         <FormTable>
           <FormTableRow label={t("Allowed agent hosts")} description={t("One host name per line, such as claude.ai. An agent that identifies itself with a client ID metadata document is allowed only if the document's host is listed. Agents in the operator's remote MCP file need no entry.")}>
             {control => <>
-              <textarea {...control} id="ps-agent-domains" className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
+              <textarea {...control} className="form-control" rows={6} value={domains} spellCheck={false} disabled={busy}
                 onChange={event => { setDomains(event.target.value); setSaved(false); onDirty(true); }}/>
               <div style={{display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center"}}>
                 <small className="ps-muted">{t("Add common hosts")}:</small>
@@ -350,7 +369,7 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
             </label>}
           </FormTableRow>
           <FormTableRow label={t("Connection lifetime in hours")} description={t("An agent connection ends this long after approval, refreshes included: 1 to 720 hours (30 days). A shorter lifetime also ends live connections sooner. Signing out of the desk keeps agent connections; signing out everywhere else ends them.")}>
-            {control => <input {...control} id="ps-agent-lifetime" className="form-control" style={{maxWidth: "10rem"}} type="number" inputMode="numeric" min={1} max={720} step={1} required value={hours} disabled={busy}
+            {control => <input {...control} className="form-control" style={{maxWidth: "10rem"}} type="number" inputMode="numeric" min={1} max={720} step={1} required value={hours} disabled={busy}
               onChange={event => { setHours(event.target.value); setSaved(false); onDirty(true); }}/>}
           </FormTableRow>
         </FormTable>
@@ -359,6 +378,6 @@ export function AgentSettingsScreen({onDirty, onBusy}: {onDirty: (dirty: boolean
         </FormActions>
       </form>
     </PostBox>}
-    {remote && <MCPSetupCard/>}
+    {remote && <SetupCardLink/>}
   </main>;
 }

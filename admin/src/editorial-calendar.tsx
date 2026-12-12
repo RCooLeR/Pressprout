@@ -3,7 +3,8 @@ import type {FormEvent} from "react";
 import {api, APIError, errorText} from "./api";
 import {EditorialCampaigns} from "./editorial-campaigns";
 import {useDeskLanguage, useMessages} from "./desk-language";
-import {useSiteLocales} from "./hooks/use-site-locales";
+import {canonicalZone, deskTimeZone, timeZoneNames} from "./desk-time";
+import {SiteLanguageSelect} from "./site-language-select";
 import {isScheduleMessage, scheduleMessages} from "./schedule-messages";
 
 interface CalendarItem {
@@ -24,9 +25,7 @@ interface CalendarPage {items: CalendarItem[]; next?: string}
 interface CalendarFilters {from: string; through: string; timezone: string; state: string; locale: string; mine: boolean}
 
 const stateLabels = {pending: "Pending", completed: "Completed", failed: "Failed", canceled: "Canceled"} as const;
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const dayInMs = 86_400_000;
-const timeZones = [...new Set(["UTC", browserZone, ...(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [])])];
 
 function civilDateFormatter(timeZone: string) {
   return new Intl.DateTimeFormat("en", {timeZone, year:"numeric", month:"2-digit", day:"2-digit"});
@@ -45,11 +44,22 @@ function offsetDate(date: string, days: number) {
 /** timeZone when this browser can format it, so a site zone it does not know falls back. */
 function knownZone(timeZone?: string) {
   if (!timeZone) return undefined;
-  try { civilDateFormatter(timeZone); return timeZone; } catch { return undefined; }
+  const zone = canonicalZone(timeZone);
+  try { civilDateFormatter(zone); return zone; } catch { return undefined; }
 }
 
+/** Every civil date from through, at most 62 days. */
+function civilDays(from: string, through: string) {
+  const days: string[] = [];
+  for (let date = from; date <= through && days.length < 62; date = offsetDate(date, 1)) days.push(date);
+  return days;
+}
+
+/** A civil date (YYYY-MM-DD) as a UTC instant, for formatting it without shifting the day. */
+const civilInstant = (date: string) => new Date(date + "T00:00:00Z");
+
 /** The next seven days in timeZone: the site's zone from General settings, else the browser's. */
-export function defaultFilters(timeZone = browserZone): CalendarFilters {
+export function defaultFilters(timeZone = deskTimeZone()): CalendarFilters {
   const today = civilDate(new Date(), civilDateFormatter(timeZone));
   return {from:today, through:offsetDate(today, 6), timezone:timeZone, state:"pending", locale:"", mine:false};
 }
@@ -57,8 +67,7 @@ export function defaultFilters(timeZone = browserZone): CalendarFilters {
 export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
-  const siteLocales = useSiteLocales();
-  const [filters, setFilters] = useState(() => defaultFilters(knownZone(timeZone) ?? browserZone));
+  const [filters, setFilters] = useState(() => defaultFilters(knownZone(timeZone) ?? deskTimeZone()));
   const [request, setRequest] = useState<{filters: CalendarFilters; after?: string}>(() => ({filters}));
   const [result, setResult] = useState<CalendarPage & {filters?: CalendarFilters}>({items:[]});
   const [pending, setPending] = useState(true);
@@ -118,6 +127,11 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
   // Filter values and day grouping use civil dates in the selected zone.
   // Switching the interface language changes only the presentation.
   const zonedTime = (instant: string) => timeFormat.format(new Date(instant));
+  const dayHeading = new Intl.DateTimeFormat(locale, {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"});
+  const dayName = new Intl.DateTimeFormat(locale, {dateStyle: "full", timeZone: "UTC"});
+  const period = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeZone: "UTC"});
+  const today = civilDate(new Date(), dayFormat);
+  const zones = timeZoneNames();
   const zonedDate = (instant: string) => civilDate(new Date(instant), dayFormat);
   const actionLabel = {publish:"Publish", replace:"Replace live revision", withdraw:"Withdraw"} as const;
 
@@ -127,15 +141,14 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       <div className="ps-form-row">
         <label>{t("From")}<input type="date" required value={filters.from} onChange={event => setFilters({...filters, from:event.target.value})}/></label>
         <label>{t("Through")}<input type="date" required min={filters.from} value={filters.through} onChange={event => setFilters({...filters, through:event.target.value})}/></label>
-        <label>{t("Time zone")}<input list="calendar-time-zones" required value={filters.timezone} maxLength={64}
-          onChange={event => setFilters({...filters, timezone:event.target.value})}/></label>
-        <datalist id="calendar-time-zones">{timeZones.map(zone => <option key={zone} value={zone}/>)}</datalist>
+        <label>{t("Time zone")}<select required value={filters.timezone} onChange={event => setFilters({...filters, timezone:event.target.value})}>
+          {(zones.includes(filters.timezone) ? zones : [filters.timezone, ...zones]).map(zone => <option key={zone} value={zone}>{zone}</option>)}
+        </select></label>
         <label>{t("Schedule state")}<select aria-label={t("Schedule state")} value={filters.state}
           onChange={event => setFilters({...filters, state:event.target.value})}>
           {Object.entries(stateLabels).map(([state, label]) => <option key={state} value={state}>{t(label)}</option>)}
         </select></label>
-        <label>{t("Locale")}<input list="calendar-site-locales" value={filters.locale} maxLength={35} onChange={event => setFilters({...filters, locale:event.target.value})}/></label>
-        {siteLocales.length > 0 && <datalist id="calendar-site-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
+        <label>{t("Locale")}<SiteLanguageSelect value={filters.locale} anyLabel={t("All languages")} onChange={tag => setFilters({...filters, locale:tag})}/></label>
       </div>
       <label><input type="checkbox" checked={filters.mine} onChange={event => setFilters({...filters, mine:event.target.checked})}/> {t("Only articles I own")}</label>
       <div className="ps-actions">
@@ -143,7 +156,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       </div>
     </form>
     <div className="ps-range-navigation ps-actions">
-      <strong><time dateTime={active.from}>{active.from}</time> – <time dateTime={active.through}>{active.through}</time></strong>
+      <strong>{period.formatRange(civilInstant(active.from), civilInstant(active.through))}</strong>
       <button type="button" disabled={pending || !!problem} onClick={() => changeRange(-1)}>{t("Previous dates")}</button>
       <button type="button" disabled={pending || !!problem} onClick={() => changeRange(1)}>{t("Next dates")}</button>
     </div>
@@ -152,16 +165,20 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       {forbidden && <> {t("Clear the locale filter or contact a site operator if you need access.")}</>}
     </p>}
     {!pending && !problem && !groups.size && <p role="status">{t("No schedules in these dates. Change the dates or filters, or open an article to schedule it.")}</p>}
-    {[...groups].map(([date, items]) => <section key={date} className="ps-panel" aria-label={date}>
-      <h2><time dateTime={date}>{date}</time></h2>
-      <ul className="ps-list">{items.map(item => <li key={item.schedule_id}>
+    {!problem && result.filters === active && groups.size > 0 && <div className="ps-calendar-grid">{civilDays(active.from, active.through).map(date => {
+      const items = groups.get(date) ?? [];
+      return <section key={date} className={`ps-calendar-day${date === today ? " is-today" : ""}`} aria-label={dayName.format(civilInstant(date))}>
+      <h2><time dateTime={date}>{dayHeading.format(civilInstant(date))}</time></h2>
+      {!items.length && <p className="ps-muted ps-calendar-empty">{t("Nothing scheduled")}</p>}
+      {items.length > 0 && <ul className="ps-list">{items.map(item => <li key={item.schedule_id}>
         <time dateTime={item.due_at}>{zonedTime(item.due_at)}</time>{" · "}
         <button type="button" lang={item.title ? item.locale : locale} className="ps-quiet" onClick={() => onOpen(item.content_id)}>{item.title || t("Untitled article")}</button>
         <span className="ps-muted"> {t(actionLabel[item.action])} · {item.locale} · {t("Revision")} {String(item.revision)} · {isScheduleMessage(item.visibility) ? t(item.visibility) : item.visibility}</span>
         {item.action !== "withdraw" && item.end_at && <span className="ps-muted"> · {t("Ends")}{" "}
           <time dateTime={item.end_at}>{zonedDate(item.end_at)} {zonedTime(item.end_at)}</time></span>}
-      </li>)}</ul>
-    </section>)}
+      </li>)}</ul>}
+    </section>;
+    })}</div>}
     {result.filters === active && result.next && <button type="button" disabled={pending}
       onClick={() => setRequest({filters:active, after:result.next})}>{t("Load more schedules")}</button>}
     <div className="ps-calendar-campaigns"><EditorialCampaigns onOpen={onOpen} canEdit={canEdit} canPublish={canPublish}

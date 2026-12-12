@@ -2,7 +2,9 @@ package remotemcp
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"html"
@@ -12,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RCooLeR/kit/webauth/oauthserver"
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/kit/webauth/oauthserver"
+	"github.com/google/uuid"
 )
 
 // FlowCookieName selects a host-only secure production cookie and a loopback-only dev cookie.
@@ -48,6 +50,29 @@ func FlowCookie(r *http.Request, secure bool) (uuid.UUID, [32]byte, error) {
 	return id, digest, nil
 }
 
+// authorizationPageStyle lays out the two pages the authorization endpoint draws itself (a
+// refused agent, and the step on to the desk) in the desk's colours. They load nothing, so the
+// policy allows exactly this block by its hash and still forbids every script.
+const authorizationPageStyle = `body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f3;color:#14201a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}` +
+	`main{box-sizing:border-box;width:min(32rem,calc(100% - 2rem));padding:1.75rem 2rem;border:1px solid #d9e0da;border-radius:10px;background:#fff}` +
+	`h1{margin:0 0 .75rem;font-size:1.35rem;line-height:1.25}p{margin:0 0 1rem}p:last-child{margin-bottom:0}code{font-size:.9em}` +
+	`a.button{display:inline-block;padding:.6rem 1.15rem;border-radius:6px;background:#2e7d4f;color:#fff;font-weight:600;text-decoration:none}` +
+	`a.button:focus-visible{outline:3px solid #14201a;outline-offset:2px}` +
+	`@media (prefers-color-scheme:dark){body{background:#0d1210;color:#e8efe9}main{background:#151c18;border-color:#2a352f}a.button{background:#5cc983;color:#0d1210}a.button:focus-visible{outline-color:#e8efe9}}`
+
+// authorizationPolicy is the Content-Security-Policy of every authorization response.
+var authorizationPolicy = func() string {
+	sum := sha256.Sum256([]byte(authorizationPageStyle))
+	return "default-src 'none'; style-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+}()
+
+// authorizationPage is one of those pages: title is plain text, body is escaped HTML.
+func authorizationPage(title, body string) string {
+	title = html.EscapeString(title)
+	return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+		`<title>` + title + `</title><style>` + authorizationPageStyle + `</style><main><h1>` + title + `</h1>` + body + `</main></html>`
+}
+
 // refuseAgent explains a refused agent on a page of its own: the redirect
 // address of an unknown client is never followed.
 func refuseAgent(w http.ResponseWriter, message, client string) {
@@ -57,7 +82,7 @@ func refuseAgent(w http.ResponseWriter, message, client string) {
 	if u, err := url.Parse(client); err == nil && oauthserver.IsClientIDMetadataURL(client) {
 		detail = `<p>Agent host: <code>` + html.EscapeString(u.Hostname()) + `</code></p>`
 	}
-	_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Agent not connected</title><h1>Agent not connected</h1><p>`+html.EscapeString(message)+`</p>`+detail+`</html>`)
+	_, _ = fmt.Fprint(w, authorizationPage("Agent not connected", `<p>`+html.EscapeString(message)+`</p>`+detail))
 }
 
 // refuseRequest answers an authorization request that cannot start. The page is
@@ -110,7 +135,7 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		}
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+		w.Header().Set("Content-Security-Policy", authorizationPolicy)
 		if r.Method != http.MethodGet || r.URL.ForceQuery {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
@@ -176,6 +201,6 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		}
 		http.SetCookie(w, &http.Cookie{Name: FlowCookieName(strings.HasPrefix(s.Origin, "https://")), Value: id.String() + "." + secret, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(s.Origin, "https://"), SameSite: http.SameSiteLaxMode, MaxAge: 300})
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = fmt.Fprint(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Connect client</title><h1>Connect client</h1><p>Continue to the publishing desk to review the requested access.</p><a href="/admin/remote-mcp/consent">Continue to the desk</a></html>`)
+		_, _ = fmt.Fprint(w, authorizationPage("Connect client", `<p>Continue to the publishing desk to review the requested access.</p><p><a class="button" href="/admin/remote-mcp/consent">Continue to the desk</a></p>`))
 	})
 }

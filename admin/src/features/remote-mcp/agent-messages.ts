@@ -73,6 +73,8 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Actions",
   "Open registration",
   "Quick-connect an AI client",
+  "Revision", "Public address", "Visibility", "Public", "Private",
+  "Connect an AI client on the Connected agents screen.",
   "Copy snippet",
   "Copied",
   "Test discovery",

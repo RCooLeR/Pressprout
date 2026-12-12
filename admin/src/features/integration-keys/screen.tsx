@@ -101,7 +101,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const scope = (key: IntegrationKey) => key.policy.locale || t("All permitted languages");
   return <main id="main" className="ps-main ps-users ps-integration-keys" lang={locale}>
     <ScreenHeader title={t(own ? "Integration keys" : "User integration keys")}>
-      <a href={deskHref(own ? "profile" : `users/${userID}`)}>{t(own ? "Profile" : "Edit user")}</a>
+      <a href={deskHref(own ? "profile" : `users/${userID}`)}>← {t(own ? "Profile" : "Edit user")}</a>
       <p>{own ? t("A key holds the capabilities you choose from your own. Your current account permissions always apply.") : t("Only the owner can create, rotate or reduce these keys. Operators can inspect and revoke them.")}</p>
       {own && <p>{t("Use keys only on a server. Keep them out of browser code, URLs and agent prompts.")}</p>}
     </ScreenHeader>

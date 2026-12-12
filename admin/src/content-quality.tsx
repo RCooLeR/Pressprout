@@ -4,7 +4,7 @@ import {api, errorText} from "./api";
 import type {Article} from "./api";
 import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
-import {useSiteLocales} from "./hooks/use-site-locales";
+import {SiteLanguageSelect} from "./site-language-select";
 
 const screenMessages = defineMessages("content-quality#screen", [
   "Queued for automatic check",
@@ -121,7 +121,6 @@ function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
 
 function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: number; openArticle?: (id: string) => void}) {
   const t = useMessages(screenMessages);
-  const siteLocales = useSiteLocales();
   const [state, setState] = useState("open");
   const [rule, setRule] = useState("");
   const [locale, setLocale] = useState("");
@@ -167,9 +166,7 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
       <label>{t("Finding state")}<select value={state} disabled={busy} onChange={event=>setState(event.target.value)}>
         <option value="open">{t("Open")}</option><option value="resolved">{t("Resolved")}</option><option value="">{t("All")}</option>
       </select></label>
-      {openArticle && <label>{t("Finding locale")}<input list="quality-site-locales" value={locale} maxLength={35}
-        onChange={event=>setLocale(event.target.value)} placeholder={t("All accessible locales")} /></label>}
-      {openArticle && siteLocales.length > 0 && <datalist id="quality-site-locales">{siteLocales.map(code => <option key={code} value={code}/>)}</datalist>}
+      {openArticle && <label>{t("Finding locale")}<SiteLanguageSelect value={locale} anyLabel={t("All accessible locales")} onChange={setLocale}/></label>}
       <label>{t("Quality rule")}<select value={rule} disabled={busy} onChange={event=>setRule(event.target.value)}>
         <option value="">{t("All rules")}</option>
         {Object.entries(rules).map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}

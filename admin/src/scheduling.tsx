@@ -7,6 +7,7 @@ import {localScheduleInstants, scheduleOffset} from "./scheduling-time";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {isScheduleMessage, scheduleMessages} from "./schedule-messages";
 import type {ScheduleMessage} from "./schedule-messages";
+import {browserTimeZone as browserZone} from "./desk-time";
 
 type ScheduleAction = "publish" | "replace" | "withdraw";
 
@@ -16,8 +17,6 @@ interface Schedule {
   action: ScheduleAction; end_at?: string; window_started_at?: string; window_publication_event_id?: string;
   warnings?: string[];
 }
-
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 function instantLabel(instant: string, zone: string, locale: string) {
   const date = new Date(instant);

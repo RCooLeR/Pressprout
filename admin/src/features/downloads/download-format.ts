@@ -14,14 +14,14 @@ export function formatCount(value: Count, locale: string) {
   return exact(value).toLocaleString(locale);
 }
 
-const units = ["B", "KB", "MB", "GB", "TB"] as const;
-/** Decimal units, like the media library: 4,402,118 bytes is 4.4 MB. */
+const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
+/** Decimal units in the desk language: 4,402,118 bytes is 4.4 MB (4,4 МБ). */
 export function formatBytes(value: Count, locale: string) {
   let size = Number(exact(value));
   let unit = 0;
   while (size >= 1000 && unit < units.length - 1) { size /= 1000; unit++; }
   const digits = unit === 0 || size >= 100 ? 0 : 1;
-  return `${size.toLocaleString(locale, {maximumFractionDigits: digits})} ${units[unit]}`;
+  return new Intl.NumberFormat(locale, {style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: digits}).format(size);
 }
 
 export function downloadState(item: Pick<DownloadSummary, "revoked" | "expires_at">, now = Date.now()): DownloadState {

@@ -1,12 +1,20 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
-import {useMessages} from "../../desk-language";
+import {useDeskLanguage, useMessages} from "../../desk-language";
+import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
 import {deskHref} from "../../desk/router";
+import {workspaceMessages} from "../../workspace-messages";
+
+// The server lists queues in no fixed order; show the core queues by priority, then the rest by name.
+const queueOrder = ["critical", "default", "webhooks", "bulk"];
+function byQueue(a: {queue: string}, b: {queue: string}) {
+  const rank = (name: string) => { const index = queueOrder.indexOf(name); return index < 0 ? queueOrder.length : index; };
+  return rank(a.queue) - rank(b.queue) || a.queue.localeCompare(b.queue);
+}
 
 const queueMessages = defineMessages("queue#screen", [
-  "Queue & Workers",
   "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
   "Refresh",
   "Retry all failed",
@@ -113,6 +121,7 @@ function initialQueueTab(): QueueTab {
 
 export function QueueScreen() {
   const t = useMessages(queueMessages);
+  const tw = useMessages(workspaceMessages);
   const [tab, setTab] = useState<QueueTab>(initialQueueTab);
   const selectTab = (next: QueueTab) => {
     setTab(next);
@@ -186,11 +195,12 @@ export function QueueScreen() {
     }
   };
 
-  const fmtTime = (iso?: string) => iso ? new Date(iso).toLocaleString() : "—";
+  const {locale} = useDeskLanguage();
+  const fmtTime = (iso?: string) => formatDeskDateTime(iso, locale);
 
   return <main id="main" className="ps-main ps-tools-screen">
     <ScreenHeader
-      title={t("Queue & Workers")}
+      title={tw("Queue")}
       actions={<div className="ps-button-group" style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" disabled={busy} onClick={() => void load()}>{t("Refresh")}</button>
         <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
@@ -212,7 +222,7 @@ export function QueueScreen() {
       {error && <Notice tone="error"><p>{error}</p></Notice>}
     </ScreenHeader>
 
-    <NavTabs label={t("Queue & Workers")} items={[
+    <NavTabs label={tw("Queue")} items={[
       {key: "overview", label: t("Overview"), current: tab === "overview", onSelect: () => selectTab("overview")},
       {key: "jobs", label: `${t("Jobs")} (${jobs.length})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
       {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
@@ -227,7 +237,7 @@ export function QueueScreen() {
                 <th>{t("Worker")}</th><th>{t("Host")}</th><th>{t("Active / Max")}</th>
                 <th>{t("Queues")}</th><th>{t("Last heartbeat")}</th>
               </tr></thead>
-              <tbody>{overview.workers.map(w => <tr key={w.worker_id}>
+              <tbody>{[...overview.workers].sort((a, b) => a.worker_id.localeCompare(b.worker_id)).map(w => <tr key={w.worker_id}>
                 <td><code>{w.worker_id.slice(0, 8)}</code></td>
                 <td>{w.hostname || "—"}</td>
                 <td>{w.active_jobs} / {w.max_concurrency}</td>
@@ -246,7 +256,7 @@ export function QueueScreen() {
               <th>{t("Failed")}</th><th>{t("Exhausted")}</th><th>{t("Held after restore")}</th>
               <th>{t("Completed (24h)")}</th><th>{t("Oldest pending")}</th><th>{t("Actions")}</th>
             </tr></thead>
-            <tbody>{overview.queues.map(q => <tr key={q.queue}>
+            <tbody>{[...overview.queues].sort(byQueue).map(q => <tr key={q.queue}>
               <td><code>{q.queue}</code></td>
               <td>{q.paused ? t("Paused") : t("Active")}</td>
               <td>{q.ready}</td>
@@ -356,7 +366,7 @@ export function QueueScreen() {
               <th>{t("Task")}</th><th>{t("Job type")}</th><th>{t("Queue")}</th>
               <th>{t("Interval")}</th><th>{t("Next run")}</th><th>{t("Last outcome")}</th><th>{t("Actions")}</th>
             </tr></thead>
-            <tbody>{overview.schedules.map(s => <tr key={s.task_key}>
+            <tbody>{[...overview.schedules].sort((a, b) => a.task_key.localeCompare(b.task_key)).map(s => <tr key={s.task_key}>
               <td><code>{s.task_key}</code></td>
               <td><code>{s.job_type}</code></td>
               <td><code>{s.queue}</code></td>

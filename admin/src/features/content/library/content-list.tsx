@@ -4,7 +4,7 @@ import {Notice, ScreenHeader, ScreenOptions, useListSelection} from "@rcooler/re
 import type {ListView} from "@rcooler/react-admin";
 import {errorText, can} from "../../../api";
 import type {ContentType, Session} from "../../../api";
-import {useDeskLanguage, useMessages} from "../../../desk-language";
+import {useDeskLanguage, useDocumentTitle, useMessages} from "../../../desk-language";
 import {DeskIcon} from "../../../desk-icons";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
@@ -27,6 +27,7 @@ import {BulkEdit} from "./bulk-edit";
 import {QuickEdit} from "./quick-edit";
 import {PurgeDialog} from "../purge-dialog";
 import {trashMessages} from "../trash-messages";
+import {useTypeLabels} from "../../types/type-labels";
 
 // The article list in the WordPress list-table layout: status views with counts, search,
 // filters, sortable columns, row actions, quick edit, bulk actions and numbered pages, all kept
@@ -82,6 +83,7 @@ export function ContentList(props: ContentListProps) {
   const tv = useMessages(libraryViewMessages);
   const tt = useMessages(trashMessages);
   const {locale} = useDeskLanguage();
+  const typeLabels = useTypeLabels();
   const labels = useAdminPatternLabels();
   const statsAction = useAnalyticsRowAction(session);
   const addressQuery = useMemo(() => readLibraryQuery(location.query, trash), [location.href, trash]);
@@ -209,7 +211,7 @@ export function ContentList(props: ContentListProps) {
       tt("Other articles still embed this section, or a worker is delivering its events. Try again later."))).then(() => setPurging(undefined));
   };
 
-  const columns = libraryColumns({t, locale, types, trash, currentID: props.currentID, locales: filters.locales,
+  const columns = libraryColumns({t, locale, types, typeName: type => typeLabels(type).singular, trash, currentID: props.currentID, locales: filters.locales,
     articleHref: props.articleHref, filterHref: change => libraryHref({...emptyLibraryQuery, type: query.type, ...change}, deskHref)});
   const rowActions = (item: LibraryItem): TableRowAction[] => {
     const title = articleTitle(item, t);
@@ -299,11 +301,12 @@ export function ContentList(props: ContentListProps) {
     }
   };
   const editingItem = editing ? items.find(item => item.content_id === editing) : undefined;
-  const screenTitle = trash ? t("Trash") : activeType ? (activeType.settings?.plural_label || activeType.label) : t("Articles");
+  const screenTitle = trash ? t("Trash") : activeType ? typeLabels(activeType).plural : t("Articles");
+  useDocumentTitle(activeType && !trash ? screenTitle : undefined);
 
   return <section className={trash ? "ps-content-list ps-trash-list" : "ps-content-list ps-article-library"} aria-label={screenTitle}>
     <ScreenHeader title={screenTitle}
-      action={!trash && props.onNew ? {label: activeType ? t("New {type}", {type: activeType.label}) : t("New article"), onSelect: () => props.onNew?.(activeType?.key)} : undefined}
+      action={!trash && props.onNew ? {label: activeType ? typeLabels(activeType).addNew : t("New article"), onSelect: () => props.onNew?.(activeType?.key)} : undefined}
       actions={<>
         {props.onReturn && <button type="button" className="rc-button" onClick={props.onReturn}>{t("Return to editor")}</button>}
         {query.s && <span className="ps-list-subtitle">{t("Search results for “{query}”", {query: query.s})}{" "}

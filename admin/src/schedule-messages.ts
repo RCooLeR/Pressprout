@@ -57,6 +57,8 @@ export const scheduleMessages = defineMessages("schedule-messages", [
   "Choose a valid time zone.",
   "Schedule state",
   "Locale",
+  "All languages",
+  "Nothing scheduled",
   "Only articles I own",
   "Show dates",
   "Previous dates",

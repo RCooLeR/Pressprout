@@ -912,7 +912,6 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await visible(reader.getByRole("heading", {name: title, exact: true}));
     assert.equal(await reader.locator(marker).count(), 0);
 
-    await page.getByText("Revision history", {exact: true}).click();
     await field(page, "Compare with saved draft").selectOption("2");
     await visible(page.locator("dd").filter({hasText: /^Field dispatch$/}));
     await visible(page.locator("dd").filter({hasText: /^Theme default$/}));
@@ -4737,7 +4736,6 @@ test("featured images follow revision and public rendition approval", {timeout: 
     assert.equal(cleared.sent.featured_image_version_id, null);
     assert.equal(cleared.saved.featured_image_version_id ?? null, null);
     await fetchRendition(200);
-    await editor.getByText("Revision history", {exact:true}).click();
     await field(editor, "Compare with saved draft").selectOption(String(draft.draft_revision));
     await visible(editor.getByText("Selected featured image", {exact:true}));
     await visible(editor.locator("dd").filter({hasText:/Image unavailable/}).filter({hasText:version.version_id}));
@@ -6813,8 +6811,7 @@ test("WordPress attribution is visible and read-only across revisions", {timeout
     }
     assert.equal(await button(publisher, "Save draft").count(), 0);
 
-    const history = editor.locator("details").filter({has:editor.getByText("Revision history", {exact:true})});
-    await history.locator("summary").click();
+    const history = editor.locator(".ps-revisions-box");
     await field(history, "Compare with saved draft").selectOption("1");
     await field(history, "Compare against").selectOption("2");
     const comparisonValue = label => history.locator("dt").filter({hasText:new RegExp(`^${label}$`)}).locator("xpath=following-sibling::dd");
@@ -6879,7 +6876,7 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
   const body = '<strong data-discussion-fixture="text">Imported markup</strong>';
   const articlePath = "/en/discussion-fixture";
   const articleURL = new URL(articlePath, publicSite).href;
-  const panel = page => page.locator("details").filter({has: page.getByText("Discussion", {exact:true})});
+  const panel = page => page.locator(".ps-discussion-box");
   const reply = desk => desk.getByRole("listitem").filter({hasText:author});
   const open = async page => {
     const articles = await articleLibrary(page);
@@ -6898,6 +6895,9 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
       page.setDefaultTimeout(9000);
       await openEditorialSession(page, admin, account, password);
     }
+    // The Discussion box loads its comments as the editor opens.
+    const initial = editor.waitForResponse(response => response.request().method() === "GET" &&
+      /\/api\/v1\/content\/[^/]+\/discussion$/.test(new URL(response.url()).pathname));
     await open(editor);
     await open(moderator);
     await open(publisher);
@@ -6905,9 +6905,6 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
     assert.equal(await button(moderator, "Save draft").count(), 0);
 
     const desk = panel(editor);
-    const initial = editor.waitForResponse(response => response.request().method() === "GET" &&
-      /\/api\/v1\/content\/[^/]+\/discussion$/.test(new URL(response.url()).pathname));
-    await desk.locator("summary").click();
     const response = await initial;
     assert.equal(response.status(), 200);
     const path = new URL(response.url()).pathname;
@@ -6955,7 +6952,6 @@ test("WordPress discussion moderation preserves text, scope, and versions", {tim
     assert.equal(await signedOut.getByText(/^Older pending comment/).count(), 0);
 
     const moderatorDesk = panel(moderator);
-    await moderatorDesk.locator("summary").click();
     await field(reply(moderatorDesk), `Moderation status for ${author}`).selectOption("spam");
     const saved = moderator.waitForResponse(response => response.request().method() === "PUT" &&
       new URL(response.url()).pathname === `${path}/${entry.id}`);
