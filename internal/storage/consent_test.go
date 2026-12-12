@@ -149,6 +149,9 @@ func TestConsentStorageContract(t *testing.T) {
 	if err != nil || len(summaries) != 1 || summaries[0].ID != receipt.ID {
 		t.Fatalf("retention/history: %+v %v", summaries, err)
 	}
+	if acceptance, err := s.SummarizeConsentReceipts(ctx, contractSite); err != nil || acceptance != (ConsentAcceptanceSummary{Total: 1, Analytics: 1}) {
+		t.Fatalf("acceptance summary: %+v %v", acceptance, err)
+	}
 	setting.Notices["en"] = consent.Notice{Title: "Updated notice", Description: "An updated purpose description.", PrivacyURL: "/privacy"}
 	if _, err = s.SetConsentSetting(ctx, contractSite, setting.Version, setting); err != nil {
 		t.Fatal(err)

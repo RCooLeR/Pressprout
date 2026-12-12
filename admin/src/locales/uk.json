@@ -7338,6 +7338,7 @@
     "Could not load dashboard.": "Не вдалося завантажити панель.",
     "Retry": "Повторити",
     "Connected": "Підключено",
+    "Connected with errors": "Підключено з помилками",
     "Not connected": "Не підключено",
     "Cached": "З кешу",
     "Most popular content by pageviews": "Найпопулярніший контент за переглядами",
