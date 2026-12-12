@@ -330,6 +330,8 @@
     padding: .45rem .6rem;
     text-align: start;
     vertical-align: top;
+    // Keep words whole: the inherited `overflow-wrap: anywhere` split them in narrow columns.
+    overflow-wrap: break-word;
   }
   thead th {
     border-bottom: 1px solid var(--ps-border);
