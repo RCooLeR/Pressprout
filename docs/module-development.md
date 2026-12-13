@@ -160,6 +160,7 @@ real installation.
 | Render a versioned custom block | A block declaration and `extension.BlockRenderer` |
 | Maintain a projection after publication changes | A declared consumer and `extension.Consumer` |
 | Manage module-owned records | Aggregate and management declarations with validators and commands |
+| Keep module-owned records in step with an external feed | A job that declares `aggregates` and uses `JobInput.Aggregates` |
 | Expose approved public module data | The explicit public aggregate presenter contract |
 | Add a trusted Desk workflow | A deployment-owned admin bundle built with the private SDK |
 
@@ -207,6 +208,86 @@ and retain the compatible executable and data backup for recovery. See the
 [migration contract](themes-and-modules.md#compiled-module-migrations) and
 [Resource Tools migrations](../internal/modules/resourcetools/migrations) for
 the implemented formats.
+
+## Update owned records from a job
+
+Extension API 1.4.0 lets a durable job change the aggregates of its own
+module, for example to copy an external feed into records that public
+aggregate blocks present. List them on the job:
+
+```json
+{
+  "extension_api": "^1.4.0",
+  "capabilities": ["module.storage", "module.management", "jobs.enqueue", "jobs.schedule"],
+  "aggregates": [{"id": "example.feed.queues", "version": 1, "table": "queues", "receipts": "queue_receipts"}],
+  "jobs": [{"id": "example.feed.sync", "timeout_seconds": 50, "aggregates": ["example.feed.queues"]}],
+  "schedules": [{"id": "example.feed.every-minute", "job": "example.feed.sync", "interval_seconds": 60}]
+}
+```
+
+A job names one to eight aggregates, all declared by its own module; the
+registry refuses any other name before a command runs. That job's handler
+receives a writer in `JobInput.Aggregates`. Every other job receives nil.
+
+```go
+func syncQueue(ctx context.Context, in extension.JobInput) error {
+    record := uuid.NewSHA1(feedNamespace, []byte("queue/1.1"))
+    current, err := in.Aggregates.Read(ctx, "example.feed.queues", record)
+    if err != nil {
+        return err
+    }
+    // Fetch the feed, skip an unchanged record, build private and public JSON.
+    _, err = in.Aggregates.Apply(ctx, extension.JobAggregateChange{
+        Aggregate:       "example.feed.queues",
+        RecordID:        record,
+        RequestID:       uuid.NewSHA1(record, []byte(etag)),
+        ExpectedVersion: current.Version,
+        Change:          extension.AggregateChange{PrivateData: private, PublicData: public},
+    })
+    return err
+}
+```
+
+The writer applies the same rules as a
+[management command](module-management.md#storage-and-lifecycle-contract):
+
+- `Read` returns the current record with its private data. An absent record
+  has version 0; a purged identity returns `extension.ErrAggregatePurged`.
+- `Apply` runs the aggregate's validator and the size limits (64 KiB private,
+  16 KiB public, unambiguous JSON objects), then commits the next version and a
+  metadata receipt in one transaction. `ExpectedVersion` 0 creates the record
+  under the UUID the job chooses, so content can refer to a stable UUIDv5
+  before the first run. A purge needs the current version and leaves a
+  tombstone that is never reused.
+- Jobs and operators share one version sequence. A stale `ExpectedVersion`
+  returns `extension.ErrAggregateConflict`; read again in the next run.
+- The receipt names the job ID as its command and `extension.JobActorID(job)`,
+  a fixed UUIDv5 system identity, as its actor. Repeating a request ID with the
+  same change returns the first receipt; another change under it returns
+  `ErrAggregateConflict`. Derive request IDs from the content, so a retried run
+  replays instead of adding a version.
+- Each call rechecks that the module is enabled with the exact compiled package
+  and that the run still holds its job lease. The first successful call pins
+  the activation, so a disable and re-enable cycle refuses the run's later calls.
+  Calls outside the declared aggregates, after a lost lease or after the
+  handler returned get `extension.ErrAggregateRefused`. Do not keep the writer.
+
+A job runs until its `timeout_seconds` (60 by default, at most 3600) and holds
+none of the three-second hook slots that renderers and presenters share. A
+returned error fails the attempt; the queue retries it with backoff from five
+seconds, five attempts by default. The recorded failure keeps the names of the
+errors above and `extension.ErrInvalidInput`; any other handler error is
+recorded as a generic module failure without its text. A schedule enqueues at
+most one waiting run: while a run is queued, retrying or still running, the
+next interval is skipped rather than overlapped.
+
+Write only what changed. Pages with public aggregate views are `private,
+no-store`, so a reader sees a committed change on the next request, but a
+response prepared before the change fails its freshness recheck with a
+transient 503. What counts as approved is the module's own rule: the public
+data a job writes must already hold what the presenter returns, including the
+approved revision and the source version (`current.Version+1`). See
+[public aggregate views](public-aggregate-views.md#feed-a-view-from-a-job).
 
 ## Build a Desk view with the SDK
 

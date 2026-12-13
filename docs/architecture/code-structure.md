@@ -33,7 +33,7 @@ flowchart TB
     subgraph Core["Go Application Services & Domain"]
         Services[Editorial, Publishing, Access, SEO, Media, Forms, Diagnostics]
         Renderer[Theme Renderer html/template + Visual Tokens]
-        ExtReg[Compiled Module Registry pkg/extension 1.3.0]
+        ExtReg[Compiled Module Registry pkg/extension 1.4.0]
     end
 
     subgraph Workers["Background Processing"]
@@ -92,7 +92,7 @@ Dependencies strictly point **inward**:
 | --- | --- |
 | `cmd/pressprout` | Stock CLI binary entrypoint. Invokes `pkg/host` with default embedded Desk bundle and no extra compiled modules. |
 | `pkg/host` | Public entry point for **custom-host builds**. Call `host.Run(ctx, args, out, myModule.Register)` to compile your own Go modules into a Pressprout binary. |
-| `pkg/extension` | Public Go SDK (**Extension API `1.3.0`**): `Manifest`, `Builder`, `Registry`, `JobSpec` (with `MCPExpose`), `ScheduleSpec`, `BlockSpec`, `ActionSpec`, `ProjectionSpec`, `PublicAggregateSpec`, `ManagementSpec`, `AdminSpec`, and module `Migration`s. |
+| `pkg/extension` | Public Go SDK (**Extension API `1.4.0`**): `Manifest`, `Builder`, `Registry`, `JobSpec` (with `MCPExpose`), `ScheduleSpec`, `BlockSpec`, `ActionSpec`, `ProjectionSpec`, `PublicAggregateSpec`, `ManagementSpec`, `AdminSpec`, and module `Migration`s. |
 | `admin` (`bundle.go`, `assets.go`) | Embeds `admin/dist/` via `go:embed` and validates compiled module Admin Extension bundles against the registry. |
 
 ### `internal/` Packages by Layer

@@ -320,7 +320,7 @@ func (b *Builder) Build() (*Registry, error) {
 				if _, exists := registry.jobs[job.ID]; exists {
 					return nil, fmt.Errorf("duplicate job %q", job.ID)
 				}
-				registry.jobs[job.ID] = jobBinding{owner: module.ID, spec: job, run: b.registered[module.ID].handlers.Jobs[job.ID]}
+				registry.jobs[job.ID] = jobBinding{owner: module.ID, spec: cloneJobSpec(job), run: b.registered[module.ID].handlers.Jobs[job.ID]}
 				registry.jobOrder = append(registry.jobOrder, job.ID)
 			}
 			for _, sched := range module.Schedules {
@@ -415,6 +415,9 @@ func cloneManifest(m Manifest) Manifest {
 		m.Consumers[i] = cloneConsumer(m.Consumers[i])
 	}
 	m.Jobs = slices.Clone(m.Jobs)
+	for index := range m.Jobs {
+		m.Jobs[index] = cloneJobSpec(m.Jobs[index])
+	}
 	m.Schedules = slices.Clone(m.Schedules)
 	return m
 }
