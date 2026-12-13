@@ -4,7 +4,7 @@ This page covers compiled modules, whose IDs have a dot. The switchable features
 
 Extension API 1.1 adds private, operator-managed module aggregates. A compiled module declares its owned record and receipt tables, typed validator and management commands. The host prepares authorized data, runs the module's computation outside SQL, then commits one aggregate and its metadata receipt atomically.
 
-This is a foundation for modules with operational data. It does not provide stock reservations, payments, durable module jobs, multi-product transactions, or custom financial permissions. A deployment-owned React interface is available through the [trusted admin extension SDK](admin-extensions.md). Native Go modules remain trusted process code. The supported service supplies no SQL handle, session token or service credentials to callbacks.
+This is a foundation for modules with operational data. It does not provide stock reservations, payments, multi-product transactions, or custom financial permissions. Since extension API 1.4.0 a module's own durable jobs can also change its aggregates ([module job changes](#module-job-changes)). A deployment-owned React interface is available through the [trusted admin extension SDK](admin-extensions.md). Native Go modules remain trusted process code. The supported service supplies no SQL handle, session token or service credentials to callbacks.
 
 ## Optional commerce catalog
 
@@ -86,6 +86,10 @@ The new SDK fields are omitted from legacy manifests. The retained `core.content
 Native backup and restore validate module table shape, typed private/public data, purged payload absence and current transaction receipts. Verification reads 64-row keyset pages and closes each SQL cursor before invoking a typed validator. A compiled optional module without an installation record has no aggregate data authority; installed aggregates are checked even when disabled. Any purge receipt must remain the latest committed tombstone, so a later resurrection fails verification. Recovery does not execute a management callback to replay an already completed request. These catalog operations enqueue no external work.
 
 Run `scripts/test-storage.ps1 -ModuleManagementOnly -Line floor` and `-Line current` for the required CLI/HTTP, owned transaction, concurrency, lifecycle and native restore matrix. Normal full storage runs also invoke the managed CLI/HTTP and storage contracts on isolated databases. The public host test separately builds and runs a consuming Go module.
+
+## Module job changes
+
+Extension API 1.4.0 adds a second writer: a durable job that lists aggregates of its own module in its `aggregates` receives `JobInput.Aggregates`. The host applies its changes under the job's system identity, `extension.JobActorID(job)`, with the same canonical JSON limits, typed validator, record versions, purge tombstones and receipts; the receipt's command is the job ID. Instead of a session, each call rechecks the job's live lease, the enabled module's exact installed package and the activation pinned by the run's first successful call. Request IDs are scoped by actor, so an operator request cannot replay a job's receipt, or the reverse. Native verification treats these receipts like any other. Integration keys and remote agents still have no management route; an agent with the `settings` grant can only enqueue a job that sets `mcp_expose`. The [job writer rules](module-development.md#update-owned-records-from-a-job) cover the handler side.
 
 ## Operator quotes and approved public dependencies
 

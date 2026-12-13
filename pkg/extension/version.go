@@ -3,7 +3,7 @@ package extension
 import "github.com/RCooLeR/Pressprout/internal/apiversion"
 
 const (
-	HostVersion        = "1.3.0"
+	HostVersion        = "1.4.0"
 	coreContentVersion = "1.0.0"
 )
 
