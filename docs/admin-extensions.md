@@ -130,7 +130,30 @@ func main() {
 
 `LoadAdminBundle` snapshots a deployment-trusted filesystem: at most 256 assets and 32 MiB, with regular files, strict manifest JSON, exact inventory, and verified hashes. Symlinks, traversal, duplicate paths, and unsupported chunk names fail validation. The host checks each owner against its compiled registry before executing a command. Core HTML and social assets remain fixed. Approved SPA paths receive that HTML; missing chunks return 404. `host.Run` retains the stock desk behavior.
 
-Module installation and activation remain explicit native lifecycle operations. A bundled view appears in Tools only for an unrestricted authenticated operator and the exact currently enabled package. Rebuild and deploy Go code and assets together when changing package identity.
+Module installation and activation remain explicit native lifecycle operations. A bundled view appears in the menu (under Tools, or in the extension's own section) only for an unrestricted authenticated operator and the exact currently enabled package. Rebuild and deploy Go code and assets together when changing package identity.
+
+## Desk menu placement
+
+By default an extension's views are entries under Tools, in declared order. An extension can instead declare one top-level section of its own, as Analytics has with its pages:
+
+```js
+{
+  owner,
+  widgets: [],
+  views: [summaryView, followersView],
+  section: {title: {en: "Technical statistics", uk: "Технічна статистика"}, icon: "analytics", order: 76},
+}
+```
+
+The section lists that extension's views in declared order, each labelled with its view title, and its own link opens the first one. A section with one view whose title equals the section title is a single link, as Users is.
+
+- `title` follows the rules of a view title (an `en` fallback, at most 30 canonical locales) with at most 64 characters per label.
+- `icon` is optional and names one of the desk's own icons (`DeskIconName` in the SDK declarations, such as `analytics`, `diagnostics`, `packages` or `plug`); it defaults to `plug`. An extension cannot supply icon markup or a URL.
+- `order` is optional, a number from 1 to 999 that places the section among the built-in ones: 2 Overview, 3 Analytics, 5 Articles, 10 Media, 25 Editorial, 30 Downloads, 60 Appearance, 70 Users, 75 Tools, 80 Settings, 82 SEO, 85 Content types, 90 Security, 95 Network. It defaults to 100, after them. On a tie the built-in section comes first.
+
+`section` accepts no other members; an invalid declaration makes `mountDesk` reject the options, like any other invalid metadata. Visibility does not change: the section's entries follow the same operator and enabled-package rules as entries under Tools, and a section without visible entries stays out of the menu.
+
+Every extension view renders in the desk's normal page frame (`main.ps-main`, the skip link's target) with the same padding as core screens. The host draws the view title as the page's `h1`; the view renders below it.
 
 ## View and widget contracts
 

@@ -14,6 +14,7 @@ import {
 import type { ErrorInfo, ReactNode } from "react";
 import type { AdminViewProps, AdminWidgetInput, DeskOptions, ExtensionDefinition, ViewDefinition } from "./sdk-public";
 import {
+  extensionMenu,
   ExtensionProblem,
   labelFor,
   packageEqual,
@@ -284,7 +285,8 @@ function ExtensionView(
       </button>
     </div>
   );
-  if (!active || !Renderer) return fallback;
+  // The same page frame as core screens: padding beside the menu and the skip link's target.
+  if (!active || !Renderer) return <main id="main" className="ps-main">{fallback}</main>;
   const readOnly = !!view.readOnly;
   const props: AdminViewProps = {
     owner: extension.owner,
@@ -306,7 +308,7 @@ function ExtensionView(
     setBusy,
   };
   return (
-    <>
+    <main id="main" className="ps-main">
       <h1>{labelFor(view.title, locale)}</h1>
       {problem && (
         <p role="alert">
@@ -329,7 +331,7 @@ function ExtensionView(
           <Renderer {...props} />
         </ExtensionBoundary>
       </AccessContext.Provider>
-    </>
+    </main>
   );
 }
 
@@ -347,30 +349,36 @@ export function useExtensionFeatures(session: Session): DeskFeature[] {
   if (!runtime || !state) return [];
   // Never hand a previous actor's identity or draft to a newly authenticated session.
   if (state.siteId !== session.site_id || state.actorId !== session.user_id) return [];
-  return runtime.manifest.extensions.map((extension) => ({
-    key: extension.owner.ID,
-    screens: extension.views.map((view) => ({
-      id: view.id,
-      path: viewPath(view.id),
-      prefix: true,
-      title: {
-        catalog: { [labelFor(view.title, locale)]: labelFor(view.title, locale) },
-        key: labelFor(view.title, locale),
-      },
-      visible: (candidate: Session) => can(candidate, "settings"),
-      render: (context: DeskScreenContext) => (
-        <ExtensionView
-          key={`${state.siteId}/${state.actorId}/${extension.owner.Digest}/${view.id}`}
-          runtime={runtime}
-          extension={extension}
-          view={view}
-          state={state}
-          refresh={setState}
-          context={context}
-        />
-      ),
-    })),
-    menu: extension.views.filter(() => state.modules.some((module) => packageEqual(module.package, extension.owner)))
-      .map((view, index) => ({ section: "tools" as const, screen: view.id, order: 50 + index })),
-  }));
+  return runtime.manifest.extensions.map((extension) => {
+    // Only the exact enabled package gets menu entries; a section left without entries stays out of the menu.
+    const active = state.modules.some((module) => packageEqual(module.package, extension.owner));
+    const { sections, entries } = extensionMenu(extension, locale);
+    return {
+      key: extension.owner.ID,
+      screens: extension.views.map((view) => ({
+        id: view.id,
+        path: viewPath(view.id),
+        prefix: true,
+        title: {
+          catalog: { [labelFor(view.title, locale)]: labelFor(view.title, locale) },
+          key: labelFor(view.title, locale),
+        },
+        visible: (candidate: Session) => can(candidate, "settings"),
+        render: (context: DeskScreenContext) => (
+          <ExtensionView
+            key={`${state.siteId}/${state.actorId}/${extension.owner.Digest}/${view.id}`}
+            runtime={runtime}
+            extension={extension}
+            view={view}
+            state={state}
+            refresh={setState}
+            context={context}
+          />
+        ),
+      })),
+      menu: active ? entries : [],
+      // The extension's own top-level section, built like the per-type sections.
+      runtimeMenu: () => ({ sections: active ? sections : [], entries: [] }),
+    };
+  });
 }

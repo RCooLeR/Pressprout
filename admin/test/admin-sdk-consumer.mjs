@@ -90,11 +90,17 @@ export async function packedConsumer(t, { backend = exampleBackend, directory } 
     join(resolved, "entry.tsx"),
     `
 import {mountDesk,AdminWidget} from "pressprout-admin/sdk";
-import type {AdminViewProps,TextWidgetProps} from "pressprout-admin/sdk";
+import type {AdminViewProps,ExtensionDefinition,ExtensionSection,TextWidgetProps} from "pressprout-admin/sdk";
 import {useEffect,useState} from "react";
 import {commerceDeskOptions} from "./commerce";
 import backend from "./modules.json";
 const base=commerceDeskOptions(backend as Parameters<typeof commerceDeskOptions>[0]);
+// An extension may list its views in a top-level section of its own, named by one of the desk's icons.
+const section:ExtensionSection={title:{en:"Commerce",ar:"التجارة"},icon:"packages",order:26};
+const sectioned:ExtensionDefinition={...base.manifest!.extensions[0],section};
+// @ts-expect-error A section icon is a desk icon name, never a URL.
+const remoteIcon:ExtensionSection={title:{en:"Commerce"},icon:"https://invalid.example/icon.svg"};
+void sectioned;void remoteIcon;
 function UnsafeWidget(props:TextWidgetProps){useEffect(()=>props.onChange("changed-without-permission"),[]);return <input id={props.inputId} aria-labelledby={props.labelledBy} value={props.value} readOnly/>;}
 function HiddenWidget():never{throw new Error("A hidden widget was mounted");}
 function FailedWidget():never{throw new Error("Expected widget render failure");}

@@ -97,6 +97,70 @@ test("namespaces and exact operation IDs are validated independently of prefixes
   );
 });
 
+test("an optional extension section is closed and bounded, and lists its views in declared order", () => {
+  const options = (section, views = [view]) => ({
+    manifest: {
+      api: "pressprout.admin",
+      version: 1,
+      extensions: [{ ...extension, views, ...(section === undefined ? {} : { section }) }],
+    },
+  });
+  // Without a section the views stay under Tools, as before.
+  assert.deepEqual(sdk.extensionMenu(sdk.validateOptions(options()).extensions[0], "en"), {
+    sections: [],
+    entries: [{ section: "tools", screen: view.id, order: 50 }],
+  });
+  const second = { ...view, id: "commerce.catalog.followers", title: { en: "Followers" } };
+  const declared = sdk.validateOptions(
+    options({ title: { en: "Technical statistics", uk: "Технічна статистика" }, icon: "analytics", order: 76 }, [
+      second,
+      view,
+    ]),
+  );
+  assert.throws(() => {
+    declared.extensions[0].section.order = 1;
+  }, TypeError);
+  const menu = sdk.extensionMenu(declared.extensions[0], "uk-UA");
+  assert.deepEqual(menu.sections, [{
+    id: "ext:commerce.catalog",
+    label: { catalog: { "Технічна статистика": "Технічна статистика" }, key: "Технічна статистика" },
+    icon: "analytics",
+    order: 76,
+  }]);
+  assert.deepEqual(menu.entries.map((entry) => [entry.section, entry.screen, entry.label]), [
+    ["ext:commerce.catalog", second.id, undefined],
+    ["ext:commerce.catalog", view.id, undefined],
+  ]);
+  assert.ok(menu.entries[0].order < menu.entries[1].order);
+  const defaults = sdk.extensionMenu(sdk.validateOptions(options({ title: { en: "Commerce" } })).extensions[0], "de");
+  assert.deepEqual(
+    [defaults.sections[0].label.key, defaults.sections[0].icon, defaults.sections[0].order],
+    ["Commerce", sdk.defaultSectionIcon, sdk.defaultSectionOrder],
+  );
+  for (
+    const section of [
+      null,
+      [],
+      "Commerce",
+      {},
+      { title: "Commerce" },
+      { title: [] },
+      { title: { uk: "Статистика" } },
+      { title: { en: "x".repeat(65) } },
+      { title: { en: "Stats" }, href: "https://invalid.example/stats" },
+      { title: { en: "Stats" }, icon: "https://invalid.example/icon.svg" },
+      { title: { en: "Stats" }, icon: "constructor" },
+      { title: { en: "Stats" }, icon: ["plug"] },
+      { title: { en: "Stats" }, order: 0 },
+      { title: { en: "Stats" }, order: 1000 },
+      { title: { en: "Stats" }, order: Number.NaN },
+      { title: { en: "Stats" }, order: "76" },
+    ]
+  ) {
+    assert.throws(() => sdk.validateOptions(options(section)), Error, JSON.stringify(section));
+  }
+});
+
 test("SDK sends exact context through the operation, preserving draft on stale identity and generation", async () => {
   const prior = globalThis.fetch;
   const drafts = new sdk.ScopedDrafts(), key = drafts.key(state, owner, view.id);
