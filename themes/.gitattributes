@@ -1,10 +1,6 @@
-# The standalone executable embeds these exact bytes in an immutable release.
-starter-1.1.0/**/*.html text eol=lf
-starter-1.1.0/**/*.css text eol=lf
-starter-1.1.0/**/*.json text eol=lf
-starter-1.2.0/**/*.html text eol=lf
-starter-1.2.0/**/*.css text eol=lf
-starter-1.2.0/**/*.json text eol=lf
-starter-1.3.0/**/*.html text eol=lf
-starter-1.3.0/**/*.css text eol=lf
-starter-1.3.0/**/*.json text eol=lf
+# The standalone executable embeds these exact bytes in an immutable release (bundle.go), and
+# the tests pin each release's digest, so every versioned starter release stays LF in every
+# checkout, whatever core.autocrlf says. The pattern covers the next release directory too.
+starter-[0-9]*/**/*.html text eol=lf
+starter-[0-9]*/**/*.css text eol=lf
+starter-[0-9]*/**/*.json text eol=lf
