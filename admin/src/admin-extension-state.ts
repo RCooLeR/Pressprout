@@ -1,5 +1,6 @@
 import { canonicalJSON, parseJSON, writeJSON } from "./api";
-import type { DeskOptions, ExtensionDefinition, ModulePackage, ViewDefinition } from "./sdk-public";
+import type { DeskMenuEntry, DeskMenuSectionDefinition, DeskSectionId } from "./desk/registry";
+import type { DeskIconName, DeskOptions, ExtensionDefinition, ModulePackage, ViewDefinition } from "./sdk-public";
 
 export const moduleName = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/;
 export const canonicalUUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -17,6 +18,93 @@ export function viewPath(id: string) {
 }
 export function labelFor(labels: Readonly<Record<string, string>>, locale: string) {
   return labels[locale] ?? labels[locale.split("-")[0]] ?? labels.en ?? Object.values(labels)[0] ?? "";
+}
+// Every public icon name; the compiler keeps this list and the public union equal.
+const deskIcons: Readonly<Record<DeskIconName, true>> = {
+  plus: true,
+  overview: true,
+  analytics: true,
+  articles: true,
+  media: true,
+  downloads: true,
+  packages: true,
+  trash: true,
+  reviews: true,
+  contributions: true,
+  calendar: true,
+  quality: true,
+  seo: true,
+  guides: true,
+  navigation: true,
+  reading: true,
+  options: true,
+  taxonomy: true,
+  themes: true,
+  redirects: true,
+  types: true,
+  users: true,
+  mail: true,
+  diagnostics: true,
+  security: true,
+  network: true,
+  external: true,
+  menu: true,
+  signOut: true,
+  close: true,
+  sun: true,
+  moon: true,
+  search: true,
+  sparkles: true,
+  folder: true,
+  tag: true,
+  key: true,
+  bot: true,
+  inbox: true,
+  backup: true,
+  palette: true,
+  layout: true,
+  alertTriangle: true,
+  checkCircle: true,
+  info: true,
+  fileExport: true,
+  fileImport: true,
+  pageTree: true,
+  sections: true,
+  lock: true,
+  plug: true,
+  list: true,
+  sliders: true,
+  shield: true,
+  wand: true,
+};
+export const defaultSectionIcon: DeskIconName = "plug";
+export const defaultSectionOrder = 100;
+
+/**
+ * Where an extension's views sit in the Desk menu: in declared order in a top-level section of its
+ * own ("ext:<owner ID>") when the extension declares one, else under Tools. Entries carry no label,
+ * so the menu shows each view's title.
+ */
+export function extensionMenu(extension: ExtensionDefinition, locale: string): {
+  sections: DeskMenuSectionDefinition[];
+  entries: DeskMenuEntry[];
+} {
+  if (!extension.section) {
+    return {
+      sections: [],
+      entries: extension.views.map((view, index) => ({ section: "tools", screen: view.id, order: 50 + index })),
+    };
+  }
+  const id: DeskSectionId = `ext:${extension.owner.ID}`, label = labelFor(extension.section.title, locale);
+  return {
+    sections: [{
+      id,
+      label: { catalog: { [label]: label }, key: label },
+      icon: extension.section.icon ?? defaultSectionIcon,
+      order: extension.section.order ?? defaultSectionOrder,
+    }],
+    entries: extension.views.map((view, index) => ({ section: id, screen: view.id, order: 10 * (index + 1) })),
+  };
 }
 
 export class ExtensionProblem extends Error {
@@ -65,13 +153,28 @@ export function validateOptions(options: DeskOptions) {
   const validID = (id: string, owner: string) =>
     moduleName.test(id) && id.startsWith(owner + ".") && id.length <= 96 && !ids.has(id);
   for (const extension of manifest.extensions) {
-    closed(extension, ["owner", "widgets", "views"]);
+    closed(extension, ["owner", "widgets", "views", "section"]);
     closed(extension.owner, ["ID", "Version", "Digest"]);
     if (
       !validPackage(extension.owner) || owners.has(extension.owner.ID) || extension.widgets.length > 32 ||
       extension.views.length > 16
     ) throw new Error("Invalid admin extension owner or declaration bounds.");
     owners.add(extension.owner.ID);
+    const section: unknown = extension.section;
+    if (section !== undefined) {
+      const title = (section as { title?: unknown } | null)?.title;
+      if (
+        !section || typeof section !== "object" || Array.isArray(section) || !title || typeof title !== "object" ||
+        Array.isArray(title)
+      ) throw new Error("Invalid admin section declaration.");
+      closed(section, ["title", "icon", "order"]);
+      labels(title as Readonly<Record<string, string>>, 64);
+      const { icon, order } = section as { icon?: unknown; order?: unknown };
+      if (
+        icon !== undefined && (typeof icon !== "string" || !Object.hasOwn(deskIcons, icon)) ||
+        order !== undefined && (typeof order !== "number" || !Number.isFinite(order) || order < 1 || order > 999)
+      ) throw new Error("Invalid admin section icon or order.");
+    }
     for (const widget of extension.widgets) {
       closed(widget, ["id", "version", "kind"]);
       if (

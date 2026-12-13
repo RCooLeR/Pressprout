@@ -227,6 +227,12 @@ ownership, allowed emitted imports, file inventory and hashes. They establish
 integrity, not the safety of arbitrary JavaScript. Extension code runs with
 the signed-in operator's browser privileges.
 
+Views are entries under Tools unless the extension declares a `section`: a
+title, one of the desk's own icon names and an order. Then its views form a
+top-level menu section of their own, in declared order, as Analytics does with
+its pages ([Desk menu placement](admin-extensions.md#desk-menu-placement)).
+Either way a view renders in the desk's normal page frame under its title.
+
 The current widgets support controlled text and boolean values inside module
 views. They do not attach custom controls to native content field definitions.
 Honor the supplied accessible IDs, readonly and access states, locale and RTL

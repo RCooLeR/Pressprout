@@ -31,10 +31,81 @@ export interface ViewDefinition {
   readonly commands: readonly string[];
   readonly readOnly?: boolean;
 }
+/** The Desk's own outline icons by name. A section names one; an extension never supplies markup or a URL. */
+export type DeskIconName =
+  | "plus"
+  | "overview"
+  | "analytics"
+  | "articles"
+  | "media"
+  | "downloads"
+  | "packages"
+  | "trash"
+  | "reviews"
+  | "contributions"
+  | "calendar"
+  | "quality"
+  | "seo"
+  | "guides"
+  | "navigation"
+  | "reading"
+  | "options"
+  | "taxonomy"
+  | "themes"
+  | "redirects"
+  | "types"
+  | "users"
+  | "mail"
+  | "diagnostics"
+  | "security"
+  | "network"
+  | "external"
+  | "menu"
+  | "signOut"
+  | "close"
+  | "sun"
+  | "moon"
+  | "search"
+  | "sparkles"
+  | "folder"
+  | "tag"
+  | "key"
+  | "bot"
+  | "inbox"
+  | "backup"
+  | "palette"
+  | "layout"
+  | "alertTriangle"
+  | "checkCircle"
+  | "info"
+  | "fileExport"
+  | "fileImport"
+  | "pageTree"
+  | "sections"
+  | "lock"
+  | "plug"
+  | "list"
+  | "sliders"
+  | "shield"
+  | "wand";
+/** A top-level Desk menu section of the extension's own, in place of Tools. */
+export interface ExtensionSection {
+  /** The menu label by desk locale, with an English fallback; at most 64 characters each. */
+  readonly title: Labels;
+  /** Defaults to "plug". */
+  readonly icon?: DeskIconName;
+  /**
+   * Position among the top-level sections, from 1 to 999: 2 Overview, 3 Analytics, 5 Articles, 75 Tools,
+   * 80 Settings, 95 Network. Defaults to 100, after the built-in sections.
+   */
+  readonly order?: number;
+}
 export interface ExtensionDefinition {
   readonly owner: ModulePackage;
   readonly widgets: readonly WidgetDefinition[];
   readonly views: readonly ViewDefinition[];
+  /** Lists the views, in declared order, in a section of their own instead of under Tools. */
+  readonly section?: ExtensionSection;
 }
 export interface ExtensionManifest {
   readonly api: "pressprout.admin";
