@@ -11,7 +11,7 @@ Pressprout/
 ├── cmd/
 │   └── pressprout/              # Stock binary entrypoint (single call into pkg/host / internal/app)
 ├── pkg/                         # Public Go SDK imported by custom-host builds and compiled modules
-│   ├── extension/               # Compiled module SDK (Extension API 1.3.0: jobs, schedules, blocks, actions, migrations, management)
+│   ├── extension/               # Compiled module SDK (Extension API 1.4.0: jobs, schedules, blocks, actions, migrations, management)
 │   └── host/                    # Custom host runner (lets your own main.go register compiled Go modules)
 ├── internal/                    # Private modular-monolith packages (60+ packages grouped by domain & layer)
 │   ├── app/                     # CLI commands (urfave/cli/v3), config parsing, wiring, server & worker startup
