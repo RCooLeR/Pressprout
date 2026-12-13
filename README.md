@@ -75,7 +75,7 @@ Open **`http://localhost:8080/admin/`**, sign in as `owner`, and publish your fi
 
 ### Architecture & Internals
 - [**Filesystem Layout**](docs/architecture/filesystem-layout.md) — Repo layout + production directories (`--private-files-dir`, `--themes-dir`, `--backup-dir`, `--mail-secrets-dir`, Aegrail Gate, GeoIP, `*_FILE` secrets).
-- [**Code Structure & Request Lifecycle**](docs/architecture/code-structure.md) — Complete Go package map (`cmd/`, `pkg/host`, `pkg/extension` `1.3.0`, 60+ `internal/*` packages), React Desk (`admin/src/features/*`), Mermaid diagrams, and trust boundaries.
+- [**Code Structure & Request Lifecycle**](docs/architecture/code-structure.md) — Complete Go package map (`cmd/`, `pkg/host`, `pkg/extension` `1.4.0`, 60+ `internal/*` packages), React Desk (`admin/src/features/*`), Mermaid diagrams, and trust boundaries.
 - [**Database Schemas**](docs/architecture/database-schemas.md) — 3-engine compatibility contract, core schema `355`, Mermaid ER diagrams, custom-field indexing, and all 190+ tables grouped by domain.
 
 ### Guides
@@ -84,7 +84,7 @@ Open **`http://localhost:8080/admin/`**, sign in as `owner`, and publish your fi
 - [**Editorial & Publishing**](docs/guides/editorial-and-publishing.md) — Visual/code block editor, multilingual editions, revisions, live collaboration, reviews, scheduling, content quality, media & downloads.
 - [**Platform Features**](docs/guides/platform-features.md) — Admin Bar, Debug Bar, Telescope Diagnostics, Error/Warning Log, HTML Cache, Durable Job Queue, Webhooks, Visual Form Builder, Audit Log, SEO, Analytics & Consent, Aegrail Gate, and Maintenance Mode.
 - [**Custom Themes**](docs/guides/custom-themes.md) — `theme scaffold`, `theme.json`, Go `html/template` helpers, `--watch-theme` live reload, Visual Theme Designer, and 5 framework examples (`examples/themes/`).
-- [**Custom Go Modules**](docs/guides/custom-modules.md) — `module scaffold`, `pkg/extension` `1.3.0`, custom hosts (`pkg/host`), migrations, blocks, actions, durable `JobSpec` (with `MCPExpose: true`) and `ScheduleSpec`.
+- [**Custom Go Modules**](docs/guides/custom-modules.md) — `module scaffold`, `pkg/extension` `1.4.0`, custom hosts (`pkg/host`), migrations, blocks, actions, durable `JobSpec` (with `MCPExpose: true`) and `ScheduleSpec`.
 - [**AI & Remote MCP**](docs/guides/ai-and-mcp.md) — Zero-config `/mcp`, OAuth 2.1 + PKCE, 180+ tools, 8 Resources, 5 Prompts, Tool Profiles, Approval Inbox, Loopback DCR, Ollama AI, Image Generation, and Semantic Search.
 - [**Deployment & Operations**](docs/guides/deployment-and-operations.md) — Caddy/nginx reverse proxies, systemd units, consistent backups & restore, rehearsed upgrades, mail providers, and Prometheus `/metrics`.
 - [**Security & Access Control**](docs/guides/security-and-access.md) — Roles, 16 capabilities, scoped grants, TOTP 2FA, OIDC SSO, Aegrail Gate, IP rules, and secret management.

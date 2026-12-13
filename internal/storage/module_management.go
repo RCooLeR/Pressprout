@@ -407,37 +407,45 @@ func (s *Store) CommitModuleManagement(ctx context.Context, prepared PreparedMod
 			if current.Version != in.ExpectedVersion {
 				return zero, ErrConflict
 			}
-			var private, public any
-			if !change.Purge {
-				private, public = string(change.PrivateData), string(change.PublicData)
-			}
-			version := in.ExpectedVersion + 1
-			if current.Version == 0 {
-				_, err = tx.ExecContext(ctx, s.bind("INSERT INTO "+aggregateTable(aggregate, false)+" (site_id,record_id,version,last_request_id,private_data,public_data,purged) VALUES (?,?,?,?,?,?,?)"), s.id(authority.SiteID), s.id(in.RecordID), version, s.id(in.RequestID), private, public, change.Purge)
-			} else {
-				_, err = tx.ExecContext(ctx, s.bind("UPDATE "+aggregateTable(aggregate, false)+" SET version=?,last_request_id=?,private_data=?,public_data=?,purged=? WHERE site_id=? AND record_id=?"), version, s.id(in.RequestID), private, public, change.Purge, s.id(authority.SiteID), s.id(in.RecordID))
-			}
-			if err != nil {
-				return zero, err
-			}
-			if s.provisionHook != nil {
-				if err := s.provisionHook("module-management:after-record"); err != nil {
-					return zero, err
-				}
-			}
-			pkg, err := s.installedModuleState(ctx, tx, aggregate.Owner, "")
-			if err != nil {
-				return zero, err
-			}
-			receipt := ModuleManagementReceipt{RequestID: in.RequestID, RecordID: in.RecordID, Version: version, Purged: change.Purge, Command: in.Command, Package: pkg.ModulePackage}
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO "+aggregateTable(aggregate, true)+" (site_id,request_id,record_id,actor_id,fingerprint,receipt) VALUES (?,?,?,?,?,?)"), s.id(authority.SiteID), s.id(in.RequestID), s.id(in.RecordID), s.id(authority.ActorID), prepared.fingerprint, string(rawPromotionValue(receipt)))
-			return receipt, err
+			return s.writeOwnedAggregate(ctx, tx, aggregate, authority, in, prepared.fingerprint, change)
 		})
 		if !uniqueViolation(err) {
 			break
 		}
 	}
 	return result, err
+}
+
+// writeOwnedAggregate stores the next record version and its metadata receipt
+// for management commands and module jobs alike. The caller holds the record
+// lock, has found no receipt for the request and has checked the version.
+func (s *Store) writeOwnedAggregate(ctx context.Context, tx *sql.Tx, aggregate extension.AggregateBinding, authority ModuleManagementAuthority, in ModuleManagementRequest, fingerprint string, change extension.AggregateChange) (ModuleManagementReceipt, error) {
+	var private, public any
+	if !change.Purge {
+		private, public = string(change.PrivateData), string(change.PublicData)
+	}
+	version := in.ExpectedVersion + 1
+	var err error
+	if in.ExpectedVersion == 0 {
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO "+aggregateTable(aggregate, false)+" (site_id,record_id,version,last_request_id,private_data,public_data,purged) VALUES (?,?,?,?,?,?,?)"), s.id(authority.SiteID), s.id(in.RecordID), version, s.id(in.RequestID), private, public, change.Purge)
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE "+aggregateTable(aggregate, false)+" SET version=?,last_request_id=?,private_data=?,public_data=?,purged=? WHERE site_id=? AND record_id=?"), version, s.id(in.RequestID), private, public, change.Purge, s.id(authority.SiteID), s.id(in.RecordID))
+	}
+	if err != nil {
+		return ModuleManagementReceipt{}, err
+	}
+	if s.provisionHook != nil {
+		if err := s.provisionHook("module-management:after-record"); err != nil {
+			return ModuleManagementReceipt{}, err
+		}
+	}
+	pkg, err := s.installedModuleState(ctx, tx, aggregate.Owner, "")
+	if err != nil {
+		return ModuleManagementReceipt{}, err
+	}
+	receipt := ModuleManagementReceipt{RequestID: in.RequestID, RecordID: in.RecordID, Version: version, Purged: change.Purge, Command: in.Command, Package: pkg.ModulePackage}
+	_, err = tx.ExecContext(ctx, s.bind("INSERT INTO "+aggregateTable(aggregate, true)+" (site_id,request_id,record_id,actor_id,fingerprint,receipt) VALUES (?,?,?,?,?,?)"), s.id(authority.SiteID), s.id(in.RequestID), s.id(in.RecordID), s.id(authority.ActorID), fingerprint, string(rawPromotionValue(receipt)))
+	return receipt, err
 }
 
 func validManagementReceipt(receipt ModuleManagementReceipt) bool {

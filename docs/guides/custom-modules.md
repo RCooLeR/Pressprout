@@ -3,7 +3,7 @@
 Pressprout supports two clean extension tiers so you never have to choose between safety and raw power:
 
 1. **Declarative packages**: Content type schemas (`schema.json`), themes, and reusable patterns — validated data only, installable at runtime without compiling code.
-2. **Compiled Go modules (`pkg/extension` `1.3.0`)**: Full-power Go packages compiled into your own site executable via `pkg/host`. Modules declare explicit capabilities and can register **SQL migrations**, **projections**, **public aggregate views**, **custom article blocks**, **form actions**, **management APIs**, **trusted Desk admin extensions**, **durable background jobs** (optionally exposed directly to **Remote MCP**!), and **recurring schedules**.
+2. **Compiled Go modules (`pkg/extension` `1.4.0`)**: Full-power Go packages compiled into your own site executable via `pkg/host`. Modules declare explicit capabilities and can register **SQL migrations**, **projections**, **public aggregate views**, **custom article blocks**, **form actions**, **management APIs**, **trusted Desk admin extensions**, **durable background jobs** (optionally exposed directly to **Remote MCP**!), and **recurring schedules**.
 
 ---
 
@@ -34,7 +34,7 @@ modules/newsletter/
 
 ---
 
-## 2. Capabilities & `pkg/extension` `1.3.0` Primitives
+## 2. Capabilities & `pkg/extension` `1.4.0` Primitives
 
 Every compiled module must explicitly list every capability it uses in its `Manifest` so operators reviewing a custom host build know exactly what the module can do:
 
@@ -47,7 +47,7 @@ Every compiled module must explicitly list every capability it uses in its `Mani
 | **Public Aggregates (`PublicAggregateSpec`)** | Expose bounded, cache-aware read queries to themes and the Public Content API. |
 | **Management APIs (`ManagementSpec`)** | Capability-checked Desk/REST endpoints for managing module-owned resources (e.g. orders, quotes, subscribers). |
 | **Admin Extensions (`AdminSpec`)** | Mount trusted React screens inside the Desk sidebar using `@rcooler/react-admin` and `admin/sdk-package`. |
-| **Durable Jobs (`JobSpec` + `jobs.enqueue`)** | Background work stored in `background_jobs` with named queues, exponential retries (up to 25 attempts), timeouts (up to 3600s), and optional **`MCPExpose: true`** to auto-bridge the job as a Remote MCP tool! |
+| **Durable Jobs (`JobSpec` + `jobs.enqueue`)** | Background work stored in `background_jobs` with named queues, exponential retries (up to 25 attempts), timeouts (up to 3600s), and optional **`MCPExpose: true`** to auto-bridge the job as a Remote MCP tool! Since `1.4.0` a job that lists `Aggregates` of its own module can change them through `JobInput.Aggregates` ([job writer rules](../module-development.md#update-owned-records-from-a-job)). |
 | **Recurring Schedules (`ScheduleSpec` + `jobs.schedule`)** | Interval-based recurring tasks (minimum 60s) executed automatically by `pressprout worker` and visible in **Tools › Queue › Schedules**. |
 
 ---

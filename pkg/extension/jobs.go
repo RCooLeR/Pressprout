@@ -1,6 +1,7 @@
 package extension
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,9 +18,27 @@ import (
 const (
 	JobsEnqueue  = "jobs.enqueue"
 	JobsSchedule = "jobs.schedule"
+	// MaxJobAggregates bounds the owned aggregates one job may change.
+	MaxJobAggregates = 8
+)
+
+var (
+	// ErrAggregateConflict reports that a record no longer has the expected
+	// version, or that a request ID was already used for a different change.
+	ErrAggregateConflict = errors.New("module aggregate version or request conflict")
+	// ErrAggregatePurged reports a purged record identity, which is never reused.
+	ErrAggregatePurged = errors.New("module aggregate identity was purged")
+	// ErrAggregateRefused reports a change outside the job's authority: an
+	// aggregate the job does not declare, a disabled or replaced module, or a
+	// run that has finished or lost its lease.
+	ErrAggregateRefused = errors.New("module aggregate change refused")
 )
 
 var queueNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
+
+// jobActorNamespace scopes the system identities of module jobs. It is a
+// published constant: changing it would orphan the actor of existing receipts.
+var jobActorNamespace = uuid.MustParse("6f1c2d9e-5b7a-4c3e-9a8d-2e4f6b1c0a57")
 
 // JobSpec declares a durable background job handler owned by a compiled module.
 type JobSpec struct {
@@ -29,6 +48,9 @@ type JobSpec struct {
 	TimeoutSeconds int    `json:"timeout_seconds,omitempty"`
 	MCPExpose      bool   `json:"mcp_expose,omitempty"`
 	Description    string `json:"description,omitempty"`
+	// Aggregates lists aggregates of the same module that the job may change
+	// through JobInput.Aggregates. It requires extension API 1.4.0.
+	Aggregates []string `json:"aggregates,omitempty"`
 }
 
 // ScheduleSpec declares a recurring background task owned by a compiled module.
@@ -48,10 +70,51 @@ type JobInput struct {
 	Attempt   int
 	UniqueKey string
 	Payload   json.RawMessage
+	// Aggregates is nil unless the JobSpec declares aggregates. It is valid
+	// only while the handler runs and must not be retained.
+	Aggregates JobAggregates
 }
 
 // JobHandler executes one module-owned durable background job.
 type JobHandler func(context.Context, JobInput) error
+
+// JobAggregates is the host-issued writer of one job run. It acts under the
+// job's system identity (JobActorID) on the aggregates its JobSpec declares,
+// with the validators, size limits, versions and receipts of management
+// commands. It supplies no SQL handle, session or credential.
+type JobAggregates interface {
+	// Read returns the current record. An absent record has version zero and
+	// no data; a purged identity returns ErrAggregatePurged.
+	Read(ctx context.Context, aggregate string, record uuid.UUID) (AggregateSnapshot, error)
+	// Apply validates and commits one change and its metadata receipt in one
+	// transaction. Repeating a committed request returns its original receipt.
+	Apply(ctx context.Context, change JobAggregateChange) (JobAggregateReceipt, error)
+}
+
+// JobAggregateChange requests one versioned change. ExpectedVersion zero
+// creates RecordID, which the job may choose, for example a stable UUIDv5.
+// RequestID makes the change idempotent within the aggregate.
+type JobAggregateChange struct {
+	Aggregate       string
+	RecordID        uuid.UUID
+	RequestID       uuid.UUID
+	ExpectedVersion int64
+	Change          AggregateChange
+}
+
+// JobAggregateReceipt describes a committed change without record data.
+type JobAggregateReceipt struct {
+	RequestID uuid.UUID
+	RecordID  uuid.UUID
+	Version   int64
+	Purged    bool
+}
+
+// JobActorID returns the system identity under which the host applies the
+// aggregate changes of a declared job. Receipts record it as their actor.
+func JobActorID(job string) uuid.UUID {
+	return uuid.NewSHA1(jobActorNamespace, []byte(job))
+}
 
 type jobBinding struct {
 	owner string
@@ -62,6 +125,11 @@ type jobBinding struct {
 type scheduleBinding struct {
 	owner string
 	spec  ScheduleSpec
+}
+
+func cloneJobSpec(spec JobSpec) JobSpec {
+	spec.Aggregates = slices.Clone(spec.Aggregates)
+	return spec
 }
 
 func validateJobsAndSchedules(m Manifest, handlers map[string]JobHandler, capabilities, seen map[string]bool) error {
@@ -87,6 +155,9 @@ func validateJobsAndSchedules(m Manifest, handlers map[string]JobHandler, capabi
 		if spec.MaxAttempts < 0 || spec.MaxAttempts > 25 || spec.TimeoutSeconds < 0 || spec.TimeoutSeconds > 3600 {
 			return fmt.Errorf("job %q has invalid retry or timeout bounds", spec.ID)
 		}
+		if err := validateJobAggregates(m, spec); err != nil {
+			return err
+		}
 		seen[spec.ID] = true
 		declaredJobs[spec.ID] = true
 	}
@@ -106,11 +177,30 @@ func validateJobsAndSchedules(m Manifest, handlers map[string]JobHandler, capabi
 	return nil
 }
 
+// validateJobAggregates admits only distinct aggregates declared by the job's
+// own module. Their storage and management capabilities are checked with them.
+func validateJobAggregates(m Manifest, spec JobSpec) error {
+	if spec.Aggregates == nil {
+		return nil
+	}
+	minimum, valid := apiversion.Compare(strings.TrimPrefix(m.ExtensionAPI, "^"), "1.4.0")
+	if !valid || minimum < 0 || len(spec.Aggregates) == 0 || len(spec.Aggregates) > MaxJobAggregates {
+		return fmt.Errorf("job %q aggregate changes require extension API 1.4.0 and 1 to %d aggregates", spec.ID, MaxJobAggregates)
+	}
+	for index, aggregate := range spec.Aggregates {
+		owned := slices.ContainsFunc(m.Aggregates, func(candidate AggregateSpec) bool { return candidate.ID == aggregate })
+		if !owned || slices.Contains(spec.Aggregates[:index], aggregate) {
+			return fmt.Errorf("job %q may change only distinct aggregates declared by its own module", spec.ID)
+		}
+	}
+	return nil
+}
+
 // Jobs lists registered module job specs in dependency order.
 func (r *Registry) Jobs() []JobSpec {
 	out := make([]JobSpec, 0, len(r.jobOrder))
 	for _, id := range r.jobOrder {
-		out = append(out, r.jobs[id].spec)
+		out = append(out, cloneJobSpec(r.jobs[id].spec))
 	}
 	return out
 }
@@ -119,6 +209,21 @@ func (r *Registry) Jobs() []JobSpec {
 func (r *Registry) JobOwner(id string) (string, bool) {
 	b, ok := r.jobs[id]
 	return b.owner, ok
+}
+
+// JobAggregate returns an aggregate binding only when the job declares the
+// aggregate and the job's own module owns it. Every other aggregate is outside
+// the job's scope.
+func (r *Registry) JobAggregate(job, aggregate string) (AggregateBinding, bool) {
+	b, ok := r.jobs[job]
+	if !ok || !slices.Contains(b.spec.Aggregates, aggregate) {
+		return AggregateBinding{}, false
+	}
+	binding, ok := r.Aggregate(aggregate)
+	if !ok || binding.Owner != b.owner {
+		return AggregateBinding{}, false
+	}
+	return binding, true
 }
 
 // Schedules lists registered module schedules in dependency order.
@@ -136,14 +241,54 @@ func (r *Registry) ScheduleOwner(id string) (string, bool) {
 	return "", false
 }
 
-// RunJob invokes a registered module job handler inside the host's concurrency slot.
+// RunJob invokes a registered module job handler under the caller's deadline,
+// which the host derives from the job's declared timeout. Jobs do not hold the
+// registry's hook admission slots: worker queue lanes bound their concurrency,
+// and the aggregate validators a job triggers take their own slots. Handler
+// errors and panics become ErrActionFailed; the aggregate errors above are
+// returned as themselves because they carry no module text.
 func (r *Registry) RunJob(ctx context.Context, id string, input JobInput) error {
 	b, ok := r.jobs[id]
 	if !ok || input.SiteID == uuid.Nil || input.JobID == uuid.Nil {
 		return ErrInvalidInput
 	}
-	_, err := r.runHook(ctx, true, func(ctx context.Context) (json.RawMessage, error) {
-		return nil, b.run(ctx, input)
-	})
-	return err
+	if len(b.spec.Aggregates) == 0 {
+		input.Aggregates = nil
+	}
+	input.Payload = bytes.Clone(input.Payload)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	result := make(chan error, 1)
+	go func() {
+		outcome := ErrActionFailed
+		defer func() {
+			if recover() != nil {
+				outcome = ErrActionFailed
+			}
+			result <- outcome
+		}()
+		outcome = jobOutcome(b.run(ctx, input))
+	}()
+	select {
+	case err := <-result:
+		if ctxErr := ctx.Err(); ctxErr != nil && err != nil {
+			return ctxErr
+		}
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func jobOutcome(err error) error {
+	if err == nil {
+		return nil
+	}
+	for _, known := range []error{ErrAggregateConflict, ErrAggregatePurged, ErrAggregateRefused, ErrInvalidInput} {
+		if errors.Is(err, known) {
+			return known
+		}
+	}
+	return ErrActionFailed
 }

@@ -35,7 +35,7 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 					return storage.ErrModuleDisabled
 				}
 			}
-			return registry.RunJob(ctx, jobSpec.ID, extension.JobInput{
+			input := extension.JobInput{
 				SiteID:    job.SiteID,
 				JobID:     job.JobID,
 				JobType:   job.JobType,
@@ -43,7 +43,13 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 				Attempt:   job.Attempts,
 				UniqueKey: job.UniqueKey,
 				Payload:   job.Payload,
-			})
+			}
+			if len(jobSpec.Aggregates) > 0 {
+				writer := newJobAggregates(store, job, jobSpec.ID)
+				defer writer.close()
+				input.Aggregates = writer
+			}
+			return registry.RunJob(ctx, jobSpec.ID, input)
 		})
 	}
 	for _, sched := range registry.Schedules() {

@@ -888,6 +888,8 @@ try {
                 Invoke-ManagedDatabaseContract storage.test TestAggregateListingContract -Required
                 Invoke-ManagedDatabaseContract app.test TestModuleManagementCLIHTTPContract -Required
                 Invoke-ManagedDatabaseContract app.test TestProductReferencePickerContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestModuleJobAggregateContract -Required
+                Invoke-ManagedDatabaseContract app.test TestModuleJobAggregatePublicViewContract -Required
                 $env:PRESSPROUT_TEST_DSN = $dsnBase + $fixtureDB + $dsnSuffix
                 $env:PRESSPROUT_TEST_DATABASE = $fixtureDB
                 Invoke-ContractBinary storage.test TestModuleManagementContract -RequireAll
@@ -1126,6 +1128,8 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestCommerceQuoteContract -RestoredTest TestCommerceQuoteRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestCommercePreparedOrderContract -RestoredTest TestCommercePreparedOrderRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestManagementPublicLockOrderContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestModuleJobAggregateContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestModuleJobAggregatePublicViewContract -Required
 
                     Invoke-ManagedDatabaseContract httpapi.test TestFormSubmissionHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required

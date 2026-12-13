@@ -84,6 +84,15 @@ The current private record version is an internal conservative fence. A concurre
 
 There is no new schema or persisted view cache. Native SQL backups contain the existing owned aggregates, approval state and receipts. Restored views are prepared again from current native state. Restore maintenance or a changed restore epoch rejects previously prepared responses.
 
+## Feed a view from a job
+
+The record behind a view can come from a module job instead of an operator command. Since extension API 1.4.0 a job that lists the aggregate in its `aggregates` can read and change it under the job's own system identity, with the same validator, size limits, versions and receipts ([job writer rules](module-development.md#update-owned-records-from-a-job)). A scheduled job can keep public data in step with an external source, so readers never call that source.
+
+- An article can reference a record before a job creates it. The view is unavailable until the first change commits. Choose a stable record UUID, such as a UUIDv5 of the source's key.
+- The presenter receives only public data, never the record version. Write into the public data everything the view returns, such as the source revision as `ApprovedRevision` and the version the change creates as `SourceAggregateVersion`.
+- A committed change is visible on the next request. A response prepared before it fails the freshness recheck above and returns 503, so write only records whose data changed.
+- The bounds above still apply, and each record's public data is limited to 16 KiB.
+
 ## Selecting products in the article editor
 
 A saved article in the block editor can insert **Product reference** and browse the compiled commerce catalog’s approved offers. Save a new article draft first. Choose a product using its approved SKU label and stable UUID; only `commerce.product` version 1 with `attrs: {"product_id":"…"}` enters the local article draft. Choose **Save draft** to persist it. Selecting a product does not publish its offer or the article, and it does not pin a private aggregate version.
@@ -96,4 +105,4 @@ Cursors retain the existing session/site/actor/package/generation/aggregate scop
 
 ## Compatibility
 
-Public aggregate presentation was introduced in extension API 1.2.0; the current host is 1.3.0. Existing compatible caret ranges remain valid, and unchanged module manifests/migrations keep their package identities. An exact 1.1.0 or 1.2.0 pin is not silently widened: its owner must review and release a compatible manifest. Adding this declaration changes a module's package identity and requires a new module release. Existing module activation and migration rules still apply.
+Public aggregate presentation was introduced in extension API 1.2.0; jobs can feed its records since 1.4.0, the current host version. Existing compatible caret ranges remain valid, and unchanged module manifests/migrations keep their package identities. An exact 1.1.0, 1.2.0 or 1.3.0 pin is not silently widened: its owner must review and release a compatible manifest. Adding this declaration changes a module's package identity and requires a new module release. Existing module activation and migration rules still apply.

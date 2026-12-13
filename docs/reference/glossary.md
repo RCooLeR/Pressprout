@@ -7,7 +7,7 @@
 | **Approval Inbox** | Desk queue (**Tools › Approval Inbox**) where high-impact Remote MCP agent requests (5 article lifecycle ops + 4 site-wide ops) wait for explicit human approval or rejection. |
 | **Built-in Module** | One of the 19 first-party switchable features (`forms`, `agents`, `analytics`, `aegrail-gate`, etc.) shipped in every binary and toggled per site in **Settings › Modules**. |
 | **Capability** | One of 16 coarse permission bits assigned to built-in or custom roles (`content`, `seo`, `publish`, `media`, `menus`, `taxonomy`, `discussion`, `forms`, `themes`, `analytics`, `downloads`, `users`, `settings`, `agents`, `admin_bar`, `debug_bar`). |
-| **Compiled Module** | A trusted Go extension written against `pkg/extension` (`1.3.0`) and compiled into a custom site binary via `pkg/host`. Uses a dotted ID (`vendor.name`). |
+| **Compiled Module** | A trusted Go extension written against `pkg/extension` (`1.4.0`) and compiled into a custom site binary via `pkg/host`. Uses a dotted ID (`vendor.name`). |
 | **Content Type** | A site-defined schema (`Post`, `Page`, `Documentation`, `Event`, etc.) owning versioned custom field definitions, validation rules, and optional archive settings. |
 | **Debug Bar** | Collapsible in-page diagnostic drawer shown on public pages for staff holding `debug_bar` who toggled it on: displays request timings, SQL queries + N+1 detection, HTML cache state, templates, and request warnings/errors. |
 | **Dependency Generation** | Monotonic SQL counter embedded in HTML cache keys so committing a publish, menu edit, or theme change atomically retires dependent cached pages. |
