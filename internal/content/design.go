@@ -133,6 +133,16 @@ type Design struct {
 
 func validDesignKey(key string) bool { return len(key) <= 64 && designKey.MatchString(key) }
 
+// ValidDesignAnchor reports whether a block design may use id as its anchor:
+// a lowercase letter followed by up to 63 letters, digits or hyphens, and not
+// a UUID.
+func ValidDesignAnchor(id string) bool {
+	if _, err := uuid.Parse(id); err == nil {
+		return false
+	}
+	return designAnchor.MatchString(id)
+}
+
 func optional(value string, valid func(string) bool) bool { return value == "" || valid(value) }
 
 func oneOf(values []string) func(string) bool {
@@ -195,10 +205,8 @@ func (d Design) validate() error {
 		return fmt.Errorf("width and align: expected %s; text %s; vertical %s", strings.Join(DesignWidths, ", "),
 			strings.Join(TextAligns, ", "), strings.Join(VerticalAligns, ", "))
 	}
-	if d.Anchor != "" {
-		if _, err := uuid.Parse(d.Anchor); err == nil || !designAnchor.MatchString(d.Anchor) {
-			return fmt.Errorf("anchor: expected a lowercase letter followed by up to 63 letters, digits or hyphens")
-		}
+	if d.Anchor != "" && !ValidDesignAnchor(d.Anchor) {
+		return fmt.Errorf("anchor: expected a lowercase letter followed by up to 63 letters, digits or hyphens")
 	}
 	if m := d.Mobile; m != nil {
 		if !m.Padding.valid(false) || !m.Margin.valid(true) || !m.Text.valid(true) || !validElements(m.Elements, true) || !m.Align.valid(true) ||

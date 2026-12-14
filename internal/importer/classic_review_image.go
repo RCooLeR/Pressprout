@@ -19,7 +19,7 @@ type classicImageAttrs struct {
 	Decorative bool `json:"decorative,omitempty"`
 }
 
-func readClassicImage(id uuid.UUID, markup string) (ClassicReviewImage, bool, bool) {
+func (m sourceMarkup) image(id uuid.UUID, markup string) (ClassicReviewImage, bool, bool) {
 	image := ClassicReviewImage{ID: id}
 	z := html.NewTokenizer(strings.NewReader(markup))
 	next := func() html.Token {
@@ -55,7 +55,7 @@ func readClassicImage(id uuid.UUID, markup string) (ClassicReviewImage, bool, bo
 	alt, altPresent := attrs["alt"]
 	image.Alt = alt
 	image.AltMissing = !altPresent
-	if !inlineImagePlainText(image.Alt, content.MaxImageAltBytes) {
+	if !m.plainText(image.Alt, content.MaxImageAltBytes) {
 		return image, false, false
 	}
 	token = next()
@@ -69,7 +69,7 @@ func readClassicImage(id uuid.UUID, markup string) (ClassicReviewImage, bool, bo
 			token = next()
 		}
 		if token.Type != html.EndTagToken || token.Data != "figcaption" ||
-			!inlineImagePlainText(image.Caption, content.MaxImageCaptionBytes) {
+			!m.plainText(image.Caption, content.MaxImageCaptionBytes) {
 			return image, false, false
 		}
 		token = next()

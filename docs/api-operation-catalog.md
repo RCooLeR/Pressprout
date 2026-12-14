@@ -1,6 +1,6 @@
 # Admin operation catalog
 
-The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 369 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; the catalog itself does not authorize a credential. [Personal integration keys](personal-integration-keys.md) provide session-only lifecycle/operation-choice routes and bounded credential alternatives on explicitly supported article/history, analytics and discussion operations. Public reader API operations are documented separately in [Public content API](public-content-api.md).
+The admin [OpenAPI document](../internal/httpapi/openapi.json) describes 423 registered operations, including optional external editorial, remote article MCP and embedded security routes. Each operation has a stable existing operation ID and an explicit version-1 `x-pressprout-operation` classification. The document is available through the existing OpenAPI endpoint; the catalog itself does not authorize a credential. [Personal integration keys](personal-integration-keys.md) provide session-only lifecycle/operation-choice routes and bounded credential alternatives on explicitly supported article/history, analytics and discussion operations. Public reader API operations are documented separately in [Public content API](public-content-api.md).
 
 ## Current access and coverage
 
