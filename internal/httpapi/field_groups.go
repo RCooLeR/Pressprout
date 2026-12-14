@@ -11,8 +11,9 @@ import (
 )
 
 // A field group outside a content type lives in one location: an options page, the terms of
-// one taxonomy, or user profiles. The desk's field group builder reads and defines them here
-// with the same field definitions and versioning contract as the operator CLI.
+// one taxonomy, or user profiles. The desk's field group builder and remote site tooling read
+// and define them here with the same field definitions and versioning contract as the
+// operator CLI (options define, taxonomy fields define, user fields define).
 type fieldGroupDocument = schemaservice.FieldGroup
 
 type fieldGroupInput struct {
@@ -70,6 +71,12 @@ func (a *API) fieldGroup(w http.ResponseWriter, r *http.Request, p access.Princi
 		}
 		var input fieldGroupInput
 		if !decode(w, r, &input, storage.MaxJSONBytes) {
+			return
+		}
+		// The operator CLI (options define and its taxonomy and user siblings) refuses a
+		// definition without a fields array; the desk sends an empty one to create a group.
+		if input.Fields == nil {
+			problem(w, http.StatusBadRequest, "json", "Supply a title and a fields array.")
 			return
 		}
 		document, err = a.defineFieldGroup(ctx, location, key, expected, input)
