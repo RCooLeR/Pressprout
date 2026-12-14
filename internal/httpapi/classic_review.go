@@ -85,34 +85,8 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 	writeJSON(w, http.StatusOK, review)
 }
 
+// classicReviewImagesAvailable reports whether the account can place every
+// mapped version as an inline image.
 func (a *API) classicReviewImagesAvailable(r *http.Request, p access.Principal, mappings map[uuid.UUID]uuid.UUID) (bool, error) {
-	return a.editorialImagesAvailable(r, p, slices.Collect(maps.Values(mappings)))
-}
-
-// editorialImagesAvailable reports whether the account can place every
-// version as an inline image.
-func (a *API) editorialImagesAvailable(r *http.Request, p access.Principal, versions []uuid.UUID) (bool, error) {
-	seen := make(map[uuid.UUID]bool, len(versions))
-	ids := make([]uuid.UUID, 0, len(versions))
-	for _, id := range versions {
-		if !seen[id] {
-			seen[id] = true
-			ids = append(ids, id)
-		}
-	}
-	for batch := range slices.Chunk(ids, storage.MaxEditorialSummaryIDs) {
-		items, err := a.store.EditorialMediaSummaries(r.Context(), a.siteID, batch, p.Allows(access.Content, ""))
-		if err != nil {
-			return false, err
-		}
-		if len(items) != len(batch) {
-			return false, nil
-		}
-		for _, item := range items {
-			if !storage.IsEditorialImage(item.DetectedType) {
-				return false, nil
-			}
-		}
-	}
-	return true, nil
+	return a.store.EditorialImagesAvailable(r.Context(), a.siteID, slices.Collect(maps.Values(mappings)), p.Allows(access.Content, ""))
 }

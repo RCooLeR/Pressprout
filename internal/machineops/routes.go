@@ -166,6 +166,18 @@ func DraftCreationOperation(method, pattern string) string {
 	}
 	return ""
 }
+
+// HTMLConversionRoutes bind the stateless conversion. It saves nothing; the
+// result is stored through createDraft or a draft save.
+func HTMLConversionRoutes() []Route {
+	return []Route{{"convertHTMLFragment", "POST", "POST /api/v1/content/html-conversion", "convertHTMLFragment"}}
+}
+func HTMLConversionOperation(method, pattern string) string {
+	if method == "POST" && pattern == "POST /api/v1/content/html-conversion" {
+		return "convertHTMLFragment"
+	}
+	return ""
+}
 func SchemaDiscoveryRoutes() []Route {
 	return []Route{
 		{"listLayouts", "GET", "GET /api/v1/layouts", "listLayouts"},
@@ -249,6 +261,7 @@ func PerCallRoutes() []Route {
 	result = append(result, TaxonomyWriteRoutes()...)
 	result = append(result, NavigationRoutes()...)
 	result = append(result, DraftCreationRoutes()...)
+	result = append(result, HTMLConversionRoutes()...)
 	result = append(result, SchemaDiscoveryRoutes()...)
 	result = append(result, TranslationRoutes()...)
 	result = append(result, PublicationRoutes()...)

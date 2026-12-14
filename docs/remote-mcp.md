@@ -450,9 +450,13 @@ An agent connection whose user and scopes hold content can run `createDraft`. Ex
 
 The owner's current capabilities, actual site type/schema, locale, reference scope and active-theme layout rules govern creation. New private-media selection is not inherited from an operator owner. Credential/grant/session expiry, revocation and restore are checked while the new identity is committed, then again against its real target and current schema before the receipt is released.
 
-Authenticated grants containing `createDraft`, `createTranslation` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
+Authenticated grants containing `createDraft`, `createTranslation`, `convertHTMLFragment` or `saveNavigationMenu` enter one shared native-document slot and native JSON-RPC envelope validation before the SDK reads the body. Mixed grants use the largest required request ceiling and acquire that slot only once. Its argument ceiling matches native draft creation (the field document plus native editor document and 1 MiB framing allowance); the common envelope adds at most 64 KiB. Other tools retain their own smaller argument parsers. Native response bounds remain the same as article read/save.
 
 This tool is non-idempotent. It has no replay token; an uncertain commit or lost/rejected receipt may still have created a draft. Check the article list before another creation call. Legacy selected-article tools retain their original body admission and authority paths.
+
+## HTML fragment conversion tool
+
+An agent connection or personal key whose user and scopes hold content can run `convertHTMLFragment`. It takes the same `{html, images}` object as `POST /api/v1/content/html-conversion` and returns the same JSON: a native `body`, every image with its alt text and caption, and the markup left out with the block index where it stood ([contract](publishing.md#html-fragment-conversion)). It saves nothing and is classified as a read, so a personal key can use it over MCP, and a language on the account or key does not limit it; the `createDraft` or draft save that stores the body applies the language, type and reference rules. Mapped images must be editor-shared image versions; private versions are refused even for an operator. Arguments are bounded by the HTTP request limit of 4 MiB, plus the 64 KiB envelope. The credential is checked again before the result is released.
 
 ## Exact type and schema discovery tools
 

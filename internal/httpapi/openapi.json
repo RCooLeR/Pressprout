@@ -1251,7 +1251,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "content",
-          "credential": "cookie_session",
+          "credential": "cookie_or_personal_key",
           "scope": "editorial",
           "interaction": "business",
           "effects": [
@@ -1263,11 +1263,14 @@
           "replay": "read_again",
           "registration": "base",
           "dispatch": "direct",
-          "machine_http": "unsupported",
-          "admin_mcp": "unsupported"
+          "machine_http": "personal_key",
+          "admin_mcp": "remote_oauth",
+          "admin_mcp_relation":{"transport":"remote_admin","tool":"convertHTMLFragment","relation":"shared_authority"}
         },
+        "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
+        "parameters":[{"$ref":"#/components/parameters/sessionOrigin"}],
         "summary": "Convert an HTML fragment into a native block document",
-        "description": "Returns a version 1 pressprout.blocks document without saving anything. Paragraphs, headings h2 to h6, lists, quotations and images become native blocks with bold, italic, strikethrough, code, superscript, subscript, line breaks and links to https URLs or site paths; a top-level id becomes the block's design anchor. Containers such as div and article are unwrapped, other markup is unwrapped or left out, and every left-out element, attribute, link or comment is listed in dropped. An image becomes a block only when images maps its src to a media version the account can place; every image is listed with its alt text and caption. Each conversion assigns new block IDs. Save the body, alone or with blocks of your own, through the standard draft create or save operation.",
+        "description": "Returns a version 1 pressprout.blocks document without saving anything. Paragraphs, headings h2 to h6, lists, quotations and images become native blocks with bold, italic, strikethrough, code, superscript, subscript, line breaks and links to https URLs or site paths; a top-level id becomes the block's design anchor. Containers such as div and article are unwrapped, other markup is unwrapped or left out, and every left-out element, attribute, link or comment is listed in dropped. An image becomes a block only when images maps its src to a media version the account can place; every image is listed with its alt text and caption. Each conversion assigns new block IDs. Save the body, alone or with blocks of your own, through the standard draft create or save operation. Requires the content capability on the account and, for a personal integration key or an agent connection, on the credential too; the agent tool has the same name. A language on the account or key does not limit conversion; the draft creation does. Only a desk session whose account edits content in every language can map private images; delegated credentials map editor-shared images, as draft creation lets them select.",
         "requestBody": {"required":true,"content":{"application/json":{"schema":{
           "type":"object","required":["html"],"additionalProperties":false,"properties":{
             "html":{"type":"string","description":"UTF-8 HTML fragment of at most 1 MiB (1,048,576 bytes), as a body element would hold it."},
@@ -1303,6 +1306,7 @@
             }
           }}}},
           "400":{"description":"Malformed JSON, a fragment that is not UTF-8 or over 1 MiB, or duplicate, empty, overlong or too many image mappings"},
+          "401":{"description":"Sign in, or send a current personal integration key that holds the content capability"},
           "403":{"description":"Draft edit permission is required"},
           "413":{"description":"Request body is too large"},
           "415":{"description":"A request body must be JSON"},
