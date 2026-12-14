@@ -1142,6 +1142,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestSavedAIInsertionHTTPContract
                     Invoke-ManagedDatabaseContract httpapi.test TestClassicImageReviewHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestHTMLFragmentConversionHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestHTMLConversionHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAIComposeHTTPContract
                     Invoke-ManagedDatabaseContract httpapi.test TestPrivateMediaPreviewHTTPContract
                     Invoke-ManagedDatabaseContract httpapi.test TestImageGenerationHTTPContract

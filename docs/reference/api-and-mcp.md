@@ -59,7 +59,7 @@ curl -sX PUT \
 
 ### Example: Create a Draft from HTML
 
-`POST /api/v1/content/html-conversion` converts an HTML fragment into a native block document without saving it, and lists every image and every piece of markup it left out ([contract](../publishing.md#html-fragment-conversion)). It uses a Desk session (`$DESK_COOKIE` below holds the session cookie):
+`POST /api/v1/content/html-conversion` converts an HTML fragment into a native block document without saving it, and lists every image and every piece of markup it left out ([contract](../publishing.md#html-fragment-conversion)). It accepts a Desk session (`$DESK_COOKIE` below holds the session cookie) or, without `Origin` and cookie, a personal integration key that holds `content` (`Authorization: Bearer <key>`); agents call the MCP tool `convertHTMLFragment` with the same arguments:
 
 ```sh
 # 1. Convert; images lists each img src with its alt text and caption
@@ -96,7 +96,7 @@ Tool names come in two forms. Catalogued site operations keep their Admin REST o
 
 | Domain | Representative MCP Tools |
 | --- | --- |
-| **Content & Revisions** | `listArticles`, `listArticleFilters`, `get_article`, `createDraft`, `save_article`, `restoreRevision`, `create_preview_link`, `listTranslations`, `createTranslation`, `check_article_quality`, `get_writing_guide`, `set_writing_guide`, `list_recent_edits`, `list_editorial_calendar` |
+| **Content & Revisions** | `listArticles`, `listArticleFilters`, `get_article`, `convertHTMLFragment`, `createDraft`, `save_article`, `restoreRevision`, `create_preview_link`, `listTranslations`, `createTranslation`, `check_article_quality`, `get_writing_guide`, `set_writing_guide`, `list_recent_edits`, `list_editorial_calendar` |
 | **Publishing & Reviews** | `publish`*, `unpublish`*, `getSchedule`, `schedule`*, `cancelSchedule`*, `trashArticle`*, `restoreTrashedArticle`, `requestEditorialReview`, `decideEditorialReview`, `listEditorialReviews`, `appendEditorialReviewComment`, `get_approval_request` |
 | **Site Structure & Design** | `get_page_tree`, `place_page_tree_node`, `remove_page_tree_node`, `list_site_sections`, `save_site_section`, `list_reusable_sections`, `list_block_patterns`, `listNavigationMenus`, `saveNavigationMenu`, `assignNavigationLocations`, `listLayouts`, `get_site_design`, `save_site_design`*, `list_theme_releases`, `get_theme_selection` |
 | **Schemas & Taxonomies** | `listTypes`, `typeSchema`, `export_schema`, `create_content_type`*, `update_content_type_schema`*, `set_type_settings`, `listTaxonomyTerms`, `createTaxonomyTerm`, `list_option_pages`, `save_option_edition` |

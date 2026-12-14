@@ -260,6 +260,35 @@ func (s *Store) EditorialMediaSummaries(ctx context.Context, siteID uuid.UUID, i
 	return s.editorialMediaSummaries(ctx, s.db, siteID, ids, includePrivate)
 }
 
+// EditorialImagesAvailable reports whether every version is an image of the
+// site that an editor can place inline; private versions count only when
+// includePrivate is set.
+func (s *Store) EditorialImagesAvailable(ctx context.Context, siteID uuid.UUID, versions []uuid.UUID, includePrivate bool) (bool, error) {
+	seen := make(map[uuid.UUID]bool, len(versions))
+	ids := make([]uuid.UUID, 0, len(versions))
+	for _, id := range versions {
+		if !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	for batch := range slices.Chunk(ids, MaxEditorialSummaryIDs) {
+		items, err := s.EditorialMediaSummaries(ctx, siteID, batch, includePrivate)
+		if err != nil {
+			return false, err
+		}
+		if len(items) != len(batch) {
+			return false, nil
+		}
+		for _, item := range items {
+			if !IsEditorialImage(item.DetectedType) {
+				return false, nil
+			}
+		}
+	}
+	return true, nil
+}
+
 func (s *Store) editorialMediaSummaries(ctx context.Context, q revisionReader, siteID uuid.UUID, ids []uuid.UUID, includePrivate bool) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || len(ids) < 1 || len(ids) > MaxEditorialSummaryIDs {
 		return nil, ErrInvalid

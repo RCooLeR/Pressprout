@@ -184,6 +184,8 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 			if err == nil && (current.Release.typ != release.typ || current.Release.locale != release.locale) {
 				return ErrEditorialCredentials
 			}
+		} else if release.operation == htmlConversion {
+			grant, expiry, key, oauth, err = s.lockHTMLConversion(ctx, tx, release.authority)
 		} else if release.content != uuid.Nil {
 			current, deadline, e := s.lockDiscussionOperation(ctx, tx, release.authority, release.operation, release.content, false)
 			err = e

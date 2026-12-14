@@ -65,7 +65,7 @@ func (s *Server) serveCaller(w http.ResponseWriter, r *http.Request, c caller, a
 	if media {
 		limit = max(limit, int64(3<<20))
 	}
-	if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("saveNavigationMenu") || media {
+	if operations.Has("createDraft") || operations.Has("createTranslation") || operations.Has("convertHTMLFragment") || operations.Has("saveNavigationMenu") || media {
 		release, ok := s.admitNative(w, r, limit)
 		if !ok {
 			return
