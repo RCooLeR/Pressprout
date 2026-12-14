@@ -57,6 +57,27 @@ curl -sX PUT \
   https://example.org/api/v1/content/$CONTENT_ID
 ```
 
+### Example: Define a Site Options page and save an edition
+
+Option page definitions and their language editions are written with a site-wide operator's desk session, not a personal key. The definition body is the JSON file that `pressprout options define --file` reads (a `title` and a `fields` array), and `If-Match` carries what `--expected-version` takes: quoted zero to create, the current version to revise. `$DESK` is the admin origin.
+
+```sh
+# 1. Open an operator session; login.json holds username and password, plus "code" for an account with an authenticator
+curl -s -c session.txt -H "Origin: $DESK" -H 'Content-Type: application/json' \
+  -d @login.json "$DESK/api/v1/session"
+
+# 2. Create the definition; the answer is the definition and its ETag is the new version
+curl -sD - -X PUT -b session.txt -H "Origin: $DESK" -H 'Content-Type: application/json' \
+  -H 'If-Match: "0"' -d @site-options.json "$DESK/api/v1/field-groups/options/site"
+
+# 3. Read the English edition for its ETag ("<definition version>.<edition version>"), then save its values
+curl -sD - -b session.txt "$DESK/api/v1/options/site/en"
+curl -sX PUT -b session.txt -H "Origin: $DESK" -H 'Content-Type: application/json' \
+  -H 'If-Match: "1.0"' -d @site-options-en.json "$DESK/api/v1/options/site/en"
+```
+
+A stale `If-Match` returns 412 with the current version in `ETag`, and a revision that saved values no longer fit returns 409 `incompatible-values`. The same route defines taxonomy term (`category`, `tag`) and user profile (`users`) field groups.
+
 ---
 
 ## 3. Remote MCP Quick Reference (`/mcp`)
