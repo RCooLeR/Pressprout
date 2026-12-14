@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 
@@ -85,9 +86,15 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 }
 
 func (a *API) classicReviewImagesAvailable(r *http.Request, p access.Principal, mappings map[uuid.UUID]uuid.UUID) (bool, error) {
-	seen := make(map[uuid.UUID]bool, len(mappings))
-	ids := make([]uuid.UUID, 0, len(mappings))
-	for _, id := range mappings {
+	return a.editorialImagesAvailable(r, p, slices.Collect(maps.Values(mappings)))
+}
+
+// editorialImagesAvailable reports whether the account can place every
+// version as an inline image.
+func (a *API) editorialImagesAvailable(r *http.Request, p access.Principal, versions []uuid.UUID) (bool, error) {
+	seen := make(map[uuid.UUID]bool, len(versions))
+	ids := make([]uuid.UUID, 0, len(versions))
+	for _, id := range versions {
 		if !seen[id] {
 			seen[id] = true
 			ids = append(ids, id)

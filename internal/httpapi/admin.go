@@ -417,6 +417,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc(composeRoute, api.auth(api.aiCompose))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/diagnostics", api.auth(api.articleDiagnostic))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/wordpress-classic-preview", api.auth(api.previewClassicReview))
+	api.mux.HandleFunc("POST /api/v1/content/html-conversion", api.auth(api.convertHTMLFragment))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/acf-body-review", api.auth(api.previewACFBody))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/usage", api.auth(api.articleReferenceUsage))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/reference-change/{action}", api.auth(api.referenceChange))

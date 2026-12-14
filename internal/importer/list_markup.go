@@ -59,6 +59,7 @@ type listParser struct {
 	offset, nextOffset int
 	duplicateLinkAttr  string
 	issue              classicSourceLocation
+	markup             sourceMarkup
 }
 
 func convertList(id uuid.UUID, source listSource, maxNodes, maxItems int) (*importedList, int, int, bool) {
@@ -67,10 +68,14 @@ func convertList(id uuid.UUID, source listSource, maxNodes, maxItems int) (*impo
 }
 
 func convertLocatedList(id uuid.UUID, source listSource, maxNodes, maxItems int) (*importedList, int, int, bool, classicSourceLocation) {
-	if source.close != "" || shortcode.MatchString(source.fragment) {
+	return wordpressMarkup.list(id, source, maxNodes, maxItems)
+}
+
+func (m sourceMarkup) list(id uuid.UUID, source listSource, maxNodes, maxItems int) (*importedList, int, int, bool, classicSourceLocation) {
+	if source.close != "" || m.held(source.fragment) {
 		return nil, 0, 0, false, classicSourceLocation{}
 	}
-	parser := listParser{tokenizer: html.NewTokenizer(strings.NewReader(source.fragment)), id: id, maxItems: maxItems, maxNodes: maxNodes}
+	parser := listParser{tokenizer: html.NewTokenizer(strings.NewReader(source.fragment)), id: id, maxItems: maxItems, maxNodes: maxNodes, markup: m}
 	parser.next()
 	parser.skipSpace()
 	list, ok := parser.list(source.open, 1)
@@ -397,7 +402,7 @@ func (p *listParser) item(depth int) (importedListItem, bool) {
 		}
 		p.next()
 	}
-	ok := len(p.token.Attr) == 0 && len(frames) == 0 && !shortcode.MatchString(text.String())
+	ok := len(p.token.Attr) == 0 && len(frames) == 0 && !p.markup.held(text.String())
 	if len(p.token.Attr) != 0 {
 		p.reject(p.token.Attr[0].Key)
 	}

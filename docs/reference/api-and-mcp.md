@@ -57,6 +57,26 @@ curl -sX PUT \
   https://example.org/api/v1/content/$CONTENT_ID
 ```
 
+### Example: Create a Draft from HTML
+
+`POST /api/v1/content/html-conversion` converts an HTML fragment into a native block document without saving it, and lists every image and every piece of markup it left out ([contract](../publishing.md#html-fragment-conversion)). It uses a Desk session (`$DESK_COOKIE` below holds the session cookie):
+
+```sh
+# 1. Convert; images lists each img src with its alt text and caption
+curl -sX POST \
+  -H "Origin: https://example.org" -H "Cookie: $DESK_COOKIE" \
+  -H 'Content-Type: application/json' \
+  -d '{"html": "<h2 id=\"start\">Start</h2><p>Text with <a href=\"/guide\">a link</a>.</p><figure><img src=\"cover.png\" alt=\"Cover\"></figure>"}' \
+  https://example.org/api/v1/content/html-conversion
+
+# 2. Upload each image, then convert again with the mappings
+#    {"html": "...", "images": [{"src": "cover.png", "version_id": "<media version>"}]}
+#    and check that "dropped" is absent or acceptable.
+
+# 3. Create the draft with the returned body
+#    POST /api/v1/content {"type_id": "...", "locale": "en", "title": "...", "slug": "...", "body": <body>}
+```
+
 ---
 
 ## 3. Remote MCP Quick Reference (`/mcp`)

@@ -1245,6 +1245,71 @@
         }
       }
     },
+    "/content/html-conversion": {
+      "post": {
+        "operationId": "convertHTMLFragment",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "editorial",
+          "interaction": "business",
+          "effects": [
+            "proposal_compute"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Convert an HTML fragment into a native block document",
+        "description": "Returns a version 1 pressprout.blocks document without saving anything. Paragraphs, headings h2 to h6, lists, quotations and images become native blocks with bold, italic, strikethrough, code, superscript, subscript, line breaks and links to https URLs or site paths; a top-level id becomes the block's design anchor. Containers such as div and article are unwrapped, other markup is unwrapped or left out, and every left-out element, attribute, link or comment is listed in dropped. An image becomes a block only when images maps its src to a media version the account can place; every image is listed with its alt text and caption. Each conversion assigns new block IDs. Save the body, alone or with blocks of your own, through the standard draft create or save operation.",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","required":["html"],"additionalProperties":false,"properties":{
+            "html":{"type":"string","description":"UTF-8 HTML fragment of at most 1 MiB (1,048,576 bytes), as a body element would hold it."},
+            "images":{"type":"array","maxItems":255,"items":{
+              "type":"object","required":["src","version_id"],"additionalProperties":false,"properties":{
+                "src":{"type":"string","minLength":1,"description":"An img src of at most 2,048 bytes, exactly as the fragment's attribute reads it: entities decoded, surrounding white space removed. Each src is mapped once."},
+                "version_id":{"type":"string","format":"uuid","description":"An existing image version this account can place."}
+              }
+            }}
+          }
+        }}}},
+        "responses": {
+          "200": {"description":"Converted document, its images and the markup left out","content":{"application/json":{"schema":{
+            "type":"object","required":["body","blocks"],"properties":{
+              "body":{"type":"object","description":"A version 1 pressprout.blocks document with blocks and, when used, list_blocks and design anchors."},
+              "blocks":{"type":"integer","minimum":0,"maximum":256},
+              "images":{"type":"array","maxItems":256,"items":{"type":"object","required":["line","src","alt"],"properties":{
+                "line":{"type":"integer","minimum":1},
+                "src":{"type":"string"},
+                "alt":{"type":"string","description":"Alternative text. An explicitly empty alt marks the image as decorative."},
+                "alt_missing":{"type":"boolean","description":"True if the img element had no alt attribute."},
+                "caption":{"type":"string","description":"The figcaption as plain text."},
+                "version_id":{"type":"string","format":"uuid","description":"The mapped version. An image without one is not in the body."}
+              }}},
+              "dropped":{"type":"array","maxItems":256,"description":"The first 256 pieces of markup left out, in source order.","items":{"type":"object","required":["line","at","reason"],"additionalProperties":false,"properties":{
+                "line":{"type":"integer","minimum":1,"description":"Line of the top-level element that held the markup, counted from one."},
+                "at":{"type":"integer","minimum":0,"description":"Index in the body's blocks of the block that holds the markup or would have taken its place: insert a block of your own there to replace a left-out element."},
+                "tag":{"type":"string","pattern":"^[a-z][a-z0-9:_-]{0,63}$"},
+                "attribute":{"type":"string","pattern":"^[a-z][a-z0-9:_-]{0,63}$"},
+                "reason":{"enum":["unwrapped_element","unsupported_element","unsupported_attribute","unsupported_link","unsupported_image","image_mapping_required","unsupported_structure","native_limits","comment"]}
+              }}},
+              "dropped_total":{"type":"integer","minimum":0,"description":"How many pieces of markup were left out, including those past the listed 256."}
+            }
+          }}}},
+          "400":{"description":"Malformed JSON, a fragment that is not UTF-8 or over 1 MiB, or duplicate, empty, overlong or too many image mappings"},
+          "403":{"description":"Draft edit permission is required"},
+          "413":{"description":"Request body is too large"},
+          "415":{"description":"A request body must be JSON"},
+          "422":{"description":"A mapped version is not an image this account can place, or the converted document exceeds the native size limit"}
+        }
+      }
+    },
     "/content-packages/export": {
       "post": {
         "operationId": "exportContentPackage",

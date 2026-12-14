@@ -33,18 +33,38 @@ type inlineFrame struct {
 	mark inlineMark
 }
 
+// sourceMarkup names the conventions of the HTML a converter reads. WordPress
+// text can carry shortcodes, which a native block would publish as literal
+// text, so the WordPress converters hold that text. Plain HTML has no
+// shortcodes: square brackets there are ordinary text.
+type sourceMarkup struct{ shortcodes bool }
+
+var (
+	wordpressMarkup = sourceMarkup{shortcodes: true}
+	plainMarkup     = sourceMarkup{}
+)
+
+// held reports whether text uses a convention no native block can represent.
+func (m sourceMarkup) held(text string) bool {
+	return m.shortcodes && shortcode.MatchString(text)
+}
+
 func convertStaticBlock(kind, fragment string) (string, any, int, bool) {
-	if (kind != "" && kind != "paragraph" && kind != "heading") || shortcode.MatchString(fragment) {
+	return wordpressMarkup.staticBlock(kind, fragment)
+}
+
+func (m sourceMarkup) staticBlock(kind, fragment string) (string, any, int, bool) {
+	if (kind != "" && kind != "paragraph" && kind != "heading") || m.held(fragment) {
 		return "", nil, 0, false
 	}
 	if kind == "" && !strings.ContainsAny(fragment, "<>") {
 		text := strings.TrimSpace(stdlibHTML.UnescapeString(fragment))
-		if text != "" && !shortcode.MatchString(text) {
+		if text != "" && !m.held(text) {
 			return "core.paragraph", map[string]string{"text": text}, 0, true
 		}
 		return "", nil, 0, false
 	}
-	tag, nodes, marked, ok := inlineMarkup(fragment)
+	tag, nodes, marked, ok := m.inline(fragment)
 	if !ok || (kind == "heading" && tag == "p") || (kind == "paragraph" && tag != "p") {
 		return "", nil, 0, false
 	}
@@ -123,7 +143,7 @@ func supportedRichHeadingAttributes(fragment string) bool {
 	return z.Err() == io.EOF
 }
 
-func inlineMarkup(fragment string) (tag string, nodes []richNode, marked, ok bool) {
+func (m sourceMarkup) inline(fragment string) (tag string, nodes []richNode, marked, ok bool) {
 	z := html.NewTokenizer(strings.NewReader(fragment))
 	var stack []inlineFrame
 	finished := false
@@ -194,7 +214,7 @@ func inlineMarkup(fragment string) (tag string, nodes []richNode, marked, ok boo
 	for _, node := range nodes {
 		text.WriteString(node.Text)
 	}
-	return tag, nodes, marked, z.Err() == io.EOF && finished && !shortcode.MatchString(text.String())
+	return tag, nodes, marked, z.Err() == io.EOF && finished && !m.held(text.String())
 }
 
 func isScriptTag(tag string) bool {
