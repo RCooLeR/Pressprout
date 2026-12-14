@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Søppelpostbeskyttelse",
+    "Require a Google reCAPTCHA check on public forms": "Krev en Google reCAPTCHA-kontroll på offentlige skjemaer",
+    "reCAPTCHA site key": "reCAPTCHA-nettstednøkkel",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Bruk en reCAPTCHA v2-avkrysningsnøkkel som er registrert for domenet til dette nettstedet. Besøkende laster kontrollen fra Google først når de starter den.",
+    "Server secret key": "Serverens hemmelige nøkkel",
+    "Loaded from the server's secret file.": "Lastet fra serverens hemmelige fil.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Ikke konfigurert. Angi --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) og start på nytt. Så lenge beskyttelsen er på, avviser skjemaene alle innsendinger til den er angitt.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Dette er Googles testnøkkel: alle kontroller går gjennom. Bruk den bare til lokal utvikling.",
+    "Save spam protection": "Lagre søppelpostbeskyttelse",
+    "Spam protection saved.": "Søppelpostbeskyttelsen er lagret."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

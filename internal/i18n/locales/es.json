@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Este formulario contiene un campo inesperado.",
     "Check the values and complete the required fields.": "Comprueba los valores y completa los campos obligatorios.",
     "Too many responses. Try again in a minute.": "Demasiadas respuestas. Inténtalo de nuevo en un minuto.",
-    "The form is temporarily unavailable. Try submitting again.": "El formulario no está disponible temporalmente. Intenta enviarlo de nuevo."
+    "The form is temporarily unavailable. Try submitting again.": "El formulario no está disponible temporalmente. Intenta enviarlo de nuevo.",
+    "Complete the reCAPTCHA check and submit again.": "Completa la verificación de reCAPTCHA y vuelve a enviar.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "La verificación antispam no está disponible ahora. No se ha enviado nada. Inténtalo de nuevo en unos minutos.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Este formulario usa Google reCAPTCHA contra el spam. La verificación se carga desde Google solo cuando la inicias.",
+    "Start the reCAPTCHA check": "Iniciar la verificación de reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Condiciones de descarga",

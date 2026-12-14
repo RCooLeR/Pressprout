@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Spamvédelem",
+    "Require a Google reCAPTCHA check on public forms": "Google reCAPTCHA-ellenőrzés megkövetelése a nyilvános űrlapokon",
+    "reCAPTCHA site key": "reCAPTCHA-webhelykulcs",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Használj e webhely domainjére regisztrált, jelölőnégyzetes reCAPTCHA v2-kulcsot. A látogatók csak akkor töltik be az ellenőrzést a Google-tól, amikor elindítják.",
+    "Server secret key": "A kiszolgáló titkos kulcsa",
+    "Loaded from the server's secret file.": "Betöltve a kiszolgáló titkos fájljából.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Nincs beállítva. Állítsd be a --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) kapcsolót, és indítsd újra. Amíg a védelem be van kapcsolva, az űrlapok minden beküldést elutasítanak, amíg nincs beállítva.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Ez a Google tesztkulcsa: minden ellenőrzés sikeres. Csak helyi fejlesztéshez használd.",
+    "Save spam protection": "Spamvédelem mentése",
+    "Spam protection saved.": "Spamvédelem mentve."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

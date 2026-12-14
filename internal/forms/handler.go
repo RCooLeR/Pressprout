@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
@@ -24,6 +25,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/formservice"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
+	"github.com/RCooLeR/Pressprout/internal/recaptcha"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -51,14 +53,44 @@ var pageTemplate = template.Must(template.New("public form").Funcs(template.Func
 
 type Store = formservice.PublicStore
 
+// RecaptchaSettingsReader reads the site's current reCAPTCHA settings.
+type RecaptchaSettingsReader interface {
+	ReadRecaptchaSettings(context.Context, uuid.UUID) (storage.RecaptchaSettings, error)
+}
+
+// Recaptcha connects public forms to the site's Google reCAPTCHA settings. With no
+// Settings, forms are never protected. While the settings require reCAPTCHA, a nil or
+// secretless Verifier refuses every submission: protection fails closed.
+type Recaptcha struct {
+	Settings RecaptchaSettingsReader
+	Verifier *recaptcha.Verifier
+}
+
+const (
+	basePolicy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	// The hosts Google documents for the reCAPTCHA script, its frames and its requests.
+	recaptchaPolicy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; " +
+		"frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; connect-src 'self' https://www.google.com/recaptcha/; " +
+		"img-src https://www.gstatic.com/recaptcha/; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+)
+
 type handler struct {
 	site           uuid.UUID
 	origin         string
 	store          Store
 	allowedOrigins httpserver.VisitorCommandOrigins
+	recaptcha      Recaptcha
+	recaptchaHosts []string
 }
 
 func NewHandler(site uuid.UUID, origin string, store Store, allowedOrigins ...string) (http.Handler, error) {
+	return NewProtectedHandler(site, origin, store, Recaptcha{}, allowedOrigins...)
+}
+
+// NewProtectedHandler serves public forms that require a reCAPTCHA token while the site's
+// settings ask for one. Tokens are accepted when Google saw them solved on the public
+// origin's host or on the host of an allowed form origin.
+func NewProtectedHandler(site uuid.UUID, origin string, store Store, protection Recaptcha, allowedOrigins ...string) (http.Handler, error) {
 	if site == uuid.Nil || store == nil {
 		return nil, errors.New("public forms require a site and store")
 	}
@@ -70,13 +102,14 @@ func NewHandler(site uuid.UUID, origin string, store Store, allowedOrigins ...st
 	if err != nil {
 		return nil, err
 	}
-	service := &handler{site: site, origin: parsed.String(), store: store, allowedOrigins: allowed}
+	service := &handler{site: site, origin: parsed.String(), store: store, allowedOrigins: allowed, recaptcha: protection,
+		recaptchaHosts: recaptcha.Hosts(append([]string{parsed.String()}, allowedOrigins...)...)}
 	router := httpserver.AtOrigin(parsed, service, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		formError(w, r, http.StatusNotFound)
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", basePolicy)
 		// Native form navigation uses this policy when serializing Origin.
 		// Preserve it for same-origin POSTs and omit it on cross-origin visits.
 		w.Header().Set("Referrer-Policy", "same-origin")
@@ -146,8 +179,16 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		formError(w, r, status)
 		return
 	}
+	siteKey, err := h.recaptchaSiteKey(ctx)
+	if err != nil {
+		formError(w, r, http.StatusServiceUnavailable)
+		return
+	}
+	if siteKey != "" {
+		w.Header().Set("Content-Security-Policy", recaptchaPolicy)
+	}
 	if r.Method == http.MethodPost {
-		h.submit(ctx, w, r, key, form, submitted)
+		h.submit(ctx, w, r, key, form, submitted, siteKey)
 		return
 	}
 	id, err := uuid.NewRandom()
@@ -155,7 +196,19 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		formError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	writePage(w, r, http.StatusOK, formPage(key, form, id, nil, ""))
+	writePage(w, r, http.StatusOK, formPage(key, form, id, nil, "", siteKey))
+}
+
+// recaptchaSiteKey returns the public key while the site requires reCAPTCHA, or "".
+func (h *handler) recaptchaSiteKey(ctx context.Context) (string, error) {
+	if h.recaptcha.Settings == nil {
+		return "", nil
+	}
+	settings, err := h.recaptcha.Settings.ReadRecaptchaSettings(ctx, h.site)
+	if err != nil || !settings.Enabled {
+		return "", err
+	}
+	return settings.SiteKey, nil
 }
 
 type submission struct {
@@ -163,6 +216,7 @@ type submission struct {
 	id      uuid.UUID
 	fields  map[uuid.UUID]string
 	lists   map[uuid.UUID]bool
+	token   string
 }
 
 func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
@@ -184,7 +238,16 @@ func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
 		return submission{}, http.StatusBadRequest
 	}
 	fields, err := url.ParseQuery(string(raw))
-	if err != nil || len(fields) > maxFields+2 || len(fields["submission_id"]) != 1 || len(fields["version"]) != 1 {
+	if err != nil || len(fields) > maxFields+3 || len(fields["submission_id"]) != 1 || len(fields["version"]) != 1 {
+		return submission{}, http.StatusBadRequest
+	}
+	// A reCAPTCHA token travels beside the declared fields. It is checked, never stored.
+	tokens, hasToken := fields[formservice.RecaptchaField]
+	if hasToken && len(tokens) != 1 {
+		return submission{}, http.StatusBadRequest
+	}
+	delete(fields, formservice.RecaptchaField)
+	if len(fields) > maxFields+2 {
 		return submission{}, http.StatusBadRequest
 	}
 	version, err := strconv.ParseInt(fields.Get("version"), 10, 64)
@@ -198,6 +261,9 @@ func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
 	delete(fields, "submission_id")
 	delete(fields, "version")
 	sub := submission{version: version, id: id, fields: make(map[uuid.UUID]string, len(fields)), lists: make(map[uuid.UUID]bool)}
+	if hasToken {
+		sub.token = tokens[0]
+	}
 	for key, values := range fields {
 		name, list := strings.CutSuffix(key, "[]")
 		field, err := uuid.Parse(name)
@@ -223,10 +289,28 @@ func parseSubmission(w http.ResponseWriter, r *http.Request) (submission, int) {
 	return sub, 0
 }
 
-func (h *handler) submit(ctx context.Context, w http.ResponseWriter, r *http.Request, key string, form storage.PublicForm, sub submission) {
+func (h *handler) submit(ctx context.Context, w http.ResponseWriter, r *http.Request, key string, form storage.PublicForm, sub submission, siteKey string) {
 	changed := func() {
 		writePage(w, r, http.StatusConflict, page{Title: form.Title, Locale: form.Locale, Path: PathPrefix + key,
 			Problem: "The form or this submission changed. Start a new response.", Restart: true})
+	}
+	retry := func(status int, problem string) {
+		data := formPage(key, form, sub.id, sub.fields, problem, siteKey)
+		data.CheckAgain = siteKey != ""
+		writePage(w, r, status, data)
+	}
+	if siteKey != "" {
+		// Verify before storage: a refused token leaves no receipt, and an exact replay of a
+		// committed submission still returns its receipt once the visitor passes a new check.
+		switch err := h.recaptcha.Verifier.Verify(ctx, sub.token, h.recaptchaHosts); {
+		case errors.Is(err, recaptcha.ErrRejected):
+			retry(http.StatusForbidden, "Complete the reCAPTCHA check and submit again.")
+			return
+		case err != nil:
+			slog.WarnContext(ctx, "public form reCAPTCHA verification unavailable", "form", key, "secret_configured", h.recaptcha.Verifier.Configured())
+			retry(http.StatusServiceUnavailable, "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.")
+			return
+		}
 	}
 	receipt, err := formservice.SubmitPublic(ctx, h.store, h.site, key, form, sub.version, sub.id, sub.fields, sub.lists)
 	switch {
@@ -235,16 +319,16 @@ func (h *handler) submit(ctx context.Context, w http.ResponseWriter, r *http.Req
 	case errors.Is(err, storage.ErrConflict):
 		changed()
 	case errors.Is(err, formservice.ErrUnexpectedPublicField):
-		writePage(w, r, http.StatusUnprocessableEntity, formPage(key, form, sub.id, sub.fields, "This form contains an unexpected field."))
+		retry(http.StatusUnprocessableEntity, "This form contains an unexpected field.")
 	case errors.Is(err, storage.ErrInvalid):
-		writePage(w, r, http.StatusUnprocessableEntity, formPage(key, form, sub.id, sub.fields, "Check the values and complete the required fields."))
+		retry(http.StatusUnprocessableEntity, "Check the values and complete the required fields.")
 	case errors.Is(err, storage.ErrFormRateLimit):
 		w.Header().Set("Retry-After", "60")
-		writePage(w, r, http.StatusTooManyRequests, formPage(key, form, sub.id, sub.fields, "Too many responses. Try again in a minute."))
+		retry(http.StatusTooManyRequests, "Too many responses. Try again in a minute.")
 	case err != nil:
 		// Preserve the nonce on ambiguous failures so a retry cannot execute
 		// the same submission or its notification twice.
-		writePage(w, r, http.StatusServiceUnavailable, formPage(key, form, sub.id, sub.fields, "The form is temporarily unavailable. Try submitting again."))
+		retry(http.StatusServiceUnavailable, "The form is temporarily unavailable. Try submitting again.")
 	default:
 		writePage(w, r, http.StatusOK, page{Title: form.Title, Locale: form.Locale, Path: PathPrefix + key, Receipt: receipt.ID.String()})
 	}
@@ -257,6 +341,11 @@ type page struct {
 	Version                                   int64
 	Controls                                  []control
 	Restart                                   bool
+	// RecaptchaSiteKey is set while submissions need a reCAPTCHA token.
+	RecaptchaSiteKey string
+	// CheckAgain tells a client that the token it sent is spent: complete a new check
+	// before any retry.
+	CheckAgain bool
 }
 
 func (p page) ScriptPath() string { return scriptPath }
@@ -268,8 +357,9 @@ func (p page) Text(english string) string {
 	return i18n.Public.Get(p.Locale, "forms", english)
 }
 
-func formPage(key string, form storage.PublicForm, id uuid.UUID, values map[uuid.UUID]string, problem string) page {
-	data := page{Title: form.Title, Locale: form.Locale, Path: PathPrefix + key, ID: id.String(), Version: form.Version, Problem: problem}
+func formPage(key string, form storage.PublicForm, id uuid.UUID, values map[uuid.UUID]string, problem, siteKey string) page {
+	data := page{Title: form.Title, Locale: form.Locale, Path: PathPrefix + key, ID: id.String(), Version: form.Version, Problem: problem,
+		RecaptchaSiteKey: siteKey}
 	data.Controls = formservice.PublicControls(form, values)
 	return data
 }
@@ -279,10 +369,11 @@ func writePage(w http.ResponseWriter, r *http.Request, status int, data page) {
 		w.Header().Add("Vary", "Accept")
 		if r.Header.Get("Accept") == resultMediaType {
 			result := struct {
-				Receipt string `json:"receipt,omitempty"`
-				Problem string `json:"problem,omitempty"`
-				Restart bool   `json:"restart,omitempty"`
-			}{data.Receipt, data.Text(data.Problem), data.Restart}
+				Receipt    string `json:"receipt,omitempty"`
+				Problem    string `json:"problem,omitempty"`
+				Restart    bool   `json:"restart,omitempty"`
+				CheckAgain bool   `json:"recaptcha,omitempty"`
+			}{data.Receipt, data.Text(data.Problem), data.Restart, data.CheckAgain}
 			w.Header().Set("Content-Type", resultMediaType)
 			w.Header().Set("Content-Language", data.Locale)
 			w.WriteHeader(status)

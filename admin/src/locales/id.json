@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Perlindungan spam",
+    "Require a Google reCAPTCHA check on public forms": "Wajibkan pemeriksaan Google reCAPTCHA pada formulir publik",
+    "reCAPTCHA site key": "Kunci situs reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Gunakan kunci kotak centang reCAPTCHA v2 yang terdaftar untuk domain situs ini. Pengunjung memuat pemeriksaan dari Google hanya saat mereka memulainya.",
+    "Server secret key": "Kunci rahasia server",
+    "Loaded from the server's secret file.": "Dimuat dari file rahasia server.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Belum dikonfigurasi. Setel --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) lalu mulai ulang. Selama perlindungan aktif, formulir menolak setiap kiriman sampai kunci disetel.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Ini kunci uji Google: setiap pemeriksaan lolos. Gunakan hanya untuk pengembangan lokal.",
+    "Save spam protection": "Simpan perlindungan spam",
+    "Spam protection saved.": "Perlindungan spam disimpan."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

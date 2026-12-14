@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "垃圾信息防护",
+    "Require a Google reCAPTCHA check on public forms": "在公开表单上要求 Google reCAPTCHA 验证",
+    "reCAPTCHA site key": "reCAPTCHA 网站密钥",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "请使用为本站域名注册的 reCAPTCHA v2 复选框密钥。访客只有在开始验证时才会从 Google 加载验证。",
+    "Server secret key": "服务器密钥",
+    "Loaded from the server's secret file.": "已从服务器的密钥文件加载。",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "未配置。请设置 --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) 并重启。在防护开启期间，设置之前表单会拒绝所有提交。",
+    "This is Google's test key: every check passes. Use it only for local development.": "这是 Google 的测试密钥：所有验证都会通过。仅用于本地开发。",
+    "Save spam protection": "保存垃圾信息防护",
+    "Spam protection saved.": "已保存垃圾信息防护。"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

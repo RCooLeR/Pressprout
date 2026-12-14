@@ -27,6 +27,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/recaptcha"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -49,6 +50,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
+			&cli.StringFlag{Name: "recaptcha-secret-file", Usage: "Private file with the Google reCAPTCHA v2 secret key that public forms verify tokens with (the site key is set in the desk)", Sources: cli.EnvVars("PRESSPROUT_RECAPTCHA_SECRET_FILE")},
 			&cli.StringSliceFlag{Name: "public-discussion-origin", Usage: "Allow credential-free URL-encoded visitor comments with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS")},
 			&cli.StringSliceFlag{Name: "llms-path", Usage: "Select a local published article route for /llms.txt (headless-api module); repeat up to 32 times"},
 			&cli.StringFlag{Name: "search-fallback-locale", Usage: "Offer a link to search this language when another edition returns no articles", Sources: cli.EnvVars("PRESSPROUT_SEARCH_FALLBACK_LOCALE")},
@@ -263,6 +265,16 @@ func serveCommand(output io.Writer) *cli.Command {
 				}
 				grantKey = []byte(key)
 			}
+			// Without the secret, forms keep working until the Desk turns reCAPTCHA on; then
+			// every submission is refused until a secret is configured.
+			var formCheck *recaptcha.Verifier
+			if path := c.String("recaptcha-secret-file"); path != "" {
+				secret, err := recaptcha.ReadSecretFile(path)
+				if err != nil {
+					return fmt.Errorf("recaptcha-secret-file: %w", err)
+				}
+				formCheck = recaptcha.New(secret)
+			}
 			images, err := configuredImageGeneration(c, store, siteID)
 			if err != nil {
 				return err
@@ -369,6 +381,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),
+				recaptcha:               formCheck,
 				publicDiscussionOrigins: c.StringSlice("public-discussion-origin"),
 				llmsPaths:               c.StringSlice("llms-path"),
 				moduleConfig: moduleServerConfig{

@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "このフォームに予期しない項目が含まれています。",
     "Check the values and complete the required fields.": "入力値を確認して必須項目を入力してください。",
     "Too many responses. Try again in a minute.": "回答が多すぎます。1分後に再試行してください。",
-    "The form is temporarily unavailable. Try submitting again.": "フォームは一時的に利用できません。もう一度送信してください。"
+    "The form is temporarily unavailable. Try submitting again.": "フォームは一時的に利用できません。もう一度送信してください。",
+    "Complete the reCAPTCHA check and submit again.": "reCAPTCHA の確認を完了してから、もう一度送信してください。",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "現在スパム確認を利用できません。何も送信されていません。数分後にもう一度お試しください。",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "このフォームはスパム対策に Google reCAPTCHA を使用しています。確認は、開始したときにだけ Google から読み込まれます。",
+    "Start the reCAPTCHA check": "reCAPTCHA の確認を開始"
   },
   "downloads": {
     "Download terms": "ダウンロード条件",

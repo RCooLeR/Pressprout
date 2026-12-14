@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Formularen indeholder et uventet felt.",
     "Check the values and complete the required fields.": "Kontrollér værdierne, og udfyld de påkrævede felter.",
     "Too many responses. Try again in a minute.": "For mange svar. Prøv igen om et minut.",
-    "The form is temporarily unavailable. Try submitting again.": "Formularen er midlertidigt utilgængelig. Prøv at sende igen."
+    "The form is temporarily unavailable. Try submitting again.": "Formularen er midlertidigt utilgængelig. Prøv at sende igen.",
+    "Complete the reCAPTCHA check and submit again.": "Gennemfør reCAPTCHA-tjekket, og send igen.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Spamtjekket er ikke tilgængeligt lige nu. Intet blev sendt. Prøv igen om et par minutter.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Formularen bruger Google reCAPTCHA mod spam. Tjekket indlæses først fra Google, når du starter det.",
+    "Start the reCAPTCHA check": "Start reCAPTCHA-tjekket"
   },
   "downloads": {
     "Download terms": "Downloadvilkår",

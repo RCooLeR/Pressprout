@@ -16,6 +16,10 @@ import (
 
 const PublicFieldBytes = 16384
 
+// RecaptchaField is the submitted field that carries a reCAPTCHA token. It is the name the
+// widget gives its own hidden field, so a native form posts it without extra script.
+const RecaptchaField = "g-recaptcha-response"
+
 // PublicStore carries the anonymous form's declared authority, independently
 // of private submission review and editorial credentials.
 type PublicStore interface {
@@ -33,6 +37,7 @@ type PublicOption struct {
 // permissions and delivery configuration never enter its wire representation.
 type PublicControl struct {
 	Name           string         `json:"id"`
+	Key            string         `json:"key"`
 	Label          string         `json:"label"`
 	Kind           string         `json:"kind"`
 	Required       bool           `json:"required"`
@@ -55,6 +60,15 @@ type PublicDefinition struct {
 	HostedURL string          `json:"hosted_url"`
 	SubmitURL string          `json:"submit_url"`
 	Fields    []PublicControl `json:"fields"`
+	// Recaptcha is present while the site requires a reCAPTCHA token with each submission.
+	Recaptcha *PublicRecaptcha `json:"recaptcha,omitempty"`
+}
+
+// PublicRecaptcha names the Google reCAPTCHA v2 checkbox key and the field that carries
+// the visitor's token. The secret key never leaves the server.
+type PublicRecaptcha struct {
+	SiteKey string `json:"site_key"`
+	Field   string `json:"field"`
 }
 
 func HasEmptyChoice(choices storage.FieldChoices) bool {
@@ -82,7 +96,7 @@ func PublicControls(form storage.PublicForm, values map[uuid.UUID]string) []Publ
 			limit = min(limit, field.MaxLength)
 		}
 		value, present := values[field.ID]
-		control := PublicControl{Name: field.ID.String(), Label: label, Kind: field.Kind, Value: value,
+		control := PublicControl{Name: field.ID.String(), Key: field.Key, Label: label, Kind: field.Kind, Value: value,
 			Required: field.Required && field.Conditions == "", Conditional: field.Required && field.Conditions != "",
 			Multiple: field.ChoiceList, Limit: limit, MaxBytes: PublicFieldBytes, Options: []PublicOption{}}
 		if field.Kind == "text" || field.Kind == "json" {
@@ -114,9 +128,15 @@ func PublicControls(form storage.PublicForm, values map[uuid.UUID]string) []Publ
 	return controls
 }
 
-func Definition(form storage.PublicForm, hostedURL string) PublicDefinition {
-	return PublicDefinition{Key: form.Key, Title: form.Title, Locale: form.Locale, Version: strconv.FormatInt(form.Version, 10),
+// Definition projects an enabled form for other frontends. A non-empty recaptchaSiteKey
+// means every submission needs a reCAPTCHA token.
+func Definition(form storage.PublicForm, hostedURL, recaptchaSiteKey string) PublicDefinition {
+	definition := PublicDefinition{Key: form.Key, Title: form.Title, Locale: form.Locale, Version: strconv.FormatInt(form.Version, 10),
 		HostedURL: hostedURL, SubmitURL: hostedURL, Fields: PublicControls(form, nil)}
+	if recaptchaSiteKey != "" {
+		definition.Recaptcha = &PublicRecaptcha{SiteKey: recaptchaSiteKey, Field: RecaptchaField}
+	}
+	return definition
 }
 
 var ErrUnexpectedPublicField = errors.New("unexpected public form field")

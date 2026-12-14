@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "스팸 방지",
+    "Require a Google reCAPTCHA check on public forms": "공개 양식에 Google reCAPTCHA 확인 요구",
+    "reCAPTCHA site key": "reCAPTCHA 사이트 키",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "이 사이트 도메인에 등록한 reCAPTCHA v2 체크박스 키를 사용하세요. 방문자는 확인을 시작할 때만 Google에서 불러옵니다.",
+    "Server secret key": "서버 비밀 키",
+    "Loaded from the server's secret file.": "서버의 비밀 파일에서 불러왔습니다.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "구성되지 않았습니다. --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE)을 설정하고 다시 시작하세요. 보호가 켜져 있는 동안 설정될 때까지 양식은 모든 제출을 거부합니다.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Google의 테스트 키입니다. 모든 확인이 통과합니다. 로컬 개발에만 사용하세요.",
+    "Save spam protection": "스팸 방지 저장",
+    "Spam protection saved.": "스팸 방지를 저장했습니다."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

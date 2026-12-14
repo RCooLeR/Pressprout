@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "スパム対策",
+    "Require a Google reCAPTCHA check on public forms": "公開フォームで Google reCAPTCHA の確認を必須にする",
+    "reCAPTCHA site key": "reCAPTCHA サイトキー",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "このサイトのドメインに登録した reCAPTCHA v2 チェックボックスのキーを使用します。訪問者は確認を開始したときにだけ Google から読み込みます。",
+    "Server secret key": "サーバーのシークレットキー",
+    "Loaded from the server's secret file.": "サーバーのシークレットファイルから読み込みました。",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "未設定です。--recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) を設定して再起動してください。保護がオンの間、設定されるまでフォームはすべての送信を拒否します。",
+    "This is Google's test key: every check passes. Use it only for local development.": "これは Google のテストキーで、すべての確認が通ります。ローカル開発でのみ使用してください。",
+    "Save spam protection": "スパム対策を保存",
+    "Spam protection saved.": "スパム対策を保存しました。"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

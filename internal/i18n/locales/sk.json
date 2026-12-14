@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Tento formulár obsahuje neočakávané pole.",
     "Check the values and complete the required fields.": "Skontrolujte hodnoty a vyplňte povinné polia.",
     "Too many responses. Try again in a minute.": "Priveľa odpovedí. Skúste to znova o minútu.",
-    "The form is temporarily unavailable. Try submitting again.": "Formulár je dočasne nedostupný. Skúste odoslanie znova."
+    "The form is temporarily unavailable. Try submitting again.": "Formulár je dočasne nedostupný. Skúste odoslanie znova.",
+    "Complete the reCAPTCHA check and submit again.": "Dokončite overenie reCAPTCHA a odošlite formulár znova.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Kontrola spamu je teraz nedostupná. Nič sa neodoslalo. Skúste to znova o pár minút.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Tento formulár používa proti spamu Google reCAPTCHA. Overenie sa načíta z Googlu, až keď ho spustíte.",
+    "Start the reCAPTCHA check": "Spustiť overenie reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Podmienky stiahnutia",

@@ -69,6 +69,7 @@ Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord b
 Create public contact, lead-gen, feedback, or custom module forms visually without writing HTML:
 - Configure typed fields (text, email, textarea, select, checkbox, hidden), validation constraints, spam/rate limits, and CORS origins (`--public-form-origin`)
 - Attach **Form notification actions** (email recipients or compiled-module Go `ActionSpec` handlers)
+- Require a **Google reCAPTCHA v2** check on every public form (**Spam protection**): the site key is set here, the secret stays in a server file (`--recaptcha-secret-file`), visitors load the check only when they start it, and submissions are refused whenever the check cannot be verified ([details](../platform-services.md#recaptcha-for-public-forms))
 - Review, filter, and export submissions inside the Desk.
 
 ![Tools Form Builder Screen](../assets/screenshots/desk-form-builder.png)

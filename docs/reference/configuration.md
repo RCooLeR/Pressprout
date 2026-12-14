@@ -91,6 +91,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | --- | --- | --- | --- |
 | `--public-content-api-origin` | `PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS` | *(none)* | Allowed CORS origins for anonymous Public Content API reads (repeatable, up to 32). |
 | `--public-form-origin` | `PRESSPROUT_PUBLIC_FORM_ORIGINS` | *(none)* | Allowed CORS origins for public form submissions (repeatable). |
+| `--recaptcha-secret-file` | `PRESSPROUT_RECAPTCHA_SECRET_FILE` | *(none)* | Private file with the Google reCAPTCHA v2 secret key. The site key and the on/off switch are in **Tools › Form builder › Spam protection**; while protection is on and no secret is loaded, forms refuse every submission. Read at start-up. |
 | `--public-discussion-origin` | `PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS` | *(none)* | Allowed CORS origins for visitor comments (repeatable). |
 | `--llms-path` | *(CLI only)* | *(none)* | Explicit local published article routes to highlight in `/llms.txt` (`headless-api` module). |
 | `--cache-epoch` | `PRESSPROUT_CACHE_EPOCH` | `""` | Optional operator cache-busting tag appended to public HTML cache keys. |

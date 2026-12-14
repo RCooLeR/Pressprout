@@ -173,8 +173,9 @@ follow the hosted form's site ownership and saved locale, independently of
 article publication and reader language configuration.
 
 The response contains `key`, `title`, `locale`, an exact decimal-string
-`version`, `hosted_url`, `submit_url` and ordered `fields`. Each field contains
-`id`, `label`, `kind`, `required`, `conditional`, `multiple`, `max_bytes`,
+`version`, `hosted_url`, `submit_url`, ordered `fields` and, while the site
+requires reCAPTCHA, `recaptcha`. Each field contains `id`, its schema `key`,
+`label`, `kind`, `required`, `conditional`, `multiple`, `max_bytes`,
 optional `max_length`, and ordered `{value,label}` options. It contains no
 editorial defaults, role configuration, delivery addresses, submitted answers
 or private receipt lookup. Render labels and options as text.
@@ -188,6 +189,14 @@ editable without unconditional HTML `required`; the server checks the values.
 choices must fit that bound as a JSON string array, including escaping.
 `max_length`, when present, is a separate schema limit in Unicode characters
 for text or each choice token. Integer and decimal inputs remain strings.
+A theme that draws its own markup can map `key` to its own localized labels
+and submit under `id`.
+
+`recaptcha` holds `site_key` and `field` (`g-recaptcha-response`). Load
+Google's script only after the visitor agrees, by a click or a consent choice,
+render the v2 checkbox with `site_key`, and send its token in `field` with the
+submission. The member appears and disappears with the setting, and the ETag
+changes with it. [reCAPTCHA for public forms](platform-services.md#recaptcha-for-public-forms)
 
 A strong ETag covers the bounded definition. The server rechecks the complete
 enabled definition and restore epoch before returning bytes, HEAD metadata
@@ -226,6 +235,12 @@ value is omitted unless it is a declared empty option. Each form admits 120
 distinct submissions per database minute across instances. Submissions and
 notification intents commit together as private data; submission never
 creates or publishes an article.
+
+While the definition has `recaptcha`, also send the widget's token as
+`g-recaptcha-response`. A missing or refused token returns 403 and an
+unverifiable one 503; nothing is stored in either case. Each token is good for
+one verification, so a retry, including an exact replay, needs a new check; a
+JSON result with `recaptcha: true` says so.
 
 A successful JSON result contains only `receipt`. Validation returns 422;
 429 carries `Retry-After: 60`; 409 with `restart: true` means the form or that

@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Chống thư rác",
+    "Require a Google reCAPTCHA check on public forms": "Yêu cầu kiểm tra Google reCAPTCHA trên các biểu mẫu công khai",
+    "reCAPTCHA site key": "Khóa trang web reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Dùng khóa reCAPTCHA v2 dạng hộp kiểm đã đăng ký cho tên miền của trang này. Khách truy cập chỉ tải bước kiểm tra từ Google khi họ bắt đầu.",
+    "Server secret key": "Khóa bí mật của máy chủ",
+    "Loaded from the server's secret file.": "Đã tải từ tệp bí mật của máy chủ.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Chưa cấu hình. Hãy đặt --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) rồi khởi động lại. Khi bật bảo vệ, biểu mẫu sẽ từ chối mọi lần gửi cho đến khi khóa được đặt.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Đây là khóa thử nghiệm của Google: mọi lần kiểm tra đều đạt. Chỉ dùng cho phát triển cục bộ.",
+    "Save spam protection": "Lưu chống thư rác",
+    "Spam protection saved.": "Đã lưu chống thư rác."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

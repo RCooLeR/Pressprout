@@ -30,7 +30,75 @@ const formBuilderMessages = defineMessages("forms-builder#screen", [
   "Delete",
   "Form saved.",
   "Form deleted.",
+  "Spam protection",
+  "Require a Google reCAPTCHA check on public forms",
+  "reCAPTCHA site key",
+  "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.",
+  "Server secret key",
+  "Loaded from the server's secret file.",
+  "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.",
+  "This is Google's test key: every check passes. Use it only for local development.",
+  "Save spam protection",
+  "Spam protection saved.",
 ]);
+
+interface RecaptchaView {
+  settings: {enabled: boolean; site_key: string; version: number};
+  secret_configured: boolean;
+  test_key: boolean;
+}
+
+// The secret key never reaches the Desk: the server reads it from a file and reports only whether it has one.
+function RecaptchaBox() {
+  const t = useMessages(formBuilderMessages);
+  const [view, setView] = useState<RecaptchaView | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [siteKey, setSiteKey] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  const apply = (next: RecaptchaView) => {
+    setView(next);
+    setEnabled(next.settings.enabled);
+    setSiteKey(next.settings.site_key);
+  };
+  useEffect(() => {
+    api<RecaptchaView>("/recaptcha/settings").then(apply, e => setError(errorText(e)));
+  }, []);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!view) return;
+    setError(""); setNotice("");
+    try {
+      apply(await api<RecaptchaView>("/recaptcha/settings", "PUT", {expected_version: view.settings.version, enabled, site_key: siteKey.trim()}));
+      setNotice(t("Spam protection saved."));
+    } catch (err) { setError(errorText(err)); }
+  };
+
+  return <PostBox title={t("Spam protection")}>
+    {notice && <Notice tone="success"><p>{notice}</p></Notice>}
+    {error && <Notice tone="error"><p>{error}</p></Notice>}
+    {view && <form onSubmit={e => void save(e)}>
+      <FormTable>
+        <FormTableRow label={t("Require a Google reCAPTCHA check on public forms")}>
+          {c => <input {...c} type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/>}
+        </FormTableRow>
+        <FormTableRow label={t("reCAPTCHA site key")} description={t("Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.")}>
+          {c => <input {...c} className="form-control" value={siteKey} required={enabled} pattern="[A-Za-z0-9_\-]{20,128}" spellCheck={false} autoComplete="off" onChange={e => setSiteKey(e.target.value)}/>}
+        </FormTableRow>
+        <FormTableRow label={t("Server secret key")}>
+          {() => <p className={view.secret_configured ? "" : "ps-muted"}>{view.secret_configured ? t("Loaded from the server's secret file.") :
+            t("Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.")}</p>}
+        </FormTableRow>
+      </FormTable>
+      {view.test_key && <Notice tone="warning"><p>{t("This is Google's test key: every check passes. Use it only for local development.")}</p></Notice>}
+      <div style={{display: "flex", gap: "8px", marginTop: "12px"}}>
+        <button type="submit" className="rc-button rc-button-primary">{t("Save spam protection")}</button>
+      </div>
+    </form>}
+  </PostBox>;
+}
 
 interface SiteFormSummary {
   key: string;
@@ -197,5 +265,7 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
           </tr>)}</tbody>
         </table>}
     </PostBox>
+
+    <RecaptchaBox/>
   </main>;
 }

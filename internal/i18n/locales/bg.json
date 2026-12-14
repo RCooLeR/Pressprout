@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Този формуляр съдържа неочаквано поле.",
     "Check the values and complete the required fields.": "Проверете стойностите и попълнете задължителните полета.",
     "Too many responses. Try again in a minute.": "Твърде много отговори. Опитайте отново след минута.",
-    "The form is temporarily unavailable. Try submitting again.": "Формулярът временно не е достъпен. Опитайте да изпратите отново."
+    "The form is temporarily unavailable. Try submitting again.": "Формулярът временно не е достъпен. Опитайте да изпратите отново.",
+    "Complete the reCAPTCHA check and submit again.": "Завършете проверката reCAPTCHA и изпратете отново.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Проверката за спам в момента не е достъпна. Нищо не е изпратено. Опитайте отново след няколко минути.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Този формуляр използва Google reCAPTCHA срещу спам. Проверката се зарежда от Google само когато я стартирате.",
+    "Start the reCAPTCHA check": "Стартиране на проверката reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Условия за изтегляне",
