@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Ez az űrlap váratlan mezőt tartalmaz.",
     "Check the values and complete the required fields.": "Ellenőrizd az értékeket, és töltsd ki a kötelező mezőket.",
     "Too many responses. Try again in a minute.": "Túl sok válasz. Próbáld újra egy perc múlva.",
-    "The form is temporarily unavailable. Try submitting again.": "Az űrlap átmenetileg nem érhető el. Próbáld újra elküldeni."
+    "The form is temporarily unavailable. Try submitting again.": "Az űrlap átmenetileg nem érhető el. Próbáld újra elküldeni.",
+    "Complete the reCAPTCHA check and submit again.": "Végezd el a reCAPTCHA-ellenőrzést, és küldd el újra.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "A spamszűrés most nem érhető el. Semmi sem lett elküldve. Próbáld újra néhány perc múlva.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Ez az űrlap a Google reCAPTCHA-t használja a spam ellen. Az ellenőrzés csak akkor töltődik be a Google-tól, amikor elindítod.",
+    "Start the reCAPTCHA check": "reCAPTCHA-ellenőrzés indítása"
   },
   "downloads": {
     "Download terms": "Letöltési feltételek",

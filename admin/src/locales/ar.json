@@ -7363,7 +7363,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "الحماية من الرسائل غير المرغوب فيها",
+    "Require a Google reCAPTCHA check on public forms": "طلب تحقق Google reCAPTCHA في النماذج العامة",
+    "reCAPTCHA site key": "مفتاح موقع reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "استخدم مفتاح reCAPTCHA v2 بمربع اختيار مسجّلًا لنطاق هذا الموقع. لا يحمّل الزوار التحقق من Google إلا عندما يبدؤونه.",
+    "Server secret key": "المفتاح السري للخادم",
+    "Loaded from the server's secret file.": "مُحمَّل من الملف السري للخادم.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "غير مُعدّ. اضبط --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) وأعد التشغيل. ما دامت الحماية مفعّلة، ترفض النماذج كل إرسال حتى يُضبط.",
+    "This is Google's test key: every check passes. Use it only for local development.": "هذا مفتاح Google التجريبي: كل تحقق ينجح. استخدمه للتطوير المحلي فقط.",
+    "Save spam protection": "حفظ الحماية من الرسائل غير المرغوب فيها",
+    "Spam protection saved.": "حُفظت الحماية من الرسائل غير المرغوب فيها."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

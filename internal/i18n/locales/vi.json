@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Biểu mẫu này chứa trường không mong đợi.",
     "Check the values and complete the required fields.": "Kiểm tra các giá trị và điền các trường bắt buộc.",
     "Too many responses. Try again in a minute.": "Quá nhiều phản hồi. Hãy thử lại sau một phút.",
-    "The form is temporarily unavailable. Try submitting again.": "Biểu mẫu tạm thời không khả dụng. Vui lòng gửi lại."
+    "The form is temporarily unavailable. Try submitting again.": "Biểu mẫu tạm thời không khả dụng. Vui lòng gửi lại.",
+    "Complete the reCAPTCHA check and submit again.": "Hãy hoàn tất bước kiểm tra reCAPTCHA rồi gửi lại.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Hiện không thể kiểm tra thư rác. Chưa có gì được gửi. Hãy thử lại sau vài phút.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Biểu mẫu này dùng Google reCAPTCHA để chống thư rác. Bước kiểm tra chỉ được tải từ Google khi bạn bắt đầu.",
+    "Start the reCAPTCHA check": "Bắt đầu kiểm tra reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Điều khoản tải xuống",

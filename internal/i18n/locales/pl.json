@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Ten formularz zawiera nieoczekiwane pole.",
     "Check the values and complete the required fields.": "Sprawdź wartości i wypełnij wymagane pola.",
     "Too many responses. Try again in a minute.": "Zbyt wiele odpowiedzi. Spróbuj ponownie za minutę.",
-    "The form is temporarily unavailable. Try submitting again.": "Formularz jest tymczasowo niedostępny. Spróbuj wysłać ponownie."
+    "The form is temporarily unavailable. Try submitting again.": "Formularz jest tymczasowo niedostępny. Spróbuj wysłać ponownie.",
+    "Complete the reCAPTCHA check and submit again.": "Przejdź weryfikację reCAPTCHA i wyślij ponownie.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Weryfikacja antyspamowa jest teraz niedostępna. Nic nie zostało wysłane. Spróbuj ponownie za kilka minut.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Ten formularz używa Google reCAPTCHA do ochrony przed spamem. Weryfikacja wczytuje się z Google dopiero wtedy, gdy ją uruchomisz.",
+    "Start the reCAPTCHA check": "Uruchom weryfikację reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Warunki pobierania",

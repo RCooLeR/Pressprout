@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Roskapostisuojaus",
+    "Require a Google reCAPTCHA check on public forms": "Vaadi Google reCAPTCHA -tarkistus julkisissa lomakkeissa",
+    "reCAPTCHA site key": "reCAPTCHA-sivustoavain",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Käytä tämän sivuston verkkotunnukselle rekisteröityä reCAPTCHA v2 -valintaruutuavainta. Kävijät lataavat tarkistuksen Googlelta vasta, kun he aloittavat sen.",
+    "Server secret key": "Palvelimen salainen avain",
+    "Loaded from the server's secret file.": "Ladattu palvelimen salaisesta tiedostosta.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Ei määritetty. Aseta --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) ja käynnistä uudelleen. Kun suojaus on päällä, lomakkeet hylkäävät kaikki lähetykset, kunnes se on asetettu.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Tämä on Googlen testiavain: jokainen tarkistus menee läpi. Käytä sitä vain paikalliseen kehitykseen.",
+    "Save spam protection": "Tallenna roskapostisuojaus",
+    "Spam protection saved.": "Roskapostisuojaus tallennettiin."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

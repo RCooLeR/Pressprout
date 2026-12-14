@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Acest formular conține un câmp neașteptat.",
     "Check the values and complete the required fields.": "Verifică valorile și completează câmpurile obligatorii.",
     "Too many responses. Try again in a minute.": "Prea multe răspunsuri. Încearcă din nou peste un minut.",
-    "The form is temporarily unavailable. Try submitting again.": "Formularul este temporar indisponibil. Încearcă să trimiți din nou."
+    "The form is temporarily unavailable. Try submitting again.": "Formularul este temporar indisponibil. Încearcă să trimiți din nou.",
+    "Complete the reCAPTCHA check and submit again.": "Finalizează verificarea reCAPTCHA și trimite din nou.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Verificarea antispam nu este disponibilă acum. Nu s-a trimis nimic. Încearcă din nou peste câteva minute.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Acest formular folosește Google reCAPTCHA împotriva spamului. Verificarea se încarcă de la Google doar când o pornești.",
+    "Start the reCAPTCHA check": "Pornește verificarea reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Condiții de descărcare",

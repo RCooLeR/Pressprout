@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Spambeveiliging",
+    "Require a Google reCAPTCHA check on public forms": "Een Google reCAPTCHA-controle vereisen op openbare formulieren",
+    "reCAPTCHA site key": "reCAPTCHA-sitesleutel",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Gebruik een reCAPTCHA v2-selectievakjesleutel die voor het domein van deze site is geregistreerd. Bezoekers laden de controle pas van Google wanneer ze die starten.",
+    "Server secret key": "Geheime sleutel van de server",
+    "Loaded from the server's secret file.": "Geladen uit het geheime bestand van de server.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Niet ingesteld. Stel --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) in en start opnieuw. Zolang de beveiliging aan staat, weigeren formulieren elke inzending tot die is ingesteld.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Dit is de testsleutel van Google: elke controle slaagt. Gebruik hem alleen voor lokale ontwikkeling.",
+    "Save spam protection": "Spambeveiliging opslaan",
+    "Spam protection saved.": "Spambeveiliging opgeslagen."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

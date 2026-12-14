@@ -1,7 +1,7 @@
-# Outbound HTTP for mail and semantic search
+# Outbound HTTP for mail, semantic search and reCAPTCHA
 
-The Postmark transport and the optional local semantic encoder use the shared
-bounded HTTP client. Their credentials, destinations and retry decisions remain
+The Postmark transport, the optional local semantic encoder and public form
+reCAPTCHA verification use the shared bounded HTTP client. Their credentials, destinations and retry decisions remain
 under Pressprout's control. The client does not make an external service
 available or guarantee that a provider delivered a message.
 
@@ -14,6 +14,13 @@ the complete embedding operation has a 45-second context deadline. The tags
 response is limited to 512 KiB and the embedding response to 2 MiB. The request
 body limit is 512 KiB. Redirects are not followed. Keyword search does not
 require an encoder.
+
+reCAPTCHA verification posts the secret and the visitor's token, never the
+visitor's IP address, to Google's fixed siteverify endpoint over HTTPS on public
+addresses only. One verification has a five-second deadline, connection
+included, and a 16 KiB response limit; redirects are not followed and nothing
+is retried. Any failure refuses the submission. Errors and logs never contain
+the secret or the token. [reCAPTCHA for public forms](platform-services.md#recaptcha-for-public-forms)
 
 Postmark sends to its fixed HTTPS endpoint using the configured server token.
 Each attempt has a 20-second timeout, a 2 MiB request limit and a 16 KiB

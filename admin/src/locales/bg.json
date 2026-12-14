@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Защита от спам",
+    "Require a Google reCAPTCHA check on public forms": "Изискване на проверка с Google reCAPTCHA в публичните формуляри",
+    "reCAPTCHA site key": "Ключ на сайта за reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Използвайте ключ за reCAPTCHA v2 с отметка, регистриран за домейна на този сайт. Посетителите зареждат проверката от Google само когато я стартират.",
+    "Server secret key": "Таен ключ на сървъра",
+    "Loaded from the server's secret file.": "Зареден от тайния файл на сървъра.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Не е настроен. Задайте --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) и рестартирайте. Докато защитата е включена, формулярите отказват всяко изпращане, докато не бъде зададен.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Това е тестовият ключ на Google: всяка проверка минава. Използвайте го само за локална разработка.",
+    "Save spam protection": "Запазване на защитата от спам",
+    "Spam protection saved.": "Защитата от спам е запазена."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

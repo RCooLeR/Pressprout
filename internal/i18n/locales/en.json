@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "This form contains an unexpected field.",
     "Check the values and complete the required fields.": "Check the values and complete the required fields.",
     "Too many responses. Try again in a minute.": "Too many responses. Try again in a minute.",
-    "The form is temporarily unavailable. Try submitting again.": "The form is temporarily unavailable. Try submitting again."
+    "The form is temporarily unavailable. Try submitting again.": "The form is temporarily unavailable. Try submitting again.",
+    "Complete the reCAPTCHA check and submit again.": "Complete the reCAPTCHA check and submit again.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.",
+    "Start the reCAPTCHA check": "Start the reCAPTCHA check"
   },
   "downloads": {
     "Download terms": "Download terms",

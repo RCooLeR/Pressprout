@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "يحتوي هذا النموذج على حقل غير متوقع.",
     "Check the values and complete the required fields.": "تحقق من القيم وأكمل الحقول المطلوبة.",
     "Too many responses. Try again in a minute.": "ردود كثيرة جدًا. حاول مجددًا بعد دقيقة.",
-    "The form is temporarily unavailable. Try submitting again.": "النموذج غير متاح مؤقتًا. حاول الإرسال مجددًا."
+    "The form is temporarily unavailable. Try submitting again.": "النموذج غير متاح مؤقتًا. حاول الإرسال مجددًا.",
+    "Complete the reCAPTCHA check and submit again.": "أكمل تحقق reCAPTCHA ثم أرسل مرة أخرى.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "فحص الرسائل غير المرغوب فيها غير متاح الآن. لم يُرسل أي شيء. حاول مرة أخرى بعد بضع دقائق.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "يستخدم هذا النموذج Google reCAPTCHA لمكافحة الرسائل غير المرغوب فيها. لا يُحمَّل التحقق من Google إلا عندما تبدأه.",
+    "Start the reCAPTCHA check": "بدء تحقق reCAPTCHA"
   },
   "downloads": {
     "Download terms": "شروط التنزيل",

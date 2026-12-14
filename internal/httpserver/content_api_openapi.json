@@ -590,6 +590,16 @@
                         "type": "string",
                         "format": "uri"
                       },
+                      "recaptcha": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["site_key", "field"],
+                        "description": "Present while the site requires a Google reCAPTCHA v2 checkbox token with each submission. Load Google's script only after the visitor agrees, render the checkbox with site_key and send its token in field.",
+                        "properties": {
+                          "site_key": {"type": "string"},
+                          "field": {"type": "string", "const": "g-recaptcha-response"}
+                        }
+                      },
                       "submit_url": {
                         "type": "string",
                         "format": "uri"
@@ -603,6 +613,7 @@
                           "additionalProperties": false,
                           "required": [
                             "id",
+                            "key",
                             "label",
                             "kind",
                             "required",
@@ -615,6 +626,10 @@
                             "id": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "The field's schema key. Map it to your own localized label and markup; submit under id."
                             },
                             "label": {
                               "type": "string"
@@ -755,7 +770,7 @@
           ],
           "operationId": "submitPublicForm",
           "summary": "Submit a private visitor response to a configured public form",
-          "description": "Existing native form POST. Same-origin navigation remains available without opt-in. External browser submission requires an independent --public-form-origin allowlist, exactly one matching Origin, exact Accept application/vnd.pressprout.form+json, and no Cookie or Authorization headers. It does not use admin credentials or the public-read origin list. URL-encoded fields use canonical field UUID names; multiple choices use repeated UUID[] names. Values are strings, preserving integer/decimal precision. Body at most 1585152 bytes, at most 32 declared fields, each UTF-8 value at most 16384 bytes; a list JSON array must fit the same byte limit. The server rechecks enabled form/version, allowed fields, typed values, conditional requirements and a shared 120-distinct-submissions/database-minute cap. Same ID/version/canonical values return the original receipt without another notification or quota charge, subject to current enabled/version checks. Preserve the exact ID and payload after timeout, network loss or 503; never automatically create a new response. A changed form or conflicting ID returns 409/restart. Private submission and notification intents commit together; no article is created or published. Protocol errors may be plain text. Without exact vendor Accept, native same-origin POST returns HTML.",
+          "description": "Existing native form POST. Same-origin navigation remains available without opt-in. External browser submission requires an independent --public-form-origin allowlist, exactly one matching Origin, exact Accept application/vnd.pressprout.form+json, and no Cookie or Authorization headers. It does not use admin credentials or the public-read origin list. URL-encoded fields use canonical field UUID names; multiple choices use repeated UUID[] names. Values are strings, preserving integer/decimal precision. Body at most 1585152 bytes, at most 32 declared fields, each UTF-8 value at most 16384 bytes; a list JSON array must fit the same byte limit. The server rechecks enabled form/version, allowed fields, typed values, conditional requirements and a shared 120-distinct-submissions/database-minute cap. Same ID/version/canonical values return the original receipt without another notification or quota charge, subject to current enabled/version checks. Preserve the exact ID and payload after timeout, network loss or 503; never automatically create a new response. A changed form or conflicting ID returns 409/restart. Private submission and notification intents commit together; no article is created or published. Protocol errors may be plain text. Without exact vendor Accept, native same-origin POST returns HTML. While the site requires reCAPTCHA (the definition's recaptcha member), send the widget's token as g-recaptcha-response; it is verified with Google before storage and never stored. A token is spent after one verification, so every retry, including an exact replay, needs a new check; a JSON result with recaptcha true says so.",
           "parameters": [
             {
               "name": "key",
@@ -795,7 +810,7 @@
                     "version",
                     "submission_id"
                   ],
-                  "maxProperties": 34,
+                  "maxProperties": 35,
                   "properties": {
                     "version": {
                       "type": "string",
@@ -805,6 +820,11 @@
                       "type": "string",
                       "format": "uuid",
                       "description": "Client-generated canonical nonzero UUID. Identity for replay, not authorization."
+                    },
+                    "g-recaptcha-response": {
+                      "type": "string",
+                      "maxLength": 4096,
+                      "description": "reCAPTCHA v2 checkbox token, required while the definition has recaptcha; ignored otherwise."
                     }
                   },
                   "additionalProperties": {
@@ -843,6 +863,10 @@
                       },
                       "restart": {
                         "type": "boolean"
+                      },
+                      "recaptcha": {
+                        "type": "boolean",
+                        "description": "The token sent is spent or was refused: complete a new reCAPTCHA check before any retry."
                       }
                     }
                   }
@@ -860,11 +884,25 @@
               }
             },
             "403": {
-              "description": "Missing/refused Origin, external credentials or external non-vendor Accept; nothing accepted.",
+              "description": "Missing/refused Origin, external credentials or external non-vendor Accept, or a missing or refused reCAPTCHA token (JSON result with recaptcha true when the vendor Accept was sent); nothing accepted.",
               "content": {
                 "text/plain": {
                   "schema": {
                     "type": "string"
+                  }
+                },
+                "application/vnd.pressprout.form+json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "problem": {
+                        "type": "string"
+                      },
+                      "recaptcha": {
+                        "type": "boolean"
+                      }
+                    }
                   }
                 }
               }
@@ -896,6 +934,10 @@
                       },
                       "restart": {
                         "type": "boolean"
+                      },
+                      "recaptcha": {
+                        "type": "boolean",
+                        "description": "The token sent is spent or was refused: complete a new reCAPTCHA check before any retry."
                       }
                     }
                   }
@@ -939,6 +981,10 @@
                       },
                       "restart": {
                         "type": "boolean"
+                      },
+                      "recaptcha": {
+                        "type": "boolean",
+                        "description": "The token sent is spent or was refused: complete a new reCAPTCHA check before any retry."
                       }
                     }
                   }
@@ -970,6 +1016,10 @@
                       },
                       "restart": {
                         "type": "boolean"
+                      },
+                      "recaptcha": {
+                        "type": "boolean",
+                        "description": "The token sent is spent or was refused: complete a new reCAPTCHA check before any retry."
                       }
                     }
                   }
@@ -977,7 +1027,7 @@
               }
             },
             "503": {
-              "description": "Unavailable or outcome uncertain. Keep the original ID and immutable payload for an explicit retry; no automatic new submission.",
+              "description": "Unavailable or outcome uncertain, including a reCAPTCHA check that could not be verified (nothing accepted). Keep the original ID and immutable payload for an explicit retry with a new reCAPTCHA token when recaptcha is true; no automatic new submission.",
               "content": {
                 "application/vnd.pressprout.form+json": {
                   "schema": {
@@ -993,6 +1043,10 @@
                       },
                       "restart": {
                         "type": "boolean"
+                      },
+                      "recaptcha": {
+                        "type": "boolean",
+                        "description": "The token sent is spent or was refused: complete a new reCAPTCHA check before any retry."
                       }
                     }
                   }

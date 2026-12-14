@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "此表单包含意外的字段。",
     "Check the values and complete the required fields.": "请检查填写内容并完成必填字段。",
     "Too many responses. Try again in a minute.": "回复过多。请在一分钟后重试。",
-    "The form is temporarily unavailable. Try submitting again.": "表单暂时不可用。请重新提交。"
+    "The form is temporarily unavailable. Try submitting again.": "表单暂时不可用。请重新提交。",
+    "Complete the reCAPTCHA check and submit again.": "请完成 reCAPTCHA 验证后再次提交。",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "垃圾信息检查当前不可用。未发送任何内容。请几分钟后重试。",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "此表单使用 Google reCAPTCHA 防止垃圾信息。只有在你开始验证时，才会从 Google 加载验证。",
+    "Start the reCAPTCHA check": "开始 reCAPTCHA 验证"
   },
   "downloads": {
     "Download terms": "下载条款",

@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "محافظت در برابر هرزنامه",
+    "Require a Google reCAPTCHA check on public forms": "الزام بررسی Google reCAPTCHA در فرم‌های عمومی",
+    "reCAPTCHA site key": "کلید سایت reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "از کلید reCAPTCHA v2 با کادر تأیید که برای دامنهٔ این سایت ثبت شده است استفاده کنید. بازدیدکنندگان بررسی را فقط وقتی آغازش کنند از Google بارگیری می‌کنند.",
+    "Server secret key": "کلید محرمانهٔ سرور",
+    "Loaded from the server's secret file.": "از فایل محرمانهٔ سرور بارگیری شد.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "پیکربندی نشده است. ‎--recaptcha-secret-file‎ (PRESSPROUT_RECAPTCHA_SECRET_FILE) را تنظیم و سرور را دوباره راه‌اندازی کنید. تا وقتی محافظت فعال است، فرم‌ها هر ارسالی را تا تنظیم آن رد می‌کنند.",
+    "This is Google's test key: every check passes. Use it only for local development.": "این کلید آزمایشی Google است: هر بررسی پذیرفته می‌شود. فقط برای توسعهٔ محلی از آن استفاده کنید.",
+    "Save spam protection": "ذخیرهٔ محافظت در برابر هرزنامه",
+    "Spam protection saved.": "محافظت در برابر هرزنامه ذخیره شد."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7315,7 +7315,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Zaštita od neželjene pošte",
+    "Require a Google reCAPTCHA check on public forms": "Zahtijevaj provjeru Google reCAPTCHA na javnim obrascima",
+    "reCAPTCHA site key": "Ključ web-mjesta za reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Upotrijebite ključ reCAPTCHA v2 s potvrdnim okvirom registriran za domenu ovog web-mjesta. Posjetitelji učitavaju provjeru s Googlea tek kada je pokrenu.",
+    "Server secret key": "Tajni ključ poslužitelja",
+    "Loaded from the server's secret file.": "Učitano iz tajne datoteke poslužitelja.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Nije postavljeno. Postavite --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) i ponovno pokrenite. Dok je zaštita uključena, obrasci odbijaju svako slanje dok se ne postavi.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Ovo je Googleov testni ključ: svaka provjera prolazi. Koristite ga samo za lokalni razvoj.",
+    "Save spam protection": "Spremi zaštitu od neželjene pošte",
+    "Spam protection saved.": "Zaštita od neželjene pošte spremljena je."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
