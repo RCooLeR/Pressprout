@@ -18,6 +18,7 @@ type PublicPage struct {
 	LayoutKey                               string
 	FeaturedImageVersionID                  *uuid.UUID
 	FeaturedImageWidth, FeaturedImageHeight int
+	FeaturedImageMediaType                  string
 	InlineImages                            map[uuid.UUID]FeaturedRendition
 	Redirect                                bool
 	RedirectStatus                          int

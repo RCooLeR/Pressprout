@@ -13,7 +13,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-var variantTestSource = storage.FeaturedRendition{Checksum: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Size: 16, Width: 1280, Height: 720}
+var variantTestSource = storage.FeaturedRendition{Checksum: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Size: 16, Width: 1280, Height: 720, MediaType: "image/jpeg"}
 var variantTestRecipe = imagevariant.Recipe{MaxWidth: 320, MaxHeight: 1280, Quality: 82}
 
 func variantResult(source storage.FeaturedRendition, recipe imagevariant.Recipe, tag string) imagevariant.Result {

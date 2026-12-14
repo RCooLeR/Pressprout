@@ -7,17 +7,21 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const featuredRenditionMembership = `f.site_id=p.site_id AND f.version_id=a.featured_image_version_id`
 const featuredRenditionJoin = `JOIN public_featured_media f ON ` + featuredRenditionMembership
 
-// FeaturedRendition describes the re-encoded public JPEG. Its checksum names
-// a private-store blob. Public delivery requires the publication query below.
+// FeaturedRendition describes a public rendition: a re-encoded JPEG or a
+// sanitized SVG (MediaType). Its checksum names a private-store blob. Public
+// delivery requires the publication query below.
 type FeaturedRendition struct {
 	Checksum      string
 	Size          int64
 	Width, Height int
+	MediaType     string
 }
 
 // FeaturedImageSource returns the site-scoped blob metadata needed by the
@@ -53,7 +57,14 @@ func (s *Store) SetInlineRendition(ctx context.Context, site, version uuid.UUID,
 }
 
 func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, rendition *FeaturedRendition, table string) error {
-	if site == uuid.Nil || version == uuid.Nil || (rendition != nil && (!downloadDigest(rendition.Checksum) || rendition.Size < 1 || rendition.Width < 1 || rendition.Height < 1)) {
+	if rendition != nil && rendition.MediaType == "" {
+		// The zero value is the historic format.
+		jpeg := *rendition
+		jpeg.MediaType = content.JPEGRendition
+		rendition = &jpeg
+	}
+	if site == uuid.Nil || version == uuid.Nil || (rendition != nil && (!downloadDigest(rendition.Checksum) || rendition.Size < 1 || rendition.Width < 1 || rendition.Height < 1 ||
+		rendition.MediaType != content.JPEGRendition && rendition.MediaType != content.SVGRendition)) {
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -65,7 +76,8 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 		if err != nil {
 			return err
 		}
-		if rendition != nil && !IsEditorialImage(detected) {
+		// An SVG original has only a sanitized SVG rendition; rasters have JPEG ones.
+		if rendition != nil && (!IsEditorialImage(detected) || (detected == content.SVGRendition) != (rendition.MediaType == content.SVGRendition)) {
 			return ErrInvalid
 		}
 		var previous string
@@ -79,8 +91,8 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 			return err
 		}
 		if rendition != nil {
-			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO `+table+` (site_id,version_id,checksum,byte_length,width,height)
-				VALUES (?,?,?,?,?,?)`), s.id(site), s.id(version), rendition.Checksum, rendition.Size, rendition.Width, rendition.Height)
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO `+table+` (site_id,version_id,checksum,byte_length,width,height,media_type)
+				VALUES (?,?,?,?,?,?,?)`), s.id(site), s.id(version), rendition.Checksum, rendition.Size, rendition.Width, rendition.Height, rendition.MediaType)
 			if err != nil {
 				return err
 			}
@@ -122,10 +134,10 @@ func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, arti
 		return FeaturedRendition{}, ErrInvalid
 	}
 	var out FeaturedRendition
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height FROM published_items p`+
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+" "+featuredRenditionJoin+`
 		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND f.version_id=? AND p.visibility='public'`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height)
+		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

@@ -150,7 +150,7 @@ func TestPostsPageContract(t *testing.T) {
 	cover := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "posts page cover fixture", "image/jpeg").ID
 	must(store.SetMediaEditorial(ctx, site, cover, true))
 	must(store.SetFeaturedRendition(ctx, site, cover, &FeaturedRendition{
-		Checksum: strings.Repeat("a", 64), Size: 32, Width: 64, Height: 48,
+		Checksum: strings.Repeat("a", 64), Size: 32, Width: 64, Height: 48, MediaType: "image/jpeg",
 	}))
 	newestDraft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: postType, OwnerID: author, EditorID: author,
 		Locale: "uk", Title: "newest", Slug: "newest", Body: []byte("[]"),
@@ -166,7 +166,7 @@ func TestPostsPageContract(t *testing.T) {
 		t.Fatalf("posts page did not use ordered post-only lookahead: %+v", result.Items)
 	}
 	if card := result.Items[0].PublishedCard; card == nil ||
-		card.FeaturedImageURL != content.FeaturedImagePath(newest.ContentID, cover) ||
+		card.FeaturedImageURL != content.FeaturedImagePath(newest.ContentID, cover, content.JPEGRendition) ||
 		card.FeaturedImageWidth != 64 || card.FeaturedImageHeight != 48 {
 		t.Fatalf("Posts Page did not hydrate the approved cover: %+v", card)
 	}

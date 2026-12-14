@@ -161,7 +161,7 @@ func TestEditorFieldsHTTPContract(t *testing.T) {
 	image, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{
 		Checksum: strings.Repeat("a", 64), Size: 2048, ContentType: "image/jpeg", Name: "cover.jpg"})
 	must(err)
-	must(store.SetFeaturedRendition(ctx, site, image.ID, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: 64, Height: 48}))
+	must(store.SetFeaturedRendition(ctx, site, image.ID, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: 64, Height: 48, MediaType: "image/jpeg"}))
 	thumbnail := "/api/v1/media/versions/" + image.ID.String() + "/thumbnail"
 	request("GET", thumbnail, publisher, "", nil, 404)
 	res = request("GET", thumbnail, operator, "", nil, 200)

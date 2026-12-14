@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -48,6 +49,11 @@ func siteImageHandler(site uuid.UUID, dir string, lookup func(context.Context, u
 		}
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		// Site SEO images are raster only; storage returns JPEG renditions.
+		if file.MediaType == content.SVGRendition {
+			http.NotFound(w, r)
 			return
 		}
 		if variant {

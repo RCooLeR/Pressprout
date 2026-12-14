@@ -338,7 +338,7 @@ Responses are limited to 16 MiB. If the projection cannot be completed within it
 
 The API is anonymous. Desk sessions and article-unlock cookies do not expand its visibility, and password-protected articles remain unavailable. Cross-origin browser access is disabled by default; an application can always read through its own server. An explicit public-read origin allowlist enables the browser flow below. It grants no private API or MCP access.
 
-Approved native image DTOs also expose optional `variants` and `srcset` with actual width descriptors and URLs under the configured public origin. Only fixed JPEG presets are supported. Native placement approval is checked again when each image is requested, including conditional requests. [Preset, cache and restore contract](responsive-images.md).
+Approved native image DTOs also expose optional `variants` and `srcset` with actual width descriptors and URLs under the configured public origin. Only fixed JPEG presets are supported; an SVG image (URL ending in `.svg`) lists only its approved URL. Native placement approval is checked again when each image is requested, including conditional requests. [Preset, cache and restore contract](responsive-images.md).
 
 Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregate-containing responses are buffered and rechecked before delivery, with `private, no-store`, no ETag and no 304. Markdown retains its omitted/incomplete behavior and does not invoke aggregate presenters. [Contract and limits](public-aggregate-views.md).
 

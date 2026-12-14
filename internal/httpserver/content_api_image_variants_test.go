@@ -13,7 +13,7 @@ import (
 func TestContentAPIImageVariantsUseConfiguredOrigin(t *testing.T) {
 	origin, _ := url.Parse("https://public.example")
 	api := ContentAPI{origin: *origin, images: true}
-	native := content.InlineImagePath(uuid.New(), uuid.New())
+	native := content.InlineImagePath(uuid.New(), uuid.New(), content.JPEGRendition)
 	got := api.image(content.BlockImage{URL: native, Width: 1280, Height: 720})
 	if got == nil || len(got.Variants) != 4 || got.Variants[0].Width != 320 || got.Variants[0].Height != 180 {
 		t.Fatalf("wrong image projection: %#v", got)

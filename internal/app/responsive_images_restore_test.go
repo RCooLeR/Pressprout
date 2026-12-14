@@ -45,7 +45,7 @@ func seedRestoredImageVariant(t *testing.T, ctx context.Context, store *storage.
 
 func verifyRestoredImageVariant(t *testing.T, ctx context.Context, store *storage.Store, site uuid.UUID, dir string, fixture restoredImageVariant) string {
 	t.Helper()
-	path := strings.TrimSuffix(content.FeaturedImagePath(fixture.Article, fixture.Version), ".jpg") + "/small.jpg"
+	path := strings.TrimSuffix(content.FeaturedImagePath(fixture.Article, fixture.Version, content.JPEGRendition), ".jpg") + "/small.jpg"
 	handler := downloads.FeaturedHandler(site, fixture.Host, store, dir)
 	get := func(tag string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodGet, path, nil).WithContext(ctx)

@@ -37,8 +37,8 @@ func TestEditorialMediaImpactContract(t *testing.T) {
 	for _, v := range []PrivateFileVersion{old, replacement, document} {
 		check(store.SetMediaEditorial(ctx, site, v.ID, true))
 	}
-	oldRendition := FeaturedRendition{Checksum: strings.Repeat("a", 64), Size: 200, Width: 30, Height: 15}
-	newRendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 250, Width: 60, Height: 30}
+	oldRendition := FeaturedRendition{Checksum: strings.Repeat("a", 64), Size: 200, Width: 30, Height: 15, MediaType: "image/jpeg"}
+	newRendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 250, Width: 60, Height: 30, MediaType: "image/jpeg"}
 	check(store.SetInlineRendition(ctx, site, old.ID, &oldRendition))
 	check(store.SetInlineRendition(ctx, site, replacement.ID, &newRendition))
 	create := func(typ uuid.UUID, title string, body []byte, values []FieldValue) Snapshot {

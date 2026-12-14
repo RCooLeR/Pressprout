@@ -16,6 +16,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 func operatorMedia(w http.ResponseWriter, p access.Principal) bool {
@@ -46,14 +47,24 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 		return
 	}
-	preview, err := downloads.PrivateImagePreview(r.Context(), a.privateFilesDir, source)
+	svg := source.ContentType == svgsanitize.MediaType
+	var preview []byte
+	if svg {
+		// The operator reviews exactly what approval would publish.
+		preview, err = downloads.PrivateSVGPreview(r.Context(), a.privateFilesDir, source)
+	} else {
+		preview, err = downloads.PrivateImagePreview(r.Context(), a.privateFilesDir, source)
+	}
 	switch {
 	case errors.Is(err, downloads.ErrPrivatePreviewBusy):
 		w.Header().Set("Retry-After", "2")
 		problem(w, http.StatusTooManyRequests, "media-preview-busy", "Image processing is busy. Try the preview again shortly.")
 		return
 	case errors.Is(err, downloads.ErrFeaturedImageFormat):
-		problem(w, http.StatusUnprocessableEntity, "media-preview-format", "Preview requires a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels.")
+		problem(w, http.StatusUnprocessableEntity, "media-preview-format", "Preview requires a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG.")
+		return
+	case errors.Is(err, svgsanitize.ErrRejected):
+		problem(w, http.StatusUnprocessableEntity, "svg-rejected", err.Error()+".")
 		return
 	case err != nil:
 		// Filesystem errors can contain private paths. Log a stable diagnostic
@@ -79,6 +90,10 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		return
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
+	if svg {
+		w.Header().Set("Content-Type", svgsanitize.MediaType)
+		w.Header().Set("Content-Security-Policy", downloads.SVGContentSecurityPolicy)
+	}
 	w.Header().Set("Content-Length", strconv.Itoa(len(preview)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {

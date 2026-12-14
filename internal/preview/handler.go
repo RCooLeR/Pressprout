@@ -72,10 +72,15 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	}
 	var version uuid.UUID
 	var placement string
+	var svg bool
 	if hasAsset {
 		var stem string
 		placement, stem, _ = strings.Cut(asset, "/")
 		versionID, suffixOK := strings.CutSuffix(stem, ".jpg")
+		if !suffixOK {
+			versionID, svg = strings.CutSuffix(stem, ".svg")
+			suffixOK = svg
+		}
 		var err error
 		version, err = uuid.Parse(versionID)
 		if s.privateFilesDir == "" || (placement != featuredSegment && placement != inlineSegment && placement != gallerySegment) || !suffixOK || err != nil || version == uuid.Nil || version.String() != versionID {
@@ -91,7 +96,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	if hasAsset {
-		s.serveImage(ctx, w, r, digest, version, placement)
+		s.serveImage(ctx, w, r, digest, version, placement, svg)
 		return
 	}
 	page, err := s.store.PreviewPage(ctx, s.siteID, s.hostID, digest, s.now().UTC())
@@ -106,7 +111,7 @@ func (s *Service) servePreview(w http.ResponseWriter, r *http.Request) {
 	s.servePage(ctx, w, r, page, PathPrefix+token+"/")
 }
 
-func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http.Request, digest [32]byte, version uuid.UUID, placement string) {
+func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http.Request, digest [32]byte, version uuid.UUID, placement string, svg bool) {
 	lookup := s.store.PreviewFeaturedRendition
 	if placement == inlineSegment {
 		lookup = s.store.PreviewInlineRendition
@@ -114,7 +119,7 @@ func (s *Service) serveImage(ctx context.Context, w http.ResponseWriter, r *http
 		lookup = s.store.PreviewGalleryRendition
 	}
 	asset, err := lookup(ctx, s.siteID, digest, version, s.now().UTC())
-	if errors.Is(err, storage.ErrNotFound) || (err == nil && !authorized(asset.User, asset.Locale)) {
+	if errors.Is(err, storage.ErrNotFound) || (err == nil && (!authorized(asset.User, asset.Locale) || svg != (asset.Rendition.MediaType == content.SVGRendition))) {
 		http.NotFound(w, r)
 		return
 	}
@@ -210,7 +215,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	var images map[uuid.UUID]content.BlockImage
 	if s.privateFilesDir != "" {
 		if page.FeaturedImage != nil {
-			featuredURL = assetPrefix + featuredSegment + "/" + page.FeaturedImage.VersionID.String() + ".jpg"
+			featuredURL = assetPrefix + featuredSegment + "/" + page.FeaturedImage.VersionID.String() + content.RenditionSuffix(page.FeaturedImage.Rendition.MediaType)
 			width, height = page.FeaturedImage.Rendition.Width, page.FeaturedImage.Rendition.Height
 			// The cover's library texts in the previewed article's language.
 			if reader, ok := s.store.(interface {
@@ -227,7 +232,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		if len(page.InlineImages) != 0 {
 			images = make(map[uuid.UUID]content.BlockImage, len(page.InlineImages))
 			for version, image := range page.InlineImages {
-				images[version] = content.BlockImage{URL: assetPrefix + inlineSegment + "/" + version.String() + ".jpg", Width: image.Width, Height: image.Height}
+				images[version] = content.BlockImage{URL: assetPrefix + inlineSegment + "/" + version.String() + content.RenditionSuffix(image.MediaType), Width: image.Width, Height: image.Height}
 			}
 		}
 	}

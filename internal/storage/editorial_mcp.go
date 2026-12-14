@@ -437,8 +437,8 @@ func (s *Store) editorialMCPCover(ctx context.Context, tx *sql.Tx, site, id uuid
 		lock = " LOCK IN SHARE MODE"
 	}
 	var cover FeaturedRendition
-	query := "SELECT r.checksum,r.byte_length,r.width,r.height" + from + " AND r.version_id=?" + lock
-	err = tx.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(id)).Scan(&cover.Checksum, &cover.Size, &cover.Width, &cover.Height)
+	query := "SELECT r.checksum,r.byte_length,r.width,r.height,r.media_type" + from + " AND r.version_id=?" + lock
+	err = tx.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(id)).Scan(&cover.Checksum, &cover.Size, &cover.Width, &cover.Height, &cover.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

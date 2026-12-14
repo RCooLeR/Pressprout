@@ -121,7 +121,7 @@ func TestArticlePasswordPublicContract(t *testing.T) {
 		challenge.Header().Get("ETag") != "" || !strings.Contains(challenge.Header().Get("X-Robots-Tag"), "noindex") {
 		t.Fatal("locked response exposed the edition or reused its public validator")
 	}
-	publicImage := content.FeaturedImagePath(draft.ContentID, cover.ID)
+	publicImage := content.FeaturedImagePath(draft.ContentID, cover.ID, content.JPEGRendition)
 	privateImage := route + "?pp_asset=featured." + cover.ID.String()
 	readerRequest(t, first, "GET", publicImage, "", "", "", nil, 404)
 	readerRequest(t, second, "GET", privateImage, "", "", tag, nil, 404)

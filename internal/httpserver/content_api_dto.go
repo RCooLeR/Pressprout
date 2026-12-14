@@ -254,7 +254,7 @@ func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Bl
 		dto.CollectionsURL = a.collectionsURL(page.Path, "")
 	}
 	if a.images && page.FeaturedImageVersionID != nil {
-		dto.FeaturedImage = a.image(content.BlockImage{URL: content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID), Width: page.FeaturedImageWidth, Height: page.FeaturedImageHeight})
+		dto.FeaturedImage = a.image(content.BlockImage{URL: content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID, page.FeaturedImageMediaType), Width: page.FeaturedImageWidth, Height: page.FeaturedImageHeight})
 	}
 	for _, translation := range page.Alternates {
 		if u := a.absolute(translation.Path); u != "" {
@@ -294,7 +294,7 @@ func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Bl
 			if !ok {
 				continue
 			}
-			block.Image = a.image(content.BlockImage{URL: content.InlineImagePath(page.ContentID, b.ImageVersionID), Width: rendition.Width, Height: rendition.Height})
+			block.Image = a.image(content.BlockImage{URL: content.InlineImagePath(page.ContentID, b.ImageVersionID, rendition.MediaType), Width: rendition.Width, Height: rendition.Height})
 			if block.Image == nil {
 				continue
 			}

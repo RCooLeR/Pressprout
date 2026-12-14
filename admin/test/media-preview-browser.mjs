@@ -1,7 +1,7 @@
 // Private image previews under the admin CSP: the shared preview component loads on demand,
 // reports each failure and drops stale requests; the library's grid fetches thumbnails of
-// images only, as data URLs with the session cookie; descriptions are edited per version in
-// the attachment details.
+// images only (rasters as JPEG, an SVG as its sanitized document), as data URLs with the
+// session cookie; descriptions are edited per version in the attachment details.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createServer} from "node:http";
@@ -16,8 +16,9 @@ test("private media previews load on demand, retry, discard stale versions and k
     created_at:created, attached:false});
   const latest = image(9,11,"Alpha.png","image/png","2026-11-20T10:00:00Z"), other = image(8,12,"Beta.gif","image/gif","2026-11-19T10:00:00Z");
   const old = image(3,11,"Alpha old.jpg","image/jpeg","2026-10-01T10:00:00Z");
-  const items = [{...latest, version_count:2},other,image(4,14,"Document.pdf","application/pdf","2026-11-01T10:00:00Z"),
-    image(5,15,"Drawing.svg","image/svg+xml","2026-11-01T09:00:00Z")];
+  const drawing = image(5,15,"Drawing.svg","image/svg+xml","2026-11-01T09:00:00Z");
+  const items = [{...latest, version_count:2},other,image(4,14,"Document.pdf","application/pdf","2026-11-01T10:00:00Z"),drawing];
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4"><rect width="8" height="4" fill="#1f4d38"/></svg>');
   const {outputFiles} = await build({stdin:{contents:`
     import React from "react";import {createRoot} from "react-dom/client";
     import {Media} from "./src/features/media/library";import {MediaPreview} from "./src/media-preview";
@@ -70,9 +71,10 @@ test("private media previews load on demand, retry, discard stale versions and k
       if (waiting.has(version)) await new Promise(resolve => released.set(version,resolve));
       const status=statuses.get(version) ?? 200;
       response.statusCode=status;response.setHeader("Cache-Control","private, no-store");
-      response.setHeader("Content-Type",unsupported ? "image/svg+xml" : status === 200 ? "image/jpeg" : "application/problem+json");
+      const drawn = version === drawing.version_id;
+      response.setHeader("Content-Type",unsupported ? "image/png" : status !== 200 ? "application/problem+json" : drawn ? "image/svg+xml" : "image/jpeg");
       if (status === 200 && oversized) {response.write(Buffer.alloc(2*1024*1024));response.end(Buffer.alloc(1));return;}
-      response.end(status !== 200 ? JSON.stringify({title:"Preview rejected"}) : malformed ? Buffer.from("Not a JPEG") : jpeg);return;
+      response.end(status !== 200 ? JSON.stringify({title:"Preview rejected"}) : malformed ? Buffer.from("Not a JPEG") : drawn ? svg : jpeg);return;
     }
     if (url.pathname.startsWith("/api/")) {
       response.setHeader("Content-Type","application/json");
@@ -118,7 +120,7 @@ test("private media previews load on demand, retry, discard stale versions and k
     await button("Toggle preview").click();
     const shown=await loaded(latest.name);
     assert.match(await shown.getAttribute("src"),/^data:image\/jpeg;base64,/);
-    assert.deepEqual(previews,[{version:latest.version_id,cookie:"session=preview-session",accept:"image/jpeg"}]);
+    assert.deepEqual(previews,[{version:latest.version_id,cookie:"session=preview-session",accept:"image/jpeg, image/svg+xml"}]);
     assert.deepEqual(await page.evaluate(() => window.previewOptions),[{credentials:"same-origin",cache:"no-store",redirect:"error"}]);
     await button("Toggle preview").click();
     for (const [status,text] of [[422,"could not be decoded"],[503,"temporarily unavailable"],[429,"capacity is busy"],[403,"can no longer open"],[401,"session ended"]]) {
@@ -146,14 +148,15 @@ test("private media previews load on demand, retry, discard stale versions and k
     await page.goto(origin+"/");
     const tile=name=>page.getByRole("link",{name,exact:true});
     await tile("Document.pdf").waitFor();
-    await page.waitForFunction(() => document.querySelectorAll(".ps-tile img").length >= 2);
+    await page.waitForFunction(() => document.querySelectorAll(".ps-tile img").length >= 3);
     const fetched=[...new Set(previews.map(entry => entry.version))].sort();
-    assert.deepEqual(fetched,[other.version_id,latest.version_id].sort(),"only decodable images (not the PDF or the SVG) request previews");
-    assert.ok(previews.every(entry => entry.cookie === "session=preview-session" && entry.accept === "image/jpeg"));
+    assert.deepEqual(fetched,[other.version_id,latest.version_id,drawing.version_id].sort(),"only images (not the PDF) request previews");
+    assert.ok(previews.every(entry => entry.cookie === "session=preview-session" && entry.accept === "image/jpeg, image/svg+xml"));
     assert.ok((await page.evaluate(() => window.previewOptions)).every(entry => entry.credentials === "same-origin" && entry.cache === "no-store" && entry.redirect === "error"));
     for (const source of await page.locator(".ps-tile img").evaluateAll(images => images.map(element => element.getAttribute("src")))) {
-      assert.match(source,/^data:image\/jpeg;base64,/);
+      assert.match(source,/^data:image\/(jpeg|svg\+xml);base64,/);
     }
+    assert.match(await tile("Drawing.svg").locator("img").getAttribute("src"),/^data:image\/svg\+xml;base64,/);
     assert.equal(await tile("Document.pdf").locator("img").count(),0);
 
     // Descriptions belong to one version: the newest by default, an older one from Versions.

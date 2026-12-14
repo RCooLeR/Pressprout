@@ -75,6 +75,15 @@ func AbsoluteURL(origin url.URL, decodedPath string) (url.URL, bool) {
 	return url.URL{Scheme: origin.Scheme, Host: origin.Host, Path: decodedPath}, true
 }
 
+// socialImage drops an SVG cover from social cards, which need raster pixels;
+// the site's default social image takes its place. Structured data keeps it.
+func socialImage(cover string) string {
+	if content.IsSVGRenditionURL(cover) {
+		return ""
+	}
+	return cover
+}
+
 // SiteImageURLs returns the public addresses of the site's social image and
 // organization logo, empty for an image the settings do not name.
 func SiteImageURLs(origin url.URL, settings content.SiteSEO) (social, logo string) {
@@ -258,7 +267,7 @@ func Head(page Page) (template.HTML, error) {
 		SiteTitle        string
 		XSite            string
 		SiteMeta         []MetaTag
-	}{metadata, page.Canonical, firstText(page.FeaturedImageURL, page.SocialImageURL), page.Alternates, page.Collection,
+	}{metadata, page.Canonical, firstText(socialImage(page.FeaturedImageURL), page.SocialImageURL), page.Alternates, page.Collection,
 		graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle, xSite, SiteMetaTags(page.Settings)}); err != nil {
 		return "", err
 	}

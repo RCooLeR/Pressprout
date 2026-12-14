@@ -107,8 +107,8 @@ func TestMediaPickerThumbnailContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	featured := &FeaturedRendition{Checksum: strings.Repeat("e", 64), Size: 90, Width: 640, Height: 480}
-	inline := &FeaturedRendition{Checksum: strings.Repeat("f", 64), Size: 70, Width: 320, Height: 240}
+	featured := &FeaturedRendition{Checksum: strings.Repeat("e", 64), Size: 90, Width: 640, Height: 480, MediaType: "image/jpeg"}
+	inline := &FeaturedRendition{Checksum: strings.Repeat("f", 64), Size: 70, Width: 320, Height: 240, MediaType: "image/jpeg"}
 	both := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "both.png", "image/png")
 	must(s.SetMediaEditorial(ctx, site, both.ID, true))
 	must(s.SetFeaturedRendition(ctx, site, both.ID, featured))

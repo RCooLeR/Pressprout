@@ -91,7 +91,7 @@ func (a *API) authoritySEOWrite(w http.ResponseWriter, r *http.Request, authorit
 			return
 		}
 		if errors.Is(err, storage.ErrSiteSEOImageUnavailable) {
-			problem(w, 422, "seo-image-unavailable", "Choose an image with a public rendition. Turn it on for the image version in the media library.")
+			problem(w, 422, "seo-image-unavailable", "Choose a raster image (JPEG, PNG, GIF or WebP) with a public rendition. Turn it on for the image version in the media library.")
 			return
 		}
 		editorialAuthorityFailure(w, err)

@@ -111,7 +111,7 @@ func (h *publicHandler) presentAttachedArchive(archive *rendering.ArchivePage, p
 		if h.omitArticleImages || !ok {
 			return content.BlockImage{}, false
 		}
-		return content.BlockImage{URL: content.InlineImagePath(page.ContentID, version), Width: image.Width, Height: image.Height}, true
+		return content.BlockImage{URL: content.InlineImagePath(page.ContentID, version, image.MediaType), Width: image.Width, Height: image.Height}, true
 	})
 	archive.Intro = template.HTML(body)
 	return err

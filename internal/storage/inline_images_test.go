@@ -81,7 +81,7 @@ func TestInlineImageRevisionContract(t *testing.T) {
 		}, HostID: contractHost, Revision: revision, Path: path, Visibility: "public"})
 		check(err)
 	}
-	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8, MediaType: "image/jpeg"}
 	check(store.SetFeaturedRendition(ctx, contractSite, firstImage.ID, &rendition))
 	publish(draft.ContentID, draft.Revision, draft.Version, featuredPath)
 	publish(plain.ContentID, plain.Revision, plain.Version, plainPath)

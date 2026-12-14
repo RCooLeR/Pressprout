@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 // MaxFileBytes is the bounded size of a private file import.
@@ -168,19 +169,34 @@ func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write 
 	return blob, nil
 }
 
+// svgSniffBytes covers an SVG's XML declaration, editor comments and DOCTYPE
+// before the root element; content sniffing reads only the first 512 bytes.
+const svgSniffBytes = 4096
+
 func readBlob(ctx context.Context, dst io.Writer, reader io.Reader, limit int64) (storage.PrivateFileVersion, error) {
 	stream := &io.LimitedReader{R: checkedReader{ctx, reader}, N: limit + 1}
 	var sample bytes.Buffer
-	if _, err := io.Copy(&sample, io.LimitReader(stream, 512)); err != nil {
+	if _, err := io.Copy(&sample, io.LimitReader(stream, svgSniffBytes)); err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
-	detected := http.DetectContentType(sample.Bytes())
+	detected := detectContentType(sample.Bytes())
 	hash := sha256.New()
 	n, err := io.Copy(io.MultiWriter(dst, hash), io.MultiReader(&sample, stream))
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
 	return storage.PrivateFileVersion{Checksum: hex.EncodeToString(hash.Sum(nil)), Size: n, ContentType: detected}, nil
+}
+
+// detectContentType is the immutable detected_type of a version. A text
+// document whose root element is <svg> is an SVG image; only a sanitized
+// rendition of it is ever public.
+func detectContentType(sample []byte) string {
+	detected := http.DetectContentType(sample)
+	if strings.HasPrefix(detected, "text/") && strings.HasSuffix(detected, "charset=utf-8") && svgsanitize.Sniff(sample) {
+		return svgsanitize.MediaType
+	}
+	return detected
 }
 
 type checkedReader struct {

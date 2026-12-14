@@ -171,7 +171,7 @@ func TestPublicAggregateViewsHTTPContract(t *testing.T) {
 			t.Fatal("public DTO lost exact approved values or identity")
 		}
 		html := expect("GET", "/"+locale+"/offer", 200).Body.String()
-		if !strings.Contains(html, "90071992547409.93 UAH") || !strings.Contains(html, "Native description") || !strings.Contains(html, content.InlineImagePath(articles[locale].ContentID, image.ID)) {
+		if !strings.Contains(html, "90071992547409.93 UAH") || !strings.Contains(html, "Native description") || !strings.Contains(html, content.InlineImagePath(articles[locale].ContentID, image.ID, content.JPEGRendition)) {
 			t.Fatal("aggregate rebuilding lost money or native inline content")
 		}
 		if locale == "en" && (!strings.Contains(html, "Legacy target") || !strings.Contains(html, "/en/legacy")) {

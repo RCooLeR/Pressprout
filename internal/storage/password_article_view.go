@@ -25,7 +25,7 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	}
 	const query = `SELECT p.type_id,p.title,p.published_at,COALESCE(p.updated_at,p.published_at),
 		t.api_key,t.namespace,t.label,a.schema_version,t.active_schema_version,COALESCE(a.layout_key,''),
-		cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,''),
+		cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),COALESCE(cover.media_type,''),COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,''),
 		COALESCE(theme.theme_id,''),COALESCE(theme.theme_version,''),COALESCE(theme.release_digest,''),
 		COALESCE(sp.site_title,''),COALESCE(sp.tagline,'')
 		FROM published_items p` + canonicalPublicationJoins + `
@@ -45,7 +45,7 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	err = tx.QueryRowContext(ctx, s.bind(query), s.id(p.SiteID), s.id(p.ContentID)).Scan(
 		&p.TypeID, &p.Title, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel,
 		&gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.LayoutKey, &cover,
-		&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageAlt, &gate.FeaturedImageCaption, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest,
+		&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageMediaType, &gate.FeaturedImageAlt, &gate.FeaturedImageCaption, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest,
 		&gate.SiteTitle, &gate.Tagline,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -59,6 +59,7 @@ func (s *Store) ReadPasswordArticle(ctx context.Context, authorized ArticlePassw
 	if cover.Valid {
 		page.FeaturedImageVersionID = &gate.FeaturedImageVersionID
 		page.FeaturedImageWidth, page.FeaturedImageHeight = gate.FeaturedImageWidth, gate.FeaturedImageHeight
+		page.FeaturedImageMediaType = gate.FeaturedImageMediaType
 		page.FeaturedImageAlt, page.FeaturedImageCaption = gate.FeaturedImageAlt, gate.FeaturedImageCaption
 	}
 	page.Body, err = s.passwordArticleBody(ctx, tx, authorized)
@@ -158,11 +159,11 @@ func (s *Store) PasswordArticleRendition(ctx context.Context, authorized Article
 	if err := s.checkPasswordArticleGate(ctx, tx, authorized); err != nil {
 		return FeaturedRendition{}, err
 	}
-	query := `SELECT f.checksum,f.byte_length,f.width,f.height FROM published_items p` + canonicalPublicationJoins + " " + join +
+	query := `SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p` + canonicalPublicationJoins + " " + join +
 		` WHERE p.site_id=? AND p.content_id=? AND f.version_id=? LIMIT 1`
 	var rendition FeaturedRendition
 	err = tx.QueryRowContext(ctx, s.bind(query), s.id(authorized.SiteID), s.id(authorized.ContentID), s.id(version)).
-		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height)
+		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height, &rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}
@@ -196,7 +197,7 @@ func (s *Store) PasswordArticleRendition(ctx context.Context, authorized Article
 		if err != nil {
 			return FeaturedRendition{}, err
 		}
-		if !hasPasswordArticleGalleryImage(fields, content.GalleryImagePath(item.ContentID, version)) {
+		if !hasPasswordArticleGalleryImage(fields, content.GalleryImagePath(item.ContentID, version, rendition.MediaType)) {
 			return FeaturedRendition{}, ErrNotFound
 		}
 	}

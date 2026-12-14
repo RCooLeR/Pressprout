@@ -12,6 +12,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 // registerMediaWorkflowTools closes the media library workflow dead-ends:
@@ -90,9 +91,11 @@ func (s *Server) registerMediaWorkflowTools(server *mcp.Server, c caller, grant 
 						}
 					}
 					switch {
+					case errors.Is(err, svgsanitize.ErrRejected):
+						return toolFailure(err.Error() + "."), nil
 					case errors.Is(err, downloads.ErrFeaturedImageFormat):
 						if inline {
-							return toolFailure("Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels."), nil
+							return toolFailure("Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG."), nil
 						}
 						return toolFailure(downloads.ErrFeaturedImageFormat.Error()), nil
 					case errors.Is(err, storage.ErrNotFound):
