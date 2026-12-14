@@ -16,7 +16,9 @@ import (
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 const (
@@ -29,11 +31,13 @@ const (
 var featuredDecodes = make(chan struct{}, 2)
 
 // ErrFeaturedImageFormat identifies an original that cannot be prepared as a cover.
-var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels")
+var ErrFeaturedImageFormat = errors.New("featured image must be a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG")
 
 // PrepareFeaturedImage verifies the immutable original and installs the
-// rendered JPEG before recording approval, so a failed write cannot expose
-// an incomplete file. Publishing the owning article is a separate operation.
+// rendered JPEG, or the sanitized SVG of an SVG original, before recording
+// approval, so a failed write cannot expose an incomplete file. Publishing
+// the owning article is a separate operation. A rejected SVG returns an error
+// matching svgsanitize.ErrRejected.
 func PrepareFeaturedImage(ctx context.Context, dir string, store *storage.Store, site, version uuid.UUID) error {
 	return prepareImage(ctx, dir, store, site, version, store.SetFeaturedRendition)
 }
@@ -48,6 +52,9 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 	source, err := store.FeaturedImageSource(ctx, site, version)
 	if err != nil {
 		return err
+	}
+	if source.ContentType == svgsanitize.MediaType {
+		return prepareSVG(ctx, dir, store, site, version, source, approve)
 	}
 	if err := admitImageDecode(ctx, source, true); err != nil {
 		return err
@@ -68,7 +75,7 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 	if err != nil {
 		return err
 	}
-	return approve(ctx, site, version, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: width, Height: height})
+	return approve(ctx, site, version, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: width, Height: height, MediaType: content.JPEGRendition})
 }
 
 // admitImageDecode validates source metadata before reserving shared decoder
@@ -85,6 +92,11 @@ func admitImageDecode(ctx context.Context, source storage.PrivateFileVersion, wa
 	default:
 		return ErrFeaturedImageFormat
 	}
+	return acquireDecode(ctx, wait)
+}
+
+// acquireDecode reserves one slot of the shared decoder capacity.
+func acquireDecode(ctx context.Context, wait bool) error {
 	if wait {
 		select {
 		case featuredDecodes <- struct{}{}:

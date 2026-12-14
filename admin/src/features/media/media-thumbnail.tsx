@@ -64,14 +64,14 @@ async function loadThumbnail(versionID: string, source: ThumbnailSource, signal:
     let retryAfter = 0;
     try {
       const response = await fetch(`/api/v1/media/versions/${encodeURIComponent(versionID)}/${source}`, {
-        credentials: "same-origin", cache: "no-store", redirect: "error", headers: {Accept: "image/jpeg"}, signal,
+        credentials: "same-origin", cache: "no-store", redirect: "error", headers: {Accept: "image/jpeg, image/svg+xml"}, signal,
       });
       if (response.status === 429 || response.status === 503) {
         retryAfter = Math.min(10, Number(response.headers.get("Retry-After")) || 2) * 1000;
         await response.body?.cancel();
       } else {
         const type = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
-        if (!response.ok || type !== "image/jpeg" || Number(response.headers.get("Content-Length")) > byteLimit) {
+        if (!response.ok || (type !== "image/jpeg" && type !== "image/svg+xml") || Number(response.headers.get("Content-Length")) > byteLimit) {
           await response.body?.cancel();
           throw new Error("preview unavailable");
         }

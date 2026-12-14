@@ -58,7 +58,7 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	cover := registerEditorialTestMedia(t, ctx, store, contractSite, uuid.Nil, "archive choice fixture", "image/jpeg").ID
 	check(store.SetMediaEditorial(ctx, contractSite, cover, true))
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, &FeaturedRendition{
-		Checksum: strings.Repeat("a", 64), Size: 32, Width: 64, Height: 48,
+		Checksum: strings.Repeat("a", 64), Size: 32, Width: 64, Height: 48, MediaType: "image/jpeg",
 	}))
 	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
 	values := func(animal, state string) []FieldValue {
@@ -105,7 +105,7 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	}
 	item := rows[0]
 	if item.Fields["species"].Value != "cat" || item.Fields["status"].Value != "open" || item.Fields["editor"] != nil ||
-		item.FeaturedImageURL != content.FeaturedImagePath(cat.ContentID, cover) || item.FeaturedImageWidth != 64 || item.FeaturedImageHeight != 48 {
+		item.FeaturedImageURL != content.FeaturedImagePath(cat.ContentID, cover, content.JPEGRendition) || item.FeaturedImageWidth != 64 || item.FeaturedImageHeight != 48 {
 		t.Fatalf("unexpected archive card for the selected revision: %+v", item.PublishedCard)
 	}
 	q.ChoiceFilters = map[string]string{"species": "rabbit"}

@@ -307,6 +307,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	var featuredVersion uuid.NullUUID
 	var checksum sql.NullString
 	var size, width, height sql.NullInt64
+	var mediaType sql.NullString
 	var hasInline bool
 	var publishedAt sql.NullTime
 	var overrides sql.NullString
@@ -315,7 +316,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 		i.type_id,a.schema_version,t.active_schema_version,a.module_overrides,
 		p.site_title,p.tagline,
 		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,u.locale,seo.definition,
-		f.version_id,f.checksum,f.byte_length,f.width,f.height,
+		f.version_id,f.checksum,f.byte_length,f.width,f.height,f.media_type,
 		(SELECT pi.published_at FROM published_items pi WHERE pi.content_id=i.content_id AND pi.site_id=i.site_id),
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id),
 		`+effectiveRole+" "+previewGrantFrom+previewFeaturedJoin+`
@@ -325,7 +326,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
 			&result.User.UserID, &result.User.Username, &result.User.Locale, &defaults,
-			&featuredVersion, &checksum, &size, &width, &height, &publishedAt, &hasInline, &result.User.Role, &result.User.Capabilities)
+			&featuredVersion, &checksum, &size, &width, &height, &mediaType, &publishedAt, &hasInline, &result.User.Role, &result.User.Capabilities)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewPage{}, ErrNotFound
 	}
@@ -357,6 +358,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 			VersionID: featuredVersion.UUID,
 			Rendition: FeaturedRendition{
 				Checksum: checksum.String, Size: size.Int64, Width: int(width.Int64), Height: int(height.Int64),
+				MediaType: mediaType.String,
 			},
 		}
 	}
@@ -397,11 +399,11 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (PreviewFeaturedAsset, error) {
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: siteID}}
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
-		f.checksum,f.byte_length,f.width,f.height `+previewGrantFrom+previewFeaturedJoin+" "+previewGrantScope+` AND p.flexible_row_id IS NULL AND f.version_id=?`),
+		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+previewFeaturedJoin+" "+previewGrantScope+` AND p.flexible_row_id IS NULL AND f.version_id=?`),
 		s.id(siteID), digest[:], now.UTC(), now.UTC(), s.id(version)).
 		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities,
-			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height)
+			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}

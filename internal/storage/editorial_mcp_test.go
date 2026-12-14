@@ -112,7 +112,7 @@ func TestEditorialMCPContract(t *testing.T) {
 	must(err)
 
 	image := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "MCP candidate.png", "image/png")
-	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48}
+	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48, MediaType: "image/jpeg"}
 	must(store.SetFeaturedRendition(ctx, site, image.ID, rendition))
 	imageOnly := EditorialMCPProposal{FeaturedImageVersionID: &image.ID}
 	_, err = store.SubmitEditorialMCP(ctx, site, token, imageOnly)

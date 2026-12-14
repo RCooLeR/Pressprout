@@ -164,7 +164,7 @@ func TestWordPressRealMediaRecoveryContract(t *testing.T) {
 			const articlePath = "/en/offline-image"
 			itemAPI := "/api/v1/content/" + article.String()
 			mediaAPI := "/api/v1/media/versions/" + referenced.ID.String()
-			call("GET", public, content.InlineImagePath(article, referenced.ID), nil, "", 404)
+			call("GET", public, content.InlineImagePath(article, referenced.ID, content.JPEGRendition), nil, "", 404)
 			var link struct{ URL string }
 			must(json.Unmarshal(call("POST", admin, itemAPI+"/previews", map[string]int64{"revision": draft.Revision}, "", 201), &link))
 			previewURL, err := url.Parse(link.URL)
@@ -192,7 +192,7 @@ func TestWordPressRealMediaRecoveryContract(t *testing.T) {
 			}
 			call("POST", admin, itemAPI+"/publication", map[string]any{"revision": draft.Revision, "path": articlePath, "visibility": "public"}, "", 200)
 			call("GET", public, articlePath, nil, "", 200)
-			for mode, path := range map[string]string{"featured": content.FeaturedImagePath(article, referenced.ID), "inline": content.InlineImagePath(article, referenced.ID)} {
+			for mode, path := range map[string]string{"featured": content.FeaturedImagePath(article, referenced.ID, content.JPEGRendition), "inline": content.InlineImagePath(article, referenced.ID, content.JPEGRendition)} {
 				raw := call("GET", public, path, nil, "", 200)
 				cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 				must(err)

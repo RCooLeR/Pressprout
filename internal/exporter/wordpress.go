@@ -111,7 +111,7 @@ func writeItem(out *bufio.Writer, origin url.URL, location *time.Location, item 
 		if !ok {
 			return content.BlockImage{}, false
 		}
-		return content.BlockImage{URL: absolute(origin, content.InlineImagePath(item.ContentID, version)), Width: image.Width, Height: image.Height}, true
+		return content.BlockImage{URL: absolute(origin, content.InlineImagePath(item.ContentID, version, image.MediaType)), Width: image.Width, Height: image.Height}, true
 	}
 	body, err := rendering.BodyHTML(item.Body, images)
 	if err != nil {
@@ -162,7 +162,7 @@ func writeItem(out *bufio.Writer, origin url.URL, location *time.Location, item 
 	}
 	out.WriteString("\t</item>\n")
 	if item.FeaturedImage != nil {
-		address := absolute(origin, content.FeaturedImagePath(item.ContentID, item.FeaturedImage.VersionID))
+		address := absolute(origin, content.FeaturedImagePath(item.ContentID, item.FeaturedImage.VersionID, item.FeaturedImage.MediaType))
 		fmt.Fprintf(out, "\t<item>\n\t\t<title>%s</title>\n\t\t<link>%s</link>\n\t\t<guid isPermaLink=\"false\">urn:uuid:%s</guid>\n",
 			text(item.Title), text(address), item.FeaturedImage.VersionID)
 		fmt.Fprintf(out, "\t\t<wp:post_id>%d</wp:post_id>\n\t\t<wp:post_date_gmt>%s</wp:post_date_gmt>\n\t\t<wp:post_name>%s</wp:post_name>\n",

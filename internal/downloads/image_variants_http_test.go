@@ -37,7 +37,7 @@ func variantHTTPSource(t *testing.T) (string, storage.FeaturedRendition) {
 		t.Fatal(err)
 	}
 	digest := sha256.Sum256(encoded.Bytes())
-	source := storage.FeaturedRendition{Checksum: hex.EncodeToString(digest[:]), Size: int64(encoded.Len()), Width: 800, Height: 400}
+	source := storage.FeaturedRendition{Checksum: hex.EncodeToString(digest[:]), Size: int64(encoded.Len()), Width: 800, Height: 400, MediaType: "image/jpeg"}
 	if err := os.WriteFile(filepath.Join(dir, source.Checksum), encoded.Bytes(), 0600); err != nil {
 		t.Fatal(err)
 	}

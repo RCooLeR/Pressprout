@@ -33,7 +33,7 @@ func TestImageSitemapContract(t *testing.T) {
 		return version.ID
 	}
 	cover, galleryImage, draftImage, unapproved := register(), register(), register(), register()
-	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 32, Width: 8, Height: 4}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, &rendition))
 	for _, version := range []uuid.UUID{cover, galleryImage, draftImage} {
 		check(store.SetInlineRendition(ctx, contractSite, version, &rendition))
@@ -101,14 +101,14 @@ func TestImageSitemapContract(t *testing.T) {
 			t.Fatalf("anchors = %v, want only illustrated", got)
 		}
 	}
-	coverPath := content.FeaturedImagePath(article.ContentID, cover)
-	inlinePath := content.InlineImagePath(article.ContentID, cover)
-	galleryPath := content.GalleryImagePath(article.ContentID, galleryImage)
+	coverPath := content.FeaturedImagePath(article.ContentID, cover, content.JPEGRendition)
+	inlinePath := content.InlineImagePath(article.ContentID, cover, content.JPEGRendition)
+	galleryPath := content.GalleryImagePath(article.ContentID, galleryImage, content.JPEGRendition)
 	assertArticle(coverPath, inlinePath, galleryPath)
 	onlyGallery := create("gallery-only", []byte(`[]`), nil, value(gallery.ID, galleryImage))
 	publish(onlyGallery, contractHost, "public")
 	if entries := read(uuid.Nil, uuid.Nil); len(entries) != 2 || !slices.ContainsFunc(entries, func(entry ImageSitemapEntry) bool {
-		return entry.Path == "/en/gallery-only" && slices.Equal(entry.Images, []string{content.GalleryImagePath(onlyGallery.ContentID, galleryImage)})
+		return entry.Path == "/en/gallery-only" && slices.Equal(entry.Images, []string{content.GalleryImagePath(onlyGallery.ContentID, galleryImage, content.JPEGRendition)})
 	}) {
 		t.Fatalf("gallery-only article missing from sitemap: %v", entries)
 	}

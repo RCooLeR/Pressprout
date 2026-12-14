@@ -84,15 +84,15 @@ func (s *Store) MediaPickerThumbnail(ctx context.Context, site, version uuid.UUI
 	}
 	from := func(table string) string {
 		return ` FROM ` + table + ` r JOIN private_file_versions v ON v.site_id=r.site_id AND v.version_id=r.version_id
-			WHERE r.site_id=? AND r.version_id=? AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp')` + shared
+			WHERE r.site_id=? AND r.version_id=? AND v.detected_type IN ('image/jpeg','image/png','image/gif','image/webp','image/svg+xml')` + shared
 	}
-	query := `SELECT checksum,byte_length,width,height FROM (
-		SELECT 0 AS preference,r.checksum,r.byte_length,r.width,r.height` + from("public_featured_media") + `
-		UNION ALL SELECT 1 AS preference,r.checksum,r.byte_length,r.width,r.height` + from("public_inline_media") + `
+	query := `SELECT checksum,byte_length,width,height,media_type FROM (
+		SELECT 0 AS preference,r.checksum,r.byte_length,r.width,r.height,r.media_type` + from("public_featured_media") + `
+		UNION ALL SELECT 1 AS preference,r.checksum,r.byte_length,r.width,r.height,r.media_type` + from("public_inline_media") + `
 	) renditions ORDER BY preference LIMIT 1`
 	var rendition FeaturedRendition
 	err := s.db.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(version), s.id(site), s.id(version)).
-		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height)
+		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height, &rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

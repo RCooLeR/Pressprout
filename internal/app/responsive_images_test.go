@@ -64,9 +64,9 @@ func TestResponsiveImagesHTTPContract(t *testing.T) {
 		}
 		return w
 	}
-	featured := strings.TrimSuffix(content.FeaturedImagePath(draft.ContentID, original.ID), ".jpg") + "/small.jpg"
-	inline := strings.TrimSuffix(content.InlineImagePath(draft.ContentID, original.ID), ".jpg") + "/small.jpg"
-	gallery := strings.TrimSuffix(content.GalleryImagePath(draft.ContentID, original.ID), ".jpg") + "/small.jpg"
+	featured := strings.TrimSuffix(content.FeaturedImagePath(draft.ContentID, original.ID, content.JPEGRendition), ".jpg") + "/small.jpg"
+	inline := strings.TrimSuffix(content.InlineImagePath(draft.ContentID, original.ID, content.JPEGRendition), ".jpg") + "/small.jpg"
+	gallery := strings.TrimSuffix(content.GalleryImagePath(draft.ContentID, original.ID, content.JPEGRendition), ".jpg") + "/small.jpg"
 	siteImage := strings.TrimSuffix(content.SiteImagePath(original.ID.String()), ".jpg") + "/small.jpg"
 	request(handler, inline, "", 404)
 	request(handler, gallery, "", 404)

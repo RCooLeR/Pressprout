@@ -31,18 +31,25 @@ func TestAssistantMediaContract(t *testing.T) {
 		return id, nil
 	}
 	site, other := uuid.New(), uuid.New()
-	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48}
+	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48, MediaType: "image/jpeg"}
 	add := func(site uuid.UUID, file uuid.UUID, name, mime string, shared, featured, inline bool) PrivateFileVersion {
 		t.Helper()
 		version := registerEditorialTestMedia(t, ctx, store, site, file, name, mime)
 		if shared {
 			must(store.SetMediaEditorial(ctx, site, version.ID, true))
 		}
+		// An approved SVG has an SVG rendition; the assistant still skips it.
+		approved := rendition
+		if mime == "image/svg+xml" {
+			svg := *rendition
+			svg.MediaType = mime
+			approved = &svg
+		}
 		if featured {
-			must(store.SetFeaturedRendition(ctx, site, version.ID, rendition))
+			must(store.SetFeaturedRendition(ctx, site, version.ID, approved))
 		}
 		if inline {
-			must(store.SetInlineRendition(ctx, site, version.ID, rendition))
+			must(store.SetInlineRendition(ctx, site, version.ID, approved))
 		}
 		return version
 	}

@@ -12,7 +12,7 @@ Pressprout can derive smaller JPEGs on demand from an operator-approved public r
 
 Each recipe contains the image without cropping or upscaling and reports its actual dimensions. Portrait images can reach the height bound before the width bound. JPEG is the only output format; Accept does not select WebP or AVIF. A fresh JPEG encode strips source metadata and is lossy.
 
-The existing approval process still accepts its supported JPEG, PNG, GIF and WebP inputs, applies orientation, strips metadata and produces a public JPEG with a maximum edge of 1280. Presets operate on that JPEG. Inline and gallery approval remains separate from featured and site-SEO approval.
+The existing approval process still accepts its supported JPEG, PNG, GIF and WebP inputs, applies orientation, strips metadata and produces a public JPEG with a maximum edge of 1280. Presets operate on that JPEG. Inline and gallery approval remains separate from featured and site-SEO approval. An SVG original's rendition is a sanitized SVG at `{version-id}.svg` ([SVG renditions](storage.md#svg-renditions)); it has no presets, its candidate list holds only the approved URL, and every preset URL for it returns 404.
 
 For example, a 1280 × 640 approved cover has 320 × 160, 640 × 320 and 960 × 480 variants. A 100 × 50 image has no smaller advertised candidate. Candidate lists include the existing approved URL as the final width and omit duplicate widths.
 

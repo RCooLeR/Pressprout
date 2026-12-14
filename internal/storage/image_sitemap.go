@@ -68,18 +68,18 @@ func (s *Store) ImageSitemapAnchors(ctx context.Context, siteID, hostID uuid.UUI
 }
 
 const imageSitemapMemberSources = `
-	SELECT p.content_id, 1 AS rendition_kind, f.version_id
+	SELECT p.content_id, 1 AS rendition_kind, f.version_id, f.media_type
 		FROM eligible p JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision AND a.type_id=p.type_id
 		` + featuredRenditionJoin + `
 	UNION ALL
-	SELECT p.content_id, 2 AS rendition_kind, f.version_id
+	SELECT p.content_id, 2 AS rendition_kind, f.version_id, f.media_type
 		FROM eligible p` + inlineRenditionJoins + `
 	UNION ALL
-	SELECT DISTINCT p.content_id, 3 AS rendition_kind, f.version_id
+	SELECT DISTINCT p.content_id, 3 AS rendition_kind, f.version_id, f.media_type
 		FROM eligible p JOIN article_revisions a ON a.content_id=p.content_id AND a.revision=p.revision AND a.type_id=p.type_id
 		JOIN content_types t ON t.type_id=p.type_id AND t.site_id=p.site_id` + galleryDeliveryJoins
 
-var imageSitemapRenditionPaths = [...]func(uuid.UUID, uuid.UUID) string{
+var imageSitemapRenditionPaths = [...]func(uuid.UUID, uuid.UUID, string) string{
 	content.FeaturedImagePath, content.InlineImagePath, content.GalleryImagePath,
 }
 
@@ -91,10 +91,10 @@ const imageSitemapEntryHead = `WITH eligible AS (SELECT p.content_id,p.canonical
 // URLs are ranked so only the protocol's image cap crosses the connection.
 // Carry the canonical path on the first image row only.
 const imageSitemapEntryTail = ` ORDER BY p.content_id LIMIT ?), members AS (` + imageSitemapMemberSources + `), ranked AS (
-		SELECT content_id,rendition_kind,version_id,
+		SELECT content_id,rendition_kind,version_id,media_type,
 			ROW_NUMBER() OVER (PARTITION BY content_id ORDER BY rendition_kind,version_id) AS image_position
 		FROM members
-	) SELECT m.content_id,COALESCE(p.canonical_path,''),m.rendition_kind,m.version_id FROM ranked m
+	) SELECT m.content_id,COALESCE(p.canonical_path,''),m.rendition_kind,m.version_id,m.media_type FROM ranked m
 	LEFT JOIN eligible p ON p.content_id=m.content_id AND m.image_position=1
 	WHERE m.image_position<=? ORDER BY m.content_id,m.image_position`
 
@@ -121,9 +121,9 @@ func (s *Store) ImageSitemapEntries(ctx context.Context, siteID, hostID, start, 
 	var previous uuid.UUID
 	for rows.Next() {
 		var id, version uuid.UUID
-		var path string
+		var path, mediaType string
 		var kind int
-		if err := rows.Scan(&id, &path, &kind, &version); err != nil {
+		if err := rows.Scan(&id, &path, &kind, &version, &mediaType); err != nil {
 			return nil, err
 		}
 		if len(entries) == 0 || id != previous {
@@ -131,7 +131,7 @@ func (s *Store) ImageSitemapEntries(ctx context.Context, siteID, hostID, start, 
 			previous = id
 		}
 		entry := &entries[len(entries)-1]
-		entry.Images = append(entry.Images, imageSitemapRenditionPaths[kind-1](id, version))
+		entry.Images = append(entry.Images, imageSitemapRenditionPaths[kind-1](id, version, mediaType))
 	}
 	return entries, rows.Err()
 }

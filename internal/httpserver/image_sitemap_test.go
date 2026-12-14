@@ -37,7 +37,7 @@ func TestPublicImageSitemapDiscovery(t *testing.T) {
 	const indexPath = "/sitemap-images.xml"
 	const imageNS = "http://www.google.com/schemas/sitemap-image/1.1"
 	one, two := uuid.UUID{1}, uuid.UUID{0xab}
-	featured, inline, gallery := content.FeaturedImagePath(one, two), content.InlineImagePath(one, two), content.GalleryImagePath(one, two)
+	featured, inline, gallery := content.FeaturedImagePath(one, two, content.JPEGRendition), content.InlineImagePath(one, two, content.JPEGRendition), content.GalleryImagePath(one, two, content.JPEGRendition)
 	reader := &imageDiscoveryReader{
 		discoveryReader: discoveryReader{
 			lookupPublicFunc: func(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicPage, error) {
@@ -160,7 +160,7 @@ func TestPublicImageSitemapCapsEachArticlesImages(t *testing.T) {
 	row := storage.ImageSitemapEntry{Path: "/en/photos"}
 	for i := 1; i <= storage.MaxImageSitemapImages+1; i++ {
 		version := uuid.MustParse(fmt.Sprintf("00000000-0000-0000-0000-%012x", i))
-		row.Images = append(row.Images, content.GalleryImagePath(article, version))
+		row.Images = append(row.Images, content.GalleryImagePath(article, version, content.JPEGRendition))
 	}
 	reader := &imageDiscoveryReader{imageRows: []storage.ImageSitemapEntry{row}}
 	handler := newTestPublic(t, article, uuid.UUID{2}, reader)

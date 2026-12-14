@@ -208,10 +208,10 @@ func TestImageSitemapPublicationContract(t *testing.T) {
 	}
 	const original, moved = "/en/first-edition", "/en/second-edition"
 	draft := create("original", "{}")
-	featuredURL := origin + content.FeaturedImagePath(draft.ContentID, cover.ID)
-	inlineURL := origin + content.InlineImagePath(draft.ContentID, inline.ID)
-	galleryURL := origin + content.GalleryImagePath(draft.ContentID, photo.ID)
-	newURL := origin + content.FeaturedImagePath(draft.ContentID, next.ID)
+	featuredURL := origin + content.FeaturedImagePath(draft.ContentID, cover.ID, content.JPEGRendition)
+	inlineURL := origin + content.InlineImagePath(draft.ContentID, inline.ID, content.JPEGRendition)
+	galleryURL := origin + content.GalleryImagePath(draft.ContentID, photo.ID, content.JPEGRendition)
+	newURL := origin + content.FeaturedImagePath(draft.ContentID, next.ID, content.JPEGRendition)
 	assertSitemap(second, origin, nil)
 	request(second, http.MethodGet, featuredURL, "", http.StatusNotFound)
 	publish(create("private", "{}"), host, "/en/private", "private")
@@ -221,8 +221,8 @@ func TestImageSitemapPublicationContract(t *testing.T) {
 	publish(foreign, otherHost, "/en/other-host", "public")
 	assertSitemap(second, origin, nil)
 	assertSitemap(other, otherOrigin, map[string][]string{otherOrigin + "/en/other-host": {
-		otherOrigin + content.FeaturedImagePath(foreign.ContentID, cover.ID), otherOrigin + content.InlineImagePath(foreign.ContentID, inline.ID),
-		otherOrigin + content.GalleryImagePath(foreign.ContentID, photo.ID)}})
+		otherOrigin + content.FeaturedImagePath(foreign.ContentID, cover.ID, content.JPEGRendition), otherOrigin + content.InlineImagePath(foreign.ContentID, inline.ID, content.JPEGRendition),
+		otherOrigin + content.GalleryImagePath(foreign.ContentID, photo.ID, content.JPEGRendition)}})
 	head, _ = request(second, http.MethodGet, origin+"/en/no-image-index", "", http.StatusOK)
 	if !strings.Contains(head.Get("X-Robots-Tag"), "noimageindex") {
 		t.Fatal("public article lost its image indexing directive")

@@ -611,7 +611,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	}
 	var featuredPath, featuredURL string
 	if page.FeaturedImageVersionID != nil {
-		featuredPath = content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID)
+		featuredPath = content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID, page.FeaturedImageMediaType)
 		link, _ := seo.AbsoluteURL(h.origin, featuredPath)
 		featuredURL = link.String()
 	}
@@ -707,7 +707,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if len(page.InlineImages) != 0 {
 		images = make(map[uuid.UUID]content.BlockImage, len(page.InlineImages))
 		for version, image := range page.InlineImages {
-			images[version] = content.BlockImage{URL: content.InlineImagePath(page.ContentID, version), Width: image.Width, Height: image.Height}
+			images[version] = content.BlockImage{URL: content.InlineImagePath(page.ContentID, version, image.MediaType), Width: image.Width, Height: image.Height}
 		}
 	}
 	var discussionURL string

@@ -14,8 +14,12 @@ const previewProblems: Record<number, string> = {
   503:"Image previews are temporarily unavailable. Try again shortly.",
 };
 
+// The server sends a stripped JPEG, or for an SVG original the sanitized document approval would publish.
+const previewTypes = new Set(["image/jpeg", "image/svg+xml"]);
+
 async function previewData(response: Response, signal: AbortSignal): Promise<string> {
-  if (response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "image/jpeg") {
+  const type = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() ?? "";
+  if (!previewTypes.has(type)) {
     await response.body?.cancel();
     throw new Error("The server returned an unsupported preview image.");
   }
@@ -39,7 +43,7 @@ async function previewData(response: Response, signal: AbortSignal): Promise<str
       chunks.push(new Uint8Array(value));
     }
   } finally { reader.releaseLock(); }
-  const blob = new Blob(chunks, {type:"image/jpeg"});
+  const blob = new Blob(chunks, {type});
   // The admin CSP permits data images, but deliberately excludes blob URLs.
   return new Promise((resolve, reject) => {
     const file = new FileReader();
@@ -70,7 +74,7 @@ export function MediaPreview({version, path, label = "Private image preview"}: {
     void (async () => {
       try {
         const response = await fetch(`/api/v1${endpoint}`, {
-          method:"GET", credentials:"same-origin", cache:"no-store", redirect:"error", headers:{Accept:"image/jpeg"}, signal,
+          method:"GET", credentials:"same-origin", cache:"no-store", redirect:"error", headers:{Accept:"image/jpeg, image/svg+xml"}, signal,
         });
         if (!response.ok) {
           await response.body?.cancel();

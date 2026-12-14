@@ -199,3 +199,28 @@ func TestSiteSEOSectionHead(t *testing.T) {
 		t.Fatalf("the preview did not use the type's pattern: %s (%v)", preview, err)
 	}
 }
+
+// Social cards need raster pixels: an SVG cover gives way to the site's
+// default social image there, and structured data keeps it.
+func TestSVGCoverStaysOutOfSocialCards(t *testing.T) {
+	const cover = "https://example.test/_media/featured/a/b.svg"
+	page := Page{Title: "Guide", Locale: "en", Canonical: "https://example.test/en/guide", FeaturedImageURL: cover}
+	fragment, err := Head(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := string(fragment)
+	if strings.Contains(head, "og:image") || strings.Contains(head, "twitter:image") || !strings.Contains(head, `name="twitter:card" content="summary"`) ||
+		!strings.Contains(head, `"image":"`+cover+`"`) {
+		t.Fatalf("SVG cover in social cards or missing from structured data:\n%s", head)
+	}
+	page.SocialImageURL = "https://example.test/_media/site/c.jpg"
+	fragment, err = Head(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head = string(fragment)
+	if !strings.Contains(head, `property="og:image" content="`+page.SocialImageURL+`"`) || strings.Contains(head, `og:image" content="`+cover) {
+		t.Fatalf("site social image did not replace the SVG cover:\n%s", head)
+	}
+}

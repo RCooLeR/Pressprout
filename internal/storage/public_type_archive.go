@@ -258,7 +258,7 @@ func (s *Store) loadArchiveCards(ctx context.Context, tx *sql.Tx, q ArchiveQuery
 
 func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQuery, items []PublishedItem, policy int64,
 	active []FieldDefinition, retained map[int64][]FieldDefinition, fieldColumn string) error {
-	query := `SELECT p.content_id,a.schema_version,` + fieldColumn + `,f.version_id,COALESCE(f.width,0),COALESCE(f.height,0),COALESCE(ft.alt,''),COALESCE(ft.caption,'')
+	query := `SELECT p.content_id,a.schema_version,` + fieldColumn + `,f.version_id,COALESCE(f.width,0),COALESCE(f.height,0),COALESCE(f.media_type,''),COALESCE(ft.alt,''),COALESCE(ft.caption,'')
 		FROM published_items p
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
 		LEFT ` + featuredRenditionJoin + `
@@ -288,14 +288,14 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 		var id uuid.UUID
 		var cover uuid.NullUUID
 		var width, height int
-		var alt, caption string
+		var mediaType, alt, caption string
 		var data card
-		if err := rows.Scan(&id, &data.schema, &data.raw, &cover, &width, &height, &alt, &caption); err != nil {
+		if err := rows.Scan(&id, &data.schema, &data.raw, &cover, &width, &height, &mediaType, &alt, &caption); err != nil {
 			return err
 		}
 		if cover.Valid {
 			item := index[id]
-			item.FeaturedImageURL = content.FeaturedImagePath(id, cover.UUID)
+			item.FeaturedImageURL = content.FeaturedImagePath(id, cover.UUID, mediaType)
 			item.FeaturedImageWidth, item.FeaturedImageHeight = width, height
 			item.FeaturedImageAlt, item.FeaturedImageCaption = alt, caption
 		}

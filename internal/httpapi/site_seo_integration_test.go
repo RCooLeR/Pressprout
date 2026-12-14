@@ -47,7 +47,7 @@ func TestSiteSEOHTTPContract(t *testing.T) {
 		version, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Name: name, Size: 64, ContentType: "image/jpeg", Checksum: digest})
 		must(err)
 		if public {
-			must(store.SetFeaturedRendition(ctx, site, version.ID, &storage.FeaturedRendition{Checksum: digest, Size: 64, Width: 1200, Height: 630}))
+			must(store.SetFeaturedRendition(ctx, site, version.ID, &storage.FeaturedRendition{Checksum: digest, Size: 64, Width: 1200, Height: 630, MediaType: "image/jpeg"}))
 		}
 		return version.ID.String()
 	}

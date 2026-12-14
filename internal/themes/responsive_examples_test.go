@@ -28,7 +28,7 @@ func TestExampleResponsiveCovers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			public := content.FeaturedImagePath(uuid.New(), uuid.New())
+			public := content.FeaturedImagePath(uuid.New(), uuid.New(), content.JPEGRendition)
 			for _, source := range []string{public, "/preview/image.jpg", "https://images.example.test/cover.jpg"} {
 				var output bytes.Buffer
 				err := renderer.Render(&output, rendering.Page{Locale: "ar", Title: "صور المقالة", SiteTitle: "Example", Body: []byte("[]"), CanonicalURL: "https://example.test/ar/article", FeaturedImageURL: source, FeaturedImageWidth: 1280, FeaturedImageHeight: 640})

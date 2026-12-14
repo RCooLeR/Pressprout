@@ -28,6 +28,7 @@ type PublicRenderGate struct {
 	TranslationGroupID                      uuid.UUID
 	FeaturedImageVersionID                  uuid.UUID
 	FeaturedImageWidth, FeaturedImageHeight int
+	FeaturedImageMediaType                  string
 	InlineImagesGeneration                  int64
 	GalleryImagesGeneration                 int64
 	ArticleLinksGeneration                  int64
@@ -58,7 +59,7 @@ type PublicRenderGate struct {
 const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
 	p.revision,p.publication_generation,p.published_at,COALESCE(p.updated_at,p.published_at),t.api_key,t.namespace,t.label,r.kind,a.schema_version,t.active_schema_version,p.noindex,i.translation_group_id,
 	COALESCE(theme.generation,0),COALESCE(theme.theme_id,''),COALESCE(theme.theme_version,''),COALESCE(theme.release_digest,''),COALESCE(a.layout_key,''),
-	cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),
+	cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),COALESCE(cover.media_type,''),
 	CASE WHEN r.kind='canonical' AND EXISTS (
 		SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
 	) THEN COALESCE((
@@ -182,7 +183,7 @@ func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID u
 		Scan(&p.ContentID, &p.TypeID, &p.SiteID, &p.HostID, &p.Locale, &p.Title, &p.Path, &p.Revision,
 			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &gate.TypeKey, &gate.TypeNamespace, &gate.TypeLabel, &kind, &gate.SchemaVersion, &gate.FieldPolicyVersion, &gate.NoIndex, &gate.TranslationGroupID,
 			&gate.ThemeGeneration, &gate.Theme.ID, &gate.Theme.Version, &gate.Theme.Digest, &gate.LayoutKey, &featuredImage,
-			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
+			&gate.FeaturedImageWidth, &gate.FeaturedImageHeight, &gate.FeaturedImageMediaType, &gate.InlineImagesGeneration, &gate.RedirectStatus, &gate.ArticleLinksGeneration, &gate.HasDiscussion, &gate.GalleryImagesGeneration, &gate.IsPostsPage,
 			&gate.SiteTitle, &gate.Tagline, &gate.Section.Ancestry, &claimed, &gate.TermsGeneration,
 			&gate.FeaturedImageAlt, &gate.FeaturedImageCaption)
 	diagnostics.SQL(ctx, "public_route_gate", publicGateSQL, started)
@@ -296,6 +297,7 @@ func (s *Store) loadPublicRender(ctx context.Context, tx *sql.Tx, gate PublicRen
 	if gate.FeaturedImageVersionID != uuid.Nil {
 		page.FeaturedImageVersionID = &gate.FeaturedImageVersionID
 		page.FeaturedImageWidth, page.FeaturedImageHeight = gate.FeaturedImageWidth, gate.FeaturedImageHeight
+		page.FeaturedImageMediaType = gate.FeaturedImageMediaType
 		page.FeaturedImageAlt, page.FeaturedImageCaption = gate.FeaturedImageAlt, gate.FeaturedImageCaption
 	}
 	p := gate.Item

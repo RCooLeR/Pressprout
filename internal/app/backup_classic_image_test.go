@@ -206,7 +206,7 @@ func prepareClassicImageBackup(t *testing.T, store *storage.Store, site, host, a
 		checkPublic: func(fetch func(string) (http.Header, string)) {
 			t.Helper()
 			_, page := fetch(path)
-			imagePath := content.InlineImagePath(source.ContentID, image)
+			imagePath := content.InlineImagePath(source.ContentID, image, content.JPEGRendition)
 			for _, marker := range []string{publicTitle, "Published Classic text.", "<blockquote ", "<em>field note</em>", "Second quoted paragraph.",
 				"CO<sub>2</sub> per m<sup>3</sup>.",
 				`<a href="/en/field-guide?chapter=2&amp;mode=read" target="_blank" rel="nofollow attachment xfn.friend noopener">Read the field guide</a>`,

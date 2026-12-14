@@ -35,7 +35,7 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 	fieldText := func(def FieldDefinition, parent uuid.UUID, value string, ordinal int64) FieldValue {
 		return FieldValue{ID: uuid.New(), FieldID: def.ID, ParentID: &parent, Ordinal: ordinal, State: "scalar", Kind: "text", Text: &value}
 	}
-	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8, MediaType: "image/jpeg"}
 	approvedImage := func(name string) uuid.UUID {
 		t.Helper()
 		version := registerEditorialTestMedia(t, ctx, store, contractSite, uuid.Nil, name, "image/png")
@@ -138,7 +138,7 @@ func TestFlexibleLayoutProjectionContract(t *testing.T) {
 			t.Fatalf("selected layout = %+v", got)
 		}
 		if gallery := got.Fields["gallery"]; gallery == nil || !reflect.DeepEqual(gallery.Value, []content.BlockImage{
-			{URL: content.GalleryImagePath(item.ContentID, *firstImage.Reference), Width: 16, Height: 8},
+			{URL: content.GalleryImagePath(item.ContentID, *firstImage.Reference, content.JPEGRendition), Width: 16, Height: 8},
 		}) {
 			t.Fatalf("selected gallery = %+v", gallery)
 		}

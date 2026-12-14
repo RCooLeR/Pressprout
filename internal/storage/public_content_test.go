@@ -29,7 +29,7 @@ func TestPublicContentContract(t *testing.T) {
 	saved, err := store.SetReadingSettings(ctx, site, host, 0, settings)
 	must(err)
 	image := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "Original private image", "image/jpeg")
-	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 212, Width: 18, Height: 9}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 212, Width: 18, Height: 9, MediaType: "image/jpeg"}
 	must(store.SetInlineRendition(ctx, site, image.ID, &rendition))
 	visible, secret := "Pinned public value", "PRIVATE-FIELD-PAYLOAD"
 	values := []FieldValue{{ID: uuid.New(), FieldID: publicField, Kind: "text", State: "scalar", Text: &visible}, {ID: uuid.New(), FieldID: privateField, Kind: "text", State: "scalar", Ordinal: 1, Text: &secret}}

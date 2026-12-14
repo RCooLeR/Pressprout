@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 361
+const coreSchemaVersion = 363
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -359,6 +359,9 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_short_agent_connections": {"agent_connections READ, agent_settings WRITE",
 		"agent_connections WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6) AND expires_at > DATE_ADD(approved_at, INTERVAL 8 HOUR)",
 		"set the agent connection lifetime to eight hours before downgrading"},
+	// Older binaries serve every rendition as a JPEG.
+	"-- require_no_svg_featured_renditions": {"public_featured_media WRITE", "public_featured_media WHERE media_type<>'image/jpeg'", "withdraw SVG cover renditions before downgrading"},
+	"-- require_no_svg_inline_renditions":   {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

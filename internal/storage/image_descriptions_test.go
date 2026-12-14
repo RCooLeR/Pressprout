@@ -21,14 +21,21 @@ func TestImageDescriptionContract(t *testing.T) {
 			t.Fatalf("error = %v, want %v", err, expected)
 		}
 	}
-	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48}
+	rendition := &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 80, Width: 64, Height: 48, MediaType: "image/jpeg"}
 	add := func(site, file uuid.UUID, name, mime string, shared, inline bool) uuid.UUID {
 		t.Helper()
 		version := registerEditorialTestMedia(t, ctx, store, site, file, name, mime)
 		want(store.SetMediaEditorial(ctx, site, version.ID, shared), nil)
-		want(store.SetFeaturedRendition(ctx, site, version.ID, rendition), nil)
+		// An approved SVG has an SVG rendition; description search still skips it.
+		approved := rendition
+		if mime == "image/svg+xml" {
+			svg := *rendition
+			svg.MediaType = mime
+			approved = &svg
+		}
+		want(store.SetFeaturedRendition(ctx, site, version.ID, approved), nil)
 		if inline {
-			want(store.SetInlineRendition(ctx, site, version.ID, rendition), nil)
+			want(store.SetInlineRendition(ctx, site, version.ID, approved), nil)
 		}
 		return version.ID
 	}

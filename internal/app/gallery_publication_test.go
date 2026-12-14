@@ -162,7 +162,9 @@ func TestImageGalleryPublicationContract(t *testing.T) {
 		selection(2, wide.ID), selection(1, unprepared.ID), selection(0, tall.ID),
 	}
 	draft := create(kind, "Gallery", "gallery", values)
-	imagePath := func(version uuid.UUID) string { return content.GalleryImagePath(draft.ContentID, version) }
+	imagePath := func(version uuid.UUID) string {
+		return content.GalleryImagePath(draft.ContentID, version, content.JPEGRendition)
+	}
 	wideURL, tallURL, unavailableURL := imagePath(wide.ID), imagePath(tall.ID), imagePath(unprepared.ID)
 	grant := issue(draft)
 	previewAsset := func(version uuid.UUID) string { return grant.URL + "/gallery/" + version.String() + ".jpg" }
@@ -207,7 +209,7 @@ func TestImageGalleryPublicationContract(t *testing.T) {
 		t.Fatal("gallery byte ranges or HEAD headers differ from the full JPEG")
 	}
 	get(left, public+unavailableURL, "", http.StatusNotFound)
-	get(left, public+content.InlineImagePath(draft.ContentID, wide.ID), "", http.StatusNotFound)
+	get(left, public+content.InlineImagePath(draft.ContentID, wide.ID, content.JPEGRendition), "", http.StatusNotFound)
 	get(node(replica, uuid.New(), config), public+wideURL, imageTag, http.StatusNotFound)
 	get(textOnly, public+wideURL, imageTag, http.StatusNotFound)
 	assertOrder(get(textOnly, public+route, pageTag, http.StatusOK), nil, []string{wideURL, tallURL})

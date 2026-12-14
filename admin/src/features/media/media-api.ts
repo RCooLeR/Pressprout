@@ -20,7 +20,8 @@ export type MediaType = typeof mediaTypes[number];
 
 /** The server's per-file upload limit. */
 export const uploadLimit = 128 * 1024 * 1024;
-export const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+/** Originals that can become public images: rasters re-encode to JPEG, an SVG is sanitized. */
+export const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"]);
 export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
 
 export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string}
