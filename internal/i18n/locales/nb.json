@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Dette skjemaet inneholder et uventet felt.",
     "Check the values and complete the required fields.": "Kontroller verdiene og fyll ut de påkrevde feltene.",
     "Too many responses. Try again in a minute.": "For mange svar. Prøv igjen om et minutt.",
-    "The form is temporarily unavailable. Try submitting again.": "Skjemaet er midlertidig utilgjengelig. Prøv å sende på nytt."
+    "The form is temporarily unavailable. Try submitting again.": "Skjemaet er midlertidig utilgjengelig. Prøv å sende på nytt.",
+    "Complete the reCAPTCHA check and submit again.": "Fullfør reCAPTCHA-kontrollen og send på nytt.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Søppelpostkontrollen er ikke tilgjengelig akkurat nå. Ingenting ble sendt. Prøv igjen om noen minutter.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Dette skjemaet bruker Google reCAPTCHA mot søppelpost. Kontrollen lastes fra Google først når du starter den.",
+    "Start the reCAPTCHA check": "Start reCAPTCHA-kontrollen"
   },
   "downloads": {
     "Download terms": "Nedlastingsvilkår",

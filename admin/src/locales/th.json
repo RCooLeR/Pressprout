@@ -7283,7 +7283,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "การป้องกันสแปม",
+    "Require a Google reCAPTCHA check on public forms": "กำหนดให้ตรวจสอบ Google reCAPTCHA ในแบบฟอร์มสาธารณะ",
+    "reCAPTCHA site key": "คีย์เว็บไซต์ reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "ใช้คีย์ reCAPTCHA v2 แบบช่องทำเครื่องหมายที่ลงทะเบียนสำหรับโดเมนของเว็บไซต์นี้ ผู้เยี่ยมชมจะโหลดการตรวจสอบจาก Google เมื่อเริ่มตรวจสอบเท่านั้น",
+    "Server secret key": "คีย์ลับของเซิร์ฟเวอร์",
+    "Loaded from the server's secret file.": "โหลดจากไฟล์ลับของเซิร์ฟเวอร์แล้ว",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "ยังไม่ได้ตั้งค่า ตั้งค่า --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) แล้วรีสตาร์ต ขณะที่เปิดการป้องกันอยู่ แบบฟอร์มจะปฏิเสธการส่งทุกครั้งจนกว่าจะตั้งค่า",
+    "This is Google's test key: every check passes. Use it only for local development.": "นี่คือคีย์ทดสอบของ Google: การตรวจสอบทุกครั้งจะผ่าน ใช้สำหรับการพัฒนาในเครื่องเท่านั้น",
+    "Save spam protection": "บันทึกการป้องกันสแปม",
+    "Spam protection saved.": "บันทึกการป้องกันสแปมแล้ว"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

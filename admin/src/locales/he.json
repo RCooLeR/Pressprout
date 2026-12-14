@@ -7315,7 +7315,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "הגנה מפני ספאם",
+    "Require a Google reCAPTCHA check on public forms": "לדרוש בדיקת Google reCAPTCHA בטפסים ציבוריים",
+    "reCAPTCHA site key": "מפתח אתר של reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "השתמשו במפתח reCAPTCHA v2 עם תיבת סימון שנרשם לדומיין של האתר. המבקרים טוענים את הבדיקה מ-Google רק כשהם מתחילים אותה.",
+    "Server secret key": "המפתח הסודי של השרת",
+    "Loaded from the server's secret file.": "נטען מהקובץ הסודי של השרת.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "לא הוגדר. הגדירו את ‎--recaptcha-secret-file‎ (PRESSPROUT_RECAPTCHA_SECRET_FILE) והפעילו מחדש. כל עוד ההגנה פעילה, הטפסים דוחים כל שליחה עד שהוא מוגדר.",
+    "This is Google's test key: every check passes. Use it only for local development.": "זה מפתח הבדיקה של Google: כל בדיקה עוברת. השתמשו בו רק לפיתוח מקומי.",
+    "Save spam protection": "שמירת ההגנה מפני ספאם",
+    "Spam protection saved.": "ההגנה מפני ספאם נשמרה."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

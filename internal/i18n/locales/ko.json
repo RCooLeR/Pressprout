@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "이 양식에 예상치 못한 필드가 있습니다.",
     "Check the values and complete the required fields.": "입력값을 확인하고 필수 필드를 작성하세요.",
     "Too many responses. Try again in a minute.": "응답이 너무 많습니다. 1분 후 다시 시도하세요.",
-    "The form is temporarily unavailable. Try submitting again.": "양식을 일시적으로 이용할 수 없습니다. 다시 제출하세요."
+    "The form is temporarily unavailable. Try submitting again.": "양식을 일시적으로 이용할 수 없습니다. 다시 제출하세요.",
+    "Complete the reCAPTCHA check and submit again.": "reCAPTCHA 확인을 완료한 뒤 다시 제출하세요.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "지금은 스팸 확인을 사용할 수 없습니다. 아무것도 전송되지 않았습니다. 몇 분 후 다시 시도하세요.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "이 양식은 스팸 방지를 위해 Google reCAPTCHA를 사용합니다. 확인은 시작할 때만 Google에서 불러옵니다.",
+    "Start the reCAPTCHA check": "reCAPTCHA 확인 시작"
   },
   "downloads": {
     "Download terms": "다운로드 약관",

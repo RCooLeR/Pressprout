@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Spam koruması",
+    "Require a Google reCAPTCHA check on public forms": "Herkese açık formlarda Google reCAPTCHA doğrulaması iste",
+    "reCAPTCHA site key": "reCAPTCHA site anahtarı",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Bu sitenin alan adı için kaydedilmiş bir reCAPTCHA v2 onay kutusu anahtarı kullanın. Ziyaretçiler doğrulamayı yalnızca başlattıklarında Google’dan yükler.",
+    "Server secret key": "Sunucunun gizli anahtarı",
+    "Loaded from the server's secret file.": "Sunucunun gizli dosyasından yüklendi.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Yapılandırılmadı. --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) ayarlayıp yeniden başlatın. Koruma açıkken, ayarlanana kadar formlar her gönderimi reddeder.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Bu, Google’ın test anahtarıdır: her doğrulama geçer. Yalnızca yerel geliştirme için kullanın.",
+    "Save spam protection": "Spam korumasını kaydet",
+    "Spam protection saved.": "Spam koruması kaydedildi."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

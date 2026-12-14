@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Bu form beklenmeyen bir alan içeriyor.",
     "Check the values and complete the required fields.": "Değerleri kontrol edip zorunlu alanları doldurun.",
     "Too many responses. Try again in a minute.": "Çok fazla yanıt. Bir dakika sonra yeniden deneyin.",
-    "The form is temporarily unavailable. Try submitting again.": "Form geçici olarak kullanılamıyor. Yeniden göndermeyi deneyin."
+    "The form is temporarily unavailable. Try submitting again.": "Form geçici olarak kullanılamıyor. Yeniden göndermeyi deneyin.",
+    "Complete the reCAPTCHA check and submit again.": "reCAPTCHA doğrulamasını tamamlayıp yeniden gönderin.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Spam denetimi şu anda kullanılamıyor. Hiçbir şey gönderilmedi. Birkaç dakika sonra yeniden deneyin.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Bu form spama karşı Google reCAPTCHA kullanır. Doğrulama yalnızca siz başlattığınızda Google’dan yüklenir.",
+    "Start the reCAPTCHA check": "reCAPTCHA doğrulamasını başlat"
   },
   "downloads": {
     "Download terms": "İndirme koşulları",

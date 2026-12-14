@@ -7315,7 +7315,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Protecție antispam",
+    "Require a Google reCAPTCHA check on public forms": "Solicită o verificare Google reCAPTCHA în formularele publice",
+    "reCAPTCHA site key": "Cheia de site reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Folosește o cheie reCAPTCHA v2 cu casetă de selectare înregistrată pentru domeniul acestui site. Vizitatorii încarcă verificarea de la Google doar când o pornesc.",
+    "Server secret key": "Cheia secretă a serverului",
+    "Loaded from the server's secret file.": "Încărcată din fișierul secret al serverului.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Neconfigurată. Setează --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) și repornește. Cât timp protecția este activă, formularele refuză orice trimitere până când este setată.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Aceasta este cheia de test Google: orice verificare trece. Folosește-o doar pentru dezvoltare locală.",
+    "Save spam protection": "Salvează protecția antispam",
+    "Spam protection saved.": "Protecția antispam a fost salvată."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Formulir ini berisi kolom yang tidak diharapkan.",
     "Check the values and complete the required fields.": "Periksa isian dan lengkapi kolom wajib.",
     "Too many responses. Try again in a minute.": "Terlalu banyak tanggapan. Coba lagi dalam satu menit.",
-    "The form is temporarily unavailable. Try submitting again.": "Formulir sementara tidak tersedia. Coba kirim lagi."
+    "The form is temporarily unavailable. Try submitting again.": "Formulir sementara tidak tersedia. Coba kirim lagi.",
+    "Complete the reCAPTCHA check and submit again.": "Selesaikan pemeriksaan reCAPTCHA, lalu kirim lagi.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Pemeriksaan spam sedang tidak tersedia. Tidak ada yang terkirim. Coba lagi dalam beberapa menit.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Formulir ini menggunakan Google reCAPTCHA untuk mencegah spam. Pemeriksaan dimuat dari Google hanya saat Anda memulainya.",
+    "Start the reCAPTCHA check": "Mulai pemeriksaan reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Ketentuan unduhan",
