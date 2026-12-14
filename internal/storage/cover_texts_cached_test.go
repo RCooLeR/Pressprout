@@ -42,7 +42,7 @@ func TestCoverCaptionAfterPublicationHTTPContract(t *testing.T) {
 	cover, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Checksum: strings.Repeat("a", 64), Size: 123, ContentType: "image/jpeg", Name: "hero-dog.jpg"})
 	must(err)
 	must(store.SetMediaEditorial(ctx, site, cover.ID, true))
-	must(store.SetFeaturedRendition(ctx, site, cover.ID, &storage.FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4}))
+	must(store.SetFeaturedRendition(ctx, site, cover.ID, &storage.FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}))
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Morning walk",
 		Body: []byte(`[]`), FeaturedImageVersionID: &cover.ID, ReferenceScope: &storage.EditorialScope{SiteID: site, Locale: "en"}})
 	must(err)

@@ -21,7 +21,8 @@ type SiteSEOSettings struct {
 }
 
 // ErrSiteSEOImageUnavailable rejects a newly chosen SEO image without a
-// public rendition: public pages could not show it.
+// public JPEG rendition: public pages could not show it, and social cards
+// cannot show an SVG.
 var ErrSiteSEOImageUnavailable = fmt.Errorf("%w: site SEO image has no public rendition", ErrInvalid)
 
 func (s *Store) SiteSEOSettings(ctx context.Context, siteID uuid.UUID) (SiteSEOSettings, error) {
@@ -77,7 +78,7 @@ func (s *Store) setSiteSEOSettingsTx(ctx context.Context, tx *sql.Tx, siteID uui
 				continue
 			}
 			var present int
-			err := tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM public_featured_media WHERE site_id=? AND version_id=?"),
+			err := tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM public_featured_media WHERE site_id=? AND version_id=? AND media_type='image/jpeg'"),
 				s.id(siteID), s.id(uuid.MustParse(image))).Scan(&present)
 			if errors.Is(err, sql.ErrNoRows) {
 				return ErrSiteSEOImageUnavailable
@@ -154,8 +155,9 @@ func (s *Store) SiteSEOImageRendition(ctx context.Context, siteID, version uuid.
 		return FeaturedRendition{}, ErrNotFound
 	}
 	var out FeaturedRendition
-	err = s.db.QueryRowContext(ctx, s.bind("SELECT checksum,byte_length,width,height FROM public_featured_media WHERE site_id=? AND version_id=?"),
-		s.id(siteID), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height)
+	// Social cards and logos need raster pixels: an SVG cover rendition is not one.
+	err = s.db.QueryRowContext(ctx, s.bind("SELECT checksum,byte_length,width,height,media_type FROM public_featured_media WHERE site_id=? AND version_id=? AND media_type='image/jpeg'"),
+		s.id(siteID), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

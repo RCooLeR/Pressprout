@@ -31,7 +31,7 @@ func TestPreviewContract(t *testing.T) {
 	}
 	cover := registerEditorialTestMedia(t, ctx, store, contractSite, uuid.Nil, "issued.png", "image/png")
 	laterCover := registerEditorialTestMedia(t, ctx, store, contractSite, uuid.Nil, "later.png", "image/png")
-	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("d", 64), Size: 128, Width: 16, Height: 8, MediaType: "image/jpeg"}
 	for _, version := range []uuid.UUID{cover.ID, laterCover.ID} {
 		if err := store.SetFeaturedRendition(ctx, contractSite, version, &rendition); err != nil {
 			t.Fatal(err)

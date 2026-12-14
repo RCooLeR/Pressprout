@@ -1392,7 +1392,7 @@ func TestBackupCLIContract(t *testing.T) {
 	if !strings.Contains(enabled, expectedLink) {
 		t.Fatal("the reactivated module did not render the original block ID, target path and label")
 	}
-	coverPath := content.FeaturedImagePath(draft.ContentID, cover.ID)
+	coverPath := content.FeaturedImagePath(draft.ContentID, cover.ID, content.JPEGRendition)
 	for _, address := range []string{public, nextPublic} {
 		classic.checkPublic(func(path string) (http.Header, string) {
 			return request(address, path, nil, http.StatusOK)
@@ -1406,7 +1406,7 @@ func TestBackupCLIContract(t *testing.T) {
 		if body != string(renditionBytes) || headers.Get("Content-Type") != "image/jpeg" {
 			t.Fatal("restored installation did not serve the backed-up rendition")
 		}
-		headers, body = request(address, content.InlineImagePath(draft.ContentID, inline.ID), nil, http.StatusOK)
+		headers, body = request(address, content.InlineImagePath(draft.ContentID, inline.ID, content.JPEGRendition), nil, http.StatusOK)
 		if body != string(inlineBytes) || headers.Get("Content-Type") != "image/jpeg" {
 			t.Fatal("restored installation did not serve the inline rendition")
 		}

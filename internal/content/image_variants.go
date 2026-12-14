@@ -42,6 +42,7 @@ type ImageVariant struct {
 // PublicImageVariants describes only native public placement URLs. Preview,
 // password, private-file and external URLs do not gain public candidates.
 // Dimensions come from approved rendition metadata; no transform is scheduled.
+// An SVG rendition scales by itself: it has only the approved candidate.
 func PublicImageVariants(raw string, width, height int) []ImageVariant {
 	if width < 1 || height < 1 || width > 1280 || height > 1280 {
 		return nil
@@ -53,8 +54,12 @@ func PublicImageVariants(raw string, width, height int) []ImageVariant {
 	if base.Scheme != "" || base.Host != "" {
 		return nil
 	}
-	if !publicImageBasePath(base.Path) {
+	svg, ok := publicImageBasePath(base.Path)
+	if !ok {
 		return nil
+	}
+	if svg {
+		return []ImageVariant{{Preset: "approved", URL: base.String(), Width: width, Height: height}}
 	}
 	result := []ImageVariant{}
 	last := 0
@@ -74,7 +79,9 @@ func PublicImageVariants(raw string, width, height int) []ImageVariant {
 	return append(result, ImageVariant{Preset: "approved", URL: base.String(), Width: width, Height: height})
 }
 
-func publicImageBasePath(path string) bool {
+// publicImageBasePath reports whether path is a native rendition URL and
+// whether it names an SVG rendition. Site SEO images are always JPEG.
+func publicImageBasePath(path string) (svg, ok bool) {
 	var rest string
 	site := false
 	switch {
@@ -88,26 +95,29 @@ func publicImageBasePath(path string) bool {
 		rest = strings.TrimPrefix(path, SiteImagePrefix)
 		site = true
 	default:
-		return false
+		return false, false
 	}
 	parts := strings.Split(rest, "/")
 	if site && len(parts) != 1 || !site && len(parts) != 2 {
-		return false
+		return false, false
 	}
 	for index, part := range parts {
 		if index == len(parts)-1 {
-			var ok bool
-			part, ok = strings.CutSuffix(part, ".jpg")
-			if !ok {
-				return false
+			var found bool
+			if part, found = strings.CutSuffix(part, ".jpg"); !found && !site {
+				part, svg = strings.CutSuffix(part, ".svg")
+				found = svg
+			}
+			if !found {
+				return false, false
 			}
 		}
 		id, err := uuid.Parse(part)
 		if err != nil || id == uuid.Nil || id.String() != part {
-			return false
+			return false, false
 		}
 	}
-	return true
+	return svg, true
 }
 
 func ImageSrcSet(variants []ImageVariant) string {

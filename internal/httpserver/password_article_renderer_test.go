@@ -46,7 +46,7 @@ func TestProtectedArticleRenderAndMedia(t *testing.T) {
 			FeaturedImageVersionID: &cover,
 			InlineImages:           map[uuid.UUID]storage.FeaturedRendition{inline: {Width: 5, Height: 2}},
 			Fields: content.ThemeFields{
-				"gallery": {Value: []content.BlockImage{{URL: content.GalleryImagePath(id, gallery)}}},
+				"gallery": {Value: []content.BlockImage{{URL: content.GalleryImagePath(id, gallery, content.JPEGRendition)}}},
 			},
 		},
 	}

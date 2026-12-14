@@ -79,7 +79,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 	draft, err := first.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
 		Locale: "en", Title: "Publication cover", Slug: "cover-contract", Body: []byte("[]"), FeaturedImageVersionID: &original.ID})
 	check(err)
-	imagePath := content.FeaturedImagePath(draft.ContentID, original.ID)
+	imagePath := content.FeaturedImagePath(draft.ContentID, original.ID, content.JPEGRendition)
 	request(firstSite, imagePath, "", http.StatusNotFound)
 	publish := func(revision, version int64) {
 		t.Helper()
@@ -97,7 +97,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 		t.Fatalf("public rendition did not return the resized JPEG: %+v, %v", jpegSize, err)
 	}
 	request(secondSite, imagePath, imageTag, http.StatusNotModified)
-	request(firstSite, content.FeaturedImagePath(uuid.New(), original.ID), imageTag, http.StatusNotFound)
+	request(firstSite, content.FeaturedImagePath(uuid.New(), original.ID, content.JPEGRendition), imageTag, http.StatusNotFound)
 	request(handler(second, site, uuid.New()), imagePath, imageTag, http.StatusNotFound)
 	request(handler(second, uuid.New(), host), imagePath, imageTag, http.StatusNotFound)
 	assertCoverLinks := func(w *httptest.ResponseRecorder, path string, width, height int) string {
@@ -137,7 +137,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 	edit, err := first.SaveDraft(ctx, storage.SaveDraftInput{ContentID: draft.ContentID, TypeID: kind, EditorID: actor,
 		ExpectedVersion: status.Version, Title: draft.Title, Slug: draft.Slug, Body: draft.Body, FeaturedImageVersionID: &replacement.ID})
 	check(err)
-	replacementPath := content.FeaturedImagePath(draft.ContentID, replacement.ID)
+	replacementPath := content.FeaturedImagePath(draft.ContentID, replacement.ID, content.JPEGRendition)
 	request(secondSite, replacementPath, "", http.StatusNotFound)
 	request(secondSite, imagePath, imageTag, http.StatusNotModified)
 	assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 1280, 320)

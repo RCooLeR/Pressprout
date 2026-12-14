@@ -59,7 +59,7 @@ func TestAIMediaHTTPContract(t *testing.T) {
 		Locale: "uk", Slug: "library", Title: "Private article title", Body: json.RawMessage(`{"format":"pressprout.blocks","version":1,"blocks":[]}`)})
 	must(err)
 	digest := strings.Repeat("a", 64)
-	rendition := &storage.FeaturedRendition{Checksum: digest, Size: 80, Height: 8, Width: 10}
+	rendition := &storage.FeaturedRendition{Checksum: digest, Size: 80, Height: 8, Width: 10, MediaType: "image/jpeg"}
 	register := func(site uuid.UUID, name string, share, inline, cover bool) uuid.UUID {
 		t.Helper()
 		v, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Name: name, Size: 32, ContentType: "image/jpeg", Checksum: digest})

@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -37,7 +38,7 @@ func TestFeaturedImageUsesPrivatePreviewGrant(t *testing.T) {
 	}
 	version, sibling := uuid.New(), uuid.New()
 	approved := &storage.PreviewFeaturedImage{
-		VersionID: version, Rendition: storage.FeaturedRendition{Checksum: checksum, Size: int64(jpg.Len())},
+		VersionID: version, Rendition: storage.FeaturedRendition{Checksum: checksum, Size: int64(jpg.Len()), MediaType: "image/jpeg"},
 	}
 	fixture.featured = approved
 	session := tokenCodec.EncodeToString(make([]byte, 32))
@@ -83,7 +84,7 @@ func TestFeaturedImageUsesPrivatePreviewGrant(t *testing.T) {
 
 	for name, target := range map[string]string{
 		"other origin":    service.publicOrigin.String() + imagePath,
-		"public path":     service.origin.String() + content.FeaturedImagePath(contentID, version),
+		"public path":     service.origin.String() + content.FeaturedImagePath(contentID, version, content.JPEGRendition),
 		"different token": service.origin.String() + PathPrefix + session + "/featured/" + version.String() + ".jpg",
 		"sibling version": link.URL + "/featured/" + sibling.String() + ".jpg",
 		"escaped slash":   link.URL + "/featured%2f" + version.String() + ".jpg",
@@ -174,5 +175,48 @@ func TestSignedPreviewRendersScopedRevisionFields(t *testing.T) {
 	revoked := request()
 	if revoked.Code != http.StatusOK || strings.TrimSpace(revoked.Body.String()) != "<main></main>" {
 		t.Fatalf("a subsequent request reused a revoked field: %d %q", revoked.Code, revoked.Body.String())
+	}
+}
+
+// A pinned SVG cover keeps its format in the preview: the page links the
+// .svg asset, which carries the inert SVG policy, and the .jpg name is not it.
+func TestPreviewServesSVGCoverInert(t *testing.T) {
+	service, fixture := fixtureService(t)
+	service.privateFilesDir = t.TempDir()
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8"/>`
+	digest := sha256.Sum256([]byte(svg))
+	checksum := hex.EncodeToString(digest[:])
+	if err := os.WriteFile(filepath.Join(service.privateFilesDir, checksum), []byte(svg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	version := uuid.New()
+	fixture.featured = &storage.PreviewFeaturedImage{VersionID: version, Rendition: storage.FeaturedRendition{
+		Checksum: checksum, Size: int64(len(svg)), Width: 16, Height: 8, MediaType: content.SVGRendition}}
+	session := tokenCodec.EncodeToString(make([]byte, 32))
+	link, err := service.Issue(t.Context(), session, Request{ContentID: uuid.New(), Revision: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	address, err := url.Parse(link.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	imagePath := address.EscapedPath() + "/featured/" + version.String() + ".svg"
+	handler := service.Handler()
+	request := func(target string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, target, nil))
+		return response
+	}
+	if page := request(link.URL); page.Code != http.StatusOK || !strings.Contains(page.Body.String(), `src="`+imagePath+`"`) {
+		t.Fatalf("preview did not link the SVG cover: %d", page.Code)
+	}
+	response := request(service.origin.String() + imagePath)
+	if response.Code != http.StatusOK || response.Body.String() != svg || response.Header().Get("Content-Type") != content.SVGRendition ||
+		response.Header().Get("Content-Security-Policy") != downloads.SVGContentSecurityPolicy || response.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("preview SVG response %d %v", response.Code, response.Header())
+	}
+	if response := request(service.origin.String() + strings.TrimSuffix(imagePath, ".svg") + ".jpg"); response.Code != http.StatusNotFound {
+		t.Fatalf("SVG cover answered its JPEG name: %d", response.Code)
 	}
 }

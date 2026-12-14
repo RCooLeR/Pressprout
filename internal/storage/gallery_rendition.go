@@ -32,10 +32,10 @@ func (s *Store) PublishedGalleryRendition(ctx context.Context, site, host, artic
 		return FeaturedRendition{}, ErrInvalid
 	}
 	var result FeaturedRendition
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height FROM published_items p`+
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+galleryDeliveryJoins+`
 		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND g.version_id=? AND p.visibility='public' LIMIT 1`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&result.Checksum, &result.Size, &result.Width, &result.Height)
+		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&result.Checksum, &result.Size, &result.Width, &result.Height, &result.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}
@@ -59,13 +59,13 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 	var retained, active int64
 	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
 		p.flexible_row_id,i.type_id,a.revision,a.schema_version,t.active_schema_version,g.field_id,
-		f.checksum,f.byte_length,f.width,f.height `+previewGrantFrom+galleryDeliveryJoins+`
+		f.checksum,f.byte_length,f.width,f.height,f.media_type `+previewGrantFrom+galleryDeliveryJoins+`
  `+
 		previewGrantScope+` AND g.version_id=? LIMIT 1`),
 		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
 		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities, &rowID, &item.TypeID, &item.Revision, &retained, &active, &fieldID,
-			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height)
+			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
@@ -89,7 +89,7 @@ func (s *Store) PreviewGalleryRendition(ctx context.Context, site uuid.UUID, dig
 // A version can occur in many rows or fields. Resolve each approved image
 // once per revision; the immutable field document supplies occurrence order.
 func (s *Store) themeGalleryImages(ctx context.Context, tx *sql.Tx, item PublishedItem, retainedVersion, activeVersion int64, versions ...uuid.UUID) (map[uuid.UUID]content.BlockImage, error) {
-	query := `SELECT DISTINCT g.version_id,f.width,f.height FROM revision_gallery_images g
+	query := `SELECT DISTINCT g.version_id,f.width,f.height,f.media_type FROM revision_gallery_images g
 		JOIN public_inline_media f ON f.site_id=g.site_id AND f.version_id=g.version_id
 		JOIN schema_gallery_fields retained ON retained.type_id=? AND retained.schema_version=? AND retained.field_id=g.field_id
 		JOIN schema_gallery_fields active ON active.type_id=? AND active.schema_version=? AND active.field_id=g.field_id
@@ -112,10 +112,11 @@ func (s *Store) themeGalleryImages(ctx context.Context, tx *sql.Tx, item Publish
 	for rows.Next() {
 		var version uuid.UUID
 		var image content.BlockImage
-		if err := rows.Scan(&version, &image.Width, &image.Height); err != nil {
+		var mediaType string
+		if err := rows.Scan(&version, &image.Width, &image.Height, &mediaType); err != nil {
 			return nil, err
 		}
-		image.URL = content.GalleryImagePath(item.ContentID, version)
+		image.URL = content.GalleryImagePath(item.ContentID, version, mediaType)
 		images[version] = image
 	}
 	return images, rows.Err()

@@ -52,7 +52,7 @@ func TestScheduleCoverWarningContract(t *testing.T) {
 	if plain := schedule("plain", nil); plain.Warnings != nil {
 		t.Fatalf("an article without a cover warned %v", plain.Warnings)
 	}
-	must(s.SetFeaturedRendition(ctx, contractSite, cover.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4}))
+	must(s.SetFeaturedRendition(ctx, contractSite, cover.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}))
 	if prepared := schedule("prepared", &cover.ID); prepared.Warnings != nil {
 		t.Fatalf("a prepared cover warned %v", prepared.Warnings)
 	}

@@ -28,7 +28,7 @@ func TestPublicCoverTextsContract(t *testing.T) {
 	must(s.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typ, Namespace: "covers", Key: "article", Label: "Article"}))
 	cover := registerEditorialTestMedia(t, ctx, s, site, uuid.Nil, "cover fixture", "image/jpeg")
 	must(s.SetMediaEditorial(ctx, site, cover.ID, true))
-	must(s.SetFeaturedRendition(ctx, site, cover.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4}))
+	must(s.SetFeaturedRendition(ctx, site, cover.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}))
 	english, err := s.SetMediaTexts(ctx, site, cover.ID, "en", 0, "A dog asleep on the porch", "Max after the morning walk")
 	must(err)
 	_, err = s.SetMediaTexts(ctx, site, cover.ID, "uk", 0, "Пес спить на ґанку", "Макс після ранкової прогулянки")

@@ -293,7 +293,7 @@ func TestTranslationCreationSectionSelectionContract(t *testing.T) {
 	}
 	media, err := s.RegisterPrivateFileVersion(ctx, contractSite, PrivateFileVersion{Checksum: strings.Repeat("a", 64), Size: 1, ContentType: "image/png", Name: "private.png"})
 	must(err)
-	must(s.SetInlineRendition(ctx, contractSite, media.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 1, Width: 1, Height: 1}))
+	must(s.SetInlineRendition(ctx, contractSite, media.ID, &FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 1, Width: 1, Height: 1, MediaType: "image/jpeg"}))
 	leaf := create(SectionTypeID(contractSite), "uk", inlineImageBody(media.ID))
 	nested := create(SectionTypeID(contractSite), "uk", pin(leaf))
 	wrongLocale := create(SectionTypeID(contractSite), "en", []byte(`[]`))

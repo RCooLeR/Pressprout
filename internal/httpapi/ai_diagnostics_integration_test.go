@@ -51,7 +51,7 @@ func TestEditorialProviderDiagnosticsHTTPContract(t *testing.T) {
 	file, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Name: filename, Size: 32, ContentType: "image/jpeg", Checksum: digest})
 	must(err)
 	must(store.SetMediaEditorial(ctx, site, file.ID, true))
-	must(store.SetInlineRendition(ctx, site, file.ID, &storage.FeaturedRendition{Checksum: digest, Size: 80, Height: 8, Width: 10}))
+	must(store.SetInlineRendition(ctx, site, file.ID, &storage.FeaturedRendition{Checksum: digest, Size: 80, Height: 8, Width: 10, MediaType: "image/jpeg"}))
 	var inspection, inference, mode atomic.Int64
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {

@@ -40,7 +40,7 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		article, version, preset, variant, ok := parseArticleImage(r.URL.EscapedPath(), prefix)
+		article, version, preset, variant, svg, ok := parseArticleImage(r.URL.EscapedPath(), prefix)
 		if !ok || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.NotFound(w, r)
 			return
@@ -60,6 +60,12 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 		}
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		// Each URL has one representation: the suffix must name the approved
+		// format, and an SVG rendition has no derived sizes.
+		if svg != (file.MediaType == content.SVGRendition) {
+			http.NotFound(w, r)
 			return
 		}
 		if variant {
@@ -82,7 +88,7 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 		defer blob.Close()
 		w.Header().Set("Cache-Control", "public, no-cache, must-revalidate")
 		w.Header().Set("ETag", `"`+file.Checksum+`"`)
-		w.Header().Set("Content-Type", "image/jpeg")
-		http.ServeContent(w, r, "image.jpg", time.Time{}, blob)
+		setRenditionHeaders(w.Header(), file)
+		http.ServeContent(w, r, "image", time.Time{}, blob)
 	})
 }
