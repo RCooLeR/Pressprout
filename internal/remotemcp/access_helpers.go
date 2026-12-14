@@ -50,7 +50,7 @@ func callerGrantFromSession(c caller, agent *storage.AgentSession, key *storage.
 
 func (s *Server) readCallerGrant(ctx context.Context, c caller) (callerGrant, error) {
 	if c.personalKey() {
-		session, err := s.Store.ReadPersonalKeyMCPSession(ctx, c.Key)
+		session, err := s.readKeySession(ctx, c)
 		if err != nil {
 			return callerGrant{}, err
 		}

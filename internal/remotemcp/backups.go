@@ -20,7 +20,7 @@ func (s *Server) registerBackupTools(server *mcp.Server, c caller) {
 
 	checkOperator := func(ctx context.Context) error {
 		if c.personalKey() {
-			session, err := s.Store.ReadPersonalKeyMCPSession(ctx, c.Key)
+			session, err := s.readKeySession(ctx, c)
 			if err != nil || session.Locale != "" || !hasName(session.Capabilities, "settings") {
 				return errors.New("backups require a site-wide operator settings grant")
 			}
