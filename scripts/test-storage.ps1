@@ -1037,6 +1037,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestSiteOptionPagesContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSiteOptionPagesHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestTypeFieldsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestSiteOptionDefinitionHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorFieldsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestDownloadDeskHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestDownloadEditHTTPContract -Required

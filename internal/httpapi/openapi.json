@@ -15618,7 +15618,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Create or revise a field group definition",
-        "description": "Requires a site-wide operator grant and the configured admin Origin. Send If-Match with quoted zero to create. These private definitions take no reference fields, public or filterable fields, or translation policies other than translated. A revision that saved values no longer fit returns 409 incompatible-values; a stale If-Match returns 412 with the current ETag.",
+        "description": "The HTTP counterpart of pressprout options define (location options), taxonomy fields define and user fields define, for the desk and for remote tooling with an operator session. Requires a site-wide operator grant and the configured admin Origin. Send If-Match with quoted zero to create or the current version to revise; the response is the definition and its ETag is the new version. A body without a fields array returns 400; an empty array is a group without fields, as the desk creates one. Sending the current definition unchanged keeps its version. These private definitions take no reference fields, public or filterable fields, or translation policies other than translated. A revision that saved values no longer fit returns 409 incompatible-values; a stale If-Match returns 412 with the current ETag.",
         "parameters": [
           {"$ref": "#/components/parameters/origin"},
           {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}, "description": "Strong quoted definition version, quoted zero to create."}
