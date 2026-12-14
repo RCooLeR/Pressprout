@@ -7315,7 +7315,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Protezione dallo spam",
+    "Require a Google reCAPTCHA check on public forms": "Richiedi una verifica Google reCAPTCHA nei moduli pubblici",
+    "reCAPTCHA site key": "Chiave del sito reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Usa una chiave reCAPTCHA v2 con casella di controllo registrata per il dominio di questo sito. I visitatori caricano la verifica da Google solo quando la avviano.",
+    "Server secret key": "Chiave segreta del server",
+    "Loaded from the server's secret file.": "Caricata dal file segreto del server.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Non configurata. Imposta --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) e riavvia. Finché la protezione è attiva, i moduli rifiutano ogni invio finché non viene impostata.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Questa è la chiave di prova di Google: ogni verifica viene superata. Usala solo per lo sviluppo locale.",
+    "Save spam protection": "Salva protezione dallo spam",
+    "Spam protection saved.": "Protezione dallo spam salvata."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

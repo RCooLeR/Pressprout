@@ -58,7 +58,11 @@
     "This form contains an unexpected field.": "У формі є невідоме поле.",
     "Check the values and complete the required fields.": "Перевірте значення та заповніть обов’язкові поля.",
     "Too many responses. Try again in a minute.": "Забагато відповідей. Спробуйте ще раз за хвилину.",
-    "The form is temporarily unavailable. Try submitting again.": "Форма тимчасово недоступна. Спробуйте надіслати відповідь ще раз."
+    "The form is temporarily unavailable. Try submitting again.": "Форма тимчасово недоступна. Спробуйте надіслати відповідь ще раз.",
+    "Complete the reCAPTCHA check and submit again.": "Пройдіть перевірку reCAPTCHA й надішліть ще раз.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Перевірка від спаму зараз недоступна. Нічого не надіслано. Спробуйте за кілька хвилин.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Ця форма захищена від спаму Google reCAPTCHA. Перевірка завантажується з Google, лише коли ви її запустите.",
+    "Start the reCAPTCHA check": "Запустити перевірку reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Умови завантаження",

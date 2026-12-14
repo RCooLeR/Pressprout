@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "טופס זה מכיל שדה לא צפוי.",
     "Check the values and complete the required fields.": "יש לבדוק את הערכים ולמלא את שדות החובה.",
     "Too many responses. Try again in a minute.": "יותר מדי תשובות. יש לנסות שוב בעוד דקה.",
-    "The form is temporarily unavailable. Try submitting again.": "הטופס אינו זמין כרגע. יש לנסות לשלוח שוב."
+    "The form is temporarily unavailable. Try submitting again.": "הטופס אינו זמין כרגע. יש לנסות לשלוח שוב.",
+    "Complete the reCAPTCHA check and submit again.": "השלימו את בדיקת reCAPTCHA ושלחו שוב.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "בדיקת הספאם אינה זמינה כרגע. דבר לא נשלח. נסו שוב בעוד כמה דקות.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "הטופס הזה משתמש ב-Google reCAPTCHA נגד ספאם. הבדיקה נטענת מ-Google רק כשמתחילים אותה.",
+    "Start the reCAPTCHA check": "התחלת בדיקת reCAPTCHA"
   },
   "downloads": {
     "Download terms": "תנאי הורדה",

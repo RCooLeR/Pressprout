@@ -114,6 +114,9 @@ type API struct {
 	geoIPLicenseKeyFile     string
 	geoIPLicenseKeyWritable bool
 	mux                     editorialMux
+
+	// recaptchaSecretConfigured is shown in the Desk; the secret stays with the forms handler.
+	recaptchaSecretConfigured bool
 }
 
 type Config struct {
@@ -170,6 +173,8 @@ type Config struct {
 	GeoIPLicenseKeyFile string
 	// GeoIPLicenseKeyWritable permits the desk to write or delete GeoIPLicenseKeyFile (0600).
 	GeoIPLicenseKeyWritable bool
+	// RecaptchaSecretConfigured reports that serve loaded a reCAPTCHA secret key file.
+	RecaptchaSecretConfigured bool
 	// MailFrom is the sender of desk test messages; empty disables them.
 	MailFrom string
 	// MailSecretsDir is an optional private directory where operators can write mail credential files from the desk.
@@ -220,6 +225,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.securityAdmin, api.ipAccess, api.trustedProxies, api.proxyConfig, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.ProxyConfig, c.GeoIP
 	api.operationalEnvDefaults, api.onOperationalSettingsChanged = c.OperationalEnvDefaults, c.OnOperationalSettingsChanged
 	api.geoIPUpdater, api.geoIPLicenseKeyFile, api.geoIPLicenseKeyWritable = c.GeoIPUpdater, c.GeoIPLicenseKeyFile, c.GeoIPLicenseKeyWritable
+	api.recaptchaSecretConfigured = c.RecaptchaSecretConfigured
 	api.search = c.Search
 	api.observeSecurityEvents(c.SecurityEvents)
 	api.registerSecurity()
@@ -533,6 +539,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/forms", api.auth(api.listPublicForms))
 	api.mux.HandleFunc("PUT /api/v1/forms/{key}", api.auth(api.savePublicForm))
 	api.mux.HandleFunc("DELETE /api/v1/forms/{key}", api.auth(api.deletePublicForm))
+	api.registerRecaptcha()
 	api.mux.HandleFunc("GET /api/v1/downloads/packages", api.auth(api.downloadReports))
 	api.mux.HandleFunc("POST /api/v1/downloads/packages", api.auth(api.createDownloadPackage))
 	api.mux.HandleFunc("GET /api/v1/downloads/packages/counts", api.auth(api.downloadPackageCounts))

@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Lomake sisältää odottamattoman kentän.",
     "Check the values and complete the required fields.": "Tarkista arvot ja täytä pakolliset kentät.",
     "Too many responses. Try again in a minute.": "Liian monta vastausta. Yritä uudelleen minuutin kuluttua.",
-    "The form is temporarily unavailable. Try submitting again.": "Lomake ei ole tilapäisesti käytettävissä. Yritä lähettää uudelleen."
+    "The form is temporarily unavailable. Try submitting again.": "Lomake ei ole tilapäisesti käytettävissä. Yritä lähettää uudelleen.",
+    "Complete the reCAPTCHA check and submit again.": "Suorita reCAPTCHA-tarkistus ja lähetä uudelleen.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Roskapostitarkistus ei ole nyt käytettävissä. Mitään ei lähetetty. Yritä uudelleen muutaman minuutin kuluttua.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Tämä lomake käyttää roskapostin torjuntaan Google reCAPTCHAa. Tarkistus ladataan Googlelta vasta, kun aloitat sen.",
+    "Start the reCAPTCHA check": "Aloita reCAPTCHA-tarkistus"
   },
   "downloads": {
     "Download terms": "Latausehdot",

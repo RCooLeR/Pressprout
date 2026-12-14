@@ -7299,7 +7299,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Προστασία από ανεπιθύμητα",
+    "Require a Google reCAPTCHA check on public forms": "Απαίτηση ελέγχου Google reCAPTCHA στις δημόσιες φόρμες",
+    "reCAPTCHA site key": "Κλειδί ιστότοπου reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Χρησιμοποιήστε κλειδί reCAPTCHA v2 με πλαίσιο ελέγχου, καταχωρισμένο για τον τομέα αυτού του ιστότοπου. Οι επισκέπτες φορτώνουν τον έλεγχο από την Google μόνο όταν τον ξεκινούν.",
+    "Server secret key": "Μυστικό κλειδί διακομιστή",
+    "Loaded from the server's secret file.": "Φορτώθηκε από το μυστικό αρχείο του διακομιστή.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Δεν έχει ρυθμιστεί. Ορίστε το --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) και κάντε επανεκκίνηση. Όσο η προστασία είναι ενεργή, οι φόρμες απορρίπτουν κάθε υποβολή μέχρι να οριστεί.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Αυτό είναι το δοκιμαστικό κλειδί της Google: κάθε έλεγχος περνά. Χρησιμοποιήστε το μόνο για τοπική ανάπτυξη.",
+    "Save spam protection": "Αποθήκευση προστασίας από ανεπιθύμητα",
+    "Spam protection saved.": "Η προστασία από ανεπιθύμητα αποθηκεύτηκε."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

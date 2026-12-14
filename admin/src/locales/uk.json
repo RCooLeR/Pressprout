@@ -7331,7 +7331,17 @@
     "Edit": "Редагувати",
     "Delete": "Видалити",
     "Form saved.": "Форму збережено.",
-    "Form deleted.": "Форму видалено."
+    "Form deleted.": "Форму видалено.",
+    "Spam protection": "Захист від спаму",
+    "Require a Google reCAPTCHA check on public forms": "Вимагати перевірку Google reCAPTCHA у публічних формах",
+    "reCAPTCHA site key": "Ключ сайту reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Використовуйте ключ reCAPTCHA v2 (прапорець), зареєстрований для домену цього сайту. Відвідувачі завантажують перевірку з Google, лише коли самі її запускають.",
+    "Server secret key": "Секретний ключ сервера",
+    "Loaded from the server's secret file.": "Завантажено із секретного файлу сервера.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Не налаштовано. Задайте --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) і перезапустіть сервер. Поки захист увімкнено, форми відхилятимуть усі відповіді, доки ключ не задано.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Це тестовий ключ Google: будь-яка перевірка проходить. Використовуйте його лише для локальної розробки.",
+    "Save spam protection": "Зберегти захист від спаму",
+    "Spam protection saved.": "Захист від спаму збережено."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

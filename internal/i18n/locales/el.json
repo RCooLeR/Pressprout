@@ -114,7 +114,11 @@
     "This form contains an unexpected field.": "Αυτή η φόρμα περιέχει μη αναμενόμενο πεδίο.",
     "Check the values and complete the required fields.": "Ελέγξτε τις τιμές και συμπληρώστε τα υποχρεωτικά πεδία.",
     "Too many responses. Try again in a minute.": "Πάρα πολλές απαντήσεις. Δοκιμάστε ξανά σε ένα λεπτό.",
-    "The form is temporarily unavailable. Try submitting again.": "Η φόρμα δεν είναι προσωρινά διαθέσιμη. Δοκιμάστε ξανά την υποβολή."
+    "The form is temporarily unavailable. Try submitting again.": "Η φόρμα δεν είναι προσωρινά διαθέσιμη. Δοκιμάστε ξανά την υποβολή.",
+    "Complete the reCAPTCHA check and submit again.": "Ολοκληρώστε τον έλεγχο reCAPTCHA και υποβάλετε ξανά.",
+    "The spam check is unavailable right now. Nothing was sent. Try again in a few minutes.": "Ο έλεγχος ανεπιθύμητων μηνυμάτων δεν είναι διαθέσιμος αυτή τη στιγμή. Δεν στάλθηκε τίποτα. Δοκιμάστε ξανά σε λίγα λεπτά.",
+    "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it.": "Αυτή η φόρμα χρησιμοποιεί το Google reCAPTCHA κατά των ανεπιθύμητων μηνυμάτων. Ο έλεγχος φορτώνεται από την Google μόνο όταν τον ξεκινήσετε.",
+    "Start the reCAPTCHA check": "Έναρξη ελέγχου reCAPTCHA"
   },
   "downloads": {
     "Download terms": "Όροι λήψης",

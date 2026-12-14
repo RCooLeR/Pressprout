@@ -7331,7 +7331,17 @@
     "Edit": "Edit",
     "Delete": "Delete",
     "Form saved.": "Form saved.",
-    "Form deleted.": "Form deleted."
+    "Form deleted.": "Form deleted.",
+    "Spam protection": "Ochrana proti spamu",
+    "Require a Google reCAPTCHA check on public forms": "Vyžadovať vo verejných formulároch overenie Google reCAPTCHA",
+    "reCAPTCHA site key": "Kľúč webu reCAPTCHA",
+    "Use a reCAPTCHA v2 checkbox key registered for this site's domain. Visitors load the check from Google only when they start it.": "Použite kľúč reCAPTCHA v2 so začiarkavacím políčkom registrovaný pre doménu tohto webu. Návštevníci načítajú overenie z Googlu, až keď ho spustia.",
+    "Server secret key": "Tajný kľúč servera",
+    "Loaded from the server's secret file.": "Načítané z tajného súboru servera.",
+    "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Nie je nastavené. Nastavte --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) a reštartujte server. Kým je ochrana zapnutá, formuláre odmietnu každé odoslanie, kým nebude nastavený.",
+    "This is Google's test key: every check passes. Use it only for local development.": "Toto je testovací kľúč Googlu: každé overenie prejde. Používajte ho len na lokálny vývoj.",
+    "Save spam protection": "Uložiť ochranu proti spamu",
+    "Spam protection saved.": "Ochrana proti spamu bola uložená."
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

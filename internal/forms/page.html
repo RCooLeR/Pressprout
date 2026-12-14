@@ -15,6 +15,7 @@
     fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
     [role="alert"] { border-inline-start: .25rem solid currentColor; padding-inline-start: .75rem; }
     code { overflow-wrap: anywhere; }
+    [data-recaptcha] { margin-block: 1rem; }
   </style>
 </head>
 <body>
@@ -72,6 +73,13 @@
           </label>
         {{end}}
         </fieldset>
+        {{if .RecaptchaSiteKey}}
+        <div data-recaptcha data-sitekey="{{.RecaptchaSiteKey}}" data-hl="{{.Locale}}"
+             data-missing="{{.Text "Complete the reCAPTCHA check and submit again."}}">
+          <p>{{.Text "This form uses Google reCAPTCHA against spam. The check loads from Google only when you start it."}}</p>
+          <button type="button" data-recaptcha-start>{{.Text "Start the reCAPTCHA check"}}</button>
+        </div>
+        {{end}}
         <button type="submit">{{.Text "Submit response"}}</button>
         <button type="button" data-standard hidden>{{.Text "Use standard submission"}}</button>
       </form>

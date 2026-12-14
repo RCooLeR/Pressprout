@@ -19,6 +19,10 @@ type publicFormReader interface {
 	PublicForm(context.Context, uuid.UUID, string) (storage.PublicForm, error)
 }
 
+type recaptchaSettingsReader interface {
+	ReadRecaptchaSettings(context.Context, uuid.UUID) (storage.RecaptchaSettings, error)
+}
+
 func (a *ContentAPI) readFormDefinition(ctx context.Context, key string) (formservice.PublicDefinition, error) {
 	reader, ok := a.reader.(publicFormReader)
 	if !ok {
@@ -28,7 +32,19 @@ func (a *ContentAPI) readFormDefinition(ctx context.Context, key string) (formse
 	if err != nil {
 		return formservice.PublicDefinition{}, err
 	}
-	return formservice.Definition(form, a.absolute("/_pressprout/forms/"+key)), nil
+	// The hosted form checks the same settings on every submission, so a client never
+	// learns of protection later than the server starts to require it.
+	var siteKey string
+	if settings, ok := a.reader.(recaptchaSettingsReader); ok {
+		protection, err := settings.ReadRecaptchaSettings(ctx, a.site)
+		if err != nil {
+			return formservice.PublicDefinition{}, err
+		}
+		if protection.Enabled {
+			siteKey = protection.SiteKey
+		}
+	}
+	return formservice.Definition(form, a.absolute("/_pressprout/forms/"+key), siteKey), nil
 }
 
 func (a *ContentAPI) serveFormDefinition(ctx context.Context, w http.ResponseWriter, r *http.Request, values url.Values, epoch uuid.UUID) {

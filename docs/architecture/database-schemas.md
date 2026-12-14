@@ -19,7 +19,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000360`)
+### Recent Schema Evolution (`000318` – `000361`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `353`–`355` | MCP Approval Expansion & DCR | Expanded `agent_requests` operations (9 ops), loopback DCR toggle on `agent_settings`, `agent_dcr_clients` |
 | `356`–`358` | Job Deduplication & Schedule Limits | `background_job_unique_keys` (one active job per queue, job type and unique key), `max_attempts` and `timeout_seconds` on `scheduled_tasks`, backfill of unique keys for ready and leased jobs |
 | `359`–`360` | External Analytics Providers | `analytics_provider_connections` (per-provider settings and encrypted credentials), `analytics_provider_cache` (cached provider report snapshots) |
+| `361` | Public Form reCAPTCHA | `site_recaptcha_settings` (on/off and public site key; the secret stays in a server file) |
 
 ---
 
@@ -251,7 +252,7 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 
 | Table | Purpose |
 | --- | --- |
-| `site_installation`, `site_general_settings`, `site_operational_settings`, `site_geoip_settings`, `storage_upgrades`, `pressprout_restore_state` | Core site/host identity, timezone/date/locale settings, trusted proxies, maintenance mode, GeoIP auto-update settings, and backup restore epoch fencing. |
+| `site_installation`, `site_general_settings`, `site_operational_settings`, `site_geoip_settings`, `site_recaptcha_settings`, `storage_upgrades`, `pressprout_restore_state` | Core site/host identity, timezone/date/locale settings, trusted proxies, maintenance mode, GeoIP auto-update settings, public form reCAPTCHA settings, and backup restore epoch fencing. |
 | `security_events`, `security_ip_rules`, `audit_entries` | Security incident log (Aegrail Gate / auth events), IP allow/deny CIDR rules, and operator/editorial audit log (with Desk UI & CSV export). |
 | `theme_activations`, `module_states`, `module_projections` | Active/previous theme releases, enabled/disabled state for all 19 built-in + compiled modules, and compiled-module projection checkpoints. |
 | `import_jobs`, `wordpress_import_items`, `wordpress_revision_attribution`, `wordpress_feed_identities`, `wordpress_feed_imports`, `wordpress_event_feed_identities`, `wordpress_event_feed_imports` | Desk & CLI import jobs, WordPress/ACF ID mapping, author attribution, and legacy RSS/Atom feed identity preservation. |
