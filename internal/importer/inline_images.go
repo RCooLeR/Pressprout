@@ -147,7 +147,11 @@ func inlineImageText(fragment, id string) (string, string, bool) {
 }
 
 func inlineImagePlainText(text string, limit int) bool {
-	return len(text) <= limit && utf8.ValidString(text) && !strings.ContainsRune(text, 0) && !shortcode.MatchString(text)
+	return wordpressMarkup.plainText(text, limit)
+}
+
+func (m sourceMarkup) plainText(text string, limit int) bool {
+	return len(text) <= limit && utf8.ValidString(text) && !strings.ContainsRune(text, 0) && !m.held(text)
 }
 
 func inlineImageHTMLAttrs(token html.Token, id string) (string, bool) {

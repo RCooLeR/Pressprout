@@ -45,6 +45,7 @@ func contentCommand(output io.Writer) *cli.Command {
 		Usage: "Create, edit, publish, withdraw or trash content",
 		Commands: []*cli.Command{
 			contentACFBodyCommand(output),
+			contentConvertHTMLCommand(output),
 			contentPackageCommand(output),
 			forModule(builtinmodules.Syndication, contentSyndicationCommand(output)),
 			contentStatusCommand(output),

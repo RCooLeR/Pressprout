@@ -164,69 +164,91 @@ func compileClassicFragments(namespace uuid.UUID, source string, mappings map[uu
 	var lists []uuid.UUID
 	var images []ClassicReviewImage
 	nodes, items := 0, 0
+	mapped := func(image ClassicReviewImage) uuid.UUID { return mappings[image.ID] }
 	for _, fragment := range fragments {
 		id := uuid.NewSHA1(namespace, []byte("classic:"+strconv.Itoa(len(blocks))))
-		var kind string
-		var attrs any
-		var ok bool
-		if fragment.tag == "figure" || fragment.hasImage {
-			image, decorative, valid := readClassicImage(id, fragment.markup)
-			if !valid {
-				return nil, nil, nil, "unsupported_image_markup", nil
-			}
-			images = append(images, image)
-			version := mappings[image.ID]
-			if version == uuid.Nil {
-				// A placeholder lets us validate the native limits before asking for mappings.
-				version = id
-			}
-			kind, attrs, ok = "core.image", classicImageAttrs{
-				inlineImageAttrs: inlineImageAttrs{VersionID: version, Alt: image.Alt, Caption: image.Caption},
-				Decorative:       decorative,
-			}, true
-		} else if fragment.tag == "blockquote" {
-			quote, n, reason, location := convertClassicQuote(fragment.markup, 8000-nodes)
-			if reason != "" {
-				location.offset += fragment.offset
-				return nil, nil, nil, reason, location.issue(source)
-			}
-			kind, attrs, ok = "core.rich-text", quote, true
-			nodes += n
-		} else if fragment.tag == "ul" || fragment.tag == "ol" {
-			list, n, count, converted, location := convertLocatedList(id, listSource{fragment: fragment.markup}, 8000-nodes, 1000-items)
-			if !converted {
-				location.offset += fragment.offset
-				return nil, nil, nil, "unsupported_list", location.issue(source)
-			}
+		block, n, count, image, reason, location := wordpressMarkup.compileFragment(id, fragment, mapped, 8000-nodes, 1000-items)
+		if reason != "" {
+			return nil, nil, nil, reason, location.issue(source)
+		}
+		if image != nil {
+			images = append(images, *image)
+		}
+		if block.Type == "core.list" {
 			lists = append(lists, id)
-			kind, attrs, ok = "core.list", list, true
-			nodes, items = nodes+n, items+count
-		} else {
-			markup := fragment.markup
-			if fragment.tag == "" {
-				markup = classicBareParagraph(markup)
-			}
-			var n int
-			kind, attrs, n, ok = convertStaticBlock("", markup)
-			nodes += n
 		}
-		if !ok {
-			location := rejectedClassicInline(fragment)
-			return nil, nil, nil, "unsupported_inline_markup", location.issue(source)
-		}
+		nodes, items = nodes+n, items+count
 		if nodes > 8000 {
 			return nil, nil, nil, "native_limits", nil
 		}
-		version := 1
-		if _, richHeading := attrs.(richHeadingAttrs); richHeading {
-			version = 2
-		}
-		blocks = append(blocks, nativeBlock{ID: id, Type: kind, Version: version, Attrs: attrs})
+		blocks = append(blocks, block)
 	}
 	if len(blocks) == 0 {
 		return nil, nil, nil, "empty_source", nil
 	}
 	return blocks, lists, images, "", nil
+}
+
+// compileFragment converts one fragment of the splitter's shape into a native
+// block. It returns the rich-text nodes and list items the block uses and the
+// image it places. version names the media version for that image; a nil
+// version leaves a placeholder that still lets the caller check the native
+// limits. A fragment that cannot be represented returns a hold reason and,
+// when one is known, its location in the source the fragment was split from.
+func (m sourceMarkup) compileFragment(id uuid.UUID, fragment classicFragment, version func(ClassicReviewImage) uuid.UUID, nodeBudget, itemBudget int) (nativeBlock, int, int, *ClassicReviewImage, string, classicSourceLocation) {
+	fail := func(reason string, location classicSourceLocation) (nativeBlock, int, int, *ClassicReviewImage, string, classicSourceLocation) {
+		return nativeBlock{}, 0, 0, nil, reason, location
+	}
+	if fragment.tag == "figure" || fragment.hasImage {
+		image, decorative, valid := m.image(id, fragment.markup)
+		if !valid {
+			return fail("unsupported_image_markup", classicSourceLocation{})
+		}
+		selected := version(image)
+		if selected == uuid.Nil {
+			// A placeholder lets us validate the native limits before asking for mappings.
+			selected = id
+		}
+		attrs := classicImageAttrs{
+			inlineImageAttrs: inlineImageAttrs{VersionID: selected, Alt: image.Alt, Caption: image.Caption},
+			Decorative:       decorative,
+		}
+		return nativeBlock{ID: id, Type: "core.image", Version: 1, Attrs: attrs}, 0, 0, &image, "", classicSourceLocation{}
+	}
+	var kind string
+	var attrs any
+	var nodes, items int
+	switch fragment.tag {
+	case "blockquote":
+		quote, n, reason, location := m.quote(fragment.markup, nodeBudget)
+		if reason != "" {
+			location.offset += fragment.offset
+			return fail(reason, location)
+		}
+		kind, attrs, nodes = "core.rich-text", quote, n
+	case "ul", "ol":
+		list, n, count, converted, location := m.list(id, listSource{fragment: fragment.markup}, nodeBudget, itemBudget)
+		if !converted {
+			location.offset += fragment.offset
+			return fail("unsupported_list", location)
+		}
+		kind, attrs, nodes, items = "core.list", list, n, count
+	default:
+		markup := fragment.markup
+		if fragment.tag == "" {
+			markup = classicBareParagraph(markup)
+		}
+		var ok bool
+		kind, attrs, nodes, ok = m.staticBlock("", markup)
+		if !ok {
+			return fail("unsupported_inline_markup", rejectedClassicInline(fragment))
+		}
+	}
+	blockVersion := 1
+	if _, richHeading := attrs.(richHeadingAttrs); richHeading {
+		blockVersion = 2
+	}
+	return nativeBlock{ID: id, Type: kind, Version: blockVersion, Attrs: attrs}, nodes, items, nil, "", classicSourceLocation{}
 }
 
 func classicBareParagraph(markup string) string {
@@ -244,7 +266,7 @@ func classicBareParagraph(markup string) string {
 	return paragraph.String()
 }
 
-func convertClassicQuote(markup string, nodeBudget int) (map[string]any, int, string, classicSourceLocation) {
+func (m sourceMarkup) quote(markup string, nodeBudget int) (map[string]any, int, string, classicSourceLocation) {
 	var document richNode
 	document.Type = "doc"
 	z := html.NewTokenizer(strings.NewReader(markup))
@@ -273,7 +295,7 @@ func convertClassicQuote(markup string, nodeBudget int) (map[string]any, int, st
 		default:
 			return nil, 0, "unsupported_inline_markup", classicSourceLocation{offset: fragment.offset, tag: fragment.tag}
 		}
-		_, runs, _, ok := inlineMarkup(paragraph)
+		_, runs, _, ok := m.inline(paragraph)
 		if !ok {
 			return nil, 0, "unsupported_inline_markup", rejectedClassicInline(fragment)
 		}

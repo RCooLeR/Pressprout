@@ -40,7 +40,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout content ...` | Manage drafts, revisions, native content packages (`content package preview/apply`), and ACF prose promotion (`content acf-body`). |
+| `pressprout content ...` | Manage drafts, revisions, native content packages (`content package preview/apply`), ACF prose promotion (`content acf-body`), and offline conversion of an HTML fragment into a native block document (`content convert-html --input <request.json>`, the [HTML fragment conversion](../publishing.md#html-fragment-conversion) request). |
 | `pressprout schema ...` | Export, inspect, validate, and transfer content type schemas. |
 | `pressprout options ...` | Manage structured site option pages and editions. |
 | `pressprout seo ...` | Inspect and manage site SEO settings and redirects. |

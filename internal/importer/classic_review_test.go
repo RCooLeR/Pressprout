@@ -43,10 +43,10 @@ func TestClassicFragmentLimit(t *testing.T) {
 	// All paragraphs share a single article block, with two nodes per paragraph.
 	const paragraphs = MaxClassicReviewBlocks + 1
 	quote := "<blockquote>" + strings.Repeat("<p>x</p>", paragraphs) + "</blockquote>"
-	if _, nodes, held, _ := convertClassicQuote(quote, 2*paragraphs); held != "" || nodes != 2*paragraphs {
+	if _, nodes, held, _ := wordpressMarkup.quote(quote, 2*paragraphs); held != "" || nodes != 2*paragraphs {
 		t.Fatalf("valid quote has %d nodes, hold %q", nodes, held)
 	}
-	if _, _, held, _ := convertClassicQuote(quote, 2*paragraphs-1); held != "native_limits" {
+	if _, _, held, _ := wordpressMarkup.quote(quote, 2*paragraphs-1); held != "native_limits" {
 		t.Fatalf("over-budget quote returned hold %q", held)
 	}
 }
