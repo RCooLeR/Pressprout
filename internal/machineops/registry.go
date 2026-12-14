@@ -88,6 +88,7 @@ var definitions = []Definition{
 	{"publish", 1, "content", "write", "article", "per_call", "publish"},
 	{"unpublish", 1, "content", "write", "article", "per_call", "publish"},
 	{"createDraft", 1, "content", "write", "editorial", "per_call", "content"},
+	{"convertHTMLFragment", 1, "content", "read", "editorial", "per_call", "content"},
 	{"listNavigationMenus", 1, "navigation", "read", "site", "per_call", "menus"},
 	{"getNavigationMenu", 1, "navigation", "read", "site", "per_call", "menus"},
 	{"saveNavigationMenu", 1, "navigation", "write", "site", "per_call", "menus"},
