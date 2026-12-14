@@ -27,10 +27,19 @@ func keyOperations(set machineops.Set) machineops.Set {
 	return narrowed
 }
 
+// readKeySession reads a personal key's MCP session again. The caller's key
+// names no operation, so that every use names its own; the session read
+// needs a known one and names the article operation, as serveKey always did.
+func (s *Server) readKeySession(ctx context.Context, c caller) (storage.PersonalKeyMCPSession, error) {
+	a := c.Key
+	a.Operation = storage.PersonalKeyArticle
+	return s.Store.ReadPersonalKeyMCPSession(ctx, a)
+}
+
 // callerOperations reads the caller's operations again, for tools/list.
 func (s *Server) callerOperations(ctx context.Context, c caller) (machineops.Set, error) {
 	if c.personalKey() {
-		session, err := s.Store.ReadPersonalKeyMCPSession(ctx, c.Key)
+		session, err := s.readKeySession(ctx, c)
 		if err != nil {
 			return machineops.Set{}, err
 		}
@@ -105,14 +114,13 @@ func (s *Server) serveKey(w http.ResponseWriter, r *http.Request, bearer string,
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	key := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: s.Site, ActorID: identity.OwnerID, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, ExpectedEpoch: epoch, Operation: storage.PersonalKeyArticle}
-	session, err := s.Store.ReadPersonalKeyMCPSession(ctx, key)
+	c := caller{Key: storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: s.Site, ActorID: identity.OwnerID, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, ExpectedEpoch: epoch}}
+	session, err := s.readKeySession(ctx, c)
 	if err != nil {
 		reject()
 		return
 	}
-	key.Operation = ""
-	s.serveCaller(w, r, caller{Key: key}, nil, &session)
+	s.serveCaller(w, r, c, nil, &session)
 }
 
 func agentTokenResult(access, refresh string, tokens storage.AgentTokens) (oauthserver.TokenResult, error) {

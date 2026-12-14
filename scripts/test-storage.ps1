@@ -862,6 +862,7 @@ try {
                 if ($PersonalKeysPart -ne 'authority') {
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyMCPToolsHTTPContract -Required
                 }
                 continue
             }
@@ -1062,6 +1063,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyMCPToolsHTTPContract -Required
                     # Session-fenced saved-draft storage, private HTTP release and native restore.
                     Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAuthorityHTTPContract -Required

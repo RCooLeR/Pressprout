@@ -537,7 +537,7 @@ func (s *Server) registerApprovalLookupTool(server *mcp.Server, c caller) {
 // and returns the user it acts for.
 func (s *Server) mediaActor(ctx context.Context, c caller) (uuid.UUID, error) {
 	if c.personalKey() {
-		session, err := s.Store.ReadPersonalKeyMCPSession(ctx, c.Key)
+		session, err := s.readKeySession(ctx, c)
 		if err != nil || session.Locale != "" || !hasName(session.Capabilities, "media") {
 			return uuid.Nil, storage.ErrForbidden
 		}
