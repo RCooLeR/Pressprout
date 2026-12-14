@@ -23,7 +23,7 @@ A key's capabilities are the same 13 area capabilities as roles (see [Manage a t
 | Capability | Operations |
 |---|---|
 | content, seo or publish (draft reading) | `appendEditorialReviewComment`, `article`, `getArticleSEOFocus`, `history`, `listArticleEditorialReviews`, `listArticleFilters`, `listArticles`, `listEditorialReviewComments`, `listEditorialReviews`, `listLayouts`, `listTaxonomyTerms`, `listTranslations`, `listTypes`, `typeSchema` |
-| `content` | `createDraft`, `createTranslation`, `listEditorialModuleFields`, `listEligibleEditorialReviewers`, `requestEditorialReview`, `restoreRevision`, `save` |
+| `content` | `convertHTMLFragment`, `createDraft`, `createTranslation`, `listEditorialModuleFields`, `listEligibleEditorialReviewers`, `requestEditorialReview`, `restoreRevision`, `save` |
 | `seo` | `getSEOOverview`, `getSiteSEOSettings`, `listEditorialSEODrafts`, `listPrefixRedirects`, `listSiteRedirects`, `saveEditorialSEO`, `setArticleSEOFocus`, `setSiteSEOSettings` |
 | `publish` | `cancelSchedule`, `decideEditorialReview`, `getSchedule`, `publish`, `restoreTrashedArticle`, `schedule`, `trashArticle`, `unpublish` |
 | `media` | `getImageDescription`, `getMediaRights`, `getMediaTexts`, `listMedia`, `listMediaMonths`, `listMediaRightsHistory`, `listMediaSelections`, `listMediaVersions`, `mediaSelectionSummaries`, `saveMediaRights`, `setImageDescription`, `setMediaTexts` |
@@ -39,6 +39,7 @@ A key's capabilities are the same 13 area capabilities as roles (see [Manage a t
 - Choosing images while writing (`getMediaTexts`, `listMediaSelections`, `mediaSelectionSummaries`) needs `media` or draft reading.
 - A key narrowed to a language holds only the capabilities used inside one: content, seo, publish, discussion and forms. Its language must match the owner's when the owner has one, and site-wide operations refuse it.
 - Creating a translation reads one language and writes another, so it needs an owner and a key without a language.
+- Converting an HTML fragment (`convertHTMLFragment`, [contract](publishing.md#html-fragment-conversion)) reads no article and saves nothing, so a key's language does not limit it; the draft creation that stores the result does. A key maps only editor-shared images.
 - Keys cannot select a new private-media version merely because the owner is a site operator. Retained unchanged references preserve the existing native draft rules.
 - Grant changes invalidate older credentials through the owner's credential version, including custom-role capability changes that affect holders.
 

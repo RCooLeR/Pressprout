@@ -89,6 +89,9 @@ func personalKeyOperation(method, pattern string) string {
 	if op := machineops.DraftCreationOperation(method, pattern); op != "" {
 		return op
 	}
+	if op := machineops.HTMLConversionOperation(method, pattern); op != "" {
+		return op
+	}
 	if op := machineops.NavigationOperation(method, pattern); op != "" {
 		return op
 	}
@@ -197,6 +200,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isSEO := isSEOWrite || machineops.SEOReadOperation(r.Method, pattern) != ""
 	isSchema := machineops.SchemaDiscoveryOperation(r.Method, pattern) != ""
 	isCreate := operation == "createDraft"
+	isHTMLConversion := operation == "convertHTMLFragment"
 	isNavigation := machineops.NavigationOperation(r.Method, pattern) != ""
 	isCollection := machineops.ContentCollectionOperation(r.Method, pattern) != ""
 	isSchemaConfiguration := machineops.SchemaConfigurationOperation(r.Method, pattern) != ""
@@ -215,7 +219,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	isAnalytics := machineops.AnalyticsOperation(r.Method, pattern) != ""
 	isDiscussion := machineops.DiscussionOperation(r.Method, pattern) != ""
 	target, err := uuid.Parse(pathID)
-	if !isSchemaConfiguration && !isAccountAudit && !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
+	if !isSchemaConfiguration && !isAccountAudit && !isDiagnosticRead && !isManagedAccounts && !isRedirectRead && !isMediaSelections && !isRoles && !isForms && !isReviewQueue && !isSEO && !isSchema && !isCreate && !isHTMLConversion && !isNavigation && !isCollection && !isTaxonomyWrite && !isTaxonomyInspection && !isSearch && !isMedia && !isMediaWrite && !isReading && !isConsent && !isMeasurement && !isGeneral && !isAnalytics && !isDiscussion && (err != nil || target == uuid.Nil || target.String() != pathID) || (r.URL.RawPath != "" && r.URL.EscapedPath() != r.URL.Path) {
 		failure(w, storage.ErrNotFound)
 		return true
 	}
@@ -340,6 +344,9 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	} else if isCreate {
 		target = uuid.Nil
 		a.authorityCreateDraft(tracked, r, storage.OperationAuthority(authority))
+	} else if isHTMLConversion {
+		target = uuid.Nil
+		a.authorityConvertHTML(tracked, r, storage.OperationAuthority(authority))
 	} else if isNavigation {
 		target = uuid.Nil
 		prefix := "/api/v1/navigation/"

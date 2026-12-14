@@ -15,6 +15,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
+	"github.com/RCooLeR/Pressprout/internal/importer"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"github.com/RCooLeR/Pressprout/internal/navigationservice"
 	"github.com/RCooLeR/Pressprout/internal/readingservice"
@@ -403,6 +404,10 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			fields, required = draftCreationInputFields()
 			description = "Create a new unpublished draft using native type, locale, field and reference rules. Requires exact creation permission and current edit access. No caller-selected identity or publishing. Non-idempotent: after an uncertain response, inspect the article list before creating again."
 		}
+		if route.ID == "convertHTMLFragment" {
+			fields, required = htmlConversionFields()
+			description = "Convert an HTML fragment into a native pressprout.blocks body without saving anything. Requires the content capability. Paragraphs, headings h2 to h6, lists, quotations and mapped images become blocks; images lists every image with its alt text and caption, and dropped lists every left-out element, attribute, link or comment with the block index where it stood. Call once without images to list them, then again with images mapped to editor-shared versions. Save the body with createDraft or a draft save. Each call assigns new block IDs."
+		}
 		if route.ID == "createTranslation" {
 			fields, required = translationCreationFields()
 			description = "Create another unpublished identity from the current source draft only. Requires this exact permission, source read and destination create/read rights, without locale/article selectors. Copies permitted copy_once/shared fields and source layout; never copies source body/title or selects private media. Hidden/restricted seeds and inaccessible references reject creation. Retained-source revisions and implicit history permission unions are unsupported. After an uncertain result, check readable translations before retrying."
@@ -460,6 +465,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			}
 			if route.ID == "createDraft" {
 				return s.createDraftTool(ctx, remote, req)
+			}
+			if route.ID == "convertHTMLFragment" {
+				return s.convertHTMLTool(ctx, remote, req)
 			}
 			if route.ID == "getSearchSettings" || route.ID == "setSearchSettings" {
 				return s.searchSettingsTool(ctx, remote, route.ID, req)
@@ -570,6 +578,9 @@ func maxSiteRequest(operations machineops.Set) int64 {
 	}
 	if operations.Has("createDraft") || operations.Has("createTranslation") {
 		limit = max(limit, editorialservice.CreateBodyLimit+(64<<10))
+	}
+	if operations.Has("convertHTMLFragment") {
+		limit = max(limit, importer.MaxHTMLFragmentRequestBytes+(64<<10))
 	}
 	if operations.Has("saveNavigationMenu") {
 		limit = max(limit, navigationservice.InputLimit+(64<<10))
