@@ -23,7 +23,7 @@ func TestPrivateBlobReleaseContract(t *testing.T) {
 	if _, err := store.RegisterPrivateFileVersion(ctx, otherSite, PrivateFileVersion{Checksum: original, Size: 10, ContentType: "image/png", Name: "copy.png"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SetFeaturedRendition(ctx, contractSite, file.ID, &FeaturedRendition{Checksum: renditionA, Size: 5, Width: 2, Height: 2}); err != nil {
+	if err := store.SetFeaturedRendition(ctx, contractSite, file.ID, &FeaturedRendition{Checksum: renditionA, Size: 5, Width: 2, Height: 2, MediaType: "image/jpeg"}); err != nil {
 		t.Fatal(err)
 	}
 	states := func() map[string]PrivateBlobState {
@@ -42,7 +42,7 @@ func TestPrivateBlobReleaseContract(t *testing.T) {
 	// Replacing a rendition releases the old bytes.
 	later := now.Add(time.Minute)
 	store.now = func() time.Time { return later }
-	if err := store.SetFeaturedRendition(ctx, contractSite, file.ID, &FeaturedRendition{Checksum: renditionB, Size: 5, Width: 2, Height: 2}); err != nil {
+	if err := store.SetFeaturedRendition(ctx, contractSite, file.ID, &FeaturedRendition{Checksum: renditionB, Size: 5, Width: 2, Height: 2, MediaType: "image/jpeg"}); err != nil {
 		t.Fatal(err)
 	}
 	got = states()

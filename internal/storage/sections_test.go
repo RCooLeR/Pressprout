@@ -191,7 +191,7 @@ func testPinnedSectionImages(t *testing.T, ctx context.Context, s *Store, engine
 	old := registerEditorialTestMedia(t, ctx, s, site, uuid.New(), "original.png", "image/png")
 	inherited := registerEditorialTestMedia(t, ctx, s, site, uuid.New(), "inherited.png", "image/png")
 	replacement := registerEditorialTestMedia(t, ctx, s, site, old.FileID, "replacement.png", "image/png")
-	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 212, Width: 18, Height: 9}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 212, Width: 18, Height: 9, MediaType: "image/jpeg"}
 	for _, image := range []PrivateFileVersion{old, inherited, replacement} {
 		check(s.SetMediaEditorial(ctx, site, image.ID, true))
 		check(s.SetInlineRendition(ctx, site, image.ID, &rendition))

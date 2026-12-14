@@ -16,8 +16,8 @@ func TestNativeResponsiveImagesRenderActualWidthDescriptors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	native := article.InlineImagePath(uuid.New(), uuid.New())
-	featured := article.FeaturedImagePath(uuid.New(), uuid.New())
+	native := article.InlineImagePath(uuid.New(), uuid.New(), article.JPEGRendition)
+	featured := article.FeaturedImagePath(uuid.New(), uuid.New(), article.JPEGRendition)
 	for _, preview := range []bool{false, true} {
 		imageURL, featuredURL := native, featured
 		if preview {

@@ -50,7 +50,7 @@ func TestEditorialMediaRightsHTTPContract(t *testing.T) {
 		version, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{Name: name, Size: 55, ContentType: "image/jpeg", Checksum: digest})
 		must(err)
 		must(store.SetMediaEditorial(ctx, site, version.ID, shared))
-		must(store.SetInlineRendition(ctx, site, version.ID, &storage.FeaturedRendition{Checksum: digest, Size: 44, Width: width, Height: 200}))
+		must(store.SetInlineRendition(ctx, site, version.ID, &storage.FeaturedRendition{Checksum: digest, Size: 44, Width: width, Height: 200, MediaType: "image/jpeg"}))
 		_, err = store.SaveMediaVersionRights(ctx, storage.SaveMediaRightsInput{SiteID: site, ActorID: owner, VersionID: version.ID, Territory: "UA",
 			MediaRightsTerms: storage.MediaRightsTerms{ExpiresAt: &until, License: "private-license", Creator: "private-creator", Source: "private-source"}})
 		must(err)

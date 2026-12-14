@@ -105,6 +105,12 @@ the editor picker. Always complete all four steps:
 4. Save localized `alt` text (and optional `caption`) for each target locale via
    `setMediaTexts` (or `PUT /api/v1/media/versions/{id}/texts?locale=<tag>`).
 
+SVG covers and diagrams are uploaded as `.svg` files, never rasterized first.
+Approval publishes a sanitized copy (no script, links, animation or external
+references) at a `.svg` URL; an unsafe or malformed SVG returns 422
+`svg-rejected` with the reason. An SVG cannot be the site's social image or
+organization logo, and pages with an SVG cover use the default social image.
+
 ## 5. Approval Inbox & Safety Discipline
 
 By default, 9 high-impact mutations queue into **Tools › Approval Inbox**

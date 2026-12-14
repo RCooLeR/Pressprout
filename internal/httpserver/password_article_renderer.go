@@ -135,7 +135,8 @@ func renderPasswordArticle(ctx context.Context, theme *rendering.Renderer, modul
 		}
 		galleryPrefix := content.GalleryImagePrefix + page.ContentID.String() + "/"
 		model.Fields.SetGalleryDelivery(func(delivery string) string {
-			version := strings.TrimSuffix(strings.TrimPrefix(delivery, galleryPrefix), ".jpg")
+			version := strings.TrimPrefix(delivery, galleryPrefix)
+			version = strings.TrimSuffix(strings.TrimSuffix(version, ".jpg"), ".svg")
 			return assetURL("gallery", version)
 		})
 	} else {

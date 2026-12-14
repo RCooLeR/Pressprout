@@ -7,6 +7,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
 
 func (a *API) setFeaturedRendition(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -50,9 +51,14 @@ func (a *API) setImageRendition(w http.ResponseWriter, r *http.Request, p access
 	} else {
 		err = set(r.Context(), a.siteID, id, nil)
 	}
+	if errors.Is(err, svgsanitize.ErrRejected) {
+		// The reason names what made the document unsafe or unreadable.
+		problem(w, http.StatusUnprocessableEntity, "svg-rejected", err.Error()+".")
+		return
+	}
 	if errors.Is(err, downloads.ErrFeaturedImageFormat) {
 		if inline {
-			problem(w, http.StatusUnprocessableEntity, "inline-image-format", "Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels.")
+			problem(w, http.StatusUnprocessableEntity, "inline-image-format", "Inline images require a decodable JPEG, PNG, GIF or WebP of at most 24 megapixels, or an SVG.")
 			return
 		}
 		problem(w, http.StatusUnprocessableEntity, "featured-image-format", downloads.ErrFeaturedImageFormat.Error())

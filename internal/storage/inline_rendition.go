@@ -21,10 +21,10 @@ func (s *Store) PublishedInlineRendition(ctx context.Context, site, host, articl
 		return FeaturedRendition{}, ErrInvalid
 	}
 	var out FeaturedRendition
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height FROM published_items p`+
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+inlineRenditionJoins+`
 		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND im.version_id=? AND p.visibility='public'`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height)
+		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}
@@ -37,14 +37,14 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: site}}
 	var direct bool
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
-		f.checksum,f.byte_length,f.width,f.height,im.direct_reference `+previewGrantFrom+`
+		f.checksum,f.byte_length,f.width,f.height,f.media_type,im.direct_reference `+previewGrantFrom+`
 		JOIN revision_inline_images im ON im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
 		JOIN public_inline_media f ON f.site_id=p.site_id AND f.version_id=im.version_id
 		`+previewGrantScope+` AND p.flexible_row_id IS NULL AND im.version_id=?`),
 		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
 		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
 			&result.User.Role, &result.User.Capabilities,
-			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &direct)
+			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType, &direct)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
@@ -56,7 +56,7 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 }
 
 func (s *Store) loadInlineRenditions(ctx context.Context, tx *sql.Tx, site, article uuid.UUID, revision int64) (map[uuid.UUID]FeaturedRendition, error) {
-	query := `SELECT f.version_id,f.checksum,f.byte_length,f.width,f.height
+	query := `SELECT f.version_id,f.checksum,f.byte_length,f.width,f.height,f.media_type
 		FROM revision_inline_images im JOIN public_inline_media f ON f.site_id=im.site_id AND f.version_id=im.version_id
 		WHERE im.content_id=? AND im.revision=? AND im.site_id=?`
 	if s.engine == PostgreSQL {
@@ -66,7 +66,7 @@ func (s *Store) loadInlineRenditions(ctx context.Context, tx *sql.Tx, site, arti
 		// probe each approval through its unique key.
 		query = `WITH members AS MATERIALIZED (
 				SELECT site_id,version_id FROM revision_inline_images WHERE content_id=? AND revision=?
-			) SELECT f.version_id,f.checksum,f.byte_length,f.width,f.height FROM members im
+			) SELECT f.version_id,f.checksum,f.byte_length,f.width,f.height,f.media_type FROM members im
 			JOIN LATERAL (SELECT f.* FROM public_inline_media f
 				WHERE f.site_id=im.site_id AND f.version_id=im.version_id LIMIT 1) f ON true
 			WHERE im.site_id=?`
@@ -80,7 +80,7 @@ func (s *Store) loadInlineRenditions(ctx context.Context, tx *sql.Tx, site, arti
 	for rows.Next() {
 		var id uuid.UUID
 		var rendition FeaturedRendition
-		if err := rows.Scan(&id, &rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height); err != nil {
+		if err := rows.Scan(&id, &rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height, &rendition.MediaType); err != nil {
 			return nil, err
 		}
 		result[id] = rendition

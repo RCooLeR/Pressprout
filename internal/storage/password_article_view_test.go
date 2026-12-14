@@ -37,7 +37,7 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 	}
 	cover, inline, galleryImage, draftImage := register(), register(), register(), register()
 	sectionImage, editorOnly, unapproved := register(), register(), register()
-	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4}
+	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, &rendition))
 	_, err = store.SetMediaTexts(ctx, contractSite, cover, "en", 0, "Members at the door", "The first members' evening")
 	check(err)
@@ -106,8 +106,8 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 		page.Title != draft.Title || page.Revision != draft.Revision || !page.NoIndex || page.FeaturedImageVersionID == nil || *page.FeaturedImageVersionID != cover ||
 		len(page.InlineImages) != 2 || page.InlineImages[inline] != rendition || page.InlineImages[sectionImage] != rendition ||
 		strings.Contains(string(page.Body), editorOnly.String()) ||
-		!hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, galleryImage)) ||
-		hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, draftImage)) {
+		!hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, galleryImage, content.JPEGRendition)) ||
+		hasPasswordArticleGalleryImage(page.Fields, content.GalleryImagePath(draft.ContentID, draftImage, content.JPEGRendition)) {
 		t.Fatalf("incorrect protected presentation: %+v", page)
 	}
 	if page.FeaturedImageAlt != "Members at the door" || page.FeaturedImageCaption != "The first members' evening" ||

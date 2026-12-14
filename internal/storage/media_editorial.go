@@ -181,10 +181,10 @@ func (s *Store) AssistantMediaRendition(ctx context.Context, site, id uuid.UUID,
 	if err != nil {
 		return FeaturedRendition{}, err
 	}
-	query := "SELECT r.checksum,r.byte_length,r.width,r.height" + from + " AND v.version_id=?"
+	query := "SELECT r.checksum,r.byte_length,r.width,r.height,r.media_type" + from + " AND v.version_id=?"
 	var rendition FeaturedRendition
 	err = s.db.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(id)).
-		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height)
+		Scan(&rendition.Checksum, &rendition.Size, &rendition.Width, &rendition.Height, &rendition.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

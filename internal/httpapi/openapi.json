@@ -6477,10 +6477,10 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the approved thumbnail of a version for media pickers",
-        "description": "Returns the version's approved public featured rendition, else its inline rendition, as a JPEG. Draft readers see only versions shared with editors; site operators see any approved rendition. The private original is never returned. Picker listings report which versions have one (featured_rendition, inline_rendition).",
+        "description": "Returns the version's approved public featured rendition, else its inline rendition: a JPEG, or for an SVG original its sanitized SVG. Draft readers see only versions shared with editors; site operators see any approved rendition. The private original is never returned. Picker listings report which versions have one (featured_rendition, inline_rendition). An SVG rendition is served as image/svg+xml with X-Content-Type-Options: nosniff and Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
         "responses": {
-          "200":{"description":"Private, non-cacheable JPEG rendition.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}}}},
+          "200":{"description":"Private, non-cacheable rendition.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/svg+xml":{"schema":{"type":"string"}}}},
           "403":{"$ref":"#/components/responses/Problem"},
           "404":{"$ref":"#/components/responses/Problem"},
           "503":{"$ref":"#/components/responses/Problem"},
@@ -6508,14 +6508,14 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Inspect a private image version in the media library",
-        "description": "Requires site operator access. Returns an orientation-corrected JPEG with a maximum edge of 480 pixels. The version may be unattached and unshared. The operation changes no sharing, rendition, download or publication state. HEAD returns the same status and representation headers without the image body.",
+        "description": "Requires site operator access. Returns an orientation-corrected JPEG with a maximum edge of 480 pixels; for an SVG original (detected_type image/svg+xml) it returns the sanitized SVG that approval would publish, sized to a maximum edge of 480 pixels and served with the SVG rendition headers (see setFeaturedRendition). The version may be unattached and unshared. The operation changes no sharing, rendition, download or publication state. HEAD returns the same status and representation headers without the image body.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
         "responses": {
-          "200": {"description":"Private, non-cacheable image preview.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}}}},
+          "200": {"description":"Private, non-cacheable image preview.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/svg+xml":{"schema":{"type":"string"}}}},
           "401": {"$ref":"#/components/responses/Problem"},
           "403": {"$ref":"#/components/responses/Problem"},
           "404": {"$ref":"#/components/responses/Problem"},
-          "422": {"description":"Unsupported image format, invalid image data or more than 24 megapixels."},
+          "422": {"description":"Unsupported image format, invalid image data or more than 24 megapixels (media-preview-format), or an SVG the sanitizer refuses (svg-rejected; the title gives the reason)."},
           "429": {"description":"Both image decoding slots are busy.","headers":{"Retry-After":{"schema":{"type":"integer","example":2}}}},
           "503": {"$ref":"#/components/responses/Problem"}
         }
@@ -6572,11 +6572,12 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Prepare or revoke a public featured image rendition for one media version",
-        "description": "Requires operator access. Preparation generates a JPEG for use as a featured image. The public rendition is served while an eligible public article pins this version. Editorial sharing is managed separately.",
+        "description": "Requires operator access. Preparation generates a JPEG for use as a featured image from a JPEG, PNG, GIF or WebP original. An SVG original instead gets a sanitized SVG: an allow-list of SVG elements and attributes, re-serialized, with no script, event handlers, links, animation, foreignObject, comments, metadata or external references (href only to #id, embedded images only as PNG, JPEG, GIF or WebP data URIs, CSS url() only to #id, no @import or @font-face); the root gets the rendition width and height (longest edge 1280) and a viewBox. An SVG larger than 2 MiB, with a DOCTYPE internal subset or entities, malformed XML, a non-UTF-8 encoding, no width and height or viewBox, more than 20000 elements, nesting deeper than 64 or an excessive <use> expansion is refused with 422 svg-rejected. The public rendition is served while an eligible public article pins this version, at .../{version}.jpg or .../{version}.svg; the other suffix and responsive variants return 404 for an SVG. An SVG rendition is served as image/svg+xml with X-Content-Type-Options: nosniff and Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox. An SVG rendition is never a social card image, the site default social image or the organization logo. Editorial sharing is managed separately.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
         "responses": {
           "200":{"description":"Current featured rendition approval.","content":{"application/json":{"schema":{"type":"object","required":["featured_rendition"],"properties":{"featured_rendition":{"type":"boolean"}}}}}},
+          "422":{"description":"The original cannot become a public image: featured-image-format for an unsupported or undecodable raster, svg-rejected (the title gives the reason) for an SVG the sanitizer refuses.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -6603,11 +6604,12 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Prepare or revoke an image version for inline article blocks",
-        "description": "Requires operator access. The approved JPEG can be served for an eligible article whose selected revision contains this version in a native image block or as a background image in its design settings. Cover approval and editorial sharing have separate controls.",
+        "description": "Requires operator access. The approved JPEG, or the sanitized SVG of an SVG original (see setFeaturedRendition), can be served for an eligible article whose selected revision contains this version in a native image block, a gallery field or as a background image in its design settings. Cover approval and editorial sharing have separate controls.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
         "responses": {
           "200":{"description":"Current inline rendition approval.","content":{"application/json":{"schema":{"type":"object","required":["inline_rendition"],"properties":{"inline_rendition":{"type":"boolean"}}}}}},
+          "422":{"description":"The original cannot become a public image: inline-image-format for an unsupported or undecodable raster, svg-rejected (the title gives the reason) for an SVG the sanitizer refuses.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -9371,7 +9373,7 @@
         },
         "security": [{"session": []}, {"loopbackSession": []}, {"personalIntegrationBearer": []}],
         "summary": "Replace the site's SEO defaults",
-        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). The body is the complete settings object, as for seo set; omitted members are cleared. A newly chosen social_image or organization_logo must be a media version with a public rendition (PUT /media/versions/{id}/featured-rendition), else 422 seo-image-unavailable. Public pages use the change at once on every serving instance. A stale version returns 409 with the current ETag.",
+        "description": "Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). The body is the complete settings object, as for seo set; omitted members are cleared. A newly chosen social_image or organization_logo must be a raster media version with a public rendition (PUT /media/versions/{id}/featured-rendition), else 422 seo-image-unavailable; an SVG is refused the same way. Public pages use the change at once on every serving instance. A stale version returns 409 with the current ETag.",
         "parameters": [{"$ref":"#/components/parameters/sessionOrigin"},{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
         "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SiteSEO"}}}},
         "responses": {
@@ -20746,7 +20748,8 @@
             "format": "int64"
           },
           "detected_type": {
-            "type": "string"
+            "type": "string",
+            "description": "MIME type sniffed from the original's first bytes when it was uploaded. A UTF-8 text file whose root element is <svg> (after an optional XML declaration, comments and DOCTYPE within the first 4 KiB) is image/svg+xml."
           },
           "name": {
             "type": "string"

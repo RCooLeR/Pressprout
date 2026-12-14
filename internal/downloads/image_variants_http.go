@@ -34,7 +34,10 @@ func beginVariantRequest(w http.ResponseWriter, r *http.Request) (*http.Request,
 	return r.WithContext(ctx), func() { cancel(); _ = controller.SetWriteDeadline(time.Time{}); <-variantRequests }, true
 }
 
-func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset content.ImagePreset, variant, ok bool) {
+// parseArticleImage reads {article}/{version}.jpg, {article}/{version}.svg or
+// {article}/{version}/{preset}.jpg. svg reports the requested format; only an
+// approved rendition of that format answers.
+func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset content.ImagePreset, variant, svg, ok bool) {
 	if len(path) > 256 {
 		return
 	}
@@ -48,32 +51,35 @@ func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset 
 	}
 	article, err := uuid.Parse(parts[0])
 	if err != nil || article == uuid.Nil || article.String() != parts[0] {
-		return uuid.Nil, uuid.Nil, preset, false, false
+		return uuid.Nil, uuid.Nil, preset, false, false, false
 	}
 	name := parts[1]
 	if len(parts) == 2 {
 		var found bool
-		name, found = strings.CutSuffix(name, ".jpg")
+		if name, found = strings.CutSuffix(name, ".jpg"); !found {
+			name, svg = strings.CutSuffix(name, ".svg")
+			found = svg
+		}
 		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false
+			return uuid.Nil, uuid.Nil, preset, false, false, false
 		}
 	} else {
 		var found bool
 		presetName, found := strings.CutSuffix(parts[2], ".jpg")
 		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false
+			return uuid.Nil, uuid.Nil, preset, false, false, false
 		}
 		preset, found = content.NamedImagePreset(presetName)
 		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false
+			return uuid.Nil, uuid.Nil, preset, false, false, false
 		}
 		variant = true
 	}
 	version, err = uuid.Parse(name)
 	if err != nil || version == uuid.Nil || version.String() != name {
-		return uuid.Nil, uuid.Nil, preset, false, false
+		return uuid.Nil, uuid.Nil, preset, false, false, false
 	}
-	return article, version, preset, variant, true
+	return article, version, preset, variant, svg, true
 }
 
 func parseSiteImage(path string) (version uuid.UUID, preset content.ImagePreset, variant, ok bool) {

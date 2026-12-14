@@ -57,7 +57,7 @@ func TestPublicSiteSEOContract(t *testing.T) {
 		check(err)
 		if public {
 			check(store.SetFeaturedRendition(ctx, site, version.ID,
-				&storage.FeaturedRendition{Checksum: digest, Size: int64(len(image)), Width: 1200, Height: 630}))
+				&storage.FeaturedRendition{Checksum: digest, Size: int64(len(image)), Width: 1200, Height: 630, MediaType: "image/jpeg"}))
 		}
 		return version.ID
 	}

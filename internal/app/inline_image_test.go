@@ -72,7 +72,7 @@ func TestInlineImagePublicationContract(t *testing.T) {
 		check(err)
 	}
 	publish(draft)
-	path := content.InlineImagePath(draft.ContentID, image.ID)
+	path := content.InlineImagePath(draft.ContentID, image.ID, content.JPEGRendition)
 	request(right, "HEAD", path, "", 404)
 	before := request(left, "GET", route, "", 200)
 	if strings.Contains(before.Body.String(), "Second detail") || !strings.Contains(before.Body.String(), "Between images") {
@@ -108,8 +108,8 @@ func TestInlineImagePublicationContract(t *testing.T) {
 	}
 	request(right, "GET", route, pageTag, 304)
 	request(left, "HEAD", path, imageTag, 304)
-	request(left, "GET", content.FeaturedImagePath(draft.ContentID, image.ID), "", 404)
-	request(left, "GET", content.InlineImagePath(uuid.New(), image.ID), imageTag, 404)
+	request(left, "GET", content.FeaturedImagePath(draft.ContentID, image.ID, content.JPEGRendition), "", 404)
+	request(left, "GET", content.InlineImagePath(uuid.New(), image.ID, content.JPEGRendition), imageTag, 404)
 	request(instance(second, site, uuid.New()), "GET", path, imageTag, 404)
 	request(instance(second, uuid.New(), host), "GET", path, imageTag, 404)
 	check(second.SetInlineRendition(ctx, site, image.ID, nil))

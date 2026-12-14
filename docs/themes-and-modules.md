@@ -347,7 +347,7 @@ The public renderer resolves unique targets in batches of 200 inside the revisio
 
 #### Ordered image galleries
 
-An image gallery exposes an ordered list in `.Value`. Each entry supplies `.URL`, `.Width` and `.Height` for a prepared JPEG. The example uses decorative images. For images that convey information, provide meaningful alternative text from an accompanying editorial field.
+An image gallery exposes an ordered list in `.Value`. Each entry supplies `.URL`, `.Width` and `.Height` for a prepared JPEG, or a sanitized SVG whose URL ends in `.svg`. The example uses decorative images. For images that convey information, provide meaningful alternative text from an accompanying editorial field.
 
 ```gotemplate
 {{with index .Content.Fields "photos"}}
@@ -375,7 +375,7 @@ Templates receive a versioned presentation model containing only values and revi
 | `.Content.Excerpt` | The article's authored excerpt as plain text, the same summary archives, feeds and the public API show. Empty when the editor wrote none. |
 | `.Content.Tags`, `.Content.Categories` | The article's tags and categories in its language, sorted by label, or empty when it has none. Each has `.Label`, `.Slug` and `.URL`, the path of the term's public archive, so a theme can link the native archives: `{{range .Content.Tags}}<a href="{{.URL}}" rel="tag">{{.Label}}</a>{{end}}`. Password-protected articles show the same terms, and a private preview shows the previewed revision's terms and links them on the public origin. Renaming a term or changing its slug renders cached article pages in that language again. |
 | `.Content.PublishedAt` | The first publication time of the article's edition in UTC. A private preview of an edition that was never published has the zero time, so test it with `{{if not .Content.PublishedAt.IsZero}}`. Format it for readers with `{{.Dates.Date .Content.PublishedAt}}` and keep the machine-readable attribute in UTC: `<time datetime="{{.Content.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">`. |
-| `.Content.FeaturedImageURL`, `.Content.FeaturedImageWidth`, `.Content.FeaturedImageHeight` | An approved cover JPEG and its intrinsic dimensions. Test the URL before rendering an image. On a public page it belongs to the current publication. On a private preview it belongs to the exact preview grant. |
+| `.Content.FeaturedImageURL`, `.Content.FeaturedImageWidth`, `.Content.FeaturedImageHeight` | An approved cover (a JPEG, or a sanitized SVG whose URL ends in `.svg`) and its intrinsic dimensions. Test the URL before rendering an image. On a public page it belongs to the current publication. On a private preview it belongs to the exact preview grant. |
 | `.Content.FeaturedImageAlt`, `.Content.FeaturedImageCaption` | The cover's alt text and caption as plain text: the defaults set for the image in the media library, in the article's language. Each is empty when the image has none in that language; no other language stands in. A figure can print the caption with `{{with .Content.FeaturedImageCaption}}<figcaption>{{.}}</figcaption>{{end}}` and the alt text with `alt="{{.Content.FeaturedImageAlt}}"`. Password-protected articles and private previews carry the same texts. Editing them in the media library renders cached article pages again. |
 | `.Content.Blocks` image entries | Each approved occurrence has `.Type` equal to `image`, an `.Image.URL`, `.Image.Width` and `.Image.Height`, and plain-text `.Alt` and `.Caption`. A figure can render its caption with `{{if .Caption}}<figcaption>{{.Caption}}</figcaption>{{end}}`. The grant selects the URL for a public page or private preview. Unapproved image blocks are omitted from the template input. |
 | `asset` | Resolve a file declared in the theme package. For links and media already prepared by the host, read the URL on the value, such as `.URL` or `.Image.URL`. |
@@ -811,7 +811,7 @@ An operator-managed RPC process or signed webhook can suit integrations that nee
 
 ### Responsive approved images
 
-Native image values provide `.Variants` and `.SrcSet`; featured images provide `.Content.FeaturedImageVariants` and `.Content.FeaturedImageSrcSet`. Use `images.responsive` in `requires` when a theme depends on these methods, and choose `sizes` for the theme layout. [Named JPEG presets and authority](responsive-images.md).
+Native image values provide `.Variants` and `.SrcSet`; featured images provide `.Content.FeaturedImageVariants` and `.Content.FeaturedImageSrcSet`. Use `images.responsive` in `requires` when a theme depends on these methods, and choose `sizes` for the theme layout. An SVG image has only its approved candidate, so its `srcset` names one width; never build an image URL by replacing `.jpg`. [Named JPEG presets and authority](responsive-images.md) · [SVG renditions](storage.md#svg-renditions).
 
 ### Approved public aggregate views
 
