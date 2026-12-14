@@ -42,7 +42,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | --- | --- |
 | `pressprout content ...` | Manage drafts, revisions, native content packages (`content package preview/apply`), ACF prose promotion (`content acf-body`), and offline conversion of an HTML fragment into a native block document (`content convert-html --input <request.json>`, the [HTML fragment conversion](../publishing.md#html-fragment-conversion) request). |
 | `pressprout schema ...` | Export, inspect, validate, and transfer content type schemas. |
-| `pressprout options ...` | Manage structured site option pages and editions. |
+| `pressprout options ...` | Manage structured site option pages and editions. Over HTTP, `PUT /api/v1/field-groups/options/{key}` defines a page and `PUT /api/v1/options/{key}/{locale}` saves an edition. |
 | `pressprout seo ...` | Inspect and manage site SEO settings and redirects. |
 | `pressprout navigation ...` | Inspect and manage navigation menus and locations. |
 | `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
