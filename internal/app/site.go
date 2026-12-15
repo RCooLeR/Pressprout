@@ -267,7 +267,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		w.Header().Set("Cache-Control", "private, no-store")
 		http.NotFound(w, r)
 	})
-	var featured, inline, gallery, siteImages http.Handler = unavailableImage, unavailableImage, unavailableImage, unavailableImage
+	var featured, inline, gallery, video, siteImages http.Handler = unavailableImage, unavailableImage, unavailableImage, unavailableImage, unavailableImage
 	if c.privateFiles != "" {
 		files, err = downloads.NewHandlerWithMirror(siteID, c.public, store, c.privateFiles, c.downloadMirror)
 		if err != nil {
@@ -276,6 +276,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		featured = downloads.FeaturedHandler(siteID, hostID, store, c.privateFiles)
 		inline = downloads.InlineHandler(siteID, hostID, store, c.privateFiles)
 		gallery = downloads.GalleryHandler(siteID, hostID, store, c.privateFiles)
+		video = downloads.VideoHandler(siteID, hostID, store, c.privateFiles)
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
 	// The public content API and /llms.txt are the headless-api module; the
@@ -378,6 +379,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return
 		case strings.HasPrefix(path, content.InlineImagePrefix):
 			inline.ServeHTTP(w, r)
+			return
+		case strings.HasPrefix(path, content.VideoPrefix):
+			video.ServeHTTP(w, r)
 			return
 		case strings.HasPrefix(path, content.GalleryImagePrefix):
 			gallery.ServeHTTP(w, r)
@@ -648,7 +652,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	mux.Handle("/api/v1/", api)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
 	editor := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 		if c.gate != nil {
 			w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; frame-src 'self'")
 		}

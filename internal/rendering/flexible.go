@@ -27,7 +27,7 @@ body { font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
 main { max-width: 70ch; margin: auto; padding: 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0 0 1rem; }
-img { max-width: 100%; height: auto; }
+img, video { max-width: 100%; height: auto; }
 </style>`
 
 type flexiblePresentation struct {

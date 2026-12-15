@@ -485,5 +485,5 @@ func (a *API) downloadLogCSV(w http.ResponseWriter, r *http.Request, p access.Pr
 	w.Header().Set("Content-Disposition", `attachment; filename="pressprout-download-log.csv"`)
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
-	_, _ = io.Copy(w, file)
+	_, _ = io.Copy(downloads.NewStreamWriter(w), file)
 }

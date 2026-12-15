@@ -168,7 +168,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
               if (mode === "article_list" || mode === "image_list") {
                 patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined});
               } else {
-                patch({reference_editor: mode === "article" || mode === "image" || mode === "file" ? mode : undefined,
+                patch({reference_editor: mode === "article" || mode === "image" || mode === "file" || mode === "video" ? mode : undefined,
                   reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined});
               }
             }}>
@@ -176,6 +176,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             {(!existing || field.reference_list) && <option value="article_list">{t("Ordered article list")}</option>}
             {(!existing || field.reference_list) && <option value="image_list">{t("Ordered image gallery")}</option>}
             <option value="image">{t("Image version picker")}</option><option value="file">{t("File version picker")}</option>
+            <option value="video">{t("Video picker (MP4)")}</option>
           </select></label>}
           {field.kind === "container" && <label>{t("Layout")}<input value={field.layout ?? ""} required disabled={locked || existing} onChange={event => patch({layout: event.target.value})}/></label>}
         </div>
@@ -287,12 +288,14 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {!privateFields && holdsValue(type) || field.kind === "container" && !privateFields ? <SettingRow label={tt("In themes")}>
       <div className="ps-fg-checks">
         <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => patch({filterable: event.target.checked})}/> {t("Filterable")}</label>
-        {(field.kind !== "reference" || field.reference_list) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch({public: event.target.checked})}/> {t("Public in themes")}</label>}
+        {(field.kind !== "reference" || field.reference_list || field.reference_editor === "video") && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch({public: event.target.checked})}/> {t("Public in themes")}</label>}
         {canSearchField(field, byID) && <label className="ps-checkbox">
           <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event => patch({searchable: event.target.checked || undefined})}/>
           {t("Include in reader search when placed in the article body")}
         </label>}
         {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
+        {field.reference_editor === "video" && field.public &&
+          <p className="ps-muted">{t("Public pages can play approved MP4 files from this field.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
         {field.reference_list && field.reference_editor === "image" && field.public &&
           <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
       </div>

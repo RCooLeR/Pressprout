@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const SelectionReadLimit = 256 << 10
@@ -90,7 +90,7 @@ func ParseSelectionQuery(operation, raw string, strict bool) (SelectionQuery, er
 	}
 	out.Prefix = values.Get("prefix")
 	out.Kind = values.Get("kind")
-	if out.Kind != "" && out.Kind != "file" && out.Kind != "image" || strict && values.Has("kind") && out.Kind == "" {
+	if out.Kind != "" && out.Kind != "file" && out.Kind != "image" && out.Kind != "video" || strict && values.Has("kind") && out.Kind == "" {
 		return out, storage.ErrInvalid
 	}
 	return out, nil

@@ -26,9 +26,9 @@ export function FieldHead({label, htmlFor, required, clear}: {
   </div>;
 }
 
-/** Image and file pickers are tiles: on a wide form several share a line. */
+/** Image, video and file pickers are tiles: on a wide form several share a line. */
 export function isTileField(field: Field) {
-  return field.kind === "reference" && (field.reference_editor === "image" || field.reference_editor === "file") &&
+  return field.kind === "reference" && (field.reference_editor === "image" || field.reference_editor === "video" || field.reference_editor === "file") &&
     (!field.reference_list || field.max_rows === 1);
 }
 

@@ -1,4 +1,4 @@
-// Image and file fields pick a library version in the media picker, as the featured image does.
+// Image, video and file fields pick a library version in the media picker, as the featured image does.
 // The field stores only the version; alt text and captions come from the library when a theme
 // renders it, so there is no per-placement text to copy here. A field is a compact tile: the
 // thumbnail and name, a button to choose or replace, and × to remove an optional selection.
@@ -27,10 +27,10 @@ function PickerHost({children}: {children: ReactNode}) {
 
 /** The chosen version's name and type, or what keeps it from showing. */
 export function MediaSelection({id, summary, loading, failed, kind, session}: {
-  id: string; summary?: MediaFieldSummary; loading: boolean; failed: boolean; kind: "image" | "file"; session: Session;
+  id: string; summary?: MediaFieldSummary; loading: boolean; failed: boolean; kind: "image" | "file" | "video"; session: Session;
 }) {
   const t = useMessages(fieldMessages);
-  if (!id) return <span className="ps-muted">{t(kind === "image" ? "No image selected" : "No file selected")}</span>;
+  if (!id) return <span className="ps-muted">{t(kind === "video" ? "No video selected" : kind === "image" ? "No image selected" : "No file selected")}</span>;
   if (summary?.media) return <span className="ps-media-field-item">
     <span className="ps-media-field-thumb"><MediaThumbnail item={summary.media} withPreview={can(session, "media")}/></span>
     <span className="ps-media-field-name"><bdi>{summary.media.name}</bdi> <span className="ps-muted">· {summary.media.detected_type}</span></span>
@@ -41,9 +41,9 @@ export function MediaSelection({id, summary, loading, failed, kind, session}: {
 const imagePath = "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01";
 const filePath = "M7 3h7l5 5v13H7zM14 3v5h5";
 
-/** One image or file field: the chosen version, and buttons that open the media picker. */
+/** One image, video or file field: the chosen version, and buttons that open the media picker. */
 export function MediaField({label, kind, value, summary, required, disabled, locale, session, loading, loadFailed, disabledIDs, compact, onChange}: {
-  label: string; kind: "image" | "file"; value: string; summary?: MediaFieldSummary; required: boolean; disabled: boolean;
+  label: string; kind: "image" | "file" | "video"; value: string; summary?: MediaFieldSummary; required: boolean; disabled: boolean;
   locale?: string; session: Session; loading: boolean; loadFailed: boolean;
   /** Versions the picker offers but cannot select, such as the other images of a gallery. */
   disabledIDs?: ReadonlySet<string>;
@@ -55,23 +55,24 @@ export function MediaField({label, kind, value, summary, required, disabled, loc
   const [open, setOpen] = useState(false);
   const choose = useRef<HTMLButtonElement>(null);
   const image = kind === "image";
+  const video = kind === "video";
   const clear = value && !required && !disabled && !compact
-    ? <ClearButton label={t(image ? "Remove image" : "Remove file")} onClick={() => onChange()}/> : undefined;
+    ? <ClearButton label={t(video ? "Remove video" : image ? "Remove image" : "Remove file")} onClick={() => onChange()}/> : undefined;
   return <div className={`ps-media-field${value ? " has-value" : ""}${compact ? " is-compact" : ""}`} role="group" aria-label={label}>
     {compact ? <span className="visually-hidden">{label}</span> : <FieldHead label={label} required={required} clear={clear}/>}
     <div className="ps-media-tile">
       {value ? <MediaSelection id={value} summary={summary} loading={loading} failed={loadFailed} kind={kind} session={session}/>
         : <><span className="ps-media-tile-empty" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
           strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={image ? imagePath : filePath}/></svg></span>
-          <span className="visually-hidden">{t(image ? "No image selected" : "No file selected")}</span></>}
+          <span className="visually-hidden">{t(video ? "No video selected" : image ? "No image selected" : "No file selected")}</span></>}
       {!disabled && <button type="button" ref={choose} className="ps-media-choose" onClick={() => setOpen(true)}>
-        {t(value ? (image ? "Replace image" : "Replace file") : (image ? "Choose image" : "Choose file"))}</button>}
+        {t(video ? (value ? "Replace video" : "Choose video") : value ? (image ? "Replace image" : "Replace file") : (image ? "Choose image" : "Choose file"))}</button>}
     </div>
     {/* Keeps a required, empty field from saving; the picker button takes the focus. */}
     <input className="visually-hidden" tabIndex={-1} aria-hidden="true" value={value} required={required} onChange={() => undefined}
       onInvalid={event => { event.preventDefault(); choose.current?.focus(); }}/>
     {open && <PickerHost><MediaPicker session={session} title={label} kind={kind} locale={locale} initialSelection={value ? [value] : []} disabledIDs={disabledIDs}
-      confirmLabel={t(image ? "Use this image" : "Use this file")}
+      confirmLabel={t(video ? "Use this video" : image ? "Use this image" : "Use this file")}
       onSelect={picks => { setOpen(false); if (picks[0]) onChange(picks[0].version.version_id); }}
       onClose={() => { setOpen(false); requestAnimationFrame(() => choose.current?.focus()); }}/></PickerHost>}
   </div>;

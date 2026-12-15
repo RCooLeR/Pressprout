@@ -392,6 +392,22 @@ Templates receive a versioned presentation model containing only values and revi
 
 Use `{{renderField (index .Content.Fields "story")}}` in an HTML body to present an optional scalar field. It escapes ordinary text, displays exact decimals and prices, and formats instants in UTC. If the retained and current schemas both declare a public HTML-source text field, it reconstructs paragraphs, emphasis, strike, code, superscript, subscript, links with an HTTPS or relative destination, hard breaks, headings, block quotes, and ordered or unordered lists. An ordered list accepts a numeric start. An unknown element, extra attribute, comment or dynamic shortcode suppresses the whole rich field. The helper also returns an empty result for a missing, null or structured field. Use the typed values above for collections. Accessing `.Value` directly continues to give the theme the original value with contextual template escaping.
 
+#### Videos
+
+A public field with `reference_editor` `video` gives the browser's own player when the operator allowed the selected MP4 to play. `renderField` prints it:
+
+```gotemplate
+{{with index .Content.Fields "film"}}<figure>{{renderField .}}</figure>{{end}}
+```
+
+```html
+<video controls playsinline preload="metadata" width="1620" height="1080" poster="…" src="…"><track kind="subtitles" src="…" srclang="uk" label="Українська"></video>
+```
+
+The player never starts by itself and loads only the file's headers and the poster until the reader presses play. `width` and `height` are the video's displayed size, which reserves the space before it loads; limit it in the stylesheet, as for images: `video { max-width: 100%; height: auto; }`. In a flexible layout's partial use `.Fields` the same way.
+
+For other markup read `.Value`: `.URL`, `.Width`, `.Height`, `.Duration` (a Go duration, such as `14m9s`), `.PosterURL` (empty without a poster) and `.Subtitles`, each with `.URL`, `.Locale` and `.Label`, the page's language first. The field is absent while playback is not allowed, in previews and on password-protected pages, so wrap it in `with`. The addresses belong to the article that plays the video and cannot be used on another page. [Public video](storage.md#public-video)
+
 To include breadcrumbs and their matching JSON-LD, place the helper once where readers can see it on every published article using that template. It can live in the article entry or a partial called by that entry. The host detects the helper when it compiles the theme. A template that builds its own links by iterating over `.Breadcrumbs` controls its own breadcrumb markup.
 
 On Ukrainian editions, the default Post and Page type labels appear as **Допис** and **Сторінка** in the trail, the linked type archive and the breadcrumb JSON-LD. A publisher's renamed type and custom type labels retain the site's wording. [Public label contract](../internal/httpserver/typed_archive_test.go)

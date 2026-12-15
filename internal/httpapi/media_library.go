@@ -2,9 +2,9 @@ package httpapi
 
 import (
 	"errors"
+	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 	"net/http"
 	"net/url"
-	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -34,7 +34,7 @@ func (a *API) deleteMediaFile(w http.ResponseWriter, r *http.Request, p access.P
 	err := a.store.DeleteMediaFile(r.Context(), a.siteID, id)
 	if errors.Is(err, storage.ErrMediaInUse) {
 		problem(w, http.StatusConflict, "media-in-use",
-			"An article revision or a download package uses a version of this file. Remove those references before deleting it.")
+			"An article revision, a download package or a video uses a version of this file. Remove those references before deleting it.")
 		return
 	}
 	if err != nil {

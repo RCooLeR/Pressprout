@@ -16,6 +16,7 @@ const paths: Record<FieldTypeID, string> = {
   code: "m8 7-5 5 5 5M16 7l5 5-5 5",
   image: "M3 4h18v16H3zM21 17l-5-5-9 8",
   gallery: "M6 3h15v13H6zM3 7v12a2 2 0 0 0 2 2h12",
+  video: "M3 5h18v14H3zM10 9l5 3-5 3z",
   file: "M14 3H6v18h12V7zM14 3v4h4",
   select: "M3 6h18v12H3zM14 11l2 2 2-2",
   checkbox: "M4 4h16v16H4zM8 12l3 3 5-6",

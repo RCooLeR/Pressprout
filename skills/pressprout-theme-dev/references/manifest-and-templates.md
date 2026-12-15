@@ -148,7 +148,7 @@ then the built-in fallback.
 | `renderBlocks .Content.Blocks` | Renders sanitized native & module blocks |
 | `renderNavigation .Navigation .NavigationLabel` | Renders default accessible navigation markup (two arguments) |
 | `renderBreadcrumbs .Breadcrumbs .Locale` | Renders localized breadcrumb trail |
-| `renderField ...` | Renders a custom field value safely |
+| `renderField ...` | Renders a custom field value safely; a public video field becomes a `<video>` player, so add `video { max-width: 100%; height: auto; }` |
 | `flexibleRow ...` | Renders a flexible content row |
 | `rtl .Locale` | Returns `true` for RTL locales |
 | `t "<key>" ...` | Translates a key from `locales/<tag>.json` (validated at compile time) |

@@ -7,7 +7,7 @@ import type {Field, FieldPresentation} from "../../../api";
 
 export type FieldTypeID =
   | "text" | "textarea" | "number" | "integer" | "price" | "range" | "email" | "url"
-  | "wysiwyg" | "code" | "image" | "gallery" | "file"
+  | "wysiwyg" | "code" | "image" | "gallery" | "file" | "video"
   | "select" | "checkbox" | "radio" | "button_group" | "true_false"
   | "post_object" | "relationship" | "link"
   | "date_picker" | "date_time_picker" | "time_picker" | "color_picker"
@@ -49,6 +49,7 @@ export const fieldTypes: readonly FieldTypeDefinition[] = [
   {id: "code", label: "Code", description: "Source code with syntax highlighting.", category: "Content", shape: {kind: "text", text_editor: "code"}},
   {id: "image", label: "Image", description: "One image version from the media library.", category: "Content", shape: {kind: "reference", reference_editor: "image"}, reference: true},
   {id: "gallery", label: "Gallery", description: "An ordered set of images.", category: "Content", shape: {kind: "reference", reference_editor: "image", reference_list: true}, reference: true},
+  {id: "video", label: "Video", description: "One approved MP4 from the media library.", category: "Content", shape: {kind: "reference", reference_editor: "video"}, reference: true},
   {id: "file", label: "File", description: "One file version from the media library.", category: "Content", shape: {kind: "reference", reference_editor: "file"}, reference: true},
   {id: "select", label: "Select", description: "One choice from a dropdown.", category: "Choice", shape: {kind: "text", choices: []}},
   {id: "checkbox", label: "Checkbox", description: "Any number of choices.", category: "Choice", shape: {kind: "json", choice_list: true, choices: []}},
@@ -118,6 +119,7 @@ export function fieldTypeOf(field: Field, pending?: FieldTypeID): FieldTypeID {
     case "reference":
       if (field.reference_editor === "image") return field.reference_list ? "gallery" : "image";
       if (field.reference_editor === "article") return field.reference_list ? "relationship" : "post_object";
+      if (field.reference_editor === "video") return "video";
       if (field.reference_editor === "file") return "file";
       return "reference_id";
     case "container":
@@ -152,8 +154,8 @@ export function withFieldType(field: Field, id: FieldTypeID): Field {
   if (Object.keys(presentation).length) next.presentation = presentation;
   else delete next.presentation;
   if (id === "select" || id === "checkbox" || id === "radio" || id === "button_group") next.choices = field.choices?.length ? field.choices : undefined;
-  // References are never public on their own; galleries and lists opt in. Messages store nothing.
-  if (next.kind === "reference" && !next.reference_list) delete next.public;
+  // Only videos, galleries and article lists can opt into public rendering. Messages store nothing.
+  if (next.kind === "reference" && !next.reference_list && next.reference_editor !== "video") delete next.public;
   if (id === "message") {
     for (const property of ["required", "public", "filterable", "searchable", "translation_policy"] as const) delete next[property];
   }
