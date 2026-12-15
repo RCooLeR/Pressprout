@@ -128,10 +128,10 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 		}
 	}
 
-	// Verify runPurgeCache works cleanly.
-	res, err := srv.runPurgeCache()
-	if err != nil || res.IsError || cache.cleared != 1 {
-		t.Fatalf("runPurgeCache failed: err=%v isError=%v cleared=%d", err, res.IsError, cache.cleared)
+	// A local controller alone cannot invalidate the other processes.
+	res, err := srv.runPurgeCache(t.Context())
+	if err != nil || !res.IsError || cache.cleared != 0 {
+		t.Fatalf("purge without a store: err=%v isError=%v cleared=%d", err, res.IsError, cache.cleared)
 	}
 }
 

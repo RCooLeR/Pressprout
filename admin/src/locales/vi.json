@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Các bài viết khác vẫn nhúng phần này, hoặc một công nhân đang cung cấp các sự kiện của nó. Thử lại sau."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL công khai",
+    "Publish": "Xuất bản",
+    "Unpublish": "Hủy xuất bản",
+    "Public": "Công khai",
+    "Copied": "Đã sao chép",
+    "Load more": "Tải thêm",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Bất kỳ ai cũng có thể tải phiên bản đã xuất bản. Thêm mật khẩu, điều khoản hoặc hạn mức sẽ vô hiệu hóa liên kết công khai.",
+    "Download created.": "Đã tạo mục tải xuống.",
+    "The log contains no IP addresses, browsers or reader names.": "Nhật ký không lưu địa chỉ IP, trình duyệt hay tên người đọc.",
     "Downloads": "Tải xuống",
     "All downloads": "Tất cả download",
     "Add new": "Thêm mới",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "Đã kết thúc {date}",
     "Expired {date}": "Đã qua {date}",
     "Pinned to an article": "Pinned to a article (Đã chèn vào một bài viết)",
-    "Open": "Mở",
+    "Private": "Riêng tư",
     "Loading the download…": "Download tải xuống...",
     "This download does not exist on this site.": "Download này không tồn tại trên trang web này.",
     "Back to all downloads": "Trở lại tất cả download",
@@ -1886,7 +1895,6 @@
     "Failed responses": "Phản hồi thất bại",
     "Unfinished requests": "Yêu cầu chưa hoàn thành",
     "Export CSV": "Sản phẩm CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Các bản ghi nhật ký chỉ cho phép thay đổi và yêu cầu tệp: không có IP địa chỉ, trình duyệt hoặc tên người đọc. Mỗi mục nhập đặt tên cho khoản tài trợ tạo ra nó.",
     "Filter the log": "Filter log của bạn",
     "All events": "Tất cả sự kiện",
     "Filter": "Bộ lọc",
@@ -1933,7 +1941,6 @@
     "Save": "Lưu",
     "Title saved.": "Tiêu đề được cứu",
     "The download changed elsewhere and was reloaded.": "Tải xuống đã thay đổi ở nơi khác và được tải lại.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download được tạo Phát hành tài trợ cho các phiên bản bên dưới hoặc với dòng lệnh.",
     "Enter a whole number from 1 to 9223372036854775807.": "Nhập một số nguyên từ 1 đến 9223372036854775807.",
     "Enter a date and time in UTC.": "Nhập ngày và thời gian vào UTC .",
     "Choose a time in the future.": "Chọn thời gian trong tương lai",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Phiên bản này không khả dụng.",
     "Media Library": "Thư viện Media",
     "Media rights": "Media quyền",
     "Add new media file": "Thêm file media mới",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Không thể gỡ trang. Trang gốc của mục trang web vẫn được giữ cho đến khi mục bị xóa.",
     "Pages outside the tree": "Trang ngoài cây",
     "Only pages appear here. Articles of other types join the tree through the API.": "Chỉ có trang xuất hiện ở đây. Bài viết thuộc loại khác vào cây thông qua API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Hơn 500 trang nằm ngoài cây; 500 trang đầu tiên được liệt kê.",
     "Every page is in the tree.": "Mọi trang đều ở trong cây.",
     "Title": "Tiêu đề",
     "Languages": "Ngôn ngữ",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "Manifesto không thể đọc",
     "No bundles in the backups folder.": "Không có bundles trong backup folder.",
     "A bundle without a manifest did not finish or is still being written.": "Một gói mà không có bản tuyên ngôn chưa hoàn thành hoặc vẫn đang được viết.",
-    "{count} older bundles are not listed.": "{count} gói cũ hơn không được liệt kê.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Thư mục chứa hơn 500 mục; chỉ có 500 mục đầu tiên được đọc.",
     "Where backups are read": "Nơi backups được đọc",
     "Folder": "TECA",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Desktop chỉ đọc các biểu thức trong thư mục này trên máy chủ. Nó không thể khởi động, tải xuống hoặc khôi phục một bản sao lưu.",
@@ -6925,6 +6930,7 @@
     "Approve": "Phê duyệt",
     "Reject": "Từ chối",
     "Reason for rejecting (optional)": "Lý do từ chối (không bắt buộc)",
+    "Result unconfirmed": "Kết quả chưa được xác nhận",
     "Pending": "Đang chờ",
     "Approved": "Đã phê duyệt",
     "Rejected": "Đã từ chối",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Tải thêm",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "Thời gian"
   },
   "audit#screen": {
+    "Load more": "Tải thêm",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

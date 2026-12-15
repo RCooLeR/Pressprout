@@ -172,6 +172,54 @@ func TestPinnedSectionsContract(t *testing.T) {
 	if _, err := create(site, ordinary, "en", "After retirement", pinBody(fragment.ContentID, 1)); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("new selection accepted a retired reusable section: %v", err)
 	}
+	for _, stage := range []string{"draft", "published", "scheduled"} {
+		t.Run("protect_nested_"+stage, func(t *testing.T) {
+			check := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			leaf := mustCreate(site, SectionTypeID(site), "en", "Leaf", paragraph("Keep this"))
+			check(s.ApproveReusableSection(ctx, change(leaf), 1))
+			wrapper := mustCreate(site, SectionTypeID(site), "en", "Wrapper", pinBody(leaf.ContentID, 1))
+			check(s.ApproveReusableSection(ctx, change(wrapper), 1))
+			page := mustCreate(site, ordinary, "en", "Page", pinBody(wrapper.ContentID, 1))
+			publish := PublishInput{PublicationChange: change(page), HostID: host, Revision: 1, Path: "/en/keep-" + stage, Visibility: "public"}
+			switch stage {
+			case "published":
+				_, err := s.Publish(ctx, publish)
+				check(err)
+			case "scheduled":
+				_, err := s.SchedulePublication(ctx, ScheduleInput{PublishInput: publish, DueAt: time.Now().Add(time.Hour), Timezone: "UTC"})
+				check(err)
+			}
+			replace := func(snap Snapshot) {
+				status, err := s.ContentStatus(ctx, site, snap.ContentID)
+				check(err)
+				_, err = s.SaveDraft(ctx, SaveDraftInput{ContentID: snap.ContentID, TypeID: snap.TypeID, EditorID: actor,
+					ExpectedVersion: status.Version, Title: snap.Title, Body: paragraph("New draft without pins")})
+				check(err)
+			}
+			replace(wrapper)
+			if stage != "draft" {
+				replace(page)
+			}
+			trashed, err := s.Trash(ctx, change(leaf))
+			check(err)
+			input := PurgeContentInput{SiteID: site, ContentID: leaf.ContentID, ActorID: actor, ExpectedVersion: trashed.Version}
+			_, err = s.PurgeTrashedContent(ctx, input)
+			var blocked *ContentPurgeBlocked
+			if !errors.As(err, &blocked) || blocked.Sections != 1 {
+				t.Fatalf("nested %s pin should block deletion: %v, %+v", stage, err, blocked)
+			}
+			if stage == "draft" {
+				replace(page)
+				_, err = s.PurgeTrashedContent(ctx, input)
+				check(err)
+			}
+		})
+	}
 	t.Run("inherited_inline_images", func(t *testing.T) { testPinnedSectionImages(t, ctx, s, engine, dsn) })
 }
 

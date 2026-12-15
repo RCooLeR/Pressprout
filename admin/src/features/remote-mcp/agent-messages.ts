@@ -46,6 +46,7 @@ export const agentMessages = defineMessages("features/remote-mcp/agent-messages"
   "Reject",
   "Reason for rejecting (optional)",
   "Pending",
+  "Result unconfirmed",
   "Approved",
   "Rejected",
   "Failed",

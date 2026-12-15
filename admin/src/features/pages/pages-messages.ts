@@ -43,7 +43,6 @@ export const pagesMessages = defineMessages("features/pages/pages-messages", [
   "The page could not be removed. A site section's root stays until the section is deleted.",
   "Pages outside the tree",
   "Only pages appear here. Articles of other types join the tree through the API.",
-  "More than 500 pages are outside the tree; the first 500 are listed.",
   "Every page is in the tree.",
   "Title",
   "Languages",

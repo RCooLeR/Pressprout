@@ -344,3 +344,29 @@ func TestHTMLCacheCoalescingSurvivesLeaderCancellation(t *testing.T) {
 		t.Fatalf("cancelled leader lost representation: %q, %v", value.body, err)
 	}
 }
+
+type purgeFixture struct {
+	site    uuid.UUID
+	cleared bool
+}
+
+func (f *purgeFixture) BumpSiteCacheGeneration(_ context.Context, site uuid.UUID) (int64, error) {
+	if f.cleared || site != f.site {
+		return 0, storage.ErrInvalid
+	}
+	return 5, nil
+}
+
+func (f *purgeFixture) ClearCache() int        { f.cleared = true; return 3 }
+func (f *purgeFixture) CacheStats() CacheStats { return CacheStats{} }
+
+func TestPurgeSiteCacheCommitsBeforeClearing(t *testing.T) {
+	f := &purgeFixture{site: uuid.New()}
+	if _, _, err := PurgeSiteCache(t.Context(), f, uuid.New(), f); err == nil || f.cleared {
+		t.Fatal("failed generation update cleared local cache")
+	}
+	gen, cleared, err := PurgeSiteCache(t.Context(), f, f.site, f)
+	if err != nil || gen != 5 || cleared != 3 || !f.cleared {
+		t.Fatalf("purge returned %d, %d, %v", gen, cleared, err)
+	}
+}

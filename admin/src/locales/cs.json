@@ -1680,6 +1680,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Jiné články stále vkládají tuto sekci, nebo zaměstnanec dodává své události. Zkuste to znovu později."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Veřejná adresa URL",
+    "Publish": "Publikovat",
+    "Unpublish": "Zrušit publikování",
+    "Public": "Veřejné",
+    "Copied": "Zkopírováno",
+    "Load more": "Načíst další",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Publikovanou verzi si může stáhnout kdokoli. Nastavením hesla, podmínek nebo kvót veřejný odkaz vypnete.",
+    "Download created.": "Stahování bylo vytvořeno.",
+    "The log contains no IP addresses, browsers or reader names.": "Protokol neobsahuje IP adresy, prohlížeče ani jména čtenářů.",
     "Downloads": "Soubory ke stažení",
     "All downloads": "Všechny downloady",
     "Add new": "Přidat nový",
@@ -1737,7 +1746,7 @@
     "Expires {date}": "Vyprší {date}",
     "Expired {date}": "Zobrazit {date}",
     "Pinned to an article": "Připojeno k článku",
-    "Open": "Otevřít",
+    "Private": "Soukromé",
     "Loading the download…": "Stahování na download...",
     "This download does not exist on this site.": "Tento download na této stránce neexistuje.",
     "Back to all downloads": "Zpět na všechny stahování",
@@ -1836,7 +1845,6 @@
     "Failed responses": "Neúspěšné odpovědi",
     "Unfinished requests": "Nedokončené žádosti",
     "Export CSV": "Vývoz CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Záznamy protokolů poskytují pouze změny a požadavky na soubory: žádné adresy, prohlížeče nebo názvy čtenářů IP. Každý vstup jmenuje grant, který ho vytvořil.",
     "Filter the log": "Filtrujte si záznamy",
     "All events": "Všechny události",
     "Filter": "Filtrování",
@@ -1883,7 +1891,6 @@
     "Save": "Uložit",
     "Title saved.": "Titulek se zachránil.",
     "The download changed elsewhere and was reloaded.": "Download se změnil jinde a byl přeložen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download vytvořený Vydá granty pro jeho verze pod nebo s příkazovým řádkem.",
     "Enter a whole number from 1 to 9223372036854775807.": "Zadejte celé číslo od 1 do 9223372036854775807.",
     "Enter a date and time in UTC.": "Datum a čas v UTC .",
     "Choose a time in the future.": "Vyberte si čas v budoucnosti.",
@@ -2738,6 +2745,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Tato verze není dostupná.",
     "Media Library": "Mediální knihovna",
     "Media rights": "Práva médií",
     "Add new media file": "Přidat nový mediální soubor",
@@ -3267,7 +3275,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Stránku se nepodařilo odebrat. Kořenová stránka sekce webu zůstává, dokud není sekce smazána.",
     "Pages outside the tree": "Stránky mimo strom",
     "Only pages appear here. Articles of other types join the tree through the API.": "Zobrazují se zde jen stránky. Články jiných typů se do stromu dostanou přes API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Více než 500 stránek je mimo strom; zobrazeno je prvních 500.",
     "Every page is in the tree.": "Všechny stránky jsou ve stromu.",
     "Title": "Název",
     "Languages": "Jazyky",
@@ -4422,8 +4429,6 @@
     "Unreadable manifest": "Nečitelný manifest",
     "No bundles in the backups folder.": "Žádné balíčky v záložním složení.",
     "A bundle without a manifest did not finish or is still being written.": "Sbor bez manifestu nebyl dokončen nebo je stále psán.",
-    "{count} older bundles are not listed.": "{count} starší balíčky nejsou uvedeny.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "V složce je více než 500 položek; přečteno bylo pouze prvních 500.",
     "Where backups are read": "Kde se čtou záložky",
     "Folder": "Folderová",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Deska čte pouze manifesty v této složce na serveru. Nemůže spustit, stáhnout nebo obnovit zálohu.",
@@ -6973,6 +6978,7 @@
     "Approve": "Schválit",
     "Reject": "Odmítnout",
     "Reason for rejecting (optional)": "Důvod odmítnutí (volitelné)",
+    "Result unconfirmed": "Výsledek nepotvrzen",
     "Pending": "Čeká",
     "Approved": "Schváleno",
     "Rejected": "Odmítnuto",
@@ -7205,6 +7211,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Načíst další",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7274,6 +7281,7 @@
     "Duration": "Doba trvání"
   },
   "audit#screen": {
+    "Load more": "Načíst další",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7293,8 +7301,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

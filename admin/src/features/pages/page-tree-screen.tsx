@@ -57,6 +57,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [titleLocale, setTitleLocale] = useState(defaultLocale);
   const [tree, setTree] = useState<PageTreeData>();
   const [nodes, setNodes] = useState<PageNode[]>([]);
+  const [cursors, setCursors] = useState([""]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
@@ -77,7 +78,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    loadPageTree(controller.signal).then(apply).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    loadPageTree(controller.signal, cursors.at(-1)).then(data => { if (!controller.signal.aborted) apply(data); }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [apply, attempt]);
   useEffect(() => setBusy(pending), [pending, setBusy]);
@@ -88,8 +89,30 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
   const sections = useMemo(() => tree?.sections ?? [], [tree]);
 
+  async function showOutsidePage(page: number) {
+    if (!tree || pending) return;
+    const next = page > cursors.length && tree.outside_next ? [...cursors, tree.outside_next] : cursors.slice(0, page);
+    setPending(true);
+    setFailed(false);
+    try {
+      const data = await loadPageTree(undefined, next.at(-1));
+      setCursors(next);
+      apply(data);
+    } catch { setFailed(true); }
+    finally { setPending(false); }
+  }
+
   async function reload(message?: Message) {
-    try { apply(await loadPageTree()); }
+    try {
+      let next = cursors;
+      let data = await loadPageTree(undefined, next.at(-1));
+      while (!data.outside.length && next.length > 1) {
+        next = next.slice(0, -1);
+        data = await loadPageTree(undefined, next.at(-1));
+      }
+      setCursors(next);
+      apply(data);
+    }
     catch { setFailed(true); }
     if (message) setProblem(message);
   }
@@ -241,7 +264,8 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
         bulkActions={writable ? {label: labels.bulkActions, applyLabel: labels.apply, disabled: pending, actions: [{value: "add", label: t("Add to tree")}],
           onApply: () => void add([...selected])} : undefined}
         empty={t("Every page is in the tree.")}
-        problem={tree.outside_truncated ? <Notice tone="info" inline>{t("More than 500 pages are outside the tree; the first 500 are listed.")}</Notice> : undefined}/>
+        pagination={{page: cursors.length, hasNext: !!tree.outside_next, labels: labels.paginationLabels, disabled: pending,
+          onPage: target => void showOutsidePage(target)}}/>
       <p className="ps-muted">{t("Only pages appear here. Articles of other types join the tree through the API.")}</p>
     </>}
   </main>;

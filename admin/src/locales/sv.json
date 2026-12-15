@@ -1735,6 +1735,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Andra artiklar fortfarande bädda in detta avsnitt, eller en arbetare levererar sina händelser. Försök igen senare."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Offentlig URL",
+    "Publish": "Publicera",
+    "Unpublish": "Avpublicera",
+    "Public": "Offentlig",
+    "Copied": "Kopierat",
+    "Load more": "Läs in fler",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Alla kan ladda ned den publicerade versionen. Om du lägger till lösenord, villkor eller kvoter inaktiveras den offentliga länken.",
+    "Download created.": "Nedladdningen har skapats.",
+    "The log contains no IP addresses, browsers or reader names.": "Loggen innehåller inga IP-adresser, webbläsare eller läsarnamn.",
     "Downloads": "Nedladdningar",
     "All downloads": "Alla nedladdningar",
     "Add new": "Lägg till nya",
@@ -1792,7 +1801,7 @@
     "Expires {date}": "Slutför {date}",
     "Expired {date}": "Förlängning {date}",
     "Pinned to an article": "Pinned till en artikel",
-    "Open": "Öppna",
+    "Private": "Privat",
     "Loading the download…": "Ladda ner nedladdningen...",
     "This download does not exist on this site.": "Denna nedladdning finns inte på denna webbplats.",
     "Back to all downloads": "Tillbaka till alla nedladdningar",
@@ -1891,7 +1900,6 @@
     "Failed responses": "Misslyckade svar",
     "Unfinished requests": "Oavslutade ansökningar",
     "Export CSV": "Försäljning CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Loggposterna beviljar endast ändringar och filförfrågningar: inga IP adresser, webbläsare eller läsarnamn. Varje post namngav bidraget som gjorde det.",
     "Filter the log": "Filtrera loggen",
     "All events": "Alla händelser",
     "Filter": "Filtrera",
@@ -1938,7 +1946,6 @@
     "Save": "Spara",
     "Title saved.": "Titeln räddade mig.",
     "The download changed elsewhere and was reloaded.": "Nedladdningen ändrades på annat håll och laddades om.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download skapad av. Utfärda bidrag för dess versioner nedanför eller med kommandoraden.",
     "Enter a whole number from 1 to 9223372036854775807.": "Ange ett heltal från 1 till 9223372036854775807.",
     "Enter a date and time in UTC.": "Ange datum och tid i UTC.",
     "Choose a time in the future.": "Välj en tid i framtiden.",
@@ -2791,6 +2798,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Den här versionen är inte tillgänglig.",
     "Media Library": "Mediabibliotek",
     "Media rights": "Mediernas rättigheter",
     "Add new media file": "Lägg till ny mediafil",
@@ -3320,7 +3328,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Sidan kunde inte tas bort. Rotsidan i ett webbplatsavsnitt finns kvar tills avsnittet raderas.",
     "Pages outside the tree": "Sidor utanför trädet",
     "Only pages appear here. Articles of other types join the tree through the API.": "Bara sidor visas här. Artiklar av andra typer kommer in i trädet via API:et.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Fler än 500 sidor ligger utanför trädet; de första 500 visas.",
     "Every page is in the tree.": "Alla sidor finns i trädet.",
     "Title": "Titel",
     "Languages": "Språk",
@@ -4467,8 +4474,6 @@
     "Unreadable manifest": "Oförklarligt manifest",
     "No bundles in the backups folder.": "Inga bundlar i backup-mappen.",
     "A bundle without a manifest did not finish or is still being written.": "Ett paket utan manifest har inte slutförts eller skrivs fortfarande.",
-    "{count} older bundles are not listed.": "{count} äldre buntar är inte listade.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Den innehåller över 500 poster; endast de första 500 lästes.",
     "Where backups are read": "Där backups läses",
     "Folder": "FöregåendeFolder",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Skrivbordet läser bara manifesten i den här mappen på servern. Det går inte att starta, ladda ner eller återställa en säkerhetskopia.",
@@ -6941,6 +6946,7 @@
     "Approve": "Godkänn",
     "Reject": "Avvisa",
     "Reason for rejecting (optional)": "Skäl för avvisning (valfritt)",
+    "Result unconfirmed": "Resultatet är inte bekräftat",
     "Pending": "Väntar",
     "Approved": "Godkänd",
     "Rejected": "Avvisad",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Läs in fler",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Varaktighet"
   },
   "audit#screen": {
+    "Load more": "Läs in fler",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

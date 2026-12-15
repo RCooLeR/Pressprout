@@ -135,7 +135,9 @@ site and may revoke any.
 `trashArticle`, `purgeCache`, `saveSiteDesign`, `createContentType`, and `updateContentTypeSchema` calls
 create a request in the desk **Approval inbox** instead of running directly (unless an administrator enabled
 direct execution for that connection). The tool returns `{"status":"pending","request_id":...}`;
-`get_approval_request` reports `pending`, `approved`, `rejected`, `failed` or `expired` with the outcome. A
+`get_approval_request` reports `pending`, `unconfirmed`, `approved`, `rejected`, `failed` or `expired`.
+An `unconfirmed` request has an approver and no recorded result. Check the target before retrying an interrupted request.
+The request becomes `approved` only after successful execution has been recorded. A
 user who holds the operation's capability approves or rejects it. Approval runs the operation with the
 approver's own desk authority and the request's exact arguments, so review approval of the exact revision,
 version checks and every other native rule apply; if the target changed since the request, the approval fails
@@ -178,6 +180,10 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
   `list_download_packages`, `get_download_package`, `get_download_statistics`, `list_backups`,
   `create_backup`, `get_backup_job`, plus opted-in compiled module jobs (`mcp_expose: true` on
   `pkg/extension.JobSpec`, registered as `module_<job_id>`).
+
+For `list_queue_jobs`, `list_audit_log` and `list_backups`, pass `next` as `before` with the same filters to read older entries.
+The page tree resource and `get_page_tree` return the full hierarchy and a page of unplaced groups.
+Pass `tree.outside_next` as `outside_after` to `get_page_tree` to continue. Stop when the response omits the cursor.
 
 ### MCP Resources, Prompts, Tool Profiles & Observability
 

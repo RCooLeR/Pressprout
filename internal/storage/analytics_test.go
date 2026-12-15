@@ -32,6 +32,34 @@ func TestAnalyticsContract(t *testing.T) {
 	today := SiteDay(now, time.UTC)
 	at := func(day int64) time.Time { return time.Unix(day*86400+12*3600, 0).UTC() }
 
+	t.Run("provider refresh respects edits and disconnects", func(t *testing.T) {
+		in := AnalyticsProviderConnection{Provider: "google", Enabled: true, ConfigJSON: []byte("{}"), SecretsEnc: []byte("first")}
+		saved, err := store.SaveAnalyticsProviderConnection(ctx, site, 0, in)
+		must(err)
+		must(peer.RefreshAnalyticsProviderSecrets(ctx, site, saved, []byte("second")))
+		if err := store.RefreshAnalyticsProviderSecrets(ctx, site, saved, []byte("late")); !errors.Is(err, ErrConflict) {
+			t.Fatalf("late refresh: %v", err)
+		}
+		current, err := store.ReadAnalyticsProviderConnection(ctx, site, in.Provider)
+		must(err)
+		if current.Version != saved.Version || string(current.SecretsEnc) != "second" {
+			t.Fatal("refresh changed settings version or lost the current credentials")
+		}
+		current.Enabled = false
+		updated, err := store.SaveAnalyticsProviderConnection(ctx, site, current.Version, current)
+		must(err)
+		if err := peer.RefreshAnalyticsProviderSecrets(ctx, site, current, []byte("late")); !errors.Is(err, ErrConflict) {
+			t.Fatalf("refresh after settings change: %v", err)
+		}
+		must(store.DeleteAnalyticsProviderConnection(ctx, site, in.Provider))
+		if err := peer.RefreshAnalyticsProviderSecrets(ctx, site, updated, []byte("late")); !errors.Is(err, ErrConflict) {
+			t.Fatalf("refresh after disconnect: %v", err)
+		}
+		if _, err := store.ReadAnalyticsProviderConnection(ctx, site, in.Provider); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("disconnected provider reappeared: %v", err)
+		}
+	})
+
 	t.Run("setting", func(t *testing.T) {
 		if got, err := store.GetAnalyticsSetting(ctx, site); err != nil || got != (AnalyticsSetting{NotFoundMonitor: true}) {
 			t.Fatalf("default setting = %+v, %v", got, err)

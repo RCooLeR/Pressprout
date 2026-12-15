@@ -142,7 +142,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 	for _, m := range list.Modules {
 		switch m.ID {
 		case builtinmodules.Downloads:
-			if !m.On || m.Configured || !slices.Equal(m.ServerConfig, []string{"private-files-dir", "download-grant-key-file"}) {
+			if !m.On || m.Configured || !slices.Equal(m.ServerConfig, []string{"private-files-dir"}) {
 				t.Fatalf("downloads %+v", m)
 			}
 		case builtinmodules.Agents:

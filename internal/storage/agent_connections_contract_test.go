@@ -342,6 +342,23 @@ func TestAgentRequestContract(t *testing.T) {
 	if read.Status != "rejected" || read.Outcome != "not today" || read.DecidedBy != "request-admin" {
 		t.Fatalf("decision = %+v", read)
 	}
+	claimed, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
+	must(err)
+	must(s.DecideAgentRequest(ctx, admin, claimed.ID, "approved", ""))
+	inFlight, err := s.AgentRequestForConnection(ctx, token, claimed.ID)
+	must(err)
+	if inFlight.Status != "unconfirmed" {
+		t.Fatalf("missing outcome reported as %q", inFlight.Status)
+	}
+	must(s.FinishAgentRequest(ctx, admin, claimed.ID, true, ""))
+	if err := s.FinishAgentRequest(ctx, admin, claimed.ID, false, "late"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("receipt could be overwritten: %v", err)
+	}
+	finished, err := s.AgentRequestForConnection(ctx, token, claimed.ID)
+	must(err)
+	if finished.Status != "approved" || finished.Outcome == "" {
+		t.Fatalf("missing confirmation: %q", finished.Status)
+	}
 	// Revoking the connection expires what it left waiting.
 	waiting, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
 	must(err)

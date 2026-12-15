@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -131,5 +132,39 @@ func TestRunnerOwnershipVerificationForDownloadAndDelete(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "own-bundle")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("own-bundle should be deleted, stat err=%v", err)
+	}
+}
+
+func TestRunnerRequiresVerifiedCompletion(t *testing.T) {
+	site := uuid.New()
+	root := t.TempDir()
+	for _, name := range []string{"failed", "missing", "foreign", "complete"} {
+		t.Run(name, func(t *testing.T) {
+			r := New(Config{SiteID: site, BackupDir: root, Create: func(_ context.Context, dir string) error {
+				switch name {
+				case "failed":
+					return errors.New("missing referenced asset")
+				case "foreign":
+					createTestBundle(t, dir, uuid.New())
+				case "complete":
+					createTestBundle(t, dir, site)
+				}
+				return nil
+			}})
+			r.jobs[name] = &Job{ID: name, State: "running"}
+			r.activeJobID = name
+			r.execute(t.Context(), name, filepath.Join(root, name))
+			job, ok := r.Get(name)
+			if !ok || r.activeJobID != "" || job.FinishedAt == nil {
+				t.Fatalf("job was not finalized: %+v", job)
+			}
+			if name == "complete" {
+				if job.State != "complete" || job.InventoryBytes == 0 {
+					t.Fatalf("expected valid inventory: %+v", job)
+				}
+			} else if job.State != "failed" || job.Error == "" {
+				t.Fatalf("expected failure: %+v", job)
+			}
+		})
 	}
 }

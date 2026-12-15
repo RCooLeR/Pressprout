@@ -92,7 +92,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
       setGA4PropertyName(String(cfg.ga4_property_name ?? ""));
       setGscSite(String(cfg.search_console_site ?? ""));
       setPsiEnabled(cfg.pagespeed_enabled !== false);
-      if (cfg.pagespeed_url) setPsURL(String(cfg.pagespeed_url));
+      setPsOverride(undefined);
+      setPsURL(String(cfg.pagespeed_url || session.public_origin || ""));
     }, err => {
       if (!controller.signal.aborted) setError(err);
     }).finally(() => {
@@ -204,7 +205,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
 
   const ga4 = data?.ga4;
   const gsc = data?.search_console;
-  const ps = psOverride ?? data?.pagespeed;
+  const ps = [psOverride, data?.pagespeed].find(report => report?.url === psURL.trim());
   const activePS: PageSpeedStrategyReport | undefined = psStrategy === "mobile" ? ps?.mobile : ps?.desktop;
   const connected = Boolean(data?.connection.connected);
   const connectedEmail = String(data?.connection.config.connected_email ?? "");

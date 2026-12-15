@@ -17,6 +17,7 @@ function byQueue(a: {queue: string}, b: {queue: string}) {
 const queueMessages = defineMessages("queue#screen", [
   "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
   "Refresh",
+  "Load more",
   "Retry all failed",
   "Purge settled jobs",
   "Confirm purge",
@@ -128,6 +129,8 @@ export function QueueScreen() {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#queue-${next}`);
   };
   const [overview, setOverview] = useState<QueueOverview | null>(null);
+  const [next, setNext] = useState("");
+  const [loading, setLoading] = useState(false);
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
   const [queueFilter, setQueueFilter] = useState("all");
   const [stateFilter, setStateFilter] = useState("all");
@@ -138,19 +141,25 @@ export function QueueScreen() {
   const [error, setError] = useState("");
   const loadSeq = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (before = "") => {
     const seq = ++loadSeq.current;
     setError("");
+    setLoading(true);
+    if (!before) { setNext(""); setJobs([]); }
     try {
+      const cursor = before ? "&before=" + encodeURIComponent(before) : "";
       const [ov, jb] = await Promise.all([
         api<QueueOverview>("/queue/overview"),
-        api<{items: BackgroundJob[]}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&state=${encodeURIComponent(stateFilter)}&limit=100`),
+        api<{items: BackgroundJob[]; next?: string}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&state=${encodeURIComponent(stateFilter)}&limit=100${cursor}`),
       ]);
       if (seq !== loadSeq.current) return;
       setOverview(ov);
-      setJobs(jb.items ?? []);
+      setJobs(previous => before ? [...previous, ...jb.items] : jb.items);
+      setNext(jb.next ?? "");
     } catch (e) {
       if (seq === loadSeq.current) setError(errorText(e));
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [queueFilter, stateFilter]);
 
@@ -224,7 +233,7 @@ export function QueueScreen() {
 
     <NavTabs label={tw("Queue")} items={[
       {key: "overview", label: t("Overview"), current: tab === "overview", onSelect: () => selectTab("overview")},
-      {key: "jobs", label: `${t("Jobs")} (${jobs.length})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
+      {key: "jobs", label: `${t("Jobs")} (${jobs.length}${next ? "+" : ""})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
       {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
     ]}/>
 
@@ -311,7 +320,7 @@ export function QueueScreen() {
         </span>
       </div>
       <PostBox title={t("Jobs")}>
-        {jobs.length === 0 ? <p>{t("No matching background jobs.")}</p> :
+        {jobs.length === 0 ? !loading && !error && <p>{t("No matching background jobs.")}</p> :
           <div className="table-responsive ps-table-scroll">
             <table className="widefat striped">
               <thead><tr>
@@ -337,6 +346,7 @@ export function QueueScreen() {
               </tr>)}</tbody>
             </table>
           </div>}
+        {next && <button type="button" className="rc-button" disabled={loading || busy} onClick={() => void load(next)}>{t("Load more")}</button>}
       </PostBox>
       {selected && <PostBox title={`${t("Job details")}: ${selected.job.job_type}`}>
         <p><code>{selected.job.job_id}</code> · {selected.job.queue} · {stateLabel(selected.job.state)}</p>

@@ -605,16 +605,12 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		}
 	}
 	if c.backupDir != "" {
-		inventory, _, _ := backupModules(registry)
 		backupJobs = backupjob.New(backupjob.Config{
-			SiteID:          siteID,
-			Engine:          c.dbEngine,
-			DSN:             c.dbDSN,
-			BackupDir:       c.backupDir,
-			PrivateFilesDir: c.privateFiles,
-			ThemesDir:       c.themesDir,
-			Modules:         inventory,
-			AllowDownload:   c.backupAllowDownload,
+			SiteID: siteID, Engine: c.dbEngine, DSN: c.dbDSN, BackupDir: c.backupDir,
+			AllowDownload: c.backupAllowDownload,
+			Create: func(ctx context.Context, output string) error {
+				return createSiteBackup(ctx, store, registry, siteID, c.dbEngine, c.dbDSN, output, c.privateFiles, c.themesDir)
+			},
 		})
 	}
 	if remote != nil {

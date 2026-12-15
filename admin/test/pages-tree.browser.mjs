@@ -56,7 +56,7 @@ const theme = {
   tokens:[{key:"accent", type:"color", label:"Accent", value:"#556744"}, {key:"measure", type:"length", label:"Width", value:"42rem"}],
 };
 
-async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, styles = false, sections = true, viewport = {width:1280, height:900}} = {}) {
+async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, paged = false, styles = false, sections = true, viewport = {width:1280, height:900}} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const store = treeStore();
   const writes = [];
@@ -79,7 +79,12 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
       ...(locale ? {locale} : {}), modules:sections ? ["sections"] : [], site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:pageType, key:"page", namespace:"core", label:"Page", settings:{plural_label:"Pages"}},
       {type_id:researcherType, key:"researcher", namespace:"hcr", label:"Researcher"}]});
-    if (path === "/api/v1/page-tree") return reply(store.read());
+    if (path === "/api/v1/page-tree") {
+      const tree = store.read();
+      if (!paged || !tree.outside.length || url.searchParams.get("outside_after") === id(0)) return reply(tree);
+      const earlier = {translation_group_id:id(0), type_id:pageType, ordinal:0, items:[{content_id:id(110), locale:"en", title:"Earlier", draft_revision:1}]};
+      return reply({...tree, outside:[earlier], outside_next:id(0), outside_truncated:true});
+    }
     const node = /^\/api\/v1\/page-tree\/([^/]+)$/.exec(path);
     if (node && method === "PUT") {
       if (stale) {
@@ -99,7 +104,8 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
       store.bump();
       return reply(section, 201);
     }
-    if (path.startsWith("/api/v1/navigation/")) return reply({items:[{key:"hcr-nav", name:"HCR navigation"}]});
+    if (path.startsWith("/api/v1/navigation/")) return reply(url.searchParams.get("after") === "first"
+      ? {items:[{key:"hcr-nav", name:"HCR navigation"}]} : {items:[{key:"first", name:"First menu"}], next:"first"});
     return reply({items:[]});
   });
   const page = await context.newPage();
@@ -113,7 +119,7 @@ const treeTitles = page => page.locator(".ps-page-tree .rc-sortable-tree-row .ps
 test("page tree: shared languages, keyboard moves, a stale version and pages outside the tree", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const {page, writes, errors} = await openDesk(browser, {staleOnce:true});
+    const {page, writes, errors} = await openDesk(browser, {staleOnce:true, paged:true});
     await page.goto(origin + "/admin/pages/tree");
     await page.getByRole("heading", {name:"Page tree", exact:true}).waitFor();
     assert.equal(await menuEntry(page, "Page tree").getAttribute("aria-current"), "page");
@@ -147,6 +153,8 @@ test("page tree: shared languages, keyboard moves, a stale version and pages out
 
     // A page outside the tree joins at the end of the top level.
     const outside = page.getByRole("table", {name:"Pages outside the tree", exact:true});
+    await outside.getByText("Earlier", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Next page"}).first().click();
     await outside.getByText("About us", {exact:true}).waitFor();
     await page.getByRole("button", {name:"Add About us to the tree", exact:true}).click();
     await page.getByText("Every page is in the tree.", {exact:true}).waitFor();

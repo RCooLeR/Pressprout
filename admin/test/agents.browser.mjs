@@ -169,7 +169,7 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
   try {
     await page.route(origin + "/api/v1/agents/requests?**", route => {
       lists.push(new URL(route.request().url()).searchParams.toString());
-      return route.fulfill({json: {items: [request, {...request, id: id(41), operation: "trashArticle", title: "Seed swap draft", can_decide: false}]}});
+      return route.fulfill({json: {items: [request, {...request, id: id(41), operation: "trashArticle", title: "Seed swap draft", status: "unconfirmed", can_decide: false}]}});
     });
     await page.route(origin + "/api/v1/agents/requests/*/*", route => {
       writes.push({path: new URL(route.request().url()).pathname, body: route.request().postDataJSON()});
@@ -178,15 +178,16 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
     await page.goto(origin + "/admin/agents/requests");
     await page.getByRole("heading", {name: "Publish: Компост за шість тижнів", exact: true}).waitFor();
     await page.getByRole("heading", {name: "Move to trash: Seed swap draft", exact: true}).waitFor();
+    await page.getByText("Result unconfirmed", {exact: true}).waitFor();
     await page.getByText("Claude, on behalf of olena", {exact: true}).first().waitFor();
     const args = page.locator(".ps-agent-request-arguments").first();
-    assert.equal(await args.getByText("revision", {exact: true}).count(), 1);
+    assert.equal(await args.getByText("Revision", {exact: true}).count(), 1);
     assert.equal(await args.getByText("content_id", {exact: true}).count(), 0);
     assert.equal(await page.getByRole("button", {name: "Approve", exact: true}).count(), 1);
     await Promise.all([reloaded(), page.getByRole("button", {name: "Approve", exact: true}).click()]);
     await page.getByRole("alert").filter({hasText: "Failed: revision_changed"}).waitFor();
     decision = {status: "rejected"};
-    await page.getByLabel("Reason for rejecting (optional)").fill("Wait for the photos");
+    await page.getByPlaceholder("Reason for rejecting (optional)").fill("Wait for the photos");
     await Promise.all([reloaded(), page.getByRole("button", {name: "Reject", exact: true}).click()]);
     assert.deepEqual(writes, [
       {path: `/api/v1/agents/requests/${request.id}/approve`, body: {}},

@@ -16,7 +16,7 @@ type AgentConnection = {
 
 type AgentRequest = {
   id: string; account: string; client_name: string; operation: string; content_id: string; locale: string; title?: string;
-  arguments: unknown; status: "pending" | "approved" | "rejected" | "failed" | "expired"; created_at: string; expires_at: string;
+  arguments: unknown; status: "pending" | "unconfirmed" | "approved" | "rejected" | "failed" | "expired"; created_at: string; expires_at: string;
   decided_at?: string; decided_by?: string; outcome?: string; can_decide: boolean;
 };
 
@@ -232,7 +232,7 @@ export function AgentRequestsScreen() {
     createContentType: t("Create content type"),
     updateContentTypeSchema: t("Update content type schema"),
   })[id] ?? id;
-  const statusLabel = (id: AgentRequest["status"]) => ({pending: t("Pending"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
+  const statusLabel = (id: AgentRequest["status"]) => ({pending: t("Pending"), unconfirmed: t("Result unconfirmed"), approved: t("Approved"), rejected: t("Rejected"), failed: t("Failed"), expired: t("Expired")})[id];
 
   return <main id="main" className="ps-main ps-users ps-agent-requests" lang={locale}>
     <ScreenHeader title={t("Approval inbox")}>

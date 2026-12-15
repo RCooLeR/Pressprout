@@ -78,6 +78,66 @@ func TestDownloadEditHTTPContract(t *testing.T) {
 		request("DELETE", base+"/files/"+third.ID.String(), editor, "", nil, 403)
 	})
 
+	t.Run("persistent link on the public origin without a grant key", func(t *testing.T) {
+		dir := t.TempDir()
+		noKey, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: public, PrivateFilesDir: dir})
+		must(err)
+		call := editorialAIRequest(t, &noKey, origin)
+		file, err := downloads.Import(ctx, dir, store, site, uuid.Nil, "release.txt", "", strings.NewReader("version one"))
+		must(err)
+		next, err := downloads.Import(ctx, dir, store, site, uuid.Nil, "replacement.txt", "", strings.NewReader("version two"))
+		must(err)
+		pkg, err := store.CreateDownloadPackage(ctx, storage.DownloadPackageInput{SiteID: site, Label: "Release", Versions: []uuid.UUID{file.ID, next.ID}})
+		must(err)
+		path := "/api/v1/downloads/packages/" + pkg.String()
+		endpoint := path + "/public"
+		link := "https://files.example/download/public/" + pkg.String()
+		handler, err := downloads.NewHandler(site, public.String(), store, dir)
+		must(err)
+		read := func(method, address, byteRange string, status int, body string) {
+			t.Helper()
+			req := httptest.NewRequest(method, address, nil)
+			if byteRange != "" {
+				req.Header.Set("Range", byteRange)
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, req)
+			if w.Code != status || (status < 400 && w.Body.String() != body) || (status >= 400 && w.Header().Get("ETag") != "") {
+				t.Fatalf("%s %s: %d %q", method, address, w.Code, w.Body.String())
+			}
+		}
+		read("GET", link, "", 404, "")
+		input := map[string]any{"version_id": file.ID}
+		call("PUT", endpoint, editor, versionTag(1), input, 403)
+		call("PUT", endpoint, operator, "", input, 428)
+		call("PUT", endpoint, operator, versionTag(1), map[string]any{}, 422)
+		call("PUT", endpoint, operator, versionTag(1), map[string]any{"version_id": first.ID}, 404)
+		call("PUT", base+"/public", operator, versionTag(1), map[string]any{"version_id": first.ID}, 409)
+		reply := call("PUT", endpoint, operator, versionTag(1), input, 200)
+		var result downloadDetailResponse
+		must(json.Unmarshal(reply.Body.Bytes(), &result))
+		if result.PublicURL != link || result.GrantsIssued != 0 || result.Revision != 2 || result.PublicVersionID == nil || *result.PublicVersionID != file.ID {
+			t.Fatalf("public download response %+v", result)
+		}
+		read("GET", link, "", 200, "version one")
+		read("HEAD", link, "", 200, "")
+		read("GET", link, "bytes=8-10", 206, "one")
+		read("GET", link+"/terms", "", 404, "")
+		read("GET", link+"?x=1", "", 404, "")
+		read("GET", strings.Replace(link, "files.example", "desk.example", 1), "", 404, "")
+		read("POST", link, "", 405, "")
+		call("DELETE", path+"/files/"+file.ID.String(), operator, "", nil, 409)
+		call("PUT", endpoint, operator, versionTag(1), map[string]bool{"withdraw": true}, 412)
+		replaced := detail(call("PUT", endpoint, operator, versionTag(2), map[string]any{"version_id": next.ID}, 200))
+		if replaced.Transfers != 2 || replaced.GrantsIssued != 0 {
+			t.Fatalf("public download counts %+v", replaced)
+		}
+		read("GET", link, "", 200, "version two")
+		call("PUT", endpoint, operator, versionTag(3), map[string]bool{"withdraw": true}, 200)
+		read("HEAD", link, "", 404, "")
+		read("GET", link, "bytes=0-1", 404, "")
+	})
+
 	t.Run("label", func(t *testing.T) {
 		current := detail(request("GET", base, operator, "", nil, 200))
 		if current.Revision != 1 {

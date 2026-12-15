@@ -18,7 +18,7 @@ interface BackupStatus {
   configured: boolean; directory?: string; available: boolean;
   can_create?: boolean; can_download?: boolean; preflight_error?: string;
   active_job?: BackupJob; recent_jobs?: BackupJob[];
-  items: BackupEntry[]; omitted: number; truncated: boolean;
+  items: BackupEntry[]; next?: string; latest_complete_at?: string;
 }
 
 const engines: Record<string, string> = {postgres: "PostgreSQL", mysql: "MySQL", mariadb: "MariaDB"};
@@ -29,6 +29,7 @@ export function BackupsScreen() {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
+  const [cursors, setCursors] = useState([""]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; status?: BackupStatus; failed?: boolean}>();
   const [label, setLabel] = useState("");
@@ -42,7 +43,8 @@ export function BackupsScreen() {
 
   useEffect(() => {
     const controller = new AbortController();
-    api<BackupStatus>("/backups", "GET", undefined, undefined, controller.signal).then(
+    const before = cursors.at(-1);
+    api<BackupStatus>("/backups" + (before ? "?before=" + encodeURIComponent(before) : ""), "GET", undefined, undefined, controller.signal).then(
       value => {
         if (controller.signal.aborted) return;
         setResult({attempt, status: value});
@@ -50,7 +52,7 @@ export function BackupsScreen() {
       },
       () => { if (!controller.signal.aborted) setResult({attempt, failed: true}); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, cursors]);
 
   // Poll an in-flight backup job every 2 seconds until it finishes.
   useEffect(() => {
@@ -59,6 +61,7 @@ export function BackupsScreen() {
       void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET").then(job => {
         setActiveJob(job);
         if (job.state === "complete") {
+          setCursors([""]);
           setFeedback({tone: "success", text: t("Backup {bundle} completed.", {bundle: job.bundle})});
           setAttempt(v => v + 1);
         } else if (job.state === "failed") {
@@ -103,7 +106,7 @@ export function BackupsScreen() {
   };
 
   const date = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
-  const latest = status?.items.find(item => item.state === "complete" && item.this_site && item.created_at);
+  const latest = status?.latest_complete_at ?? status?.items.find(item => item.state === "complete" && item.this_site)?.created_at;
   const folder = status?.directory ?? "";
   const stateLabel = (item: BackupEntry) => item.state === "incomplete" ? t("No manifest") : item.state === "invalid" ? t("Unreadable manifest") :
     item.this_site ? t("Complete") : t("Another site");
@@ -122,14 +125,20 @@ export function BackupsScreen() {
       {status?.configured && status.available && !status.can_create && status.preflight_error && <Notice tone="warning">
         {t("Live desk/MCP backups are not ready on this server: {error}", {error: status.preflight_error})}
       </Notice>}
-      {status?.available && (latest?.created_at
-        ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest.created_at), relative: formatRelative(new Date(latest.created_at), new Date(), locale)})}</Notice>
+      {status?.available && (latest
+        ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest), relative: formatRelative(new Date(latest), new Date(), locale)})}</Notice>
         : <Notice tone="warning">{t("No complete backup of this site is in the backups folder.")}</Notice>)}
     </ScreenHeader>
     {!current && <p role="status">{t("Loading backups…")}</p>}
     {status?.configured && <div className="ps-tools-with-aside">
       <div className="ps-tools-main">
         {status.available && <ListTable<BackupEntry> label={t("Bundles in the backups folder")} rows={status.items} labels={labels.listTable}
+          pagination={{page: cursors.length, hasNext: !!status.next, labels: labels.paginationLabels, disabled: !!deleting,
+            onPage: target => {
+              setConfirmDelete("");
+              setCursors(target > cursors.length && status.next ? [...cursors, status.next] : cursors.slice(0, target));
+              setAttempt(value => value + 1);
+            }}}
           rowKey={item => item.name} empty={t("No bundles in the backups folder.")}
           rowClassName={item => item.state === "complete" && item.this_site ? undefined : "is-muted"}
           columns={[
@@ -150,8 +159,6 @@ export function BackupsScreen() {
             </div> : <span>—</span>},
           ]}/>}
         {status.available && <p className="ps-settings-note">{t("A bundle without a manifest did not finish or is still being written.")}</p>}
-        {status.omitted > 0 && <p className="ps-settings-note">{t("{count} older bundles are not listed.", {count: new Intl.NumberFormat(locale).format(status.omitted)})}</p>}
-        {status.truncated && <p className="ps-settings-note">{t("The folder holds more than 500 entries; only the first 500 were read.")}</p>}
       </div>
       <aside className="ps-tools-aside">
         {status.can_create && <PostBox title={t("Create a new backup")}>

@@ -39,17 +39,17 @@ func (a *API) listQueueJobs(w http.ResponseWriter, r *http.Request, p access.Pri
 		}
 		limit = n
 	}
-	jobs, err := a.store.ListBackgroundJobs(r.Context(), a.siteID, storage.BackgroundJobFilter{
+	jobs, err := a.store.BackgroundJobsPage(r.Context(), a.siteID, storage.BackgroundJobFilter{
 		Queue:   q.Get("queue"),
 		State:   q.Get("state"),
 		JobType: q.Get("job_type"),
 		Limit:   limit,
-	})
+	}, q.Get("before"))
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": jobs})
+	writeJSON(w, http.StatusOK, jobs)
 }
 
 func (a *API) getQueueJob(w http.ResponseWriter, r *http.Request, p access.Principal) {

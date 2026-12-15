@@ -44,14 +44,12 @@ const (
 
 // Config holds the server-owned parameters required to execute a backup bundle.
 type Config struct {
-	SiteID          uuid.UUID
-	Engine          storage.Engine
-	DSN             string
-	BackupDir       string
-	PrivateFilesDir string
-	ThemesDir       string
-	Modules         []backup.Module
-	AllowDownload   bool
+	SiteID        uuid.UUID
+	Engine        storage.Engine
+	DSN           string
+	BackupDir     string
+	Create        func(context.Context, string) error
+	AllowDownload bool
 }
 
 // Job tracks one asynchronous backup run.
@@ -108,7 +106,7 @@ func (r *Runner) Preflight() PreflightResult {
 	if r == nil || r.cfg.BackupDir == "" {
 		return PreflightResult{Ready: false, Detail: "Start Pressprout with --backup-dir (PRESSPROUT_BACKUP_DIR) to enable backups."}
 	}
-	if r.cfg.DSN == "" {
+	if r.cfg.DSN == "" || r.cfg.Create == nil {
 		return PreflightResult{Ready: false, Engine: string(r.cfg.Engine), Detail: "Database connection parameters are unavailable for live backups."}
 	}
 	if err := backup.CheckNativeTools(r.cfg.Engine, r.cfg.DSN, false); err != nil {
@@ -177,19 +175,19 @@ func (r *Runner) execute(parent context.Context, jobID, outputDir string) {
 	ctx, cancel := context.WithTimeout(parent, backupTimeout)
 	defer cancel()
 
-	err := backup.Create(ctx, outputDir, r.cfg.PrivateFilesDir, r.cfg.ThemesDir, r.cfg.SiteID, r.cfg.Engine, r.cfg.Modules, func(w io.Writer) error {
-		return backup.DumpDatabase(ctx, r.cfg.Engine, r.cfg.DSN, w)
-	})
+	err := r.cfg.Create(ctx, outputDir)
 	var inventoryBytes int64
 	if err == nil {
-		if bundles, _, listErr := backup.ListBundles(context.Background(), r.cfg.BackupDir, 500); listErr == nil {
-			base := filepath.Base(outputDir)
-			for _, b := range bundles {
-				if b.Name == base && b.Summary != nil {
-					inventoryBytes = b.Summary.InventoryBytes
-					break
-				}
+		var root *os.Root
+		root, err = os.OpenRoot(r.cfg.BackupDir)
+		if err == nil {
+			var summary backup.Summary
+			summary, err = backup.ReadSummary(ctx, root, filepath.Base(outputDir))
+			root.Close()
+			if err == nil && summary.SiteID != r.cfg.SiteID {
+				err = ErrForbidden
 			}
+			inventoryBytes = summary.InventoryBytes
 		}
 	}
 	finished := time.Now().UTC()

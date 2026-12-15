@@ -31,6 +31,7 @@ export interface MailHealth {
   workers: {worker_id: string; reported_at: string; transport?: {configuration?: string}}[];
 }
 export interface BackupStatus {
+  latest_complete_at?: string;
   configured: boolean; available: boolean;
   items: {state: "complete" | "incomplete" | "invalid"; this_site: boolean; created_at?: string}[];
 }

@@ -1735,6 +1735,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Diğer makaleler hala bu bölümde yer alıyor veya bir işçi etkinliklerini sunuyor. Daha sonra tekrar deneyin."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Herkese açık URL",
+    "Publish": "Yayımla",
+    "Unpublish": "Yayından kaldır",
+    "Public": "Herkese açık",
+    "Copied": "Kopyalandı",
+    "Load more": "Daha fazla yükle",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Yayımlanan sürümü herkes indirebilir. Parola, koşul veya kota eklenirse herkese açık bağlantı devre dışı kalır.",
+    "Download created.": "İndirme oluşturuldu.",
+    "The log contains no IP addresses, browsers or reader names.": "Günlükte IP adresleri, tarayıcılar veya okuyucu adları yer almaz.",
     "Downloads": "İndirmeler",
     "All downloads": "Tüm Downloads",
     "Add new": "Yeni ekleme",
@@ -1792,7 +1801,7 @@
     "Expires {date}": "{date} izlenme",
     "Expired {date}": "{date} izlenme",
     "Pinned to an article": "Bir makaleye girdi",
-    "Open": "Aç",
+    "Private": "Özel",
     "Loading the download…": "Download için tıklayınız...",
     "This download does not exist on this site.": "Bu download bu siteye ait değildir.",
     "Back to all downloads": "Tüm Downloads'a Dön",
@@ -1891,7 +1900,6 @@
     "Failed responses": "Başarısız cevaplar",
     "Unfinished requests": "Bitmeyen Başvuru",
     "Export CSV": "CSV Yorumlar",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Günlük kayıtlar yalnızca değişiklikleri ve dosya istekleri sağlar: IP adres, tarayıcı veya okuyucu adları yoktur. Her giriş, onu oluşturan desteği adlandırır.",
     "Filter the log": "Filtreyi Kapatın",
     "All events": "Tüm olaylar",
     "Filter": "Filtreye",
@@ -1938,7 +1946,6 @@
     "Save": "Kaydet",
     "Title saved.": "Adı kurtarılmıştır",
     "The download changed elsewhere and was reloaded.": "Download başka yerde değiştirildi ve yeniden yüklendi.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download oluşturulmuştur. Aşağıdaki veya komut satırı ile sürümleri için ödeme yapın.",
     "Enter a whole number from 1 to 9223372036854775807.": "1 ile 9223372036854775807 arasındaki bir sayı girin.",
     "Enter a date and time in UTC.": "UTC'de bir tarih ve saat girin.",
     "Choose a time in the future.": "Gelecekte bir zaman seçin.",
@@ -2791,6 +2798,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Bu sürüm kullanılamıyor.",
     "Media Library": "Medya Kütüphanesi",
     "Media rights": "Medya Hakları",
     "Add new media file": "Yeni Media Dosyası",
@@ -3320,7 +3328,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Sayfa kaldırılamadı. Bir site bölümünün kök sayfası, bölüm silinene kadar yerinde kalır.",
     "Pages outside the tree": "Ağaç dışındaki sayfalar",
     "Only pages appear here. Articles of other types join the tree through the API.": "Burada yalnızca sayfalar görünür. Diğer türlerdeki makaleler ağaca API aracılığıyla katılır.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500'den fazla sayfa ağacın dışında; ilk 500 tanesi listelendi.",
     "Every page is in the tree.": "Her sayfa ağaçta.",
     "Title": "Başlık",
     "Languages": "Diller",
@@ -4467,8 +4474,6 @@
     "Unreadable manifest": "Anlamlı Manifesto",
     "No bundles in the backups folder.": "Backup dosyasında bir paket yok.",
     "A bundle without a manifest did not finish or is still being written.": "Manifesto olmayan bir paket bitmedi veya hala yazılıyor.",
-    "{count} older bundles are not listed.": "{count} Eski Köpekler listelenmiyor.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Dosya 500'den fazla giriş içerir; sadece ilk 500 okundu.",
     "Where backups are read": "Backup'lar Nerede Okunur",
     "Folder": "Folderi",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Masaüstü yalnızca bu klasördeki manifestoları sunucu üzerinde okuyor. Bir yedeklemeyi başlatamaz, indiremez veya geri yükleyemez.",
@@ -6941,6 +6946,7 @@
     "Approve": "Onayla",
     "Reject": "Reddet",
     "Reason for rejecting (optional)": "Reddetme nedeni (isteğe bağlı)",
+    "Result unconfirmed": "Sonuç doğrulanmadı",
     "Pending": "Beklemede",
     "Approved": "Onaylandı",
     "Rejected": "Reddedildi",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Daha fazla yükle",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Süreç"
   },
   "audit#screen": {
+    "Load more": "Daha fazla yükle",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

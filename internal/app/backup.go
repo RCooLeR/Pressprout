@@ -45,32 +45,37 @@ func backupCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			defer store.Close()
-			if err = store.CheckReady(ctx); err != nil {
-				return err
-			}
-			site, err = store.BackupSiteID(ctx, site)
-			if err != nil {
-				return err
-			}
-			private, themes := c.String("private-files-dir"), c.String("themes-dir")
-			registry := commandRegistry(c)
-			if err = verifyBackupData(ctx, store, registry, private, themes); err != nil {
-				return err
-			}
-			inventory, _, err := backupModules(registry)
-			if err != nil {
-				return err
-			}
-			err = backup.Create(ctx, c.String("output"), private, themes, site, engine, inventory, func(w io.Writer) error {
-				return backup.DumpDatabase(ctx, engine, dsn, w)
-			})
-			if err != nil {
+			if err := createSiteBackup(ctx, store, commandRegistry(c), site, engine, dsn, c.String("output"), c.String("private-files-dir"), c.String("themes-dir")); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintln(output, "Backup complete.")
 			return err
 		},
 	}
+}
+
+// All entry points check the source before dumping and the actual copied
+// assets before the manifest can identify the bundle as complete.
+func createSiteBackup(ctx context.Context, store *storage.Store, registry *extension.Registry, site uuid.UUID, engine storage.Engine, dsn, output, private, themes string) error {
+	if err := store.CheckReady(ctx); err != nil {
+		return err
+	}
+	site, err := store.BackupSiteID(ctx, site)
+	if err != nil {
+		return err
+	}
+	if err := verifyBackupData(ctx, store, registry, private, themes); err != nil {
+		return err
+	}
+	inventory, _, err := backupModules(registry)
+	if err != nil {
+		return err
+	}
+	return backup.CreateVerified(ctx, output, private, themes, site, engine, inventory, func(w io.Writer) error {
+		return backup.DumpDatabase(ctx, engine, dsn, w)
+	}, func(private, themes string) error {
+		return verifyBackupAssets(ctx, store, private, themes)
+	})
 }
 
 func restoreCommand(output io.Writer) *cli.Command {
@@ -305,6 +310,10 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 	if err := s.VerifyPasswordRecovery(ctx); err != nil {
 		return err
 	}
+	return verifyBackupAssets(ctx, s, private, themes)
+}
+
+func verifyBackupAssets(ctx context.Context, s *storage.Store, private, themes string) error {
 	var after uuid.UUID
 	for {
 		sites, err := s.ArtifactSitePage(ctx, after)

@@ -55,65 +55,66 @@ type editorialMux interface {
 }
 
 type API struct {
-	personalKeys         *personalKeyRequests
-	presence             *presence.Hub
-	crawlerReadinessInfo crawlerReadinessResponse
-	securityAdmin        http.Handler
-	ipAccess             *ipaccess.Guard
-	siteID, hostID       uuid.UUID
-	store                *storage.Store
-	identity             *access.Service
-	origin               *url.URL
-	publicOrigin         *url.URL
-	cookie               string
-	preview              *preview.Service
-	traces               *diagnostics.Store
-	logs                 *diagnostics.LogStore
-	jobPool              *jobs.Pool
-	cache                httpserver.CacheController
-	environment          string
-	traceEvery           uint64
-	publicationRequests  atomic.Uint64
-	assistantRequests    atomic.Uint64
-	moduleActionRequests atomic.Uint64
-	notFoundExport       atomic.Bool
-	analyticsExport      atomic.Bool
-	downloadLogExport    atomic.Bool
-	downloadGrantKey     []byte
-	importRunning        atomic.Bool
-	backupDir            string
-	backupJobs           *backupjob.Runner
-	importJobs           *importjob.Runner
-	modules              *modules.Service
-	privateFilesDir      string
-	imageGeneration      *imagegen.Service
-	providerAnalytics    *provideranalytics.Service
-	currentTheme         func(context.Context) (*rendering.Renderer, error)
-	themes               *themes.Repository
-	publicHandler        http.Handler
-	textAssistant        TextAssistant
-	draftComposer        draftComposer
-	blockProposer        blockProposer
-	mediaRecommender     mediaRecommender
-	assistantSlots       chan struct{}
-	remoteMCP            *remotemcp.Server
-	moduleConfigured     func(string) bool
-	search               *semantic.Search
-	recoveryKey          *mail.RecoveryKey
-	recoveryFrom         string
-	mailFrom             string
-	mailSecretsDir       string
-	federation           FederatedProvider
-	securityEvents       SecurityEventSink
+	personalKeys                 *personalKeyRequests
+	presence                     *presence.Hub
+	crawlerReadinessInfo         crawlerReadinessResponse
+	securityAdmin                http.Handler
+	ipAccess                     *ipaccess.Guard
+	siteID, hostID               uuid.UUID
+	store                        *storage.Store
+	identity                     *access.Service
+	origin                       *url.URL
+	publicOrigin                 *url.URL
+	cookie                       string
+	preview                      *preview.Service
+	traces                       *diagnostics.Store
+	logs                         *diagnostics.LogStore
+	jobPool                      *jobs.Pool
+	cache                        httpserver.CacheController
+	environment                  string
+	traceEvery                   uint64
+	publicationRequests          atomic.Uint64
+	assistantRequests            atomic.Uint64
+	moduleActionRequests         atomic.Uint64
+	notFoundExport               atomic.Bool
+	analyticsExport              atomic.Bool
+	downloadLogExport            atomic.Bool
+	auditExport                  atomic.Bool
+	downloadGrantKey             []byte
+	importRunning                atomic.Bool
+	backupDir                    string
+	backupJobs                   *backupjob.Runner
+	importJobs                   *importjob.Runner
+	modules                      *modules.Service
+	privateFilesDir              string
+	imageGeneration              *imagegen.Service
+	providerAnalytics            *provideranalytics.Service
+	currentTheme                 func(context.Context) (*rendering.Renderer, error)
+	themes                       *themes.Repository
+	publicHandler                http.Handler
+	textAssistant                TextAssistant
+	draftComposer                draftComposer
+	blockProposer                blockProposer
+	mediaRecommender             mediaRecommender
+	assistantSlots               chan struct{}
+	remoteMCP                    *remotemcp.Server
+	moduleConfigured             func(string) bool
+	search                       *semantic.Search
+	recoveryKey                  *mail.RecoveryKey
+	recoveryFrom                 string
+	mailFrom                     string
+	mailSecretsDir               string
+	federation                   FederatedProvider
+	securityEvents               SecurityEventSink
 	trustedProxies               httpserver.TrustedProxies
 	proxyConfig                  *httpserver.DynamicProxyConfig
 	operationalEnvDefaults       storage.OperationalSettings
 	onOperationalSettingsChanged func(storage.OperationalSettings)
 	geoIP                        *geoip.Database
-	geoIPUpdater            *geoip.Updater
-	geoIPLicenseKeyFile     string
-	geoIPLicenseKeyWritable bool
-	mux                     editorialMux
+	geoIPUpdater                 *geoip.Updater
+	geoIPLicenseKeyFile          string
+	geoIPLicenseKeyWritable      bool
+	mux                          editorialMux
 
 	// recaptchaSecretConfigured is shown in the Desk; the secret stays with the forms handler.
 	recaptchaSecretConfigured bool

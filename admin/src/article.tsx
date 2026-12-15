@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo, useRef, useState} from "react";
+import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {Notice, Snackbar, revealRow} from "@rcooler/react-admin";
 import type {SnackbarNotice} from "@rcooler/react-admin";
@@ -493,16 +493,33 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   // A revision saved elsewhere merges into this draft with the "Keep my edits" merge: an editor
   // without edits sees it at once, separate places merge silently, overlaps open the chooser.
   const pendingLive = useRef<SavedActor | null | undefined>(undefined);
+  const liveRequest = useRef(0);
+  const applyLive = useRef<(latest: Article, actor?: SavedActor) => void>(() => undefined);
+  useLayoutEffect(() => () => {
+    liveRequest.current++;
+    pendingLive.current = undefined;
+  }, [article?.content_id]);
   const liveSync = async (actor?: SavedActor) => {
     if (!article) return;
     if (busy || pendingRecovery) {
       pendingLive.current = actor ?? pendingLive.current ?? null;
       return;
     }
+    const request = ++liveRequest.current;
     let latest: Article;
     try { latest = await api<Article>(`/content/${article.content_id}`); }
     catch { return; }
-    if (String(latest.version) === String(article.version) || latest.content_id !== article.content_id) return;
+    if (request === liveRequest.current) applyLive.current(latest, actor);
+  };
+  // Read the draft and its edits from the latest committed render. The operator
+  // may have typed, started saving or resolved a conflict during the GET.
+  const mergeLive = (latest: Article, actor?: SavedActor) => {
+    if (!article || latest.content_id !== article.content_id || BigInt(latest.version) <= BigInt(article.version)
+      || (conflict && BigInt(latest.version) <= BigInt(conflict.version))) return;
+    if (busy || pendingRecovery) {
+      pendingLive.current = actor ?? pendingLive.current ?? null;
+      return;
+    }
     if (conflict) {
       setConflict(latest);
       setOverlaps([]);
@@ -537,7 +554,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setOverrideEdits(merged.overrides);
     if (who) setLiveNotice({id: Date.now(), message: pt("{name} saved revision {revision}. Their changes are merged into your draft.", {name: who, revision})});
   };
-  liveSyncRef.current = liveSync;
+  useLayoutEffect(() => {
+    liveSyncRef.current = liveSync;
+    applyLive.current = mergeLive;
+  });
   liveTakenRef.current = (place, by) => setLiveNotice({id: Date.now(), message: pt("{name} took over {place}. Your edits there are still in your draft.",
     {name: by?.name ?? "", place: placeLabel(place)})});
   useEffect(() => {

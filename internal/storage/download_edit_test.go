@@ -47,6 +47,75 @@ func TestDownloadEditContract(t *testing.T) {
 		return store.RecordDownloadResult(ctx, contractSite, asset.AuditID, 200, 100)
 	}
 
+	t.Run("public version and restrictions", func(t *testing.T) {
+		file, other := register("public.pdf"), register("other.pdf")
+		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Release", Versions: []uuid.UUID{file.ID, other.ID}})
+		must(err)
+		check := func(got, want error) {
+			t.Helper()
+			if !errors.Is(got, want) {
+				t.Fatalf("got %v, want %v", got, want)
+			}
+		}
+		set := func(id uuid.UUID, revision int64) error {
+			return store.SetPublicDownload(ctx, contractSite, pack, id, revision)
+		}
+		check(store.CheckPublicDownload(ctx, contractSite, pack, file.ID), ErrNotFound)
+		check(set(uuid.New(), 1), ErrNotFound)
+		must(set(file.ID, 1))
+		must(set(file.ID, 2))
+		page, err := store.QueryDownloadPackages(ctx, contractSite, DownloadPackageQuery{Search: "Release", Limit: 10})
+		must(err)
+		if len(page.Items) != 1 || page.Items[0].PublicVersionID == nil || *page.Items[0].PublicVersionID != file.ID {
+			t.Fatalf("public package list %+v", page)
+		}
+		check(set(other.ID, 1), ErrConflict)
+		check(store.RemoveDownloadPackageFile(ctx, contractSite, pack, file.ID), ErrDownloadVersionPublic)
+		check(store.CheckPublicDownload(ctx, uuid.New(), pack, file.ID), ErrNotFound)
+		check(store.CheckPublicDownload(ctx, contractSite, pack, other.ID), ErrNotFound)
+		first, err := store.AuthorizePublicDownload(ctx, contractSite, pack, "GET", true)
+		must(err)
+		must(store.RecordDownloadResult(ctx, contractSite, first.AuditID, 206, 10))
+		must(set(other.ID, 2))
+		check(store.CheckPublicDownload(ctx, contractSite, pack, file.ID), ErrNotFound)
+		must(store.CheckPublicDownload(ctx, contractSite, pack, other.ID))
+		detail, err := store.DownloadPackage(ctx, contractSite, pack)
+		must(err)
+		if detail.Transfers != 1 || detail.GrantsIssued != 0 || detail.PublicVersionID == nil || *detail.PublicVersionID != other.ID {
+			t.Fatalf("public transfers %+v", detail)
+		}
+		for _, version := range detail.Versions {
+			if (version.VersionID == file.ID) != (version.Transfers == 1) {
+				t.Fatalf("transfer counted against wrong version %+v", version)
+			}
+		}
+		log, err := store.DownloadLog(ctx, contractSite, DownloadLogQuery{PackageID: pack, Event: "get", From: time.Now().Add(-time.Hour), Until: time.Now().Add(time.Hour), Limit: 10})
+		must(err)
+		if len(log.Items) != 1 || log.Items[0].GrantID != nil || log.Items[0].FileName != file.Name || !log.Items[0].RangeRequested {
+			t.Fatalf("public audit %+v", log)
+		}
+		verifier, err := password.NewVerifier(uuid.NewString())
+		must(err)
+		_, err = store.SetDownloadPackagePassword(ctx, contractSite, pack, 0, verifier)
+		must(err)
+		check(set(other.ID, 4), ErrDownloadRestricted)
+		_, err = store.SetDownloadPackagePassword(ctx, contractSite, pack, 1, "")
+		must(err)
+		check(store.CheckPublicDownload(ctx, contractSite, pack, other.ID), ErrNotFound)
+		must(set(file.ID, 4))
+		_, _, err = store.SetDownloadPackageLimits(ctx, contractSite, pack, 5, DownloadLimits{DownloadLimit: 1})
+		must(err)
+		check(set(file.ID, 6), ErrDownloadRestricted)
+		check(store.CheckPublicDownload(ctx, contractSite, pack, file.ID), ErrNotFound)
+		_, _, err = store.SetDownloadPackageLimits(ctx, contractSite, pack, 6, DownloadLimits{})
+		must(err)
+		check(store.CheckPublicDownload(ctx, contractSite, pack, file.ID), ErrNotFound)
+		must(set(file.ID, 7))
+		must(store.RevokeDownloadPackage(ctx, contractSite, pack))
+		check(store.CheckPublicDownload(ctx, contractSite, pack, file.ID), ErrNotFound)
+		check(set(file.ID, 8), ErrDownloadPackageClosed)
+	})
+
 	t.Run("unlimited to limited", func(t *testing.T) {
 		file := register("open.pdf")
 		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Open", Versions: []uuid.UUID{file.ID}})

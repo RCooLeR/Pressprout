@@ -32,6 +32,21 @@ type CacheController interface {
 	ClearCache() int
 }
 
+// PurgeSiteCache advances the generation that all servers read before
+// discarding local entries. A failed commit must not report a successful purge.
+func PurgeSiteCache(ctx context.Context, store interface {
+	BumpSiteCacheGeneration(context.Context, uuid.UUID) (int64, error)
+}, site uuid.UUID, cache CacheController) (generation int64, cleared int, err error) {
+	generation, err = store.BumpSiteCacheGeneration(ctx, site)
+	if err != nil {
+		return 0, 0, err
+	}
+	if cache != nil {
+		cleared = cache.ClearCache()
+	}
+	return generation, cleared, nil
+}
+
 var errRenderBusy = errors.New("public render capacity exceeded")
 
 type representation struct {

@@ -19,11 +19,11 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`360`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
+| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`367`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
 | `pressprout site init --username <name> --password-file <file> [--modules <list>]` | Idempotently migrates the database, creates the installation site/host/default `Post` and `Page` types, enables default modules (`analytics,collaboration,aegrail-gate`), and creates the initial owner account. |
 | `pressprout site show` | Print the installed site ID, publication host ID, and built-in content type UUIDs. |
 | `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
-| `pressprout worker [--once] [flags]` | Start the durable background job worker pool (scheduled publications, outbox, webhooks, mail, recurring schedules, semantic search indexing). Auto-discovers installed site ID with zero extra flags. |
+| `pressprout worker [--once] [flags]` | Run the continuous worker, including semantic search indexing when configured. With `--once`, process due publications, outbox and mail, then dispatch due schedules and run one batch of ready jobs per queue. Each batch takes up to the queue's configured number of worker lanes. |
 | `pressprout migrate [--type-file <schema.json>] [--statement-timeout <dur>]` | Apply pending core and compiled-module SQL migrations, and optionally provision a content type. |
 | `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness, and active module histories. |
 | `pressprout healthcheck [--url http://127.0.0.1:8081/readyz]` | Probe the operations readiness endpoint (exits non-zero if unhealthy; ideal for Docker/Kubernetes probes). |
@@ -48,6 +48,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
 | `pressprout media ...` | Inspect media assets, renditions, and rights. |
 | `pressprout download ...` | Upload private file versions, assemble download packages, set passwords/terms/quotas, and issue signed grants (`downloads` module). |
+| `pressprout download public --site-id SITE --package-id PACKAGE --version-id VERSION` | Publish one bound file and return its stable path. Use `--withdraw` in place of `--version-id VERSION` to turn off public access. |
 | `pressprout form ...` | Manage public forms and submissions (`forms` module). |
 | `pressprout discussion ...` | Manage comment policies and moderation (`discussion` module). |
 | `pressprout quality sweep [--changed-only] [--every 1m]` | Run content quality scans for broken internal links, missing alt text, overdue reviews, and stale translations (`quality` module). |

@@ -26,7 +26,7 @@ test("All downloads shows state views, access and lifetime counts, searches, pag
     }
     await row("Planting calendar").getByText("Password", {exact: true}).waitFor();
     await row("Planting calendar").getByText("5 per account", {exact: true}).waitFor();
-    await row("Seed catalogue 2026").getByText("Open", {exact: true}).waitFor();
+    await row("Seed catalogue 2026").getByText("Private", {exact: true}).waitFor();
     await row("Member handbook").getByText(/^Expired /).waitFor();
     await row("Member handbook").getByText("— Expired").waitFor();
 

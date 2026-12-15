@@ -62,10 +62,11 @@ func (s *Store) SetDownloadPackagePassword(ctx context.Context, site, pack uuid.
 	}
 	status := DownloadPackagePasswordStatus{PackageID: pack}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		if _, err := s.lockDownloadPolicy(ctx, tx, site, pack); err != nil {
+		policy, err := s.lockDownloadPolicy(ctx, tx, site, pack)
+		if err != nil {
 			return err
 		}
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(pw.version,0),pw.verifier IS NOT NULL
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT COALESCE(pw.version,0),pw.verifier IS NOT NULL
 			FROM download_packages p`+downloadPasswordJoin+` WHERE p.site_id=? AND p.package_id=?`),
 			s.id(site), s.id(pack)).Scan(&status.Version, &status.Enabled)
 		if err != nil {
@@ -79,6 +80,11 @@ func (s *Store) SetDownloadPackagePassword(ctx context.Context, site, pack uuid.
 		}
 		status.Version++
 		status.Enabled = verifier != ""
+		if status.Enabled && policy.publicVersion.Valid {
+			if err := s.withdrawPublicDownload(ctx, tx, site, pack); err != nil {
+				return err
+			}
+		}
 		if expected == 0 {
 			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO download_package_passwords(site_id,package_id,version,verifier,signing_key)
 				VALUES (?,?,?,?,?)`), s.id(site), s.id(pack), status.Version, nextVerifier, nextKey)

@@ -1675,6 +1675,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Otros artículos todavía incorporan esta sección, o un trabajador está entregando sus eventos. Pruebe de nuevo más tarde."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL pública",
+    "Publish": "Publicar",
+    "Unpublish": "Retirar publicación",
+    "Public": "Público",
+    "Copied": "Copiado",
+    "Load more": "Cargar más",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Cualquiera puede descargar la versión publicada. Si añades una contraseña, condiciones o cuotas, se desactiva el enlace público.",
+    "Download created.": "Descarga creada.",
+    "The log contains no IP addresses, browsers or reader names.": "El registro no incluye direcciones IP, navegadores ni nombres de lectores.",
     "Downloads": "Descargas",
     "All downloads": "Todos los downloads",
     "Add new": "añadir nuevos",
@@ -1732,7 +1741,7 @@
     "Expires {date}": "Cualquier otra {date}",
     "Expired {date}": "Encuentros {date}",
     "Pinned to an article": "Pintado en un artículo",
-    "Open": "Abrir",
+    "Private": "Privado",
     "Loading the download…": "Descargar el download...",
     "This download does not exist on this site.": "Esta descarga no existe en este sitio.",
     "Back to all downloads": "Volver a todas las descargas",
@@ -1831,7 +1840,6 @@
     "Failed responses": "Respuestas fallidas",
     "Unfinished requests": "Solicitudes no completadas",
     "Export CSV": "Exportaciones CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Los registros de registro solo permiten cambios y solicitudes de archivos: no hay IP direcciones, nombres de navegadores o nombres de lectores. Cada entrada nombra la subvención que lo hizo.",
     "Filter the log": "Filtrar el log",
     "All events": "Todos los eventos",
     "Filter": "Filtros",
@@ -1878,7 +1886,6 @@
     "Save": "Guardar",
     "Title saved.": "El título se salvó.",
     "The download changed elsewhere and was reloaded.": "El descargo cambió en otro lugar y se cargó de nuevo.",
-    "Download created. Issue grants for its versions below or with the command line.": "Descarga creado . Emite subvenciones para sus versiones debajo o con la línea de comandos.",
     "Enter a whole number from 1 to 9223372036854775807.": "Introduzca un número entero de 1 a 9223372036854775807.",
     "Enter a date and time in UTC.": "Introduzca una fecha y hora en UTC.",
     "Choose a time in the future.": "Elige un momento en el futuro.",
@@ -2732,6 +2739,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Esta versión no está disponible.",
     "Media Library": "Biblioteca de Medios",
     "Media rights": "Derechos de los medios",
     "Add new media file": "Añadir archivos de medios nuevos",
@@ -3261,7 +3269,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "No se pudo quitar la página. La raíz de una sección del sitio permanece hasta que se elimine la sección.",
     "Pages outside the tree": "Páginas fuera del árbol",
     "Only pages appear here. Articles of other types join the tree through the API.": "Aquí solo aparecen páginas. Los artículos de otros tipos se unen al árbol mediante la API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Hay más de 500 páginas fuera del árbol; se muestran las primeras 500.",
     "Every page is in the tree.": "Todas las páginas están en el árbol.",
     "Title": "Título",
     "Languages": "Idiomas",
@@ -4412,8 +4419,6 @@
     "Unreadable manifest": "Manifiesto Inédito",
     "No bundles in the backups folder.": "No hay bandejas en la carpeta de backups.",
     "A bundle without a manifest did not finish or is still being written.": "Un paquete sin un manifiesto no ha terminado o aún está siendo escrito.",
-    "{count} older bundles are not listed.": "{count} bandejas más antiguas no están listadas.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "La carpeta contiene más de 500 entradas; sólo se han leído las primeras 500.",
     "Where backups are read": "Dónde se leen los backups",
     "Folder": "Folletón",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "El escritorio sólo lee los manifiestos en esta carpeta en el servidor. No puede iniciar, descargar o restaurar una copia de seguridad.",
@@ -6957,6 +6962,7 @@
     "Approve": "Aprobar",
     "Reject": "Rechazar",
     "Reason for rejecting (optional)": "Motivo del rechazo (opcional)",
+    "Result unconfirmed": "Resultado sin confirmar",
     "Pending": "Pendiente",
     "Approved": "Aprobada",
     "Rejected": "Rechazada",
@@ -7189,6 +7195,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Cargar más",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7258,6 +7265,7 @@
     "Duration": "Duración"
   },
   "audit#screen": {
+    "Load more": "Cargar más",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7277,8 +7285,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

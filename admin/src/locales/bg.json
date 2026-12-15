@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Други статии все още вграждат този раздел, или работникът доставя своите събития. Опитайте отново по-късно"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Публичен адрес",
+    "Publish": "Публикуване",
+    "Unpublish": "Спиране на публикацията",
+    "Public": "Публично",
+    "Copied": "Копирано",
+    "Load more": "Зареждане на още",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Всеки може да изтегли публикуваната версия. Добавянето на парола, условия или квоти деактивира публичната връзка.",
+    "Download created.": "Изтеглянето е създадено.",
+    "The log contains no IP addresses, browsers or reader names.": "Дневникът не съдържа IP адреси, браузъри или имена на читатели.",
     "Downloads": "Изтегляния",
     "All downloads": "Всички изтегляния",
     "Add new": "Добавете нови",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Изтегляне {date}",
     "Expired {date}": "Изчезнали {date}",
     "Pinned to an article": "Пълен на статия",
-    "Open": "Отваряне",
+    "Private": "Частно",
     "Loading the download…": "За да изтеглите Download...",
     "This download does not exist on this site.": "Този изтегляне не съществува на този сайт.",
     "Back to all downloads": "Назад към всички изтегляния",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Неуспешни отговори",
     "Unfinished requests": "Недовършени заявки",
     "Export CSV": "Износ CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "В дневниците се допускат само промени и искания за файлове: няма IP адреси, браузъри или имена на читатели. Всеки от тях носи името на гранта, който го е направил.",
     "Filter the log": "Филтрирайте лога",
     "All events": "Всички събития",
     "Filter": "Филтриране",
@@ -1873,7 +1881,6 @@
     "Save": "Запазване",
     "Title saved.": "Заглавието е спасено.",
     "The download changed elsewhere and was reloaded.": "Изтеглянето се промени на друго място и беше презаредено.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download създаден от. Издайте безвъзмездни средства за версиите по-долу или с командния ред.",
     "Enter a whole number from 1 to 9223372036854775807.": "Въведете цяло число от 1 до 9223372036854775807.",
     "Enter a date and time in UTC.": "Въведете дата и час в UTC.",
     "Choose a time in the future.": "Изберете време в бъдеще.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Тази версия не е налична.",
     "Media Library": "Медийна библиотека",
     "Media rights": "Права на медиите",
     "Add new media file": "Добавяне на нови медийни файлове",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Страницата не можа да се премахне. Коренът на раздел на сайта остава, докато разделът не бъде изтрит.",
     "Pages outside the tree": "Страници извън дървото",
     "Only pages appear here. Articles of other types join the tree through the API.": "Тук се показват само страници. Статиите от други типове влизат в дървото чрез API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Повече от 500 страници са извън дървото; показани са първите 500.",
     "Every page is in the tree.": "Всички страници са в дървото.",
     "Title": "Заглавие",
     "Languages": "Езици",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "Неразбираемият манифест",
     "No bundles in the backups folder.": "Няма бутони в папката за резервни копия.",
     "A bundle without a manifest did not finish or is still being written.": "Бутон без манифест не е завършен или все още се пише.",
-    "{count} older bundles are not listed.": "{count} не са включени в списъка.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "В папката има над 500 записи; само първите 500 са прочетени.",
     "Where backups are read": "Къде се четат резервните копия",
     "Folder": "Фолдера",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Десктопът чете само манифестите в тази папка на сървъра. Тя не може да стартира, изтегли или възстанови резервно копие.",
@@ -6941,6 +6946,7 @@
     "Approve": "Одобряване",
     "Reject": "Отхвърляне",
     "Reason for rejecting (optional)": "Причина за отхвърляне (по избор)",
+    "Result unconfirmed": "Непотвърден резултат",
     "Pending": "Чакаща",
     "Approved": "Одобрена",
     "Rejected": "Отхвърлена",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Зареждане на още",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Продължителност"
   },
   "audit#screen": {
+    "Load more": "Зареждане на още",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

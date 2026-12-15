@@ -11,7 +11,7 @@ const origin = "http://blocks.localhost";
 
 // One mocked desk: a Post type (classic by default) and a Book type whose settings open the block
 // editor and switch Tags and Featured image off.
-async function desk() {
+async function desk({live = false} = {}) {
   const {outputFiles} = await build({absWorkingDir:root, plugins:[deskSassPlugin()], entryPoints:["src/main.tsx", "styles/desk.scss"],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic", outdir:"blocks-test", external:["/admin/*"]});
   const javascript = outputFiles.find(file => file.path.endsWith("main.js")).text;
@@ -44,7 +44,8 @@ async function desk() {
     const reply = (json, status = 200) => route.fulfill({json, status});
     if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
-    if (path === "/api/v1/session") return reply({username:"marta", role:"admin", site_id:id(9), user_id:id(8), capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], 
+    if (path === `/api/v1/content/${contentID}/presence`) return reply({presence_id:id(910), heartbeat_seconds:60});
+    if (path === "/api/v1/session") return reply({live_editing:live, username:"marta", role:"admin", site_id:id(9), user_id:id(8), capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
        public_origin:"https://garden.example"});
     if (path === "/api/v1/session/preferences/editor") {
       if (method === "PUT") {
@@ -294,4 +295,53 @@ test("a type sets the default editor, new drafts take the type from the address,
     assert.deepEqual(state.settingsWrites, [{editor:"block"}]);
     assert.deepEqual(state.errors, []);
   } finally {await browser.close();}
+});
+
+test("a delayed live save preserves typing and cannot replace a newer revision", {timeout:90_000}, async () => {
+  const {browser, page, state, contentID} = await desk({live:true});
+  try {
+    await page.addInitScript(() => {
+      window.EventSource = class extends EventTarget {
+        constructor() { super(); window.events = this; }
+        close() {}
+      };
+    });
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+    const title = page.getByRole("textbox", {name:"Title", exact:true});
+    await title.waitFor();
+    await page.waitForFunction(() => !!window.events);
+    const saved = version => page.evaluate(version => window.events.dispatchEvent(new MessageEvent("changed", {
+      data:JSON.stringify({version}),
+    })), version);
+    const waiting = [];
+    await page.route(`${origin}/api/v1/content/${contentID}`, route => waiting.shift()(route));
+    const next = async version => {
+      const get = new Promise(resolve => waiting.push(resolve));
+      await saved(version);
+      const request = await get;
+      const body = structuredClone(state.article.body);
+      body.blocks[0].attrs.text = "Remote revision " + version;
+      return () => request.fulfill({json:{...state.article, version, draft_revision:version, body}});
+    };
+    const fourth = await next(4);
+    await title.fill("A local edit during loading");
+    await fourth();
+    await page.getByText("Remote revision 4", {exact:true}).first().waitFor();
+    assert.equal(await title.inputValue(), "A local edit during loading");
+
+    const fifth = await next(5);
+    const sixth = await next(6);
+    await sixth();
+    const current = page.getByText("Remote revision 6", {exact:true}).first();
+    await current.waitFor();
+    await fifth();
+    const obsolete = await next(4);
+    await obsolete();
+    await page.waitForLoadState("networkidle");
+    assert.ok(await current.isVisible());
+    assert.equal(await title.inputValue(), "A local edit during loading");
+    assert.deepEqual(state.errors, []);
+  } finally {
+    await browser.close();
+  }
 });

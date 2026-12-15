@@ -20,7 +20,7 @@ const auditMessages = defineMessages("audit#screen", [
   "Article password set",
   "Article password removed",
   "SEO focus updated",
-  "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.",
+  "Load more",
   "No audit entries recorded yet.",
   "Time",
   "Action",
@@ -42,20 +42,28 @@ export function AuditLogScreen() {
   const [action, setAction] = useState("all");
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
+  const [next, setNext] = useState("");
+  const [pending, setPending] = useState(false);
   const reqSeq = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (before = "") => {
     const seq = ++reqSeq.current;
     setError("");
+    setPending(true);
+    if (!before) { setItems([]); setNext(""); }
     try {
-      const res = await api<{items: AuditEntry[]}>(`/audit?action=${encodeURIComponent(action)}&limit=200`);
+      const cursor = before ? "&before=" + encodeURIComponent(before) : "";
+      const res = await api<{items: AuditEntry[]; next?: string}>(`/audit?action=${encodeURIComponent(action)}&limit=200${cursor}`);
       if (seq === reqSeq.current) {
-        setItems(res.items ?? []);
+        setItems(previous => before ? [...previous, ...res.items] : res.items);
+        setNext(res.next ?? "");
       }
     } catch (e) {
       if (seq === reqSeq.current) {
         setError(errorText(e));
       }
+    } finally {
+      if (seq === reqSeq.current) setPending(false);
     }
   }, [action]);
 
@@ -92,8 +100,7 @@ export function AuditLogScreen() {
     </div>
 
     <PostBox title={t("Recent entries")}>
-      <p className="ps-settings-note">{t("Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.")}</p>
-      {items.length === 0 ? <p>{t("No audit entries recorded yet.")}</p> :
+      {items.length === 0 ? !pending && !error && <p>{t("No audit entries recorded yet.")}</p> :
         <div className="table-responsive ps-table-scroll">
           <table className="widefat striped">
             <thead><tr>
@@ -110,6 +117,7 @@ export function AuditLogScreen() {
             </tr>)}</tbody>
           </table>
         </div>}
+      {next && <button type="button" className="rc-button" disabled={pending} onClick={() => void load(next)}>{t("Load more")}</button>}
     </PostBox>
   </main>;
 }

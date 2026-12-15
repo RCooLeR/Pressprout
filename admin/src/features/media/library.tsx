@@ -305,7 +305,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
         onChange: value => setSearch(value.replace(/[/\\]/g, "")), onSubmit: value => change({search: value.trim(), item: ""})}}
       pagination={{page, hasNext: !!next, disabled: loading || deleting, labels: labels.paginationLabels, onPage: target => void load(target, cursors)}}/>}
     {dragging && <div className="ps-media-drop-overlay" aria-hidden="true"><p>{t("Drop files to upload")}</p></div>}
-    {query.item && <AttachmentDetails session={session} fileID={query.item} versionID={query.version} tab={query.tab}
+    {query.item && <AttachmentDetails key={query.item} session={session} fileID={query.item} versionID={query.version} tab={query.tab}
       initial={index >= 0 ? items[index] : undefined}
       hrefFor={({tab, version}) => hrefFor({...query, tab: tab ?? query.tab, version: version ?? query.version})}
       onTab={tab => onQuery({...query, tab}, {replace: true})}

@@ -141,6 +141,12 @@ func TestDownloadContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err = store.SetPublicDownload(ctx, contractSite, bound, file.ID, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err = second.CheckPublicDownload(ctx, contractSite, bound, file.ID); err != nil {
+		t.Fatal(err)
+	}
 	boundGrant, err := second.IssueDownloadGrant(ctx, contractSite, bound, file.ID, digest("key bound"), digest("token bound"), time.Hour)
 	if err != nil {
 		t.Fatal(err)
@@ -148,6 +154,9 @@ func TestDownloadContract(t *testing.T) {
 	change.ExpectedVersion++
 	if err = store.Unpublish(ctx, change); err != nil {
 		t.Fatal(err)
+	}
+	if _, err = second.AuthorizePublicDownload(ctx, contractSite, bound, "GET", true); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("withdrawn publication left its public link eligible: %v", err)
 	}
 	if _, err = second.AuthorizeDownload(ctx, contractSite, boundGrant.ID, digest("token bound"), "HEAD", false); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("withdrawn publication left its download eligible: %v", err)

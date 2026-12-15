@@ -1740,6 +1740,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Alte articole încă încorporează această secțiune, sau un lucrător este livrarea evenimentelor sale. Încercați din nou mai târziu."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL public",
+    "Publish": "Publică",
+    "Unpublish": "Retrage publicarea",
+    "Public": "Public",
+    "Copied": "Copiat",
+    "Load more": "Încarcă mai multe",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Oricine poate descărca versiunea publicată. Adăugarea unei parole, a condițiilor sau a cotelor dezactivează linkul public.",
+    "Download created.": "Descărcarea a fost creată.",
+    "The log contains no IP addresses, browsers or reader names.": "Jurnalul nu conține adrese IP, browsere sau numele cititorilor.",
     "Downloads": "Descărcări",
     "All downloads": "Toate descărcările",
     "Add new": "Adaugă nou",
@@ -1797,7 +1806,7 @@
     "Expires {date}": "Închiderea {date}",
     "Expired {date}": "Închiriere {date}",
     "Pinned to an article": "Pictura unui articol",
-    "Open": "Deschide",
+    "Private": "Privat",
     "Loading the download…": "Încărcarea download-ului ...",
     "This download does not exist on this site.": "Acest download nu există pe acest site.",
     "Back to all downloads": "Înapoi la toate descărcările",
@@ -1896,7 +1905,6 @@
     "Failed responses": "Răspunsuri eșuate",
     "Unfinished requests": "Cereri nefinalizate",
     "Export CSV": "Exporturi CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Înregistrările jurnalului permit doar modificări și solicitări de fișiere: nu există IP adrese, browsere sau nume de cititor. Fiecare intrare numește grantul care a făcut-o.",
     "Filter the log": "Filtrează jurnalul",
     "All events": "Toate evenimentele",
     "Filter": "Filtru",
@@ -1943,7 +1951,6 @@
     "Save": "Salvează",
     "Title saved.": "Titlul a fost salvat.",
     "The download changed elsewhere and was reloaded.": "Descărcarea a fost schimbată în altă parte și a fost reîncărcată.",
-    "Download created. Issue grants for its versions below or with the command line.": "Descărcați creat. Emite granturi pentru versiunile sale de mai jos sau cu linia de comandă.",
     "Enter a whole number from 1 to 9223372036854775807.": "Introduceți un număr întreg de la 1 la 9223372036854775807.",
     "Enter a date and time in UTC.": "Introduceți o dată și o oră în UTC.",
     "Choose a time in the future.": "Alegeți un moment în viitor.",
@@ -2797,6 +2804,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Această versiune nu este disponibilă.",
     "Media Library": "Bibliotecă media",
     "Media rights": "Drepturile mass-media",
     "Add new media file": "Adăugați un nou fișier media",
@@ -3326,7 +3334,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Pagina nu a putut fi eliminată. Rădăcina unei secțiuni a site-ului rămâne până când secțiunea este ștearsă.",
     "Pages outside the tree": "Pagini în afara arborelui",
     "Only pages appear here. Articles of other types join the tree through the API.": "Aici apar doar pagini. Articolele de alte tipuri intră în arbore prin API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Mai mult de 500 de pagini sunt în afara arborelui; sunt listate primele 500.",
     "Every page is in the tree.": "Toate paginile sunt în arbore.",
     "Title": "Titlu",
     "Languages": "Limbi",
@@ -4477,8 +4484,6 @@
     "Unreadable manifest": "Manifestul neînvățat",
     "No bundles in the backups folder.": "Nu există niciun pachet în folderul de backup.",
     "A bundle without a manifest did not finish or is still being written.": "Un pachet fără manifest nu a fost finalizat sau este încă în curs de scriere.",
-    "{count} older bundles are not listed.": "{count} de pachete mai vechi nu sunt enumerate.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Folderul conține mai mult de 500 de intrări; numai primele 500 au fost citite.",
     "Where backups are read": "Unde se citesc backup-urile",
     "Folder": "Folderul",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Desktop-ul citește numai manifestele din acest folder de pe server. Nu poate porni, descărca sau restaura o copie de rezervă.",
@@ -6957,6 +6962,7 @@
     "Approve": "Aprobă",
     "Reject": "Respinge",
     "Reason for rejecting (optional)": "Motivul respingerii (opțional)",
+    "Result unconfirmed": "Rezultat neconfirmat",
     "Pending": "În așteptare",
     "Approved": "Aprobată",
     "Rejected": "Respinsă",
@@ -7189,6 +7195,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Încarcă mai multe",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7258,6 +7265,7 @@
     "Duration": "Durată"
   },
   "audit#screen": {
+    "Load more": "Încarcă mai multe",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7277,8 +7285,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

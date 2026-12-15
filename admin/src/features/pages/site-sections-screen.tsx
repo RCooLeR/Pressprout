@@ -10,7 +10,8 @@ import {reusableSectionType} from "../../sections";
 import {changesPageTree} from "./page-tree-screen";
 import {displayItem, effectiveSection, parentMap, sectionChain, suggestSectionKey, validSectionKey} from "./page-tree-model";
 import type {EffectiveValue, ValueSource} from "./page-tree-model";
-import {createSiteSection, deleteSiteSection, loadMenuKeys, loadPageTree, loadSiteSections, saveSiteSection} from "./pages-api";
+import {loadMenus} from "../menus/menus-api";
+import {createSiteSection, deleteSiteSection, loadPageTree, loadSiteSections, saveSiteSection} from "./pages-api";
 import type {PageTreeData, SectionNavigation, SectionTheme, SiteSection, SiteSectionInput, SiteSectionList} from "./pages-api";
 import {pagesMessages} from "./pages-messages";
 
@@ -167,7 +168,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   useEffect(() => {
     if (!bindsMenus) return;
     const controller = new AbortController();
-    loadMenuKeys(defaultLocale, controller.signal).then(result => setMenus(result.items))
+    loadMenus(defaultLocale, controller.signal).then(result => { if (!controller.signal.aborted) setMenus(result); })
       .catch(() => { if (!controller.signal.aborted) setMenusFailed(true); });
     return () => controller.abort();
   }, [bindsMenus, defaultLocale]);

@@ -44,6 +44,18 @@ export function libraryPath(filter: LibraryFilter, options: {before?: string; li
 export const readLibrary = (filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string}, signal?: AbortSignal) =>
   api<LibraryPage>(libraryPath(filter, options), "GET", undefined, undefined, signal);
 
+/** The file's newest upload may have an older ID. Compare creation dates only after all pages arrive. */
+export async function readFileVersions(fileID: string, signal: AbortSignal) {
+  const versions: LibraryItem[] = [];
+  let before = "";
+  do {
+    const page = await readLibrary({}, {fileID, before, limit: 100}, signal);
+    versions.push(...page.items);
+    before = page.next ?? "";
+  } while (before);
+  return versions;
+}
+
 export const readMonths = (signal?: AbortSignal) =>
   api<{items?: unknown[]}>("/media/files/months", "GET", undefined, undefined, signal).then(result => (result.items ?? []).filter(
     (entry): entry is LibraryMonth => typeof (entry as LibraryMonth)?.month === "string" && /^\d{4}-\d{2}$/.test((entry as LibraryMonth).month)));
