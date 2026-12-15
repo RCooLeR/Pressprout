@@ -7,7 +7,7 @@ import {localScheduleInstants} from "../../../scheduling-time";
 import {conflictMessage, failureReason, quickEditArticle} from "./library-actions";
 import type {StatusTarget} from "./library-actions";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
-import type {LibraryItem} from "./library-api";
+import type {LibraryItem, PathContext} from "./library-api";
 import {libraryMessages} from "./library-messages";
 import type {LibraryMessage} from "./library-messages";
 import {browserTimeZone as browserZone} from "../../../desk-time";
@@ -23,8 +23,9 @@ function localMinute(value: string | undefined) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export function QuickEdit({item, canPublish, onCancel, onSaved}: {
+export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   item: LibraryItem;
+  paths: PathContext;
   canPublish: boolean;
   onCancel: () => void;
   onSaved: (title: string) => void;
@@ -63,7 +64,7 @@ export function QuickEdit({item, canPublish, onCancel, onSaved}: {
     setProblem("");
     try {
       await quickEditArticle(item, {title, slug, status: canPublish ? status : initialState, dueAt, timezone: browserZone,
-        publishDraft: offerPublish && publishDraft});
+        publishDraft: offerPublish && publishDraft}, paths);
       onSaved(title || t("Untitled article"));
     } catch (error) {
       setProblem(failureReason(error));

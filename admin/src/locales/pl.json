@@ -1141,7 +1141,7 @@
     "Choose a status": "Wybierz status",
     "Update": "Aktualizuj",
     "Cancel": "Anuluj",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "„Opublikowany” i „Prywatny” publikują najnowszy szkic nieopublikowanych artykułów, za pierwszym razem pod /język/nazwa; w opublikowanych zmienia się tylko widoczność. „Szkic” wycofuje każdą publikację i anuluje zaplanowane działania.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "„Opublikowany” i „Prywatny” publikują najnowszy szkic nieopublikowanych artykułów, za pierwszym razem pod {path}; w opublikowanych zmienia się tylko widoczność. „Szkic” wycofuje każdą publikację i anuluje zaplanowane działania.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Przenieść „{title}” do kosza? Publikacja zostanie wycofana, a zaplanowane działania anulowane. Artykuł można przywrócić jako szkic.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Przenieść zaznaczone artykuły do kosza? Ich publikacje zostaną wycofane, a zaplanowane działania anulowane. Można je przywrócić jako szkice.",
     "Article moved to Trash.": "Artykuł przeniesiono do kosza.",

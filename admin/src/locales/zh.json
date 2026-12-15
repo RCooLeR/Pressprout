@@ -1674,7 +1674,7 @@
     "Choose a status": "选择一个状态",
     "Update": "更新",
     "Cancel": "取消",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "出版社和私人公司首次发布非现场文章的最新草案,在 /locale/slug 上;现场文章只会改变其可见性。草案取消每个出版物和取消等待时间表。",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "出版社和私人公司首次发布非现场文章的最新草案,在 {path} 上;现场文章只会改变其可见性。草案取消每个出版物和取消等待时间表。",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "第{title}章 把你带走?这会取消其发布,并取消任何日程安排。您可以将其恢复为草案。",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "将选定的文章移动到垃圾?他们的出版物被撤销,时间表被取消。您可以将其恢复为草案。",
     "Article moved to Trash.": "文章转到垃圾。",

@@ -1684,7 +1684,7 @@
     "Choose a status": "בחר מצב",
     "Update": "עדכון",
     "Cancel": "ביטול",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published ו-Private מפרסמים את הפרק האחרון של מאמרים שאינם חיים, ב /locale/slug בפעם הראשונה; מאמרים חיים משנים רק את הנראות שלהם. הפרויקט מוריד כל פרסום ומבטל את לוח הזמנים המתוכנן.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published ו-Private מפרסמים את הפרק האחרון של מאמרים שאינם חיים, ב {path} בפעם הראשונה; מאמרים חיים משנים רק את הנראות שלהם. הפרויקט מוריד כל פרסום ומבטל את לוח הזמנים המתוכנן.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "{title} - מהו ה\"מגזר האנושי\"? זה מסיר את פרסומו ומבטל כל לוח זמנים. אתה יכול לשחזר אותו כפרויקט.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "להעביר את המאמרים הנבחרים ל- Spash? הפרסומות שלהם נסגרות, לוח הזמנים בוטל. אתה יכול לשחזר אותם כפרויקטים.",
     "Article moved to Trash.": "המאמר עבר ל-Strach",

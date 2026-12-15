@@ -1,5 +1,6 @@
 import {api} from "../../../api";
-import type {ArticleSummary} from "../../../api";
+import type {ArticleSummary, ContentType} from "../../../api";
+import {suggestedArticlePath} from "../../settings/permalinks";
 import {filtersRequest, libraryRequest} from "./library-query";
 import type {LibraryQuery} from "./library-query";
 
@@ -77,9 +78,16 @@ export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "publish
   catch { return undefined; }
 }
 
-/** The path a first publication uses when the article has none: /locale/slug. */
-export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "content_id">): string {
+/** What the type's permalink template needs besides the article. */
+export interface PathContext {types: readonly ContentType[]; timeZone?: string; defaultLocale?: string}
+
+/**
+ * The path a first publication uses when the article has none: the one the Publish box suggests from
+ * the type's permalink template, or /locale/slug when the template cannot be filled.
+ */
+export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "content_id" | "type_id">, context: PathContext): string {
   if (item.path) return item.path;
   const slug = (item.slug ?? "").trim() || item.content_id;
-  return `/${item.locale}/${slug}`;
+  const type = context.types.find(type => type.type_id === item.type_id);
+  return suggestedArticlePath(type, item.locale, slug, context.timeZone, undefined, context.defaultLocale) || `/${item.locale}/${slug}`;
 }

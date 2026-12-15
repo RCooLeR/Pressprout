@@ -1674,7 +1674,7 @@
     "Choose a status": "Pilih Status",
     "Update": "Perbarui",
     "Cancel": "Batal",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published dan Private mempublikasikan draft terbaru dari artikel yang tidak hidup, di /locale/slug pertama kali; artikel langsung hanya mengubah visibilitas mereka. Draft menarik setiap publikasi dan membatalkan jadwal yang menunggu.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published dan Private mempublikasikan draft terbaru dari artikel yang tidak hidup, di {path} pertama kali; artikel langsung hanya mengubah visibilitas mereka. Draft menarik setiap publikasi dan membatalkan jadwal yang menunggu.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Beralih “{title}” ke Sampah? Ini menarik publikasinya dan membatalkan jadwal apa pun. Anda dapat mengembalikannya sebagai draft.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Mengalihkan artikel yang dipilih ke Sampah? Publikasi mereka ditarik dan jadwal dibatalkan. Anda dapat mengembalikan mereka sebagai draft.",
     "Article moved to Trash.": "Artikel ini dialihkan ke Trash.",

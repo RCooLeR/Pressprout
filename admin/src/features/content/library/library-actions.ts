@@ -1,7 +1,7 @@
 import {api, APIError, errorText} from "../../../api";
 import type {Article} from "../../../api";
 import {defaultArticlePath, libraryState} from "./library-api";
-import type {LibraryItem} from "./library-api";
+import type {LibraryItem, PathContext} from "./library-api";
 
 // Writes behind the list's row actions, quick edit and bulk actions. Each one uses the article
 // endpoints the editor uses, with the version the list read, so a change made elsewhere since
@@ -61,10 +61,10 @@ export type StatusTarget = "published" | "private" | "draft";
 /**
  * Moves one article to a status. Draft withdraws the publication and cancels a pending schedule.
  * Published and Private publish the latest draft of an article that is not live, at its path or
- * /locale/slug; a live article keeps its live revision and changes only its visibility, so a
+ * the one its type suggests; a live article keeps its live revision and changes only its visibility, so a
  * draft still in progress never goes live from a bulk action.
  */
-async function applyStatus(item: LibraryItem, target: StatusTarget, version = item.version): Promise<number> {
+async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathContext, version = item.version): Promise<number> {
   if (target === "draft") {
     if (item.published_revision) {
       const updated = await api<Article>(`/content/${item.content_id}/publication`, "DELETE", undefined, version);
@@ -77,12 +77,12 @@ async function applyStatus(item: LibraryItem, target: StatusTarget, version = it
   if (item.published_revision && item.visibility === visibility) return version;
   const revision = item.published_revision || item.draft_revision;
   const updated = await api<Article>(`/content/${item.content_id}/publication`, "POST",
-    {revision, path: defaultArticlePath(item), visibility}, version);
+    {revision, path: defaultArticlePath(item, paths), visibility}, version);
   return updated.version;
 }
 
-export function setArticleStatus(items: readonly LibraryItem[], target: StatusTarget) {
-  return each(items, async item => ({...item, version: await applyStatus(item, target)}));
+export function setArticleStatus(items: readonly LibraryItem[], target: StatusTarget, paths: PathContext) {
+  return each(items, async item => ({...item, version: await applyStatus(item, target, paths)}));
 }
 
 export interface QuickEditChanges {
@@ -97,7 +97,7 @@ export interface QuickEditChanges {
 }
 
 /** Saves a quick edit: title and slug as a new draft revision, then the chosen status. */
-export async function quickEditArticle(item: LibraryItem, changes: QuickEditChanges): Promise<void> {
+export async function quickEditArticle(item: LibraryItem, changes: QuickEditChanges, paths: PathContext): Promise<void> {
   let version = item.version;
   let draftRevision = item.draft_revision;
   let slug = item.slug ?? "";
@@ -121,12 +121,12 @@ export async function quickEditArticle(item: LibraryItem, changes: QuickEditChan
       {action: "replace", expected_public_revision: item.published_revision, expected_publication_generation: item.generation} :
       {action: "publish"};
     await api(`/content/${item.content_id}/schedule`, "PUT", {...live, due_at: changes.dueAt.toISOString(), timezone: changes.timezone,
-      expected_generation: generation, revision: draftRevision, path: defaultArticlePath(current),
+      expected_generation: generation, revision: draftRevision, path: defaultArticlePath(current, paths),
       visibility: item.visibility === "private" ? "private" : "public"}, version);
     return;
   }
   if (changes.status === "draft") {
-    if (state !== "draft") await applyStatus(current, "draft", version);
+    if (state !== "draft") await applyStatus(current, "draft", paths, version);
     return;
   }
   const visibility = changes.status === "published" ? "public" : "private";
@@ -136,7 +136,7 @@ export async function quickEditArticle(item: LibraryItem, changes: QuickEditChan
   // latest draft goes live if the reader chose to publish it, otherwise the live revision stays.
   if (live && item.visibility === visibility && !(changes.publishDraft && ahead)) return;
   const revision = !live || changes.publishDraft ? draftRevision : item.published_revision as number;
-  await api<Article>(`/content/${item.content_id}/publication`, "POST", {revision, path: defaultArticlePath(current), visibility}, version);
+  await api<Article>(`/content/${item.content_id}/publication`, "POST", {revision, path: defaultArticlePath(current, paths), visibility}, version);
 }
 
 /** What a permanent deletion removed besides the article. */
