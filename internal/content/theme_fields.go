@@ -1,6 +1,10 @@
 package content
 
-import "github.com/google/uuid"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 // ThemeFields contains the values approved for a public theme. An omitted key
 // is absent. Use `with index .Content.Fields "key"` for an optional value.
@@ -8,8 +12,9 @@ import "github.com/google/uuid"
 type ThemeFields map[string]*ThemeField
 
 // ThemeField retains the schema kind and state while exposing an ordinary Go
-// scalar, ThemePrice, ordered []ThemeRow, []ArticleLink or []BlockImage.
-// Gallery images contain only a delivery URL and rendition dimensions.
+// scalar, ThemePrice, BlockVideo, ordered []ThemeRow, []ArticleLink or []BlockImage.
+// Gallery images contain only a delivery URL and rendition dimensions. Themes
+// print a BlockVideo with renderField or read its fields.
 type ThemeField struct {
 	Kind  string
 	State string
@@ -17,6 +22,41 @@ type ThemeField struct {
 	// RichText permits the theme helper to interpret a public text field's
 	// supported HTML when both its retained and current schema request it.
 	RichText bool
+}
+
+// BlockVideo is an MP4 the operator allowed public pages to play, with the
+// poster and subtitles chosen for it. Its addresses belong to one publication.
+type BlockVideo struct {
+	URL           string
+	Width, Height int
+	Duration      time.Duration
+	// PosterURL is empty when the video has no approved poster.
+	PosterURL string
+	Subtitles []VideoSubtitles
+}
+
+// VideoSubtitles is a WebVTT file in the language of Locale; Label is its name
+// in the player's menu.
+type VideoSubtitles struct {
+	URL, Locale, Label string
+}
+
+// VideoPrefix starts the address of every public video, poster and subtitle file.
+const VideoPrefix = "/_media/video/"
+
+// VideoPath is the address of a video on one article's page.
+func VideoPath(article, version uuid.UUID) string {
+	return VideoPrefix + article.String() + "/" + version.String() + ".mp4"
+}
+
+// VideoPosterPath is the address of a video's poster rendition.
+func VideoPosterPath(article, video, poster uuid.UUID, mediaType string) string {
+	return VideoPrefix + article.String() + "/" + video.String() + "/" + poster.String() + RenditionSuffix(mediaType)
+}
+
+// VideoSubtitlesPath is the address of one of a video's subtitle files.
+func VideoSubtitlesPath(article, video, subtitles uuid.UUID) string {
+	return VideoPrefix + article.String() + "/" + video.String() + "/" + subtitles.String() + ".vtt"
 }
 
 // ThemePrice preserves the exact decimal spelling and ISO currency code.
@@ -133,9 +173,14 @@ func (fields ThemeFields) RootFlexibleRows() map[FieldRowBinding]*FlexibleRow {
 // SetGalleryDelivery adapts prepared gallery URLs on request-local field trees.
 // An installation without a media directory omits the complete gallery. A
 // preview rewrites each approved image to its own revision-scoped grant.
+// Both omit videos, which only published public pages play.
 func (fields ThemeFields) SetGalleryDelivery(rewrite func(string) string) {
 	for key, field := range fields {
 		switch values := field.Value.(type) {
+		case BlockVideo:
+			// A preview or password grant has addresses for still images only,
+			// and the public address would refuse an unpublished selection.
+			delete(fields, key)
 		case []BlockImage:
 			if rewrite == nil {
 				delete(fields, key)

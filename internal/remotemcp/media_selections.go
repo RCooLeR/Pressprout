@@ -9,17 +9,17 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func mediaSelectionFields(op string) (map[string]any, []string) {
 	if op == "mediaSelectionSummaries" {
 		return map[string]any{"version_ids": map[string]any{"type": "array", "minItems": 1, "maxItems": 100, "items": map[string]any{"type": "string", "format": "uuid"}}}, []string{"version_ids"}
 	}
-	return map[string]any{"limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 100}, "before": map[string]any{"type": "string", "format": "uuid"}, "prefix": map[string]any{"type": "string", "maxLength": 255}, "kind": map[string]any{"type": "string", "enum": []string{"file", "image"}}}, nil
+	return map[string]any{"limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 100}, "before": map[string]any{"type": "string", "format": "uuid"}, "prefix": map[string]any{"type": "string", "maxLength": 255}, "kind": map[string]any{"type": "string", "enum": []string{"file", "image", "video"}}}, nil
 }
 func parseMediaSelection(op string, raw []byte) (string, error) {
 	if len(raw) == 0 {

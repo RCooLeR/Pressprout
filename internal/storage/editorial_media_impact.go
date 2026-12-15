@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/mp4"
 )
 
 // SelectedMediaReplacement identifies the precise usage seen in the report.
@@ -61,13 +62,13 @@ func (s *Store) PreviewSelectedMedia(ctx context.Context, scope EditorialScope, 
 	case impact.Location == "featured":
 		impact.RenditionKind = "featured"
 	case strings.HasPrefix(impact.Location, "fields/"):
-		// A file field can accept any shared version. An image field requires
-		// an image, and public gallery occurrences use the inline rendition.
+		// A file field can accept any shared version. An image or video field
+		// requires its own type, and public gallery occurrences use the inline rendition.
 		kind, gallery, err := s.mediaOccurrenceField(ctx, tx, article, typeID, in, impact.Location)
 		if err != nil {
 			return ReferenceImpact{}, err
 		}
-		if kind == "image" && !strings.HasPrefix(mediaType, "image/") {
+		if kind == "image" && !strings.HasPrefix(mediaType, "image/") || kind == "video" && mediaType != mp4.MediaType {
 			return ReferenceImpact{}, ErrMediaReferenceUnavailable
 		}
 		if gallery {
@@ -160,7 +161,7 @@ func mediaFieldPlacement(fields []FieldDefinition, values []FieldValue, source u
 			continue
 		}
 		for _, f := range fields {
-			if f.ID == value.FieldID && (f.ReferenceEditor == "file" || f.ReferenceEditor == "image") {
+			if f.ID == value.FieldID && (f.ReferenceEditor == "file" || f.ReferenceEditor == "image" || f.ReferenceEditor == "video") {
 				return f.ReferenceEditor, publicGalleryFieldIDs(fields)[f.ID], nil
 			}
 		}

@@ -4759,6 +4759,70 @@
           }
         }
       },
+      "Video": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "width",
+          "height",
+          "duration_ms",
+          "subtitles"
+        ],
+        "description": "An MP4 (H.264 with optional AAC audio) that the operator allows published pages to play. The server answers byte ranges and checks the permission again on every request.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Displayed width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Displayed height in pixels."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "poster_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Omitted when the video has no approved poster."
+          },
+          "subtitles": {
+            "type": "array",
+            "maxItems": 32,
+            "description": "WebVTT files, the article's own language first.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "locale",
+                "label"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "locale": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
       "Translation": {
         "type": "object",
         "additionalProperties": false,
@@ -4963,6 +5027,9 @@
                 "items": {
                   "$ref": "#/components/schemas/Image"
                 }
+              },
+              {
+                "$ref": "#/components/schemas/Video"
               }
             ]
           }

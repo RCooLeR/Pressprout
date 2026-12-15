@@ -109,7 +109,7 @@ func (refs *promotionReferences) rewrite(doc ContentPromotionDocument, pickers m
 			continue
 		}
 		switch kind := pickers[value.FieldID]; kind {
-		case "article", "image", "file":
+		case "article", "image", "file", "video":
 			target := refs.resolve(kind, *value.Reference)
 			doc.Values[i].Reference = &target
 		default:
@@ -331,6 +331,14 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 	}
 	if len(refs.media) != 0 {
 		if err := s.checkDraftMediaTargets(ctx, tx, in.SiteID, grant.Allows("media", ""), refs.media); err != nil {
+			if !errors.Is(err, ErrMediaReferenceUnavailable) {
+				return err
+			}
+			item.Conflicts = append(item.Conflicts, "mapped_media_unavailable")
+		}
+	}
+	if len(item.Conflicts) == 0 {
+		if err := s.validateVideoFields(ctx, tx, in.SiteID, fields, work.entry.Document.Values); err != nil {
 			if !errors.Is(err, ErrMediaReferenceUnavailable) {
 				return err
 			}

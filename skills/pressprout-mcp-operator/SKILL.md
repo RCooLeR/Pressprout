@@ -111,6 +111,21 @@ references) at a `.svg` URL; an unsafe or malformed SVG returns 422
 `svg-rejected` with the reason. An SVG cannot be the site's social image or
 organization logo, and pages with an SVG cover use the default social image.
 
+Videos are MP4 files (H.264 with optional AAC audio, at most 128 MiB) selected
+in a field whose `reference_editor` is `video`:
+
+1. Upload the MP4, its poster image and its WebVTT subtitles:
+   `POST /api/v1/media/files?name=<file>`, or `import_media_from_url` for a file
+   that arrives within 20 seconds (`upload_media` takes at most 2 MiB).
+2. Approve the poster's `inline-rendition`, then save poster and subtitles with
+   `set_video_companions` (or `PUT /api/v1/media/versions/{id}/video-companions`).
+3. Allow playback with `set_public_video` (or `PUT .../public-video`). A 422
+   `video-format` names what browsers cannot play; re-encode the file then.
+4. Share the MP4 with editors (`set_media_editorial`): an agent can select only
+   shared versions. Then save its `version_id` as the field's `reference_value`.
+
+Allowing playback makes the original file downloadable for visitors.
+
 ## 5. Approval Inbox & Safety Discipline
 
 By default, 9 high-impact mutations queue into **Tools › Approval Inbox**

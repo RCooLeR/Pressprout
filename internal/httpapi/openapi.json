@@ -6481,7 +6481,7 @@
         "summary": "Browse immutable file versions available to the editor",
         "description": "An operator can select any version on the site. Other draft readers see metadata for versions shared with editors. A reference and its lookup confer no delivery grant.",
         "parameters": [
-          {"name":"kind","in":"query","schema":{"enum":["file","image"],"default":"file"},"description":"File includes all detected types. Image includes versions whose detected MIME type starts with image/."},
+          {"name":"kind","in":"query","schema":{"enum":["file","image","video"],"default":"file"},"description":"File includes all detected types. Image includes versions whose detected MIME type starts with image/. Video includes the MP4 versions allowed to play on public pages."},
           {"name":"prefix","in":"query","schema":{"type":"string"},"description":"Case-sensitive literal filename prefix, limited to 255 UTF-8 bytes."},
           {"name":"before","in":"query","schema":{"type":"string","format":"uuid"},"description":"Use the preceding page's next cursor with the same filters."},
           {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":50}}
@@ -6576,11 +6576,13 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary": "Inspect a private image version in the media library",
-        "description": "Requires site operator access. Returns an orientation-corrected JPEG with a maximum edge of 480 pixels; for an SVG original (detected_type image/svg+xml) it returns the sanitized SVG that approval would publish, sized to a maximum edge of 480 pixels and served with the SVG rendition headers (see setFeaturedRendition). The version may be unattached and unshared. The operation changes no sharing, rendition, download or publication state. HEAD returns the same status and representation headers without the image body.",
+        "summary": "Inspect a private image or MP4 version in the media library",
+        "description": "Requires site operator access. Returns the original of an MP4 with byte range support, so an operator can play it before allowing public playback. Returns an orientation-corrected JPEG with a maximum edge of 480 pixels; for an SVG original (detected_type image/svg+xml) it returns the sanitized SVG that approval would publish, sized to a maximum edge of 480 pixels and served with the SVG rendition headers (see setFeaturedRendition). The version may be unattached and unshared. The operation changes no sharing, rendition, download or publication state. HEAD returns the same status and representation headers without the image body.",
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
         "responses": {
-          "200": {"description":"Private, non-cacheable image preview.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/svg+xml":{"schema":{"type":"string"}}}},
+          "200": {"description":"Private, non-cacheable preview.","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/svg+xml":{"schema":{"type":"string"}},"video/mp4":{"schema":{"type":"string","format":"binary"}}}},
+          "206": {"description":"The requested bytes of an MP4.","content":{"video/mp4":{"schema":{"type":"string","format":"binary"}}}},
+          "416": {"description":"The requested range lies outside the MP4."},
           "401": {"$ref":"#/components/responses/Problem"},
           "403": {"$ref":"#/components/responses/Problem"},
           "404": {"$ref":"#/components/responses/Problem"},
@@ -6679,6 +6681,96 @@
         "responses": {
           "200":{"description":"Current inline rendition approval.","content":{"application/json":{"schema":{"type":"object","required":["inline_rendition"],"properties":{"inline_rendition":{"type":"boolean"}}}}}},
           "422":{"description":"The original cannot become a public image: inline-image-format for an unsupported or undecodable raster, svg-rejected (the title gives the reason) for an SVG the sanitizer refuses.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/media/versions/{id}/public-video": {
+      "put": {
+        "operationId": "setPublicVideo",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Allow or withdraw public playback of an original MP4",
+        "description": "Requires operator access. Allowing playback reads the file's headers: it must be a complete, progressive MP4 (moov and mdat, not fragmented) whose video is 8-bit 4:2:0 H.264 (Baseline, Main or High profile) and whose audio, if any, is AAC; other tracks, such as chapters, are ignored. Published articles then play the unchanged original, with its embedded metadata, wherever a public field with reference_editor video selects this version. Withdrawing the permission stops playback at the next request. Sharing the version with editors is a separate decision. An MCP client with a site-wide media grant uses set_public_video.",
+        "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
+        "responses": {
+          "200":{"description":"Current playback permission, with the displayed size and length of an allowed video.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicVideo"}}}},
+          "422":{"description":"The version is not an MP4 (invalid), or browsers cannot play it (video-format; the title gives the reason).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/media/versions/{id}/video-companions": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "get": {
+        "operationId": "getVideoCompanions",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the poster and subtitles shown with an MP4",
+        "description": "Requires operator access. An MCP client with a site-wide media grant uses get_video_companions.",
+        "responses": {
+          "200":{"description":"The video's poster image and subtitle files, ordered by language.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/VideoCompanions"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setVideoCompanions",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "media",
+          "credential": "cookie_session",
+          "scope": "media",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Replace the poster and subtitles shown with an MP4",
+        "description": "Requires operator access. The request replaces the whole selection, wherever the video plays; it does not need the playback permission. The poster is shown through the image's approved inline rendition (setInlineRendition) and disappears when that approval is withdrawn. Each subtitle file is an uploaded WebVTT version (detected_type text/vtt), at most one per language. Choosing a file lets published pages deliver it with this video only. A chosen file cannot be deleted from the library until it is removed here. An MCP client with a site-wide media grant uses set_video_companions.",
+        "parameters": [{"$ref":"#/components/parameters/origin"}],
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VideoCompanions"}}}},
+        "responses": {
+          "200":{"description":"The stored selection.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/VideoCompanions"}}}},
+          "422":{"description":"video-poster: the poster is not an image with an approved inline rendition. video-subtitles: a file is not UTF-8 WebVTT of at most 2 MiB with a timed cue. invalid: the version is not an MP4, or a language or label is invalid or repeated.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -7348,7 +7440,7 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },"summary":"Permanently delete a logical file and all its versions",
-        "description":"Operator only. Deletes every version of the file with its rights history, description, library alt text and captions, prepared public renditions and image generation receipts. A file that any article revision or download package references returns 409 media-in-use; while the site reference index rebuilds the request fails like other reference checks. The stored bytes stay in the private file store.",
+        "description":"Operator only. Deletes every version of the file with its rights history, description, library alt text and captions, prepared public renditions and image generation receipts. A file that any article revision, download package or video (as its poster or subtitles) references returns 409 media-in-use; while the site reference index rebuilds the request fails like other reference checks. The stored bytes stay in the private file store.",
         "parameters":[{"$ref":"#/components/parameters/origin"}],
         "responses":{
           "204":{"description":"Deleted"},
@@ -18798,8 +18890,8 @@
           },
           "reference_editor": {
             "type": "string",
-            "enum": ["article","image","file"],
-            "description": "Select a visible article or pin an available immutable media version. Omitting the setting keeps the ordinary UUID control."
+            "enum": ["article","image","file","video"],
+            "description": "Select a visible article or pin an available immutable media version. A video field accepts MP4 versions and, when public, gives themes a player for an allowed one (see setPublicVideo). Omitting the setting keeps the ordinary UUID control."
           },
           "layout_min_rows": {
             "type": "integer",
@@ -20737,6 +20829,29 @@
           "slug"
         ]
       },
+      "PublicVideo": {
+        "type":"object","required":["public_video"],
+        "properties":{
+          "public_video":{"type":"boolean"},
+          "width":{"type":"integer","description":"Displayed width in pixels; only while playback is allowed."},
+          "height":{"type":"integer","description":"Displayed height in pixels; only while playback is allowed."},
+          "duration_ms":{"type":"integer","format":"int64","description":"Length in milliseconds; only while playback is allowed."}
+        }
+      },
+      "VideoCompanions": {
+        "type":"object","additionalProperties":false,"required":["subtitles"],
+        "properties":{
+          "poster_version_id":{"type":["string","null"],"format":"uuid","description":"An image version with an approved inline rendition. Omitted or null means no poster."},
+          "subtitles":{"type":"array","maxItems":32,"items":{
+            "type":"object","additionalProperties":false,"required":["version_id","locale","label"],
+            "properties":{
+              "version_id":{"type":"string","format":"uuid","description":"A WebVTT file version."},
+              "locale":{"type":"string","maxLength":35,"description":"BCP 47 language of the text; unique in the list."},
+              "label":{"type":"string","maxLength":100,"description":"The language's name in the player's menu."}
+            }
+          }}
+        }
+      },
       "EditorialSharing": {
         "type":"object","required":["editorial"],"properties":{"editorial":{"type":"boolean"}}
       },
@@ -20752,7 +20867,8 @@
           "name":{"type":"string"},"detected_type":{"type":"string"},"bytes":{"type":"integer","format":"int64"},
           "created_at":{"type":"string","format":"date-time"},"editorial":{"type":"boolean"},
           "featured_rendition":{"type":"boolean","description":"Whether this visible version is approved for featured delivery."},
-          "inline_rendition":{"type":"boolean","description":"Whether this visible version is approved for inline delivery."}
+          "inline_rendition":{"type":"boolean","description":"Whether this visible version is approved for inline delivery."},
+          "public_video":{"type":"boolean","description":"Whether published pages may play this visible MP4 version."}
         }
       },
       "MediaRightsTerritory": {"type":"string","pattern":"^(GLOBAL|[A-Z]{2})$"},
@@ -20800,6 +20916,7 @@
           "editorial": {"type":"boolean","description":"Whether this version appears in the editorial picker for site draft readers."},
           "featured_rendition": {"type":"boolean","description":"Whether the operator prepared a public featured image rendition for this version."},
           "inline_rendition": {"type":"boolean","description":"Whether this version has been approved for inline article images."},
+          "public_video": {"type":"boolean","description":"Whether published pages may play this MP4 version."},
           "version_id": {
             "type": "string",
             "format": "uuid"
@@ -20818,7 +20935,7 @@
           },
           "detected_type": {
             "type": "string",
-            "description": "MIME type sniffed from the original's first bytes when it was uploaded. A UTF-8 text file whose root element is <svg> (after an optional XML declaration, comments and DOCTYPE within the first 4 KiB) is image/svg+xml."
+            "description": "MIME type sniffed from the original's first bytes when it was uploaded. A UTF-8 text file whose root element is <svg> (after an optional XML declaration, comments and DOCTYPE within the first 4 KiB) is image/svg+xml. A UTF-8 text file that starts with the WEBVTT signature is text/vtt."
           },
           "name": {
             "type": "string"
@@ -20861,7 +20978,7 @@
         "allOf": [
           {"$ref": "#/components/schemas/MediaVersion"},
           {"type":"object","required":["attached"],"properties":{
-            "attached":{"type":"boolean","description":"An article revision or download package references this version, or with view=files any version of the file."},
+            "attached":{"type":"boolean","description":"An article revision, download package or video references this version, or with view=files any version of the file."},
             "version_count":{"type":"integer","description":"Versions of the logical file; only with view=files."}
           }}
         ]

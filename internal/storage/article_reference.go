@@ -204,7 +204,7 @@ func changedDraftReferenceTargets(pickers map[uuid.UUID]string, prior, values []
 		switch editor {
 		case "article":
 			articles[id] = true
-		case "image", "file":
+		case "image", "file", "video":
 			media[id] = media[id] || editor == "image"
 		}
 	}
