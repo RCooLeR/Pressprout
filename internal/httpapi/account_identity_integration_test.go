@@ -304,7 +304,12 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 			t.Fatalf("confirmation body has no desk link: %q", body)
 		}
 		link := strings.Fields(fragment)[0]
-		problemType(d.request("POST", "/api/v1/account-recovery/email/confirm", "", "", map[string]string{"token": "A" + link[1:]}, 400), "recovery-link")
+		// The token is random, so pick a first character it does not already have.
+		wrong := "A"
+		if strings.HasPrefix(link, wrong) {
+			wrong = "B"
+		}
+		problemType(d.request("POST", "/api/v1/account-recovery/email/confirm", "", "", map[string]string{"token": wrong + link[1:]}, 400), "recovery-link")
 		d.request("POST", "/api/v1/account-recovery/email/confirm", "", "", map[string]string{"token": link}, 204)
 		problemType(d.request("POST", "/api/v1/account-recovery/email/confirm", "", "", map[string]string{"token": link}, 400), "recovery-link")
 		status = recoveryEmailResponse{}
