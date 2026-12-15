@@ -14,6 +14,7 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     article(22, "Cover crops", {state:"draft", day:3}),
     article(23, "About studio", {type:1, state:"private", day:8}),
     article(24, "Old notice", {state:"draft", day:1}),
+    article(25, "Garden tours", {type:1, state:"draft", day:2}),
   ]};
   const errors = [];
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -41,7 +42,8 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Garden Aster");
     assert.equal(writes().length, 0);
 
-    // A draft gets a new title and slug and is published at /locale/slug.
+    // A draft gets a new title and slug and is published where the Publish box suggests: at /slug in
+    // the site's default language.
     await quick("Garden Zinnia").click();
     assert.equal(await form.getByRole("combobox", {name:"Status", exact:true}).inputValue(), "draft");
     await form.getByRole("textbox", {name:"Title", exact:true}).fill("Zinnias for cutting");
@@ -51,7 +53,7 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     await form.getByRole("button", {name:"Update", exact:true}).click();
     await notice("“Zinnias for cutting” updated.").waitFor();
     assert.deepEqual(writes(), [`PUT /api/v1/content/${id(20)}`, `POST /api/v1/content/${id(20)}/publication`]);
-    assert.deepEqual(state.publications.at(-1), {id:id(20), revision:2, path:"/en/zinnias", visibility:"public"});
+    assert.deepEqual(state.publications.at(-1), {id:id(20), revision:2, path:"/zinnias", visibility:"public"});
     await row("Zinnias for cutting").getByRole("link", {name:"View “Zinnias for cutting” on the site"}).waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Zinnias for cutting");
 
@@ -75,7 +77,7 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     await notice("“Cover crops” updated.").waitFor();
     const schedule = state.schedules.at(-1);
     assert.deepEqual({...schedule}, {id:id(22), action:"publish", due_at:"2030-03-01T08:00:00.000Z", timezone:"Europe/Warsaw",
-      expected_generation:0, revision:1, path:"/en/entry-22", visibility:"public"});
+      expected_generation:0, revision:1, path:"/entry-22", visibility:"public"});
     assert.ok((await row("Cover crops").locator(".rc-column-title").innerText()).includes("— Scheduled"));
 
     // A conflict keeps quick edit open with the reader's changes.
@@ -105,6 +107,16 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     assert.deepEqual(writes().slice(before), [`DELETE /api/v1/content/${id(23)}/publication`]);
     // The notice comes before the list reloads, so wait for the row to show its new state.
     await row("About studio").locator(".rc-column-title").filter({hasText:"— Draft"}).waitFor();
+
+    // A first publication in bulk uses the address each article's type suggests, and says so.
+    await row("Garden tours").getByRole("checkbox").check();
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("edit");
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    await bulk.getByText("at /{locale}/about/{slug} the first time").waitFor();
+    await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("published");
+    await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Garden tours” updated.").waitFor();
+    assert.deepEqual(state.publications.at(-1), {id:id(25), revision:1, path:"/about/entry-25", visibility:"public"});
 
     // Bulk Trash asks before withdrawing live articles; the notice restores them as drafts.
     await row("Asters").getByRole("checkbox").check();

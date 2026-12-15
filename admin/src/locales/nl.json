@@ -1614,7 +1614,7 @@
     "Choose a status": "Kies een status",
     "Update": "Bijwerken",
     "Cancel": "Annuleren",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published en Private publiceren de nieuwste ontwerp van artikelen die niet live zijn, op /locale/slug de eerste keer; live artikelen veranderen alleen hun zichtbaarheid. Het ontwerp trekt elke publicatie terug en annuleert wachtende schema's.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published en Private publiceren de nieuwste ontwerp van artikelen die niet live zijn, op {path} de eerste keer; live artikelen veranderen alleen hun zichtbaarheid. Het ontwerp trekt elke publicatie terug en annuleert wachtende schema's.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Verplaatsen “{title}” naar vuilnis? Dit trekt zijn publicatie terug en annuleert elk schema. U kunt het als ontwerp herstellen.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "De geselecteerde artikelen verplaatsen naar vuilnis? Hun publicaties worden ingetrokken en schema's worden geannuleerd. Je kunt ze herstellen als ontwerpen.",
     "Article moved to Trash.": "Artikel verplaatst naar Trash.",

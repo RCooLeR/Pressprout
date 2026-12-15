@@ -1619,7 +1619,7 @@
     "Choose a status": "Odaberite status",
     "Update": "Ažuriraj",
     "Cancel": "Odustani",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published i Private objavljuju najnoviji nacrt članaka koji nisu uživo, na /locale/slug prvi put; uživo članci mijenjaju samo njihovu vidljivost. Nacrt povlači svaku publikaciju i otkazuje rasporede koji su u tijeku.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published i Private objavljuju najnoviji nacrt članaka koji nisu uživo, na {path} prvi put; uživo članci mijenjaju samo njihovu vidljivost. Nacrt povlači svaku publikaciju i otkazuje rasporede koji su u tijeku.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Prelazite “{title}” u Trash? To povlači njegovo objavljivanje i otkazuje bilo koji raspored. Možete ga vratiti kao nacrt.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Premjestiti odabrane članke u smeće? Njihove publikacije su povučene, a rasporedi otkazani. Možete ih vratiti kao nacrt.",
     "Article moved to Trash.": "Članak je prebačen u Trash.",

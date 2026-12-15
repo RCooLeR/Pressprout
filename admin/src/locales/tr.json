@@ -1679,7 +1679,7 @@
     "Choose a status": "Bir statü seçin",
     "Update": "Güncelle",
     "Cancel": "İptal",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Yayınlanan ve Özel, ilk kez /locale/slug adresinde yayınlanmayan en son makaleleri yayınlar; canlı makaleler sadece görünürlüğünü değiştirir. Tasarım her yayınları geri alır ve beklenen programları iptal eder.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Yayınlanan ve Özel, ilk kez {path} adresinde yayınlanmayan en son makaleleri yayınlar; canlı makaleler sadece görünürlüğünü değiştirir. Tasarım her yayınları geri alır ve beklenen programları iptal eder.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "“{title}”yi çöplüğe taşıyın? Bu, yayınlanmasını geri alır ve herhangi bir programı iptal eder. Tasarım olarak geri yükleyebilirsiniz.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Seçilen makaleleri çöplüğe taşıyın? Yayınları geri çekilir ve programlar iptal edilir. Tasarımlar olarak geri yükleyebilirsiniz.",
     "Article moved to Trash.": "Makale çöp için taşınmıştır.",

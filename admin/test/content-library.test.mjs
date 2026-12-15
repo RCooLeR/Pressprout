@@ -75,9 +75,14 @@ test("row states, live links and first publication paths follow the server's fie
   assert.equal(publicArticleURL({...live, path:"//outside.example/x"}, "https://public.example"), undefined);
   assert.equal(publicArticleURL({...live, visibility:"private"}, "https://public.example"), undefined);
   assert.equal(publicArticleURL(live, "javascript:alert(1)"), undefined);
-  assert.equal(defaultArticlePath({locale:"en", slug:"seed-packets", content_id:id}), "/en/seed-packets");
-  assert.equal(defaultArticlePath({locale:"en", slug:" ", content_id:id}), `/en/${id}`);
-  assert.equal(defaultArticlePath({locale:"en", slug:"x", path:"/en/kept", content_id:id}), "/en/kept");
+  const paths = {defaultLocale:"uk", types:[{type_id:"post", key:"post", label:"Post", settings:{path_template:"/{locale}/blog/{slug}"}},
+    {type_id:"page", key:"page", label:"Page"}]};
+  // The address the Publish box suggests, without a prefix in the default language.
+  assert.equal(defaultArticlePath({type_id:"post", locale:"uk", slug:"nasinnia", content_id:id}, paths), "/blog/nasinnia");
+  assert.equal(defaultArticlePath({type_id:"post", locale:"en", slug:"seed-packets", content_id:id}, paths), "/en/blog/seed-packets");
+  assert.equal(defaultArticlePath({type_id:"page", locale:"en", slug:"seed-packets", content_id:id}, paths), "/en/seed-packets");
+  assert.equal(defaultArticlePath({type_id:"gone", locale:"en", slug:" ", content_id:id}, paths), `/en/${id}`);
+  assert.equal(defaultArticlePath({type_id:"post", locale:"en", slug:"x", path:"/en/kept", content_id:id}, paths), "/en/kept");
 });
 
 test("conflicts read as one message; other failures keep the server's words", async () => {

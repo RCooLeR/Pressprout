@@ -1689,7 +1689,7 @@
     "Choose a status": "Vyberte si status",
     "Update": "Aktualizovať",
     "Cancel": "Zrušiť",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publikované a súkromné publikujú najnovšie návrhy článkov, ktoré nie sú živé, na /locale/slug prvýkrát; živé články menia iba ich viditeľnosť. Návrh stiahne každú publikáciu a zruší čakajúce rozvrhy.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publikované a súkromné publikujú najnovšie návrhy článkov, ktoré nie sú živé, na {path} prvýkrát; živé články menia iba ich viditeľnosť. Návrh stiahne každú publikáciu a zruší čakajúce rozvrhy.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Prejsť “{title}” na Trash? Týmto sa stiahne jeho publikácia a zruší sa akýkoľvek harmonogram. Môžete ho obnoviť ako návrh.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Presunúť vybrané položky do odpadkov? Ich publikácie sú stiahnuté a rozvrhy zrušené. Môžete ich obnoviť ako návrhy.",
     "Article moved to Trash.": "Článok sa presunul do Trnavy.",

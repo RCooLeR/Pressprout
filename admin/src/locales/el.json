@@ -1679,7 +1679,7 @@
     "Choose a status": "Επιλέξτε ένα καθεστώς",
     "Update": "Ενημέρωση",
     "Cancel": "Ακύρωση",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Τα δημοσιευμένα και τα ιδιωτικά δημοσιεύουν το τελευταίο σχέδιο άρθρων που δεν είναι ζωντανά, στο /locale/slug για πρώτη φορά. ζωντανά άρθρα αλλάζουν μόνο την προβολή τους. Το σχέδιο αποσύρει κάθε δημοσίευση και ακυρώνει αναμενόμενα χρονοδιαγράμματα.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Τα δημοσιευμένα και τα ιδιωτικά δημοσιεύουν το τελευταίο σχέδιο άρθρων που δεν είναι ζωντανά, στο {path} για πρώτη φορά. ζωντανά άρθρα αλλάζουν μόνο την προβολή τους. Το σχέδιο αποσύρει κάθε δημοσίευση και ακυρώνει αναμενόμενα χρονοδιαγράμματα.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "{title} «Ανακατεύθυνση» στο Σκουπίδι; Αυτό ανακαλεί τη δημοσίευσή του και ακυρώνει οποιοδήποτε χρονοδιάγραμμα. Μπορείτε να το επαναφέρετε ως σχέδιο.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Μετακινήστε τα επιλεγμένα άρθρα στο Σκουπίδι; Οι δημοσιεύσεις τους αποσύρονται και τα χρονοδιαγράμματα ακυρώνονται. Μπορείτε να τα επαναφέρετε ως σχέδια.",
     "Article moved to Trash.": "Το άρθρο μεταφέρθηκε στο Σκουπίδι.",

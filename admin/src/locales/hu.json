@@ -1614,7 +1614,7 @@
     "Choose a status": "Válasszon egy státuszt",
     "Update": "Frissítés",
     "Cancel": "Mégse",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "A közzétett és a magáncélú cikkek nem élő cikkek legfrissebb tervezetét publikálják először az /locale/slug címen; az élő cikkek csak láthatóságukat változtatják meg. A tervezet visszavonja az egyes kiadványokat, és törli a várakozó ütemterveket.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "A közzétett és a magáncélú cikkek nem élő cikkek legfrissebb tervezetét publikálják először az {path} címen; az élő cikkek csak láthatóságukat változtatják meg. A tervezet visszavonja az egyes kiadványokat, és törli a várakozó ütemterveket.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "A „{title}” a szemétre költözik? Ez visszavonja a közzétételét és törli az ütemtervet. Javaslatként helyreállíthatja.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "A kiválasztott cikkeket szemétbe helyezzük? A kiadványokat visszavonták, a menetrendeket törölték. Tervezésként helyreállíthatja őket.",
     "Article moved to Trash.": "A cikk a szemétbe került.",

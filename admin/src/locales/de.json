@@ -1614,7 +1614,7 @@
     "Choose a status": "Wählen Sie einen Status",
     "Update": "Aktualisieren",
     "Cancel": "Abbrechen",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published und Private veröffentlichen zum ersten Mal den neuesten Entwurf von Artikeln, die nicht live sind, bei /locale/slug; Live-Artikel ändern nur ihre Sichtbarkeit. Entwurf zieht jede Veröffentlichung zurück und storniert absehbare Zeitpläne.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published und Private veröffentlichen zum ersten Mal den neuesten Entwurf von Artikeln, die nicht live sind, bei {path}; Live-Artikel ändern nur ihre Sichtbarkeit. Entwurf zieht jede Veröffentlichung zurück und storniert absehbare Zeitpläne.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "„{title}“ in den Müll verschieben? Dies zieht seine Veröffentlichung zurück und annulliert jeden Zeitplan. Sie können es als Entwurf wiederherstellen.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Die ausgewählten Artikel in den Müll verschieben? Ihre Veröffentlichungen werden zurückgezogen und Zeitpläne abgesagt. Sie können sie als Entwürfe wiederherstellen.",
     "Article moved to Trash.": "Der Artikel wurde in den Schrott verlegt.",
