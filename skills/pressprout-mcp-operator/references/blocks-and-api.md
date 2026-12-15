@@ -109,9 +109,12 @@ Exact wire schemas verified against `internal/content/blocks.go`,
   - `{"type": "hardBreak"}` (no `text`, no `marks`)
   - Marks: `bold`, `italic`, `strike`, `code`, `superscript`, `subscript` (no
     `attrs`; `superscript` and `subscript` cannot coexist), `link` (`attrs` with
-    `href`, optional `target`, `rel`).
-  - Allowed `href`: `https://<host>/...` or relative path `/...` (no
-    whitespace, no control chars, no `//`, no `http://` or `javascript:`).
+    `href`, optional `target`, `rel`; no `null` values). A mark may appear only
+    once per text node.
+  - Allowed `href`: `https://<host>/...` or relative path `/...`, at most 2048
+    characters (no whitespace, control chars or backslashes, no `//`, no
+    `http://`, `mailto:`, `tel:` or `javascript:`).
+  - A rich-text `doc` contains only `paragraph` nodes.
 - **`core.image`**: Both `"alt"` and `"caption"` must be present as strings. If
   `"decorative": true`, `"alt"` must be `""`.
 - **Top-level optional document keys**: `seo`, `excerpt`, `sticky`,
@@ -134,7 +137,8 @@ Keyed by block UUID (or flexible `row_id`):
 
 ## 2. Admin REST API Media 4-Step Sequence
 
-When using `/api/v1/*` directly (Bearer key or Desk session):
+With a Desk session (an integration key reaches step 4 only; uploads and rendition
+approvals answer it `401`):
 
 ```sh
 # 1. Upload raw bytes
@@ -147,10 +151,13 @@ PUT /api/v1/media/versions/{version_id}/editorial
 
 # 3. Approve inline and/or featured rendition
 PUT /api/v1/media/versions/{version_id}/inline-rendition
+{"enabled": true}
 PUT /api/v1/media/versions/{version_id}/featured-rendition
+{"enabled": true}
 
-# 4. Set localized alt text and caption
+# 4. Set localized alt text and caption (both required)
 PUT /api/v1/media/versions/{version_id}/texts?locale=en
+If-Match: "0"
 {"alt": "Dashboard overview", "caption": ""}
 ```
 
@@ -181,6 +188,20 @@ PUT /api/v1/media/versions/{version_id}/texts?locale=en
 
 ## 5. Client Config Snippets
 
+### Claude Code, Codex, Antigravity
+```sh
+# Claude Code: the site's remote MCP file registers the native client claude-code
+claude mcp add --transport http --client-id claude-code pressprout https://your-site.example/mcp
+# Codex: signs in as https://chatgpt.com/oauth/codex (site allows chatgpt.com) or by loopback DCR
+codex mcp add pressprout --url https://your-site.example/mcp
+codex mcp login pressprout
+```
+Antigravity (`~/.gemini/config/mcp_config.json`, or a plugin's
+`mcp_config.json`; the site allows `antigravity.google`):
+```json
+{"mcpServers": {"pressprout": {"url": "https://your-site.example/mcp"}}}
+```
+
 ### VS Code / Cursor (Streamable HTTP + Profile)
 ```json
 {
@@ -199,7 +220,7 @@ PUT /api/v1/media/versions/{version_id}/texts?locale=en
 ### Article-Scoped Local Stdio Grant (Single Article)
 ```sh
 pressprout mcp \
-  --origin https://desk.example.org \
-  --grant-file /private/article-grant.json
+  --admin-origin https://desk.example.org \
+  --token-file /private/article-token
 ```
 Tools exposed: `read_draft`, `list_cover_images`, `submit_proposal`.

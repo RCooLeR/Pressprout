@@ -25,9 +25,9 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
 | `pressprout worker [--once] [flags]` | Start the durable background job worker pool (scheduled publications, outbox, webhooks, mail, recurring schedules, semantic search indexing). Auto-discovers installed site ID with zero extra flags. |
 | `pressprout migrate [--type-file <schema.json>] [--statement-timeout <dur>]` | Apply pending core and compiled-module SQL migrations, and optionally provision a content type. |
-| `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness (`360`), and active module histories. |
+| `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness, and active module histories. |
 | `pressprout healthcheck [--url http://127.0.0.1:8081/readyz]` | Probe the operations readiness endpoint (exits non-zero if unhealthy; ideal for Docker/Kubernetes probes). |
-| `pressprout upgrade preflight [--themes-dir <dir>]` | Read-only pre-upgrade compatibility check against database, modules, and installed themes. |
+| `pressprout upgrade plan [--sha256]` | Read the core SQL and module migrations this executable would apply, without changing the installation. |
 | `pressprout backup --output <dir> --private-files-dir <dir> --themes-dir <dir>` | Create a consistent backup bundle (DB dump, private blobs, installed themes, manifest). |
 | `pressprout restore --input <dir> --assets-dir <dir>` | Restore a backup bundle into an empty database and fresh asset directory. |
 | `pressprout restore finish --assets-dir <dir>` | Re-verify restored integrity and release serving & workers from restore maintenance mode. |
@@ -58,11 +58,11 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout theme scaffold --id <vendor.name> --version <v> --dir <path>` | Generate a new Go `html/template` theme skeleton with `theme.json`, templates, partials, and assets. |
-| `pressprout theme inspect --dir <path>` | Validate manifest, templates, assets, and compatibility against Theme API `1.0.0`. |
-| `pressprout theme install --dir <path> --themes-dir <dir>` | Verify integrity and install a versioned theme release. |
-| `pressprout theme activate --theme-id <id> --version <v>` | Activate an installed theme release. |
-| `pressprout module scaffold --id <vendor.name> --dir <path>` | Generate a new compiled Go module skeleton (`pkg/extension` `1.3.0`) with `manifest.json`, `module.go`, `migrations/`, and tests. |
+| `pressprout theme scaffold --id <vendor.name> --output <path>` | Generate a new Go `html/template` theme skeleton with `theme.json`, templates, partials, and assets. |
+| `pressprout theme inspect --source <path> --themes-dir <dir>` | Validate manifest, templates, assets, and compatibility against Theme API `1.0.0`. |
+| `pressprout theme install --source <path> --themes-dir <dir>` | Verify integrity and install a versioned theme release. |
+| `pressprout theme activate --site-id <uuid> --expected-generation <n> --id <id> --version <v> --themes-dir <dir>` | Activate an installed theme release. |
+| `pressprout module scaffold --id <vendor.name> --output <path>` | Generate a new compiled Go module skeleton (`pkg/extension` `1.3.0`) with `manifest.json`, `module.go`, `migrations/`, and tests. |
 | `pressprout module list / enable / disable` | Inspect and toggle built-in or compiled modules for a site. |
 
 ---
@@ -71,7 +71,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout mcp --origin <url> --grant-file <path>` | Run the stdio article-scoped editorial MCP bridge for a local LLM client. |
+| `pressprout mcp --admin-origin <url> --token-file <path>` | Run the stdio article-scoped editorial MCP bridge for a local LLM client. |
 | `pressprout remote-mcp ...` | Inspect and manage Remote MCP admission, connections, and configuration (`agents` module). |
 | `pressprout search ...` | Index and evaluate hybrid semantic vector search (`semantic-search` module). |
 
@@ -94,7 +94,8 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout import wordpress / acf-locations / acf-schema / uploads / terms / menu / discussion / redirects` | Complete WordPress & ACF migration toolkit (`import` module). |
-| `pressprout export ...` | Export native content packages and schemas. |
+| `pressprout import wordpress inventory / term-map / apply / menus / menu / redirects / discussion / feeds` | WordPress migration: review, terms, content with uploads, menus, redirects, comments and feed identities (`import` module). |
+| `pressprout import wordpress acf-inventory / acf-locations / acf-schema` | ACF field groups: count, match to a source type, compile to a content type and mapping. |
+| `pressprout export wordpress` | Write a WordPress WXR export. Native content packages come from `pressprout content package export`. |
 | `pressprout docs facts / validate / bundle / verify-release / plan / apply` | Offline release-documentation bundle packaging and verification. |
 | `pressprout network ...` | Multi-site directory, origin routing, provisioning, and coordinated upgrades (`network` module). |

@@ -21,15 +21,16 @@ schema, locale, ETag, and media contracts.
 
 Every Pressprout site with the `agents` module enabled exposes Streamable HTTP
 MCP at `https://<site-host>/mcp` (with OAuth 2.1 + S256 PKCE discovery at
-`/.well-known/oauth-protected-resource` and
-`/.well-known/oauth-authorization-server`).
+`/.well-known/oauth-protected-resource/mcp` and
+`/.well-known/oauth-authorization-server/oauth`; an unauthenticated `/mcp` call
+returns 401 with `resource_metadata`).
 
 Pass `X-Pressprout-MCP-Profile` when configuring a client with a tight tool
 budget:
 
 | Profile | Best For |
 | --- | --- |
-| `all` *(default)* | Full access permitted by the caller's scopes (~180+ tools + compiled module jobs) |
+| `all` *(default)* | Full access permitted by the caller's scopes (200+ tools for an admin grant, plus compiled module jobs) |
 | `editorial` | Drafting, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
 | `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design |
 | `ops` | Analytics, 404s, redirects, diagnostics traces & logs, HTML cache, job queue, webhooks, mail health, backups, settings, users, roles, maintenance |
@@ -41,9 +42,22 @@ Authentication choices:
   RFC 7591 DCR (`POST /oauth/register`, strictly `127.0.0.1` / `[::1]` /
   `localhost`). For local plain HTTP development, start `pressprout serve` with
   `--remote-mcp-allow-loopback-http`.
-- **Headless scripts**: Personal Integration Key (`Authorization: Bearer <key>`)
-  sent to `/mcp` or `/api/v1/*` (max 30 days; scoped to caller's capabilities;
-  never bypasses approval policies).
+  - Claude Code signs in as the native client `claude-code` when the site's
+    remote MCP file registers it (`claude mcp add --transport http --client-id
+    claude-code <name> https://<site-host>/mcp`).
+  - Codex identifies itself as `https://chatgpt.com/oauth/codex` and
+    Antigravity as `https://antigravity.google/oauth/client-metadata.json`:
+    the site must list `chatgpt.com` / `antigravity.google` under **Allowed
+    agent hosts** (or turn on Local client registration for loopback DCR).
+    When a host is not allowed, the authorization page names it.
+- **Headless scripts**: Personal Integration Key (`Authorization: Bearer <key>`;
+  needs the `api-keys` module). Over `/mcp` the key must expire within 30 days
+  and gets only reads and draft-only writes: it never publishes, unpublishes,
+  schedules, trashes or changes settings, and cannot ask for approval. Over
+  `/api/v1/*` a key may live up to 90 days and reaches only the operations
+  `GET /api/v1/session/integration-keys/operations` lists; the rest, such as
+  type changes, media uploads, the page tree, form definitions and content
+  packages, answers `401` and needs a Desk session.
 
 ## 2. Read-First Discovery Protocol (Always Run Before Writing)
 
@@ -61,8 +75,10 @@ so you never guess type IDs, field keys, layout keys, or locales:
 4. **Layouts & taxonomies**: call `listLayouts` and `listTaxonomyTerms` when
    setting a layout key or assigning categories/tags.
 5. **Existing article ETag**: before updating any existing item, call
-   `get_article` (or `pressprout://articles/{id}`) and pass its strong ETag on
-   the write so optimistic concurrency succeeds cleanly.
+   `get_article` (or `pressprout://articles/{id}`) and pass its strong ETag as
+   `if_match` on the write (`save_article` takes `content_id`, `if_match` and
+   `draft`). A stale ETag returns `{"conflict": true, "etag": ...}`: re-read and
+   merge instead of retrying blindly.
 
 Use built-in MCP prompts when they fit a single-shot workflow:
 `draft-article`, `translate-article`, `seo-audit`, `triage-404s`,
@@ -88,7 +104,7 @@ constructing raw block documents. Never violate these strict server rules:
   protocol-relative `//`, or whitespace.
 - **`core.image`** requires BOTH `alt` and `caption` keys (may be `""`; if
   `decorative: true`, `alt` MUST be `""`). The referenced `version_id` must have
-  its inline rendition approved before it renders publicly.
+  its inline rendition approved before the article can be published.
 - **Unknown JSON fields are rejected** on block envelopes and attrs.
 
 ## 4. Media Upload & Rendition Approval Pipeline
@@ -96,14 +112,24 @@ constructing raw block documents. Never violate these strict server rules:
 Uploading an image file is NOT enough for it to appear on a public page or in
 the editor picker. Always complete all four steps:
 
-1. Upload the file (`upload_media` or `POST /api/v1/media/files?name=<file>`),
-   capturing the returned media `version_id`.
-2. Mark it available for editors (`editorial: true`) if editors will pick it.
-3. Approve the rendition(s) it will be used in:
-   - Inline block image → approve `inline-rendition`
-   - Cover / featured / reference image → approve `featured-rendition`
-4. Save localized `alt` text (and optional `caption`) for each target locale via
-   `setMediaTexts` (or `PUT /api/v1/media/versions/{id}/texts?locale=<tag>`).
+1. Upload the file (`upload_media` with `{name, data_base64}`, at most 2 MiB;
+   `import_media_from_url` for public http(s) files up to 32 MiB; or
+   `POST /api/v1/media/files?name=<file>`), capturing the returned media
+   `version_id`.
+2. Mark it available for editors if editors will pick it
+   (`set_media_editorial` with `{version_id, editorial: true}`, or
+   `PUT .../editorial`).
+3. Approve the rendition(s) it will be used in, with `{version_id, enabled:
+   true}` (`false` withdraws):
+   - Inline block image → `set_inline_rendition` (`PUT .../inline-rendition`)
+   - Cover / featured image → `set_featured_rendition`
+     (`PUT .../featured-rendition`)
+   The rendition tools need a site-wide `media` OAuth grant (not a personal
+   key) and exist only when the site has a private files directory.
+4. Save localized `alt` text and `caption` (both required, may be `""`) for
+   each target locale via `setMediaTexts` (`version_id, locale, alt, caption,
+   if_match`; the first revision is `"0"`), or
+   `PUT /api/v1/media/versions/{id}/texts?locale=<tag>` with `If-Match`.
 
 SVG covers and diagrams are uploaded as `.svg` files, never rasterized first.
 Approval publishes a sanitized copy (no script, links, animation or external
@@ -128,9 +154,13 @@ or security rules.
 Follow these guardrails:
 - Default to creating/updating **drafts** unless the user explicitly asks to
   publish or mutate live state.
-- When a tool returns a queued approval request ID, **do not retry the same
-  mutation** (retrying creates duplicate pending approvals). Report the queued
-  action ID and ask the user to approve it in **Tools › Approval Inbox**.
+- When a tool returns `{"status": "pending", "request_id": ...}`, **do not
+  retry the same mutation** (retrying creates duplicate pending approvals).
+  Report the request ID, ask the user to approve it in **Tools › Approval
+  Inbox**, and check it with `get_approval_request` (pending, approved,
+  rejected, failed, expired). Requests expire after 7 days; a connection may
+  hold 50 waiting requests. An administrator can instead allow a connection to
+  publish without approval.
 - Respect locale path fencing: default locale lives at `/...`; secondary locales
   must live under `/<locale>/...` (e.g., `/uk/...`).
 - After publishing structural changes (menus, layouts, homepages, bulk docs),
@@ -141,11 +171,13 @@ Follow these guardrails:
 
 For operational triage (with `ops` or `all` profile and `settings` capability):
 - Check `pressprout://diagnostics/logs` (`list_diagnostic_logs`) and
-  `list_diagnostic_traces` for recent warnings, errors, and slow SQL queries.
+  `list_diagnostic_traces` for recent warnings, errors and request traces.
 - Inspect `pressprout://queue/overview` (`get_queue_overview`,
   `list_queue_jobs`) to check worker heartbeats, paused queues, and failed jobs
   before retrying (`retry_queue_job`).
 - Compiled Go module jobs with `MCPExpose: true` appear in `tools/list` as
-  `module_<job_id>` (dots and hyphens become underscores), for site-wide
-  `settings` grants while the module is enabled. Invoking one enqueues a
-  durable job and returns the job immediately.
+  `module_<job_id>` (dots and hyphens become underscores) on the `ops` and
+  `all` profiles, for grants that are site-wide `settings` and may change
+  public state, while the module is enabled. Arguments: optional `payload`
+  (object) and `unique_key`. Invoking one enqueues a durable job and returns
+  the job immediately.

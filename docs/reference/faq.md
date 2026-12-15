@@ -85,7 +85,7 @@ All secrets (database DSN, TOTP key, OIDC client secret, recovery key, download 
 ## Migration & Operations
 
 ### Will my WordPress URLs, ACF fields, and RSS subscribers survive migration?
-Yes. `pressprout import acf-schema` compiles ACF groups into native content types, `pressprout import wordpress` imports WXR posts/pages/CPTs/sticky flags/excerpts safely, `pressprout import redirects` preserves legacy URLs, and `pressprout import wordpress feeds` preserves original RSS GUIDs and Atom entry IDs so existing feed readers never see duplicate articles.
+Yes. `pressprout import wordpress acf-schema` compiles ACF groups into native content types, `pressprout import wordpress apply` imports WXR posts/pages/CPTs/sticky flags/excerpts safely, `pressprout import wordpress redirects` preserves legacy URLs, and `pressprout import wordpress feeds` preserves original RSS GUIDs and Atom entry IDs so existing feed readers never see duplicate articles.
 
 ### What if I forget my admin password and mail isn't configured?
 Run the offline operator recovery command directly on the host or container:

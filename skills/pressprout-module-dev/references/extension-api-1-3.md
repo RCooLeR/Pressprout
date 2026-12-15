@@ -124,8 +124,11 @@ CREATE TABLE IF NOT EXISTS {{prefix}}subscribers (
     email varchar(320) NOT NULL,
     created_at datetime(6) NOT NULL,
     PRIMARY KEY (id)
-);
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 ```
+
+MySQL/MariaDB tables must end with exactly these table options; PostgreSQL
+tables take none. Each file holds one statement.
 
 ### Allowed Portable SQL Column Types
 - Shared: `bigint`, `boolean`, `text`, `date`, `varchar(N)`, `decimal(P,S)`
