@@ -31,8 +31,8 @@ export interface MediaPickerProps {
   title: string;
   /** The confirm button, such as "Set featured image"; "Select" by default. */
   confirmLabel?: string;
-  /** "image" lists images only (default); "file" lists every type. */
-  kind?: "image" | "file";
+  /** "image" lists images only (default), "file" every type and "video" the MP4s allowed to play in public. */
+  kind?: "image" | "file" | "video";
   multiple?: boolean;
   /** The article's content language: picks carry the library alt text and caption in it. */
   locale?: string;
@@ -52,7 +52,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const id = useId();
-  const canUpload = can(session, "media");
+  const canUpload = kind !== "video" && can(session, "media");
   const [tab, setTab] = useState<PickerTab>("library");
   const [items, setItems] = useState<MediaVersion[]>([]);
   const [next, setNext] = useState("");
@@ -176,7 +176,8 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
             selected={selectedSet} onOpen={toggle} disabled={item => !!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id)}
             current={focused}/>}
           {!loading && !problem && items.length === 0 && <p className="ps-media-empty">{submitted
-            ? t("No media files match these filters.") : kind === "image" ? t("No images you can choose yet.") : t("No files you can choose yet.")}</p>}
+            ? t("No media files match these filters.") : kind === "video" ? t("Upload an MP4 in Media and allow public playback to list it here.")
+              : kind === "image" ? t("No images you can choose yet.") : t("No files you can choose yet.")}</p>}
           <div className="ps-media-more">
             {loading && <p role="status">{t("Loading media…")}</p>}
             {next && !loading && <button type="button" className="rc-button" onClick={() => void load(submitted, next)}>{t("Load more")}</button>}

@@ -176,7 +176,7 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     await page.getByRole("group", {name:"Bulk actions"}).getByRole("status").filter({hasText:"2 selected"}).waitFor();
     await page.getByRole("group", {name:"Bulk actions"}).getByRole("button", {name:"Delete permanently", exact:true}).click();
     await page.getByText("notes.txt was permanently deleted.", {exact:true}).waitFor();
-    await page.getByText("An article or a download package uses these files, so they were kept: plot-map.pdf.", {exact:true}).waitFor();
+    await page.getByText("An article, a download package or a video uses these files, so they were kept: plot-map.pdf.", {exact:true}).waitFor();
     assert.ok(requests.includes(`DELETE /api/v1/media/files/${id(106)}`));
     assert.equal(await page.getByRole("checkbox", {name:"notes.txt", exact:true}).count(), 0);
 
