@@ -9,6 +9,10 @@ import (
 )
 
 func validateScheduleAction(in *ScheduleInput) (string, error) {
+	// A schedule publishes at its due time, so it has no original date to set.
+	if !in.PublishedAt.IsZero() {
+		return "", ErrInvalid
+	}
 	if in.Action == "" {
 		in.Action = "publish"
 	}

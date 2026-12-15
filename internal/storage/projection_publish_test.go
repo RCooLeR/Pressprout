@@ -80,6 +80,9 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 							return &publicationFixtureRows{columns: 8}, nil
 						}
 						return rows(8, "Title", int64(1), []byte(`[]`), nil, true, false, rawValues, false), nil
+					case strings.HasPrefix(query, "SELECT published_at FROM published_items"):
+						// A first publication has no earlier date to keep.
+						return &publicationFixtureRows{columns: 1}, nil
 					case strings.Contains(query, "FROM type_schema_updates"):
 						return &publicationFixtureRows{}, nil
 					case strings.HasPrefix(query, "SELECT definition FROM schema_versions"):
