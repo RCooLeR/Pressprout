@@ -1674,7 +1674,7 @@
     "Choose a status": "ステータスを選択",
     "Update": "更新",
     "Cancel": "キャンセル",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published と Private は、最初に /locale/slug で、ライブでない記事の最新の草案を公開します; Live articles only change their visibility.プロジェクトは、各出版物を撤回し、予定外のスケジュールをキャンセルします。",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published と Private は、最初に {path} で、ライブでない記事の最新の草案を公開します; Live articles only change their visibility.プロジェクトは、各出版物を撤回し、予定外のスケジュールをキャンセルします。",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "「{title}」を「ゴミ」に移すこれは、その出版を撤回し、すべてのスケジュールをキャンセルします。プロジェクトとして復元できます。",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "選択した記事をゴミに移動する?彼らの出版物は撤回され、スケジュールはキャンセルされます。草案として復元できます。",
     "Article moved to Trash.": "記事は、スレッドに移りました。",

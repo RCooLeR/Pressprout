@@ -1684,7 +1684,7 @@
     "Choose a status": "Alegeți un statut",
     "Update": "Actualizează",
     "Cancel": "Anulează",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published și Private publică cel mai recent proiect de articole care nu sunt live, la /locale/slug pentru prima dată; articolele live schimbă doar vizibilitatea lor. Proiectul retrage fiecare publicație și anulează programele în așteptare.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published și Private publică cel mai recent proiect de articole care nu sunt live, la {path} pentru prima dată; articolele live schimbă doar vizibilitatea lor. Proiectul retrage fiecare publicație și anulează programele în așteptare.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Mutați „{title}” la gunoi? Acest lucru retrage publicarea și anulează orice program. Puteți să o restaurați ca proiect.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Mutați articolele selectate la gunoi? Publicațiile lor sunt retrase și programele sunt anulate. Le puteți restabili ca proiecte.",
     "Article moved to Trash.": "Articolul a fost mutat la Trash.",

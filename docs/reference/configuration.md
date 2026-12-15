@@ -42,7 +42,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--themes-dir` | `PRESSPROUT_THEMES_DIR` | *(none)* | Directory storing installed theme releases and Visual Theme Designer child themes. |
 | `--theme-dir` | `PRESSPROUT_THEME_DIR` | *(none)* | Local development theme directory (use with `--watch-theme`). |
 | `--theme-source` | *(CLI only)* | *(none)* | Prepared theme package to preview during development. |
-| `--watch-theme` | *(CLI only)* | `false` | Live-reload local theme templates & assets via SSE (`/_pressprout/dev/theme-watch`). |
+| `--watch-theme` | *(CLI only)* | `false` | Live-reload local theme templates & assets via SSE (`/_pressprout/dev/reload`). |
 | `--backup-dir` | `PRESSPROUT_BACKUP_DIR` | *(none)* | Directory of backup bundles listed/created by **Tools › Backups** and Remote MCP. |
 | `--backup-allow-download` | `PRESSPROUT_BACKUP_ALLOW_DOWNLOAD` | `false` | Allow operators to download `.tar.gz` backup archives from the Desk. |
 | `--import-dir` | `PRESSPROUT_IMPORT_DIR` | *(system temp)* | Private staging folder for Desk import uploads. |

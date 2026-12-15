@@ -1674,7 +1674,7 @@
     "Choose a status": "Chọn Status",
     "Update": "Cập nhật",
     "Cancel": "Hủy",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published và Private xuất bản bản mới nhất của các bài viết không trực tiếp, tại /locale/slug lần đầu tiên; các bài viết trực tiếp chỉ thay đổi khả năng hiển thị của họ. Dự thảo rút mỗi ấn phẩm và hủy bỏ các lịch trình chờ đợi.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published và Private xuất bản bản mới nhất của các bài viết không trực tiếp, tại {path} lần đầu tiên; các bài viết trực tiếp chỉ thay đổi khả năng hiển thị của họ. Dự thảo rút mỗi ấn phẩm và hủy bỏ các lịch trình chờ đợi.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "“{title}” chuyển sang rác? Điều này rút lại công bố của nó và hủy bỏ bất kỳ lịch trình nào. Bạn có thể khôi phục nó như một dự thảo.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Di chuyển các bài viết được chọn đến rác? Các ấn phẩm của họ bị rút lại và lịch trình bị hủy bỏ. Bạn có thể khôi phục chúng dưới dạng bản thảo.",
     "Article moved to Trash.": "Bài viết chuyển sang thùng rác.",

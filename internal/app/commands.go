@@ -37,7 +37,12 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 	if err := bundle.CheckRegistry(registry); err != nil {
 		return err
 	}
-	command := &cli.Command{
+	return rootCommand(output, registry, bundle).Run(ctx, args)
+}
+
+// rootCommand builds the whole command tree without opening anything.
+func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.Bundle) *cli.Command {
+	return &cli.Command{
 		Name: "pressprout", Usage: "Publish content and serve a Pressprout site", Writer: output,
 		Metadata: map[string]any{registryKey: registry, adminBundleKey: bundle},
 		Flags: []cli.Flag{
@@ -163,7 +168,6 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 			}},
 		},
 	}
-	return command.Run(ctx, args)
 }
 
 func databaseConfig(c *cli.Command) (storage.Engine, string, error) {

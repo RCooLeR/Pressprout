@@ -203,7 +203,8 @@ export function ContentList(props: ContentListProps) {
     else if (action === "trash") trashSome(selectedItems);
     else if (action === "edit") { setEditing(undefined); setBulkEditing(true); }
   };
-  const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target));
+  const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
+  const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target, paths));
   // The dialog stays open, showing progress, until every chosen article is done.
   const confirmPurge = () => {
     const chosen = purging ?? [];
@@ -360,7 +361,7 @@ export function ContentList(props: ContentListProps) {
       filters={filterBar}
       pagination={{page: query.paged, pageCount: Math.max(1, Math.ceil(total / perPage)), total, labels: labels.paginationLabels,
         hrefFor: page => href({paged: page}), disabled: busy}}
-      editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} canPublish={can(session, "publish")}
+      editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} paths={paths} canPublish={can(session, "publish")}
         onCancel={() => { focusAfter.current = item.content_id; setEditing(undefined); }}
         onSaved={title => {
           focusAfter.current = item.content_id;
@@ -368,7 +369,7 @@ export function ContentList(props: ContentListProps) {
           setOutcome({action: "quick", title, done: [item], failed: []});
           setReload(value => value + 1);
         }}/>} : undefined}
-      panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit items={selectedItems} busy={busy}
+      panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}

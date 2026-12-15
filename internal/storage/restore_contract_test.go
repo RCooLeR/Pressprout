@@ -178,6 +178,10 @@ func TestStorageRestoreFinish(t *testing.T) {
 	if err != nil || first != state.epoch {
 		t.Fatalf("finish changed the pre-import epoch: %v", err)
 	}
+	if engine == PostgreSQL {
+		// reltuples stays -1 until a table is analyzed.
+		restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM pg_class WHERE relkind='r' AND relnamespace='public'::regnamespace AND reltuples<0", 0)
+	}
 	again, err := reader.FinishRestore(ctx, site, runtimeDigest, verify)
 	if err != nil || again != first || checks != 2 {
 		t.Fatalf("finish retry did not preserve the epoch or verification: %v", err)

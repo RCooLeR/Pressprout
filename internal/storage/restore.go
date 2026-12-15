@@ -205,9 +205,70 @@ func (s *Store) FinishRestore(ctx context.Context, site uuid.UUID, runtimeDigest
 		if state.phase == "ready" {
 			return nil
 		}
+		// Serving starts with the next line. Without statistics the first uncached pages plan badly
+		// enough to pass the public lookup deadline.
+		if err = s.refreshStatistics(ctx); err != nil {
+			return fmt.Errorf("gather database statistics: %w", err)
+		}
 		return s.changeRestorePhase(ctx, site, "verified", "ready")
 	})
 	return epoch, err
+}
+
+// refreshStatistics gathers the planner's statistics for the whole database, which a native import
+// leaves empty until the engine's own background pass.
+func (s *Store) refreshStatistics(ctx context.Context) error {
+	if s.engine == PostgreSQL {
+		_, err := s.db.ExecContext(ctx, "ANALYZE")
+		return err
+	}
+	tables, err := s.baseTables(ctx)
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		// ANALYZE TABLE reports its outcome as rows, also for a failure.
+		if err := s.analyzeTable(ctx, table); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) baseTables(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT table_name FROM information_schema.tables
+		WHERE table_schema=DATABASE() AND table_type='BASE TABLE' ORDER BY table_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var tables []string
+	for rows.Next() {
+		var table string
+		if err := rows.Scan(&table); err != nil {
+			return nil, err
+		}
+		tables = append(tables, table)
+	}
+	return tables, rows.Err()
+}
+
+func (s *Store) analyzeTable(ctx context.Context, table string) error {
+	rows, err := s.db.QueryContext(ctx, "ANALYZE NO_WRITE_TO_BINLOG TABLE `"+strings.ReplaceAll(table, "`", "``")+"`")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name, operation, kind, message string
+		if err := rows.Scan(&name, &operation, &kind, &message); err != nil {
+			return err
+		}
+		if strings.EqualFold(kind, "error") {
+			return fmt.Errorf("%s: %s", table, message)
+		}
+	}
+	return rows.Err()
 }
 
 func (s *Store) changeRestorePhase(ctx context.Context, site uuid.UUID, from, to string) error {

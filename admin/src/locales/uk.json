@@ -1354,7 +1354,7 @@
     "Choose a status": "Виберіть статус",
     "Update": "Оновити",
     "Cancel": "Скасувати",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "«Опубліковано» і «Приватна» публікують останню чернетку неопублікованих статей, уперше — за шляхом /мова/ярлик; в опублікованих статтях змінюється лише видимість. «Чернетка» знімає кожну публікацію і скасовує заплановані дії.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "«Опубліковано» і «Приватна» публікують останню чернетку неопублікованих статей, уперше — за шляхом {path}; в опублікованих статтях змінюється лише видимість. «Чернетка» знімає кожну публікацію і скасовує заплановані дії.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Перемістити «{title}» в кошик? Публікацію буде знято, а заплановані дії скасовано. Статтю можна відновити як чернетку.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Перемістити вибрані статті в кошик? Їхні публікації буде знято, а заплановані дії скасовано. Їх можна відновити як чернетки.",
     "Article moved to Trash.": "Статтю переміщено в кошик.",

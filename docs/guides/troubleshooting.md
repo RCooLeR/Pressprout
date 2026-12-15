@@ -37,7 +37,7 @@ Connected operators with `settings` scope can run the built-in **`site-health-ch
 
 ### Real-time collaboration presence or `--watch-theme` hangs or drops
 - **Cause**: Reverse proxy is buffering Server-Sent Events (SSE).
-- **Fix**: Disable proxy buffering (`proxy_buffering off;` in nginx or `flush_interval -1` in Caddy) for `GET /api/v1/content/*/live` and `/_pressprout/dev/theme-watch`.
+- **Fix**: Disable proxy buffering (`proxy_buffering off;` in nginx or `flush_interval -1` in Caddy) for `GET /api/v1/content/*/live` and `/_pressprout/dev/reload`.
 
 ### Built-in module shows "Needs server configuration"
 - **Cause**: The module is toggled on in **Settings › Modules**, but a required boot flag is missing.

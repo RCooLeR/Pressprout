@@ -1679,7 +1679,7 @@
     "Choose a status": "انتخاب یک وضعیت",
     "Update": "به‌روزرسانی",
     "Cancel": "انصراف",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "منتشر شده و خصوصی آخرین طرح مقالات را که زنده نیست، در /locale/slug برای اولین بار منتشر می کنند؛ مقاله های زنده فقط ظاهر آنها را تغییر می دهد. طرح هر چاپ را رد می کند و برنامه های منتظر حذف می شود.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "منتشر شده و خصوصی آخرین طرح مقالات را که زنده نیست، در {path} برای اولین بار منتشر می کنند؛ مقاله های زنده فقط ظاهر آنها را تغییر می دهد. طرح هر چاپ را رد می کند و برنامه های منتظر حذف می شود.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "آیا «{title}» را به زباله منتقل می کنید؟ این کار منتشر شدن آن را رد می کند و هر برنامه ای را حذف می کند. شما می توانید آن را به عنوان یک طرح بازگردانید.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "مقاله های انتخاب شده را به زباله منتقل کنید؟ انتشار آنها حذف می شود و برنامه هایشان لغو می شود. شما می توانید آنها را به عنوان طرح ها بازگردانید.",
     "Article moved to Trash.": "مقاله به رگ منتقل شد",

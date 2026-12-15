@@ -1,6 +1,8 @@
 import {useEffect, useId, useRef, useState} from "react";
 import type {FormEvent, KeyboardEvent} from "react";
+import type {ContentType} from "../../../api";
 import {useMessages} from "../../../desk-language";
+import {defaultPathTemplate} from "../../settings/permalinks";
 import type {StatusTarget} from "./library-actions";
 import type {LibraryItem} from "./library-api";
 import {articleTitle} from "./library-columns";
@@ -9,8 +11,9 @@ import {libraryMessages} from "./library-messages";
 // Bulk edit: the selected articles, each removable from the selection, and the status to give
 // them. It opens at the top of the table when "Edit status" is applied.
 
-export function BulkEdit({items, busy, onRemove, onCancel, onApply}: {
+export function BulkEdit({items, types, busy, onRemove, onCancel, onApply}: {
   items: readonly LibraryItem[];
+  types: readonly ContentType[];
   busy: boolean;
   onRemove: (id: string) => void;
   onCancel: () => void;
@@ -22,6 +25,9 @@ export function BulkEdit({items, busy, onRemove, onCancel, onApply}: {
   const [target, setTarget] = useState<StatusTarget | "">("");
 
   useEffect(() => { statusField.current?.focus(); }, []);
+
+  // The address each chosen type suggests for an article's first publication.
+  const templates = [...new Set(items.map(item => types.find(type => type.type_id === item.type_id)?.settings?.path_template || defaultPathTemplate))];
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -57,7 +63,8 @@ export function BulkEdit({items, busy, onRemove, onCancel, onApply}: {
               <option value="draft">{t("Draft")}</option>
             </select>
           </label>
-          <p className="ps-muted">{t("Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.")}</p>
+          <p className="ps-muted">{t("Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.",
+            {path: templates.join(", ")})}</p>
           <div className="ps-quick-actions">
             <button type="submit" className="rc-button rc-button-primary" disabled={!target || !items.length}>{t("Update")}</button>
             <button type="button" className="rc-button" onClick={onCancel}>{t("Cancel")}</button>
