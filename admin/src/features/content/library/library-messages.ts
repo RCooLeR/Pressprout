@@ -81,7 +81,7 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Choose a status",
   "Update",
   "Cancel",
-  "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.",
+  "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.",
   "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.",
   "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.",
   "Article moved to Trash.",

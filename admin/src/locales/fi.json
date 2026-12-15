@@ -1614,7 +1614,7 @@
     "Choose a status": "Valitse tilanne",
     "Update": "Päivitä",
     "Cancel": "Peruuta",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Julkaistu ja Yksityinen julkaisevat uusimman luonnoksen artikkeleista, jotka eivät ole elossa, osoitteessa /locale/slug ensimmäistä kertaa; elävät artikkelit muuttavat vain niiden näkyvyyttä. Luonnos peruuttaa jokaisen julkaisun ja peruuttaa odotetut aikataulut.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Julkaistu ja Yksityinen julkaisevat uusimman luonnoksen artikkeleista, jotka eivät ole elossa, osoitteessa {path} ensimmäistä kertaa; elävät artikkelit muuttavat vain niiden näkyvyyttä. Luonnos peruuttaa jokaisen julkaisun ja peruuttaa odotetut aikataulut.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "{title} ”Päällystää” Tämä peruuttaa sen julkaisemisen ja peruuttaa kaikki aikataulut. Voit palauttaa sen luonnoksena.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Siirrä valitut artikkelit roskiin? Heidän julkaisunsa poistetaan ja aikataulut peruutetaan. Voit palauttaa ne luonnoksina.",
     "Article moved to Trash.": "Artikkeli siirtyi roskiin.",

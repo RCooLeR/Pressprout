@@ -25,8 +25,11 @@ migration DDL rules, and job/schedule bounds verified against `pkg/extension/`.
 ## 1. Scaffold & Naming Rules
 
 ```sh
-pressprout module scaffold --id acme.newsletter --dir ./modules/newsletter
+pressprout module scaffold --id acme.newsletter --output ./modules/newsletter
 ```
+
+`--output` is required and must not exist yet. The scaffold accepts exactly two
+ID segments (`<vendor>.<name>`) and targets extension API `1.3.0`.
 
 Critical naming & manifest rules:
 - **Compiled module IDs MUST contain a dot** (`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`,
@@ -72,6 +75,11 @@ func handleSendDigest(ctx context.Context, in extension.JobInput) error {
 }
 ```
 
+Once the module has migrations, embed them too (`//go:embed module.json
+migrations`, or `migrations/*/*.sql`). The number of job handlers must equal
+the number of declared jobs, and declaring jobs needs the `jobs.enqueue`
+capability.
+
 ## 3. Capabilities & API Version Floors
 
 Declare every required capability explicitly in `module.json` `"capabilities"`:
@@ -86,6 +94,10 @@ Declare every required capability explicitly in `module.json` `"capabilities"`:
 | `jobs.enqueue` | `1.3.0` | Durable background `jobs` (up to 32 per module) |
 | `jobs.schedule` | `1.3.0` | Recurring `schedules` (up to 16 per module, min 60s interval) |
 
+Aggregates need `module.storage` and `module.management` as well. A module with
+aggregates or management commands needs `extension_api` of at least `1.1.0`, and
+each management spec's `version` must be `1`.
+
 ## 4. Durable Jobs, Schedules & Remote MCP Bridge (`1.3.0`)
 
 - Declare jobs in `module.json` `"jobs"` and bind each to `Handlers.Jobs`.
@@ -94,9 +106,11 @@ Declare every required capability explicitly in `module.json` `"capabilities"`:
 - **Expose a module job to AI agents**: set `"mcp_expose": true` and a clear
   `"description"` on the `JobSpec`. When the module is enabled on a site, Remote
   MCP advertises the tool `module_<job_id>` (dots and hyphens become
-  underscores) to agent connections with a site-wide `settings` grant, validates
-  the optional JSON object `payload`, enqueues into `background_jobs`, and
-  returns the job.
+  underscores) on the `ops` and `all` profiles, to agent connections whose grant
+  is site-wide `settings` and may change public state. The tool takes an optional
+  JSON object `payload` and an optional `unique_key` (at most 128 characters),
+  enqueues into `background_jobs` (queue `default` unless the spec names one),
+  and returns the job.
 - Declare recurring schedules in `module.json` `"schedules"` pointing to a
   declared job ID (`interval_seconds >= 60`); `pressprout worker` executes them
   automatically and surfaces them in **Tools › Queue › Schedules**.
@@ -113,7 +127,28 @@ Declare every required capability explicitly in `module.json` `"capabilities"`:
   `m_<24-hex-chars>_` so tables never collide with core or other modules).
 - Keep DDL within the validated subset (`CREATE TABLE IF NOT EXISTS`,
   `ALTER TABLE ... ADD COLUMN`, constrained `INSERT ... SELECT` from
-  `module_projections`).
+  `module_projections`). The validator also enforces:
+  - one statement per file (a single `;`, at the end); step IDs match
+    `^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 characters;
+  - table suffix after `{{prefix}}` matching `^[a-z][a-z0-9_]{0,24}$`, at most
+    32 columns, and a primary key (a `PRIMARY KEY (...)` line after the
+    columns, over `NOT NULL` columns);
+  - column options only `[COLLATE "C"` (Postgres) / `utf8mb4_bin` (MySQL)`]
+    [NOT NULL]`: no `DEFAULT`, `UNIQUE` or inline constraints. Table-level
+    constraints are only `CONSTRAINT {{prefix}}name FOREIGN KEY (...)
+    REFERENCES content_items (...)` and `CONSTRAINT {{prefix}}name CHECK (col
+    op integer)`;
+  - MySQL/MariaDB `CREATE TABLE` ends with exactly `ENGINE=InnoDB DEFAULT
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;`; PostgreSQL has no table
+    options;
+  - `ALTER TABLE {{prefix}}t ADD COLUMN` adds one nullable column without a
+    default;
+  - both engine scripts declare the same tables, columns, nullability and
+    primary key;
+  - `INSERT ... SELECT` reads `module_projections` `WHERE consumer = '<consumer
+    id>'` (the consumer ID starts with `<module id>.`), lists exactly the
+    table's columns, and ends with `ON CONFLICT (<pk>) DO NOTHING` (Postgres)
+    or `ON DUPLICATE KEY UPDATE col = {{prefix}}t.col` (MySQL).
 
 ## 6. Wiring a Custom Host Binary (`pkg/host`)
 
@@ -149,8 +184,9 @@ go test ./...
 CGO_ENABLED=0 go build -trimpath -o ./mysite ./cmd/site
 ./mysite version --sha256
 ./mysite migrate
+./mysite module check
 ./mysite module list
-./mysite module enable --id acme.newsletter
+./mysite module enable --module acme.newsletter
 ```
 *(Remember: building against private `github.com/RCooLeR/AegrailGate` requires
 `GOPRIVATE=github.com/RCooLeR/AegrailGate` or a staged `replace` directive in

@@ -14,7 +14,7 @@ Generate a ready-to-compile Go module skeleton with tests:
 ```sh
 pressprout module scaffold \
   --id acme.newsletter \
-  --dir ./modules/newsletter
+  --output ./modules/newsletter
 ```
 
 This creates:

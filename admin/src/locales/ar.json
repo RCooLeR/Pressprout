@@ -1699,7 +1699,7 @@
     "Choose a status": "اختيار حالة",
     "Update": "تحديث",
     "Cancel": "إلغاء",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "يتم نشر الملفات المكتوبة وخاصة الملفات الأخيرة التي لا تتواجد في اليوتيوب، في /locale/slug للمرة الأولى، وتغيير الملفات الحية فقط من زاويتها. يلجأ المشروع إلى إلغاء كل نشر وتخفيض التوقعات المتبقية.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "يتم نشر الملفات المكتوبة وخاصة الملفات الأخيرة التي لا تتواجد في اليوتيوب، في {path} للمرة الأولى، وتغيير الملفات الحية فقط من زاويتها. يلجأ المشروع إلى إلغاء كل نشر وتخفيض التوقعات المتبقية.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "كيفية نقل “{title}” إلى غرامة؟ هذا يرفع نشره ويغلق أي جدول. يمكنك استعادة ذلك كخطط.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "تحويل المواد المختارة إلى البضائع؟ يتم إلغاء التدوينات وإلغاء الخطوات. يمكنك إعادة بناءها كخطط.",
     "Article moved to Trash.": "المقالة تخرج إلى البذور",

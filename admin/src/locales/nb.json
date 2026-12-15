@@ -1614,7 +1614,7 @@
     "Choose a status": "Velg status",
     "Update": "Oppdater",
     "Cancel": "Avbryt",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publisert og privat publiserer den nyeste utkastet til artikler som ikke er live, på /locale/slug første gang; live artikler endrer bare deres synlighet. Utkastet trekker ut hver publikasjon og kansellerer ventende tidsplaner.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publisert og privat publiserer den nyeste utkastet til artikler som ikke er live, på {path} første gang; live artikler endrer bare deres synlighet. Utkastet trekker ut hver publikasjon og kansellerer ventende tidsplaner.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Flytt «{title}» til Trash? Dette trekker sin publisering tilbake og kansellerer enhver tidsplan. Du kan gjenopprette den som et utkast.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Flytte de utvalgte artiklene til søppel? Deres publikasjoner blir trukket tilbake og tidsplaner kansellert. Du kan gjenopprette dem som utkast.",
     "Article moved to Trash.": "Artikkelen flyttet til Trash.",

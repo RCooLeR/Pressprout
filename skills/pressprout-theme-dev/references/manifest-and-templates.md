@@ -45,7 +45,13 @@ keys are valid:
     "accent": { "type": "color", "label": "Accent", "value": "#556744" },
     "measure": { "type": "length", "label": "Reading width", "value": "42rem" },
     "body-font": { "type": "font", "label": "Body font", "value": "Georgia, serif" },
-    "title-align": { "type": "choice", "label": "Title alignment", "value": "start", "options": ["start", "center"] }
+    "title-align": { "type": "choice", "label": "Title alignment", "value": "start", "options": ["start", "center"] },
+    "font-s": { "type": "length", "label": "Small text", "value": "0.875rem" },
+    "font-m": { "type": "length", "label": "Body text", "value": "1rem" },
+    "font-l": { "type": "length", "label": "Large text", "value": "1.25rem" },
+    "space-s": { "type": "length", "label": "Small space", "value": "0.5rem" },
+    "space-m": { "type": "length", "label": "Medium space", "value": "1rem" },
+    "space-l": { "type": "length", "label": "Large space", "value": "2rem" }
   },
   "design": {
     "breakpoint": "40rem",
@@ -55,14 +61,16 @@ keys are valid:
     "spacing": { "s": "space-s", "m": "space-m", "l": "space-l" },
     "widths": { "content": "measure" },
     "blocks": { "supports": ["background", "text", "padding", "margin", "align", "anchor"] }
-  },
-  "section_layouts": {},
-  "token_sets": {},
-  "collections": {},
-  "archive_pages": {},
-  "checksums": {}
+  }
 }
 ```
+
+Optional keys not shown: `section_layouts` (`{"<key>": {"label", "token_set"}}`),
+`token_sets` (`{"<key>": {"label", "values"}}`), `collections`, `archive_pages`
+and `checksums`. Omit `checksums` rather than writing `{}`: an empty map counts
+as present and must then list every file except `theme.json`. `visual_design` is
+reserved for host-generated `pressprout-visual.*` themes and forbids `tokens`,
+`design` and `parent`. `entrypoints` lists names without `.html`.
 
 ### Rules & Limits
 - Max single template size: `256 KiB`; max entry templates: `128`.
@@ -70,6 +78,17 @@ keys are valid:
 - `description`: plain text (newlines allowed), max 1000 runes.
 - `navigation_locations`: max 64 entries.
 - Every key `k` in `"layouts"` requires `templates/layout-<k>.html`.
+- Every `design.font_sizes` / `design.spacing` value must be a declared `length`
+  token. Font size steps: `xs`..`3xl`; spacing steps: `none`..`xl`; widths:
+  `content`, `wide`, `full` (`full` takes no token).
+- `blocks.supports` values: `background`, `text`, `padding`, `margin`, `width`,
+  `align`, `anchor` (`elements` and `image` are not allowed for blocks).
+- Tokens: at most 64; types `color`, `length`, `font`, `choice`, `gradient`.
+- Partials: at most 64, each at most 64 KiB, named `^[a-z][a-z0-9-]{0,63}\.html$`,
+  referenced as `partials/<name>.html`; `partials/layout-<key>.html` are
+  flexible-row partials.
+- `requires`: `module:<id>` or a capability ID from `pressprout theme
+  capabilities`, at most 64.
 
 ---
 
@@ -88,7 +107,12 @@ keys are valid:
 | `search.html` | Public search results page |
 | `discussion.html` | Standalone discussion view |
 | `404.html` | Custom Not Found page |
-| `section-<sectionLayout>*.html` | Site Section layout family templates |
+| `section-<layout>-single.html`, `section-<layout>-single-<typeKey>.html` | Site Section layout family templates (only these two patterns) |
+
+Single-item lookup order: the declared `layout-<key>.html`, then
+`content-<uuid>.html`, `section-<L>-single-<type>.html`,
+`section-<L>-single.html`, `single-<type>.html`, `single.html`, `index.html`,
+then the built-in fallback.
 
 ---
 
@@ -99,11 +123,12 @@ keys are valid:
 | `.Locale` | Current BCP 47 locale tag (`"en"`, `"uk"`, ...) |
 | `.SiteTitle`, `.Tagline` | Localized site title & tagline from General settings |
 | `.CanonicalURL` | Canonical URL for this request |
-| `.Head` | `template.HTML` — SEO meta, canonical, `hreflang`, JSON-LD, dev SSE |
+| `.Head` | `template.HTML` — SEO meta, canonical, `hreflang`, JSON-LD |
 | `.Consent` | `template.HTML` — Built-in consent banner slot |
 | `.Measurement` | `template.HTML` — Consent-gated analytics/GA4/GTM tags |
 | `.TokensURL` | Resolved stylesheet URL for active theme or Site Section token set |
 | `.Navigation` | `[]NavigationLink` bound to this entry via `theme.json` `"navigation"` |
+| `.NavigationLabel` | Accessible label for that navigation (second argument of `renderNavigation`) |
 | `.Breadcrumbs` | `[]seo.Breadcrumb` |
 | `.Dates` | Localized `SiteDates` formatter (e.g. `.Dates.Date .Content.PublishedAt`) |
 | `.PageTree` | `*PageTreeView` (nil if article is not in the Page Tree) |
@@ -121,7 +146,7 @@ keys are valid:
 | --- | --- |
 | `asset "<key>"` | Resolves declared asset URL or `"tokens"` stylesheet (errors on undeclared keys) |
 | `renderBlocks .Content.Blocks` | Renders sanitized native & module blocks |
-| `renderNavigation .Navigation` | Renders default accessible navigation markup |
+| `renderNavigation .Navigation .NavigationLabel` | Renders default accessible navigation markup (two arguments) |
 | `renderBreadcrumbs .Breadcrumbs .Locale` | Renders localized breadcrumb trail |
 | `renderField ...` | Renders a custom field value safely |
 | `flexibleRow ...` | Renders a flexible content row |
@@ -149,7 +174,7 @@ keys are valid:
 </head>
 <body>
   {{with .Navigation}}
-    {{renderNavigation .}}
+    {{renderNavigation . $.NavigationLabel}}
   {{end}}
   <main>
     {{renderBreadcrumbs .Breadcrumbs .Locale}}

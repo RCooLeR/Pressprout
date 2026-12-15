@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -357,7 +358,16 @@ func publicCacheStatus(decision string) string {
 	}
 }
 
+// publicReadError answers a failed public read. The visitor learns only the status; the cause of a
+// server-side failure goes to the log, where a lookup past publicLookupTimeout would otherwise look
+// like any other 503.
 func publicReadError(w http.ResponseWriter, r *http.Request, err error) {
+	serverSide := !errors.Is(err, storage.ErrInvalid) && !errors.Is(err, storage.ErrNotFound)
+	// A visitor who left cancels the read; nothing failed here.
+	if serverSide && r.Context().Err() == nil {
+		slog.WarnContext(r.Context(), "could not serve a public page",
+			"path", diagnostics.SanitizeRoutePath(r.URL.Path), "timed_out", errors.Is(err, context.DeadlineExceeded), "error", err)
+	}
 	switch {
 	case errors.Is(err, storage.ErrInvalid):
 		publicError(w, r, http.StatusBadRequest)

@@ -1679,7 +1679,7 @@
     "Choose a status": "Välj en status",
     "Update": "Uppdatera",
     "Cancel": "Avbryt",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publicerade och privata publicerar den senaste utkastet till artiklar som inte är levande, på /locale/slug första gången; levande artiklar ändrar bara sin synlighet. Utkastet drar tillbaka varje publikation och avbryter väntande scheman.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Publicerade och privata publicerar den senaste utkastet till artiklar som inte är levande, på {path} första gången; levande artiklar ändrar bara sin synlighet. Utkastet drar tillbaka varje publikation och avbryter väntande scheman.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Flytta ”{title}” till Skräp? Detta återkallar dess publicering och avbryter alla scheman. Du kan återställa den som ett utkast.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Flytta utvalda artiklar till skräp? Deras publikationer dras tillbaka och scheman avbryts. Du kan återställa dem som utkast.",
     "Article moved to Trash.": "Artikeln flyttade till skit.",

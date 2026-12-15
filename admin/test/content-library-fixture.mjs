@@ -18,7 +18,8 @@ export async function buildDesk() {
 }
 
 export const id = number => `70000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
-export const types = [{type_id:id(1), key:"post", label:"Post"}, {type_id:id(2), key:"page", label:"Page"}];
+export const types = [{type_id:id(1), key:"post", label:"Post"}, {type_id:id(2), key:"page", label:"Page",
+  settings:{path_template:"/{locale}/about/{slug}"}}];
 export const marta = id(91), andrii = id(92);
 export const growing = id(81), soil = id(82);
 

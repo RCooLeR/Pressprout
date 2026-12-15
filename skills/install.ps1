@@ -25,6 +25,17 @@ function Copy-SkillFolder {
     }
     New-Item -ItemType Directory -Path $DestParent -Force | Out-Null
     Copy-Item -Path $src -Destination $dst -Recurse -Force
+    ConvertTo-Lf -Path $dst
+}
+
+# Windows checkouts hold CRLF; agents parse SKILL.md frontmatter, so installed copies use LF.
+function ConvertTo-Lf {
+    param([string]$Path)
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    Get-ChildItem -Path $Path -Recurse -File -Include *.md, *.json | ForEach-Object {
+        $text = [System.IO.File]::ReadAllText($_.FullName)
+        [System.IO.File]::WriteAllText($_.FullName, $text.Replace("`r`n", "`n"), $utf8)
+    }
 }
 
 foreach ($target in $Targets) {
@@ -35,6 +46,8 @@ foreach ($target in $Targets) {
             New-Item -ItemType Directory -Path $skillsDir -Force | Out-Null
             Copy-Item -Path (Join-Path $SourceRoot "plugin.json") -Destination (Join-Path $pluginDir "plugin.json") -Force
             Copy-Item -Path (Join-Path $SourceRoot "README.md") -Destination (Join-Path $pluginDir "README.md") -Force
+            ConvertTo-Lf -Path (Join-Path $pluginDir "plugin.json")
+            ConvertTo-Lf -Path (Join-Path $pluginDir "README.md")
             foreach ($name in $SkillNames) {
                 Copy-SkillFolder -SkillName $name -DestParent $skillsDir
             }

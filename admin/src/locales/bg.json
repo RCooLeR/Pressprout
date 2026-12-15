@@ -1614,7 +1614,7 @@
     "Choose a status": "Изберете статут",
     "Update": "Обновяване",
     "Cancel": "Отказ",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Публикувани и частни публикуват най-новия проект на статии, които не са на живо, на /locale/slug за първи път; живи статии променят само тяхната видимост. Проектът изтегля всяка публикация и отменя очакваните графици.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Публикувани и частни публикуват най-новия проект на статии, които не са на живо, на {path} за първи път; живи статии променят само тяхната видимост. Проектът изтегля всяка публикация и отменя очакваните графици.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "Преместете “{title}” в боклук? Това отнема публикуването му и отменя всеки график. Можете да го възстановите като проект.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Преместване на избраните статии в боклук? Техните публикации са изтеглени и графици отменени. Можете да ги възстановите като проекти.",
     "Article moved to Trash.": "Статията е преместена в Скрипал.",

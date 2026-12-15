@@ -1674,7 +1674,7 @@
     "Choose a status": "Status를 선택하십시오",
     "Update": "업데이트",
     "Cancel": "취소",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published 및 Private는 최신 게시물 초안을 처음으로 /locale/slug에서 게시합니다.Live articles change only their visibility. Draft는 각 출판물을 철회하고 기다리는 스케줄을 취소합니다.Draft withdraws each publication and cancels pending schedules.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Published 및 Private는 최신 게시물 초안을 처음으로 {path}에서 게시합니다.Live articles change only their visibility. Draft는 각 출판물을 철회하고 기다리는 스케줄을 취소합니다.Draft withdraws each publication and cancels pending schedules.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "‘{title}’을 쓰레기로 옮기는 것인가? 이것은 그것의 출판을 철회하고 모든 스케줄을 취소합니다. 당신은 그것을 프로젝트로 복원 할 수 있습니다.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "선택한 항목을 쓰레기로 이동? 그들의 출판물은 철회되고 일정은 취소됩니다. 당신은 그들을 프로젝트로 복원 할 수 있습니다.",
     "Article moved to Trash.": "이 글은 쓰레기로 이동했습니다.",

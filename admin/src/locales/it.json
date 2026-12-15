@@ -1619,7 +1619,7 @@
     "Choose a status": "Scegli uno status",
     "Update": "Aggiorna",
     "Cancel": "Annulla",
-    "Published and Private publish the latest draft of articles that are not live, at /locale/slug the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Pubblicato e privato pubblicano l'ultimo disegno di articoli che non sono live, a /locale/slug per la prima volta; gli articoli dal vivo cambiano solo la loro visibilità. Il progetto ritira ogni pubblicazione e cancella gli orari in sospeso.",
+    "Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.": "Pubblicato e privato pubblicano l'ultimo disegno di articoli che non sono live, a {path} per la prima volta; gli articoli dal vivo cambiano solo la loro visibilità. Il progetto ritira ogni pubblicazione e cancella gli orari in sospeso.",
     "Move “{title}” to Trash? This withdraws its publication and cancels any schedule. You can restore it as a draft.": "“{title}” per la spazzatura? Questo ritira la sua pubblicazione e cancella qualsiasi programma. Puoi riprenderlo come progetto.",
     "Move the selected articles to Trash? Their publications are withdrawn and schedules canceled. You can restore them as drafts.": "Spostare gli articoli selezionati in spazzatura? Le loro pubblicazioni vengono ritirate e gli orari cancellati. Puoi riprenderli come disegni.",
     "Article moved to Trash.": "Articolo trasferito a Spazzatura.",
