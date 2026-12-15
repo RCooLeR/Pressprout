@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // TestAdminSite exercises cookie, host and grant boundaries through real HTTP
@@ -104,7 +104,9 @@ func TestAdminSite(t *testing.T) {
 		if version != "" {
 			req.Header.Set("If-Match", version)
 		}
-		client := s.Client()
+		// Redirects carry headers of their own, so the test reads them itself.
+		client := *s.Client()
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		resp, err := client.Do(req)
 		if err != nil {
 			t.Fatal("HTTP request failed")
@@ -137,8 +139,11 @@ func TestAdminSite(t *testing.T) {
 	for _, route := range []struct {
 		path string
 		want int
-	}{{"/admin", 301}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
+	}{{"/admin", 307}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
 		rh, _, _ := call(first, "GET", adminHost, route.path, nil, nil, "", "", route.want)
+		if route.want < 400 && route.want >= 300 && rh.Get("Location") != "/admin/" {
+			t.Fatalf("%s redirects to %q", route.path, rh.Get("Location"))
+		}
 		if rh.Get("Cache-Control") != "private, no-store" || rh.Get("CDN-Cache-Control") != "no-store" ||
 			rh.Get("Pragma") != "no-cache" || rh.Get("Expires") != "0" {
 			t.Fatalf("%s missing no-cache headers: %v", route.path, rh)
@@ -234,7 +239,7 @@ func TestAdminSite(t *testing.T) {
 	for _, route := range []struct {
 		path string
 		want int
-	}{{"/admin", 301}, {"/admin/", 200}} {
+	}{{"/admin", 307}, {"/admin/", 200}} {
 		sh, _, _ := call(combined, "GET", publicHost, route.path, nil, nil, "", "", route.want)
 		if sh.Get("Cache-Control") != "private, no-store" || sh.Get("CDN-Cache-Control") != "no-store" ||
 			sh.Get("Pragma") != "no-cache" || sh.Get("Expires") != "0" {
