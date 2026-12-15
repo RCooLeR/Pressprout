@@ -270,9 +270,10 @@ function Invoke-ManagedDatabaseContract([string]$Binary, [string]$TestName, [swi
         # checks. Their callers resume with the original restore mode.
         $env:PRESSPROUT_TEST_RESTORED = '0'
         $env:PRESSPROUT_TEST_UPGRADE = if ($Upgrade) { '1' } else { '0' }
-        if ($Required) { Invoke-ContractBinary $Binary $TestName -RequireAll }
-        else { Invoke-IndependentContract $Binary $TestName }
-        if ($RestoredTest) {
+        $earlierFailures = $failedContracts.Count
+        Invoke-IndependentContract $Binary $TestName -RequireAll:$Required
+        # A contract that failed leaves no source worth restoring.
+        if ($RestoredTest -and $failedContracts.Count -eq $earlierFailures) {
             $nativeRestore = if ($isPostgres) {
                 "pg_dump -U postgres -Fc -f /tmp/managed-contract.dump $dbName && pg_restore --exit-on-error -U postgres -d $destination /tmp/managed-contract.dump"
             } else {
@@ -283,7 +284,7 @@ function Invoke-ManagedDatabaseContract([string]$Binary, [string]$TestName, [swi
             $env:PRESSPROUT_TEST_DATABASE = $destination
             $env:PRESSPROUT_TEST_DSN = $dsnBase + $destination + $dsnSuffix
             $env:PRESSPROUT_TEST_RESTORED = '1'
-            Invoke-ContractBinary $Binary $RestoredTest -RequireAll
+            Invoke-IndependentContract $Binary $RestoredTest -RequireAll
         }
     } finally {
         $env:PRESSPROUT_TEST_DATABASE = $previousDatabase
@@ -410,11 +411,12 @@ function Invoke-ContractBinary([string]$Binary, [string]$TestName, [switch]$Requ
     }
 }
 
-# Each caller provisions an independent database. Record an isolated failure
-# so the remaining fixtures still run, then fail the overall suite at the end.
-function Invoke-IndependentContract([string]$Binary, [string]$TestName) {
+# Each caller provisions an independent database or runs in the restored one after it is
+# verified. Record an isolated failure so the remaining fixtures still run, then fail the
+# overall suite at the end.
+function Invoke-IndependentContract([string]$Binary, [string]$TestName, [switch]$RequireAll) {
     try {
-        Invoke-ContractBinary $Binary $TestName
+        Invoke-ContractBinary $Binary $TestName -RequireAll:$RequireAll
     } catch {
         $failedContracts.Add("$TestName ($imageName)")
         Write-Warning $_.Exception.Message
@@ -1256,41 +1258,42 @@ try {
                 $env:PRESSPROUT_TEST_PRIVATE_FILES = '/tmp/pressprout-private-restored'
                 Invoke-ContractBinary app.test TestVerifyPrivateRestored
                 Invoke-ContractBinary storage.test TestStorageRestored
-                Invoke-ContractBinary app.test TestStorageDemo
+                # The restored database is verified now, so one failure need not hide the later contracts.
+                Invoke-IndependentContract app.test TestStorageDemo
                 Invoke-IndependentContract app.test TestPublicSite
-                Invoke-ContractBinary app.test TestAdminSite
-                Invoke-ContractBinary app.test TestModuleLifecycleCLI
-                Invoke-ContractBinary app.test TestModuleBlocksCLIContract
-                Invoke-ContractBinary app.test TestModuleFieldsCLIContract
-                Invoke-ContractBinary app.test TestRevisionHistoryContract
+                Invoke-IndependentContract app.test TestAdminSite
+                Invoke-IndependentContract app.test TestModuleLifecycleCLI
+                Invoke-IndependentContract app.test TestModuleBlocksCLIContract
+                Invoke-IndependentContract app.test TestModuleFieldsCLIContract
+                Invoke-IndependentContract app.test TestRevisionHistoryContract
                 # The bilingual timeline holds a journal lock to stop a real
                 # worker between the durable lease and its first journal write.
-                Invoke-ContractBinary app.test TestBilingualPublicationWorkerRestart
-                Invoke-ContractBinary importer.test TestACFNestedDatabaseContract
-                Invoke-ContractBinary importer.test TestACFGalleryDatabaseContract
-                Invoke-ContractBinary importer.test TestACFPostObjectDatabaseContract
-                Invoke-ContractBinary importer.test TestCrossTemplatePostObjectCycleDatabaseContract
-                Invoke-ContractBinary importer.test TestACFReferenceListDatabaseContract
-                Invoke-ContractBinary importer.test TestACFPostTaxonomyDatabaseContract
-                Invoke-ContractBinary app.test TestMediaContract
-                Invoke-ContractBinary app.test TestWordPressUploadsCLIContract
-                Invoke-ContractBinary app.test TestWordPressTaxonomyCLIContract
-                Invoke-ContractBinary app.test TestWordPressBilingualTermCLIContract
-                Invoke-ContractBinary app.test TestWordPressAttributionCLIContract
-                Invoke-ContractBinary app.test TestWordPressDiscussionCLIContract
-                Invoke-ContractBinary app.test TestVisitorDiscussionContract
-                Invoke-ContractBinary app.test TestWordPressSEOImportContract
-                Invoke-ContractBinary app.test TestWordPressListImportContract
-                Invoke-ContractBinary app.test TestWordPressRedirectCSVContract
-                Invoke-ContractBinary app.test TestNotFoundMonitorCLIContract
-                Invoke-ContractBinary app.test TestNotFoundCSVExportContract
-                Invoke-ContractBinary app.test TestTaxonomyAliasOperatorContract
-                Invoke-ContractBinary app.test TestTaxonomyTranslationOperatorContract
-                Invoke-ContractBinary app.test TestFeaturedImagePublicationContract
-                Invoke-ContractBinary app.test TestInlineImagePublicationContract
-                Invoke-ContractBinary app.test TestImageGalleryPublicationContract
-                Invoke-ContractBinary app.test TestMailOperatorContract
-                Invoke-ContractBinary app.test TestDownloadStatisticsHTTPAndCLIContract
+                Invoke-IndependentContract app.test TestBilingualPublicationWorkerRestart
+                Invoke-IndependentContract importer.test TestACFNestedDatabaseContract
+                Invoke-IndependentContract importer.test TestACFGalleryDatabaseContract
+                Invoke-IndependentContract importer.test TestACFPostObjectDatabaseContract
+                Invoke-IndependentContract importer.test TestCrossTemplatePostObjectCycleDatabaseContract
+                Invoke-IndependentContract importer.test TestACFReferenceListDatabaseContract
+                Invoke-IndependentContract importer.test TestACFPostTaxonomyDatabaseContract
+                Invoke-IndependentContract app.test TestMediaContract
+                Invoke-IndependentContract app.test TestWordPressUploadsCLIContract
+                Invoke-IndependentContract app.test TestWordPressTaxonomyCLIContract
+                Invoke-IndependentContract app.test TestWordPressBilingualTermCLIContract
+                Invoke-IndependentContract app.test TestWordPressAttributionCLIContract
+                Invoke-IndependentContract app.test TestWordPressDiscussionCLIContract
+                Invoke-IndependentContract app.test TestVisitorDiscussionContract
+                Invoke-IndependentContract app.test TestWordPressSEOImportContract
+                Invoke-IndependentContract app.test TestWordPressListImportContract
+                Invoke-IndependentContract app.test TestWordPressRedirectCSVContract
+                Invoke-IndependentContract app.test TestNotFoundMonitorCLIContract
+                Invoke-IndependentContract app.test TestNotFoundCSVExportContract
+                Invoke-IndependentContract app.test TestTaxonomyAliasOperatorContract
+                Invoke-IndependentContract app.test TestTaxonomyTranslationOperatorContract
+                Invoke-IndependentContract app.test TestFeaturedImagePublicationContract
+                Invoke-IndependentContract app.test TestInlineImagePublicationContract
+                Invoke-IndependentContract app.test TestImageGalleryPublicationContract
+                Invoke-IndependentContract app.test TestMailOperatorContract
+                Invoke-IndependentContract app.test TestDownloadStatisticsHTTPAndCLIContract
                 Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
                 Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required
