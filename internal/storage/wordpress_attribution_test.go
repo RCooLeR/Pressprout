@@ -208,9 +208,10 @@ func TestWordPressAttributionContract(t *testing.T) {
 	}
 	operation = operation.Add(time.Hour)
 	publish.ExpectedVersion, publish.Revision = previous.Version, previous.Revision
+	// The article is public, so it keeps its date although this revision has none of its own.
 	projection, err := store.Publish(ctx, publish)
-	if err != nil || !projection.PublishedAt.Equal(operation) || !projection.UpdatedAt.Equal(operation) {
-		t.Fatalf("unannotated draft clocks changed: %+v, %v", projection, err)
+	if err != nil || !projection.PublishedAt.Equal(attribution.PublishedAt) || !projection.UpdatedAt.Equal(operation) {
+		t.Fatalf("republishing an unannotated draft changed its date: %+v, %v", projection, err)
 	}
-	assertEvents(assertPublic(previous.Revision, operation, operation), operation)
+	assertEvents(assertPublic(previous.Revision, attribution.PublishedAt, operation), operation)
 }

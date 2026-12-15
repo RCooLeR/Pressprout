@@ -31,6 +31,9 @@ type PublishInput struct {
 	Revision   int64     `json:"revision"`
 	Path       string    `json:"path"`
 	Visibility string    `json:"visibility"`
+	// PublishedAt optionally sets the original publication date of an article first published
+	// elsewhere. Without it a public article keeps its first date and a new one gets the current time.
+	PublishedAt time.Time `json:"published_at,omitzero"`
 }
 
 type PublishedItem struct {
@@ -276,8 +279,25 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 			return sectionEditorialError(err, "approve all exact reusable section revisions before publishing")
 		}
 	}
-	if sourcePublished.Valid {
+	switch {
+	case sourcePublished.Valid:
 		item.PublishedAt = sourcePublished.Time.UTC()
+	case !in.PublishedAt.IsZero():
+		original, valid := archiveInstant(in.PublishedAt)
+		if !valid || original.After(operationTime) {
+			return fmt.Errorf("%w: the original publication date must be a past date", ErrInvalid)
+		}
+		item.PublishedAt = original
+	default:
+		// The content row lock keeps the current publication unchanged until commit.
+		var first time.Time
+		err := tx.QueryRowContext(ctx, s.bind("SELECT published_at FROM published_items WHERE content_id=? AND visibility='public'"), s.id(in.ContentID)).Scan(&first)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			item.PublishedAt = first.UTC()
+		}
 	}
 	var values []FieldValue
 	if len(selected) > 0 {
