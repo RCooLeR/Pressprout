@@ -162,6 +162,8 @@ export async function buildDesk({ entry, outdir, modules, manifest, cwd = proces
     "menus",
     "navigation",
     "users",
+    "agents",
+    "remote-mcp",
     "profile",
     "tools",
     "settings",
