@@ -153,7 +153,7 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 (personal keys receive reads and private draft-only tools, never public-affecting mutations):
 
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
-  2 MiB base64), `import_media_from_url` (up to 32 MiB public http(s), private IPs/redirects refused),
+  2 MiB base64), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
   `create_image_generation` / `get_image_generation` / `cancel_image_generation`, `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `list_media_version_usage`, `list_expiring_media_rights`,
   `get_writing_guide`, `set_writing_guide`, `list_quality_queue`, `list_article_quality_findings`,

@@ -359,11 +359,11 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("POST /api/v1/media/image-generations", api.auth(api.createImageGeneration))
 	api.mux.HandleFunc("GET /api/v1/media/image-generations/{id}", api.auth(api.imageGenerationStatus))
 	api.mux.HandleFunc("POST /api/v1/media/image-generations/{id}/cancel", api.auth(api.cancelImageGeneration))
-	api.mux.HandleFunc("POST /api/v1/media/files", api.auth(api.mediaFiles))
+	api.mux.HandleFunc(mediaUploadRoute, api.auth(api.mediaFiles))
 	api.mux.HandleFunc("GET /api/v1/media/files/{id}/versions", api.auth(api.mediaFiles))
 	api.mux.HandleFunc("GET /api/v1/media/files/months", api.auth(api.mediaFileMonths))
 	api.mux.HandleFunc("DELETE /api/v1/media/files/{id}", api.auth(api.deleteMediaFile))
-	api.mux.HandleFunc("POST /api/v1/media/files/{id}/versions", api.auth(api.mediaFiles))
+	api.mux.HandleFunc(mediaReplacementRoute, api.auth(api.mediaFiles))
 	api.mux.HandleFunc("POST /api/v1/media/packages", api.auth(api.mediaPackage))
 	api.mux.HandleFunc("GET /api/v1/media/selections", api.auth(api.mediaSelections))
 	api.mux.HandleFunc("GET /api/v1/media/selections/summaries", api.auth(api.mediaSelectionSummaries))
@@ -645,6 +645,13 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch _, pattern := a.mux.Handler(r); pattern {
 		case wordpressInventoryRoute, wordpressApplyRoute, wordpressExportRoute, importJobsRoute:
 			timeout = importRequestTimeout
+		}
+	}
+	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/media/files") {
+		// A long video takes minutes on an ordinary connection.
+		switch _, pattern := a.mux.Handler(r); pattern {
+		case mediaUploadRoute, mediaReplacementRoute:
+			timeout = mediaUploadTimeout
 		}
 	}
 	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/live") {
