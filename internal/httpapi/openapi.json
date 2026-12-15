@@ -7273,7 +7273,7 @@
                 "type": "string",
                 "format": "binary"
               },
-              "description": "Private upload capped at 128 MiB."
+              "description": "Private upload capped at 128 MiB, streamed to disk. An upload may take up to 30 minutes and may not pause for more than 30 seconds."
             }
           }
         },
@@ -7463,7 +7463,7 @@
                 "type": "string",
                 "format": "binary"
               },
-              "description": "Private upload capped at 128 MiB."
+              "description": "Private upload capped at 128 MiB, streamed to disk. An upload may take up to 30 minutes and may not pause for more than 30 seconds."
             }
           }
         },
