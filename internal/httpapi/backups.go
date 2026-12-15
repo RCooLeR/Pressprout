@@ -8,6 +8,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/backup"
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 )
 
 const (
@@ -213,5 +214,5 @@ func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p ac
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.tar.gz"`)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_ = a.backupJobs.StreamArchiveMembers(w, name, members)
+	_ = a.backupJobs.StreamArchiveMembers(downloads.NewStreamWriter(w), name, members)
 }
