@@ -111,6 +111,7 @@ func (s *Server) registerMediaWorkflowTools(server *mcp.Server, c caller, grant 
 				"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public cover/featured rendition so articles using it as a cover can be published.", false)
 			registerRendition("set_inline_rendition", "inline_rendition",
 				"Prepare and approve (enabled=true) or withdraw (enabled=false) a media version's public inline image rendition so articles embedding it in body blocks can be published.", true)
+			s.registerVideoTools(server, c)
 		}
 	}
 

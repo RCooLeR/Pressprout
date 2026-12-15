@@ -45,7 +45,7 @@ func (s *Store) referenceOccurrences(snap *Snapshot, fields []FieldDefinition, i
 			switch field.ReferenceEditor {
 			case "article":
 				kind = "article"
-			case "image", "file":
+			case "image", "file", "video":
 				kind = "media"
 			default:
 				continue

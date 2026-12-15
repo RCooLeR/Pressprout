@@ -71,7 +71,7 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 	}
 
 	expected := []string{
-		"set_media_editorial", "set_featured_rendition", "set_inline_rendition", "list_media_version_usage", "list_expiring_media_rights",
+		"set_media_editorial", "set_featured_rendition", "set_inline_rendition", "set_public_video", "get_video_companions", "set_video_companions", "list_media_version_usage", "list_expiring_media_rights",
 		"get_writing_guide", "set_writing_guide", "list_quality_queue", "list_article_quality_findings", "check_article_quality",
 		"get_article_quality_policy", "set_article_quality_policy", "list_editorial_calendar", "count_articles_by_type", "list_recent_edits", "list_article_reference_usage",
 		"get_page_tree", "place_page_tree_node", "remove_page_tree_node", "list_site_sections", "get_site_section", "save_site_section", "delete_site_section",
@@ -98,7 +98,7 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 		pkTools[tool.Name] = true
 	}
 	forbiddenForPK := []string{
-		"set_media_editorial", "set_featured_rendition", "set_inline_rendition",
+		"set_media_editorial", "set_featured_rendition", "set_inline_rendition", "set_public_video", "set_video_companions",
 		"set_writing_guide", "place_page_tree_node", "remove_page_tree_node",
 		"save_site_section", "delete_site_section",
 		"set_article_redirect", "delete_article_redirect", "set_prefix_redirect", "remove_prefix_redirect",

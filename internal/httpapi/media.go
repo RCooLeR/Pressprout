@@ -17,6 +17,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/mp4"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
@@ -68,6 +69,11 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 	}
 	if a.privateFilesDir == "" {
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
+		return
+	}
+	if source.ContentType == mp4.MediaType {
+		// A player seeks with many small requests; each one is authorized above.
+		downloads.ServePrivateVideo(w, r, a.privateFilesDir, source)
 		return
 	}
 	svg := source.ContentType == svgsanitize.MediaType

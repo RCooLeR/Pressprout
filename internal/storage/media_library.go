@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ErrMediaInUse reports a media file that an article revision or a download
-// package still references. Its immutable versions cannot be deleted.
+// ErrMediaInUse reports a media file that an article revision, a download
+// package or a video still references. Its immutable versions cannot be deleted.
 var ErrMediaInUse = errors.New("media file is in use")
 
 // MediaTypes are the library's type filters. Each groups the detected types
@@ -60,8 +60,8 @@ type MediaLibraryQuery struct {
 }
 
 // MediaLibraryItem is a version with its attachment state. Attached reports
-// a reference from any article revision or download package; in the file
-// view it covers every version of the file, and VersionCount counts them.
+// a reference from any article revision, download package or video (as its
+// poster or subtitles); in the file view it covers every version of the file, and VersionCount counts them.
 type MediaLibraryItem struct {
 	MediaVersion
 	Attached     bool `json:"attached"`
@@ -69,11 +69,13 @@ type MediaLibraryItem struct {
 }
 
 // mediaVersionUsed is true when the version is referenced by a revision
-// (cover, inline image, gallery, reference field) or a download package.
+// (cover, inline image, gallery, reference field), a download package or a
+// video that shows it as its poster or subtitles.
 const mediaVersionUsed = `(EXISTS (SELECT 1 FROM revision_reference_uses u WHERE u.site_id=%[1]s.site_id AND u.target_kind='media' AND u.target_id=%[1]s.version_id)
 	OR EXISTS (SELECT 1 FROM revision_inline_images ri WHERE ri.site_id=%[1]s.site_id AND ri.version_id=%[1]s.version_id)
 	OR EXISTS (SELECT 1 FROM revision_gallery_images rg WHERE rg.site_id=%[1]s.site_id AND rg.version_id=%[1]s.version_id)
-	OR EXISTS (SELECT 1 FROM download_package_files pf WHERE pf.site_id=%[1]s.site_id AND pf.version_id=%[1]s.version_id))`
+	OR EXISTS (SELECT 1 FROM download_package_files pf WHERE pf.site_id=%[1]s.site_id AND pf.version_id=%[1]s.version_id)
+	OR EXISTS (SELECT 1 FROM video_companions vc WHERE vc.site_id=%[1]s.site_id AND vc.version_id=%[1]s.version_id))`
 
 func mediaUsed(alias string) string {
 	return strings.ReplaceAll(mediaVersionUsed, "%[1]s", alias)
@@ -100,6 +102,7 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.created_at,v.editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
+		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id),
 		` + used + `,` + versionCount + `
 		FROM private_file_versions v WHERE v.site_id=?`
 	args := []any{s.id(q.SiteID)}
@@ -145,7 +148,7 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	for rows.Next() {
 		var item MediaLibraryItem
 		err = rows.Scan(&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
-			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.Attached, &item.VersionCount)
+			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo, &item.Attached, &item.VersionCount)
 		if err != nil {
 			return nil, err
 		}
@@ -194,8 +197,9 @@ func (s *Store) MediaLibraryMonths(ctx context.Context, site uuid.UUID) ([]Media
 
 // DeleteMediaFile removes a logical file and all its versions with the records
 // they own: rights history, descriptions, library texts, prepared public
-// renditions and the receipts of the image jobs that produced them. A file
-// that any revision or download package references returns ErrMediaInUse.
+// renditions, video playback and the receipts of the image jobs that produced
+// them. A file that any revision, download package or video references returns
+// ErrMediaInUse.
 // The content-addressed bytes stay in the private file store.
 func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error {
 	if site == uuid.Nil || file == uuid.Nil {
@@ -253,12 +257,12 @@ func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error
 			ids = append(ids, s.id(id))
 		}
 		in := " IN (" + strings.Repeat("?,", len(versions)-1) + "?)"
-		for _, name := range []string{"media_texts", "media_rights", "public_featured_media", "public_inline_media", "image_jobs"} {
+		for _, name := range []string{"media_texts", "media_rights", "public_featured_media", "public_inline_media", "public_video_media", "image_jobs"} {
 			if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+name+` WHERE site_id=? AND version_id`+in), ids...); err != nil {
 				return err
 			}
 		}
-		// Image descriptions and their search terms cascade with the versions.
+		// Image descriptions, their search terms and a video's companions cascade with the versions.
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM private_file_versions WHERE site_id=? AND file_id=?`), siteID, fileID); err != nil {
 			return err
 		}

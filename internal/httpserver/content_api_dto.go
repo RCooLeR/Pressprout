@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type contentAPIType struct {
@@ -71,6 +71,19 @@ type contentAPIImage struct {
 	Height   int                    `json:"height"`
 	Variants []content.ImageVariant `json:"variants,omitempty"`
 	SrcSet   string                 `json:"srcset,omitempty"`
+}
+type contentAPIVideo struct {
+	URL        string                `json:"url"`
+	Width      int                   `json:"width"`
+	Height     int                   `json:"height"`
+	DurationMS int64                 `json:"duration_ms"`
+	PosterURL  string                `json:"poster_url,omitempty"`
+	Subtitles  []contentAPISubtitles `json:"subtitles"`
+}
+type contentAPISubtitles struct {
+	URL    string `json:"url"`
+	Locale string `json:"locale"`
+	Label  string `json:"label"`
 }
 type contentAPIRun struct {
 	Text        string `json:"text"`
@@ -184,6 +197,22 @@ func (a *ContentAPI) image(image content.BlockImage) *contentAPIImage {
 	}
 	return &contentAPIImage{URL: u, Width: image.Width, Height: image.Height, Variants: variants, SrcSet: content.ImageSrcSet(variants)}
 }
+func (a *ContentAPI) video(video content.BlockVideo) *contentAPIVideo {
+	u := a.absolute(video.URL)
+	if !a.images || u == "" {
+		return nil
+	}
+	out := &contentAPIVideo{URL: u, Width: video.Width, Height: video.Height, DurationMS: video.Duration.Milliseconds(), Subtitles: []contentAPISubtitles{}}
+	if video.PosterURL != "" {
+		out.PosterURL = a.absolute(video.PosterURL)
+	}
+	for _, track := range video.Subtitles {
+		if u := a.absolute(track.URL); u != "" {
+			out.Subtitles = append(out.Subtitles, contentAPISubtitles{URL: u, Locale: track.Locale, Label: track.Label})
+		}
+	}
+	return out
+}
 func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIField {
 	out := make(map[string]contentAPIField, len(fields))
 	for key, f := range fields {
@@ -221,6 +250,12 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 				}
 			}
 			field.Value = links
+		case content.BlockVideo:
+			video := a.video(value)
+			if video == nil {
+				continue
+			}
+			field.Value = video
 		case []content.BlockImage:
 			if !a.images {
 				continue

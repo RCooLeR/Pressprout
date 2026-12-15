@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
+	article "github.com/RCooLeR/Pressprout/internal/content"
 	nethtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
-	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // renderField is available to both public and pinned preview templates. The
@@ -31,6 +31,8 @@ func renderField(field *article.ThemeField) template.HTML {
 		text = value
 	case int64, bool:
 		text = fmt.Sprint(value)
+	case article.BlockVideo:
+		return renderVideo(value)
 	case article.ThemePrice:
 		text = value.Amount + " " + value.Currency
 	case time.Time:

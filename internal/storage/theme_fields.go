@@ -62,7 +62,11 @@ func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item
 			return nil, err
 		}
 	}
-	return projectThemeFields(visible, values, themeReferences{articles: links, images: images, layouts: visibleFlexibleLayouts(visible, active)}), nil
+	videos, err := s.themeVideos(ctx, tx, item, visible, values)
+	if err != nil {
+		return nil, err
+	}
+	return projectThemeFields(visible, values, themeReferences{articles: links, images: images, videos: videos, layouts: visibleFlexibleLayouts(visible, active)}), nil
 }
 
 func (s *Store) themeFieldSchemas(ctx context.Context, tx *sql.Tx, typeID uuid.UUID, schemaVersion, policyVersion int64) ([]FieldDefinition, []FieldDefinition, error) {
@@ -155,7 +159,7 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 	// A later opt-out suppresses previously public values immediately.
 	allowed := make(map[uuid.UUID]FieldDefinition, len(active))
 	for _, field := range active {
-		if field.Public && (field.Kind != "reference" || field.ReferenceList) {
+		if field.Public && (field.Kind != "reference" || field.ReferenceList || field.ReferenceEditor == "video") {
 			allowed[field.ID] = field
 		}
 	}
@@ -163,7 +167,7 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 	for _, field := range retained {
 		current, ok := allowed[field.ID]
 		if field.Public && ok && current.Kind == field.Kind && current.ParentID == field.ParentID &&
-			(field.Kind != "reference" || field.ReferenceList && current.ReferenceEditor == field.ReferenceEditor) {
+			(field.Kind != "reference" || field.ReferenceList == current.ReferenceList && current.ReferenceEditor == field.ReferenceEditor) {
 			if field.TextEditor != current.TextEditor {
 				field.TextEditor = ""
 			}
@@ -189,6 +193,7 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 type themeReferences struct {
 	articles map[uuid.UUID]content.ArticleLink
 	images   map[uuid.UUID]content.BlockImage
+	videos   map[uuid.UUID]content.BlockVideo
 	layouts  map[uuid.UUID]FieldDefinition
 }
 
@@ -273,6 +278,10 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 				}
 			}
 			field.Value = append(field.Value.([]content.ThemeRow), row)
+		} else if definition.ReferenceEditor == "video" && value.Reference != nil {
+			if video, ok := refs.videos[*value.Reference]; ok {
+				fields[definition.Key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: video}
+			}
 		} else if definition.ReferenceList && value.Reference != nil {
 			switch definition.ReferenceEditor {
 			case "article":

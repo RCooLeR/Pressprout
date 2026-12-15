@@ -24,6 +24,7 @@ type EditorialMediaVersion struct {
 	Editorial         bool      `json:"editorial"`
 	FeaturedRendition bool      `json:"featured_rendition"`
 	InlineRendition   bool      `json:"inline_rendition"`
+	PublicVideo       bool      `json:"public_video"`
 }
 
 // AssistantImage is the minimum metadata needed to propose an existing image.
@@ -36,7 +37,8 @@ type AssistantImage struct {
 
 const editorialMediaColumns = `v.version_id,v.file_id,v.display_name,v.detected_type,v.byte_length,v.created_at,v.editorial,
 	EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
-	EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id)
+	EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
+	EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)
 `
 const editorialMediaSelect = `SELECT ` + editorialMediaColumns + ` FROM private_file_versions v WHERE site_id=?`
 
@@ -53,7 +55,7 @@ func (s *Store) EditorialMediaVersions(ctx context.Context, siteID, before uuid.
 func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, siteID, before uuid.UUID, limit int, prefix, kind string, includePrivate bool) ([]EditorialMediaVersion, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > MaxEditorialSummaryIDs+1 ||
 		(prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) ||
-		(kind != "" && kind != "file" && kind != "image") {
+		(kind != "" && kind != "file" && kind != "image" && kind != "video") {
 		return nil, ErrInvalid
 	}
 	query := editorialMediaSelect
@@ -69,6 +71,9 @@ func (s *Store) editorialMediaVersions(ctx context.Context, q revisionReader, si
 		// Escape SQL pattern characters so every supplied character is literal.
 		query += " AND display_name LIKE ? ESCAPE '!'"
 		args = append(args, literalMediaPrefix(prefix))
+	}
+	if kind == "video" {
+		query += " AND EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)"
 	}
 	if kind == "image" {
 		query += " AND LOWER(detected_type) LIKE 'image/%'"
@@ -322,7 +327,7 @@ func (s *Store) readEditorialMedia(ctx context.Context, q revisionReader, query 
 	for rows.Next() {
 		var item EditorialMediaVersion
 		if err := rows.Scan(&item.VersionID, &item.FileID, &item.Name, &item.DetectedType, &item.Bytes, &item.CreatedAt,
-			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition); err != nil {
+			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo); err != nil {
 			return nil, err
 		}
 		item.CreatedAt = item.CreatedAt.UTC()

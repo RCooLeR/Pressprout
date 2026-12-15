@@ -340,6 +340,8 @@ The API is anonymous. Desk sessions and article-unlock cookies do not expand its
 
 Approved native image DTOs also expose optional `variants` and `srcset` with actual width descriptors and URLs under the configured public origin. Only fixed JPEG presets are supported; an SVG image (URL ending in `.svg`) lists only its approved URL. Native placement approval is checked again when each image is requested, including conditional requests. [Preset, cache and restore contract](responsive-images.md).
 
+A public video field whose MP4 the operator allows to play has an object `value` with `url`, `width`, `height`, `duration_ms`, an optional `poster_url` and `subtitles` (`url`, `locale`, `label`). Without the permission the field is absent. The addresses answer byte ranges and check the permission on every request. [Public video](storage.md#public-video)
+
 Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregate-containing responses are buffered and rechecked before delivery, with `private, no-store`, no ETag and no 304. Markdown retains its omitted/incomplete behavior and does not invoke aggregate presenters. [Contract and limits](public-aggregate-views.md).
 
 

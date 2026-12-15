@@ -19,6 +19,7 @@ type MediaVersion struct {
 	Editorial         bool      `json:"editorial"`
 	FeaturedRendition bool      `json:"featured_rendition"`
 	InlineRendition   bool      `json:"inline_rendition"`
+	PublicVideo       bool      `json:"public_video"`
 }
 
 // VerifyMediaVersions checks the import's immutable versions in bounded
@@ -74,7 +75,8 @@ func (s *Store) MediaVersions(ctx context.Context, siteID, fileID, before uuid.U
 	}
 	query := `SELECT version_id,file_id,checksum,byte_length,detected_type,display_name,created_at,editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
-		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id)
+		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
+		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id)
 		FROM private_file_versions v WHERE site_id=?`
 	args := []any{s.id(siteID)}
 	if fileID != uuid.Nil {
@@ -94,7 +96,7 @@ func (s *Store) MediaVersions(ctx context.Context, siteID, fileID, before uuid.U
 	for rows.Next() {
 		var item MediaVersion
 		err = rows.Scan(&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
-			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition)
+			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo)
 		if err != nil {
 			return nil, err
 		}
