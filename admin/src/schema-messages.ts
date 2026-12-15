@@ -81,6 +81,8 @@ export const schemaMessages = defineMessages("schema-messages", [
   "Ordered image gallery",
   "Image version picker",
   "File version picker",
+  "Video picker (MP4)",
+  "Public pages can play approved MP4 files from this field.",
   "Required",
   "Filterable",
   "Public in themes",

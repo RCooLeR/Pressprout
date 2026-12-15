@@ -346,7 +346,7 @@
     padding: 1.5rem;
     background: var(--ps-state);
     figure { margin: 0; }
-    img { display: block; max-width: 100%; max-height: 70dvh; }
+    img, video { display: block; max-width: 100%; max-height: 70dvh; }
   }
   .ps-media-details-side {
     display: flex;
@@ -452,6 +452,7 @@
     }
     li[aria-current="true"] { border-color: var(--ps-green); background: var(--ps-soft); }
   }
+  .ps-media-companions .ps-media-versions { margin: 0; .ps-media-row { align-items: end; } }
   .ps-media-details .ps-media-rights { padding: 0; border: 0; }
   .ps-media-details .ps-media-package { display: flex; flex-direction: column; gap: .75rem; h3, p { margin: 0; } }
 

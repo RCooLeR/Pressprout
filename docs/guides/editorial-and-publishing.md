@@ -94,5 +94,16 @@ flowchart LR
 
 - **Media Library (`Media`)**: Upload images and files into private storage, generate and approve responsive public renditions (`srcset` / WebP / AVIF-ready sizing), attach localized alt text and captions, and inspect **Where used** across drafts, scheduled revisions, and live pages before replacing an asset.
 - **SVG images**: Upload an SVG cover or diagram as it is; there is no need to convert it to PNG first. **Preview image** shows the cleaned copy, and **Prepare public featured image** or **Prepare public inline image** publishes that copy, never the original. Cleaning removes scripts, links, animation, embedded HTML, comments, editor metadata and every reference to another file or site (fonts and style sheets included); a file that cannot be cleaned safely is refused with the reason. Text keeps the font names in the file and renders with the reader's fonts, so convert text to paths when the exact typeface matters. An SVG works as a cover, in an image block and in a gallery, but not as a social card image: link previews use the site's default social image instead. [Details](../storage.md#svg-renditions)
+- **Videos**: Upload an MP4 and place it on a page with subtitles and a poster. [Playing a video on a page](#playing-a-video-on-a-page)
 - **Media Rights**: Record creator, credit, license, permitted usage, territory, and expiration dates (with revision history and an expiration report).
 - **Protected Downloads (`downloads` module)**: Bundle private files into versioned download packages with optional passwords, versioned click-through terms of use, per-grant and per-account transfer quotas, signed URLs, and optional S3 mirroring.
+
+### Playing a video on a page
+
+1. Upload the MP4 in **Media** (at most 128 MiB) and play it in its attachment details. It must use H.264 video and AAC audio, the usual export settings for the web.
+2. Under **Poster and subtitles** choose an image and add the subtitle files (`.vtt`), one per language. The language comes from a file name such as `film.uk.vtt` and can be changed, as can the name readers see in the player's menu. **Save poster and subtitles** also prepares the poster's public inline image. Both belong to the file, so every page that plays it shows them.
+3. Choose **Allow public playback**. Visitors can then also download the original file, including its embedded metadata. A file browsers cannot play is refused with the reason, for example "its video must be H.264, not H.265".
+4. Add a **Video** field to the content type or to a flexible layout and enable **Public in themes** on it and on its parent fields. The theme prints it with `renderField` ([Videos in themes](../themes-and-modules.md#videos)).
+5. In the article choose the video and publish. The picker lists only videos allowed to play; editors without media access see those shared with them.
+
+The article keeps the version you chose. To use a new cut, upload it as a new version, repeat steps 2 and 3 for it, and choose **Replace video** in the article. **Revoke public playback** stops the video on every page at once, even for someone watching it. Private previews and password-protected pages leave the player out. [Details and limits](../storage.md#public-video)

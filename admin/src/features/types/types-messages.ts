@@ -382,6 +382,8 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "One image version from the media library.",
   "An ordered set of images.",
   "One file version from the media library.",
+  "Video",
+  "One approved MP4 from the media library.",
   "One choice from a dropdown.",
   "Any number of choices.",
   "Radio button",

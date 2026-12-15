@@ -22,6 +22,7 @@ export type MediaType = typeof mediaTypes[number];
 export const uploadLimit = 128 * 1024 * 1024;
 /** Originals that can become public images: rasters re-encode to JPEG, an SVG is sanitized. */
 export const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"]);
+export const isVideo = (item: Pick<MediaVersion, "detected_type">) => item.detected_type === "video/mp4";
 export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
 
 export interface LibraryFilter {type?: MediaType | ""; month?: string; unattached?: boolean; prefix?: string}
@@ -57,6 +58,24 @@ export const readTexts = (versionID: string, locale: string, signal?: AbortSigna
 
 export const saveTexts = (versionID: string, locale: string, revision: number, alt: string, caption: string) =>
   api<MediaTexts>(textsPath(versionID, locale), "PUT", {alt, caption}, revision);
+
+/** Allowing playback checks the file; the answer then carries its picture size and length. */
+export const setPublicVideo = (versionID: string, enabled: boolean) =>
+  api<{public_video: boolean; width?: number; height?: number; duration_ms?: number}>(
+    `/media/versions/${encodeURIComponent(versionID)}/public-video`, "PUT", {enabled});
+
+export interface VideoSubtitles {version_id: string; locale: string; label: string}
+export interface VideoCompanions {poster_version_id: string | null; subtitles: VideoSubtitles[]}
+const companionsPath = (versionID: string) => `/media/versions/${encodeURIComponent(versionID)}/video-companions`;
+export const readVideoCompanions = (versionID: string, signal?: AbortSignal) =>
+  api<VideoCompanions>(companionsPath(versionID), "GET", undefined, undefined, signal);
+export const saveVideoCompanions = (versionID: string, companions: VideoCompanions) =>
+  api<VideoCompanions>(companionsPath(versionID), "PUT", companions);
+
+/** Names and approvals of up to 100 versions. */
+export const readVersions = (versionIDs: string[], signal?: AbortSignal) =>
+  api<{items: MediaVersion[]}>(`/media/selections/summaries?ids=${versionIDs.map(encodeURIComponent).join(",")}`, "GET", undefined, undefined, signal)
+    .then(page => page.items);
 
 export const setEditorial = (versionID: string, editorial: boolean) =>
   api<{editorial: boolean}>(`/media/versions/${encodeURIComponent(versionID)}/editorial`, "PUT", {editorial});

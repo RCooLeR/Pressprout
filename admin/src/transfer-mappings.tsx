@@ -24,13 +24,13 @@ const screenMessages = defineMessages("transfer-mappings#screen", [
   "Clear mappings",
 ]);
 
-const sourceLabels = {article: "Source article", image: "Source image", file: "Source file",
+const sourceLabels = {article: "Source article", image: "Source image", file: "Source file", video: "Source file",
   category: "Source category", tag: "Source tag", section: "Source section"} as const;
 const destinationLabels = {article: "Destination article for {id}", image: "Destination image for {id}",
-  file: "Destination file for {id}"} as const;
+  file: "Destination file for {id}", video: "Destination file for {id}"} as const;
 
 
-export interface TransferDependency {kind: "article" | "image" | "file" | "category" | "tag" | "section"; source_id: string; source_revision?: number;}
+export interface TransferDependency {kind: "article" | "image" | "file" | "video" | "category" | "tag" | "section"; source_id: string; source_revision?: number;}
 export interface TransferMappings {
   articles?: Record<string, string>; media?: Record<string, string>; terms?: Record<string, string>; sections?: Record<string, SectionPin>;
 }

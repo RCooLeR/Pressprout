@@ -137,9 +137,9 @@ export interface TypeSettings {
 export interface ArticleLinkSummary {content_id: string; type_id: string; locale: string; title: string;}
 export interface MediaVersion {
   file_id: string; version_id: string; name: string; bytes: number; detected_type: string; created_at?: string; editorial: boolean;
-  featured_rendition?: boolean; inline_rendition?: boolean;
+  featured_rendition?: boolean; inline_rendition?: boolean; public_video?: boolean;
 }
-export type ReferenceEditor = "article" | "image" | "file";
+export type ReferenceEditor = "article" | "image" | "file" | "video";
 export interface ArticleSummary extends ArticleLinkSummary {
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
