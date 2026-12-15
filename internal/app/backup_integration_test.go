@@ -382,6 +382,12 @@ func TestBackupCLIContract(t *testing.T) {
 	check(err)
 	grant, err := store.IssueDownloadGrant(ctx, site, pkg, private.ID, requestDigest, bearerDigest, time.Hour)
 	check(err)
+	publicPackage, err := store.CreateDownloadPackage(ctx, storage.DownloadPackageInput{SiteID: site, Label: "Public guide", Versions: []uuid.UUID{private.ID}})
+	check(err)
+	check(store.SetPublicDownload(ctx, site, publicPackage, private.ID, 1))
+	publicAsset, err := store.AuthorizePublicDownload(ctx, site, publicPackage, "GET", false)
+	check(err)
+	check(store.RecordDownloadResult(ctx, site, publicAsset.AuditID, http.StatusOK, private.Size))
 	checkDownloadTermsBackup := prepareDownloadTermsBackup(t, store, site, private.ID, grantOperator)
 	checkDownloadBundleBackup := prepareDownloadBundleBackup(t, ctx, store, engine, site, sourceFile, privateDir, private, media)
 	repository, err := themes.Open(library)
@@ -924,6 +930,12 @@ func TestBackupCLIContract(t *testing.T) {
 	}
 	if restoredRevision.FeaturedImageVersionID == nil || *restoredRevision.FeaturedImageVersionID != cover.ID || restoredRendition != rendition {
 		t.Fatal("recovery lost the featured image selection or approval")
+	}
+	check(restoredStore.CheckPublicDownload(ctx, site, publicPackage, private.ID))
+	publicDetail, err := restoredStore.DownloadPackage(ctx, site, publicPackage)
+	check(err)
+	if publicDetail.GrantsIssued != 0 || publicDetail.Transfers != 1 || len(publicDetail.Versions) != 1 || publicDetail.Versions[0].Transfers != 1 {
+		t.Fatalf("recovery lost public download history: %+v", publicDetail)
 	}
 	shared, err := restoredStore.EditorialMediaSummaries(ctx, site, []uuid.UUID{private.ID}, false)
 	check(err)

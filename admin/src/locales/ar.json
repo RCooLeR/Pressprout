@@ -1755,6 +1755,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "مقالات أخرى لا تزال تحتوي على هذا القسم ، أو يعمل يعمل في تقديم أحداثه. حاول مرة أخرى بعد ذلك."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "رابط عام",
+    "Publish": "نشر",
+    "Unpublish": "إلغاء النشر",
+    "Public": "عام",
+    "Copied": "تم النسخ",
+    "Load more": "تحميل المزيد",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "يمكن لأي شخص تنزيل الإصدار المنشور. تؤدي إضافة كلمة مرور أو شروط أو حصص إلى تعطيل الرابط العام.",
+    "Download created.": "تم إنشاء التنزيل.",
+    "The log contains no IP addresses, browsers or reader names.": "لا يتضمن السجل عناوين IP أو بيانات المتصفح أو أسماء القراء.",
     "Downloads": "التنزيلات",
     "All downloads": "جميع التغريدات",
     "Add new": "ارفع جديد",
@@ -1812,7 +1821,7 @@
     "Expires {date}": "أخرون {date}",
     "Expired {date}": "أخرون {date}",
     "Pinned to an article": "إخراج إلى مقال",
-    "Open": "فتح",
+    "Private": "خاص",
     "Loading the download…": "تحميل تحميل Download ...",
     "This download does not exist on this site.": "هذا التحديث لا يزال على هذا الموقع.",
     "Back to all downloads": "العودة إلى جميع التغريدات",
@@ -1911,7 +1920,6 @@
     "Failed responses": "ردود الفعل المفجعة",
     "Unfinished requests": "طلبات غير متوقعة",
     "Export CSV": "المصدر CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "يمنح المستندات التغييرات والطلبات على الملفات فقط: لا IP عنوانات، أو المستخدمين أو أسماء القارئ. كل نص يطلق على المساعدة التي جعلها.",
     "Filter the log": "إخفاء الورقة",
     "All events": "جميع الأحداث",
     "Filter": "فلتر",
@@ -1958,7 +1966,6 @@
     "Save": "حفظ",
     "Title saved.": "عنوانه حيا",
     "The download changed elsewhere and was reloaded.": "تم تغيير التحديث في مكان آخر و تم تحميلها مرة أخرى.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download المكونة من إرسال التمويلات لأفكارها أدناه أو مع خطة الأوامر.",
     "Enter a whole number from 1 to 9223372036854775807.": "أدخل عدد كامل من 1 إلى 9223372036854775807.",
     "Enter a date and time in UTC.": "اكتب تاريخ و الوقت في UTC.",
     "Choose a time in the future.": "اختر وقت في المستقبل.",
@@ -2815,6 +2822,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "هذا الإصدار غير متاح.",
     "Media Library": "المكتبة الإعلامية",
     "Media rights": "حقوق وسائل الإعلام",
     "Add new media file": "إضافة ملفات وسائل الإعلام الجديدة",
@@ -3344,7 +3352,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "تعذّرت إزالة الصفحة. يبقى جذر قسم الموقع إلى أن يُحذف القسم.",
     "Pages outside the tree": "صفحات خارج الشجرة",
     "Only pages appear here. Articles of other types join the tree through the API.": "تظهر هنا الصفحات فقط. تنضم المقالات من الأنواع الأخرى إلى الشجرة عبر API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "أكثر من 500 صفحة خارج الشجرة؛ تُعرض أول 500.",
     "Every page is in the tree.": "كل صفحة موجودة في الشجرة.",
     "Title": "العنوان",
     "Languages": "اللغات",
@@ -4507,8 +4514,6 @@
     "Unreadable manifest": "ملاحظة غير مسبوقة",
     "No bundles in the backups folder.": "لا وجود أي برامج في ملف Backups.",
     "A bundle without a manifest did not finish or is still being written.": "لا يزال ملف بدون معلم متيقن أو يتم كتابةه.",
-    "{count} older bundles are not listed.": "{count} برامج أقدم لا يتم تسجيلها.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "يحتوي الملف على أكثر من 500 ورقة، فقط قمت بزيارة أول 500 ورقة.",
     "Where backups are read": "حيث يتم قراءة الملفات المضادة",
     "Folder": "فوركس",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "يقرأ المكتب فقط الإعلانات في هذا المجلد على المورد. لا يمكن إطلاق أو تحميل أو إعادة بناء خزينة.",
@@ -7005,6 +7010,7 @@
     "Approve": "موافقة",
     "Reject": "رفض",
     "Reason for rejecting (optional)": "سبب الرفض (اختياري)",
+    "Result unconfirmed": "النتيجة غير مؤكدة",
     "Pending": "قيد الانتظار",
     "Approved": "تمت الموافقة",
     "Rejected": "مرفوض",
@@ -7237,6 +7243,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "تحميل المزيد",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7306,6 +7313,7 @@
     "Duration": "مدة"
   },
   "audit#screen": {
+    "Load more": "تحميل المزيد",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7325,8 +7333,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

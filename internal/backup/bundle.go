@@ -70,6 +70,12 @@ type Bundle struct {
 // exists. Missing optional asset directories are empty. The dump callback runs
 // synchronously before asset enumeration. A manifest marks a complete bundle.
 func Create(ctx context.Context, destination, privateDir, themesDir string, site uuid.UUID, engine storage.Engine, modules []Module, dump func(io.Writer) error) error {
+	return CreateVerified(ctx, destination, privateDir, themesDir, site, engine, modules, dump, nil)
+}
+
+// CreateVerified runs the site's optional reference check against the copied
+// files while the bundle is still incomplete.
+func CreateVerified(ctx context.Context, destination, privateDir, themesDir string, site uuid.UUID, engine storage.Engine, modules []Module, dump func(io.Writer) error, verify func(private, themes string) error) error {
 	if site == uuid.Nil || !backupEngine(engine) || dump == nil {
 		return errors.New("backup requires a site, a supported database engine, and a dump callback")
 	}
@@ -97,6 +103,11 @@ func Create(ctx context.Context, destination, privateDir, themesDir string, site
 		}
 		if err := validateBundleThemes(ctx, root, filepath.Join(inputs[0], ThemesDirectory)); err != nil {
 			return err
+		}
+		if verify != nil {
+			if err := verify(filepath.Join(inputs[0], PrivateDirectory), filepath.Join(inputs[0], ThemesDirectory)); err != nil {
+				return fmt.Errorf("verify copied assets: %w", err)
+			}
 		}
 		encoded, err := json.Marshal(manifest)
 		if err != nil {

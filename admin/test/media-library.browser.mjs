@@ -62,6 +62,9 @@ test("media library filters, uploads, edits attachment details and deletes in bu
         return reply(version, 201);
       }
       const versions = /^\/api\/v1\/media\/files\/([^/]+)\/versions$/.exec(path);
+      if (versions?.[1] === id(108)) return reply(url.searchParams.get("before") === id(8)
+        ? {items:[file(5, "older.pdf", "application/pdf", {file_id:id(108)})]}
+        : {items:library.filter(item => item.file_id === id(108)), next:id(8)});
       if (versions) return reply({items:library.filter(item => item.file_id === versions[1])});
       const remove = /^\/api\/v1\/media\/files\/([^/]+)$/.exec(path);
       if (remove && request.method() === "DELETE") {
@@ -193,6 +196,12 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     await page.getByRole("button", {name:"Close dialog"}).click();
 
     // Operators find expiring rights on their own screen and open them in the library.
+    await page.goto(origin + `/admin/media?item=${id(108)}&version=${id(5)}&tab=rights`);
+    await dialog.getByRole("heading", {name:"Rights for older.pdf"}).waitFor();
+    await page.goto(origin + `/admin/media?item=${id(108)}&version=${id(999)}&tab=rights`);
+    await dialog.getByText("This version is unavailable.").waitFor();
+    assert.equal(await dialog.getByRole("heading", {name:"Rights for plot-map.pdf"}).count(), 0);
+
     await page.goto(origin + "/admin/media/rights");
     await page.getByRole("heading", {name:"Media rights", level:1}).waitFor();
     await page.getByRole("button", {name:"Find expiring rights", exact:true}).click();

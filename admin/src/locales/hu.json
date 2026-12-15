@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Más cikkek még mindig beágyazzák ezt a szakaszt, vagy egy munkavállaló szállítja eseményeit. Próbálkozzon újra később."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Nyilvános URL",
+    "Publish": "Közzététel",
+    "Unpublish": "Közzététel visszavonása",
+    "Public": "Nyilvános",
+    "Copied": "Másolva",
+    "Load more": "Továbbiak betöltése",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "A közzétett verziót bárki letöltheti. Jelszó, feltételek vagy kvóták beállításakor a nyilvános hivatkozás megszűnik.",
+    "Download created.": "A letöltés létrejött.",
+    "The log contains no IP addresses, browsers or reader names.": "A napló nem tartalmaz IP-címeket, böngészőadatokat vagy olvasói neveket.",
     "Downloads": "Letöltések",
     "All downloads": "Minden letöltés",
     "Add new": "Add új",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Eltűnt {date}",
     "Expired {date}": "A {date}",
     "Pinned to an article": "Csatlakoztam egy cikkhez",
-    "Open": "Megnyitás",
+    "Private": "Privát",
     "Loading the download…": "A letöltéshez a...",
     "This download does not exist on this site.": "Ez a letöltés nem létezik ezen a weboldalon.",
     "Back to all downloads": "Vissza az összes letöltéshez",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Kudarc válaszok",
     "Unfinished requests": "Befejezetlen kérelmek",
     "Export CSV": "Értékesítés CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "A naplófájlok csak módosításokat és fájlkéréseket engedélyeznek: nincs IP cím, böngésző vagy olvasó neve. Minden egyes bejegyzés megnevezte azt a támogatást, amely létrehozta.",
     "Filter the log": "Filter a napló",
     "All events": "Összes esemény",
     "Filter": "szűrő",
@@ -1873,7 +1881,6 @@
     "Save": "Mentés",
     "Title saved.": "A cím megmentett.",
     "The download changed elsewhere and was reloaded.": "A letöltés máshol változott, és újra betöltötték.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download létrehozott Adjon ki támogatást az alábbi verziókra vagy a parancssorral.",
     "Enter a whole number from 1 to 9223372036854775807.": "Adjon meg egy egész számot az 1-től a 9223372036854775807-ig.",
     "Enter a date and time in UTC.": "Adjon meg dátumot és időt a UTC számban.",
     "Choose a time in the future.": "Válasszon időt a jövőben.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Ez a verzió nem érhető el.",
     "Media Library": "Média könyvtár",
     "Media rights": "Média jogok",
     "Add new media file": "Új médiafájl hozzáadása",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Az oldalt nem sikerült eltávolítani. A webhelyszakasz gyökéroldala a szakasz törléséig megmarad.",
     "Pages outside the tree": "A fán kívüli oldalak",
     "Only pages appear here. Articles of other types join the tree through the API.": "Itt csak oldalak jelennek meg. Más típusú cikkek az API-n keresztül kerülnek a fába.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Több mint 500 oldal van a fán kívül; az első 500 látható.",
     "Every page is in the tree.": "Minden oldal a fában van.",
     "Title": "Cím",
     "Languages": "Nyelvek",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "A nem-nyilvános manifesztum",
     "No bundles in the backups folder.": "Nincs csomag a Backups mappában.",
     "A bundle without a manifest did not finish or is still being written.": "A manifesztum nélküli köteg nem fejeződött be, vagy még mindig íródik.",
-    "{count} older bundles are not listed.": "{count} A régi kötegek nem szerepelnek a listán.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "A mappában több mint 500 bejegyzés található, csak az első 500-at olvasták el.",
     "Where backups are read": "Ahol a backupokat olvassák",
     "Folder": "Folderek",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Az asztal csak a mappában lévő manifesztumokat olvassa el a szerveren. Nem tudja elindítani, letölteni vagy visszaállítani a biztonsági mentést.",
@@ -6941,6 +6946,7 @@
     "Approve": "Jóváhagyás",
     "Reject": "Elutasítás",
     "Reason for rejecting (optional)": "Az elutasítás oka (nem kötelező)",
+    "Result unconfirmed": "Nem megerősített eredmény",
     "Pending": "Függőben",
     "Approved": "Jóváhagyva",
     "Rejected": "Elutasítva",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Továbbiak betöltése",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Időtartam"
   },
   "audit#screen": {
+    "Load more": "Továbbiak betöltése",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

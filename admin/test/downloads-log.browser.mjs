@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {id, isoDay, openDesk, origin, today} from "./downloads-fixture.mjs";
+import {id, isoDay, model, openDesk, origin, today} from "./downloads-fixture.mjs";
 
 const day = 86_400_000;
 
@@ -89,6 +89,27 @@ test("Download log filters by download, event and days, pages by cursor and link
     await page.goto(origin + "/admin/downloads/logs");
     await table.getByRole("row").nth(1).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Download log reaches packages after the first hundred and labels public requests", {timeout: 90_000}, async () => {
+  const data = model();
+  for (let n = 5; n <= 101; n++) data.packages.push({...data.packages[0], package_id: id(n), label: "Book " + n});
+  const {browser, page, errors} = await openDesk({data, extra: async (route, url) => {
+    if (url.pathname !== "/api/v1/downloads/log") return false;
+    await route.fulfill({json: {items: [{...entries()[0], grant_id: undefined}]}});
+    return true;
+  }});
+  try {
+    await page.goto(origin + "/admin/downloads/logs");
+    await page.getByRole("table", {name: "Download log"}).getByText("Public", {exact: true}).waitFor();
+    await page.getByRole("button", {name: "Load more"}).click();
+    const pick = page.getByRole("combobox", {name: "Download"});
+    await pick.selectOption({label: "Book 101"});
+    assert.equal(await pick.inputValue(), id(101));
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

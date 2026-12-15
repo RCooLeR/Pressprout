@@ -133,6 +133,8 @@ Configure `--backup-dir /var/lib/pressprout/backups` (and optionally `--backup-a
 
 ![Tools Backups Screen](../assets/screenshots/desk-operations-backups.png)
 
+The list shows recent bundles first. Use the page controls for older ones. The latest complete backup for this site is calculated across the folder, including bundles on other pages. This summary checks manifests. Backup creation from the command line, Desk and Remote MCP verifies the source data and checks references against the copied files before publishing the completion manifest. Rehearse a restore to verify the recovery point. Keep the authenticator key or `analytics-secrets.key` with the site's separately managed secrets.
+
 ```sh
 # Create a consistent backup bundle (DB dump + private files + installed themes + manifest)
 pressprout backup \

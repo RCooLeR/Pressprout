@@ -1291,6 +1291,7 @@ try {
                 Invoke-ContractBinary app.test TestImageGalleryPublicationContract
                 Invoke-ContractBinary app.test TestMailOperatorContract
                 Invoke-ContractBinary app.test TestDownloadStatisticsHTTPAndCLIContract
+                Invoke-ManagedDatabaseContract app.test TestWorkerOnceDurableJobsContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
                 Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required

@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "其他文章仍然嵌入本节,或者一名工人正在交付其事件。稍后再试一次。"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "公开网址",
+    "Publish": "发布",
+    "Unpublish": "取消发布",
+    "Public": "公开",
+    "Copied": "已复制",
+    "Load more": "加载更多",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "任何人都可以下载已发布的版本。添加密码、条款或配额后，公开链接将失效。",
+    "Download created.": "已创建下载项。",
+    "The log contains no IP addresses, browsers or reader names.": "日志不包含 IP 地址、浏览器信息或读者姓名。",
     "Downloads": "下载",
     "All downloads": "所有下载",
     "Add new": "添加新",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "出生 {date}",
     "Expired {date}": "出生 {date}",
     "Pinned to an article": "点击一个文章",
-    "Open": "打开",
+    "Private": "私有",
     "Loading the download…": "点击下载...",
     "This download does not exist on this site.": "此下载在本网站上不存在。",
     "Back to all downloads": "返回所有下载",
@@ -1886,7 +1895,6 @@
     "Failed responses": "失败的答案",
     "Unfinished requests": "未完成的申请",
     "Export CSV": "出口 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "日志记录只允许更改和文件请求:没有 IP 地址,浏览器或读者名称。每个入口都命名了创建该项目的资助。",
     "Filter the log": "过滤日志",
     "All events": "所有事件",
     "Filter": "过滤器",
@@ -1933,7 +1941,6 @@
     "Save": "保存",
     "Title saved.": "标题 救命",
     "The download changed elsewhere and was reloaded.": "下载在其他地方更改,并重新加载。",
-    "Download created. Issue grants for its versions below or with the command line.": "下载创建。发行奖励其版本下方或与命令行。",
     "Enter a whole number from 1 to 9223372036854775807.": "输入从1到9223372036854775807的整数。",
     "Enter a date and time in UTC.": "输入日期和时间在 UTC 。",
     "Choose a time in the future.": "选择未来时间。",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "此版本不可用。",
     "Media Library": "媒体图书馆",
     "Media rights": "媒体权利",
     "Add new media file": "添加新媒体文件",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "无法移除该页面。站点分区的根页面在分区被删除前会一直保留。",
     "Pages outside the tree": "树外的页面",
     "Only pages appear here. Articles of other types join the tree through the API.": "此处仅显示页面。其他类型的文章通过 API 加入树。",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "超过 500 个页面在树外；仅列出前 500 个。",
     "Every page is in the tree.": "所有页面都在树中。",
     "Title": "标题",
     "Languages": "语言",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "不可读的宣言",
     "No bundles in the backups folder.": "没有在备份文件夹中的包。",
     "A bundle without a manifest did not finish or is still being written.": "没有宣言的包未完成或仍在写作。",
-    "{count} older bundles are not listed.": "第{count}章 没有人来过",
-    "The folder holds more than 500 entries; only the first 500 were read.": "文件夹包含超过500个条目;只有前500条被读取。",
     "Where backups are read": "备份在哪里读",
     "Folder": "文件",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "桌面只在服务器上阅读该文件夹中的宣言。它无法启动、下载或恢复备份。",
@@ -6925,6 +6930,7 @@
     "Approve": "批准",
     "Reject": "拒绝",
     "Reason for rejecting (optional)": "拒绝原因（可选）",
+    "Result unconfirmed": "结果尚未确认",
     "Pending": "待处理",
     "Approved": "已批准",
     "Rejected": "已拒绝",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "加载更多",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "长度"
   },
   "audit#screen": {
+    "Load more": "加载更多",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

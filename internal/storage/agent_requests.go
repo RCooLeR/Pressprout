@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/google/uuid"
 )
 
 const (
@@ -61,6 +61,11 @@ func scanAgentRequest(scan func(...any) error, now time.Time) (AgentRequest, err
 	if decided.Valid {
 		t := decided.Time.UTC()
 		r.DecidedAt = &t
+	}
+	// The approving actor claims a request before running the operation.
+	// An interrupted attempt has no receipt and cannot prove success.
+	if r.Status == "approved" && !outcome.Valid {
+		r.Status = "unconfirmed"
 	}
 	if r.Status == "pending" && !now.Before(r.ExpiresAt) {
 		r.Status = "expired"
@@ -352,7 +357,10 @@ func (s *Store) FinishAgentRequest(ctx context.Context, a EditorialAuthority, id
 	if !succeeded {
 		status = "failed"
 	}
-	result, err := s.db.ExecContext(ctx, s.bind("UPDATE agent_requests SET status=?,outcome=? WHERE site_id=? AND request_id=? AND status='approved' AND decided_by=?"), status, nullableText(outcome), s.id(a.SiteID), s.id(id), s.id(a.ActorID))
+	if outcome == "" {
+		outcome = status
+	}
+	result, err := s.db.ExecContext(ctx, s.bind("UPDATE agent_requests SET status=?,outcome=? WHERE site_id=? AND request_id=? AND status='approved' AND outcome IS NULL AND decided_by=?"), status, nullableText(outcome), s.id(a.SiteID), s.id(id), s.id(a.ActorID))
 	if err != nil {
 		return err
 	}

@@ -15,7 +15,7 @@ Every Pressprout executable ships all 19 built-in modules (`internal/builtinmodu
 | `aegrail-gate` | Aegrail Gate | **Yes** | — | — | `--aegrail-gate-state` | Built-in application firewall filtering public requests (pass-through until state flag is set). |
 | `forms` | Forms | No | — | `forms` | — | Visual Form Builder, public forms, submissions, and email/module actions. |
 | `discussion` | Discussion | No | — | `discussion` | — | Visitor comments, moderation queue, policies, and comment feeds. |
-| `downloads` | Downloads | No | — | `downloads` | `--private-files-dir`, `--download-grant-key-file` | Protected download packages, signed grants, quotas, terms of use, and S3 mirror. |
+| `downloads` | Downloads | No | — | `downloads` | `--private-files-dir` | Stable public links, private packages, quotas, terms of use and S3 mirror. Issuing grants also needs `--download-grant-key-file`. |
 | `consent` | Consent | No | — | — | — | Regional consent banner, policies, receipts, and vendor tags (GA4, GTM, Ads, Clarity, UET, pixels, embeds). |
 | `headless-api` | Headless API | No | — | — | — | Anonymous Public Content API (`/_pressprout/api/v1/*`), CORS origins, and `/llms.txt`. |
 | `api-keys` | Integration keys | No | — | — | — | Scoped, expiring personal integration keys for scripts and frontends. |
@@ -48,7 +48,7 @@ Built-in roles have fixed capability sets (`internal/storage/roles.go`). Create 
 | `forms` | Area | Yes | Yes | ✅ | ✅ | — | — | Build forms, configure actions, and read submissions (`forms` module). |
 | `themes` | Area | No | Yes | ✅ | — | — | — | Use Visual Theme Designer, preview and activate installed themes. |
 | `analytics` | Area | No | Yes | ✅ | — | — | — | View built-in site statistics and 404 monitor (`analytics` module). |
-| `downloads` | Area | No | Yes | ✅ | — | — | — | Manage download packages, terms, quotas, and grants (`downloads` module). |
+| `downloads` | Area | No | Yes | ✅ | — | — | — | Manage download packages, public links, terms, quotas, and grants (`downloads` module). |
 | `users` | Area | No | Yes | ✅ | — | — | — | Manage user accounts, custom roles, grants, and private profile fields. |
 | `settings` | Area | No | Yes | ✅ | — | — | — | Manage site settings, schemas, modules, security, queue, diagnostics, webhooks, mail, and backups. |
 | `agents` | Special | No | No | ✅ | — | — | — | Connect an AI agent over Remote MCP (`agents` module). Never delegable as an OAuth scope. |

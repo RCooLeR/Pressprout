@@ -1675,6 +1675,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Drugi članci još uvijek ugrađuju ovaj odjeljak, ili radnik isporučuje svoje događaje. Pokušajte ponovno kasnije."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Javni URL",
+    "Publish": "Objavi",
+    "Unpublish": "Povuci objavu",
+    "Public": "Javno",
+    "Copied": "Kopirano",
+    "Load more": "Učitaj još",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Svatko može preuzeti objavljenu verziju. Dodavanje lozinke, uvjeta ili kvota isključuje javnu poveznicu.",
+    "Download created.": "Preuzimanje je izrađeno.",
+    "The log contains no IP addresses, browsers or reader names.": "Zapisnik ne sadrži IP adrese, preglednike ni imena čitatelja.",
     "Downloads": "Preuzimanja",
     "All downloads": "Svi downloads",
     "Add new": "Dodaj nove",
@@ -1732,7 +1741,7 @@
     "Expires {date}": "Izlazak {date}",
     "Expired {date}": "Izgubljeno {date}",
     "Pinned to an article": "Približavanje članku",
-    "Open": "Otvori",
+    "Private": "Privatno",
     "Loading the download…": "Ukladište download...",
     "This download does not exist on this site.": "Ovaj download ne postoji na ovoj stranici.",
     "Back to all downloads": "Povratak na sve downloadove",
@@ -1831,7 +1840,6 @@
     "Failed responses": "Neuspjeli odgovori",
     "Unfinished requests": "Nedovršeni zahtjevi",
     "Export CSV": "Izvoz CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Zapisi dnevnika omogućuju samo promjene i zahtjeve za datoteke: nema IP adrese, browsera ili imena čitatelja. Svaki ulaz naziva grant koji ga je napravio.",
     "Filter the log": "Filtrirajte log",
     "All events": "Svi događaji",
     "Filter": "Filteri",
@@ -1878,7 +1886,6 @@
     "Save": "Spremi",
     "Title saved.": "Naslov je spašen.",
     "The download changed elsewhere and was reloaded.": "Snimak je promijenjen negdje drugdje i ponovno je punjen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download je stvoren. Izdavanje bespovratnih sredstava za njegove verzije ispod ili s zapovjednom linijom.",
     "Enter a whole number from 1 to 9223372036854775807.": "Unesite cijeli broj od 1 do 9223372036854775807.",
     "Enter a date and time in UTC.": "Upišite datum i vrijeme u UTC.",
     "Choose a time in the future.": "Odaberite vrijeme u budućnosti.",
@@ -2732,6 +2739,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Ova verzija nije dostupna.",
     "Media Library": "Medijska knjižnica",
     "Media rights": "Medijska prava",
     "Add new media file": "Dodaj nove medijske datoteke",
@@ -3261,7 +3269,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Stranicu nije moguće ukloniti. Korijen odjeljka web-mjesta ostaje dok se odjeljak ne izbriše.",
     "Pages outside the tree": "Stranice izvan stabla",
     "Only pages appear here. Articles of other types join the tree through the API.": "Ovdje se prikazuju samo stranice. Članci drugih vrsta ulaze u stablo putem API-ja.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Više od 500 stranica nalazi se izvan stabla; prikazano je prvih 500.",
     "Every page is in the tree.": "Sve su stranice u stablu.",
     "Title": "Naslov",
     "Languages": "Jezici",
@@ -4412,8 +4419,6 @@
     "Unreadable manifest": "Neobičan manifest",
     "No bundles in the backups folder.": "Nema spajanja u backup mapi.",
     "A bundle without a manifest did not finish or is still being written.": "Bundle bez manifesta nije dovršen ili se još uvijek piše.",
-    "{count} older bundles are not listed.": "{count} stariji paketi nisu navedeni.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "U mapi je više od 500 unosa; samo prvih 500 je pročitano.",
     "Where backups are read": "Gdje se čitaju backups",
     "Folder": "Teka",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Desktop čita samo manifeste u ovoj mapi na poslužitelju. Ne može pokrenuti, preuzeti ili vratiti backup.",
@@ -6957,6 +6962,7 @@
     "Approve": "Odobri",
     "Reject": "Odbij",
     "Reason for rejecting (optional)": "Razlog odbijanja (neobavezno)",
+    "Result unconfirmed": "Rezultat nije potvrđen",
     "Pending": "Na čekanju",
     "Approved": "Odobreno",
     "Rejected": "Odbijeno",
@@ -7189,6 +7195,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Učitaj još",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7258,6 +7265,7 @@
     "Duration": "Trajanje"
   },
   "audit#screen": {
+    "Load more": "Učitaj još",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7277,8 +7285,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

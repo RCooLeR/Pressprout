@@ -203,7 +203,9 @@ func (s *Service) SaveConnection(ctx context.Context, siteID uuid.UUID, provider
 	switch provider {
 	case ProviderGoogle:
 		var sec GoogleSecrets
-		_ = s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec)
+		if err := s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec); err != nil {
+			return ProviderConnectionView{}, err
+		}
 		for _, k := range in.ClearSecrets {
 			switch k {
 			case "oauth_client_secret":
@@ -237,7 +239,9 @@ func (s *Service) SaveConnection(ctx context.Context, siteID uuid.UUID, provider
 		sealed, err = s.secrets.SealJSON(siteID, provider, sec)
 	case ProviderMicrosoft:
 		var sec MicrosoftSecrets
-		_ = s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec)
+		if err := s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec); err != nil {
+			return ProviderConnectionView{}, err
+		}
 		for _, k := range in.ClearSecrets {
 			switch k {
 			case "clarity_api_token":
@@ -255,7 +259,9 @@ func (s *Service) SaveConnection(ctx context.Context, siteID uuid.UUID, provider
 		sealed, err = s.secrets.SealJSON(siteID, provider, sec)
 	default:
 		var sec GenericProviderSecrets
-		_ = s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec)
+		if err := s.secrets.OpenJSON(siteID, provider, existing.SecretsEnc, &sec); err != nil {
+			return ProviderConnectionView{}, err
+		}
 		for _, k := range in.ClearSecrets {
 			switch k {
 			case "access_token":
@@ -326,7 +332,7 @@ func (s *Service) CompleteGoogleOAuth(ctx context.Context, siteID uuid.UUID, cod
 	if err != nil {
 		return ProviderConnectionView{}, err
 	}
-	_, err = s.store.SaveAnalyticsProviderConnection(ctx, siteID, -1, storage.AnalyticsProviderConnection{
+	_, err = s.store.SaveAnalyticsProviderConnection(ctx, siteID, conn.Version, storage.AnalyticsProviderConnection{
 		Provider:   ProviderGoogle,
 		Enabled:    true,
 		ConfigJSON: cfgBytes,
@@ -368,13 +374,12 @@ func (s *Service) GoogleAccessToken(ctx context.Context, siteID uuid.UUID) (stri
 		}
 		sec.OAuthAccessToken = tok
 		sec.OAuthTokenExpiry = exp
-		if sealed, sealErr := s.secrets.SealJSON(siteID, ProviderGoogle, sec); sealErr == nil {
-			_, _ = s.store.SaveAnalyticsProviderConnection(ctx, siteID, -1, storage.AnalyticsProviderConnection{
-				Provider:   ProviderGoogle,
-				Enabled:    conn.Enabled,
-				ConfigJSON: conn.ConfigJSON,
-				SecretsEnc: sealed,
-			})
+		sealed, err := s.secrets.SealJSON(siteID, ProviderGoogle, sec)
+		if err != nil {
+			return "", cfg, sec, err
+		}
+		if err := s.store.RefreshAnalyticsProviderSecrets(ctx, siteID, conn, sealed); err != nil {
+			return "", cfg, sec, err
 		}
 		return tok, cfg, sec, nil
 	}
@@ -465,7 +470,7 @@ func (s *Service) GoogleDashboard(ctx context.Context, siteID uuid.UUID, publicO
 		for _, strat := range []string{"mobile", "desktop"} {
 			key := "pagespeed_" + strat
 			var rep PageSpeedStrategyReport
-			if !forceRefresh && s.readCache(ctx, siteID, ProviderGoogle, key, "default", &rep) {
+			if !forceRefresh && s.readCache(ctx, siteID, ProviderGoogle, key, "default", &rep) && rep.matches(psURL, strat) {
 				rep.Cached = true
 				if strat == "mobile" {
 					ps.Mobile = &rep
@@ -491,7 +496,11 @@ func (s *Service) GoogleDashboard(ctx context.Context, siteID uuid.UUID, publicO
 	return dash, nil
 }
 
-// RunPageSpeed runs a fresh PageSpeed Insights test (Mobile + Desktop) on demand and caches it.
+func (r PageSpeedStrategyReport) matches(target, strategy string) bool {
+	return r.URL == target && r.Strategy == strategy
+}
+
+// RunPageSpeed returns an ad hoc test without replacing the configured dashboard's reports.
 func (s *Service) RunPageSpeed(ctx context.Context, siteID uuid.UUID, targetURL string) (*PageSpeedReport, error) {
 	var apiKey string
 	if conn, err := s.store.ReadAnalyticsProviderConnection(ctx, siteID, ProviderGoogle); err == nil {
@@ -505,8 +514,6 @@ func (s *Service) RunPageSpeed(ctx context.Context, siteID uuid.UUID, targetURL 
 		fresh, err := s.FetchPageSpeed(ctx, targetURL, strat, apiKey)
 		if err != nil {
 			fresh = &PageSpeedStrategyReport{Strategy: strat, URL: targetURL, Error: err.Error()}
-		} else {
-			s.writeCache(ctx, siteID, ProviderGoogle, "pagespeed_"+strat, "default", fresh, 6*time.Hour)
 		}
 		if strat == "mobile" {
 			ps.Mobile = fresh

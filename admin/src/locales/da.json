@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Andre artikler indeholder stadig denne sektion, eller en arbejdstager leverer sine begivenheder. Prøv igen senere."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Offentlig URL",
+    "Publish": "Udgiv",
+    "Unpublish": "Fjern udgivelse",
+    "Public": "Offentlig",
+    "Copied": "Kopieret",
+    "Load more": "Indlæs flere",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Alle kan hente den udgivne version. Hvis du tilføjer en adgangskode, vilkår eller kvoter, deaktiveres det offentlige link.",
+    "Download created.": "Download oprettet.",
+    "The log contains no IP addresses, browsers or reader names.": "Loggen indeholder ingen IP-adresser, browsere eller læsernavne.",
     "Downloads": "Downloads",
     "All downloads": "Alle downloads",
     "Add new": "Tilføj nyt",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Udløbet {date}",
     "Expired {date}": "Udgivet {date}",
     "Pinned to an article": "Skrevet i en artikel",
-    "Open": "Åbn",
+    "Private": "Privat",
     "Loading the download…": "Lad os downloade...",
     "This download does not exist on this site.": "Denne download findes ikke på denne hjemmeside.",
     "Back to all downloads": "Tilbage til alle downloads",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Svigtende svar",
     "Unfinished requests": "Uafsluttede ansøgninger",
     "Export CSV": "Udlejning CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Logfilerne giver kun ændringer og filanmodninger: ingen IP adresser, browsere eller læsernavne. Hver indgang navngiver den tildeling, der gjorde det.",
     "Filter the log": "Filtrere den log",
     "All events": "Alle begivenheder",
     "Filter": "Filtrere",
@@ -1873,7 +1881,6 @@
     "Save": "Gem",
     "Title saved.": "Titel reddet af.",
     "The download changed elsewhere and was reloaded.": "Download ændret andre steder og blev genindlæst.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download er skabt. Udstede tilskud for dens versioner nedenfor eller med kommandolinjen.",
     "Enter a whole number from 1 to 9223372036854775807.": "Indtast et helt tal fra 1 til 9223372036854775807.",
     "Enter a date and time in UTC.": "Indtast en dato og tid i UTC.",
     "Choose a time in the future.": "Vælg en tid i fremtiden.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Denne version er ikke tilgængelig.",
     "Media Library": "Mediebiblioteket",
     "Media rights": "Medierettigheder",
     "Add new media file": "Tilføj ny mediefil",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Siden kunne ikke fjernes. Rodsiden i en webstedssektion bliver, indtil sektionen slettes.",
     "Pages outside the tree": "Sider uden for træet",
     "Only pages appear here. Articles of other types join the tree through the API.": "Her vises kun sider. Artikler af andre typer kommer ind i træet via API'et.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Mere end 500 sider er uden for træet; de første 500 vises.",
     "Every page is in the tree.": "Alle sider er i træet.",
     "Title": "Titel",
     "Languages": "Sprog",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "Uforklarligt manifest",
     "No bundles in the backups folder.": "Ingen bundler i backup-mappen.",
     "A bundle without a manifest did not finish or is still being written.": "En bundt uden et manifest er ikke færdig eller er stadig under oprettelse.",
-    "{count} older bundles are not listed.": "{count} ældre bundter er ikke opført.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Den indeholder mere end 500 poster; kun de første 500 blev læst.",
     "Where backups are read": "Hvor backups læses",
     "Folder": "Tekken",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Skrivebordet læser kun manifestet i denne mappe på serveren. Det kan ikke starte, downloade eller gendanne en backup.",
@@ -6941,6 +6946,7 @@
     "Approve": "Godkend",
     "Reject": "Afvis",
     "Reason for rejecting (optional)": "Årsag til afvisning (valgfri)",
+    "Result unconfirmed": "Resultat ikke bekræftet",
     "Pending": "Afventer",
     "Approved": "Godkendt",
     "Rejected": "Afvist",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Indlæs flere",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Varighed"
   },
   "audit#screen": {
+    "Load more": "Indlæs flere",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

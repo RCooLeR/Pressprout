@@ -88,7 +88,22 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
             {external_id:7, outcome:"created", result:{content_id:id(7), action:"created"}}]}}];
       return route.fulfill({status:200, contentType:"application/x-ndjson", body:lines.map(line => JSON.stringify(line)).join("\n") + "\n"});
     }
-    if (path === "/api/v1/backups") return reply(state.backups);
+    if (path === "/api/v1/queue/overview") return reply({queues:[], workers:[], schedules:[], pending_mail:0, failed_mail:0, outbox_ready:0, outbox_failed:0});
+    if (path === "/api/v1/queue/jobs" || path === "/api/v1/audit") {
+      const older = url.searchParams.get("before") === "older";
+      const event = older ? "older-entry" : "recent-entry";
+      const created_at = older ? "2026-11-27T02:00:00Z" : "2026-11-28T02:00:00Z";
+      const entry = path === "/api/v1/audit"
+        ? {audit_id:id(older ? 20 : 21), content_id:id(30), actor_id:id(40), action:event, revision:1, publication_generation:1, created_at}
+        : {job_id:id(older ? 50 : 51), queue:"default", job_type:event, state:"ready", attempts:0, max_attempts:3, created_at};
+      return reply({items:[entry], next:older ? undefined : "older"});
+    }
+    if (path === "/api/v1/backups") {
+      if (!state.backups.configured) return reply(state.backups);
+      const status = {...state.backups, latest_complete_at:state.backups.items[1].created_at};
+      if (url.searchParams.get("before") === "older") return reply({...status, items:status.items.slice(1)});
+      return reply({...status, items:status.items.slice(0, 1), next:"older", truncated:true});
+    }
     if (path === "/api/v1/redirects") {
       const search = url.searchParams.get("q") ?? "", after = url.searchParams.get("after") ?? "";
       const matching = state.redirects.filter(row => row.path.includes(search) && row.path > after).sort((a, b) => a.path < b.path ? -1 : 1);
@@ -217,8 +232,9 @@ test("Export, Backups and the 404 report link to what the site already offers", 
     await page.getByRole("heading", {name:"Backups", exact:true}).waitFor();
     await page.getByRole("status").filter({hasText:"Latest complete backup of this site:"}).waitFor();
     const bundles = page.getByRole("table", {name:"Bundles in the backups folder"});
-    await bundles.getByText("library-2026-11-27", {exact:true}).waitFor();
     await bundles.getByText("No manifest", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Next page"}).first().click();
+    await bundles.getByText("library-2026-11-27", {exact:true}).waitFor();
     await bundles.getByText("PostgreSQL", {exact:true}).waitFor();
     await bundles.getByText("1.2 MB", {exact:true}).waitFor();
     await page.getByText("pressprout backup --output /backups/<new-bundle>", {exact:false}).waitFor();
@@ -318,4 +334,23 @@ test("Redirects list, add, change and remove article redirects and prefix rules"
     await page.setViewportSize({width:390, height:844});
     assert.equal(await overflows(page), false, "redirects fit a phone");
   } finally { await browser.close(); }
+});
+
+test("The audit log and queue append older entries without losing the current page", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    for (const path of ["audit", "queue#queue-jobs"]) {
+      await page.goto(origin + "/admin/tools/" + path);
+      const recent = page.getByText("recent-entry", {exact:true});
+      const more = page.getByRole("button", {name:"Load more", exact:true});
+      await recent.waitFor();
+      await more.click();
+      await page.getByText("older-entry", {exact:true}).waitFor();
+      assert.ok(await recent.isVisible());
+      assert.equal(await more.count(), 0);
+    }
+  } finally {
+    await browser.close();
+  }
 });

@@ -72,11 +72,14 @@ func TestContentPurgeContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, ContentID: purgedID, Versions: []uuid.UUID{file.ID},
-		Label: "Pinned", Quota: 5})
+		Label: "Pinned"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	if err := store.SetPublicDownload(ctx, contractSite, pack, file.ID, 1); err != nil {
+		t.Fatal(err)
+	}
 	purge := PurgeContentInput{SiteID: contractSite, ContentID: purgedID, ActorID: actor, ExpectedVersion: 3}
 	if _, err := store.PurgeTrashedContent(ctx, purge); !errors.Is(err, ErrContentNotTrashed) {
 		t.Fatalf("purging a live article returned %v", err)
@@ -166,10 +169,10 @@ func TestContentPurgeContract(t *testing.T) {
 		t.Fatalf("menu audit: %v %v", audited, err)
 	}
 	var revoked bool
-	var pinned uuid.NullUUID
-	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT revoked,content_id FROM download_packages WHERE site_id=? AND package_id=?`),
-		store.id(contractSite), store.id(pack)).Scan(&revoked, &pinned); err != nil || !revoked || pinned.Valid {
-		t.Fatalf("pinned package after purge: revoked=%v pinned=%v %v", revoked, pinned, err)
+	var pinned, publicVersion uuid.NullUUID
+	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT revoked,content_id,public_version_id FROM download_packages WHERE site_id=? AND package_id=?`),
+		store.id(contractSite), store.id(pack)).Scan(&revoked, &pinned, &publicVersion); err != nil || !revoked || pinned.Valid || publicVersion.Valid {
+		t.Fatalf("pinned package after purge: revoked=%v pinned=%v public=%v %v", revoked, pinned, publicVersion, err)
 	}
 	// The translation keeps its group; its source link is cleared.
 	kept, err := store.ContentStatus(ctx, contractSite, translation.ContentID)

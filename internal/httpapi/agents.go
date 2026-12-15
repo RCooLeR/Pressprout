@@ -1,11 +1,13 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
@@ -326,7 +328,10 @@ func (a *API) approveAgentRequest(w http.ResponseWriter, r *http.Request, p acce
 	if !succeeded {
 		status = "failed"
 	}
-	if err := a.store.FinishAgentRequest(r.Context(), authority, id, succeeded, outcome); err != nil {
+	// Record the result even when the approving browser has disconnected.
+	finish, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+	defer cancel()
+	if err := a.store.FinishAgentRequest(finish, authority, id, succeeded, outcome); err != nil {
 		agentFailure(w, err)
 		return
 	}

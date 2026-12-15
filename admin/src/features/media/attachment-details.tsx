@@ -14,7 +14,7 @@ import {MediaPackageForm} from "./media-package";
 import {useThumbnail} from "./media-thumbnail";
 import {MediaThumbnail} from "./media-thumbnail";
 import {VideoCompanionsEditor} from "./video-companions";
-import {deleteMediaFile, fileSize, isImage, isVideo, readLibrary, renditionImageTypes, setEditorial, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
+import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
 import type {LibraryItem, RenditionKind} from "./media-api";
 import {detailTabs} from "./library-query";
 import type {DetailTab} from "./library-query";
@@ -73,9 +73,8 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   useEffect(() => {
     const request = new AbortController();
     setLoadProblem("");
-    readLibrary({}, {fileID, limit: 100}, request.signal).then(page => {
-      if (request.signal.aborted) return;
-      setVersions(page.items);
+    readFileVersions(fileID, request.signal).then(items => {
+      if (!request.signal.aborted) setVersions(items);
     }, error => {
       if (!request.signal.aborted) setLoadProblem(error instanceof APIError && error.status === 404 ? t("This media file no longer exists.") : errorText(error));
     });
@@ -84,7 +83,8 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
 
   // The newest version is the latest upload; the list is ordered by version ID.
   const newest = versions?.length ? [...versions].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "") || b.version_id.localeCompare(a.version_id))[0] : undefined;
-  const item = versions?.find(version => version.version_id === versionID) ?? newest ?? (initial?.file_id === fileID ? initial : undefined);
+  const item = versionID ? versions?.find(version => version.version_id === versionID)
+    : newest ?? (!versions && initial?.file_id === fileID ? initial : undefined);
   const isNewest = !!item && (!newest || item.version_id === newest.version_id);
   const name = item?.name ?? "";
 
@@ -158,7 +158,9 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
       <div className="ps-media-details-side">
         {loadProblem && <div className="ps-notice" role="alert"><p><span lang="en">{loadProblem}</span></p>
           <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button></div>}
-        {!item && !loadProblem && <p role="status">{t("Loading media file…")}</p>}
+        {!item && !loadProblem && (versions ? <p role="alert" className="ps-notice">
+          {versionID && newest ? t("This version is unavailable.") : t("This media file no longer exists.")} {newest && <a href={props.hrefFor({version: ""})}>{t("Show the newest version")}</a>}
+        </p> : <p role="status">{t("Loading media file…")}</p>)}
         {item && <>
           <nav className="ps-media-tabs" aria-label={t("Attachment sections")}>
             {tabs.map(entry => <a key={entry} href={props.hrefFor({tab: entry})} aria-current={entry === tab ? "page" : undefined}

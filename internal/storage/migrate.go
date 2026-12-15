@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 365
+const coreSchemaVersion = 367
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -342,6 +342,8 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_no_public_downloads":        {"download_packages WRITE", "download_packages WHERE public_version_id IS NOT NULL", "withdraw public download links before downgrading"},
+	"-- require_no_public_download_audit":   {"download_audit WRITE", "download_audit WHERE public_version_id IS NOT NULL", "retained public download history requires a verified pre-update backup"},
 	"-- require_empty_page_tree":            {"page_tree WRITE", "page_tree", "retained page tree positions require a verified pre-update backup"},
 	"-- require_empty_site_sections":        {"site_sections WRITE", "site_sections", "retained site sections require a verified pre-update backup"},
 	"-- require_empty_site_section_types":   {"site_section_types WRITE", "site_section_types", "retained site section types require a verified pre-update backup"},

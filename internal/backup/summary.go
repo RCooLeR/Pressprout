@@ -83,58 +83,105 @@ type BundleEntry struct {
 	Invalid    bool
 }
 
-// ListBundles reads at most scan subdirectories of folder and their manifest
-// headers, newest first. Files and symbolic links in the folder are skipped.
-// The second result counts directories past scan that were not read.
-func ListBundles(ctx context.Context, folder string, scan int) ([]BundleEntry, bool, error) {
-	if scan < 1 {
-		return nil, false, errors.New("invalid backup scan limit")
+// BundlePage retains only the requested page and the newest complete backup
+// of this site, which may be older than all the visible bundles.
+type BundlePage struct {
+	Items   []BundleEntry
+	Next    string
+	Omitted int
+	Latest  *time.Time
+}
+
+var ErrBundleCursor = errors.New("invalid backup page cursor")
+
+func ListBundles(ctx context.Context, folder string, limit int) ([]BundleEntry, bool, error) {
+	page, err := ListBundlePage(ctx, folder, uuid.Nil, "", limit)
+	return page.Items, page.Next != "", err
+}
+
+// ListBundlePage orders by the creation time in the manifest, falling back
+// to directory time for incomplete bundles. Filesystem order is arbitrary.
+// Keep at most one page and one batch of summaries in memory.
+func ListBundlePage(ctx context.Context, folder string, site uuid.UUID, before string, limit int) (BundlePage, error) {
+	if limit < 1 {
+		return BundlePage{}, errors.New("invalid backup page size")
+	}
+	var cursor BundleEntry
+	if before != "" {
+		stamp, name, ok := strings.Cut(before, "_")
+		at, err := time.Parse(time.RFC3339Nano, stamp)
+		if !ok || name == "" || err != nil {
+			return BundlePage{}, ErrBundleCursor
+		}
+		cursor = BundleEntry{Name: name, ModifiedAt: at}
 	}
 	root, err := os.OpenRoot(folder)
 	if err != nil {
-		return nil, false, err
+		return BundlePage{}, err
 	}
 	defer root.Close()
 	dir, err := root.Open(".")
 	if err != nil {
-		return nil, false, err
+		return BundlePage{}, err
 	}
 	defer dir.Close()
-	entries, err := dir.ReadDir(scan + 1)
-	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, false, err
-	}
-	truncated := len(entries) > scan
-	if truncated {
-		entries = entries[:scan]
-	}
-	bundles := make([]BundleEntry, 0, len(entries))
-	for _, entry := range entries {
-		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
-			continue
+	var page BundlePage
+	for {
+		if err := ctx.Err(); err != nil {
+			return BundlePage{}, err
 		}
-		info, err := entry.Info()
+		entries, err := dir.ReadDir(64)
+		if errors.Is(err, io.EOF) {
+			break
+		}
 		if err != nil {
-			continue
+			return BundlePage{}, err
 		}
-		bundle := BundleEntry{Name: entry.Name(), ModifiedAt: info.ModTime().UTC()}
-		summary, err := ReadSummary(ctx, root, entry.Name())
-		switch {
-		case err == nil:
-			bundle.Summary = &summary
-		case errors.Is(err, ErrIncomplete):
-			bundle.Incomplete = true
-		case ctx.Err() != nil:
-			return nil, false, ctx.Err()
-		default:
-			bundle.Invalid = true
+		for _, entry := range entries {
+			if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+				continue
+			}
+			info, err := entry.Info()
+			if err != nil {
+				continue
+			}
+			bundle := BundleEntry{Name: entry.Name(), ModifiedAt: info.ModTime().UTC()}
+			summary, err := ReadSummary(ctx, root, entry.Name())
+			switch {
+			case err == nil:
+				bundle.Summary = &summary
+				if summary.SiteID == site && (page.Latest == nil || summary.CreatedAt.After(*page.Latest)) {
+					page.Latest = &summary.CreatedAt
+				}
+			case errors.Is(err, ErrIncomplete):
+				bundle.Incomplete = true
+			case ctx.Err() != nil:
+				return BundlePage{}, ctx.Err()
+			default:
+				bundle.Invalid = true
+			}
+			if before == "" || compareBundles(bundle, cursor) > 0 {
+				page.Items = append(page.Items, bundle)
+			}
 		}
-		bundles = append(bundles, bundle)
+		slices.SortFunc(page.Items, compareBundles)
+		if len(page.Items) > limit {
+			page.Omitted += len(page.Items) - limit
+			page.Items = page.Items[:limit]
+		}
 	}
-	slices.SortStableFunc(bundles, func(a, b BundleEntry) int {
-		return b.time().Compare(a.time())
-	})
-	return bundles, truncated, nil
+	if page.Omitted > 0 {
+		last := page.Items[limit-1]
+		page.Next = last.time().Format(time.RFC3339Nano) + "_" + last.Name
+	}
+	return page, nil
+}
+
+func compareBundles(a, b BundleEntry) int {
+	if cmp := b.time().Compare(a.time()); cmp != 0 {
+		return cmp
+	}
+	return strings.Compare(a.Name, b.Name)
 }
 
 func (b BundleEntry) time() time.Time {

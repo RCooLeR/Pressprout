@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -140,7 +142,9 @@ func (p *Pool) Run(ctx context.Context) {
 	if p == nil || p.store == nil || p.siteID == uuid.Nil {
 		return
 	}
-	p.registerBuiltinTasks(ctx)
+	if err := p.registerBuiltinTasks(ctx); err != nil {
+		slog.WarnContext(ctx, "scheduled task registration failed", "error", err)
+	}
 
 	p.mu.RLock()
 	snapshot := make(map[string]int, len(p.queues))
@@ -168,13 +172,41 @@ func (p *Pool) Run(ctx context.Context) {
 	wg.Wait()
 }
 
-func (p *Pool) registerBuiltinTasks(ctx context.Context) {
+// RunOnce dispatches due schedules and runs one batch of ready jobs. Use
+// each queue's lane count as its budget so a producer cannot keep the
+// one-shot command alive. Claims, pauses, leases and retries work as in Run.
+func (p *Pool) RunOnce(ctx context.Context) error {
+	if err := p.registerBuiltinTasks(ctx); err != nil {
+		return err
+	}
+	if _, err := p.store.DispatchDueScheduledTasks(ctx, p.siteID); err != nil {
+		return err
+	}
+	p.mu.RLock()
+	queues := maps.Clone(p.queues)
+	p.mu.RUnlock()
+	for _, queue := range slices.Sorted(maps.Keys(queues)) {
+		for range max(1, queues[queue]) {
+			job, err := p.claim(ctx, queue)
+			if errors.Is(err, storage.ErrNotFound) {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			p.execute(ctx, job, jobLease)
+		}
+	}
+	return nil
+}
+
+func (p *Pool) registerBuiltinTasks(ctx context.Context) error {
 	p.RegisterWebhooks()
 	p.Register("core.jobs.purge_settled", "bulk", func(ctx context.Context, _ storage.BackgroundJob) error {
 		_, err := p.store.PurgeBackgroundJobs(ctx, p.siteID, 7*24*time.Hour)
 		return err
 	})
-	_ = p.store.UpsertScheduledTask(ctx, storage.ScheduledTask{
+	return p.store.UpsertScheduledTask(ctx, storage.ScheduledTask{
 		SiteID:          p.siteID,
 		TaskKey:         "core.jobs.purge_settled",
 		JobType:         "core.jobs.purge_settled",
@@ -233,20 +265,25 @@ func (p *Pool) runCoordinator(ctx context.Context, queues map[string]int, maxCon
 	}
 }
 
+const jobLease = 60 * time.Second
+
+func (p *Pool) claim(ctx context.Context, queue string) (storage.BackgroundJob, error) {
+	claimCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	return p.store.ClaimBackgroundJob(claimCtx, p.siteID, p.workerID, queue, jobLease)
+}
+
 func (p *Pool) runQueueWorker(ctx context.Context, queue string) {
 	p.mu.RLock()
 	wake := p.wake[queue]
 	p.mu.RUnlock()
 
-	const leaseDuration = 60 * time.Second
 	const idlePoll = 2 * time.Second
 
 	for ctx.Err() == nil {
-		claimCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		job, err := p.store.ClaimBackgroundJob(claimCtx, p.siteID, p.workerID, queue, leaseDuration)
-		cancel()
+		job, err := p.claim(ctx, queue)
 		if err == nil {
-			p.execute(ctx, job, leaseDuration)
+			p.execute(ctx, job, jobLease)
 			continue
 		}
 		if !errors.Is(err, storage.ErrNotFound) && ctx.Err() == nil {

@@ -70,6 +70,19 @@ func TestBackgroundJobsContract(t *testing.T) {
 		t.Fatalf("re-enqueue after complete failed: created=%t err=%v", createdAfterComplete, err)
 	}
 
+	filter := BackgroundJobFilter{Queue: "default", JobType: "acme.sync", Limit: 1}
+	first, err := store.BackgroundJobsPage(ctx, site, filter, "")
+	if err != nil || len(first.Items) != 1 || first.Next == "" {
+		t.Fatalf("job page %+v, %v", first, err)
+	}
+	last, err := store.BackgroundJobsPage(ctx, site, filter, first.Next)
+	if err != nil || len(last.Items) != 1 || last.Next != "" || last.Items[0].JobID == first.Items[0].JobID {
+		t.Fatalf("second job page %+v, %v", last, err)
+	}
+	if _, err := store.BackgroundJobsPage(ctx, site, filter, "invalid"); err != ErrInvalid {
+		t.Fatalf("invalid jobs cursor returned %v", err)
+	}
+
 	// Exhaust, manually retry, and complete without attempt PK collision (P1-06).
 	claimed2, err := store.ClaimBackgroundJob(ctx, site, worker, "default", time.Minute)
 	if err != nil || claimed2.JobID != requeued.JobID {

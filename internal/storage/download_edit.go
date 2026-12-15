@@ -272,10 +272,14 @@ func (s *Store) SetDownloadPackageLimits(ctx context.Context, site, packageID uu
 		if limits.ExpiresAt != nil {
 			expires = *limits.ExpiresAt
 		}
+		public := policy.publicVersion.UUID
+		if limits.Quota > 0 || limits.DownloadLimit > 0 || limits.AccountDownloadLimit > 0 {
+			public = uuid.Nil
+		}
 		revision = current + 1
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET grant_quota=?,download_limit=?,account_download_limit=?,
-			expires_at=?,revision=? WHERE site_id=? AND package_id=?`), limits.Quota, limits.DownloadLimit, limits.AccountDownloadLimit,
-			expires, revision, s.id(site), s.id(packageID)); err != nil {
+			expires_at=?,revision=?,public_version_id=? WHERE site_id=? AND package_id=?`), limits.Quota, limits.DownloadLimit, limits.AccountDownloadLimit,
+			expires, revision, s.nullableID(public), s.id(site), s.id(packageID)); err != nil {
 			return err
 		}
 		_, err = s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "package_changed", false)
@@ -372,8 +376,12 @@ func (s *Store) RemoveDownloadPackageFile(ctx context.Context, site, packageID, 
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if _, err := s.lockDownloadPolicy(ctx, tx, site, packageID); err != nil {
+		policy, err := s.lockDownloadPolicy(ctx, tx, site, packageID)
+		if err != nil {
 			return err
+		}
+		if policy.publicVersion.UUID == versionID {
+			return ErrDownloadVersionPublic
 		}
 		var bound, files, grants int64
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(CASE WHEN version_id=? THEN 1 END),COUNT(*)
@@ -397,7 +405,7 @@ func (s *Store) RemoveDownloadPackageFile(ctx context.Context, site, packageID, 
 			s.id(site), s.id(packageID), s.id(versionID)); err != nil {
 			return err
 		}
-		_, err := s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "version_removed", false)
+		_, err = s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "version_removed", false)
 		return err
 	})
 }

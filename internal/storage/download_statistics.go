@@ -36,6 +36,7 @@ type DownloadPackageSummary struct {
 	Transfers         int64      `json:"transfers"`
 	TermsRequired     bool       `json:"terms_required"`
 	PasswordProtected bool       `json:"password_protected"`
+	PublicVersionID   *uuid.UUID `json:"public_version_id,omitempty"`
 	ContentID         *uuid.UUID `json:"content_id,omitempty"`
 	// CreatedAt is the instant carried by a time-ordered package ID.
 	CreatedAt *time.Time `json:"created_at,omitempty"`

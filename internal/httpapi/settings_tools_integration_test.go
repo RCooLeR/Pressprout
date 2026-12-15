@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bufio"
 	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -150,6 +151,27 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		request("DELETE", patterns, operator, "", map[string]any{"source": "/en/old/*", "expected_version": 1}, 204)
 	})
 
+	t.Run("audit export and job history", func(t *testing.T) {
+		request("GET", "/api/v1/audit.csv", editor, "", nil, 403)
+		export := request("GET", "/api/v1/audit.csv?action=content.published", operator, "", nil, 200)
+		rows, err := csv.NewReader(export.Body).ReadAll()
+		must(err)
+		if len(rows) != 2 || rows[1][1] != "content.published" || export.Header().Get("Content-Length") == "" {
+			t.Fatalf("unexpected filtered CSV rows %d", len(rows))
+		}
+		for range 2 {
+			_, _, err := store.EnqueueJob(ctx, storage.BackgroundJobInput{SiteID: site, Queue: "default", JobType: "acme.sync", MaxAttempts: 1})
+			must(err)
+		}
+		path := "/api/v1/queue/jobs?job_type=acme.sync&limit=1"
+		var first, second storage.HistoryPage[storage.BackgroundJob]
+		decodeBody(request("GET", path, operator, "", nil, 200), &first)
+		decodeBody(request("GET", path+"&before="+url.QueryEscape(first.Next), operator, "", nil, 200), &second)
+		if len(first.Items) != 1 || first.Next == "" || len(second.Items) != 1 || second.Next != "" || first.Items[0].JobID == second.Items[0].JobID {
+			t.Fatal("queue pagination lost an entry")
+		}
+	})
+
 	t.Run("backups", func(t *testing.T) {
 		request("GET", "/api/v1/backups", editor, "", nil, 403)
 		request("GET", "/api/v1/backups?all=1", operator, "", nil, 400)
@@ -171,6 +193,16 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		if complete.Name != "library-1" || complete.State != "complete" || !complete.ThisSite || complete.Engine != "postgres" ||
 			complete.InventoryBytes != 42 || complete.CreatedAt == nil || status.Items[0].State != "incomplete" {
 			t.Fatalf("unexpected backup entries %+v", status.Items)
+		}
+		for range backupListLimit {
+			write(uuid.NewString()+"/database.dump", "partial")
+		}
+		var first, second backupStatus
+		decodeBody(request("GET", "/api/v1/backups", operator, "", nil, 200), &first)
+		decodeBody(request("GET", "/api/v1/backups?before="+url.QueryEscape(first.Next), operator, "", nil, 200), &second)
+		if len(first.Items) != backupListLimit || first.Next == "" || first.LatestCompleteAt == nil || !first.LatestCompleteAt.Equal(*complete.CreatedAt) ||
+			len(second.Items) != 2 || second.Next != "" || second.Items[1].Name != "library-1" {
+			t.Fatalf("backup pages lost older bundles: %d + %d", len(first.Items), len(second.Items))
 		}
 		unconfigured, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin})
 		must(err)

@@ -1735,6 +1735,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "مقالات دیگر هنوز هم این بخش را وارد می کنند، یا یک کارگر در حال ارائه رویدادهای آن است. بعداً دوباره امتحان کنید."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "نشانی عمومی",
+    "Publish": "انتشار",
+    "Unpublish": "لغو انتشار",
+    "Public": "عمومی",
+    "Copied": "کپی شد",
+    "Load more": "بارگذاری بیشتر",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "همه می‌توانند نسخهٔ منتشرشده را دانلود کنند. افزودن گذرواژه، شرایط یا سهمیه، پیوند عمومی را غیرفعال می‌کند.",
+    "Download created.": "دانلود ایجاد شد.",
+    "The log contains no IP addresses, browsers or reader names.": "گزارش شامل نشانی IP، مرورگر یا نام خوانندگان نیست.",
     "Downloads": "بارگیری‌ها",
     "All downloads": "تمام دانلود ها",
     "Add new": "اضافه کردن جدید",
@@ -1792,7 +1801,7 @@
     "Expires {date}": "دانلود {date}",
     "Expired {date}": "دانلود {date}",
     "Pinned to an article": "به یک مقاله اضافه شد",
-    "Open": "باز کردن",
+    "Private": "خصوصی",
     "Loading the download…": "دانلود دانلود دانلود ...",
     "This download does not exist on this site.": "این دانلود در این سایت وجود ندارد.",
     "Back to all downloads": "بازگشت به تمام دانلود ها",
@@ -1891,7 +1900,6 @@
     "Failed responses": "پاسخ های شکست ناپذیر",
     "Unfinished requests": "درخواست های بی پایان",
     "Export CSV": "صادرات CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "ثبتنامه ها فقط تغییرات و درخواست های فایل را تأیید می کنند: نه IP آدرس، مرورگر یا نام خواننده. هر یک از این موارد به نام کمک هایی است که آن را ایجاد کرده اند.",
     "Filter the log": "فیلتر کردن به روزرسانی",
     "All events": "همه رویدادها",
     "Filter": "فیلتر",
@@ -1938,7 +1946,6 @@
     "Save": "ذخیره",
     "Title saved.": "عنوان نجات یافت",
     "The download changed elsewhere and was reloaded.": "دانلود در جای دیگری تغییر کرد و بار دیگر بارگذاری شد.",
-    "Download created. Issue grants for its versions below or with the command line.": "دانلود ساخته شده برای نسخه های زیر و یا با خط فرمان، مجوز ارسال کنید.",
     "Enter a whole number from 1 to 9223372036854775807.": "شماره 1 را از 1 تا 9223372036854775807 وارد کنید.",
     "Enter a date and time in UTC.": "تاریخ و زمان را در UTC وارد کنید.",
     "Choose a time in the future.": "زمان را در آینده انتخاب کنید.",
@@ -2791,6 +2798,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "این نسخه در دسترس نیست.",
     "Media Library": "کتابخانه رسانه ها",
     "Media rights": "حقوق رسانه ها",
     "Add new media file": "اضافه کردن فایل های رسانه جدید",
@@ -3320,7 +3328,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "صفحه حذف نشد. ریشهٔ یک بخش سایت تا زمانی که بخش حذف نشود می‌ماند.",
     "Pages outside the tree": "صفحه‌های بیرون از درخت",
     "Only pages appear here. Articles of other types join the tree through the API.": "فقط صفحه‌ها اینجا نمایش داده می‌شوند. مقاله‌های نوع‌های دیگر از طریق API به درخت می‌پیوندند.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "بیش از ۵۰۰ صفحه بیرون از درخت است؛ ۵۰۰ مورد اول فهرست شده است.",
     "Every page is in the tree.": "همهٔ صفحه‌ها در درخت هستند.",
     "Title": "عنوان",
     "Languages": "زبان‌ها",
@@ -4467,8 +4474,6 @@
     "Unreadable manifest": "نامناسب Manifesto",
     "No bundles in the backups folder.": "هیچ باندی در فاکتور Backups وجود ندارد.",
     "A bundle without a manifest did not finish or is still being written.": "یک باند بدون یک مانوس نه به پایان رسید یا هنوز در حال نوشتن است.",
-    "{count} older bundles are not listed.": "{count} بوته های قدیمی تر در لیست نیستند.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "این فایل بیش از 500 ورودی دارد؛ تنها اولین 500 را خوانده اند.",
     "Where backups are read": "کجا بازپرداخت ها خوانده می شوند",
     "Folder": "فوریکس",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "دسکتاپ فقط متعهدات را در این فاکتور در سرور می خواند. نمی تواند یک بازاریابی را شروع، دانلود یا بازسازی کند.",
@@ -6941,6 +6946,7 @@
     "Approve": "تأیید",
     "Reject": "رد",
     "Reason for rejecting (optional)": "دلیل رد (اختیاری)",
+    "Result unconfirmed": "نتیجه تأیید نشده است",
     "Pending": "در انتظار",
     "Approved": "تأییدشده",
     "Rejected": "ردشده",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "بارگذاری بیشتر",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "طولانی"
   },
   "audit#screen": {
+    "Load more": "بارگذاری بیشتر",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

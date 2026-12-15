@@ -12,17 +12,21 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-func (s *Server) runPurgeCache() (*mcp.CallToolResult, error) {
-	if s.Cache == nil {
-		return toolFailure("Public HTML cache controller is not active on this server."), nil
+func (s *Server) runPurgeCache(ctx context.Context) (*mcp.CallToolResult, error) {
+	if s.Store == nil {
+		return toolFailure("The site cache service is unavailable."), nil
 	}
-	cleared := s.Cache.ClearCache()
-	return jsonResult(map[string]any{"purged": true, "entries_cleared": cleared})
+	generation, cleared, err := httpserver.PurgeSiteCache(ctx, s.Store, s.Site, s.Cache)
+	if err != nil {
+		return toolFailure("Could not update the site cache generation."), nil
+	}
+	return jsonResult(map[string]any{"purged": true, "entries_cleared": cleared, "settings_generation": generation})
 }
 
 // registerOpsTools exposes Pressprout's operational & debugging platform over
@@ -154,7 +158,7 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 					if !live.Direct {
 						return s.requestSiteApproval(ctx, c, "purgeCache", req.Params.Arguments)
 					}
-					return s.runPurgeCache()
+					return s.runPurgeCache(ctx)
 				})
 			}
 		}
@@ -179,8 +183,9 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 
 		server.AddTool(&mcp.Tool{
 			Name:        "list_queue_jobs",
-			Description: "List background jobs in the durable SQL job queue, optionally filtered by queue, state (queued/running/succeeded/failed/canceled), or job_type.",
+			Description: "List background jobs in the durable SQL job queue, optionally filtered by queue, state (ready, leased, completed, failed, exhausted, canceled, held_restore), or job_type.",
 			InputSchema: objectSchema(map[string]any{
+				"before":   map[string]any{"type": "string", "description": "The next cursor from the preceding page."},
 				"queue":    map[string]any{"type": "string"},
 				"state":    map[string]any{"type": "string"},
 				"job_type": map[string]any{"type": "string"},
@@ -189,12 +194,16 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
+				Before  string `json:"before"`
 				Queue   string `json:"queue"`
 				State   string `json:"state"`
 				JobType string `json:"job_type"`
 				Limit   int    `json:"limit"`
 			}](req.Params.Arguments, 2048)
-			if !ok || in.Limit == 0 {
+			if !ok && len(req.Params.Arguments) != 0 {
+				return toolFailure("Invalid list filters."), nil
+			}
+			if in.Limit == 0 {
 				in.Limit = 50
 			}
 			if in.Limit < 1 || in.Limit > 200 {
@@ -204,13 +213,13 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			if err != nil || !live.SiteWide("settings") {
 				return toolFailure("Queue inspection requires a site-wide settings grant."), nil
 			}
-			items, err := s.Store.ListBackgroundJobs(ctx, s.Site, storage.BackgroundJobFilter{
+			page, err := s.Store.BackgroundJobsPage(ctx, s.Site, storage.BackgroundJobFilter{
 				Queue: in.Queue, State: in.State, JobType: in.JobType, Limit: in.Limit,
-			})
+			}, in.Before)
 			if err != nil {
 				return toolFailure("Could not list queue jobs."), nil
 			}
-			return jsonResult(map[string]any{"items": items})
+			return jsonResult(page)
 		})
 
 		server.AddTool(&mcp.Tool{
@@ -616,18 +625,23 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 	if grant.SiteWide("settings") || grant.SiteWide("users") {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_audit_log",
-			Description: "Read recent publication and editorial audit log entries (optional action filter and limit up to 500).",
+			Description: "Read recent publication and editorial audit log entries (optional action filter and limit up to 500 per page).",
 			InputSchema: objectSchema(map[string]any{
+				"before": map[string]any{"type": "string", "description": "The next cursor from the preceding page."},
 				"action": map[string]any{"type": "string"},
 				"limit":  map[string]any{"type": "integer", "minimum": 1, "maximum": 500},
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
+				Before string `json:"before"`
 				Action string `json:"action"`
 				Limit  int    `json:"limit"`
 			}](req.Params.Arguments, 1024)
-			if !ok || in.Limit == 0 {
+			if !ok && len(req.Params.Arguments) != 0 {
+				return toolFailure("Invalid list filters."), nil
+			}
+			if in.Limit == 0 {
 				in.Limit = 100
 			}
 			if in.Limit < 1 || in.Limit > 500 {
@@ -637,11 +651,11 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			if err != nil || (!live.SiteWide("settings") && !live.SiteWide("users")) {
 				return toolFailure("Audit log access requires a site-wide settings or users grant."), nil
 			}
-			items, err := s.Store.ListAuditEntries(ctx, s.Site, in.Action, in.Limit)
+			page, err := s.Store.AuditEntriesPage(ctx, s.Site, in.Action, in.Before, in.Limit)
 			if err != nil {
 				return toolFailure("Could not load audit log."), nil
 			}
-			return jsonResult(map[string]any{"items": items})
+			return jsonResult(page)
 		})
 	}
 

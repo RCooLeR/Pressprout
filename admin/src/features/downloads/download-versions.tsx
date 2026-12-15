@@ -108,12 +108,13 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
         <tbody>{detail.versions.map((file, index) => {
           const granted = !isZero(file.grants_issued);
           const only = detail.versions.length < 2;
-          const reason = granted ? t("Cannot remove {name}: grants were issued for this version.", {name: file.name})
+          const reason = detail.public_version_id === file.version_id ? t("Public URL") : granted ? t("Cannot remove {name}: grants were issued for this version.", {name: file.name})
             : only ? t("Cannot remove {name}: a download keeps at least one version.", {name: file.name}) : "";
           return <Fragment key={file.version_id}>
             <tr>
               <th scope="row">
                 <a href={deskHref("media", {item: file.file_id, version: file.version_id, tab: "versions"})}><bdi>{file.name}</bdi></a>
+                {detail.public_version_id === file.version_id && <> <Badge tone="ok">{t("Public")}</Badge></>}
                 {index === 0 && detail.versions.length > 1 && <> <Badge>{t("Newest")}</Badge></>}
                 <div className="ps-dl-meta">{file.detected_type} · <code title={file.sha256}>SHA-256 {file.sha256.slice(0, 12)}…</code></div>
               </th>

@@ -56,7 +56,7 @@ var modules = []Module{
 	{ID: Forms, Title: "Forms", Description: "Public forms, submissions and their notifications.", Capability: "forms"},
 	{ID: Discussion, Title: "Discussion", Description: "Visitor comments, moderation and comment feeds.", Capability: "discussion"},
 	{ID: Downloads, Title: "Downloads", Description: "Download packages, grants, quotas, terms and the S3 mirror.", Capability: "downloads",
-		ServerConfig: []string{"private-files-dir", "download-grant-key-file"}},
+		ServerConfig: []string{"private-files-dir"}},
 	{ID: Analytics, Title: "Analytics", Description: "Built-in site statistics and the 404 monitor.", Default: true, Capability: "analytics"},
 	{ID: Consent, Title: "Consent", Description: "The consent banner, regional policy and vendor tags such as GA4, Google Tag Manager, Google Ads, Clarity, UET, pixels and embeds."},
 	{ID: HeadlessAPI, Title: "Headless API", Description: "The anonymous public content API, its CORS origins and /llms.txt."},

@@ -333,3 +333,26 @@ func bundleTestAbsent(t *testing.T, name string) {
 		t.Fatalf("expected %q to be absent, got %v", name, err)
 	}
 }
+
+func TestBundleRejectsMissingReferencesBeforeCompletion(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "backup")
+	missing := errors.New("missing referenced blob")
+	err := CreateVerified(t.Context(), folder, "", "", uuid.New(), storage.PostgreSQL, nil, func(w io.Writer) error {
+		_, err := io.WriteString(w, "synthetic dump")
+		return err
+	}, func(private, themes string) error {
+		if private != filepath.Join(folder, PrivateDirectory) || themes != filepath.Join(folder, ThemesDirectory) {
+			t.Fatalf("unexpected copied paths %q, %q", private, themes)
+		}
+		if _, err := os.Stat(filepath.Join(folder, manifestFile)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("manifest visible before verification: %v", err)
+		}
+		return missing
+	})
+	if !errors.Is(err, missing) {
+		t.Fatalf("wanted reference failure, got %v", err)
+	}
+	if _, err := os.Stat(folder); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("failed bundle remains: %v", err)
+	}
+}

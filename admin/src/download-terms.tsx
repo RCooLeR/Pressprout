@@ -41,7 +41,8 @@ export const termsWithinLimit = (text: string) => utf8.encode(text).length <= 16
 
 type Terms = {version: JSONInteger; text: string; acceptances: JSONInteger};
 
-export function DownloadTermsEditor({packageID, onDenied, onDirty, onBusy}: {
+export function DownloadTermsEditor({packageID, onDenied, onDirty, onBusy, onSaved}: {
+  onSaved?: () => void;
   packageID: string; onDenied: () => void; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
 }) {
   const t = useMessages(downloadTermsMessages);
@@ -96,6 +97,7 @@ export function DownloadTermsEditor({packageID, onDenied, onDirty, onBusy}: {
       setSaved(terms);
       setDraft(terms.text);
       setNotice("Download terms saved.");
+      onSaved?.();
     } catch (error) {
       if (error instanceof APIError && error.status === 412) setConflict(true);
       else if (!handleDenied(error)) setNotice("Could not save download terms.");

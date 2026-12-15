@@ -16,8 +16,8 @@ var ErrContentNotTrashed = errors.New("article is not in Trash")
 
 // ContentPurgeBlocked refuses a purge that would break something still live.
 type ContentPurgeBlocked struct {
-	// Sections counts other articles whose current draft or published
-	// revision embeds this reusable section.
+	// Sections counts other articles whose draft, live or scheduled revision
+	// depends on this section, including through an older pinned wrapper.
 	Sections int64
 	// LeasedDeliveries counts worker deliveries of this article's events that
 	// a worker holds right now.
@@ -206,13 +206,23 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition) error {
 	var blocked ContentPurgeBlocked
 	if t.typeID == SectionTypeID(t.SiteID) {
-		// A published article that embeds the section would lose part of its
-		// body; a current draft would fail its next publication.
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(DISTINCT u.content_id) FROM revision_reference_uses u
-			JOIN content_items i ON i.site_id=u.site_id AND i.content_id=u.content_id
-			WHERE u.site_id=? AND u.target_kind='article' AND u.target_id=? AND u.content_id<>?
-				AND (u.revision=i.draft_revision OR EXISTS (SELECT 1 FROM published_items p
-					WHERE p.site_id=u.site_id AND p.content_id=u.content_id AND p.revision=u.revision))`),
+		// Walk backwards through exact pins. A wrapper can drop a section
+		// from its draft while a page still embeds the earlier revision.
+		// UNION deduplicates shared paths through the same revision.
+		if err := tx.QueryRowContext(ctx, s.bind(`WITH RECURSIVE parents(site_id,content_id,revision) AS (
+			SELECT site_id,content_id,revision FROM revision_reference_uses
+			WHERE site_id=? AND target_kind='article' AND target_id=?
+			UNION
+			SELECT u.site_id,u.content_id,u.revision FROM revision_reference_uses u
+			JOIN parents child ON child.site_id=u.site_id AND child.content_id=u.target_id AND child.revision=u.target_revision
+			WHERE u.target_kind='article'
+		)
+		SELECT COUNT(DISTINCT r.content_id) FROM parents r
+		JOIN content_items i ON i.site_id=r.site_id AND i.content_id=r.content_id
+		WHERE r.content_id<>? AND (r.revision=i.draft_revision
+			OR EXISTS (SELECT 1 FROM published_items p WHERE p.site_id=r.site_id AND p.content_id=r.content_id AND p.revision=r.revision)
+			OR EXISTS (SELECT 1 FROM publication_schedules p WHERE p.site_id=r.site_id AND p.content_id=r.content_id
+				AND p.revision=r.revision AND p.state='pending' AND p.action='publish'))`),
 			s.id(t.SiteID), s.id(t.ContentID), s.id(t.ContentID)).Scan(&blocked.Sections); err != nil {
 			return err
 		}
@@ -293,7 +303,7 @@ func (s *Store) unpinPurgedDownloads(ctx context.Context, tx *sql.Tx, site, cont
 				return 0, err
 			}
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET content_id=NULL,publication_generation=NULL
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET content_id=NULL,publication_generation=NULL,public_version_id=NULL
 			WHERE site_id=? AND package_id=?`), s.id(site), s.id(p.id)); err != nil {
 			return 0, err
 		}

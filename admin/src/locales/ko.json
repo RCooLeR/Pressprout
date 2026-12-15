@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "다른 기사들은 여전히이 섹션을 삽입하거나 노동자가 이벤트를 전달하고 있습니다. 나중에 다시 시도해 보세요."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "공개 URL",
+    "Publish": "게시",
+    "Unpublish": "게시 취소",
+    "Public": "공개",
+    "Copied": "복사됨",
+    "Load more": "더 불러오기",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "누구나 게시된 버전을 다운로드할 수 있습니다. 비밀번호, 약관 또는 할당량을 추가하면 공개 링크가 비활성화됩니다.",
+    "Download created.": "다운로드가 생성되었습니다.",
+    "The log contains no IP addresses, browsers or reader names.": "로그에는 IP 주소, 브라우저 또는 독자 이름이 기록되지 않습니다.",
     "Downloads": "다운로드",
     "All downloads": "모든 다운로드",
     "Add new": "새로 추가",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "퇴사 {date}",
     "Expired {date}": "퇴사 {date}",
     "Pinned to an article": "Pinned to a Article (에 대한 글)",
-    "Open": "열기",
+    "Private": "비공개",
     "Loading the download…": "다운로드를 다운로드 하려면...",
     "This download does not exist on this site.": "이 다운로드는 이 사이트에 존재하지 않습니다.",
     "Back to all downloads": "모든 다운로드로 돌아갑니다.",
@@ -1886,7 +1895,6 @@
     "Failed responses": "실패한 답변",
     "Unfinished requests": "완료되지 않은 요청",
     "Export CSV": "상품명 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "로그 레코드는 변경 및 파일 요청만 허용합니다: IP 주소, 브라우저 또는 독자 이름이 없습니다. 각 항목은 그것을 만든 기부금을 지칭합니다.",
     "Filter the log": "Filter the log을 사용하여",
     "All events": "모든 이벤트",
     "Filter": "필터",
@@ -1933,7 +1941,6 @@
     "Save": "저장",
     "Title saved.": "제목이 구해진다",
     "The download changed elsewhere and was reloaded.": "다운로드는 다른 곳에서 변경되었고 다시 로드되었습니다.",
-    "Download created. Issue grants for its versions below or with the command line.": "다운로드 만들기 아래 또는 명령줄을 사용하여 버전에 대한 자금을 발행합니다.Issue grants for its versions below or with the command line.",
     "Enter a whole number from 1 to 9223372036854775807.": "1에서 9223372036854775807까지의 전체 숫자를 입력합니다.",
     "Enter a date and time in UTC.": "UTC에 날짜와 시간을 입력합니다.",
     "Choose a time in the future.": "미래에 시간을 선택하십시오.",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "이 버전은 사용할 수 없습니다.",
     "Media Library": "미디어 도서관",
     "Media rights": "미디어 권리",
     "Add new media file": "새 미디어 파일 추가",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "페이지를 제거할 수 없습니다. 사이트 섹션의 루트는 섹션이 삭제될 때까지 유지됩니다.",
     "Pages outside the tree": "트리 밖의 페이지",
     "Only pages appear here. Articles of other types join the tree through the API.": "여기에는 페이지만 표시됩니다. 다른 유형의 글은 API를 통해 트리에 추가됩니다.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500개가 넘는 페이지가 트리 밖에 있습니다. 처음 500개만 표시됩니다.",
     "Every page is in the tree.": "모든 페이지가 트리에 있습니다.",
     "Title": "제목",
     "Languages": "언어",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "불가능한 명언",
     "No bundles in the backups folder.": "백업 폴더에 밴드가 없습니다.No bundles in the backups folder.",
     "A bundle without a manifest did not finish or is still being written.": "선언문이 없는 팩은 아직 완료되지 않았거나 아직 작성 중입니다.A bundle without a manifesto has not finished or is still being written.",
-    "{count} older bundles are not listed.": "{count} 이전 밴드가 목록에 없습니다.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "폴더에는 500 개 이상의 항목이 포함되어 있으며, 처음 500 개만 읽었습니다.",
     "Where backups are read": "Backups 를 읽는 곳",
     "Folder": "폴더",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "데스크톱은 서버에 있는 이 폴더의 선언문만 읽습니다.The desk reads only the manifests in this folder on the server. 백업을 시작, 다운로드 또는 복원할 수 없습니다.It cannot start, download or restore a backup.",
@@ -6925,6 +6930,7 @@
     "Approve": "승인",
     "Reject": "거부",
     "Reason for rejecting (optional)": "거부 사유(선택 사항)",
+    "Result unconfirmed": "결과 미확인",
     "Pending": "대기 중",
     "Approved": "승인됨",
     "Rejected": "거부됨",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "더 불러오기",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "지속시간"
   },
   "audit#screen": {
+    "Load more": "더 불러오기",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

@@ -272,6 +272,8 @@ Publication is what moves the cache. The transaction that changes public state a
 
 ## Bilingual resource acceptance scenario
 
+During live editing, delay a saved revision response while the other editor types. The merge must use the draft current when the response arrives. An older response must never replace a newer revision. A change received during a save or recovery is fetched again when that operation finishes.
+
 Create a resource type with title, native body blocks, an ordered related-resources repeater, translated summary, shared document identity and a protected PDF attachment. English and Ukrainian items share a `translation_group_id` and initially publish revision 3. The PDF is an immutable private file version, served through an authorized download service. Knowing its storage path grants no access.
 
 With English as the host's default language, the initial public paths are `/resources/field-guide` and `/uk/resources/polovyi-posibnyk`. An English translator saves revision 4 with a new title, slug and PDF version while Ukrainian remains at revision 3. A publisher previews English revision 4 and schedules that exact revision. The translator then saves revision 5. At the scheduled instant, revision 4 publishes at `/resources/revised-field-guide`. Its new canonical route, public listing, SEO and file reference become visible together. Revision 5 remains a draft. The old English path redirects according to the route-change policy. The Ukrainian path remains unchanged. Restoring revision 3 creates revision 6 as a draft before a publisher chooses to publish it.
@@ -286,7 +288,8 @@ Acceptance requires the following evidence.
 - A shared-field draft change leaves both published locales unchanged. Independent publication adopts only the selected shared version.
 - Two simultaneous route claims produce one success and one conflict with no partial listing or redirect changes. A canceled or superseded schedule cannot publish.
 - A worker restart after commit can repeat outbox delivery without repeating local projection effects. External integrations demonstrate deduplication where supported and expose ambiguous delivery where it is not. No response mixes article and metadata revisions.
-- A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. File range requests recheck or reuse an authorized bounded grant according to the download policy.
+- A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. Range requests check the current public selection or the private grant according to the download policy.
 - Unpublish and permission revocation block delivery despite delayed cache/index workers. Restoring history neither resurrects a schedule nor bypasses current access policy.
 - A second instance that holds the page warm stops serving it on the first request after withdrawal, and a conditional request with the old validator does not receive 304. A menu edit and a sibling-locale publication each change the cached pages that declared that scope. A page that declared neither keeps its entry.
+- Publish one eligible resource version at a stable package URL. Verify that adding a replacement does not publish it. Switch versions explicitly and verify anonymous full and range responses at the same URL. Withdraw the link and confirm that a private grant still follows its own policy.
 - The same behavior holds on each supported database engine. These are release acceptance criteria, not recorded test results.

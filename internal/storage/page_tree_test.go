@@ -91,6 +91,21 @@ func TestPageTreeContract(t *testing.T) {
 	if err != nil || tree.Version != 1 || len(tree.Nodes) != 0 || len(tree.Outside) != 5 {
 		t.Fatalf("empty tree = %+v, %v", tree, err)
 	}
+	var after uuid.UUID
+	for index := 0; index < 5; index += 2 {
+		page, err := store.readPageTree(ctx, contractSite, after, "", 2)
+		if err != nil || len(page.Outside) != min(2, 5-index) || page.Outside[0].GroupID != tree.Outside[index].GroupID ||
+			page.OutsideTruncated != (index < 4) || (page.OutsideNext != "") != page.OutsideTruncated {
+			t.Fatalf("outside page %d = %+v, %v", index, page, err)
+		}
+		if page.OutsideTruncated {
+			after = uuid.MustParse(page.OutsideNext)
+		}
+	}
+	uk, err := store.readPageTree(ctx, contractSite, uuid.Nil, "uk", 1)
+	if err != nil || len(uk.Outside) != 1 || uk.OutsideTruncated || len(uk.Outside[0].Items) != 1 || uk.Outside[0].Items[0].ContentID != hcrUK.ContentID {
+		t.Fatalf("language-scoped outside page = %+v, %v", uk, err)
+	}
 	version := tree.Version
 	place := func(item Snapshot, parent uuid.UUID, position int) {
 		t.Helper()

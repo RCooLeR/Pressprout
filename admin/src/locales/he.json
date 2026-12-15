@@ -1740,6 +1740,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "מאמרים אחרים עדיין להדביק את החלק הזה, או עובד מספק את האירועים שלה. נסה שוב מאוחר יותר."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "כתובת URL ציבורית",
+    "Publish": "פרסום",
+    "Unpublish": "ביטול הפרסום",
+    "Public": "ציבורי",
+    "Copied": "הועתק",
+    "Load more": "טעינת פריטים נוספים",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "כולם יכולים להוריד את הגרסה שפורסמה. הוספת סיסמה, תנאים או מכסות משביתה את הקישור הציבורי.",
+    "Download created.": "ההורדה נוצרה.",
+    "The log contains no IP addresses, browsers or reader names.": "היומן אינו מכיל כתובות IP, פרטי דפדפן או שמות קוראים.",
     "Downloads": "הורדות",
     "All downloads": "כל ההורדות",
     "Add new": "הוסף חדש",
@@ -1797,7 +1806,7 @@
     "Expires {date}": "תגיות {date}",
     "Expired {date}": "תגיות {date}",
     "Pinned to an article": "נכנסת למאמר",
-    "Open": "פתיחה",
+    "Private": "פרטי",
     "Loading the download…": "להורדה של ההורדה...",
     "This download does not exist on this site.": "הורדה זו אינה קיימת באתר זה.",
     "Back to all downloads": "חזרה לכל ההורדות",
@@ -1896,7 +1905,6 @@
     "Failed responses": "תשובות נכשלות",
     "Unfinished requests": "בקשות לא הושלמו",
     "Export CSV": "CSV תוצאות",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "רשומות היומן מאפשרות שינויים ורק בקשות קבצים: אין IP כתובות, דפדפנים או שמות קוראים. כל כניסה מכנה את התרומה שהפכה אותו.",
     "Filter the log": "Filter the Log תגיות",
     "All events": "כל האירועים",
     "Filter": "פילטר",
@@ -1943,7 +1951,6 @@
     "Save": "שמירה",
     "Title saved.": "כותרת הצלה",
     "The download changed elsewhere and was reloaded.": "ההורדה השתנתה במקום אחר והיא הועברה מחדש.",
-    "Download created. Issue grants for its versions below or with the command line.": "הורדה שנוצרה מוציא תרומות עבור הגרסאות שלה מתחת או עם שורת הפקודה.",
     "Enter a whole number from 1 to 9223372036854775807.": "הזן מספר שלם מ 1 עד 9223372036854775807.",
     "Enter a date and time in UTC.": "הזן תאריך ושעה ב- UTC .",
     "Choose a time in the future.": "בחרו זמן בעתיד.",
@@ -2797,6 +2804,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "הגרסה הזו אינה זמינה.",
     "Media Library": "ספריית התקשורת",
     "Media rights": "זכויות התקשורת",
     "Add new media file": "הוסף קובץ מדיה חדש",
@@ -3326,7 +3334,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "לא ניתן להסיר את הדף. שורש של מקטע אתר נשאר עד שהמקטע נמחק.",
     "Pages outside the tree": "דפים מחוץ לעץ",
     "Only pages appear here. Articles of other types join the tree through the API.": "רק דפים מופיעים כאן. מאמרים מסוגים אחרים מצטרפים לעץ דרך ה-API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "יותר מ-500 דפים נמצאים מחוץ לעץ; 500 הראשונים מוצגים.",
     "Every page is in the tree.": "כל הדפים נמצאים בעץ.",
     "Title": "כותרת",
     "Languages": "שפות",
@@ -4477,8 +4484,6 @@
     "Unreadable manifest": "מונח בלתי נפרד",
     "No bundles in the backups folder.": "אין חבילות בפורמט Backups.",
     "A bundle without a manifest did not finish or is still being written.": "חבילה ללא מנסח לא הסתיימה או עדיין נכתבת.",
-    "{count} older bundles are not listed.": "{count} חבילות ישנות יותר אינן מופיעות.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "בתיקייה יש יותר מ 500 רשומות; רק 500 הראשונים נכתבו.",
     "Where backups are read": "איפה קוראים את התמיכה",
     "Folder": "פולר",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "שולחן העבודה קורא רק את המניפסטים בתיקיה זו בשרת. הוא לא יכול להתחיל, להוריד או לשחזר גיבוי.",
@@ -6957,6 +6962,7 @@
     "Approve": "אישור",
     "Reject": "דחייה",
     "Reason for rejecting (optional)": "סיבת הדחייה (לא חובה)",
+    "Result unconfirmed": "התוצאה לא אושרה",
     "Pending": "ממתין",
     "Approved": "אושר",
     "Rejected": "נדחה",
@@ -7189,6 +7195,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "טעינת פריטים נוספים",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7258,6 +7265,7 @@
     "Duration": "משך"
   },
   "audit#screen": {
+    "Load more": "טעינת פריטים נוספים",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7277,8 +7285,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

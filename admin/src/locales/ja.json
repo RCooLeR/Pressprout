@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "他の記事はまだこのセクションを埋め込んでいるか、あるいは従業員がそのイベントを配信している。後でまた試してみてください。"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "公開 URL",
+    "Publish": "公開",
+    "Unpublish": "公開を停止",
+    "Public": "公開中",
+    "Copied": "コピーしました",
+    "Load more": "さらに読み込む",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "公開したバージョンは誰でもダウンロードできます。パスワード、利用条件、回数制限を設定すると公開リンクは無効になります。",
+    "Download created.": "ダウンロードを作成しました。",
+    "The log contains no IP addresses, browsers or reader names.": "ログには IP アドレス、ブラウザー、読者名は記録されません。",
     "Downloads": "ダウンロード",
     "All downloads": "すべてのダウンロード",
     "Add new": "新しさ追加",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "出演者 {date}",
     "Expired {date}": "出演者 {date}",
     "Pinned to an article": "ピンチ 〜A ARTICLE",
-    "Open": "開く",
+    "Private": "非公開",
     "Loading the download…": "ダウンロードをダウンロードする...",
     "This download does not exist on this site.": "このダウンロードはこのサイトには存在しません。",
     "Back to all downloads": "すべてのダウンロードへ戻る",
@@ -1886,7 +1895,6 @@
     "Failed responses": "失敗した回答",
     "Unfinished requests": "未完成の申請",
     "Export CSV": "輸出 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "ログレコードは変更とファイルリクエストのみを許可します: IP アドレス、ブラウザまたはリーダー名はありません。それぞれの入力は、それを作成した補助金の名前を付けます。",
     "Filter the log": "Filter the Log を表示",
     "All events": "すべてのイベント",
     "Filter": "フィルター",
@@ -1933,7 +1941,6 @@
     "Save": "保存",
     "Title saved.": "タイトルは救われた。",
     "The download changed elsewhere and was reloaded.": "ダウンロードは別の場所で変更され、再ロードされました。",
-    "Download created. Issue grants for its versions below or with the command line.": "Download 作成しました。コマンドラインの下またはそのバージョンのためのグラントを発行します。",
     "Enter a whole number from 1 to 9223372036854775807.": "1 から 9223372036854775807までの整数を入力します。",
     "Enter a date and time in UTC.": "UTC に日付と時間を入力します。",
     "Choose a time in the future.": "将来の時間を選ぶ。",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "このバージョンは利用できません。",
     "Media Library": "メディア図書館",
     "Media rights": "メディア権利",
     "Add new media file": "新しいメディアファイルを追加",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "ページを削除できませんでした。サイトセクションのルートは、セクションを削除するまで残ります。",
     "Pages outside the tree": "ツリー外のページ",
     "Only pages appear here. Articles of other types join the tree through the API.": "ここにはページのみ表示されます。他のタイプの記事は API 経由でツリーに追加されます。",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500ページを超えるページがツリー外にあります。最初の500ページを表示しています。",
     "Every page is in the tree.": "すべてのページがツリーに含まれています。",
     "Title": "タイトル",
     "Languages": "言語",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "無名の宣言",
     "No bundles in the backups folder.": "バックアップフォルダにバンドルはありません。",
     "A bundle without a manifest did not finish or is still being written.": "宣言のないバンドルは、まだ完成していないか、またはまだ書かれています。",
-    "{count} older bundles are not listed.": "{count} 古いバンドはリストされていません。",
-    "The folder holds more than 500 entries; only the first 500 were read.": "フォルダには500件以上のエントリがあり、最初の500件だけが読まれた。",
     "Where backups are read": "バックアップが読まれる場所",
     "Folder": "フォルダー",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "デスクトップは、サーバー上のこのフォルダのマニフェストのみを読み取ります。バックアップを起動、ダウンロード、または復元することはできません。",
@@ -6925,6 +6930,7 @@
     "Approve": "承認",
     "Reject": "拒否",
     "Reason for rejecting (optional)": "拒否の理由（任意）",
+    "Result unconfirmed": "結果未確認",
     "Pending": "保留中",
     "Approved": "承認済み",
     "Rejected": "拒否済み",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "さらに読み込む",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "長さ"
   },
   "audit#screen": {
+    "Load more": "さらに読み込む",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

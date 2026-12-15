@@ -1675,6 +1675,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Outros artigos ainda incorporam esta seção, ou um trabalhador está entregando seus eventos. Tente novamente mais tarde."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL pública",
+    "Publish": "Publicar",
+    "Unpublish": "Despublicar",
+    "Public": "Público",
+    "Copied": "Copiado",
+    "Load more": "Carregar mais",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Qualquer pessoa pode baixar a versão publicada. Adicionar senha, termos ou cotas desativa o link público.",
+    "Download created.": "Download criado.",
+    "The log contains no IP addresses, browsers or reader names.": "O registro não contém endereços IP, navegadores ou nomes de leitores.",
     "Downloads": "Transferências",
     "All downloads": "Todos os downloads",
     "Add new": "Adicione novo",
@@ -1732,7 +1741,7 @@
     "Expires {date}": "Caminhada {date}",
     "Expired {date}": "Cidade {date}",
     "Pinned to an article": "Pintado em um artigo",
-    "Open": "Abrir",
+    "Private": "Privado",
     "Loading the download…": "Para baixar o download...",
     "This download does not exist on this site.": "Este download não existe neste site.",
     "Back to all downloads": "Voltar a todos os downloads",
@@ -1831,7 +1840,6 @@
     "Failed responses": "Respostas falhadas",
     "Unfinished requests": "Pedidos não concluídos",
     "Export CSV": "Exportação CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Os registros de log permitem apenas alterações e solicitações de arquivos: sem IP endereços, navegadores ou nomes de leitores. Cada entrada nomeia a doação que a fez.",
     "Filter the log": "Filtrar o log",
     "All events": "Todos os eventos",
     "Filter": "Filtros",
@@ -1878,7 +1886,6 @@
     "Save": "Salvar",
     "Title saved.": "Título é salvo.",
     "The download changed elsewhere and was reloaded.": "O download mudou em outro lugar e foi re-carregado.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download criado por . Emite subsídios para suas versões abaixo ou com a linha de comando.",
     "Enter a whole number from 1 to 9223372036854775807.": "Digite um número inteiro de 1 a 9223372036854775807.",
     "Enter a date and time in UTC.": "Insira uma data e hora em UTC.",
     "Choose a time in the future.": "Escolha um momento no futuro.",
@@ -2732,6 +2739,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Esta versão não está disponível.",
     "Media Library": "Biblioteca de mídia",
     "Media rights": "Direitos dos meios de comunicação",
     "Add new media file": "Adicionar novos arquivos de mídia",
@@ -3261,7 +3269,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Não foi possível remover a página. A raiz de uma secção do site permanece até a secção ser eliminada.",
     "Pages outside the tree": "Páginas fora da árvore",
     "Only pages appear here. Articles of other types join the tree through the API.": "Aqui só aparecem páginas. Os artigos de outros tipos entram na árvore através da API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Mais de 500 páginas estão fora da árvore; são listadas as primeiras 500.",
     "Every page is in the tree.": "Todas as páginas estão na árvore.",
     "Title": "Título",
     "Languages": "Idiomas",
@@ -4412,8 +4419,6 @@
     "Unreadable manifest": "Manifesto Incrível",
     "No bundles in the backups folder.": "Não há pacotes na pasta de backups.",
     "A bundle without a manifest did not finish or is still being written.": "Um pacote sem um manifesto não terminou ou ainda está sendo escrito.",
-    "{count} older bundles are not listed.": "{count} pacotes mais antigos não são listados.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "A pasta contém mais de 500 entradas; apenas as primeiras 500 foram lidas.",
     "Where backups are read": "Onde os backups são lidos",
     "Folder": "Folha",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "A área de trabalho lê apenas os manifestos nesta pasta no servidor. Ele não pode iniciar, baixar ou restaurar uma cópia de segurança.",
@@ -6957,6 +6962,7 @@
     "Approve": "Aprovar",
     "Reject": "Rejeitar",
     "Reason for rejecting (optional)": "Motivo da rejeição (opcional)",
+    "Result unconfirmed": "Resultado não confirmado",
     "Pending": "Pendente",
     "Approved": "Aprovado",
     "Rejected": "Rejeitado",
@@ -7189,6 +7195,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Carregar mais",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7258,6 +7265,7 @@
     "Duration": "Duração"
   },
   "audit#screen": {
+    "Load more": "Carregar mais",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7277,8 +7285,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

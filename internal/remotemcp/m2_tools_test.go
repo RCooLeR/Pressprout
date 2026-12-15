@@ -65,6 +65,14 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 		if err := json.Unmarshal(raw, &decoded); err != nil {
 			t.Fatalf("unmarshal schema for %s: %v", tool.Name, err)
 		}
+		if tool.Name == "get_page_tree" {
+			var schema struct {
+				Properties map[string]struct{ Format string } `json:"properties"`
+			}
+			if err := json.Unmarshal(raw, &schema); err != nil || schema.Properties["outside_after"].Format != "uuid" {
+				t.Fatalf("missing page tree cursor in %s", raw)
+			}
+		}
 		if problems := strictSchemaProblems(decoded, tool.Name); len(problems) > 0 {
 			t.Fatalf("non-strict schema for %s: %v", tool.Name, problems)
 		}

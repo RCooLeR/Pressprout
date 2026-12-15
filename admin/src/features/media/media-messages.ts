@@ -86,6 +86,7 @@ export const mediaMessages = defineMessages("features/media/media-messages", [
   "Preview of {name}",
   "Loading media file…",
   "This media file no longer exists.",
+  "This version is unavailable.",
   "Details",
   "Versions ({count})",
   "Rights",

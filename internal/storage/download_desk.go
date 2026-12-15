@@ -30,7 +30,7 @@ const (
 )
 
 // DownloadLogEvents are the audit events the operator log can filter by.
-// package_changed records a new label, limits or expiry, version_removed an unbound version.
+// package_changed covers label, limits, expiry or public selection changes.
 var DownloadLogEvents = []string{"grant_issued", "get", "head", "grant_revoked", "package_revoked", "package_changed", "version_removed"}
 
 // MaxDownloadLogPage bounds one page of the operator log.
@@ -71,7 +71,7 @@ type DownloadPackageVersion struct {
 }
 
 // DownloadPackageDetail is a package with its terms and password versions and its bound file versions, newest upload first.
-// Revision orders edits of the label, limits and expiry.
+// Revision orders edits of the label, limits, expiry and public link.
 type DownloadPackageDetail struct {
 	DownloadPackageSummary
 	Revision        int64                    `json:"revision"`
@@ -157,7 +157,7 @@ type DownloadDailyStatistics struct {
 const downloadTransferEvent = `a.event_name='get' AND a.status_code IN (200,206) AND a.bytes_written IS NOT NULL`
 
 const downloadPackageColumns = `p.package_id,p.label,p.grant_quota,p.download_limit,p.account_download_limit,p.grants_issued,p.revoked,p.expires_at,
-	p.content_id,p.terms_required,pw.verifier IS NOT NULL,
+	p.content_id,p.terms_required,pw.verifier IS NOT NULL,p.public_version_id,
 	(SELECT COUNT(*) FROM download_package_files f WHERE f.site_id=p.site_id AND f.package_id=p.package_id),
 	(SELECT COUNT(*) FROM download_audit a WHERE a.site_id=p.site_id AND a.package_id=p.package_id AND ` + downloadTransferEvent + `)`
 
@@ -179,7 +179,7 @@ func (s *Store) scanDownloadPackage(row interface{ Scan(...any) error }, extra .
 	var item DownloadPackageSummary
 	var content uuid.NullUUID
 	err := row.Scan(append([]any{&item.PackageID, &item.Label, &item.GrantQuota, &item.DownloadLimit, &item.AccountDownloadLimit,
-		&item.GrantsIssued, &item.Revoked, &item.ExpiresAt, &content, &item.TermsRequired, &item.PasswordProtected,
+		&item.GrantsIssued, &item.Revoked, &item.ExpiresAt, &content, &item.TermsRequired, &item.PasswordProtected, &item.PublicVersionID,
 		&item.VersionCount, &item.Transfers}, extra...)...)
 	if err != nil {
 		return DownloadPackageSummary{}, err
@@ -293,9 +293,9 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 	if err != nil {
 		return DownloadPackageDetail{}, err
 	}
-	transfers, err := s.downloadCountsByVersion(ctx, `SELECT g.version_id,COUNT(*) FROM download_audit a
-		JOIN download_grants g ON g.site_id=a.site_id AND g.grant_id=a.grant_id
-		WHERE a.site_id=? AND a.package_id=? AND `+downloadTransferEvent+` GROUP BY g.version_id`, site, packageID)
+	transfers, err := s.downloadCountsByVersion(ctx, `SELECT COALESCE(a.public_version_id,g.version_id),COUNT(*) FROM download_audit a
+		LEFT JOIN download_grants g ON g.site_id=a.site_id AND g.grant_id=a.grant_id
+		WHERE a.site_id=? AND a.package_id=? AND `+downloadTransferEvent+` GROUP BY COALESCE(a.public_version_id,g.version_id)`, site, packageID)
 	if err != nil {
 		return DownloadPackageDetail{}, err
 	}
@@ -459,10 +459,10 @@ func (s *Store) downloadLogQuery(site uuid.UUID, q DownloadLogQuery) (string, []
 		(q.Before.AuditID == uuid.Nil) != q.Before.OccurredAt.IsZero() {
 		return "", nil, ErrInvalid
 	}
-	query := `SELECT a.audit_id,a.occurred_at,a.package_id,p.label,a.grant_id,g.version_id,v.display_name,a.event_name,a.range_requested,a.status_code,a.bytes_written
+	query := `SELECT a.audit_id,a.occurred_at,a.package_id,p.label,a.grant_id,COALESCE(a.public_version_id,g.version_id),v.display_name,a.event_name,a.range_requested,a.status_code,a.bytes_written
 		FROM download_audit a JOIN download_packages p ON p.site_id=a.site_id AND p.package_id=a.package_id
 		LEFT JOIN download_grants g ON g.site_id=a.site_id AND g.grant_id=a.grant_id
-		LEFT JOIN private_file_versions v ON v.site_id=g.site_id AND v.version_id=g.version_id
+		LEFT JOIN private_file_versions v ON v.site_id=a.site_id AND v.version_id=COALESCE(a.public_version_id,g.version_id)
 		WHERE a.site_id=? AND a.occurred_at>=? AND a.occurred_at<?`
 	args := []any{s.id(site), downloadAuditBoundary(q.From.UTC()), downloadAuditBoundary(q.Until.UTC())}
 	if q.PackageID != uuid.Nil {

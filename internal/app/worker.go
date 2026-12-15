@@ -35,7 +35,7 @@ func workerCommand(output io.Writer) *cli.Command {
 		mailAlertsConfigFlag(),
 		autoMigrateFlag(),
 		workerSearchIndexFlag(),
-		&cli.BoolFlag{Name: "once", Usage: "Process available work and exit"},
+		&cli.BoolFlag{Name: "once", Usage: "Process due publications, outbox and mail, then run one batch of durable jobs per queue and exit"},
 		// Retained for existing deployments; direct delivery no longer needs an opt-in.
 		&cli.BoolFlag{Name: "mail-local-fallback", Hidden: true, Sources: cli.EnvVars("PRESSPROUT_MAIL_LOCAL_FALLBACK")},
 	}, smtpFlags()...)
@@ -172,9 +172,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	// Start the concurrent durable job pool automatically with zero extra flags.
 	var poolWG sync.WaitGroup
 	var poolCancel context.CancelFunc
+	pool := jobs.NewPool(store, siteID, "")
+	modules.RegisterPoolJobs(ctx, registry, store, siteID, pool)
 	if !once {
-		pool := jobs.NewPool(store, siteID, "")
-		modules.RegisterPoolJobs(ctx, registry, store, siteID, pool)
 		poolCtx, cancelPool := context.WithCancel(ctx)
 		poolCancel = cancelPool
 		defer func() { poolCancel(); poolWG.Wait() }()
@@ -327,6 +327,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 			continue
 		}
 		if once {
+			if err := pool.RunOnce(ctx); err != nil {
+				return fmt.Errorf("process durable jobs: %w", err)
+			}
 			return nil
 		}
 		timer := time.NewTimer(pollInterval)

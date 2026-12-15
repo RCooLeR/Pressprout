@@ -59,7 +59,16 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 	if !pageTreeReadable(w, p) {
 		return
 	}
-	tree, err := a.store.PageTree(r.Context(), a.siteID)
+	var after uuid.UUID
+	if values, ok := r.URL.Query()["outside_after"]; ok {
+		id, err := uuid.Parse(values[0])
+		if len(values) != 1 || err != nil || id == uuid.Nil || id.String() != values[0] {
+			problem(w, http.StatusBadRequest, "outside-after", "Use the cursor from the previous page of unplaced pages.")
+			return
+		}
+		after = id
+	}
+	tree, err := a.store.PageTreeAfter(r.Context(), a.siteID, after, p.Locale)
 	if err != nil {
 		failure(w, err)
 		return
@@ -68,7 +77,6 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 		// Stored sections stay, but the desk shows the tree without them.
 		tree.Sections = []storage.SiteSection{}
 	}
-	tree = storage.FilterPageTreeByLocale(tree, p.Locale)
 	w.Header().Set("ETag", versionTag(tree.Version))
 	writeJSON(w, http.StatusOK, tree)
 }

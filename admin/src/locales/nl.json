@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Andere artikelen blijven deze sectie invoegen, of een werknemer levert zijn evenementen. Probeer het later opnieuw."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Openbare URL",
+    "Publish": "Publiceren",
+    "Unpublish": "Publicatie intrekken",
+    "Public": "Openbaar",
+    "Copied": "Gekopieerd",
+    "Load more": "Meer laden",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Iedereen kan de gepubliceerde versie downloaden. Een wachtwoord, voorwaarden of quota schakelen de openbare link uit.",
+    "Download created.": "Download aangemaakt.",
+    "The log contains no IP addresses, browsers or reader names.": "Het logboek bevat geen IP-adressen, browsers of namen van lezers.",
     "Downloads": "Downloads",
     "All downloads": "Alle downloads",
     "Add new": "Nieuw toevoegen",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Verwijderingen {date}",
     "Expired {date}": "Verwijderd {date}",
     "Pinned to an article": "Gevonden in een artikel",
-    "Open": "Openen",
+    "Private": "Privé",
     "Loading the download…": "Download de download...",
     "This download does not exist on this site.": "Deze download bestaat niet op deze site.",
     "Back to all downloads": "Terug naar alle downloads",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Falen van antwoorden",
     "Unfinished requests": "Onvoltooide verzoeken",
     "Export CSV": "Uitvoer CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "De logboeken geven alleen wijzigingen en bestandsverzoeken toe: geen IP adressen, browsernamen of lezersnamen. Elke ingang noemt de subsidie die het heeft gemaakt.",
     "Filter the log": "Filteren van de log",
     "All events": "Alle evenementen",
     "Filter": "Filteren",
@@ -1873,7 +1881,6 @@
     "Save": "Opslaan",
     "Title saved.": "Titel is gered.",
     "The download changed elsewhere and was reloaded.": "De download veranderde elders en werd opnieuw geladen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download is gemaakt. Geef subsidies uit voor de versies hieronder of met de opdrachtregel.",
     "Enter a whole number from 1 to 9223372036854775807.": "Voer een geheel getal in van 1 tot 9223372036854775807.",
     "Enter a date and time in UTC.": "Voer een datum en tijd in UTC.",
     "Choose a time in the future.": "Kies een tijd in de toekomst.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Deze versie is niet beschikbaar.",
     "Media Library": "Media bibliotheek",
     "Media rights": "Mediarechten",
     "Add new media file": "Nieuwe media bestanden toevoegen",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "De pagina kon niet worden verwijderd. De hoofdpagina van een sitesectie blijft bestaan totdat de sectie is verwijderd.",
     "Pages outside the tree": "Pagina's buiten de boom",
     "Only pages appear here. Articles of other types join the tree through the API.": "Hier verschijnen alleen pagina's. Artikelen van andere typen komen via de API in de boom.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Meer dan 500 pagina's staan buiten de boom; de eerste 500 worden getoond.",
     "Every page is in the tree.": "Elke pagina staat in de boom.",
     "Title": "Titel",
     "Languages": "Talen",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "Onbeschrijvend manifest",
     "No bundles in the backups folder.": "Geen bundels in de backup folder.",
     "A bundle without a manifest did not finish or is still being written.": "Een bundel zonder manifest is niet afgerond of wordt nog geschreven.",
-    "{count} older bundles are not listed.": "{count} oudere bundels zijn niet vermeld.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "De map bevat meer dan 500 items; alleen de eerste 500 werden gelezen.",
     "Where backups are read": "Waar backups worden gelezen",
     "Folder": "Tekken",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Het bureaublad leest alleen de manifesten in deze map op de server. Het kan geen back-up starten, downloaden of herstellen.",
@@ -6941,6 +6946,7 @@
     "Approve": "Goedkeuren",
     "Reject": "Afwijzen",
     "Reason for rejecting (optional)": "Reden voor afwijzing (optioneel)",
+    "Result unconfirmed": "Resultaat onbevestigd",
     "Pending": "In afwachting",
     "Approved": "Goedgekeurd",
     "Rejected": "Afgewezen",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Meer laden",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Duurzaamheid"
   },
   "audit#screen": {
+    "Load more": "Meer laden",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

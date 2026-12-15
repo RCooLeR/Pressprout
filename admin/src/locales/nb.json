@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Andre artikler inneholder fortsatt denne delen, eller en arbeidstaker leverer sine hendelser. Prøv igjen senere."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Offentlig URL",
+    "Publish": "Publiser",
+    "Unpublish": "Avpubliser",
+    "Public": "Offentlig",
+    "Copied": "Kopiert",
+    "Load more": "Last inn flere",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Alle kan laste ned den publiserte versjonen. Hvis du legger til passord, vilkår eller kvoter, deaktiveres den offentlige lenken.",
+    "Download created.": "Nedlastingen er opprettet.",
+    "The log contains no IP addresses, browsers or reader names.": "Loggen inneholder ikke IP-adresser, nettlesere eller navn på lesere.",
     "Downloads": "Nedlastinger",
     "All downloads": "Alle nedlastinger",
     "Add new": "Legg til nye",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Utløp {date}",
     "Expired {date}": "Utgitt {date}",
     "Pinned to an article": "Pinnet til en artikkel",
-    "Open": "Åpne",
+    "Private": "Privat",
     "Loading the download…": "Last ned nedlastingen...",
     "This download does not exist on this site.": "Denne nedlastingen finnes ikke på dette nettstedet.",
     "Back to all downloads": "Tilbake til alle nedlastinger",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Mislykkede svar",
     "Unfinished requests": "Uferdige forespørsler",
     "Export CSV": "Utviklingsprosjekt CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Loggregistrene tillater bare endringer og filforespørsler: ingen IP adresser, nettlesere eller lesernavn. Hver oppføring kaller tilskuddet som gjorde det.",
     "Filter the log": "Filtrer innloggingen",
     "All events": "Alle hendelser",
     "Filter": "Filtre",
@@ -1873,7 +1881,6 @@
     "Save": "Lagre",
     "Title saved.": "Tittelen er reddet.",
     "The download changed elsewhere and was reloaded.": "Nedlastingen endret seg andre steder og ble lastet opp igjen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download er opprettet. Utstede tilskudd for versjonene under eller med kommandolinjen.",
     "Enter a whole number from 1 to 9223372036854775807.": "Skriv inn et heltall fra 1 til 9223372036854775807.",
     "Enter a date and time in UTC.": "Skriv inn dato og tid i UTC.",
     "Choose a time in the future.": "Velg tid i fremtiden.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Denne versjonen er ikke tilgjengelig.",
     "Media Library": "Mediebibliotek",
     "Media rights": "Medierettigheter",
     "Add new media file": "Legg til ny mediefil",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Siden kunne ikke fjernes. Rotsiden til en nettstedsseksjon blir værende til seksjonen slettes.",
     "Pages outside the tree": "Sider utenfor treet",
     "Only pages appear here. Articles of other types join the tree through the API.": "Bare sider vises her. Artikler av andre typer kommer inn i treet via API-et.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Mer enn 500 sider er utenfor treet; de første 500 vises.",
     "Every page is in the tree.": "Alle sider er i treet.",
     "Title": "Tittel",
     "Languages": "Språk",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "Uforståelig manifest",
     "No bundles in the backups folder.": "Ingen bånd i backup-mappen.",
     "A bundle without a manifest did not finish or is still being written.": "En pakke uten manifest er ikke ferdig eller er fortsatt under utarbeidelse.",
-    "{count} older bundles are not listed.": "{count} eldre bånd er ikke oppført.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Ordneren inneholder mer enn 500 oppføringer; bare de første 500 ble lest.",
     "Where backups are read": "Hvor backups leses",
     "Folder": "Tekka",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Skrivebordet leser bare manifestene i denne mappen på serveren. Det kan ikke starte, laste ned eller gjenopprette en sikkerhetskopi.",
@@ -6941,6 +6946,7 @@
     "Approve": "Godkjenn",
     "Reject": "Avvis",
     "Reason for rejecting (optional)": "Begrunnelse for avvisning (valgfritt)",
+    "Result unconfirmed": "Resultatet er ikke bekreftet",
     "Pending": "Venter",
     "Approved": "Godkjent",
     "Rejected": "Avvist",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Last inn flere",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Varighet"
   },
   "audit#screen": {
+    "Load more": "Last inn flere",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

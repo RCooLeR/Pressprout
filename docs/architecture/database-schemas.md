@@ -12,14 +12,14 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | **MySQL** | 8.4 LTS | MySQL 8.4, 9.x | `github.com/go-sql-driver/mysql` |
 | **MariaDB** | 11.4 LTS | MariaDB 11.4, 12.3+ | `github.com/go-sql-driver/mysql` |
 
-### Core Schema Versioning (`365`)
+### Core Schema Versioning (`367`)
 - Embedded SQL migrations live under `internal/storage/migrations/{postgres,mysql,mariadb}/`; the required version is `coreSchemaVersion` in `internal/storage/migrate.go`.
 - **Squashed baseline**: `000317_baseline.up.sql` establishes the foundation schema.
-- **Incremental migrations (`000318` → `000365`)**: Each change is paired (`.up.sql` / `.down.sql`) across all three engines.
+- **Incremental migrations (`000318` → `000367`)**: Each change is paired (`.up.sql` / `.down.sql`) across all three engines.
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000365`)
+### Recent Schema Evolution (`000318` – `000367`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `361` | Public Form reCAPTCHA | `site_recaptcha_settings` (on/off and public site key; the secret stays in a server file) |
 | `362`–`363` | SVG renditions | `media_type` (`image/jpeg` or `image/svg+xml`) on `public_featured_media` and `public_inline_media`; downgrades refuse while SVG renditions remain ([SVG renditions](../storage.md#svg-renditions)) |
 | `364`–`365` | Public video | `public_video_media` (permission to play an original MP4, with its size and length) and `video_companions` (poster and subtitle files of a video); downgrades refuse while rows remain ([Public video](../storage.md#public-video)) |
+| `366`–`367` | Public downloads | Optional version IDs for public download audit entries and the selected package file. Existing packages stay private. [Storage and downgrade rules](../storage.md#public-download-links) |
 
 ---
 
@@ -173,7 +174,7 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 | `preview_grants` | Short-lived, session-bound, revision-and-theme-pinned private preview tokens. |
 | `content_promotion_links`, `content_promotion_receipts` | Native content-package import/promotion lineage and idempotent apply receipts. |
 
-### D. Media, AI Image Generation & Protected Downloads (17 tables)
+### D. Media, AI Image Generation & Downloads (17 tables)
 
 | Table | Purpose |
 | --- | --- |
@@ -182,8 +183,8 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 | `media_texts`, `media_rights` | Localized alt text/captions and revisioned creator/credit/license/territory/expiry rights records. |
 | `image_descriptions`, `image_description_terms` | Indexed media library descriptions for AI and Desk search. |
 | `image_jobs`, `image_job_daily_limits` | Durable `stable-diffusion.cpp` image generation jobs and per-site UTC daily quotas. |
-| `download_packages`, `download_package_files`, `download_package_passwords`, `download_package_terms` | Protected download bundles, archive manifests, optional passwords, and versioned terms of use. |
-| `download_grants`, `download_account_usage`, `download_terms_acceptances`, `download_audit` | Signed download grants, lifetime/per-account quotas, terms acceptance receipts, and transfer audit log. |
+| `download_packages`, `download_package_files`, `download_package_passwords`, `download_package_terms` | Download packages with an optional public version, archive manifests, passwords and versioned terms of use. |
+| `download_grants`, `download_account_usage`, `download_terms_acceptances`, `download_audit` | Signed download grants, lifetime/per-account quotas, terms acceptance receipts, and transfer audit log with a version ID for public requests. |
 
 ### E. Taxonomies, Navigation & Search (10 tables)
 

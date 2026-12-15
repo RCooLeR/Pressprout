@@ -73,6 +73,7 @@ type PageTree struct {
 	Nodes            []PageTreeNode `json:"nodes"`
 	Outside          []PageTreeNode `json:"outside"`
 	OutsideTruncated bool           `json:"outside_truncated,omitempty"`
+	OutsideNext      string         `json:"outside_next,omitempty"`
 	Sections         []SiteSection  `json:"sections"`
 }
 
@@ -432,7 +433,17 @@ func (s *Store) purgePageTreeGroup(ctx context.Context, tx *sql.Tx, site, group 
 // draft title, published path and state; pages outside the tree follow, up to
 // MaxPageTreeOutside groups.
 func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) {
-	if site == uuid.Nil {
+	return s.PageTreeAfter(ctx, site, uuid.Nil, "")
+}
+
+// PageTreeAfter keeps the hierarchy intact and pages through unplaced groups.
+// Filter before applying the limit so a language grant never gets a hidden group's cursor.
+func (s *Store) PageTreeAfter(ctx context.Context, site, after uuid.UUID, locale string) (PageTree, error) {
+	return s.readPageTree(ctx, site, after, locale, MaxPageTreeOutside)
+}
+
+func (s *Store) readPageTree(ctx context.Context, site, after uuid.UUID, locale string, limit int) (PageTree, error) {
+	if site == uuid.Nil || limit < 1 || limit > MaxPageTreeOutside {
 		return PageTree{}, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
@@ -464,11 +475,21 @@ func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) 
 		return PageTree{}, err
 	}
 	tree.Nodes = orderPageTree(placed)
-	rows, err = tx.QueryContext(ctx, s.bind(`SELECT g.translation_group_id,g.type_id FROM translation_groups g
+	args := []any{s.id(site)}
+	query := `SELECT g.translation_group_id,g.type_id FROM translation_groups g
 		JOIN content_types ct ON ct.type_id=g.type_id AND ct.site_id=g.site_id AND ct.namespace='core' AND ct.api_key='page'
 		WHERE g.site_id=? AND NOT EXISTS (SELECT 1 FROM page_tree t WHERE t.site_id=g.site_id AND t.translation_group_id=g.translation_group_id)
-			AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=g.site_id AND i.translation_group_id=g.translation_group_id AND i.trashed=FALSE)
-		ORDER BY g.translation_group_id LIMIT ?`), s.id(site), MaxPageTreeOutside+1)
+			AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=g.site_id AND i.translation_group_id=g.translation_group_id AND i.trashed=FALSE`
+	if locale != "" {
+		query += " AND i.locale=?"
+		args = append(args, locale)
+	}
+	query += ")"
+	if after != uuid.Nil {
+		query += " AND g.translation_group_id>?"
+		args = append(args, s.id(after))
+	}
+	rows, err = tx.QueryContext(ctx, s.bind(query+" ORDER BY g.translation_group_id LIMIT ?"), append(args, limit+1)...)
 	if err != nil {
 		return PageTree{}, err
 	}
@@ -483,8 +504,9 @@ func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) 
 	if err := rows.Close(); err != nil {
 		return PageTree{}, err
 	}
-	if len(tree.Outside) > MaxPageTreeOutside {
-		tree.Outside, tree.OutsideTruncated = tree.Outside[:MaxPageTreeOutside], true
+	if len(tree.Outside) > limit {
+		tree.Outside, tree.OutsideTruncated = tree.Outside[:limit], true
+		tree.OutsideNext = tree.Outside[limit-1].GroupID.String()
 	}
 	if err := s.loadPageTreeItems(ctx, tx, site, tree.Nodes, false); err != nil {
 		return PageTree{}, err
@@ -495,7 +517,7 @@ func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) 
 	if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
 		return PageTree{}, err
 	}
-	return tree, tx.Commit()
+	return FilterPageTreeByLocale(tree, locale), tx.Commit()
 }
 
 // orderPageTree puts parents before their children and siblings in order.

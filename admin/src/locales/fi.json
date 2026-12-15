@@ -1670,6 +1670,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Muita artikkeleita vielä upottaa tämän osan, tai työntekijä toimittaa sen tapahtumia. Kokeile myöhemmin uudelleen."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Julkinen URL-osoite",
+    "Publish": "Julkaise",
+    "Unpublish": "Peru julkaisu",
+    "Public": "Julkinen",
+    "Copied": "Kopioitu",
+    "Load more": "Lataa lisää",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Kuka tahansa voi ladata julkaistun version. Salasanan, ehtojen tai kiintiöiden lisääminen poistaa julkisen linkin käytöstä.",
+    "Download created.": "Lataus luotu.",
+    "The log contains no IP addresses, browsers or reader names.": "Loki ei sisällä IP-osoitteita, selaintietoja eikä lukijoiden nimiä.",
     "Downloads": "Lataukset",
     "All downloads": "Kaikki lataukset",
     "Add new": "Lisää uusi",
@@ -1727,7 +1736,7 @@
     "Expires {date}": "Päättynyt {date}",
     "Expired {date}": "Kuvat {date}",
     "Pinned to an article": "Pinnattu yhteen artikkeliin",
-    "Open": "Avaa",
+    "Private": "Yksityinen",
     "Loading the download…": "Lataa download...",
     "This download does not exist on this site.": "Tätä latausta ei ole tällä sivustolla.",
     "Back to all downloads": "Takaisin kaikkiin latauksiin",
@@ -1826,7 +1835,6 @@
     "Failed responses": "Epäonnistuneet vastaukset",
     "Unfinished requests": "Loputtomat pyynnöt",
     "Export CSV": "Tuotanto CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Lokitietueet myöntävät vain muutoksia ja tiedostopyyntöjä: ei IP osoitetta, selaimen nimeä tai lukijanimeä. Jokainen merkintä nimittää sen antaneen avustuksen.",
     "Filter the log": "Filterin lukeminen",
     "All events": "Kaikki tapahtumat",
     "Filter": "Filterin",
@@ -1873,7 +1881,6 @@
     "Save": "Tallenna",
     "Title saved.": "Otsikko on pelastettu.",
     "The download changed elsewhere and was reloaded.": "Lataus muuttui muualla ja ladattiin uudelleen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download luotu Julkaise apurahoja sen versioille alla tai komento-osaan.",
     "Enter a whole number from 1 to 9223372036854775807.": "Syötä kokonaisluku 1 - 9223372036854775807.",
     "Enter a date and time in UTC.": "Anna päivämäärä ja aika UTC.",
     "Choose a time in the future.": "Valitse aika tulevaisuudessa.",
@@ -2726,6 +2733,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Tämä versio ei ole saatavilla.",
     "Media Library": "Mediakirjasto",
     "Media rights": "Median oikeudet",
     "Add new media file": "Lisää uusi mediatiedosto",
@@ -3255,7 +3263,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Sivua ei voitu poistaa. Sivuston osion juurisivu säilyy, kunnes osio poistetaan.",
     "Pages outside the tree": "Puun ulkopuoliset sivut",
     "Only pages appear here. Articles of other types join the tree through the API.": "Tässä näkyvät vain sivut. Muun tyyppiset artikkelit liittyvät puuhun API:n kautta.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Yli 500 sivua on puun ulkopuolella; ensimmäiset 500 on lueteltu.",
     "Every page is in the tree.": "Kaikki sivut ovat puussa.",
     "Title": "Otsikko",
     "Languages": "Kielet",
@@ -4402,8 +4409,6 @@
     "Unreadable manifest": "Lukemattomat manifesti",
     "No bundles in the backups folder.": "Ei pakkauksia backup-kansiossa.",
     "A bundle without a manifest did not finish or is still being written.": "Paketti ilman manifestia ei ole valmis tai sitä kirjoitetaan edelleen.",
-    "{count} older bundles are not listed.": "{count} vanhoja paketteja ei ole lueteltu.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Kirjassa on yli 500 merkintää, mutta vain ensimmäiset 500 luettiin.",
     "Where backups are read": "Missä backupit luetaan",
     "Folder": "Folderit",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Työpöytä lukee vain tämän kansiossa olevia manifesteja palvelimella. Se ei voi käynnistää, ladata tai palauttaa varmuuskopiota.",
@@ -6941,6 +6946,7 @@
     "Approve": "Hyväksy",
     "Reject": "Hylkää",
     "Reason for rejecting (optional)": "Hylkäyksen syy (valinnainen)",
+    "Result unconfirmed": "Tulosta ei ole vahvistettu",
     "Pending": "Odottaa",
     "Approved": "Hyväksytty",
     "Rejected": "Hylätty",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Lataa lisää",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "kestoa"
   },
   "audit#screen": {
+    "Load more": "Lataa lisää",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

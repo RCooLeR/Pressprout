@@ -81,18 +81,14 @@ func (a *API) purgeCache(w http.ResponseWriter, r *http.Request, p access.Princi
 		problem(w, http.StatusForbidden, "forbidden", "Purging the site cache requires the settings capability.")
 		return
 	}
-	generation, err := a.store.BumpSiteCacheGeneration(r.Context(), a.siteID)
+	generation, cleared, err := httpserver.PurgeSiteCache(r.Context(), a.store, a.siteID, a.cache)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	cleared := 0
-	if a.cache != nil {
-		cleared = a.cache.ClearCache()
-	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"purged":             true,
-		"cleared_entries":    cleared,
+		"purged":              true,
+		"cleared_entries":     cleared,
 		"settings_generation": generation,
 	})
 }

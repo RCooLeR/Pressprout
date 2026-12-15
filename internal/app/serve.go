@@ -385,7 +385,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				publicDiscussionOrigins: c.StringSlice("public-discussion-origin"),
 				llmsPaths:               c.StringSlice("llms-path"),
 				moduleConfig: moduleServerConfig{
-					"private-files-dir": c.String("private-files-dir") != "", "download-grant-key-file": grantKey != nil,
+					"private-files-dir":      c.String("private-files-dir") != "",
 					"remote-mcp-config-file": adminOrigin != "", "ai-text-model": c.String("ai-text-model") != "",
 					"ai-image-model-file": images != nil, "search-vector-dsn-file": search != nil, "oidc-config-file": c.String("oidc-config-file") != "",
 					"aegrail-gate-state": securityGate != nil,

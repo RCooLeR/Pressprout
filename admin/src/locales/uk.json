@@ -1410,6 +1410,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Інші статті ще вбудовують цей розділ, або обробник доставляє його події. Спробуйте пізніше."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Публічна адреса",
+    "Publish": "Опублікувати",
+    "Unpublish": "Зняти з публікації",
+    "Public": "Публічно",
+    "Copied": "Скопійовано",
+    "Load more": "Завантажити ще",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Опубліковану версію може завантажити кожен. Якщо додати пароль, умови або ліміти, публічне посилання перестане діяти.",
+    "Download created.": "Завантаження створено.",
+    "The log contains no IP addresses, browsers or reader names.": "Журнал не містить IP-адрес, даних браузера чи імен читачів.",
     "Downloads": "Файли для завантаження",
     "All downloads": "Усі завантаження",
     "Add new": "Додати",
@@ -1467,7 +1476,7 @@
     "Expires {date}": "Діє до {date}",
     "Expired {date}": "Строк минув {date}",
     "Pinned to an article": "Прив’язане до статті",
-    "Open": "Відкрите",
+    "Private": "Приватно",
     "Loading the download…": "Завантаження…",
     "This download does not exist on this site.": "Такого завантаження на цьому сайті немає.",
     "Back to all downloads": "До всіх завантажень",
@@ -1566,7 +1575,6 @@
     "Failed responses": "Невдалі відповіді",
     "Unfinished requests": "Незавершені запити",
     "Export CSV": "Експортувати CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Журнал фіксує лише зміни дозволів і запити файлів: без IP-адрес, браузерів чи імен читачів. Кожен запис називає дозвіл, від якого він походить.",
     "Filter the log": "Фільтр журналу",
     "All events": "Усі події",
     "Filter": "Фільтрувати",
@@ -1619,7 +1627,6 @@
     "Save": "Збереження",
     "Title saved.": "Назва збереглася",
     "The download changed elsewhere and was reloaded.": "Завантаження змінилося в іншому місці і було перезавантажено.",
-    "Download created. Issue grants for its versions below or with the command line.": "Завантажити створений Видавати гранти для його версій нижче або з командним рядком.",
     "Enter a whole number from 1 to 9223372036854775807.": "Введіть ціле число від 1 до 9223372036854775807.",
     "Enter a date and time in UTC.": "Введіть дату і час в UTC.",
     "Choose a time in the future.": "Виберіть час у майбутньому.",
@@ -2468,6 +2475,7 @@
     "All languages": "Усі мови"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Ця версія недоступна.",
     "Media Library": "Медіатека",
     "Media rights": "Права на медіафайли",
     "Add new media file": "Додати медіафайл",
@@ -2996,7 +3004,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Не вдалося вилучити сторінку. Коренева сторінка розділу сайту залишається, доки розділ не буде видалено.",
     "Pages outside the tree": "Сторінки поза деревом",
     "Only pages appear here. Articles of other types join the tree through the API.": "Тут показано лише сторінки. Статті інших типів потрапляють до дерева через API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Понад 500 сторінок поза деревом; показано перші 500.",
     "Every page is in the tree.": "Усі сторінки є в дереві.",
     "Title": "Заголовок",
     "Languages": "Мови",
@@ -4089,8 +4096,6 @@
     "Unreadable manifest": "Нечитабельний маніфест",
     "No bundles in the backups folder.": "У теці резервних копій немає копій.",
     "A bundle without a manifest did not finish or is still being written.": "Копія без маніфесту не завершилася або ще записується.",
-    "{count} older bundles are not listed.": "{count} старіших копій не показано.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "У теці понад 500 записів; прочитано лише перші 500.",
     "Where backups are read": "Звідки читаються копії",
     "Folder": "Тека",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Панель читає лише маніфести в цій теці на сервері. Вона не може створити, завантажити чи відновити копію.",
@@ -6973,6 +6978,7 @@
     "Approve": "Схвалити",
     "Reject": "Відхилити",
     "Reason for rejecting (optional)": "Причина відхилення (необов’язково)",
+    "Result unconfirmed": "Результат не підтверджено",
     "Pending": "Очікує",
     "Approved": "Схвалено",
     "Rejected": "Відхилено",
@@ -7205,6 +7211,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Відкрийте панель постачальника, щоб завершити підключення OAuth або сервісного облікового запису."
   },
   "queue#screen": {
+    "Load more": "Завантажити ще",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Стежте за фоновими завданнями, активними обробниками й регулярними запланованими задачами.",
     "Refresh": "Оновити",
     "Retry all failed": "Повторити всі невдалі",
@@ -7274,6 +7281,7 @@
     "Duration": "Тривалість"
   },
   "audit#screen": {
+    "Load more": "Завантажити ще",
     "Immutable record of publication and editorial actions on this site.": "Незмінний запис дій публікації та редагування на цьому сайті.",
     "Recent entries": "Останні записи",
     "Refresh": "Оновити",
@@ -7293,8 +7301,7 @@
     "Restored": "Відновлено",
     "Article password set": "Пароль статті встановлено",
     "Article password removed": "Пароль статті вилучено",
-    "SEO focus updated": "Ключову фразу SEO оновлено",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "На екрані — до 200 останніх записів; експорт CSV містить до 500 відповідних записів."
+    "SEO focus updated": "Ключову фразу SEO оновлено"
   },
   "webhooks#screen": {
     "Webhooks": "Вебхуки",

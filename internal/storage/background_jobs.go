@@ -554,6 +554,12 @@ func (s *Store) readJobRow(ctx context.Context, q rowQueryer, siteID, jobID uuid
 
 // ListBackgroundJobs lists jobs newest-first for the Horizon desk screen.
 func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f BackgroundJobFilter) ([]BackgroundJob, error) {
+	page, err := s.BackgroundJobsPage(ctx, siteID, f, "")
+	return page.Items, err
+}
+
+func (s *Store) BackgroundJobsPage(ctx context.Context, siteID uuid.UUID, f BackgroundJobFilter, before string) (HistoryPage[BackgroundJob], error) {
+	page := HistoryPage[BackgroundJob]{Items: []BackgroundJob{}}
 	limit := f.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50
@@ -573,16 +579,23 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 		conds = append(conds, "job_type=?")
 		args = append(args, f.JobType)
 	}
-	args = append(args, limit)
+	if before != "" {
+		at, id, err := parseHistoryCursor(before)
+		if err != nil {
+			return page, err
+		}
+		conds = append(conds, "(created_at<? OR (created_at=? AND job_id<?))")
+		args = append(args, at, at, s.id(id))
+	}
+	args = append(args, limit+1)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT site_id,job_id,queue,job_type,module_owner,state,priority,unique_key,
 		payload_summary,attempts,max_attempts,timeout_seconds,available_at,lease_owner,lease_expires_at,
 		trace_id,last_error_code,last_error_detail,created_at,started_at,finished_at
-		FROM background_jobs WHERE `+strings.Join(conds, " AND ")+` ORDER BY created_at DESC LIMIT ?`), args...)
+		FROM background_jobs WHERE `+strings.Join(conds, " AND ")+` ORDER BY created_at DESC,job_id DESC LIMIT ?`), args...)
 	if err != nil {
-		return nil, err
+		return page, err
 	}
 	defer rows.Close()
-	out := []BackgroundJob{}
 	for rows.Next() {
 		var j BackgroundJob
 		var leaseOwner, traceID uuid.NullUUID
@@ -590,7 +603,7 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 		if err := rows.Scan(&j.SiteID, &j.JobID, &j.Queue, &j.JobType, &j.ModuleOwner, &j.State, &j.Priority, &j.UniqueKey,
 			&j.PayloadSummary, &j.Attempts, &j.MaxAttempts, &j.TimeoutSeconds, &j.AvailableAt,
 			&leaseOwner, &leaseExp, &traceID, &j.LastErrorCode, &j.LastErrorDetail, &j.CreatedAt, &started, &finished); err != nil {
-			return nil, err
+			return page, err
 		}
 		if leaseOwner.Valid {
 			j.LeaseOwner = leaseOwner.UUID
@@ -610,9 +623,14 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 			t := finished.Time.UTC()
 			j.FinishedAt = &t
 		}
-		out = append(out, j)
+		page.Items = append(page.Items, j)
 	}
-	return out, rows.Err()
+	if len(page.Items) > limit {
+		page.Items = page.Items[:limit]
+		last := page.Items[limit-1]
+		page.Next = historyCursor(last.CreatedAt, last.JobID)
+	}
+	return page, rows.Err()
 }
 
 // GetBackgroundJobDetail returns one job plus its recorded execution attempts.

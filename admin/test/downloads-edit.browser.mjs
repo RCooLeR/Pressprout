@@ -498,3 +498,50 @@ test("Edit download explains that grants need a server grant key when it has non
     await browser.close();
   }
 });
+
+test("A public download keeps its address across version changes and can be withdrawn without a grant key", {timeout: 90_000}, async () => {
+  const data = model();
+  data.canIssue = false;
+  const item = data.packages[0];
+  Object.assign(item, {grant_quota: 0, download_limit: 0, terms_required: false});
+  const address = "https://public.example/download/public/" + item.package_id;
+  const writes = [];
+  const {browser, page, errors} = await openDesk({data, extra: async (route, url, request) => {
+    if (url.pathname !== "/api/v1/downloads/packages/" + item.package_id + "/public") return false;
+    const body = request.postDataJSON();
+    writes.push([request.method(), request.headers()["if-match"], body]);
+    item.revision++;
+    item.public_version_id = body.version_id;
+    item.public_url = body.withdraw ? undefined : address;
+    await route.fulfill({json: item});
+    return true;
+  }});
+  try {
+    await page.goto(origin + "/admin/downloads/" + item.package_id);
+    const box = page.getByRole("region", {name: "Public URL"});
+    const version = box.getByRole("combobox", {name: "Version"});
+    const publish = box.getByRole("button", {name: "Publish", exact: true});
+    const link = box.getByRole("textbox", {name: "Public URL"});
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.ok(await publish.isDisabled());
+    for (const value of [id(11), id(10)]) {
+      await version.selectOption(value);
+      await publish.click();
+      await version.locator('option[value="' + value + '"]').filter({hasText: "Public"}).waitFor({state: "attached"});
+      assert.equal(await link.inputValue(), address);
+    }
+    await page.goto(origin + "/admin/downloads");
+    await page.getByRole("row").filter({hasText: "Field guide"}).getByText("Public", {exact: true}).waitFor();
+    await page.goto(origin + "/admin/downloads/" + item.package_id);
+    await box.getByRole("button", {name: "Unpublish"}).click();
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.equal(await link.count(), 0);
+    assert.deepEqual(writes, [["PUT", '"1"', {version_id: id(11)}], ["PUT", '"2"', {version_id: id(10)}], ["PUT", '"3"', {withdraw: true}]]);
+    await page.goto(origin + "/admin/downloads/" + id(2));
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.equal(await publish.count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

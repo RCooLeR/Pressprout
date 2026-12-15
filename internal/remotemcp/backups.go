@@ -36,20 +36,30 @@ func (s *Server) registerBackupTools(server *mcp.Server, c caller) {
 	server.AddTool(&mcp.Tool{
 		Name:        "list_backups",
 		Description: "List backup bundles in the server's configured --backup-dir along with preflight readiness and any active backup job.",
-		InputSchema: map[string]any{"type": "object", "additionalProperties": false},
+		InputSchema: objectSchema(map[string]any{"before": map[string]any{"type": "string", "description": "The next cursor from the preceding page."}}),
 		Annotations: readonly,
-	}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		if err := checkOperator(ctx); err != nil {
 			return toolFailure(err.Error()), nil
 		}
 		dir := s.BackupJobs.BackupDir()
 		preflight := s.BackupJobs.Preflight()
-		bundles, truncated, err := backup.ListBundles(ctx, dir, 500)
+		var before string
+		if req != nil && req.Params != nil && len(req.Params.Arguments) > 0 {
+			in, ok := decodeTool[struct {
+				Before string `json:"before"`
+			}](req.Params.Arguments, 2048)
+			if !ok {
+				return toolFailure("Invalid backup list filters."), nil
+			}
+			before = in.Before
+		}
+		page, err := backup.ListBundlePage(ctx, dir, s.Site, before, 500)
 		if err != nil {
 			return toolFailure("Could not read the backups directory."), nil
 		}
-		items := make([]map[string]any, 0, len(bundles))
-		for _, b := range bundles {
+		items := make([]map[string]any, 0, len(page.Items))
+		for _, b := range page.Items {
 			item := map[string]any{"name": b.Name, "modified_at": b.ModifiedAt}
 			switch {
 			case b.Summary != nil:
@@ -67,13 +77,15 @@ func (s *Server) registerBackupTools(server *mcp.Server, c caller) {
 			items = append(items, item)
 		}
 		return jsonResult(map[string]any{
-			"configured":      dir != "",
-			"preflight_ready": preflight.Ready,
-			"preflight_error": preflight.Detail,
-			"active_job":      s.BackupJobs.Active(),
-			"recent_jobs":     s.BackupJobs.Recent(),
-			"truncated":       truncated,
-			"items":           items,
+			"configured":         dir != "",
+			"preflight_ready":    preflight.Ready,
+			"preflight_error":    preflight.Detail,
+			"active_job":         s.BackupJobs.Active(),
+			"recent_jobs":        s.BackupJobs.Recent(),
+			"truncated":          page.Next != "",
+			"next":               page.Next,
+			"latest_complete_at": page.Latest,
+			"items":              items,
 		})
 	})
 

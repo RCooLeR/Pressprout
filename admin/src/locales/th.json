@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "บทความอื่น ๆ ยังคงแทรกส่วนนี้หรือพนักงานจะส่งกิจกรรมของมัน ลองอีกครั้งหลังจากนั้น"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL สาธารณะ",
+    "Publish": "เผยแพร่",
+    "Unpublish": "เลิกเผยแพร่",
+    "Public": "สาธารณะ",
+    "Copied": "คัดลอกแล้ว",
+    "Load more": "โหลดเพิ่มเติม",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "ทุกคนดาวน์โหลดเวอร์ชันที่เผยแพร่ได้ การเพิ่มรหัสผ่าน ข้อกำหนด หรือโควตาจะปิดลิงก์สาธารณะ",
+    "Download created.": "สร้างรายการดาวน์โหลดแล้ว",
+    "The log contains no IP addresses, browsers or reader names.": "บันทึกไม่มีที่อยู่ IP เบราว์เซอร์ หรือชื่อผู้อ่าน",
     "Downloads": "ดาวน์โหลด",
     "All downloads": "ดาวน์โหลดทั้งหมด",
     "Add new": "เพิ่มใหม่",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "อัตราการใช้งาน {date}",
     "Expired {date}": "อัตราการเข้าถึง {date}",
     "Pinned to an article": "แปลงไปเป็นบทความ",
-    "Open": "เปิด",
+    "Private": "ส่วนตัว",
     "Loading the download…": "ดาวน์โหลด...",
     "This download does not exist on this site.": "ดาวน์โหลดนี้ไม่ได้อยู่ในเว็บไซต์นี้",
     "Back to all downloads": "กลับไปที่ดาวน์โหลดทั้งหมด",
@@ -1886,7 +1895,6 @@
     "Failed responses": "คําตอบที่ผิดพลาด",
     "Unfinished requests": "คําขอที่ไม่ได้เสร็จสิ้น",
     "Export CSV": "การส่งออก CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "บันทึกบันทึกอนุญาตการเปลี่ยนแปลงและการร้องขอไฟล์เท่านั้น: ไม่มี IP ที่อยู่เบราว์เซอร์หรือชื่อผู้อ่าน แต่ละรายการชื่อ grant ที่ทําให้มัน",
     "Filter the log": "กรองบันทึก",
     "All events": "กิจกรรมทั้งหมด",
     "Filter": "ฟิลเตอร์",
@@ -1933,7 +1941,6 @@
     "Save": "บันทึก",
     "Title saved.": "ชื่อที่บันทึกไว้",
     "The download changed elsewhere and was reloaded.": "ดาวน์โหลดเปลี่ยนที่อื่นและถูกโหลดใหม่",
-    "Download created. Issue grants for its versions below or with the command line.": "ดาวน์โหลด สร้างขึ้น การออกใบอนุญาตสําหรับรุ่นของมันด้านล่างหรือพร้อมกับคําสั่ง",
     "Enter a whole number from 1 to 9223372036854775807.": "ใส่หมายเลขทั้งตั้งแต่ 1 ถึง 9223372036854775807",
     "Enter a date and time in UTC.": "ป้อนวันที่และเวลาใน UTC",
     "Choose a time in the future.": "เลือกเวลาในอนาคต",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "เวอร์ชันนี้ไม่พร้อมใช้งาน",
     "Media Library": "ห้องสมุดสื่อ",
     "Media rights": "สิทธิของสื่อ",
     "Add new media file": "เพิ่มไฟล์สื่อใหม่",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "นำหน้าออกไม่ได้ หน้ารากของส่วนของเว็บไซต์จะคงอยู่จนกว่าจะลบส่วนนั้น",
     "Pages outside the tree": "หน้านอกแผนผัง",
     "Only pages appear here. Articles of other types join the tree through the API.": "ที่นี่แสดงเฉพาะหน้า บทความประเภทอื่นเข้าสู่แผนผังผ่าน API",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "มีหน้านอกแผนผังมากกว่า 500 หน้า แสดงรายการ 500 หน้าแรก",
     "Every page is in the tree.": "ทุกหน้าอยู่ในแผนผังแล้ว",
     "Title": "ชื่อเรื่อง",
     "Languages": "ภาษา",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "แพนเปิ้ลที่ไม่สามารถอ่านได้",
     "No bundles in the backups folder.": "ไม่มี bundles ในโฟลเดอร์สํารองข้อมูล",
     "A bundle without a manifest did not finish or is still being written.": "บังคับโดยไม่มีการประกาศไม่ได้เสร็จสิ้นหรือยังคงเขียน",
-    "{count} older bundles are not listed.": "{count} bundles เก่ากว่า ไม่ได้ระบุไว้",
-    "The folder holds more than 500 entries; only the first 500 were read.": "โฟลเดอร์มีมากกว่า 500 รายการ; เพียง 500 รายการแรกเท่านั้นที่อ่าน",
     "Where backups are read": "ที่การอ่าน Backups",
     "Folder": "โฟลเดอร์",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "โต๊ะอ่านเฉพาะตัวอักษรในโฟลเดอร์นี้บนเซิร์ฟเวอร์ ไม่สามารถเริ่มต้นดาวน์โหลดหรือกู้คืนสํารองข้อมูล",
@@ -6925,6 +6930,7 @@
     "Approve": "อนุมัติ",
     "Reject": "ปฏิเสธ",
     "Reason for rejecting (optional)": "เหตุผลที่ปฏิเสธ (ไม่บังคับ)",
+    "Result unconfirmed": "ยังไม่ยืนยันผลลัพธ์",
     "Pending": "รออยู่",
     "Approved": "อนุมัติแล้ว",
     "Rejected": "ปฏิเสธแล้ว",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "โหลดเพิ่มเติม",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "ระยะเวลา"
   },
   "audit#screen": {
+    "Load more": "โหลดเพิ่มเติม",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

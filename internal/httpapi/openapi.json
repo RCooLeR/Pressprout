@@ -2453,7 +2453,8 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the page tree",
-        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 pages outside the tree, and the site sections. The ETag is the tree version every move expects.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 unplaced pages per response, and the site sections. Pass outside_next as outside_after to continue. The ETag is the tree version every move expects.",
+        "parameters": [{"name":"outside_after","in":"query","schema":{"type":"string","format":"uuid"}}],
         "responses": {
           "200": {
             "description": "The page tree",
@@ -7870,7 +7871,7 @@
           "200":{"description":"The package after the change","headers":{"ETag":{"description":"The package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
           "403":{"description":"A site-wide operator grant is required"},
           "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
-          "409":{"description":"download-version-granted when a grant references the version; download-last-version for the only version"},
+          "409":{"description":"download-version-public for the public version, download-version-granted for a version with grants or download-last-version for the only version"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -7908,6 +7909,45 @@
           "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
           "412":{"description":"The notes changed; the body is the current notes and the ETag their revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadVersionNotes"}}}},
           "422":{"description":"Notes longer than 4096 bytes"},
+          "428":{"description":"If-Match is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/public": {
+      "put": {
+        "operationId":"setPublicDownload",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "downloads",
+          "module": "downloads",
+          "credential": "cookie_session",
+          "scope": "download",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary":"Publish, switch or withdraw a public download link",
+        "description":"Operators select one bound version for a stable, anonymous GET and HEAD link on the public origin. Send withdraw=true to unpublish. Packages with passwords, terms or quotas cannot be published. Adding any of these protections withdraws the link. Expiry, revocation and publication binding still apply.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current package revision."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"oneOf":[{"required":["version_id"]},{"required":["withdraw"]}],"properties":{"version_id":{"type":"string","format":"uuid"},"withdraw":{"type":"boolean","enum":[true]}}}}}},
+        "responses":{
+          "200":{"description":"The package after the change","headers":{"ETag":{"description":"The new package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "409":{"description":"Closed or restricted package"},
+          "412":{"description":"The package changed; the body is the current package and the ETag its revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "422":{"description":"Choose a version or withdraw the link"},
           "428":{"description":"If-Match is required"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
@@ -10593,7 +10633,8 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List backup bundles in the server's local backups folder",
-        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Up to 500 entries are read and 50 bundles listed.",
+        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Lists 50 bundles per page. Send next as before to continue. The latest complete backup time for this site covers all pages.",
+        "parameters": [{"name":"before","in":"query","schema":{"type":"string"}}],
         "responses": {
           "200": {
             "description": "Backup status",
@@ -10603,7 +10644,9 @@
                 "configured": {"type": "boolean"},
                 "directory": {"type": "string"},
                 "available": {"type": "boolean"},
-                "omitted": {"type": "integer", "description": "Bundles read but not listed."},
+                "next": {"type": "string"},
+                "latest_complete_at": {"type":"string","format":"date-time"},
+                "omitted": {"type": "integer", "description": "Bundles on remaining pages."},
                 "truncated": {"type": "boolean", "description": "The folder holds more entries than were read."},
                 "items": {"type": "array", "items": {
                   "type": "object", "required": ["name", "state", "modified_at", "this_site", "modules"],
@@ -11696,6 +11739,8 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List recent site editorial and publication audit entries",
+        "description": "Newest first. Pass the next cursor as before to read older entries with the same filters.",
+        "parameters": [{"name":"action","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":500}}],
         "responses": {"200": {"description": "Audit entries"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11707,7 +11752,8 @@
           "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
-        "summary": "Download site audit log as CSV",
+        "summary": "Download all matching site audit entries as CSV",
+        "parameters": [{"in":"query","name":"action","schema":{"type":"string"}}],
         "responses": {"200": {"description": "CSV export"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11800,6 +11846,8 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List durable background jobs",
+        "description": "Newest first. Pass the next cursor as before to read older entries with the same filters.",
+        "parameters": [{"name":"queue","in":"query","schema":{"type":"string"}},{"name":"state","in":"query","schema":{"type":"string"}},{"name":"job_type","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200}}],
         "responses": {"200": {"description": "Job list"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -16969,6 +17017,7 @@
               "$ref": "#/components/schemas/PageTreeNode"
             }
           },
+          "outside_next": {"type":"string","format":"uuid","description":"Last returned unplaced group when another page is available."},
           "outside_truncated": {
             "type": "boolean"
           },
@@ -17697,6 +17746,7 @@
           "transfers":{"type":"integer","format":"int64","minimum":0,"description":"Lifetime GET responses with 200 or 206 and recorded bytes"},
           "terms_required":{"type":"boolean"},
           "password_protected":{"type":"boolean"},
+          "public_version_id":{"type":"string","format":"uuid","description":"The bound version selected for public download. Package expiry and article eligibility still apply."},
           "content_id":{"type":"string","format":"uuid","description":"Article whose current public publication the package is pinned to"},
           "created_at":{"type":"string","format":"date-time","description":"Creation time carried by a time-ordered package ID; omitted for other IDs"}
         }
@@ -17714,7 +17764,8 @@
         "allOf":[{"$ref":"#/components/schemas/DownloadPackageSummary"},{
           "type":"object","required":["revision","terms_version","password_version","versions"],
           "properties":{
-            "revision":{"type":"integer","format":"int64","minimum":1,"description":"Changes with the label and limits; also the ETag."},
+            "revision":{"type":"integer","format":"int64","minimum":1,"description":"Changes with the label, public link and limits. Also the ETag."},
+            "public_url":{"type":"string","format":"uri","description":"The stable package URL on the public origin when a version is selected."},
             "terms_version":{"type":"integer","format":"int64","minimum":0},
             "password_version":{"type":"integer","format":"int64","minimum":0},
             "versions":{"type":"array","maxItems":50,"items":{

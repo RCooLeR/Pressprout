@@ -20,8 +20,13 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-// PathPrefix is the mount reserved for bearer-authorized downloads.
+// PathPrefix is the mount for private grants and public package links.
 const PathPrefix = "/download/"
+
+// PublicPath keeps the same URL when the operator switches the selected version.
+func PublicPath(pack uuid.UUID) string {
+	return PathPrefix + "public/" + pack.String()
+}
 
 var grantEncoding = base64.RawURLEncoding.Strict()
 
@@ -56,6 +61,8 @@ func NewHandlerWithMirror(siteID uuid.UUID, origin string, store *storage.Store,
 }
 
 type entitlements interface {
+	AuthorizePublicDownload(context.Context, uuid.UUID, uuid.UUID, string, bool) (storage.DownloadAsset, error)
+	CheckPublicDownload(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
 	AuthorizeDownloadWithPassword(context.Context, uuid.UUID, uuid.UUID, string, string, bool, storage.DownloadPasswordProof) (storage.DownloadAsset, error)
 	AdmitDownloadTransferWithPassword(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string, int, storage.DownloadPasswordProof) error
 	RecordDownloadResult(context.Context, uuid.UUID, uuid.UUID, int, int64) error
@@ -102,11 +109,12 @@ type downloadHandler struct {
 func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	privateHeaders(w)
 	suffix, found := strings.CutPrefix(r.URL.Path, PathPrefix)
+	suffix, public := strings.CutPrefix(suffix, "public/")
 	rawID, terms := strings.CutSuffix(suffix, "/terms")
 	rawID, unlock := strings.CutSuffix(rawID, "/unlock")
 	id, err := uuid.Parse(rawID)
 	if !found || err != nil || id.String() != rawID || r.URL.EscapedPath() != r.URL.Path ||
-		r.URL.RawQuery != "" || r.URL.ForceQuery || (unlock && terms) {
+		r.URL.RawQuery != "" || r.URL.ForceQuery || (unlock && terms) || (public && (terms || unlock || id == uuid.Nil)) {
 		downloadError(w, r, http.StatusNotFound)
 		return
 	}
@@ -121,6 +129,10 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		downloadError(w, r, http.StatusMethodNotAllowed)
+		return
+	}
+	if public {
+		h.servePublic(w, r, id)
 		return
 	}
 	credential := h.downloadCredential(r, id)
@@ -171,6 +183,37 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	h.send(result, r, asset)
+}
+
+func (h *downloadHandler) servePublic(w http.ResponseWriter, r *http.Request, pack uuid.UUID) {
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	asset, err := h.store.AuthorizePublicDownload(ctx, h.siteID, pack, r.Method, r.Header.Get("Range") != "")
+	cancel()
+	if err != nil {
+		publicDownloadError(w, r, err)
+		return
+	}
+	result := &downloadWriter{ResponseWriter: NewStreamWriter(w), head: r.Method == http.MethodHead}
+	if h.mirror != nil {
+		result.recheck = func() error {
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			return h.store.CheckPublicDownload(ctx, h.siteID, pack, asset.ID)
+		}
+	}
+	h.send(result, r, asset)
+}
+
+func publicDownloadError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
+		downloadError(w, r, http.StatusNotFound)
+		return
+	}
+	downloadError(w, r, http.StatusServiceUnavailable)
+}
+
+func (h *downloadHandler) send(result *downloadWriter, r *http.Request, asset storage.DownloadAsset) {
 	h.deliver(result, r, asset)
 	// Record actual bytes, including partial transfers. A canceled client has
 	// no open transaction or database connection dedicated to streaming.
@@ -203,6 +246,12 @@ func (h *downloadHandler) deliver(w *downloadWriter, r *http.Request, asset stor
 		return
 	}
 	defer file.Close()
+	if w.checkAdmission && w.recheck != nil {
+		if err := w.recheck(); err != nil {
+			publicDownloadError(w, r, err)
+			return
+		}
+	}
 	w.Header().Set("Content-Type", asset.ContentType)
 	w.Header().Set("Content-Disposition", disposition)
 	w.Header().Set("ETag", `"`+asset.Checksum+`"`)
@@ -257,6 +306,7 @@ type downloadWriter struct {
 	bytes          int64
 	head           bool
 	admit          func(int) int
+	recheck        func() error
 	checkAdmission bool
 	denied         bool
 }

@@ -9,6 +9,8 @@ import (
 	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -277,5 +279,48 @@ func TestMicrosoftClarityAndBingReports(t *testing.T) {
 	}
 	if bing.Clicks.Current != 42 || bing.IndexedPages != 54 || len(bing.TopQueries) != 1 {
 		t.Fatalf("unexpected Bing report: %+v", bing)
+	}
+}
+
+func TestPageSpeedReportMatchesTargetAndDevice(t *testing.T) {
+	report := PageSpeedStrategyReport{URL: "https://example.org/guide", Strategy: "desktop"}
+	if !report.matches(report.URL, "desktop") || report.matches(report.URL, "mobile") || report.matches("https://example.org/", "desktop") {
+		t.Fatal("dashboard must use a report for its configured URL and device")
+	}
+}
+
+func TestProviderKeyFirstStartAndInvalidFile(t *testing.T) {
+	dir := t.TempDir()
+	results := make(chan *SecretBox, 8)
+	for range cap(results) {
+		go func() {
+			box, err := NewSecretBox(nil, dir)
+			if err != nil {
+				t.Errorf("initialization: %v", err)
+			}
+			results <- box
+		}()
+	}
+	site := uuid.New()
+	first := <-results
+	sealed, err := first.SealJSON(site, ProviderGoogle, true)
+	if err != nil {
+		t.Error(err)
+	}
+	for i := 1; i < cap(results); i++ {
+		var ok bool
+		if err := (<-results).OpenJSON(site, ProviderGoogle, sealed, &ok); err != nil || !ok {
+			t.Error("concurrent instances disagree on the provider key")
+		}
+	}
+	path := filepath.Join(dir, "analytics-secrets.key")
+	if err := os.WriteFile(path, []byte("malformed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewSecretBox(nil, dir); err == nil {
+		t.Fatal("accepted a malformed key")
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "malformed" {
+		t.Fatal("changed a malformed key file")
 	}
 }

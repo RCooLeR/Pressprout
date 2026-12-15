@@ -45,6 +45,7 @@ export interface PageTreeData {
   /** Pages not placed in the tree. */
   outside: PageTreeNodeData[];
   outside_truncated?: boolean;
+  outside_next?: string;
   sections: SiteSection[];
 }
 
@@ -74,7 +75,8 @@ export interface SiteSectionInput {
   type_ids: string[];
 }
 
-export const loadPageTree = (signal?: AbortSignal) => api<PageTreeData>("/page-tree", "GET", undefined, undefined, signal);
+export const loadPageTree = (signal?: AbortSignal, after = "") =>
+  api<PageTreeData>("/page-tree" + (after ? "?outside_after=" + encodeURIComponent(after) : ""), "GET", undefined, undefined, signal);
 
 /** Places a group under parent (undefined for the top level) at position; returns the tree version afterwards. */
 export const placePage = (group: string, parent: string | undefined, position: number, version: number) =>
@@ -91,7 +93,3 @@ export const saveSiteSection = (key: string, input: SiteSectionInput, version: n
 
 export const deleteSiteSection = (key: string, version: number) =>
   api<null>(`/site-sections/${encodeURIComponent(key)}`, "DELETE", undefined, version);
-
-/** Saved menus of a language, for the section menu choice (needs the menus capability). */
-export const loadMenuKeys = (locale: string, signal?: AbortSignal) =>
-  api<{items: {key: string; name?: string}[]}>(`/navigation/${encodeURIComponent(locale)}?limit=100`, "GET", undefined, undefined, signal);

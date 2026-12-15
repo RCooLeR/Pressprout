@@ -66,6 +66,15 @@ func TestListBundlesReadsManifestHeaders(t *testing.T) {
 			t.Fatalf("unexpected state for %+v", bundle)
 		}
 	}
+	var before string
+	for i, want := range []string{"newer", "older", "broken", "unfinished"} {
+		page, err := ListBundlePage(t.Context(), folder, site, before, 1)
+		if err != nil || len(page.Items) != 1 || page.Items[0].Name != want || page.Omitted != 3-i ||
+			page.Latest == nil || !page.Latest.Equal(newer.CreatedAt) || (page.Next != "") != (i < 3) {
+			t.Fatalf("bundle page %d: %+v, %v", i, page, err)
+		}
+		before = page.Next
+	}
 	if _, truncated, err := ListBundles(context.Background(), folder, 1); err != nil || !truncated {
 		t.Fatalf("a scan limit must report truncation: %v %v", err, truncated)
 	}

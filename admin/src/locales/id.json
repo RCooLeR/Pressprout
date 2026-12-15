@@ -1730,6 +1730,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Artikel lain masih memasukkan bagian ini, atau seorang pekerja sedang menyampaikan peristiwa-peristiwa itu. Cobalah lagi nanti."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "URL publik",
+    "Publish": "Terbitkan",
+    "Unpublish": "Batalkan penerbitan",
+    "Public": "Publik",
+    "Copied": "Disalin",
+    "Load more": "Muat lagi",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Siapa saja dapat mengunduh versi yang diterbitkan. Menambahkan kata sandi, ketentuan, atau kuota akan menonaktifkan tautan publik.",
+    "Download created.": "Unduhan dibuat.",
+    "The log contains no IP addresses, browsers or reader names.": "Log tidak menyimpan alamat IP, peramban, atau nama pembaca.",
     "Downloads": "Unduhan",
     "All downloads": "Semua Download",
     "Add new": "Tambahkan baru",
@@ -1787,7 +1796,7 @@
     "Expires {date}": "Perkembangan {date}",
     "Expired {date}": "Perkembangan {date}",
     "Pinned to an article": "Berpegang pada sebuah artikel",
-    "Open": "Buka",
+    "Private": "Pribadi",
     "Loading the download…": "Untuk download...",
     "This download does not exist on this site.": "Download ini tidak ada di situs ini.",
     "Back to all downloads": "Kembali ke semua download",
@@ -1886,7 +1895,6 @@
     "Failed responses": "Jawaban yang gagal",
     "Unfinished requests": "Permohonan yang belum selesai",
     "Export CSV": "Pengembangan CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Catatan log hanya memberikan perubahan dan permintaan file: tidak ada IP alamat, browser atau nama pembaca. Setiap entri menamai grant yang membuatnya.",
     "Filter the log": "Filter untuk log",
     "All events": "Semua acara",
     "Filter": "Filter yang",
@@ -1933,7 +1941,6 @@
     "Save": "Simpan",
     "Title saved.": "Judul yang diselamatkan.",
     "The download changed elsewhere and was reloaded.": "Download berubah di tempat lain dan diisi ulang.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download yang dibuat. Memberikan beasiswa untuk versi di bawah atau dengan baris perintah.",
     "Enter a whole number from 1 to 9223372036854775807.": "Masukkan bilangan keseluruhan dari 1 hingga 9223372036854775807.",
     "Enter a date and time in UTC.": "Masukkan tanggal dan waktu di UTC.",
     "Choose a time in the future.": "Pilihlah waktu di masa depan.",
@@ -2785,6 +2792,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Versi ini tidak tersedia.",
     "Media Library": "Perpustakaan Media",
     "Media rights": "Hak Media",
     "Add new media file": "Menambahkan file media baru",
@@ -3314,7 +3322,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Halaman tidak dapat dihapus. Akar bagian situs tetap ada sampai bagian tersebut dihapus.",
     "Pages outside the tree": "Halaman di luar pohon",
     "Only pages appear here. Articles of other types join the tree through the API.": "Hanya halaman yang muncul di sini. Artikel bertipe lain masuk ke pohon melalui API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Lebih dari 500 halaman berada di luar pohon; 500 pertama ditampilkan.",
     "Every page is in the tree.": "Semua halaman ada di pohon.",
     "Title": "Judul",
     "Languages": "Bahasa",
@@ -4457,8 +4464,6 @@
     "Unreadable manifest": "Manifesto yang tidak dapat dibaca",
     "No bundles in the backups folder.": "Tidak ada bundel di folder backup.",
     "A bundle without a manifest did not finish or is still being written.": "Sebuah bundel tanpa manifesto belum selesai atau masih ditulis.",
-    "{count} older bundles are not listed.": "{count} bundel yang lebih tua tidak tercantum.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Folder ini berisi lebih dari 500 entri; hanya 500 yang pertama dibaca.",
     "Where backups are read": "Di mana backup dibaca",
     "Folder": "Folder yang",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Desktop hanya membaca manifest dalam folder ini di server. Tidak dapat memulai, mengunduh atau memulihkan cadangan.",
@@ -6925,6 +6930,7 @@
     "Approve": "Setujui",
     "Reject": "Tolak",
     "Reason for rejecting (optional)": "Alasan penolakan (opsional)",
+    "Result unconfirmed": "Hasil belum dikonfirmasi",
     "Pending": "Menunggu",
     "Approved": "Disetujui",
     "Rejected": "Ditolak",
@@ -7157,6 +7163,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Muat lagi",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,6 +7233,7 @@
     "Duration": "Durasi"
   },
   "audit#screen": {
+    "Load more": "Muat lagi",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7245,8 +7253,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",

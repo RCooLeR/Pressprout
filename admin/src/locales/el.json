@@ -1735,6 +1735,15 @@
     "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Άλλα άρθρα εξακολουθούν να ενσωματώνουν αυτή την ενότητα, ή ένας εργαζόμενος παραδίδει τις εκδηλώσεις του. Δοκιμάστε ξανά αργότερα."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Δημόσια διεύθυνση URL",
+    "Publish": "Δημοσίευση",
+    "Unpublish": "Κατάργηση δημοσίευσης",
+    "Public": "Δημόσιο",
+    "Copied": "Αντιγράφηκε",
+    "Load more": "Φόρτωση περισσότερων",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Όλοι μπορούν να κατεβάσουν τη δημοσιευμένη έκδοση. Η προσθήκη κωδικού πρόσβασης, όρων ή ορίων απενεργοποιεί τον δημόσιο σύνδεσμο.",
+    "Download created.": "Η λήψη δημιουργήθηκε.",
+    "The log contains no IP addresses, browsers or reader names.": "Το αρχείο καταγραφής δεν περιέχει διευθύνσεις IP, προγράμματα περιήγησης ή ονόματα αναγνωστών.",
     "Downloads": "Λήψεις",
     "All downloads": "Όλες οι downloads",
     "Add new": "Προσθέστε νέα",
@@ -1792,7 +1801,7 @@
     "Expires {date}": "ΑΠΟΣΤΟΛΗ {date}",
     "Expired {date}": "ΑΠΟΣΤΟΛΗ {date}",
     "Pinned to an article": "Πιέστε σε ένα άρθρο",
-    "Open": "Άνοιγμα",
+    "Private": "Ιδιωτικό",
     "Loading the download…": "Κατεβάστε το download...",
     "This download does not exist on this site.": "Αυτή η λήψη δεν υπάρχει σε αυτόν τον ιστότοπο.",
     "Back to all downloads": "Επιστροφή σε όλα τα downloads",
@@ -1891,7 +1900,6 @@
     "Failed responses": "Αποτυχημένες απαντήσεις",
     "Unfinished requests": "Ατελείωτες αιτήσεις",
     "Export CSV": "Εξαγωγή CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Τα αρχεία καταγραφής επιτρέπουν μόνο αλλαγές και αιτήματα αρχείων: χωρίς IP διευθύνσεις, ονόματα προγράμματος περιήγησης ή ονόματα αναγνωστών. Κάθε εισαγωγή ονομάζει την επιχορήγηση που το έκανε.",
     "Filter the log": "Φίλτρο το Λογισμικό",
     "All events": "Όλες οι εκδηλώσεις",
     "Filter": "Φίλτρο",
@@ -1938,7 +1946,6 @@
     "Save": "Αποθήκευση",
     "Title saved.": "Τίτλος Σωτηρίου",
     "The download changed elsewhere and was reloaded.": "Το download άλλαξε αλλού και αναφορτώθηκε.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download Δημιουργήθηκε από Εκδίδει επιχορηγήσεις για τις εκδόσεις του παρακάτω ή με τη γραμμή εντολών.",
     "Enter a whole number from 1 to 9223372036854775807.": "Πληκτρολογήστε έναν αριθμό από το 1 έως το 9223372036854775807.",
     "Enter a date and time in UTC.": "Εισάγετε ημερομηνία και ώρα στο UTC.",
     "Choose a time in the future.": "Επιλέξτε μια χρονική στιγμή στο μέλλον.",
@@ -2791,6 +2798,7 @@
     "Setup wizard": "Setup wizard"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Αυτή η έκδοση δεν είναι διαθέσιμη.",
     "Media Library": "Βιβλιοθήκη Μέσων Ενημέρωσης",
     "Media rights": "Δικαιώματα Μέσων Ενημέρωσης",
     "Add new media file": "Προσθήκη νέων αρχείων media",
@@ -3320,7 +3328,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Δεν ήταν δυνατή η αφαίρεση της σελίδας. Η ρίζα μιας ενότητας ιστότοπου παραμένει μέχρι να διαγραφεί η ενότητα.",
     "Pages outside the tree": "Σελίδες εκτός δέντρου",
     "Only pages appear here. Articles of other types join the tree through the API.": "Εδώ εμφανίζονται μόνο σελίδες. Τα άρθρα άλλων τύπων μπαίνουν στο δέντρο μέσω του API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Περισσότερες από 500 σελίδες είναι εκτός δέντρου· εμφανίζονται οι πρώτες 500.",
     "Every page is in the tree.": "Κάθε σελίδα είναι στο δέντρο.",
     "Title": "Τίτλος",
     "Languages": "Γλώσσες",
@@ -4467,8 +4474,6 @@
     "Unreadable manifest": "Αδιανόητο Μανιφέστο",
     "No bundles in the backups folder.": "Δεν υπάρχουν συσκευασίες στο φάκελο backups.",
     "A bundle without a manifest did not finish or is still being written.": "Ένα δέμα χωρίς μανιφέστο δεν έχει ολοκληρωθεί ή ακόμα γράφεται.",
-    "{count} older bundles are not listed.": "{count} παλαιότερες συσκευασίες δεν αναφέρονται.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Ο φάκελος περιέχει περισσότερες από 500 καταχωρήσεις, μόνο οι πρώτες 500 διαβάστηκαν.",
     "Where backups are read": "Πού διαβάζονται τα backups",
     "Folder": "Φόλντερ",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Η επιφάνεια εργασίας διαβάζει μόνο τα μανιφέστα σε αυτόν τον φάκελο στον διακομιστή. Δεν μπορεί να ξεκινήσει, να κατεβάσει ή να επαναφέρει ένα αντίγραφο ασφαλείας.",
@@ -6941,6 +6946,7 @@
     "Approve": "Έγκριση",
     "Reject": "Απόρριψη",
     "Reason for rejecting (optional)": "Λόγος απόρριψης (προαιρετικό)",
+    "Result unconfirmed": "Μη επιβεβαιωμένο αποτέλεσμα",
     "Pending": "Σε αναμονή",
     "Approved": "Εγκρίθηκε",
     "Rejected": "Απορρίφθηκε",
@@ -7173,6 +7179,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Φόρτωση περισσότερων",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,6 +7249,7 @@
     "Duration": "Διάρκεια"
   },
   "audit#screen": {
+    "Load more": "Φόρτωση περισσότερων",
     "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
@@ -7261,8 +7269,7 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "SEO focus updated": "SEO focus updated"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
