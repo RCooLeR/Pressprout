@@ -22,8 +22,11 @@ helpers verified against `internal/themes/manifest.go` and `internal/rendering/`
 ## 1. Scaffold or Start a Child Theme
 
 ```sh
-pressprout theme scaffold --id acme.editorial --version 1.0.0 --dir ./themes/acme-editorial
+pressprout theme scaffold --id acme.editorial --output ./themes/acme-editorial
 ```
+
+`--output` must be a new directory under an existing parent. The scaffold
+always writes version `1.0.0`; edit `theme.json` to change it.
 
 Directory structure:
 ```text
@@ -52,7 +55,9 @@ the parent's design scale completely.
   `templates/layout-<key>.html` file.
 - **Navigation**: declare which templates render which menu via
   `"navigation": {"single.html": "primary"}` and label locations for the Desk
-  with `"navigation_locations": {"primary": "Main menu"}`.
+  with `"navigation_locations": {"primary": "Main menu"}`. Every template named
+  there must exist in `templates/`, be a valid entry name, and not be
+  `404.html`.
 - **Assets**: every asset referenced by `{{asset "<key>"}}` MUST be declared in
   `"assets": {"site-css": "assets/site.css"}` (except the built-in `"tokens"`
   stylesheet when tokens are declared).
@@ -71,7 +76,9 @@ the parent's design scale completely.
     `.Content.Categories`, `.Content.Tags`, `.Content.FeaturedImageURL`,
     `.Content.Translations`.
 - **Top-level slots**:
-  - `{{.Head}}` — SEO meta, canonical, `hreflang`, JSON-LD, and dev live-reload.
+  - `{{.Head}}` — SEO meta, canonical, `hreflang`, JSON-LD. (With
+    `--watch-theme`, the live-reload script is injected by middleware, not by
+    `.Head`.)
   - `{{.Consent}}` and `{{.Measurement}}` — consent banner & gated analytics.
   - `{{.TokensURL}}` (or `{{asset "tokens"}}`) — active token stylesheet
     (section token set if inside a Site Section, else theme tokens).
@@ -79,49 +86,72 @@ the parent's design scale completely.
     safe under `missingkey=error`.
 - **Built-in helpers**: `renderBlocks`, `renderNavigation`, `renderBreadcrumbs`,
   `renderField`, `flexibleRow`, `asset`, `rtl`, and `t` (when locale catalogs
-  exist).
+  exist). `renderNavigation` takes two arguments:
+  `{{with .Navigation}}{{renderNavigation . $.NavigationLabel}}{{end}}`.
 - **Staff Admin Bar & Debug Bar**: injected automatically by Pressprout for
   authorized logged-in staff on HTML responses — do not manually hardcode them.
+
+- **Attribute names decide the escaping** (Go `html/template`): a `data-*`
+  attribute whose name contains `src`, `uri` or `url` is treated as an address,
+  so a text label in `data-label-url` comes out percent-encoded. Name it
+  `data-label-address`.
 
 ## 4. Design Scale & Site Sections
 
 - **Visual Theme Designer (`tokens`)**: declare typed tokens (`color`, `length`,
-  `font`, `choice`, etc.) in `theme.json`. Pressprout generates the `tokens` CSS
+  `font`, `choice`, `gradient`; at most 64) in `theme.json`. Pressprout generates the `tokens` CSS
   and lets editors customize safely in **Appearance › Themes › Visual Design**.
 - **Block & Row Design (`design`)**: opt in via `"design"` in `theme.json`
   (`breakpoint`, `palette`, `font_sizes`, `font_weights`, `spacing`, `widths`,
-  `blocks.supports`). Pressprout emits `pp-*` classes in the token stylesheet
-  and resolves editor choices onto each block's `.Design`.
+  `blocks.supports`). Every `font_sizes` and `spacing` value must name a
+  declared `length` token; font size steps are `xs`..`3xl`, spacing steps
+  `none`..`xl`. Pressprout emits `pp-*` classes in the token stylesheet and
+  resolves editor choices onto each block's `.Design`. Declare at least
+  `"design": {"blocks": {"supports": ["anchor"]}}`: without it a heading's own
+  anchor is dropped for its block ID, and links such as `/article#part-2` open
+  the top of the page.
 - **Site Sections (`section_layouts` & `token_sets`)**: declare layout families
-  and alternate token sets so subtrees in **Pages › Site Sections** inherit
-  distinct templates (`section-<layout>-*.html`) and styling without duplicating
+  (`{"<key>": {"label": ..., "token_set": ...}}`) and alternate token sets
+  (`{"<key>": {"label": ..., "values": {...}}}`; at most 32 of each per release
+  chain) so subtrees in **Pages › Site Sections** inherit distinct templates
+  (exactly `section-<layout>-single.html` and
+  `section-<layout>-single-<typeKey>.html`) and styling without duplicating
   themes.
 
 ## 5. Live-Reload Dev, Preflight & Install Workflow
 
-1. **Develop live** with automatic template/asset reload (SSE at
-   `/_pressprout/dev/theme-watch`):
+1. **Develop live** with automatic template/asset reload (an injected script
+   listens to SSE at `/_pressprout/dev/reload`). Use `--theme-source` for a
+   prepared package with assets, tokens, locales or a parent; the bare
+   `--theme-dir` loader cannot resolve `{{asset}}`. The two flags are mutually
+   exclusive, and `--watch-theme` needs one of them:
    ```sh
    pressprout serve \
      --admin-origin public \
      --preview-origin public \
-     --theme-dir ./themes/acme-editorial \
+     --theme-source ./themes/acme-editorial \
+     --themes-dir ./installed-themes \
      --watch-theme \
      --env local
    ```
 2. **Validate manifest, templates, and requirements**:
    ```sh
-   pressprout theme inspect --dir ./themes/acme-editorial
+   pressprout theme inspect --source ./themes/acme-editorial --themes-dir ./installed-themes
    ```
 3. **Install an immutable release** into `--themes-dir`:
    ```sh
-   pressprout theme install --dir ./themes/acme-editorial --themes-dir /var/lib/pressprout/themes
+   pressprout theme install --source ./themes/acme-editorial --themes-dir /var/lib/pressprout/themes
    ```
 4. **Preview and activate** via **Appearance › Themes** or CLI:
    ```sh
-   pressprout theme activate --theme-id acme.editorial --version 1.0.0
+   pressprout theme status --site-id <site-uuid>
+   pressprout theme activate --site-id <site-uuid> --expected-generation <n> \
+     --id acme.editorial --version 1.0.0 --themes-dir /var/lib/pressprout/themes
    ```
-   Previous versions stay installed in `--themes-dir` for instant rollback.
+   `--expected-generation` comes from `theme status`. Previous versions stay
+   installed in `--themes-dir`; `theme rollback` (same site and generation
+   flags) restores the previous release. Related commands: `theme list`,
+   `theme validate --id --version`, `theme upgrade`, `theme capabilities`.
 
 ## 6. Interactive Frontend Islands
 

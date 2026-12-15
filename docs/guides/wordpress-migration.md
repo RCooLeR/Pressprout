@@ -21,7 +21,7 @@ Enable the **`import`** built-in module in **Settings › Modules** (or `--modul
 Inspect which ACF field groups match a WordPress post type and template:
 
 ```sh
-pressprout import acf-locations \
+pressprout import wordpress acf-locations \
   --acf acf-export.json \
   --post-type event
 ```
@@ -30,7 +30,7 @@ Compile supported ACF fields (including images, files, galleries, Post Object & 
 
 ```sh
 # 1. Review coverage report & unsupported field issues
-pressprout import acf-schema \
+pressprout import wordpress acf-schema \
   --acf acf-export.json \
   --site-id "$SITE_ID" \
   --type-id "$EVENT_TYPE_ID" \
@@ -44,8 +44,8 @@ pressprout import acf-schema \
   --emit report
 
 # 2. Emit native Pressprout schema definition & import mapping
-pressprout import acf-schema ... --emit definition > event-schema.json
-pressprout import acf-schema ... --emit mapping    > event-mapping.json
+pressprout import wordpress acf-schema ... --emit definition > event-schema.json
+pressprout import wordpress acf-schema ... --emit mapping    > event-mapping.json
 
 # 3. Provision the native content type
 pressprout migrate --type-file event-schema.json
@@ -53,26 +53,29 @@ pressprout migrate --type-file event-schema.json
 
 ---
 
-## 3. Importing Uploads, Terms, Content, Menus & Comments
+## 3. Importing Terms, Content, Uploads, Menus & Comments
 
 Pressprout imports everything through the exact same validation and sanitization pipeline used by the Desk — shortcodes, PHP snippets, and scripts are never executed; unresolved data is quarantined cleanly for editorial review:
 
 ```sh
-# 1. Import media uploads into --private-files-dir
-pressprout import uploads \
-  --site-id "$SITE_ID" \
-  --dir /path/to/wp-content/uploads \
-  --private-files-dir /var/lib/pressprout/private-files
-
-# 2. Import categories/tags/custom taxonomy terms
-pressprout import terms --wxr site.xml --site-id "$SITE_ID"
-
-# 3. Import WordPress Posts/Pages/CPTs from WXR (preserves wp:is_sticky and excerpts!)
-pressprout import wordpress \
+# 1. Review what converts and what needs attention. Nothing is written.
+pressprout import wordpress inventory \
   --wxr site.xml \
+  --uploads-dir /path/to/wp-content/uploads \
+  --mapping mapping.json
+
+# 2. Match categories and tags to the destination vocabulary and complete the mapping
+pressprout import wordpress term-map --wxr site.xml --mapping mapping.json \
+  --site-id "$SITE_ID" --locale en --create-missing --emit mapping > mapping.terms.json
+
+# 3. Import posts, pages and CPTs as drafts, with their uploads (preserves wp:is_sticky and excerpts!)
+pressprout import wordpress apply \
+  --wxr site.xml \
+  --mapping mapping.terms.json \
+  --uploads-dir /path/to/wp-content/uploads \
+  --private-files-dir /var/lib/pressprout/private-files \
   --site-id "$SITE_ID" \
-  --host-id "$HOST_ID" \
-  --source-key newsroom
+  --actor-id "$OPERATOR_ID"
 
 # 4. Optional: promote selected ACF prose fields into native body blocks
 pressprout content acf-body \
@@ -82,9 +85,11 @@ pressprout content acf-body \
   --fields-file promote-fields.json
 
 # 5. Import navigation menus, redirects, and visitor comments
-pressprout import menu --wxr site.xml --site-id "$SITE_ID"
-pressprout import discussion --wxr site.xml --site-id "$SITE_ID"
-pressprout import redirects --file redirects.csv --site-id "$SITE_ID" --host-id "$HOST_ID"
+pressprout import wordpress menu --wxr site.xml --menu main --mapping mapping.terms.json \
+  --site-id "$SITE_ID" --locale en > main-menu.json
+pressprout import wordpress redirects --provider yoast --csv redirects.csv --source-origin https://old.example \
+  --apply --site-id "$SITE_ID" --host-id "$HOST_ID" --actor-id "$OPERATOR_ID"
+pressprout import wordpress discussion --wxr site.xml --apply --site-id "$SITE_ID" --source-key newsroom
 ```
 
 > **Desk Upload Imports**: Operators can also upload WXR/package files directly in **Tools › Import** (staged cleanly in `--import-dir`) and monitor progress without SSH access.
@@ -122,4 +127,4 @@ For custom Event feeds, add `--events` and `--event-field-map event-fields.json`
 
 ## 5. Native Content Packages (Staging → Production)
 
-Between Pressprout installations, export and promote articles with full translation groups and conflict previews using `pressprout export` and `pressprout content package` (or **Tools › Export** / **Tools › Import** in the Desk).
+Between Pressprout installations, export and promote articles with conflict previews using `pressprout content package export`, `preview` and `apply` (or **Tools › Export** / **Tools › Import** in the Desk). A package holds at most 32 entries and creates or updates drafts; it never publishes. An exported article with a theme layout blocks the preview, see [Cross-site reuse and selective promotion](../editorial-workflows.md#cross-site-reuse-and-selective-promotion).

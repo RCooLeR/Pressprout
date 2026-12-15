@@ -133,6 +133,6 @@ Pressprout writes **nothing** inside its installation binary directory. All pers
 
 During theme or module development you do not need to install packages into `--themes-dir`:
 
-- **`--theme-dir <path> --watch-theme`**: Serves a local theme directory directly with live-reload SSE (`/_pressprout/dev/theme-watch`) so saving a `.html` template or `.css` file refreshes your browser automatically.
+- **`--theme-dir <path> --watch-theme`**: Serves a local theme directory directly with live-reload SSE (`/_pressprout/dev/reload`) so saving a `.html` template or `.css` file refreshes your browser automatically.
 - **`--theme-source <path> --watch-theme`**: Previews a prepared theme package before installation.
-- **Custom Go module layout**: `pressprout module scaffold --id vendor.name --dir ./modules/name` generates a complete module directory (`manifest.json`, `module.go`, `migrations/`, `module_test.go`) ready to wire into a custom `cmd/site/main.go`. See [Custom Modules Guide](../guides/custom-modules.md).
+- **Custom Go module layout**: `pressprout module scaffold --id vendor.name --output ./modules/name` generates a complete module directory (`manifest.json`, `module.go`, `migrations/`, `module_test.go`) ready to wire into a custom `cmd/site/main.go`. See [Custom Modules Guide](../guides/custom-modules.md).

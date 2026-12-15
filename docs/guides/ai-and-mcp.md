@@ -100,10 +100,10 @@ For local development over plain HTTP on loopback, pass `--remote-mcp-allow-loop
 
 ## 4. Article-Scoped Stdio Editorial MCP
 
-If an editor wants to give an external local LLM client temporary access to **one single saved article** (and only selected fields), open the article in the Desk, generate a short-lived revision-bound editorial MCP grant, and run:
+If an editor wants to give an external local LLM client temporary access to **one single saved article** (and only selected fields), open the article in the Desk, generate a short-lived revision-bound connection token, save it to a private file, and run:
 
 ```sh
-pressprout mcp --origin https://desk.example.org --grant-file /private/article-grant.json
+pressprout mcp --admin-origin https://desk.example.org --token-file /private/article-token
 ```
 
 The client can read the shared fields (`read_draft`), inspect eligible approved covers (`list_cover_images`), and submit a structured proposal (`submit_proposal`) for human review inside the Desk editor.

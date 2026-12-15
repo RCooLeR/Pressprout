@@ -20,7 +20,7 @@ Pressprout themes are runtime-loaded **Go `html/template`** packages — designe
 Generate a clean, valid starter theme directory in seconds:
 
 ```sh
-pressprout theme scaffold --id acme.editorial --version 1.0.0 --dir ./themes/acme-editorial
+pressprout theme scaffold --id acme.editorial --output ./themes/acme-editorial
 ```
 
 Typical theme directory layout:
@@ -160,7 +160,7 @@ pressprout serve \
   --env local
 ```
 
-Pressprout watches your templates, partials, and assets, recompiles on change, and pushes a lightweight Server-Sent Events reload signal (`/_pressprout/dev/theme-watch`) to open browser tabs. You can also preview a prepared archive before installing using `--theme-source ./acme-editorial-1.0.0.tar.gz --watch-theme`.
+Pressprout watches your templates, partials, and assets, recompiles on change, and pushes a lightweight Server-Sent Events reload signal (`/_pressprout/dev/reload`) to open browser tabs. You can also preview a prepared archive before installing using `--theme-source ./acme-editorial-1.0.0.tar.gz --watch-theme`.
 
 ---
 
@@ -170,13 +170,16 @@ Before activating a theme on production, verify compatibility against the target
 
 ```sh
 # 1. Inspect and check compatibility
-pressprout theme inspect --dir ./themes/acme-editorial
+pressprout theme inspect --source ./themes/acme-editorial --themes-dir /var/lib/pressprout/themes
 
 # 2. Install into --themes-dir (validates manifest, templates, and integrity checksum)
-pressprout theme install --dir ./themes/acme-editorial --themes-dir /var/lib/pressprout/themes
+pressprout theme install --source ./themes/acme-editorial --themes-dir /var/lib/pressprout/themes
 
 # 3. Preview safely via Desk (script-free preview) and activate from Appearance › Themes or CLI
-pressprout theme activate --theme-id acme.editorial --version 1.0.0
+#    (--expected-generation is the generation theme status prints)
+pressprout theme status --site-id "$SITE_ID"
+pressprout theme activate --site-id "$SITE_ID" --expected-generation 3 \
+  --id acme.editorial --version 1.0.0 --themes-dir /var/lib/pressprout/themes
 ```
 
 Previous installed releases remain in `--themes-dir` so you can roll back instantaneously from **Appearance › Themes** if needed.

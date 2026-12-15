@@ -150,6 +150,10 @@ pressprout restore finish \
   --assets-dir /var/lib/pressprout-restored
 ```
 
+`restore finish` also gathers the database's planner statistics before it releases serving: a native import leaves them empty, and the first uncached pages would otherwise run past the five-second lookup deadline and answer 503. After loading a large amount of content another way, run `ANALYZE` (PostgreSQL) or `ANALYZE TABLE` (MySQL, MariaDB) yourself, or wait for the engine's background pass.
+
+A public page that fails on the server answers 503 (500 for a template failure) without details. The cause goes to the server log and to **Diagnostics**, as "could not serve a public page" with the path, the error and whether the deadline passed.
+
 > **Note:** Native backup/restore uses the matching database client tools (`pg_dump`/`psql`, `mysqldump`/`mysql`, or `mariadb-dump`/`mariadb`) installed on the host. Backups never include secret `*_FILE` credentials or `--mail-secrets-dir`.
 
 ---
@@ -159,7 +163,7 @@ pressprout restore finish \
 1. **Inspect the candidate binary**: Run `./pressprout-new version --sha256` and compare `core_schema`, `theme_api`, and `extension_api`.
 2. **Run read-only preflight**:
    ```sh
-   ./pressprout-new upgrade preflight --themes-dir /var/lib/pressprout/themes
+   ./pressprout-new upgrade plan
    ```
 3. **Take a backup** (via **Tools › Backups** or `pressprout backup`).
 4. **Enable Maintenance Mode** (optional for major schema changes) and swap the binary.
