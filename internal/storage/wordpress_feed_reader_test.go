@@ -125,13 +125,14 @@ func TestWordPressFeedReaderContract(t *testing.T) {
 		entries = append(entries, entry)
 		return nil
 	}))
-	if len(entries) != 2 || entries[0].ContentID != captured || entries[1].ContentID != native {
+	// Republishing the captured entry kept its first publication date, so the later native one leads.
+	if len(entries) != 2 || entries[0].ContentID != native || entries[1].ContentID != captured {
 		t.Fatalf("expected two eligible editions in cross-locale publication order, got %+v", entries)
 	}
-	if entries[1].RSSGUID != "" || entries[1].RSSPermalink || entries[1].AtomID != "" {
-		t.Fatalf("native entry supplied legacy identity: %+v", entries[1])
+	if entries[0].RSSGUID != "" || entries[0].RSSPermalink || entries[0].AtomID != "" {
+		t.Fatalf("native entry supplied legacy identity: %+v", entries[0])
 	}
-	got := entries[0]
+	got := entries[1]
 	if got.RSSGUID != itemGUID || !got.RSSPermalink || got.AtomID != itemAtom || got.Locale != "uk" || got.Summary != manual ||
 		!strings.Contains(got.Text, "approved Ukrainian section") {
 		t.Fatalf("legacy identity, locale or section was not preserved: %+v", got)
