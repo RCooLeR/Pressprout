@@ -227,7 +227,7 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 			return fmt.Errorf("%w: searchable fields must be public plain text under a root flexible layout", ErrInvalid)
 		}
 		if f.ReferenceEditor != "" && (f.Kind != "reference" ||
-			(f.ReferenceEditor != "article" && f.ReferenceEditor != "file" && f.ReferenceEditor != "image")) {
+			(f.ReferenceEditor != "article" && f.ReferenceEditor != "file" && f.ReferenceEditor != "video" && f.ReferenceEditor != "image")) {
 			return fmt.Errorf("%w: unsupported reference editor", ErrInvalid)
 		}
 		if f.ReferenceList && (f.Kind != "reference" || (f.ReferenceEditor != "article" && f.ReferenceEditor != "image")) {

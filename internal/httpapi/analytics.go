@@ -3,12 +3,13 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
 	"io"
 	"net/http"
-	"github.com/RCooLeR/Pressprout/internal/access"
-	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 	"time"
 )
@@ -140,7 +141,7 @@ func (a *API) authorityAnalytics(w http.ResponseWriter, r *http.Request, authori
 		w.Header().Set("Content-Length", strconv.FormatInt(file.Size, 10))
 		w.WriteHeader(http.StatusOK)
 		if r.Method != http.MethodHead {
-			_, _ = io.Copy(w, file)
+			_, _ = io.Copy(downloads.NewStreamWriter(w), file)
 		}
 		audit, cancel := context.WithTimeout(ctx, time.Second)
 		defer cancel()

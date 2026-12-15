@@ -113,7 +113,8 @@ Uploading an image file is NOT enough for it to appear on a public page or in
 the editor picker. Always complete all four steps:
 
 1. Upload the file (`upload_media` with `{name, data_base64}`, at most 2 MiB;
-   `import_media_from_url` for public http(s) files up to 32 MiB; or
+   `import_media_from_url` for public http(s) files up to 128 MiB that arrive
+   within 20 seconds; or
    `POST /api/v1/media/files?name=<file>`), capturing the returned media
    `version_id`.
 2. Mark it available for editors if editors will pick it
@@ -136,6 +137,21 @@ Approval publishes a sanitized copy (no script, links, animation or external
 references) at a `.svg` URL; an unsafe or malformed SVG returns 422
 `svg-rejected` with the reason. An SVG cannot be the site's social image or
 organization logo, and pages with an SVG cover use the default social image.
+
+Videos are MP4 files (H.264 with optional AAC audio, at most 128 MiB) selected
+in a field whose `reference_editor` is `video`:
+
+1. Upload the MP4, its poster image and its WebVTT subtitles:
+   `POST /api/v1/media/files?name=<file>`, or `import_media_from_url` for a file
+   that arrives within 20 seconds (`upload_media` takes at most 2 MiB).
+2. Approve the poster's `inline-rendition`, then save poster and subtitles with
+   `set_video_companions` (or `PUT /api/v1/media/versions/{id}/video-companions`).
+3. Allow playback with `set_public_video` (or `PUT .../public-video`). A 422
+   `video-format` names what browsers cannot play; re-encode the file then.
+4. Share the MP4 with editors (`set_media_editorial`): an agent can select only
+   shared versions. Then save its `version_id` as the field's `reference_value`.
+
+Allowing playback makes the original file downloadable for visitors.
 
 ## 5. Approval Inbox & Safety Discipline
 

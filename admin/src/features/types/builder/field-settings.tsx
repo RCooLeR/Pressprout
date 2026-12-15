@@ -31,7 +31,7 @@ export function FieldTypeSelect({value, insideFlexible, references, fixed, disab
 
 const typeLabels: Record<FieldTypeID, keyof typeof typesMessages> = {
   text: "Text", textarea: "Text area", number: "Number", integer: "Integer", price: "Price", wysiwyg: "Rich text", code: "Code",
-  image: "Image", gallery: "Gallery", file: "File", select: "Select", checkbox: "Checkbox", true_false: "True / False",
+  image: "Image", gallery: "Gallery", video: "Video", file: "File", select: "Select", checkbox: "Checkbox", true_false: "True / False",
   post_object: "Post object", relationship: "Relationship", date_picker: "Date picker", date_time_picker: "Date and time picker",
   color_picker: "Color picker", group: "Group", repeater: "Repeater", flexible_content: "Flexible content", layout: "Layout",
   json: "JSON", reference_id: "Reference ID", container: "Container",

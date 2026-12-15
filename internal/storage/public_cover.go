@@ -112,6 +112,9 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 				return err
 			}
 		}
+		if err := s.advancePosterGeneration(ctx, tx, site, version); err != nil {
+			return err
+		}
 		return s.advanceInlineImagesGeneration(ctx, tx, site)
 	})
 }

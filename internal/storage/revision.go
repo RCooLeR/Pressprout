@@ -555,6 +555,9 @@ func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, 
 	if err != nil {
 		return err
 	}
+	if err := s.validateVideoFields(ctx, tx, site, fields, values); err != nil {
+		return err
+	}
 	var encodedOverrides []byte
 	if len(snap.ModuleOverrides) != 0 {
 		encodedOverrides, err = json.Marshal(snap.ModuleOverrides)

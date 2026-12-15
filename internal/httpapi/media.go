@@ -2,12 +2,14 @@ package httpapi
 
 import (
 	"errors"
+	"io"
 	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -15,6 +17,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/mp4"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/svgsanitize"
 )
@@ -25,6 +28,27 @@ func operatorMedia(w http.ResponseWriter, p access.Principal) bool {
 		return false
 	}
 	return true
+}
+
+const (
+	mediaUploadRoute      = "POST /api/v1/media/files"
+	mediaReplacementRoute = "POST /api/v1/media/files/{id}/versions"
+	// mediaUploadTimeout bounds one upload of the largest file on a slow line.
+	mediaUploadTimeout = 30 * time.Minute
+	// mediaUploadIdle is how long an upload may stand still.
+	mediaUploadIdle = 30 * time.Second
+)
+
+// uploadReader extends the connection's read deadline while bytes arrive. The
+// server's fixed limit for a whole request suits ordinary JSON bodies only.
+type uploadReader struct {
+	io.Reader
+	controller *http.ResponseController
+}
+
+func (r uploadReader) Read(p []byte) (int, error) {
+	_ = r.controller.SetReadDeadline(time.Now().Add(mediaUploadIdle))
+	return r.Reader.Read(p)
 }
 
 // privateMediaPreview lets the operator inspect an immutable version before
@@ -45,6 +69,11 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 	}
 	if a.privateFilesDir == "" {
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
+		return
+	}
+	if source.ContentType == mp4.MediaType {
+		// A player seeks with many small requests; each one is authorized above.
+		downloads.ServePrivateVideo(w, r, a.privateFilesDir, source)
 		return
 	}
 	svg := source.ContentType == svgsanitize.MediaType
@@ -178,8 +207,11 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorI
 	}
 	// The rooted file store stages and hashes the capped request stream before
 	// any version metadata becomes visible. No upload is decoded as JSON.
-	body := http.MaxBytesReader(w, r.Body, downloads.MaxFileBytes)
-	defer body.Close()
+	capped := http.MaxBytesReader(w, r.Body, downloads.MaxFileBytes)
+	defer capped.Close()
+	controller := http.NewResponseController(w)
+	_ = controller.SetWriteDeadline(time.Now().Add(mediaUploadTimeout))
+	body := uploadReader{Reader: capped, controller: controller}
 	var version storage.PrivateFileVersion
 	if fileID == uuid.Nil {
 		version, err = downloads.Import(r.Context(), a.privateFilesDir, a.store, a.siteID, fileID, name, "", body)

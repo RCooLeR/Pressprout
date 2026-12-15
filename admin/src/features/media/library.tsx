@@ -247,7 +247,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
           : t("{count} media files were permanently deleted.", {count: report.deleted.length})}</p>
       </Notice>}
       {report && report.inUse.length > 0 && <Notice tone="warning" onDismiss={() => setReport(undefined)} dismissLabel={labels.dismiss}>
-        <p>{t("An article or a download package uses these files, so they were kept: {names}.", {names: report.inUse.join(", ")})}</p>
+        <p>{t("An article, a download package or a video uses these files, so they were kept: {names}.", {names: report.inUse.join(", ")})}</p>
       </Notice>}
       {report && report.failed.length > 0 && <Notice tone="error">
         <p>{t("Could not delete {names}.", {names: report.failed.map(entry => entry.name).join(", ")})} <span lang="en">{report.failed[0].error}</span></p>
@@ -279,7 +279,7 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
         <button type="button" className="rc-button ps-media-danger" disabled={!selectedItems.length || deleting} onClick={() => void remove(selectedItems)}>
           {t("Delete permanently")}</button>
         <button type="button" className="rc-button" onClick={() => { setSelecting(false); selection.clear(); }}>{t("Cancel")}</button>
-        <span className="ps-muted">{t("Files used by an article or a download package cannot be deleted.")}</span>
+        <span className="ps-muted">{t("Files used by an article, a download package or a video cannot be deleted.")}</span>
       </div>}
       {items.length > 0 && <TileGrid label={t("Media items")} items={items} itemKey={item => item.file_id} itemLabel={item => item.name}
         renderTile={item => <MediaThumbnail item={item} withPreview/>} selecting={selecting} selected={selection.selected}

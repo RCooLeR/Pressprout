@@ -190,11 +190,14 @@ func readBlob(ctx context.Context, dst io.Writer, reader io.Reader, limit int64)
 
 // detectContentType is the immutable detected_type of a version. A text
 // document whose root element is <svg> is an SVG image; only a sanitized
-// rendition of it is ever public.
+// rendition of it is ever public. Text with the WebVTT signature is subtitles.
 func detectContentType(sample []byte) string {
 	detected := http.DetectContentType(sample)
 	if strings.HasPrefix(detected, "text/") && strings.HasSuffix(detected, "charset=utf-8") && svgsanitize.Sniff(sample) {
 		return svgsanitize.MediaType
+	}
+	if detected == "text/plain; charset=utf-8" && sniffSubtitles(sample) {
+		return storage.SubtitlesMediaType
 	}
 	return detected
 }

@@ -148,7 +148,7 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		downloadError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	result := &downloadWriter{ResponseWriter: w, head: r.Method == http.MethodHead, checkAdmission: asset.Limited || asset.PasswordProtected}
+	result := &downloadWriter{ResponseWriter: NewStreamWriter(w), head: r.Method == http.MethodHead, checkAdmission: asset.Limited || asset.PasswordProtected}
 	if (result.checkAdmission || h.mirror != nil) && !result.head {
 		result.admit = func(status int) int {
 			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)

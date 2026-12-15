@@ -93,25 +93,36 @@ func publicClient(timeout time.Duration) *http.Client {
 
 var errFetch = errors.New("the address could not be fetched")
 
-func fetchPublic(ctx context.Context, client *http.Client, raw string, limit int64, accept string) ([]byte, string, error) {
+// openPublic starts a public fetch. The caller closes the body and bounds what
+// it reads: a response may be longer than its declared length.
+func openPublic(ctx context.Context, client *http.Client, raw string, limit int64, accept string) (*http.Response, error) {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.Host == "" || len(raw) > 2048 {
-		return nil, "", errFetch
+		return nil, errFetch
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return nil, "", errFetch
+		return nil, errFetch
 	}
 	request.Header.Set("Accept", accept)
 	request.Header.Set("User-Agent", "Pressprout")
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, "", errFetch
+		return nil, errFetch
+	}
+	if response.StatusCode != http.StatusOK || response.ContentLength > limit {
+		response.Body.Close()
+		return nil, errFetch
+	}
+	return response, nil
+}
+
+func fetchPublic(ctx context.Context, client *http.Client, raw string, limit int64, accept string) ([]byte, string, error) {
+	response, err := openPublic(ctx, client, raw, limit, accept)
+	if err != nil {
+		return nil, "", err
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusOK || response.ContentLength > limit {
-		return nil, "", errFetch
-	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil || int64(len(body)) > limit {
 		return nil, "", errFetch
@@ -322,9 +333,6 @@ func validFileName(name string) bool {
 // import_media_from_url.
 const maxUploadBytes = 2 << 20
 
-// maxImportBytes bounds a file imported from a URL.
-const maxImportBytes = 32 << 20
-
 // registerAgentTools adds the tools that work on any article and the media
 // tools. Each one checks the caller's capabilities at call time.
 func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations machineops.Set, mediaAllowed bool, modules builtinmodules.Set) {
@@ -416,11 +424,11 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 			if err != nil || len(data) == 0 || len(data) > maxUploadBytes {
 				return toolFailure("Send standard base64 of at most 2 MiB."), nil
 			}
-			return s.storeMedia(ctx, c, in.Name, data)
+			return s.storeMedia(ctx, c, in.Name, bytes.NewReader(data))
 		})
 		importSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"url"}, "properties": map[string]any{
 			"url": map[string]any{"type": "string", "format": "uri", "maxLength": 2048}, "name": map[string]any{"type": "string", "maxLength": 255}}}
-		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 32 MiB into the media library as a new private file. Private network addresses and redirects are refused. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into the media library as a new private file. The whole file must arrive within 20 seconds; upload a larger or slower one through the Admin API. Private network addresses and redirects are refused. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				URL  string `json:"url"`
 				Name string `json:"name"`
@@ -441,11 +449,12 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 			}
 			fetchCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			data, _, err := fetchPublic(fetchCtx, s.outbound, u.String(), maxImportBytes, "*/*")
+			response, err := openPublic(fetchCtx, s.outbound, u.String(), downloads.MaxFileBytes, "*/*")
 			if err != nil {
-				return toolFailure("The address could not be fetched: it must be public, answer 200 without a redirect and stay within 32 MiB."), nil
+				return toolFailure("The address could not be fetched: it must be public, answer 200 without a redirect and stay within 128 MiB."), nil
 			}
-			return s.storeMedia(ctx, c, name, data)
+			defer response.Body.Close()
+			return s.storeMedia(ctx, c, name, response.Body)
 		})
 	}
 	if mediaAllowed && s.ImageGeneration != nil && modules.On(builtinmodules.ImageGeneration) {
@@ -559,13 +568,13 @@ func hasName(names []string, name string) bool {
 	return false
 }
 
-func (s *Server) storeMedia(ctx context.Context, c caller, name string, data []byte) (*mcp.CallToolResult, error) {
+func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.Reader) (*mcp.CallToolResult, error) {
 	if _, err := s.mediaActor(ctx, c); err != nil {
 		return toolFailure("The media library is unavailable to this connection."), nil
 	}
-	version, err := downloads.Import(ctx, s.PrivateFilesDir, s.Store, s.Site, uuid.Nil, name, "", bytes.NewReader(data))
+	version, err := downloads.Import(ctx, s.PrivateFilesDir, s.Store, s.Site, uuid.Nil, name, "", data)
 	if err != nil {
-		return toolFailure("The file could not be stored."), nil
+		return toolFailure("The file could not be stored. It may be empty, larger than 128 MiB or too slow to arrive."), nil
 	}
 	return jsonResult(version)
 }
