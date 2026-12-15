@@ -6,14 +6,12 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -192,31 +190,15 @@ func TestPrivateVideoPreview(t *testing.T) {
 // the complete film, as long as it keeps reading.
 func TestVideoOutlivesWriteTimeout(t *testing.T) {
 	dir := t.TempDir()
-	film := mp4test.Movie(mp4test.Options{Media: bytes.Repeat([]byte("0123456789abcdef"), 2<<20)})
-	f := newVideoFixture(t, dir, film)
-	server := httptest.NewUnstartedServer(videoHandler(f.site, f.host, dir, f))
-	server.Config.WriteTimeout = 300 * time.Millisecond
-	server.Start()
-	defer server.Close()
+	f := newVideoFixture(t, dir, mp4test.Movie(mp4test.Options{Media: slowTestFile()}))
+	server := slowServer(t, videoHandler(f.site, f.host, dir, f))
 	response, err := http.Get(server.URL + content.VideoPath(f.article, f.video))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer response.Body.Close()
-	hash, buffer := sha256.New(), make([]byte, 4<<20)
-	for {
-		n, err := io.ReadFull(response.Body, buffer)
-		hash.Write(buffer[:n])
-		if err == io.EOF || err == io.ErrUnexpectedEOF && n > 0 && n < len(buffer) {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	if got := fmt.Sprintf("%x", hash.Sum(nil)); got != f.film.Checksum {
-		t.Fatal("the film was cut short")
+	if got, size, err := slowRead(response.Body); err != nil || got != f.film.Checksum {
+		t.Fatalf("the film was cut short after %d of %d bytes: %v", size, f.film.Size, err)
 	}
 }
 

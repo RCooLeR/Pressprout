@@ -210,28 +210,5 @@ func serveOriginal(w http.ResponseWriter, r *http.Request, dir string, file stor
 		w.Header()[name] = values
 	}
 	w.Header().Set("ETag", `"`+file.Checksum+`"`)
-	http.ServeContent(newStreamWriter(w), r, "", time.Time{}, blob)
-}
-
-// streamIdleTimeout is how long a reader may accept no bytes. A player that
-// has buffered enough, or is paused, stops reading; it asks for the next range
-// when it needs more.
-const streamIdleTimeout = time.Minute
-
-// streamWriter extends the connection's write deadline while the reader makes
-// progress. The server's fixed limit for a whole response would cut a long
-// video on an ordinary connection.
-type streamWriter struct {
-	http.ResponseWriter
-	controller *http.ResponseController
-}
-
-func newStreamWriter(w http.ResponseWriter) streamWriter {
-	return streamWriter{ResponseWriter: w, controller: http.NewResponseController(w)}
-}
-
-func (w streamWriter) Write(p []byte) (int, error) {
-	// Tests and unusual transports have no deadline to extend.
-	_ = w.controller.SetWriteDeadline(time.Now().Add(streamIdleTimeout))
-	return w.ResponseWriter.Write(p)
+	http.ServeContent(NewStreamWriter(w), r, "", time.Time{}, blob)
 }

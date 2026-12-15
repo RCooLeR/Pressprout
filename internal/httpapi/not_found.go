@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -93,6 +94,6 @@ func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		_, _ = io.Copy(w, file)
+		_, _ = io.Copy(downloads.NewStreamWriter(w), file)
 	}
 }
