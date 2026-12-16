@@ -3,19 +3,21 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/ipaccess"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type contentAPIGate struct {
@@ -129,8 +131,12 @@ func TestPublicContentAPIContract(t *testing.T) {
 	branding := request(handler, "GET", "/site?locale=en", "", allowed, 200)
 	var publicSite map[string]any
 	must(json.Unmarshal(branding.Body.Bytes(), &publicSite))
-	if len(publicSite) != 8 || publicSite["public_origin"] != config.public || publicSite["locale"] != "en" || publicSite["admin_email"] != nil {
-		t.Fatal("public site response exposed private settings or wrong origin")
+	wantFields := []string{"date_format", "latest_articles", "locale", "public_origin", "site_title", "tagline", "time_format", "time_zone", "week_start"}
+	if fields := slices.Sorted(maps.Keys(publicSite)); !slices.Equal(fields, wantFields) {
+		t.Fatalf("unexpected public site fields: %v", fields)
+	}
+	if publicSite["public_origin"] != config.public || publicSite["locale"] != "en" || publicSite["latest_articles"] != true {
+		t.Fatal("public site response has the wrong origin, locale or homepage mode")
 	}
 	request(handler, "HEAD", "/site?locale=en", "", allowed, 200)
 	request(handler, "GET", "/site?locale=en", branding.Header().Get("ETag"), allowed, 304)
