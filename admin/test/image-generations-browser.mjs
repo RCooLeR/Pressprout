@@ -13,6 +13,7 @@ test("operator image generation preserves request keys and requires separate pri
   const {outputFiles}=await build({stdin:{contents:`
     import React from "react";import {createRoot} from "react-dom/client";import {Media} from "./src/features/media/library";
     const session=${JSON.stringify(session)};session.ai_image_generation=new URLSearchParams(location.search).get('enabled')!=='false';
+    if (location.search==="?other") session.user_id="10000000-0000-4000-8000-000000000003";
     createRoot(document.getElementById('root')).render(<Media session={session} onOpen={()=>{}} onDirty={()=>{}}/>);
   `,loader:"tsx",resolveDir:fileURLToPath(new URL("..",import.meta.url))},bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
   const requests=[], jobs=new Map(), statusSteps=new Map();
@@ -27,8 +28,13 @@ test("operator image generation preserves request keys and requires separate pri
     const body=raw ? JSON.parse(raw) : undefined;requests.push({path:request.url,method:request.method,body});
     response.setHeader("Content-Type","application/json");
     const endpoint="/api/v1/media/image-generations";
-    if (request.url===endpoint && request.method==="GET") {
-      response.statusCode=listCode;response.end(JSON.stringify(listCode===200 ? {items:[...jobs.values()].reverse()} : {detail:"No access"}));return;
+    const url=new URL(request.url,"http://localhost");
+    if (url.pathname===endpoint && request.method==="GET") {
+      assert.equal(url.searchParams.get("limit"),"20");
+      const all=[...jobs.values()].reverse(),before=url.searchParams.get("before");
+      const start=before ? all.findIndex(job=>job.id===before)+1 : 0;
+      const items=all.slice(start,start+20),next=start+20<all.length ? items.at(-1).id : undefined;
+      response.statusCode=listCode;response.end(JSON.stringify(listCode===200 ? {items,next} : {detail:"No access"}));return;
     }
     if (request.url===endpoint && request.method==="POST") {
       if (behavior==="drop_before") {response.end("{");return;}
@@ -109,8 +115,18 @@ test("operator image generation preserves request keys and requires separate pri
     await button("Cancel image request").click();await selected().getByRole("heading",{name:"Cancelled",exact:true}).waitFor();
     assert.deepEqual(requests.find(request=>request.path.endsWith(`/${second}/cancel`)).body,{});
     await newRequest();createState="uncertain";await page.getByLabel("Image brief").fill("Uncertain image");await button("Generate private image").click();
-    await button("Abandon uncertain request").waitFor();assert.equal(await button("Start a new image request").isDisabled(),true);
+    await button("Abandon uncertain request").waitFor();assert.equal(await button("Start a new image request").isDisabled(),false);
     await page.getByRole("status").filter({hasText:"Provider completion is unknown"}).waitFor();
+    const uncertainID=posts().at(-1).body.request_id;
+    const other=await browser.newPage();
+    await other.goto(origin+"?other");await other.getByText("Generate a private image with AI",{exact:true}).click();
+    await other.getByText(/Some image requests have uncertain outcomes/).waitFor();
+    createState="queued";
+    await other.getByLabel("Image brief").fill("A separate illustration");
+    await other.getByRole("button",{name:"Generate private image",exact:true}).click();
+    await other.getByRole("button",{name:"Cancel image request"}).waitFor();
+    assert.equal(jobs.get(uncertainID).state,"uncertain");
+    await other.close();
     await button("Abandon uncertain request").click();await selected().getByRole("heading",{name:"Cancelled",exact:true}).waitFor();
 
     await newRequest();behavior="drop_after";createState="queued";await page.getByLabel("Image brief").fill("Private brief not retained");await button("Generate private image").click();
@@ -186,5 +202,22 @@ test("operator image generation preserves request keys and requires separate pri
     await button("Refresh image request").click();await pendingStatus;const aborted=page.waitForEvent("requestfailed",{predicate:request=>/image-generations\/[^/]+$/.test(new URL(request.url()).pathname)});
     await summary().click();await aborted;releaseStatus();holdStatus=false;
     const closedCount=requests.length;await page.waitForTimeout(150);assert.equal(requests.length,closedCount);
+    jobs.clear();
+    jobs.set(id(100),{...makeJob(id(100),"running"),provider_mismatch:true});
+    for(let n=101;n<=120;n++) jobs.set(id(n),makeJob(id(n),"queued"));
+    await page.reload();await opened();
+    const rows=page.getByRole("button",{name:/Inspect image request/});
+    assert.equal(await rows.count(),20);
+    await button("Inspect image request "+id(120)).click();
+    statusSteps.set(id(120),["running"]);
+    await button("Load older image requests").click();
+    await selected().getByRole("heading",{name:"Running",exact:true}).waitFor();
+    await button("Inspect image request "+id(100)).click();
+    await selected().getByText(/Keep a worker with the original configuration/).waitFor();
+    await button("Cancel image request").click();
+    await selected().getByRole("heading",{name:"Cancelled",exact:true}).waitFor();
+    assert.equal(jobs.get(id(100)).state,"cancelled");
+    assert.equal(await rows.count(),21);
+    assert.equal(await button("Load older image requests").count(),0);
   } finally {releaseStatus?.();await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

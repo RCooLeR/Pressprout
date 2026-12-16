@@ -39,7 +39,7 @@ $keys = @('GOOS','GOARCH','CGO_ENABLED','POSTGRES_PASSWORD','PRESSPROUT_BROWSER_
     'PRESSPROUT_BROWSER_PUBLIC_ORIGIN','PRESSPROUT_BROWSER_PREVIEW_ORIGIN','PRESSPROUT_BROWSER_PASSWORD_FILE','PRESSPROUT_BROWSER_CHANNEL',
     'PRESSPROUT_BROWSER_ATTRIBUTION','PRESSPROUT_BROWSER_FIXTURE_CONTAINER','PRESSPROUT_BROWSER_FIXTURE_SITE','PRESSPROUT_BROWSER_BUILTIN_THEME',
     'PRESSPROUT_BROWSER_FIRST_SITE','PRESSPROUT_BROWSER_FIRST_SITE_OTHER_PASSWORD_FILE','PRESSPROUT_BROWSER_READING',
-    'PRESSPROUT_BROWSER_POSTS_PAGE','PRESSPROUT_BROWSER_SYNDICATION')
+    'PRESSPROUT_BROWSER_POSTS_PAGE','PRESSPROUT_BROWSER_SYNDICATION','PRESSPROUT_BROWSER_TEST_PATTERN')
 $previous = @{}
 foreach ($key in $keys) { $previous[$key] = [Environment]::GetEnvironmentVariable($key) }
 
@@ -286,11 +286,8 @@ RETURNING content_id;
     $env:PRESSPROUT_BROWSER_FIXTURE_SITE = $siteID
     $env:PRESSPROUT_BROWSER_BUILTIN_THEME = if ($BuiltinTheme) { '1' } else { '0' }
     Start-BrowserServer @('--site-id',$siteID,'--host-id',$hostID)
-    if ($TestNamePattern) {
-        node --test "--test-name-pattern=$TestNamePattern" admin/test/editorial.mjs
-    } else {
-        npm run test:browser --prefix admin
-    }
+    $env:PRESSPROUT_BROWSER_TEST_PATTERN = $TestNamePattern
+    npm run test:browser --prefix admin
     if ($LASTEXITCODE -ne 0) { throw "Browser acceptance failed. See server logs under $run." }
 } finally {
     if ($container -match '^[a-f0-9]{64}$') {

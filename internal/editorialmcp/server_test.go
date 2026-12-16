@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func connectionToken() string {
@@ -58,10 +58,14 @@ func TestEditorialMCPTools(t *testing.T) {
 		case "GET /api/v1/external-editorial/draft":
 			io.WriteString(w, `{"content_id":"abc","locale":"uk","version":2,"revision":1,"share_text":false,"share_seo":true,"share_media":true,"seo_description":"","text_truncated":false,"unlisted":"private field"}`)
 		case "GET /api/v1/external-editorial/media":
+			if r.URL.Query().Get("cursor") == "second" && r.URL.Query().Get("prefix") == prefix {
+				io.WriteString(w, `{"items":[]}`)
+				return
+			}
 			if r.URL.Query().Get("prefix") != prefix || len(r.URL.Query()) != 1 {
 				t.Error("filename prefix changed")
 			}
-			io.WriteString(w, `{"items":[{"version_id":"`+cover+`","name":"books.jpg","url":"private field"}]}`)
+			io.WriteString(w, `{"next_cursor":"second","items":[{"version_id":"`+cover+`","name":"books.jpg","url":"private field"}]}`)
 		case "POST /api/v1/external-editorial/proposal":
 			var fields map[string]string
 			if err := json.NewDecoder(r.Body).Decode(&fields); err != nil || len(fields) != 1 || fields["featured_image_version_id"] != cover {
@@ -94,7 +98,8 @@ func TestEditorialMCPTools(t *testing.T) {
 		want string
 	}{
 		{"read_draft", nil, `"seo_description":""`},
-		{"list_cover_images", map[string]string{"prefix": prefix}, "books.jpg"},
+		{"list_cover_images", map[string]string{"prefix": prefix}, "next_cursor"},
+		{"list_cover_images", map[string]string{"prefix": prefix, "cursor": "second"}, "items"},
 		{"submit_proposal", map[string]string{"featured_image_version_id": cover}, "held_for_desk"},
 	} {
 		t.Run(call.name, func(t *testing.T) {

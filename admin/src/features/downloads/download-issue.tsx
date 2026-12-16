@@ -15,8 +15,8 @@ const lifetimes = [900, 3_600, 21_600, 86_400] as const;
 // Issue a grant from the desk: a version, a lifetime and, for a download with an account limit,
 // the account it binds to. The token comes back once and lives only in this component's state:
 // Done clears it, and it is never written to storage, the address or another box.
-export function DownloadIssue({detail, deny, onDirty, onDone}: {
-  detail: DownloadDetail; deny: (error: unknown) => boolean; onDirty: (dirty: boolean) => void; onDone: () => void;
+export function DownloadIssue({canSearch, detail, deny, onDirty, onDone}: {
+  canSearch: boolean; detail: DownloadDetail; deny: (error: unknown) => boolean; onDirty: (dirty: boolean) => void; onDone: () => void;
 }) {
   const t = useMessages(downloadsMessages);
   const {locale} = useDeskLanguage();
@@ -25,6 +25,7 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
   const [versionID, setVersionID] = useState("");
   const [ttl, setTtl] = useState<number>(900);
   const [account, setAccount] = useState<ManagedUser>();
+  const [directID, setDirectID] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [issued, setIssued] = useState<IssuedGrant>();
@@ -32,8 +33,9 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
   const attempt = useRef<{key: string; signature?: string}>({key: ""});
   const opener = useRef<HTMLButtonElement>(null);
   const needsAccount = !isZero(detail.account_download_limit);
+  const accountID = canSearch ? account?.user_id : directID.trim();
   const closed = downloadState(detail) !== "active";
-  const ready = versionID !== "" && (!needsAccount || !!account);
+  const ready = !closed && !detail.publication_unavailable && detail.versions.some(file => file.version_id === versionID) && (!needsAccount || !!accountID);
   useEffect(() => { onDirty(!!issued); }, [issued, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
 
@@ -42,6 +44,7 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
     setVersionID(detail.versions[0]?.version_id ?? "");
     setTtl(900);
     setAccount(undefined);
+    setDirectID("");
     setProblem("");
     setOpen(true);
   };
@@ -52,14 +55,14 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !ready) return;
-    const signature = JSON.stringify([versionID, ttl, account?.user_id ?? ""]);
+    const signature = JSON.stringify([versionID, ttl, accountID ?? ""]);
     if (attempt.current.signature !== undefined && attempt.current.signature !== signature) attempt.current = {key: crypto.randomUUID()};
     attempt.current.signature = signature;
     setBusy(true);
     setProblem("");
     try {
       const grant = await issueGrant(detail.package_id, {version_id: versionID, idempotency_key: attempt.current.key, ttl_seconds: ttl,
-        ...(needsAccount && account ? {account_id: account.user_id} : {})});
+        ...(needsAccount && accountID ? {account_id: accountID} : {})});
       setIssued(grant);
       setOpen(false);
     } catch (error) {
@@ -80,6 +83,7 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
   };
 
   if (issued) return <IssuedPanel grant={issued} locale={locale} onDone={finish}/>;
+  if (detail.publication_unavailable) return <p className="ps-dl-help">{t("The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.")}</p>;
   return <div className="ps-dl-issue">
     {!open && <div className="ps-dl-box-actions">
       <button ref={opener} type="button" className="rc-button" disabled={closed || !detail.versions.length} onClick={show}>{t("Issue grant")}</button>
@@ -91,7 +95,7 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
       <div className="ps-dl-field">
         <label htmlFor={`${field}-version`}>{t("Version")}</label>
         <select id={`${field}-version`} value={versionID} disabled={busy} onChange={event => setVersionID(event.target.value)}>
-          {detail.versions.map(file => <option key={file.version_id} value={file.version_id}>{file.name}</option>)}
+          {detail.versions.map(file => <option key={file.version_id} value={file.version_id}>{file.name} · {formatUTC(file.uploaded_at, locale)} UTC · {file.sha256.slice(0, 12)}</option>)}
         </select>
       </div>
       <div className="ps-dl-field">
@@ -101,7 +105,12 @@ export function DownloadIssue({detail, deny, onDirty, onDone}: {
             : seconds === 21_600 ? t("6 hours") : t("24 hours")}</option>)}
         </select>
       </div>
-      {needsAccount && <AccountPicker account={account} disabled={busy} onPick={setAccount}/>}
+      {needsAccount && !canSearch && <div className="ps-dl-field">
+        <label htmlFor={`${field}-account`}>{t("Account ID")}</label>
+        <input id={`${field}-account`} value={directID} disabled={busy} autoComplete="off" required
+          pattern="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" onChange={event => setDirectID(event.target.value.trim())}/>
+      </div>}
+      {needsAccount && canSearch && <AccountPicker account={account} disabled={busy} onPick={setAccount}/>}
       <div className="ps-dl-box-actions">
         <button type="submit" className="rc-button rc-button-primary" disabled={busy || !ready}>{busy ? t("Issuing…") : t("Issue grant")}</button>
         <button type="button" className="rc-button" disabled={busy} onClick={hide}>{t("Cancel")}</button>
@@ -169,13 +178,14 @@ function IssuedPanel({grant, locale, onDone}: {grant: IssuedGrant; locale: strin
       </div>
       <p className="ps-dl-help" role="status">{copied === "yes" ? t("Token copied.") : copied === "no" ? t("Could not copy. Select the token and copy it by hand.") : ""}</p>
     </div>
+    <p className="ps-dl-help">{t("Send the browser link to the recipient and share the token separately. The direct URL requires authentication.")}</p>
     <div className="ps-dl-field">
-      <label htmlFor={`${field}-download`}>{t("Download URL")}</label>
-      <input id={`${field}-download`} type="text" readOnly value={grant.download_url} onFocus={event => event.currentTarget.select()}/>
+      <label htmlFor={`${field}-terms`}>{t("Browser link")}</label>
+      <input id={`${field}-terms`} type="text" readOnly value={grant.terms_url} onFocus={event => event.currentTarget.select()}/>
     </div>
     <div className="ps-dl-field">
-      <label htmlFor={`${field}-terms`}>{t("Terms URL")}</label>
-      <input id={`${field}-terms`} type="text" readOnly value={grant.terms_url} onFocus={event => event.currentTarget.select()}/>
+      <label htmlFor={`${field}-download`}>{t("Direct download URL")}</label>
+      <input id={`${field}-download`} type="text" readOnly value={grant.download_url} onFocus={event => event.currentTarget.select()}/>
     </div>
     <p className="ps-dl-help">{t("Expires {date}", {date: formatUTC(grant.expires_at, locale)})} UTC</p>
     <div className="ps-dl-box-actions">

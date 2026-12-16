@@ -55,6 +55,13 @@ func TestReadingSettingsContract(t *testing.T) {
 		t.Helper()
 		def, actual, err := store.PublicHomepages(ctx, site, host)
 		must(err)
+		for lang, path := range paths {
+			siteInfo, err := store.ReadPublicSitePresentation(ctx, site, host, lang)
+			must(err)
+			if siteInfo.HomepagePath != path || siteInfo.LatestArticles != (path == "") {
+				t.Fatalf("%s home: %+v, want %q", lang, siteInfo, path)
+			}
+		}
 		if def != locale || !maps.Equal(actual, paths) {
 			t.Fatalf("reading scope got %q %v, want %q %v", def, actual, locale, paths)
 		}
@@ -182,6 +189,12 @@ func TestReadingSettingsContract(t *testing.T) {
 		t.Fatalf("removed locale retained a profile: %+v", profile)
 	}
 	must(store.VerifyReadingSettings(ctx))
+	publish(draft("en"), host, "/", "public")
+	info, err := store.ReadPublicSitePresentation(ctx, site, host, "en")
+	must(err)
+	if info.HomepagePath != "/" || info.LatestArticles {
+		t.Fatalf("root override: %+v", info)
+	}
 
 	errs := make(chan error, 2)
 	start := make(chan struct{})

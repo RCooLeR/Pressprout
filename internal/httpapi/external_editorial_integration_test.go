@@ -122,7 +122,14 @@ func TestExternalEditorialHTTPContract(t *testing.T) {
 	issue := func(scope externalEditorialScope) externalEditorialDeskState {
 		t.Helper()
 		var state externalEditorialDeskState
-		must(json.Unmarshal(desk("POST", deskPath, cookie, tag, scope, 201).Body.Bytes(), &state))
+		var current externalEditorialDeskState
+		must(json.Unmarshal(desk("GET", deskPath, cookie, "", nil, 200).Body.Bytes(), &current))
+		request := externalEditorialIssue{externalEditorialScope: scope}
+		if current.Grant != nil {
+			request.ExpectedID = current.Grant.ID
+			request.DiscardProposal = current.Proposal != nil
+		}
+		must(json.Unmarshal(desk("POST", deskPath, cookie, tag, request, 201).Body.Bytes(), &state))
 		if state.Grant == nil || !state.Grant.Active || len(state.Token) != 43 || state.Grant.ContentID != draft.ContentID {
 			t.Fatal("missing active article grant or token")
 		}
@@ -242,6 +249,7 @@ func TestExternalEditorialHTTPContract(t *testing.T) {
 	must(store.SetMediaEditorial(ctx, site, media.ID, true))
 	current := issue(externalEditorialScope{ShareMedia: true})
 	callExternal("POST", "/proposal", current.Token, `{"featured_image_version_id":"`+media.ID.String()+`"}`, 202)
+	desk("POST", deskPath, cookie, tag, externalEditorialIssue{externalEditorialScope: scope, ExpectedID: current.Grant.ID}, 409)
 	currentCover := preview(current.Grant.ID, media.ID)
 	desk("GET", currentCover, cookie, "", nil, 200)
 	newDraft := desk("PUT", articlePath, cookie, tag, map[string]any{"title": "Newer title", "slug": "connected", "body": body}, 200)
@@ -250,7 +258,7 @@ func TestExternalEditorialHTTPContract(t *testing.T) {
 	callExternal("GET", "/draft?view=permissions", current.Token, "", 401)
 	var fromOtherSession externalEditorialDeskState
 	must(json.Unmarshal(desk("POST", deskPath, authorSession.Token, newDraft.Header().Get("ETag"),
-		externalEditorialScope{ShareMedia: true}, 201).Body.Bytes(), &fromOtherSession))
+		externalEditorialIssue{externalEditorialScope: externalEditorialScope{ShareMedia: true}, ExpectedID: current.Grant.ID, DiscardProposal: true}, 201).Body.Bytes(), &fromOtherSession))
 	if fromOtherSession.Grant == nil {
 		t.Fatal("missing grant from second live session")
 	}

@@ -78,6 +78,7 @@ func TestSchemaImportContract(t *testing.T) {
 	filtered := def
 	filtered.Fields = []FieldDefinition{def.Fields[0]}
 	filtered.Fields[0].Filterable = true
+	filtered.Groups = []FieldGroup{{Key: "details", Title: "Details"}}
 	interrupted := errors.New("interrupt the projection build")
 	store.provisionHook = func(point string) error {
 		if point == "schema.reserved" {
@@ -88,6 +89,12 @@ func TestSchemaImportContract(t *testing.T) {
 	plan, err = store.ApplySchemaImport(ctx, filtered, 1)
 	check(plan, err, "update", 1, 0, interrupted)
 	store.provisionHook = nil
+	changed := filtered
+	changed.Groups = []FieldGroup{{Key: "details", Title: "Changed"}}
+	plan, err = store.ApplySchemaImport(ctx, changed, 1)
+	check(plan, err, "conflict", 1, 0, ErrConflict)
+	plan, err = store.PlanSchemaImport(ctx, filtered)
+	check(plan, err, "update", 1, 0, nil)
 	plan, err = store.PlanSchemaImport(ctx, def)
 	check(plan, err, "conflict", 1, 0, nil)
 	if len(plan.Conflicts) != 1 || plan.Conflicts[0].Code != "schema_update_pending" {

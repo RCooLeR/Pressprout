@@ -19,8 +19,11 @@ func TestServeValidatesTraceRetention(t *testing.T) {
 		{"--trace-capacity", "4097", "trace-capacity"},
 		{"--trace-retention", "0s", "trace-retention"},
 		{"--trace-retention", "-1s", "trace-retention"},
+		{"--trace-retention", "90s", "1 and 1440 whole minutes"},
+		{"--trace-retention", "48h", "1 and 1440 whole minutes"},
+		{"--trace-retention", "24h", "listen and ops-listen"},
 	} {
-		if err := Run(t.Context(), append(base, test.flag, test.value), io.Discard); err == nil || !strings.Contains(err.Error(), test.want) {
+		if err := Run(t.Context(), append(base, "--listen=", test.flag, test.value), io.Discard); err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("%s %s: want a setting error, got %v", test.flag, test.value, err)
 		}
 	}

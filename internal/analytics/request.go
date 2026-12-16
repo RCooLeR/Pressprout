@@ -12,6 +12,7 @@ package analytics
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -110,16 +111,22 @@ const (
 )
 
 // Search engines and social networks by referrer host (lower case, without
-// "www."). A listed domain matches itself and its subdomains; a brand matches
-// its own name under any country domain, such as google.co.uk or yandex.ua.
+// "www."). A listed domain matches itself and its subdomains; brand hosts match exactly
+// so unrelated services such as mail.google.com stay separate.
 var (
 	searchDomains = []string{"bing.com", "duckduckgo.com", "search.yahoo.com", "baidu.com", "ecosia.org", "qwant.com", "startpage.com",
 		"search.brave.com", "kagi.com", "ask.com", "search.aol.com", "search.naver.com", "seznam.cz", "sogou.com", "mojeek.com", "ya.ru"}
-	searchBrands  = []string{"google", "yandex"}
+	searchHosts = []string{
+		"google.com", "google.co.uk", "google.com.ua", "google.de", "google.fr", "google.es", "google.it", "google.pl", "google.ca",
+		"google.com.au", "google.co.nz", "google.co.jp", "google.co.in", "google.com.br", "google.com.mx", "google.com.tr",
+		"google.nl", "google.be", "google.ch", "google.at", "google.cz", "google.se", "google.no", "google.dk", "google.fi",
+		"google.pt", "google.ie", "google.ro", "google.ru", "google.co.za", "google.co.kr", "google.com.tw", "google.com.hk",
+		"yandex.com", "yandex.ru", "yandex.ua", "yandex.by", "yandex.kz", "yandex.com.tr",
+	}
 	socialDomains = []string{"facebook.com", "fb.com", "instagram.com", "t.co", "twitter.com", "x.com", "linkedin.com", "lnkd.in", "reddit.com",
 		"youtube.com", "youtu.be", "tiktok.com", "threads.net", "bsky.app", "vk.com", "ok.ru", "t.me", "telegram.org", "mastodon.social",
 		"news.ycombinator.com", "tumblr.com", "quora.com", "discord.com", "weibo.com", "snapchat.com", "flipboard.com"}
-	socialBrands = []string{"pinterest"}
+	socialHosts = []string{"pinterest.com", "pinterest.co.uk", "pinterest.de", "pinterest.fr", "pinterest.es", "pinterest.it", "pinterest.ca", "pinterest.com.au", "pinterest.jp", "pinterest.com.mx", "pinterest.com.br"}
 )
 
 // ReferrerCategory sorts a referrer host into search engines, social networks
@@ -128,30 +135,21 @@ func ReferrerCategory(host string) string {
 	switch {
 	case host == "":
 		return ReferrerOther
-	case matchesReferrer(host, searchDomains, searchBrands):
+	case matchesReferrer(host, searchDomains, searchHosts):
 		return ReferrerSearch
-	case matchesReferrer(host, socialDomains, socialBrands):
+	case matchesReferrer(host, socialDomains, socialHosts):
 		return ReferrerSocial
 	}
 	return ReferrerOther
 }
 
-func matchesReferrer(host string, domains, brands []string) bool {
+func matchesReferrer(host string, domains, hosts []string) bool {
 	for _, domain := range domains {
 		if host == domain || strings.HasSuffix(host, "."+domain) {
 			return true
 		}
 	}
-	labels := strings.Split(host, ".")
-	if len(labels) < 2 || len(labels) > 3 {
-		return false
-	}
-	for _, brand := range brands {
-		if labels[0] == brand {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(hosts, host)
 }
 
 // NormalizeSearchTerm returns the term that is counted for a search query:

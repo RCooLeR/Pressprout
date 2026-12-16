@@ -32,6 +32,7 @@ func TestUserManagerScopeContract(t *testing.T) {
 	_, err = store.CreateManagedSiteRole(ctx, site, manager, "custom:boss", "Boss", []string{"content", "settings"})
 	want(err, ErrForbidden)
 	_, _, err = store.UpdateManagedSiteRole(ctx, site, manager, "custom:writer", "Writer", []string{"content", "publish"}, writer.Version)
+	want(err, ErrRoleRestricted)
 	want(err, ErrForbidden)
 	boss, err := store.CreateManagedSiteRole(ctx, site, admin, "custom:boss", "Boss", []string{"settings"})
 	want(err, nil)

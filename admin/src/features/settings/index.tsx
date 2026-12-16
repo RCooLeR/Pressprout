@@ -54,7 +54,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <OperationsSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "network", module: "network", path: "network", title: deskMessage(workspaceMessages, "Network"), visible: session => Boolean(session.can_manage_network),
-      render: ({setDirty, setBusy}) => <Network onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({session, setDirty, setBusy}) => <Network primaryID={session.site_id} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "import", module: "import", path: "tools/import", title: deskMessage(toolsMessages, "Import"), visible: session => can(session, "settings"),
       render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
@@ -79,8 +79,8 @@ export const settingsFeature = defineDeskFeature({
     {id: "diagnostics", path: "tools/diagnostics", title: deskMessage(workspaceMessages, "Diagnostics"), visible: session => can(session, "settings") || can(session, "debug_bar"),
       keepsArticle: true,
       // Publication event links from before desk addresses pointed at /admin/?publication_event=.
-      claimsIndex: (query, session) => (can(session, "settings") || can(session, "debug_bar")) && Boolean(query.get("publication_event")),
-      render: () => <Diagnostics/>},
+      claimsIndex: (query, session) => can(session, "settings") && Boolean(query.get("publication_event")),
+      render: ({session}) => <Diagnostics canManage={can(session, "settings")}/>},
   ],
   menu: [
     {section: "settings", screen: "general", order: 5},

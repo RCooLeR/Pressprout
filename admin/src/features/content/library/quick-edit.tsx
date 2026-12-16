@@ -4,8 +4,8 @@ import {Notice} from "@rcooler/react-admin";
 import {useMessages} from "../../../desk-language";
 import {chooseInstant, ScheduleOccurrence} from "../../../scheduling";
 import {localScheduleInstants} from "../../../scheduling-time";
-import {conflictMessage, failureReason, quickEditArticle} from "./library-actions";
-import type {StatusTarget} from "./library-actions";
+import {conflictMessage, failureReason, pendingMessage, quickEditArticle} from "./library-actions";
+import type {PartialEdit, StatusTarget} from "./library-actions";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
 import type {LibraryItem, PathContext} from "./library-api";
 import {libraryMessages} from "./library-messages";
@@ -28,7 +28,7 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   paths: PathContext;
   canPublish: boolean;
   onCancel: () => void;
-  onSaved: (title: string) => void;
+  onSaved: (title: string, partial?: PartialEdit) => void;
 }) {
   const t = useMessages(libraryMessages);
   const legend = useId();
@@ -45,9 +45,10 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const instants = useMemo(() => localScheduleInstants(due), [due]);
-  const scheduled = status === "scheduled";
+  const canChangeStatus = canPublish && !item.scheduled_at;
+  const scheduled = canChangeStatus && status === "scheduled";
   const edited = title !== item.title || slug !== (item.slug ?? "");
-  const offerPublish = canPublish && live && (status === "published" || status === "private") && (edited || hasUnpublishedChanges(item));
+  const offerPublish = canChangeStatus && live && (status === "published" || status === "private") && (edited || hasUnpublishedChanges(item));
 
   useEffect(() => { titleField.current?.focus(); }, []);
 
@@ -63,9 +64,9 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
     setBusy(true);
     setProblem("");
     try {
-      await quickEditArticle(item, {title, slug, status: canPublish ? status : initialState, dueAt, timezone: browserZone,
+      const partial = await quickEditArticle(item, {title, slug, status: canChangeStatus ? status : "unchanged", dueAt, timezone: browserZone,
         publishDraft: offerPublish && publishDraft}, paths);
-      onSaved(title || t("Untitled article"));
+      onSaved(title || t("Untitled article"), partial);
     } catch (error) {
       setProblem(failureReason(error));
       setBusy(false);
@@ -77,7 +78,7 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
       onCancel();
     }
   };
-  const known = problem === conflictMessage || problem === "Choose which occurrence of this local time to schedule." ||
+  const known = problem === pendingMessage || problem === conflictMessage || problem === "Choose which occurrence of this local time to schedule." ||
     problem === "Choose a valid future time in your local time zone.";
   const stateLabels = {published: t("Published"), private: t("Private"), draft: t("Draft"), scheduled: t("Scheduled")};
 
@@ -95,12 +96,13 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
         <label className="ps-quick-field">{t("Slug")}
           <input className="rc-input" lang={item.locale} value={slug} maxLength={512} onChange={event => setSlug(event.target.value)}/>
         </label>
-        {canPublish ? <label className="ps-quick-field">{t("Status")}
+        {canChangeStatus ? <label className="ps-quick-field">{t("Status")}
           <select className="rc-input" value={status} onChange={event => { setStatus(event.target.value as StatusTarget | "scheduled"); setProblem(""); }}>
             {(["published", "private", "draft", "scheduled"] as const).map(value => <option key={value} value={value}>{stateLabels[value]}</option>)}
           </select>
         </label> : <p className="ps-quick-field">{t("Status")}<span className="ps-quick-value">{stateLabels[initialState]}</span></p>}
-        {canPublish && <div className="ps-quick-field">
+        {canPublish && item.scheduled_at && <p className="ps-muted">{t(pendingMessage)}</p>}
+        {canChangeStatus && <div className="ps-quick-field">
           <label htmlFor={`${legend}-due`}>{t("Publish on")}</label>
           <input id={`${legend}-due`} className="rc-input" type="datetime-local" value={due} disabled={!scheduled} required={scheduled}
             aria-describedby={`${legend}-zone`} onChange={event => { setDue(event.target.value); setOccurrence(""); setProblem(""); }}/>

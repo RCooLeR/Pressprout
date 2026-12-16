@@ -3,6 +3,7 @@ package storage
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -48,6 +49,14 @@ func TestFieldRowSearchContract(t *testing.T) {
 		{"id":%q,"type":"core.paragraph","version":1,"attrs":{"text":"bodyrose"}},
 		{"id":%q,"type":"core.field-row","version":1,"attrs":{"field_id":%q,"row_id":%q}}]}`,
 		block, paragraph, block, root.ID.String(), selected.RowID.String())
+	for _, proseText := range []string{"cartography", "cart’s", "carté"} {
+		prefix := strings.Repeat("a", maxPlacedSearchBytes-10) + " keep"
+		fields := []FieldValue{selected, selectedCard, text(prose, selectedCard.ID, 0, prefix), text(prose, selectedCard.ID, 1, proseText)}
+		got := fieldRowSearchText(fieldSearchBindings(body), definition.Fields, definition.Fields, fields)
+		if terms := documentSearchTerms(got, nil); len(terms) != 1 || terms[0] != "keep" {
+			t.Fatalf("truncated %q produced %v", proseText, terms)
+		}
+	}
 	draft, err := writer.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
 		Locale: "en", Title: "Placed article", Slug: "placed", Body: body, Values: values})
 	check(err)

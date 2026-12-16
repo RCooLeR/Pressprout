@@ -86,6 +86,7 @@ func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
 			"The poster must be an image with an approved inline rendition (set_inline_rendition); subtitles are uploaded WebVTT files, one per language.",
 		InputSchema: objectSchema(map[string]any{
 			"version_id":        id,
+			"revision":          map[string]any{"type": "string", "description": "Revision from get_video_companions to prevent overwriting another change."},
 			"poster_version_id": map[string]any{"type": []string{"string", "null"}, "format": "uuid", "description": "Omit or null for no poster."},
 			"subtitles": map[string]any{"type": "array", "maxItems": storage.MaxVideoSubtitles, "description": "The complete list; an empty list removes all subtitles.",
 				"items": objectSchema(map[string]any{
@@ -98,6 +99,7 @@ func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
 	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		in, ok := decodeTool[struct {
 			VersionID       uuid.UUID                 `json:"version_id"`
+			Revision        string                    `json:"revision"`
 			PosterVersionID *uuid.UUID                `json:"poster_version_id"`
 			Subtitles       *[]storage.VideoSubtitles `json:"subtitles"`
 		}](req.Params.Arguments, 32<<10)
@@ -108,7 +110,7 @@ func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
 			return toolFailure(denied), nil
 		}
 		companions, err := downloads.SaveVideoCompanions(ctx, s.PrivateFilesDir, s.Store, s.Site, in.VersionID,
-			storage.VideoCompanions{PosterVersionID: in.PosterVersionID, Subtitles: *in.Subtitles})
+			storage.VideoCompanions{Revision: in.Revision, PosterVersionID: in.PosterVersionID, Subtitles: *in.Subtitles})
 		if err != nil {
 			return videoToolFailure(err), nil
 		}
@@ -120,6 +122,8 @@ func videoToolFailure(err error) *mcp.CallToolResult {
 	switch {
 	case errors.Is(err, mp4.ErrUnsupported):
 		return toolFailure(err.Error() + ".")
+	case errors.Is(err, storage.ErrConflict):
+		return toolFailure("The poster or subtitles changed. Read get_video_companions again before saving.")
 	case errors.Is(err, storage.ErrVideoPoster):
 		return toolFailure("The poster must be an image with an approved inline rendition. Call set_inline_rendition first.")
 	case errors.Is(err, storage.ErrVideoSubtitles):

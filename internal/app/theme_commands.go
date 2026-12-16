@@ -132,12 +132,17 @@ func themeCommand(output io.Writer) *cli.Command {
 			{
 				Name: "activate", Usage: "Select a validated theme release for a site",
 				Flags:  append([]cli.Flag{themesDirFlag(), siteFlag(), expectedFlag()}, refFlags()...),
-				Action: changeTheme(output, false),
+				Action: changeTheme(output),
 			},
 			{
 				Name: "rollback", Usage: "Restore the previous theme or the built-in theme",
 				Flags:  []cli.Flag{themesDirFlag(), siteFlag(), expectedFlag()},
-				Action: changeTheme(output, true),
+				Action: changeTheme(output),
+			},
+			{
+				Name: "restore-default", Usage: "Restore the built-in theme for a site",
+				Flags:  []cli.Flag{themesDirFlag(), siteFlag(), expectedFlag()},
+				Action: changeTheme(output),
 			},
 			{
 				Name:  "upgrade",
@@ -242,7 +247,7 @@ func themeUpgradeDecision(active *storage.ThemeReference, release themes.Referen
 	return true, ""
 }
 
-func changeTheme(output io.Writer, rollback bool) cli.ActionFunc {
+func changeTheme(output io.Writer) cli.ActionFunc {
 	return func(ctx context.Context, c *cli.Command) error {
 		siteID, err := themeSite(c)
 		if err != nil {
@@ -261,9 +266,14 @@ func changeTheme(output io.Writer, rollback bool) cli.ActionFunc {
 			return err
 		}
 		defer store.Close()
-		ref := themeReference(c)
-		next := &ref
-		if rollback {
+		var next *storage.ThemeReference
+		switch c.Name {
+		case "activate":
+			ref := themeReference(c)
+			next = &ref
+		case "restore-default":
+			// A nil selection restores the built-in theme.
+		case "rollback":
 			state, err := store.ThemeStatus(ctx, siteID)
 			if err != nil {
 				return err
@@ -275,6 +285,8 @@ func changeTheme(output io.Writer, rollback bool) cli.ActionFunc {
 				return errors.New("site has no previous theme activation")
 			}
 			next = state.Previous
+		default:
+			return errors.New("unknown theme selection command")
 		}
 		if next != nil {
 			if !themes.VisibleToSite(siteID, next.ID) {

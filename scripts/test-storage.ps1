@@ -66,8 +66,8 @@ param(
     [switch]$ResponsiveImagesOnly,
     [switch]$SVGMediaOnly,
     [switch]$VideoMediaOnly,
-    [ValidateSet('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestScheduleCoverWarningContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicArticleTermsContract','TestPublicCoverTextsContract','TestCoverCaptionAfterPublicationHTTPContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicationDateContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSignInCountsOnlyFailuresContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestMeasurementSettingsContract','TestConsentStorageContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract','TestPageTreeContract','TestPageTreeMigrationContract','TestEditingPresenceContract','TestBuiltinModuleContract','TestBuiltinModuleMigrationContract','TestBackgroundJobsContract','TestBackgroundJobUniqueKeysUpgradeContract','TestWebhooksAndAuditFeedContract','TestAgentSiteApprovalAndDCRContract')]
-    [string[]]$ServiceContract = @('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestScheduleCoverWarningContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicArticleTermsContract','TestPublicCoverTextsContract','TestCoverCaptionAfterPublicationHTTPContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicationDateContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSignInCountsOnlyFailuresContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestMeasurementSettingsContract','TestConsentStorageContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract','TestPageTreeContract','TestPageTreeMigrationContract','TestEditingPresenceContract','TestBuiltinModuleContract','TestBuiltinModuleMigrationContract','TestBackgroundJobsContract','TestBackgroundJobUniqueKeysUpgradeContract','TestWebhooksAndAuditFeedContract','TestAgentSiteApprovalAndDCRContract')
+    [ValidateSet('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestPendingLaunchPublicationContract','TestScheduleCoverWarningContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicArticleTermsContract','TestPublicCoverTextsContract','TestCoverCaptionAfterPublicationHTTPContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicationDateContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSignInCountsOnlyFailuresContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestMeasurementSettingsContract','TestConsentStorageContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract','TestPageTreeContract','TestPageTreeMigrationContract','TestEditingPresenceContract','TestBuiltinModuleContract','TestBuiltinModuleMigrationContract','TestBackgroundJobsContract','TestBackgroundJobUniqueKeysUpgradeContract','TestWebhooksAndAuditFeedContract','TestAgentSiteApprovalAndDCRContract')]
+    [string[]]$ServiceContract = @('TestMediaReferenceDraftContract','TestInlineImageRevisionContract','TestEditorialMediaContract','TestMediaLibraryContract','TestTypeSettingsContract','TestAssistantMediaContract','TestImageDescriptionContract','TestArticleReferenceDraftContract','TestArticleReferenceListContract','TestImageGalleryStorageContract','TestArticleSummariesContract','TestWordPressPostTargetsContract','TestWordPressTermAssignmentsContract','TestWordPressEnsureTermContract','TestArticleRedirectContract','TestArticleRedirectRemovalContract','TestArticleRedirectImportCheckpointContract','TestNotFoundReportContract','TestArticleRedirectDestinationsContract','TestSchemaImportContract','TestIdentityContract','TestAccountExportContract','TestAccountErasureContract','TestUserTOTPContract','TestManagedSiteUserContract','TestEditorialWritingGuideContract','TestEditorialMCPContract','TestEditorialMCPArtworkContract','TestArticlePasswordContract','TestPasswordArticlePresentationContract','TestEditorialSEODraftContract','TestArticleSEOFocusContract','TestWordPressImportSEOFocusContract','TestSiteInstallationContract','TestReadingSettingsContract','TestPostsPageContract','TestSyndicationFeedContract','TestWordPressFeedReaderContract','TestWordPressFeedArchivePlan','TestScheduleContract','TestPendingLaunchPublicationContract','TestScheduleCoverWarningContract','TestOutboxContract','TestPreviewContract','TestSEOContract','TestImageSitemapContract','TestMailContract','TestImageJobContract','TestRestoredMailContract','TestMailTemplateContract','TestDownloadContract','TestDownloadTermsContract','TestDownloadStatisticsContract','TestPublicCacheContract','TestPublicReadQueryBudget','TestPublicSemanticSearchIndexContract','TestThemeFieldContract','TestFlexibleLayoutProjectionContract','TestSearchExcerptContract','TestThemeArticleLinksContract','TestTranslationContract','TestModuleActionContract','TestModuleProjectionContract','TestModuleStateContract','TestModulePackageIdentityContract','TestModuleRegistryGraphContract','TestPublicCollectionContract','TestTaxonomyContract','TestPublicArticleTermsContract','TestPublicCoverTextsContract','TestCoverCaptionAfterPublicationHTTPContract','TestPublicFormContract','TestFormReceiptReviewAndPromotionContract','TestCustomRolesContract','TestTrashContract','TestNavigationContract','TestNavigationTermContract','TestTaxonomyAliasContract','TestTaxonomyTranslationsContract','TestWordPressAttributionContract','TestPublicationDateContract','TestPublicModuleBlocksContract','TestModuleFieldBatchContract','TestDiscussionStorageContract','TestDiscussionPolicyContract','TestDiscussionSubmissionContract','TestPublicDiscussionFeedStorageContract','TestEditorialTypeFilterContract','TestEditorialReviewContract','TestEditorialCalendarContract','TestEditorialCampaignContract','TestPublicationWindowContract','TestMediaRightsContract','TestEditorialMediaExpiryContract','TestEditorialMediaImpactContract','TestSignInLimitPruneContract','TestSignInCountsOnlyFailuresContract','TestSecurityContract','TestReferenceUsageContract','TestQualityPolicyContract','TestContentQualityContract','TestContentQualityWorkContract','TestPinnedSectionsContract','TestSelectiveMediaReplacementContract','TestContentPromotionContract','TestDownloadDeskContract','TestTypeFieldGroupsContract','TestEditorPreferencesContract','TestMediaReplacementVersionContract','TestMediaPickerThumbnailContract','TestAccountIdentityContract','TestAnalyticsContract','TestMeasurementSettingsContract','TestConsentStorageContract','TestNotificationContract','TestMailRecipientSearchContract','TestMailRoutesReloadContract','TestSecurityEventsContract','TestBlockPatternContract','TestDownloadEditContract','TestTaxonomyDeletionSchedulesContract','TestPageTreeContract','TestPageTreeMigrationContract','TestEditingPresenceContract','TestBuiltinModuleContract','TestBuiltinModuleMigrationContract','TestBackgroundJobsContract','TestBackgroundJobUniqueKeysUpgradeContract','TestWebhooksAndAuditFeedContract','TestAgentSiteApprovalAndDCRContract')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -225,6 +225,7 @@ $importBin = Join-Path $buildDir 'importer.test'
 $moduleBin = Join-Path $buildDir 'resourcetools.test'
 $mailBin = Join-Path $buildDir 'mail.test'
 $downloadsBin = Join-Path $buildDir 'downloads.test'
+$providerAnalyticsBin = Join-Path $buildDir 'provideranalytics.test'
 $workerBin = Join-Path $buildDir 'pressprout-worker'
 $priorLoader = Join-Path $buildDir 'prior-ld.so'
 $priorLibc = Join-Path $buildDir 'libc.so.6'
@@ -525,6 +526,7 @@ try {
         Build-TestBinary ./internal/importer $importBin 'Importer test build failed.'
         Build-TestBinary ./internal/modules/resourcetools $moduleBin 'Resource Tools test build failed.'
         Build-TestBinary ./internal/downloads $downloadsBin 'Downloads test build failed.'
+        Build-TestBinary ./internal/provideranalytics $providerAnalyticsBin 'Provider analytics test build failed.'
     }
     if ($fullRun -or $MailRoutesOnly) {
         Build-TestBinary ./internal/mail $mailBin 'Mail worker test build failed.'
@@ -623,6 +625,10 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy downloads test binary.' }
                 docker exec $containerID chmod 755 /tmp/downloads.test
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare downloads test binary.' }
+                docker cp $providerAnalyticsBin "${containerID}:/tmp/provideranalytics.test"
+                if ($LASTEXITCODE -ne 0) { throw 'Could not copy provideranalytics test binary.' }
+                docker exec $containerID chmod 755 /tmp/provideranalytics.test
+                if ($LASTEXITCODE -ne 0) { throw 'Could not prepare provideranalytics test binary.' }
                 docker cp $workerBin "${containerID}:/tmp/pressprout-worker"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy worker CLI.' }
                 docker exec $containerID chmod 755 /tmp/pressprout-worker
@@ -686,6 +692,8 @@ try {
                 Invoke-ManagedDatabaseContract httpapi.test TestRecoveryCodesHTTPContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract
                 Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract
+                Invoke-ManagedDatabaseContract app.test TestAccountInvitationHTTPAndSMTPContract -Required
+                Invoke-ManagedDatabaseContract httpapi.test TestDeskUsersHTTPContract -Required
                 Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract
                 Invoke-ManagedDatabaseContract app.test TestPasswordRecoveryHTTPAndSMTPContract
                 continue
@@ -1007,7 +1015,11 @@ try {
                 Invoke-ContractBinary storage.test TestStorageContract
                 if (-not $RestoredOnly) {
                     foreach ($serviceTest in $ServiceContract) {
-                        Invoke-ManagedDatabaseContract storage.test $serviceTest
+                        if ($serviceTest -eq 'TestImageJobContract') {
+                            Invoke-ManagedDatabaseContract storage.test $serviceTest -RestoredTest TestRestoredImageJobContract -Required
+                        } else {
+                            Invoke-ManagedDatabaseContract storage.test $serviceTest
+                        }
                     }
                     if ($fullRun) {
                         Invoke-ManagedDatabaseContract app.test TestResponsiveImagesHTTPContract -Required
@@ -1033,7 +1045,12 @@ try {
                         Invoke-ManagedDatabaseContract storage.test TestAssistantMediaCandidatePlans -Required
                         Invoke-ManagedDatabaseContract storage.test TestImageDescriptionSearchPlans -Required
                     }
-                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewHTTPContract
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestEditorialReviewOperationsAuthorityContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestReviewQueueReleaseConcurrencyContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestReviewQueueCommentsAuthorityContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestEditorialReviewOperationsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestTranslationDiscoveryHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSiteUsersHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditingPresenceHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
@@ -1044,6 +1061,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestArticleExcerptContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestImageDescriptionRestoreChecks -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserManagerScopeContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestRoleDiscoveryHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestThemeManagementHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestPreparedThemeDevelopmentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestThemeExamplesPublicationContract -Required
@@ -1076,6 +1094,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestDownloadAccountQuotaHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestDownloadPackagePasswordHTTPAndCLIContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestTaxonomyFieldsContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTaxonomyFullSnapshotAndConflictFence -Required
                     Invoke-ManagedDatabaseContract app.test TestTaxonomyFieldEditionsCLIAndHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserFieldsContract -Required
                     Invoke-ManagedDatabaseContract app.test TestUserFieldEditionsCLIAndHTTPContract -Required
@@ -1186,6 +1205,25 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestFormNotificationCLIAndHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestFormNotificationContract -Required
                     Invoke-ManagedDatabaseContract app.test TestSiteInitCLIContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestManualSiteInitCLIContract -Required
+                    Invoke-ManagedDatabaseContract provideranalytics.test TestGoogleDashboardContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestRevisionPruneContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestManagedAccountRecoveryFenceContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestDiscussionOperationsContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestDiscussionOperationsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestReviewQueueCommentsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPublicHeadlessNavigationContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPublicContentSearchContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestConsentHistoryPages -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsRetention -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTransferOwnerContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestImportJobsContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestRoutingHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestSettingsToolsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestDisabledWebhookStorageContract -Required
+                    if (-not $isPostgres) {
+                        Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                    }
                     Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestCustomBlockHTTPIntegration -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAIHTTPContract
@@ -1205,6 +1243,8 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestSelfAccountExportHTTPContract
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestAccountInvitationContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestAccountInvitationHTTPAndSMTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestDeskUsersHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestUserRecoveryCodesContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestRecoveryCodesHTTPContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPasswordRecoveryRestoreContract -Required
@@ -1291,6 +1331,7 @@ try {
                 Invoke-ContractBinary app.test TestImageGalleryPublicationContract
                 Invoke-ContractBinary app.test TestMailOperatorContract
                 Invoke-ContractBinary app.test TestDownloadStatisticsHTTPAndCLIContract
+                Invoke-ManagedDatabaseContract app.test TestWorkerOnceDurableJobsContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadTransferQuotaContract -Required
                 Invoke-ManagedDatabaseContract app.test TestDownloadS3MirrorContract -Required
                 Invoke-ManagedDatabaseContract app.test TestMailRoutingCLIContract -Required
@@ -1323,7 +1364,7 @@ try {
         Remove-Item -LiteralPath $engineLockPath -ErrorAction SilentlyContinue
     }
     foreach ($key in $envKeys) { [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process') }
-    foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$downloadsBin,$workerBin,$priorLoader,$priorLibc)) {
+    foreach ($testBinary in @($storageBin,$appBin,$httpBin,$importBin,$moduleBin,$mailBin,$downloadsBin,$providerAnalyticsBin,$workerBin,$priorLoader,$priorLibc)) {
         if ([IO.File]::Exists($testBinary)) { [IO.File]::Delete($testBinary) }
     }
     if ([IO.Directory]::Exists($buildDir)) { [IO.Directory]::Delete($buildDir) }

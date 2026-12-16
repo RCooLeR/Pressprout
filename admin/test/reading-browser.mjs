@@ -43,10 +43,10 @@ test("Reading settings preserves staged entries, paginates published targets and
           const requested = params.get("content_id");
           return route.fulfill({json:{items:postsAvailable && (!requested || requested === posts.content_id) ? [posts] : []}});
         }
-        if (params.has("content_id")) return route.fulfill({json:{items:[home,alternate].filter(row=>row.content_id===params.get("content_id"))}});
+        if (params.has("content_id")) return route.fulfill({json:{items:[home,alternate,posts].filter(row=>row.content_id===params.get("content_id"))}});
         searches.push(Object.fromEntries(params));
         if (params.has("after")) return route.fulfill({json:{items:[alternate]}});
-        return route.fulfill({json:{items:[home],next:"first"}});
+        return route.fulfill({json:{items:[home,posts],next:"first"}});
       }
       assert.equal(path,routePrefix);
       if (request.method() === "GET") return route.fulfill({json:settings});
@@ -114,7 +114,7 @@ test("Reading settings preserves staged entries, paginates published targets and
     assert.equal(await field("Вміст стрічки").inputValue(),"full");
     assert.equal(await field("uk як типова мова").isChecked(),true);
 
-    settings = {version:1,default_locale:"uk",posts_per_page:20,locales:[{locale:"uk",content_id:"a",site_title:"Майстерня саду"}]};
+    settings = {version:1,default_locale:"uk",posts_per_page:20,locales:[{locale:"en"},{locale:"uk",content_id:"a",site_title:"Майстерня саду"}]};
     await button("Зберегти налаштування читання").click();
     await page.getByRole("alert").filter({hasText:"Ваші правки залишилися"}).waitFor();
     assert.equal(await button("Зберегти налаштування читання").isDisabled(),true);
@@ -147,5 +147,57 @@ test("Reading settings preserves staged entries, paginates published targets and
     await page.getByRole("status").filter({hasText:"Налаштування читання збережено."}).waitFor();
     assert.deepEqual(settings,{version:5,default_locale:"en",posts_per_page:20,feed_items:20,feed_content:"links",
       locales:[{locale:"en",posts_page_id:undefined,site_title:undefined,tagline:undefined}]});
+
+    await field("Мова інтерфейсу").selectOption("en");
+    await field("Feed items").fill("13");
+    settings.version++;
+    settings.locales.push({locale:"uk",site_title:"Сад",tagline:"Поради"});
+    await button("Save reading settings").click();
+    await button("Review saved settings").click();
+    await page.getByText("Сад",{exact:true}).waitFor();
+    await page.getByText("Поради",{exact:true}).waitFor();
+    await button("Keep my changes").click();
+    await button("Save reading settings").click();
+    await page.getByRole("status").filter({hasText:"Reading settings saved."}).waitFor();
+    await page.reload();
+    assert.equal(await field("Feed items").inputValue(),"13");
+    assert.equal(settings.locales[1].site_title,"Сад");
+    assert.equal(settings.locales[1].tagline,"Поради");
+
+    postsAvailable = true;
+    const save = button("Save reading settings");
+    const conflict = postsGroup.getByRole("alert").filter({hasText:"Choose different pages"});
+    const choosePosts = async () => {
+      await postsGroup.getByText("Find a published page").click();
+      await postsGroup.getByRole("button",{name:"Choose Дописник"}).click();
+    };
+    await choosePosts();
+    await save.click();
+    await page.getByText("Reading settings saved.").waitFor();
+    await page.reload();
+    await homeGroup.getByLabel("Homepage content").selectOption("static");
+    await homeGroup.getByText("Find a published article or page").click();
+    await homeGroup.getByRole("button",{name:"Choose Дописник"}).click();
+    await conflict.waitFor();
+    assert.ok(await save.isDisabled());
+    await button("Clear Posts page").click();
+    assert.ok(await save.isEnabled());
+    await choosePosts();
+    await conflict.waitFor();
+    assert.ok(await save.isDisabled());
+    await button("Clear Posts page").click();
+    await save.click();
+    await page.getByText("Reading settings saved.").waitFor();
+    assert.deepEqual(writes.at(-1).body.locales[1],{locale:"uk",content_id:"c",posts_page_id:null});
+
+    await button("Remove uk").click();
+    settings.version++;
+    settings.locales[1].tagline = "Новини";
+    await button("Save reading settings").click();
+    await button("Review saved settings").click();
+    await page.getByRole("alert").filter({hasText:"This language changed elsewhere"}).waitFor();
+    await button("Keep my changes").click();
+    await button("Remove uk").waitFor();
+    assert.equal(await button("Save reading settings").isDisabled(),true);
   } finally { await browser.close(); }
 });

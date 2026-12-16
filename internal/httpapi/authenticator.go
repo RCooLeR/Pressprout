@@ -66,6 +66,10 @@ func (a *API) enableAuthenticator(w http.ResponseWriter, r *http.Request, p acce
 		problem(w, 429, "rate-limit", "Too many sign-in attempts. Try again later.")
 		return
 	}
+	if errors.Is(err, access.ErrAuthenticatorSetupExpired) {
+		problem(w, http.StatusGone, "authenticator-setup-expired", "This setup key expired. Start setup again and replace the old entry in your authenticator app.")
+		return
+	}
 	if err != nil {
 		failure(w, err)
 		return

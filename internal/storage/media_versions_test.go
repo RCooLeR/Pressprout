@@ -82,6 +82,10 @@ func TestMediaReplacementVersionContract(t *testing.T) {
 		t.Fatalf("previous texts changed: %+v %v", texts, err)
 	}
 
+	_, err = s.SaveMediaVersionRights(ctx, SaveMediaRightsInput{SiteID: site, VersionID: second.ID, ActorID: admin, Territory: "GLOBAL",
+		ExpectedRevision: 1, MediaRightsTerms: MediaRightsTerms{Creator: "Photographer", Credit: "Newest credit", License: "Editorial"}})
+	must(err)
+
 	// The next version copies from the newest one; a non-image skips the description.
 	clock = clock.Add(time.Minute)
 	third, err := s.RegisterReplacementVersion(ctx, site, admin, PrivateFileVersion{FileID: original.FileID,
@@ -93,7 +97,7 @@ func TestMediaReplacementVersionContract(t *testing.T) {
 	if _, err := s.GetImageDescription(ctx, site, third.ID); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("description on a document: %v", err)
 	}
-	if rights, err = s.MediaVersionRights(ctx, site, third.ID, "GLOBAL"); err != nil || rights.Revision != 1 {
+	if rights, err = s.MediaVersionRights(ctx, site, third.ID, "GLOBAL"); err != nil || rights.Revision != 1 || rights.Credit != "Newest credit" {
 		t.Fatalf("document rights: %+v %v", rights, err)
 	}
 }

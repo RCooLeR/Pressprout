@@ -63,7 +63,7 @@ export function scopeControllers(field:Field, definitions:ReadonlyMap<string,Fie
     if (parent === fieldRoot) break;
     parent = definitions.get(parent)?.parent_id ?? fieldRoot;
   }
-  return [...definitions.values()].filter(controller=>controller.id !== field.id &&
+  return [...definitions.values()].filter(controller=>!controller.presentation?.hidden && controller.id !== field.id &&
     ancestors.has(controller.parent_id ?? fieldRoot) &&
     (controller.kind === "text" || controller.kind === "boolean" || controller.choice_list));
 }

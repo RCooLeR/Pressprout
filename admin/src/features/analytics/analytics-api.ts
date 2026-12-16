@@ -48,6 +48,7 @@ export interface Overview {
   not_found_monitor: boolean;
   from: string;
   to: string;
+  comparison_available: boolean;
   previous_from: string;
   previous_to: string;
   totals: RangeTotals;
@@ -79,6 +80,7 @@ export interface ArticleStats {
   from: string;
   to: string;
   items: ArticleViews[];
+  comparison_available: boolean;
   days: {date: string; views: number; by_item: number[]}[];
   previous_views: number;
 }

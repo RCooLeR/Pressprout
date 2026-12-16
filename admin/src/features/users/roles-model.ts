@@ -44,30 +44,23 @@ export function bulkGrant(current: Grant, role: string): Grant | undefined {
   return grantProblem(next) ? undefined : next;
 }
 
-/**
- * The area capabilities, in the matrix's order. Each holds its whole area, and a custom role can
- * carry any of them. Reading and previewing drafts come with content, SEO or publishing.
- */
+/** Area capabilities available to integration keys. Roles use the server's matrix. */
 export const customCapabilities = ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes",
   "analytics", "downloads", "users", "settings"] as const satisfies readonly Capability[];
-export const isCustomCapability = (capability: string) => (customCapabilities as readonly string[]).includes(capability);
 /** The capabilities used inside the grant's language; the others need a grant without one. */
-export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms"];
+export const languageCapabilities: readonly string[] = ["content", "seo", "publish", "discussion", "forms", "admin_bar"];
 
-/** A capability set as the server takes it: known capabilities only, in matrix order. */
-export function roleCapabilities(selected: readonly string[]): string[] {
-  const chosen = new Set(selected.filter(isCustomCapability));
-  return customCapabilities.filter(capability => chosen.has(capability));
-}
-
-/** Turns one capability on or off. */
+/** Change only the selected matrix row, preserving even capabilities hidden by disabled modules. */
 export function toggleCapability(selected: readonly string[], capability: string, on: boolean): string[] {
-  return roleCapabilities(on ? [...selected, capability] : selected.filter(other => other !== capability));
+  const chosen = new Set(selected);
+  if (on) chosen.add(capability);
+  else chosen.delete(capability);
+  return [...chosen];
 }
 
 export function sameCapabilities(left: readonly string[], right: readonly string[]): boolean {
-  const a = roleCapabilities(left), b = roleCapabilities(right);
-  return a.length === b.length && a.every((capability, index) => capability === b[index]);
+  const a = new Set(left), b = new Set(right);
+  return a.size === b.size && [...a].every(capability => b.has(capability));
 }
 
 const roleNamePattern = /^[a-z][a-z0-9-]{0,39}$/;

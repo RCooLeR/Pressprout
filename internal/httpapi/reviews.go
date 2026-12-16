@@ -40,6 +40,10 @@ func (a *API) requestReview(w http.ResponseWriter, r *http.Request, p access.Pri
 	a.sessionReviewOperation(w, r, p, "requestEditorialReview")
 }
 
+func (a *API) assignReview(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	a.sessionReviewOperation(w, r, p, "reassignEditorialReview")
+}
+
 func (a *API) decideReview(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	a.sessionReviewOperation(w, r, p, "decideEditorialReview")
 }

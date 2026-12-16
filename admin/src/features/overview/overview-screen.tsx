@@ -15,7 +15,7 @@ import {Activity} from "./widgets/activity";
 import {analyticsWidget} from "./widgets/analytics";
 import {AtAGlance} from "./widgets/at-a-glance";
 import {NeedsAttention} from "./widgets/attention";
-import {QuickDraft} from "./widgets/quick-draft";
+import {QuickDraft, useQuickDraft} from "./widgets/quick-draft";
 import {SiteHealthWidget} from "./widgets/site-health";
 
 // The overview: a WordPress-style dashboard. Needs attention cards above two columns of widgets
@@ -30,6 +30,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
   const store = useSummaryStore();
   const siteZone = session.site_dates?.time_zone;
   const paths = useMemo(() => overviewPaths(session.user_id), [session.user_id, siteZone]);
+  const draft = useQuickDraft(types, onDirty);
   const layout = usePostBoxLayout({storageKey: overviewLayoutKey});
   const today = useMemo(() => new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", timeZone: paths.timezone}).format(new Date()), [locale, paths.timezone]);
 
@@ -37,7 +38,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
     {id: "glance", title: t("At a glance"), column: 0, render: () => <AtAGlance session={session} types={types} paths={paths}/>},
     {id: "activity", title: t("Activity"), column: 0, render: () => <Activity paths={paths}/>},
     ...canCreate && types.length ? [{id: "draft", title: t("Quick draft"), column: 1,
-      render: () => <QuickDraft session={session} types={types} paths={paths} onDirty={onDirty} onBusy={onBusy}/>} satisfies OverviewWidget] : [],
+      render: () => <QuickDraft session={session} types={types} paths={paths} draft={draft} onBusy={onBusy}/>} satisfies OverviewWidget] : [],
     ...can(session, "settings") ? [{id: "health", title: t("Site health"), column: 1,
       render: () => <SiteHealthWidget session={session} paths={paths}/>} satisfies OverviewWidget] : [],
   ];

@@ -92,7 +92,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       const totals = {...zero, views: sum("views"), listing_views: sum("listing_views"), search_views: sum("search_views"), social_views: sum("social_views"),
         entrances: sum("entrances"), referred_views: sum("referred_views"), direct_views: sum("direct_views"), internal_views: sum("internal_views"),
         searches: sum("searches"), empty_searches: sum("empty_searches"), bot_requests: 77, not_found: sum("not_found")};
-      return json({not_found_monitor: data.setting.not_found_monitor, from, to, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
+      return json({not_found_monitor: data.setting.not_found_monitor, from, to, comparison_available: daily.length <= 365, previous_from: isoDay(Date.parse(from + "T00:00:00Z") - daily.length * dayMs),
         previous_to: isoDay(Date.parse(from + "T00:00:00Z") - dayMs), totals, previous: {...totals, views: Math.round(totals.views / 2)}, days: daily,
         top_articles: data.articles.slice(0, 3), top_listings: data.listings.slice(0, 5),
         top_referrers: [{host: "google.com", views: 220, category: "search"}, {host: "news.example.org", views: 48, category: "other"}],
@@ -113,7 +113,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       const items = [{...data.articles[0], views: 0}, {content_id: id(11), locale: "uk", title: "Тінистий квітник", path: "/uk/tinova-klumba", status: "published", type_label: "Posts", views: 0}];
       const daily = days(from, to, (date, index) => ({date, by_item: [10 + index % 5, 4 + index % 3]})).map(day => ({...day, views: day.by_item[0] + day.by_item[1]}));
       for (const day of daily) day.by_item.forEach((value, index) => { items[index].views += value; });
-      return json({content_id: one[1], from, to, items, days: daily, previous_views: 120});
+      return json({content_id: one[1], from, to, items, days: daily, comparison_available: daily.length <= 365, previous_views: 120});
     }
     if (url.pathname === "/api/v1/analytics/listings") {
       const perPage = Number(url.searchParams.get("per_page") ?? 20);

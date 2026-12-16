@@ -199,12 +199,14 @@ export function DownloadsList({location, onBusy, close}: {location: DeskLocation
   </main>;
 }
 
-/** Terms, password, quota, limits, expiry and pinning as stored, or Open when nothing restricts the download. */
+/** Public access requires an explicit selection, even on an unlimited package. */
 export function AccessBadges({item}: {item: DownloadSummary}) {
   const t = useMessages(downloadsMessages);
   const {locale} = useDeskLanguage();
   const count = (value: DownloadSummary["grants_issued"]) => formatCount(value, locale);
   const badges = [
+    item.public_version_id && !item.publication_unavailable && downloadState(item) === "active"
+      ? <Badge key="access" tone="ok">{t("Public")}</Badge> : <Badge key="access" tone="off">{t("Private")}</Badge>,
     item.terms_required && <Badge key="terms">{t("Terms")}</Badge>,
     item.password_protected && <Badge key="password" tone="info">{t("Password")}</Badge>,
     !isZero(item.grant_quota) && <Badge key="quota" tone="off">{t("{issued} of {quota} grants", {issued: count(item.grants_issued), quota: count(item.grant_quota)})}</Badge>,
@@ -214,5 +216,5 @@ export function AccessBadges({item}: {item: DownloadSummary}) {
       {date: formatUTC(item.expires_at, locale, false)})}</Badge>,
     item.content_id && <Badge key="pinned" tone="info" title={item.content_id}>{t("Pinned to an article")}</Badge>,
   ].filter(Boolean);
-  return <span className="ps-dl-badges">{badges.length ? badges : <Badge tone="off">{t("Open")}</Badge>}</span>;
+  return <span className="ps-dl-badges">{badges}</span>;
 }

@@ -7,7 +7,7 @@ import {navigate} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
 import {TermFields} from "../../site-options";
 import {suggestTermSlug} from "../../taxonomy-values";
-import {addTranslation, deleteTerm, saveTerm, termProblem} from "./term-api";
+import {addTranslation, deleteTerm, rootParent, saveTerm, termProblem} from "./term-api";
 import type {Term, TermDeletion, TermLocalization} from "./term-api";
 import {chosenUsage, deletionQuestion, deletionSummary} from "./term-delete";
 import {TermAddresses} from "./term-addresses";
@@ -134,8 +134,9 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
     try {
       const saved = await saveTerm({termID: term.term_id, kind: term.kind, locale, label: draft.label, slug: draft.slug || suggestTermSlug(draft.label),
         description: draft.description, parentID: draft.parent !== baseline.parent ? draft.parent : undefined,
-        expected: {label: baseline.label, slug: baseline.slug, description: baseline.description}});
-      const next = {...draftOf(saved), parent: saved.parent_id ?? (draft.parent !== baseline.parent ? draft.parent : baseline.parent)};
+        expected: {label: baseline.label, slug: baseline.slug, description: baseline.description,
+          parent_id: draft.parent !== baseline.parent ? baseline.parent || rootParent : undefined}});
+      const next = {...draftOf(saved), parent: saved.parent_id ?? ""};
       setBaseline(next);
       setDraft(next);
       onSaved();
@@ -153,7 +154,7 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
     setSaving(true);
     setProblem("");
     // The confirmation counts the articles and menu items that change.
-    if (!window.confirm(deletionQuestion(t, [baseline], language, await chosenUsage([term], locale)))) {
+    if (!window.confirm(deletionQuestion(t, [{label: baseline.label, kind: term.kind}], language, await chosenUsage([term], locale)))) {
       setSaving(false);
       return;
     }
@@ -171,7 +172,8 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
     }
   }
 
-  const current = latest && {label: latest.label, slug: latest.slug, description: latest.description ?? ""};
+  const current = latest && {label: latest.label, slug: latest.slug, description: latest.description ?? "",
+    parent: latest.parent_id === rootParent ? "" : latest.parent_id ?? baseline.parent};
   return <>
     {problem && <Notice tone="error">{problem}</Notice>}
     {current && <section className="ps-term-review" aria-labelledby={`${id}-review`}>
@@ -179,12 +181,16 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
       <dl>
         <dt>{t("Current name")}</dt><dd lang={locale}>{current.label}</dd>
         <dt>{t("Current slug")}</dt><dd><bdi>{current.slug}</bdi></dd>
+        {taxonomy.hierarchical && latest?.parent_id && <><dt>{t("Current parent")}</dt><dd>{current.parent
+          ? choices.find(choice => choice.value === current.parent)?.label ?? library.all.find(item => item.term_id === current.parent)?.label ?? current.parent
+          : t("None")}</dd></>}
         {current.description && <><dt>{t("Current description")}</dt><dd lang={locale}>{current.description}</dd></>}
       </dl>
       <div className="ps-term-review-actions">
         <button type="button" className="rc-button rc-button-primary" onClick={() => {
           // Fields this operator did not touch take the saved values.
           const merged: Draft = {...draft,
+            parent: draft.parent === baseline.parent ? current.parent : draft.parent,
             label: draft.label === baseline.label ? current.label : draft.label,
             slug: draft.slug === baseline.slug ? current.slug : draft.slug,
             description: draft.description === baseline.description ? current.description : draft.description};
@@ -196,7 +202,7 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
         <button type="button" className="rc-button" onClick={() => {
           const next = {...baseline, ...current};
           setBaseline(next);
-          setDraft({...next, parent: draft.parent});
+          setDraft(next);
           setLatest(undefined);
           setProblem("");
         }}>{t("Use current term")}</button>

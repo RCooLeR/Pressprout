@@ -97,7 +97,9 @@ func (s *Store) advanceTypeSchema(ctx context.Context, tx *sql.Tx, def TypeDefin
 	err = tx.QueryRowContext(ctx, s.bind("SELECT base_version,target_version,phase,cursor_content_id FROM type_schema_updates WHERE type_id=?"), s.id(def.TypeID)).
 		Scan(&job.base, &job.target, &job.phase, &job.cursor)
 	if err == nil {
-		if job.base != expected {
+		// After activation Desk sends the active version. Only the exact
+		// retained target below can continue cleanup using the journal base.
+		if job.base != expected && !(job.phase == "cleanup" && active == expected && active == job.target) {
 			return 0, "", fmt.Errorf("%w: schema update from version %d to %d is in progress", ErrConflict, job.base, job.target)
 		}
 		target, targetGroups, err := s.retainedTypeSchema(ctx, tx, def.TypeID, job.target)

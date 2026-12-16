@@ -103,6 +103,12 @@ test("AI review requires consent and individual application, preserving edits an
     assert.deepEqual(requests[0], {method:"POST", url:`/api/v1/content/${article.content_id}/ai-suggestions`, version:'"3"',
       body:{brief:"Make the title clearer", fields:["title"]}});
     assert.equal(await page.locator("[data-ai-payload]").count(), 0);
+    const panel = page.getByText("AI writing suggestions", {exact:true});
+    await panel.click();await button("Use Title suggestion").waitFor({state:"hidden"});await panel.click();
+    await button("Use Title suggestion").waitFor();
+    assert.equal(await page.getByLabel("Writing brief", {exact:true}).inputValue(),"Make the title clearer");
+    assert.equal(await page.getByRole("checkbox",{name:"Title",exact:true}).isChecked(),true);
+    assert.equal(requests.length,1);
     await button("Use Title suggestion").focus(); await page.keyboard.press("Enter");
     await page.getByRole("status").filter({hasText:"Title suggestion added"}).waitFor();
     assert.equal(await page.getByLabel("Current title").inputValue(), changes[0].value);

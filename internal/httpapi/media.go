@@ -71,7 +71,7 @@ func (a *API) privateMediaPreview(w http.ResponseWriter, r *http.Request, p acce
 		problem(w, http.StatusServiceUnavailable, "media-store", "Private file storage is not configured.")
 		return
 	}
-	if source.ContentType == mp4.MediaType {
+	if source.ContentType == mp4.MediaType || source.ContentType == storage.SubtitlesMediaType {
 		// A player seeks with many small requests; each one is authorized above.
 		downloads.ServePrivateVideo(w, r, a.privateFilesDir, source)
 		return

@@ -22,7 +22,7 @@ Inspect sampled public request traces (`--trace-every 16` by default; configurab
 ![Tools Diagnostics Request Traces](../assets/screenshots/desk-diagnostics.png)
 
 ### C. Overview › Site Health (`/admin/overview`)
-Quickly surfaces database engine & schema version (`360`), active theme, built-in modules needing server flags (`needs server configuration`), failed background jobs, mail delivery issues, and crawler readiness warnings.
+Quickly surfaces database engine & schema version (`372`), active theme, built-in modules needing server flags (`needs server configuration`), failed background jobs, mail delivery issues, and crawler readiness warnings.
 
 ### D. Ask an AI Agent via Remote MCP
 Connected operators with `settings` scope can run the built-in **`site-health-check`** MCP prompt — your AI client reads `pressprout://site/overview`, `pressprout://diagnostics/logs`, `pressprout://queue/overview`, HTML cache stats, and mail health in one pass and reports concrete fixes.
@@ -41,13 +41,13 @@ Connected operators with `settings` scope can run the built-in **`site-health-ch
 
 ### Built-in module shows "Needs server configuration"
 - **Cause**: The module is toggled on in **Settings › Modules**, but a required boot flag is missing.
-- **Fix**: Check the missing flag in the badge (for example: `downloads` needs `--private-files-dir` + `--download-grant-key-file`; `ai-assistant` needs `--ai-text-model`; `aegrail-gate` needs `--aegrail-gate-state`; `sso` needs `--oidc-config-file`). See [Modules & Capabilities Matrix](../reference/modules-and-capabilities.md).
+- **Fix**: Check the missing flag in the badge (for example: `downloads` needs `--private-files-dir` (add `--download-grant-key-file` to issue grants); `ai-assistant` needs `--ai-text-model`; `aegrail-gate` needs `--aegrail-gate-state`; `sso` needs `--oidc-config-file`). See [Modules & Capabilities Matrix](../reference/modules-and-capabilities.md).
 
 ### Scheduled articles, webhooks, or emails stay pending
 - **Cause**: No `pressprout worker` process is running, or a queue is paused.
 - **Fix**:
   1. Open **Tools › Queue** (`/admin/tools/queue`) and confirm at least one active worker heartbeat appears and the queue (`default`, `webhooks`, `critical`, `bulk`) is **Active** (not Paused).
-  2. Start `pressprout worker` (no extra flags needed on an initialized site) or run `pressprout worker --once` to test a single pass.
+  2. Start `pressprout worker` (no extra flags needed on an initialized site) or run `pressprout worker --once` to process due work and one batch per active queue. A single batch can leave a backlog. Check the individual job attempts afterward.
   3. Inspect failed jobs and attempt error details in **Tools › Queue › Jobs** and click **Retry**.
 
 ### Remote MCP client cannot connect or gets OAuth errors
@@ -59,7 +59,7 @@ Connected operators with `settings` scope can run the built-in **`site-health-ch
 
 ### `pressprout check` or startup fails on schema version / migration lock
 - **Cause**: Previous migration was interrupted, or binary expects a newer core schema than the database (when `PRESSPROUT_AUTO_MIGRATE=false`).
-- **Fix**: Run `pressprout check` to see the exact DB schema version vs required version (`360`). Run `pressprout migrate` to apply pending core and compiled-module migrations safely.
+- **Fix**: Run `pressprout check` to see the exact DB schema version vs required version (`372`). Run `pressprout migrate` to apply pending core and compiled-module migrations safely.
 
 ### MySQL / MariaDB connection fails on startup
 - **Cause**: DSN omitted the database name or `parseTime=true`.

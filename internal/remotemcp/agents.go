@@ -277,7 +277,10 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 		return toolFailure("Invalid arguments."), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, content, raw)
-	if errors.Is(err, storage.ErrConflict) {
+	if errors.Is(err, storage.ErrAgentDraftChanged) {
+		return toolFailure("The draft has changed. Reload and review the current draft before requesting approval for its revision."), nil
+	}
+	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
 	}
 	if err != nil {
@@ -301,9 +304,9 @@ func (s *Server) RunAgentRequest(ctx context.Context, authority storage.Operatio
 	case "trashArticle":
 		result, err = s.runLifecycle(ctx, authority, request.Operation, request.Arguments)
 	case "purgeCache":
-		result, err = s.runPurgeCache()
+		result, err = s.runPurgeCache(ctx)
 	case "saveSiteDesign":
-		result, err = s.runSaveSiteDesign(ctx, request.Arguments)
+		result, err = s.runSaveSiteDesign(ctx, request.Arguments, true)
 	case "createContentType":
 		result, err = s.runCreateContentType(ctx, request.Arguments)
 	case "updateContentTypeSchema":
@@ -526,7 +529,7 @@ func (s *Server) registerAgentTools(server *mcp.Server, c caller, operations mac
 func (s *Server) registerApprovalLookupTool(server *mcp.Server, c caller) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"request_id"}, "properties": map[string]any{"request_id": map[string]any{"type": "string", "format": "uuid"}}}
-	server.AddTool(&mcp.Tool{Name: "get_approval_request", Description: "Read the state of an approval request this connection made: pending, approved, rejected, failed or expired, with the outcome.", InputSchema: schema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	server.AddTool(&mcp.Tool{Name: "get_approval_request", Description: "Read the state of an approval request this connection made: pending, unconfirmed, approved, rejected, failed or expired. Unconfirmed means approval was given but no result has been recorded.", InputSchema: schema, Annotations: readonly}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		in, ok := decodeTool[struct {
 			RequestID uuid.UUID `json:"request_id"`
 		}](req.Params.Arguments, 1024)

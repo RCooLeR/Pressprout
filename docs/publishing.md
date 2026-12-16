@@ -32,6 +32,26 @@ A site-wide operator can delete a trashed article permanently with `DELETE /api/
 
 A named article layout is part of the immutable revision. Changing it creates a new draft, while the current publication keeps its saved assignment. A schedule publishes the assignment from its pinned revision. A managed preview uses the revision's assignment and the pinned theme release. If the theme used for rendering lacks the assigned layout, template selection continues with the content-ID override and the ordinary article fallbacks. [Theme selection and inheritance](themes-and-modules.md#deterministic-selection-and-inheritance)
 
+Operators can [preview and remove obsolete draft revisions](storage.md#draft-revision-cleanup) for one article with `content prune-revisions`. Retained revisions keep their numbers and can still be restored as new drafts.
+
+## Transfer article ownership
+
+Run `pressprout content status --site-id SITE_UUID --content-id ARTICLE_UUID` and check the current version. Prepare a JSON file named `handover.json` with the UUIDs for this site, article, operator and recipient. Replace the example version with the version you checked.
+
+```json
+{
+  "site_id": "SITE_UUID",
+  "content_id": "ARTICLE_UUID",
+  "actor_id": "OPERATOR_UUID",
+  "owner_id": "RECIPIENT_UUID",
+  "expected_version": 7
+}
+```
+
+Run `pressprout content transfer-owner --file handover.json` locally. The operator needs site-wide user administration rights. The recipient must have an active account on the site and permission to edit content in the article’s language. Finish any pending review of the current draft before transferring it. Restore trashed items first. If the version has changed, inspect the article again before retrying.
+
+The receipt gives the new version. **Mine** and the author filter now use the recipient. Revision credits, publication and schedules stay intact. The recipient’s account audit records `account.content_transferred` with the operator, article, previous owner and new version.
+
 ## Page tree and site sections
 
 The page tree places translation groups, so every language of a page shares one position (taxonomy parents work the same way). A group joins the tree only when an editor places it; pages outside it are listed beside the tree. Any type can be placed under a page, but the desk offers pages. The tree allows eight levels and 2000 placed groups, and keeps each node's ancestors materialized, so the ancestors and a subtree are single indexed reads on all three engines.
@@ -161,6 +181,10 @@ No public reader may combine the new article with old metadata, listing facts or
 
 A schedule names its exact revision and a UTC due instant, while the editor displays the selected timezone and resolves daylight-saving ambiguity explicitly. Editing a later draft does not change the scheduled payload. Rescheduling or canceling advances the schedule generation. A leased worker verifies the generation, current state and applicable authorization policy inside the publish transaction. A revoked publisher or invalidated revision leaves a visible failed schedule requiring intervention. Concurrent workers and retries produce one committed transition. An already completed schedule returns its recorded outcome.
 
+A first publication requires the same unpublished state at registration and execution. Publishing early and then withdrawing also invalidates the launch. At withdrawal the Desk can cancel the pending launch or explicitly keep it against the new generation. A stale launch fails with `edition_changed`. A replacement targets an exact live revision and generation. For older clients that omit `action` on an open-ended schedule, an existing live edition is pinned as a replacement when the schedule is created. A later draft save alone does not invalidate either action.
+
+Quick Edit leaves existing schedules in place. Open the full editor to change their revision, visibility, path or end time. Bulk Private skips items with pending schedules. Review any conflicting scheduled action before authorizing a campaign. Authorization requires explicit acknowledgement of each pending generation it will replace.
+
 The desk uses the browser's time zone. If a local minute occurs twice when clocks move back, the editor chooses the first or second occurrence by UTC offset. For example, 01:30 in New York can mean 05:30 UTC or 06:30 UTC on the same date. A minute skipped when clocks move forward cannot be scheduled. The saved schedule displays its offset and time zone when reopened.
 
 Saving a schedule whose revision has a featured image without a prepared public rendition succeeds with the warning `cover-not-prepared` in the response's `warnings`. The article would publish without its cover; the desk says so under the schedule, and an agent's schedule tool result carries the same warning. Prepare the image in the media library before the due time.
@@ -268,9 +292,13 @@ Each article contributes up to 1,000 unique image URLs, starting with its cover,
 
 When a WordPress revision retains an original publication date, RSS `pubDate`, Atom `published` and Article JSON-LD `datePublished` expose that date in UTC. Atom `updated`, Article JSON-LD `dateModified` and sitemap `lastmod` use the local publication action time. Other articles keep the date of their first public publication through every later one, or the original date given to `content publish`, so an edit changes the modification date and leaves the article in its place in archives and feeds. The Atom feed's own update date is the latest modification among the entries it includes. Editing a draft leaves public dates at the selected revision.
 
+Schema 368 stores the original public date on the item so a private interval or withdrawal cannot change it. Migration 369 uses the current public edition when available, then the recorded first release for native posts. A hidden item without either source has no recoverable date. Supply the known date on its next public release if ordering matters. Downgrading past 368 drops the retained dates. Keep a verified pre-upgrade backup before changing versions.
+
 Publication is what moves the cache. The transaction that changes public state advances the item's publication generation and the dependency generations for the listings, alternates and menus it affects, so every cached page that read them stops matching at commit. Every delivery path reads the current generations and access policy before it serves a cache hit. Withdrawn content is therefore never exposed while an invalidation worker is delayed. Authenticated, personalized, private, preview and debug output never enters the anonymous cache, and protected files are never cached as public assets. An external CDN serves public HTML only under the strict revalidating policy or under a bounded delay the operator has accepted. Keys, the gate, dependency scopes and HTTP policy are specified in [Caching](platform-services.md#caching).
 
 ## Bilingual resource acceptance scenario
+
+During live editing, delay a saved revision response while the other editor types. The merge must use the draft current when the response arrives. An older response must never replace a newer revision. A change received during a save or recovery is fetched again when that operation finishes.
 
 Create a resource type with title, native body blocks, an ordered related-resources repeater, translated summary, shared document identity and a protected PDF attachment. English and Ukrainian items share a `translation_group_id` and initially publish revision 3. The PDF is an immutable private file version, served through an authorized download service. Knowing its storage path grants no access.
 
@@ -286,7 +314,8 @@ Acceptance requires the following evidence.
 - A shared-field draft change leaves both published locales unchanged. Independent publication adopts only the selected shared version.
 - Two simultaneous route claims produce one success and one conflict with no partial listing or redirect changes. A canceled or superseded schedule cannot publish.
 - A worker restart after commit can repeat outbox delivery without repeating local projection effects. External integrations demonstrate deduplication where supported and expose ambiguous delivery where it is not. No response mixes article and metadata revisions.
-- A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. File range requests recheck or reuse an authorized bounded grant according to the download policy.
+- A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. Range requests check the current public selection or the private grant according to the download policy.
 - Unpublish and permission revocation block delivery despite delayed cache/index workers. Restoring history neither resurrects a schedule nor bypasses current access policy.
 - A second instance that holds the page warm stops serving it on the first request after withdrawal, and a conditional request with the old validator does not receive 304. A menu edit and a sibling-locale publication each change the cached pages that declared that scope. A page that declared neither keeps its entry.
+- Publish one eligible resource version at a stable package URL. Verify that adding a replacement does not publish it. Switch versions explicitly and verify anonymous full and range responses at the same URL. Withdraw the link and confirm that a private grant still follows its own policy.
 - The same behavior holds on each supported database engine. These are release acceptance criteria, not recorded test results.

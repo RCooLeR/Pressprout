@@ -212,4 +212,14 @@ func TestNetworkDirectoryHTTPContract(t *testing.T) {
 	input["key"] = "different"
 	request(http.MethodPost, provisions, other, "", input, http.StatusConflict)
 	request(http.MethodPut, sitesPath+"/"+reserved.SiteID.String(), other, versionTag(1), details(reserved), http.StatusConflict)
+	remove := map[string]uuid.UUID{"host_id": updated.HostID}
+	request(http.MethodDelete, updatePath, owner, versionTag(updated.Version), remove, http.StatusForbidden)
+	request(http.MethodDelete, updatePath, other, "", remove, http.StatusPreconditionRequired)
+	request(http.MethodDelete, updatePath, other, versionTag(1), remove, http.StatusConflict)
+	request(http.MethodDelete, updatePath, other, versionTag(updated.Version), map[string]uuid.UUID{"host_id": b.HostID}, http.StatusConflict)
+	request(http.MethodDelete, sitesPath+"/"+reserved.SiteID.String(), other, versionTag(1), map[string]uuid.UUID{"host_id": reserved.HostID}, http.StatusNoContent)
+	request(http.MethodDelete, updatePath, other, versionTag(updated.Version), remove, http.StatusNoContent)
+	if page := list(other, ""); len(page.Items) != 1 || page.Items[0] != b {
+		t.Fatalf("unexpected survivors: %+v", page)
+	}
 }

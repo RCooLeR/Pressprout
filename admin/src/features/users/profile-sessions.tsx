@@ -17,6 +17,7 @@ export function ProfileSessions({onBusy, onNotice, close}: {
   const [problem, setProblem] = useState("");
   const [ending, setEnding] = useState(false);
   const [endFailure, setEndFailure] = useState("");
+  const [bulkFailure, setBulkFailure] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const request = new AbortController();
@@ -33,15 +34,16 @@ export function ProfileSessions({onBusy, onNotice, close}: {
   const endOthers = async () => {
     if (ending) return;
     setEnding(true);
-    setProblem("");
+    setBulkFailure("");
+    setEndFailure("");
     try {
       const {ended} = await endOtherSessions();
       onNotice(deskPlural(locale, sessionsEnded, ended));
-      setRevision(previous => previous + 1);
     } catch (error) {
       if (accessLost(error)) { close(t("Your session ended. Sign in again.")); return; }
-      setProblem(errorText(error));
+      setBulkFailure(errorText(error));
     } finally {
+      setRevision(previous => previous + 1);
       setEnding(false);
     }
   };
@@ -49,6 +51,7 @@ export function ProfileSessions({onBusy, onNotice, close}: {
   const endOne = async (id: string) => {
     if (ending) return;
     setEnding(true);
+    setBulkFailure("");
     setEndFailure("");
     try {
       await endSession(id);
@@ -61,7 +64,7 @@ export function ProfileSessions({onBusy, onNotice, close}: {
       setRevision(previous => previous + 1);
     }
   };
-  const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
+  const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "medium"});
   const others = sessions?.filter(session => !session.current).length ?? 0;
   return <section className="ps-users-section" aria-labelledby="ps-profile-sessions">
     <h2 id="ps-profile-sessions">{t("Sessions")}</h2>
@@ -74,14 +77,15 @@ export function ProfileSessions({onBusy, onNotice, close}: {
       <caption className="visually-hidden">{t("Your sessions")}</caption>
       <thead><tr><th scope="col">{t("Session")}</th><th scope="col">{t("Signed in")}</th><th scope="col">{t("Expires")}</th>
         <th scope="col"><span className="visually-hidden">{t("Actions")}</span></th></tr></thead>
-      <tbody>{sessions.map(session => <tr key={session.id}>
+      <tbody>{sessions.map((session, index) => <tr key={session.id}>
         <td>{session.current ? <strong>{t("This browser")}</strong> : t("Another session")}</td>
         <td><time dateTime={session.signed_in_at}>{time.format(new Date(session.signed_in_at))}</time></td>
         <td><time dateTime={session.expires_at}>{time.format(new Date(session.expires_at))}</time></td>
-        <td>{!session.current && <button type="button" className="rc-button" disabled={ending} aria-label={t("Sign out of this session")}
+        <td>{!session.current && <button type="button" className="rc-button" disabled={ending} aria-label={[t("Sign out of this session"), index + 1, time.format(new Date(session.signed_in_at))].join(", ")}
           onClick={() => void endOne(session.id)}>{t("Sign out")}</button>}</td>
       </tr>)}</tbody>
     </table></div>}
+    {bulkFailure && <Notice tone="error" inline><p>{t("Could not sign out everywhere else. Select “Sign out everywhere else” to try again.")} <span lang="en">{bulkFailure}</span></p></Notice>}
     <div className="ps-users-actions">
       <button type="button" className="rc-button" disabled={ending || !others} onClick={() => void endOthers()}>{t("Sign out everywhere else")}</button>
     </div>

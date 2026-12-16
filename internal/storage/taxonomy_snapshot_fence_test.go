@@ -51,6 +51,7 @@ func TestTaxonomyFullSnapshotAndConflictFence(t *testing.T) {
 	if !errors.Is(err, ErrTaxonomyParent) {
 		t.Fatalf("cycle: %v", err)
 	}
+	parents := []TaxonomyTerm{create("first", nil), create("second", nil)}
 	var wg sync.WaitGroup
 	var writes [2]OperationTaxonomyResult
 	var errs [2]error
@@ -60,9 +61,8 @@ func TestTaxonomyFullSnapshotAndConflictFence(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			desc := []string{"winner-a", "winner-b"}[i]
 			v := in
-			v.Description = &desc
+			v.ParentID = &parents[i].ID
 			writes[i], errs[i] = s.WriteOperationTaxonomyTerm(ctx, OperationAuthority(owner), v, &state)
 		}(i)
 	}
@@ -70,6 +70,11 @@ func TestTaxonomyFullSnapshotAndConflictFence(t *testing.T) {
 	wg.Wait()
 	if errs[0] != nil || errs[1] != nil || (writes[0].Current == nil) == (writes[1].Current == nil) {
 		t.Fatalf("concurrent snapshot: %+v %+v %v", writes, errs[0], errs[1])
+	}
+	for i, write := range writes {
+		if write.Current != nil && write.Current.ParentID != parents[1-i].ID {
+			t.Fatalf("second move did not report the winning parent: %+v", write.Current)
+		}
 	}
 	legacy := TaxonomyTermInput{TermID: child.ID, Kind: "category", Locale: "en", Label: "new", Slug: "new", Expected: &TaxonomyTermLocalization{Label: "old", Slug: "old"}}
 	var revoked bool

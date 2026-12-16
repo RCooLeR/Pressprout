@@ -276,7 +276,7 @@ test("operators invite a user by email and mail an account a reset link", {timeo
   await send.click();
   await page.getByText("Reset link sent.").waitFor();
   await send.click();
-  await page.getByText("A link sent in the last 30 minutes still works. Ask them to check their mail.").waitFor();
+  await page.getByText("An invitation or password reset link still works. Ask them to check their mail.").waitFor();
   assert.equal(requests.filter(request => request.path === `/api/v1/users/${id(90)}/password-reset`).length, 2);
 }));
 

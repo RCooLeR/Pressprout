@@ -160,12 +160,24 @@ func (s *Store) provisionPoint(name string) error {
 }
 func discardConnection(c *sql.Conn) { _ = c.Raw(func(any) error { return driver.ErrBadConn }) }
 
+// Bound each wait independently of migration execution and subsequent backfills.
+func acquirePostgresLock(ctx context.Context, conn *sql.Conn, name, id string) error {
+	wait, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	if _, err := conn.ExecContext(wait, "SELECT pg_advisory_lock($1)", id); err != nil {
+		if wait.Err() != nil {
+			return fmt.Errorf("waiting for PostgreSQL %s lock: %w", name, wait.Err())
+		}
+		return fmt.Errorf("acquire PostgreSQL %s lock failed: %s", name, sanitizeMigrationError(err))
+	}
+	return nil
+}
+
 // Offline backfills serialize on one dedicated session. The lock cannot leak
 // into the pool if cancellation makes explicit unlock fail.
 func (s *Store) lockProvision(ctx context.Context, c *sql.Conn) error {
 	if s.engine == PostgreSQL {
-		_, err := c.ExecContext(ctx, "SELECT pg_advisory_lock(5787781328400121)")
-		return err
+		return acquirePostgresLock(ctx, c, "provisioning", "5787781328400121")
 	}
 	var got sql.NullInt64
 	if err := c.QueryRowContext(ctx, "SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':pressprout.hybrid.upgrade'),256),30)").Scan(&got); err != nil {

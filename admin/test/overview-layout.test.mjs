@@ -86,7 +86,8 @@ test("site health rules rate each source", async () => {
 
   assert.equal(checks.themeCheck({active:null}).message, "The built-in default theme");
   assert.deepEqual(checks.themeCheck({active:{id:"garden", version:"1.4.0"}}).values, {theme:"garden", version:"1.4.0"});
-  assert.equal(checks.tracesCheck({enabled:false}).message, "Sampling is off.");
+  assert.equal(checks.tracesCheck({enabled:false, items:[]}).message, "Sampling is off.");
+  assert.equal(checks.tracesCheck({enabled:false, items:[{}]}).message, "Sampling is off.");
   assert.deepEqual(checks.tracesCheck({enabled:true, items:[{}, {}]}).values, {count:2});
   assert.equal(checks.publicationsCheck({items:[]}, 30).level, "good");
   assert.deepEqual(checks.publicationsCheck({items:[{}], next:"x"}, 30), {level:"critical", message:"Failed in the last {days} days: {count}", values:{days:30, count:"1+"}});

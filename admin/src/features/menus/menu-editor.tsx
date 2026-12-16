@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {Notice} from "@rcooler/react-admin";
 import type {ContentType} from "../../api";
-import {APIError, errorText, writeJSON} from "../../api";
+import {APIError, errorText, canonicalJSON} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
@@ -45,10 +45,12 @@ function showingLocations(locations: MenuLocations, menuKey: string, saved: bool
   return new Set(locations.locations.filter(row => row.menu_key === menuKey || (saved && !row.menu_key && row.location === menuKey)).map(row => row.location));
 }
 
-export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, onSaved, onDeleted}: {
+export function MenuEditor({locale, menuKey, locations, initialLocations, onAssigned, types, onDirty, onBusy, onSaved, onDeleted}: {
   locale: string;
   menuKey: string;
   locations: MenuLocations;
+  initialLocations: ReadonlySet<string> | undefined;
+  onAssigned: (locations: MenuLocations) => void;
   types: readonly ContentType[];
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
@@ -62,8 +64,8 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
   const [menu, setMenu] = useState<Menu>();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [name, setName] = useState("");
-  const [baseline, setBaseline] = useState("");
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
+  const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(() => new Map(Array.from(initialLocations ?? [], key => [key, true] as const)));
+  const [assignmentError, setAssignmentError] = useState("");
   const [loadProblem, setLoadProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -81,8 +83,15 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
   const tree = useRef<HTMLDivElement>(null);
 
   const saved = !!menu && menu.version > 0;
-  const state = (entries: MenuEntry[], menuName: string, locationKeys: ReadonlySet<string>) => writeJSON({entries, name: menuName, locations: [...locationKeys].sort()});
-  const dirty = !!menu && state(savedEntries(items), name, chosen) !== baseline;
+  const showing = showingLocations(locations, menuKey, saved);
+  const changes = locations.locations.flatMap(({location}) => {
+    const want = choices.get(location);
+    return want === undefined || want === showing.has(location) ? [] : [{location, menu_key: want ? menuKey : ""}];
+  });
+  const treeDirty = !!menu && (name !== menu.name || canonicalJSON(savedEntries(items)) !== canonicalJSON(menu.entries));
+  const dirty = treeDirty || changes.length > 0;
+  const needsItems = !items.length && changes.some(change => change.menu_key);
+  const saveLabel = assignmentError && !treeDirty && dirty ? t("Retry display locations") : t("Save menu");
   const locked = busy || review;
   const total = itemCount(items);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
@@ -105,14 +114,6 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
     loadMenu(locale, menuKey, request.signal).then(accept, error => { if (!request.signal.aborted) setLoadProblem(errorText(error)); });
     return () => request.abort();
   }, [locale, menuKey, attempt, accept]);
-
-  // The baseline follows the loaded menu and the locations that show it.
-  useEffect(() => {
-    if (!menu) return;
-    const keys = showingLocations(locations, menuKey, menu.version > 0);
-    setChosen(keys);
-    setBaseline(state(menu.entries, menu.name, keys));
-  }, [menu, locations, menuKey]);
 
   // Titles and types of linked articles, for the item types and "Original".
   const linked = contentIDs(items).join(",");
@@ -213,13 +214,13 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
   };
   const cancel = (item: MenuItem) => {
     const snapshot = snapshots.current.get(item.id);
-    if (snapshot) change(item.id, {label: snapshot.label, url: snapshot.url, title: snapshot.title, rel: snapshot.rel, newTab: snapshot.newTab});
+    if (snapshot) change(item.id, {label: snapshot.label, url: snapshot.url, title: snapshot.title, rel: snapshot.rel, className: snapshot.className, newTab: snapshot.newTab});
     setOpen(previous => { const next = new Set(previous); next.delete(item.id); return next; });
     pendingFocus.current = {id: item.id, selector: "[data-menu-toggle]"};
   };
 
   const save = async () => {
-    if (!menu || locked) return;
+    if (!menu || locked || needsItems) return;
     setProblem("");
     const invalid = invalidItems(items);
     if (invalid.length || nameProblem(name)) {
@@ -232,16 +233,19 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
     }
     setBusy(true);
     try {
-      const updated = await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim());
-      const changes = locations.locations.flatMap(row => {
-        const want = chosen.has(row.location);
-        if (want && row.menu_key !== menuKey && !(row.location === menuKey && !row.menu_key)) return [{location: row.location, menu_key: menuKey}];
-        if (!want && row.menu_key === menuKey) return [{location: row.location, menu_key: ""}];
-        return [];
-      });
-      if (changes.length) await assignLocations(locale, changes);
+      const updated = treeDirty || !saved ? await saveMenu(locale, menuKey, menu.version, savedEntries(items), name.trim()) : menu;
       accept(updated);
       setShowProblems(false);
+      if (changes.length) {
+        try {
+          onAssigned(await assignLocations(locale, changes));
+        } catch (error) {
+          setAssignmentError(errorText(error));
+          return;
+        }
+      }
+      setAssignmentError("");
+      setChoices(new Map());
       onSaved(t("Menu “{name}” saved.", {name: updated.name || updated.key}));
     } catch (error) {
       if (error instanceof APIError && error.status === 412) {
@@ -290,14 +294,15 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
           aria-invalid={!!nameError} aria-describedby={nameError ? `${id}-name-error` : `${id}-key`} onChange={event => setName(event.target.value)}/>
         <span id={`${id}-key`} className="ps-menus-key">{t("Key")} <code>{menu.key}</code></span>
         <span className="ps-menus-grow"/>
-        <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty}>{t("Save menu")}</button>
+        <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty || needsItems}>{saveLabel}</button>
         {nameError && <p id={`${id}-name-error`} className="ps-menus-error ps-menus-wide">{t(nameError)}</p>}
       </div>
       <div className="ps-menus-editor-body">
         {problem && <Notice tone="error" inline><p>{problem}</p></Notice>}
+        {assignmentError && dirty && <Notice tone="error" inline><p>{t("The menu was saved, but its display locations could not be updated.")} <span lang="en">{assignmentError}</span></p></Notice>}
         {review && <MenuConflict latest={latest} busy={busy}
           onKeep={() => { if (latest) { setMenu(latest); setReview(false); setLatest(undefined); } }}
-          onUseLatest={() => { if (latest) { accept(latest); setReview(false); setLatest(undefined); } }}
+          onUseLatest={() => { if (latest) { accept(latest); setChoices(new Map()); setAssignmentError(""); setReview(false); setLatest(undefined); } }}
           onRetry={() => { void loadMenu(locale, menuKey).then(setLatest, error => setProblem(errorText(error))); }}/>}
         <h2 id={`${id}-structure`} className="ps-menus-column-heading" tabIndex={-1}>{t("Menu structure")}</h2>
         <p className="ps-menus-help">{t("Drag the items into the order you prefer; drag right to make a sub item. Open an item to change its settings or to move it with the keyboard.")}</p>
@@ -321,6 +326,7 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
         </div>
         {declared.length > 0 && <fieldset className="ps-menus-settings" disabled={locked}>
           <legend>{t("Menu settings")}</legend>
+          {needsItems && <p className="ps-menus-help">{t("Add an item before assigning this menu to a display location.")}</p>}
           <div className="ps-menus-settings-row">
             <span className="ps-menus-settings-label" id={`${id}-display`}>{t("Display location")}</span>
             <div className="ps-menus-settings-options" role="group" aria-labelledby={`${id}-display`}>
@@ -328,12 +334,11 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
                 const byKey = saved && !row.menu_key && row.location === menuKey;
                 const other = row.menu_key && row.menu_key !== menuKey ? row.menu_key : "";
                 return <label key={row.location} className="ps-menus-check">
-                  <input type="checkbox" className="form-check-input" checked={chosen.has(row.location)} disabled={byKey}
-                    onChange={event => setChosen(previous => {
-                      const next = new Set(previous);
-                      if (event.target.checked) next.add(row.location); else next.delete(row.location);
-                      return next;
-                    })}/>
+                  <input type="checkbox" className="form-check-input" checked={choices.get(row.location) ?? showing.has(row.location)} disabled={byKey}
+                    onChange={event => {
+                      setChoices(new Map(choices).set(row.location, event.target.checked));
+                      setAssignmentError("");
+                    }}/>
                   <span>{locationLabel(row, t("Primary menu")) ?? row.location}
                     {locationLabel(row, t("Primary menu")) && <>{" "}<code className="ps-menus-location-code">{row.location}</code></>}
                     {byKey && <span className="ps-menus-muted"> {t("(shown here because the keys match)")}</span>}
@@ -360,7 +365,7 @@ export function MenuEditor({locale, menuKey, locations, types, onDirty, onBusy, 
             : <span className="ps-menus-muted">{t("Not saved yet")}</span>}
         <span className="ps-menus-count">{t("Items: {count} of {max} · up to {depth} levels", {count: total, max: maxMenuItems, depth: maxMenuDepth})}</span>
         <span className="ps-menus-state" role="status">{dirty ? t("Unsaved changes") : saved ? t("Saved") : ""}</span>
-        <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty}>{t("Save menu")}</button>
+        <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty || needsItems}>{saveLabel}</button>
       </div>
     </form>
   </div>;

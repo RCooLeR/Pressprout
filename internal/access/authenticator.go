@@ -20,8 +20,9 @@ import (
 )
 
 var (
-	ErrAuthenticatorRequired    = errors.New("authenticator code required")
-	ErrAuthenticatorUnavailable = errors.New("authenticator key unavailable")
+	ErrAuthenticatorSetupExpired = errors.New("authenticator setup expired")
+	ErrAuthenticatorRequired     = errors.New("authenticator code required")
+	ErrAuthenticatorUnavailable  = errors.New("authenticator key unavailable")
 )
 
 // AuthenticatorKey protects seeds in the database and backups with a key shared by the installation’s replicas.
@@ -141,19 +142,22 @@ func (k *AuthenticatorKey) setupToken(site, user uuid.UUID, version int64, secre
 	return base64.RawURLEncoding.EncodeToString(ciphertext)
 }
 
-func (k *AuthenticatorKey) openSetup(site, user uuid.UUID, version int64, token string, now time.Time) (string, bool) {
+func (k *AuthenticatorKey) openSetup(site, user uuid.UUID, version int64, token string, now time.Time) (string, error) {
 	if len(token) > 256 {
-		return "", false
+		return "", ErrCredentials
 	}
 	ciphertext, err := base64.RawURLEncoding.Strict().DecodeString(token)
 	if err != nil {
-		return "", false
+		return "", ErrCredentials
 	}
 	payload, err := k.aead.Open(nil, nil, ciphertext, append(authenticatorBinding(site, user), "/setup"...))
-	if err != nil || len(payload) != 48 || binary.BigEndian.Uint64(payload[:8]) <= uint64(now.Unix()) || binary.BigEndian.Uint64(payload[8:16]) != uint64(version) {
-		return "", false
+	if err != nil || len(payload) != 48 || binary.BigEndian.Uint64(payload[8:16]) != uint64(version) {
+		return "", ErrCredentials
 	}
-	return string(payload[16:]), true
+	if binary.BigEndian.Uint64(payload[:8]) <= uint64(now.Unix()) {
+		return "", ErrAuthenticatorSetupExpired
+	}
+	return string(payload[16:]), nil
 }
 
 // EnableAuthenticator rechecks the current password before consuming the enrollment step.
@@ -170,9 +174,9 @@ func (s *Service) EnableAuthenticator(ctx context.Context, p Principal, password
 		return nil, ErrCredentials
 	}
 	now := s.now().UTC()
-	secret, ok := s.authenticator.openSetup(p.SiteID, p.UserID, account.Version, setupToken, now)
-	if !ok {
-		return nil, ErrCredentials
+	secret, err := s.authenticator.openSetup(p.SiteID, p.UserID, account.Version, setupToken, now)
+	if err != nil {
+		return nil, err
 	}
 	counter, ok := webauth.MatchTOTP(secret, code, now)
 	if !ok {

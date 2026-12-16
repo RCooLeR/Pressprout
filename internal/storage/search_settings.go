@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// SearchSettings selects reader search policy on one public host. Runtime
+// SearchSettings selects reader search and automatic indexing policy on one public host. Runtime
 // preserves deployment configuration until an operator explicitly chooses a mode.
 type SearchSettings struct {
 	Version   int64  `json:"version"`

@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Onay günlüğü",
+    "Loading…": "Yükle...",
+    "Previous page": "Önceki Sayfa",
+    "Next page": "Sonraki sayfa",
+    "Page {page} · {count} records": "Sayfa {page} · {count} kayıt",
+    "Settings saved. Consent controls are still active.": "Ayarlar kaydedildi. Onay denetimleri hâlâ etkin.",
+    "Settings saved. Could not verify whether consent controls are off.": "Ayarlar kaydedildi. Onay denetimlerinin kapalı olup olmadığı doğrulanamadı.",
+    "Retry disabling consent": "Onayı devre dışı bırakmayı yeniden dene"
   },
   "features/article-history/messages": {
     "Read revision history": "Düzenleme geçmişini oku",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "Adres doğrulanamadı. Daha sonra tekrar deneyin.",
     "Password saved. Sign in with your username and new password.": "Parola kaydedildi. Kullanıcı adınız ve yeni parolanızla oturum açın.",
     "Choose your password": "Parolanızı seçin",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Bu davet bağlantısı geçersiz veya süresi dolmuş. Site yöneticisinden sizi yeniden davet etmesini isteyin.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Hoş geldiniz! Davet edildiğiniz hesap için parolanızı seçin, ardından e-postadaki kullanıcı adıyla oturum açın.",
     "Saving…": "Kaydediliyor…",
     "Save password": "Parolayı kaydet",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Pressprout kurtarma kodları",
     "Use a recovery code": "Kurtarma kodu kullan",
     "Use your authenticator app": "Kimlik doğrulama uygulamanızı kullanın",
-    "Recovery code": "Kurtarma kodu"
+    "Recovery code": "Kurtarma kodu",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Bu kurulum anahtarının süresi doldu. Kurulumu yeniden başlatın ve kimlik doğrulama uygulamanızdaki eski kaydı değiştirin.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Bu davet bağlantısı geçersiz veya süresi dolmuş. Giriş sayfasında kullanıcı adınızla parola sıfırlama isteğinde bulunun veya site yöneticisinden sıfırlama bağlantısı göndermesini isteyin."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF metin dönüştürme",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Geri dönüş talep depolama kullanılamaz. Talep sonucu bilinmeyen sürece bu sayfayı açık tutun.",
     "Loading approved image request…": "İsteğe bağlı görüntüleme talebi...",
     "Loading recent image requests…": "Son zamanlarda yapılan görüntüleme talepleri...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Başka bir başlangıç yapmadan önce belirsiz görüntüleme istekleri inceleyin ve çözün veya açıkça bırakın.",
     "Image brief": "Resim Kısa",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Görüntü kısa resimde en fazla 4096 UTF-8 byte kullanın.",
     "Retry same image request": "Aynı resim isteği geri yükle",
@@ -317,7 +325,6 @@
     "Model:": "Model için :",
     "Request": "İsteğe",
     "Result code:": "Sonuç kodu :",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Tedarikçi tamamlanması bilinmemektedir. Bu isteği güncelleyin veya başka bir isteği başlatmadan önce açıkça bırakın. İptal, sağlayıcının durdurduğunu veya herhangi bir maliyetin meydana gelmediğini kanıtlamaz.",
     "Abandon uncertain request": "Belirsiz talep bırakma",
     "Cancel image request": "Resim İsteği iptal",
     "The generated version is private.": "Oluşturulan versiyon özel.",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Bu görüntüyü eklemek 2 MiB vücut sınırını aşacaktır. Önce vücudu kısaltın.",
     "There is no proposed image to add.": "Ekleyecek bir resim yok.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Bu önerinin incelenmesi sırasında gösterilen görüntü değişti. Mevcut seçiminiz devam ediyor.",
-    "The request could not be completed.": "Talep tamamlanamadı."
+    "The request could not be completed.": "Talep tamamlanamadı.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Bazı görsel isteklerinin sonucu belirsiz. Aynı talimatları yeniden göndermeden önce isteklerin durumunu kontrol edin.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Sağlayıcının işlemi tamamlayıp tamamlamadığı bilinmiyor. Aynı talimatları yeniden göndermeden önce bu isteği kontrol edin. İstekten vazgeçmeniz sağlayıcının işlemi durdurduğunu veya ücret alınmadığını göstermez.",
+    "Load older image requests": "Önceki görsel isteklerini yükle",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Bu işçi farklı bir sağlayıcı veya tarif kullanıyor. İşleri tamamlanana veya iptal işlemi onaylanana kadar ilk yapılandırmayı kullanan bir işçiyi çalışır durumda tutun."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Doğru cümleler kontrol edin",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Rich-tekst önerileri orijinal sınır boşluklarını korumalıdır ve çizgi kesintileri ekleyemez.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Bu alan değişti. Değişikliklerinizi saklayın veya kaydettikten sonra yeni öneriler isteyin.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Rich-text sınır alanları ve yapısal çizgi kırılmaları değiştirilmeden tutun.",
-    "The request could not be completed.": "Talep tamamlanamadı."
+    "The request could not be completed.": "Talep tamamlanamadı.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Gövdeye metin eklemeden önce gövdenin HTML kodunu düzeltin veya kod değişikliklerinizi geri alın."
   },
   "article-messages": {
     "Language": "Dil",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "Bu kurtarma kopyası artık kullanılamaz.",
     "This account cannot recover edits for this locale.": "Bu hesap bu site için düzenlemeleri geri alamaz.",
     "The content type for this recovery copy is unavailable.": "Bu kurtarma kopyası için içerik türü kullanılamaz.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Şifre güncellenmiş ve taslak değişti. Yeniden tasarruf etmeden önce mevcut tasarıyı gözden geçirin."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Şifre güncellenmiş ve taslak değişti. Yeniden tasarruf etmeden önce mevcut tasarıyı gözden geçirin.",
+    "Review source article ↗": "Kaynak makaleyi incele ↗",
+    "Use this source revision": "Kaynağın bu revizyonunu kullan",
+    "Revoke preview link": "Önizleme bağlantısını iptal et",
+    "Cancel": "İptal",
+    "Revision {revision} is scheduled for publication at {time}.": "{revision} numaralı revizyonun yayımlanacağı zaman: {time}.",
+    "Withdraw and cancel scheduled publication": "Geri çek ve planlanan yayını iptal et",
+    "Withdraw and keep scheduled publication": "Geri çek ve planlanan yayını koru",
+    "The restored draft omits terms no longer available in this language.": "Geri yüklenen taslakta bu dilde artık kullanılamayan terimler yer almıyor.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "İlk revizyon kullanılamıyor. Düzenlemeleriniz bu tarayıcıda hâlâ kayıtlı ancak otomatik olarak birleştirilemiyor."
   },
   "article-module-actions": {
     "Module actions": "Modül Etkinlikleri",
@@ -643,7 +664,8 @@
     "Desktop": "Desktop Hakkında",
     "Mobile": "Mobilyaları",
     "{count} / {limit} characters": "{count} / {limit} Karakterler",
-    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir."
+    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir.",
+    "Suggested snippet from article text": "Makale metninden önerilen alıntı"
   },
   "block-messages": {
     "Add media": "Ortam ekle",
@@ -1141,7 +1163,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Bu iz artık bu durumda kullanılamaz. Mevcut örnekleri görmek için güncelleyin.",
     "Retry trace": "Geri Dönüşüm Tracks",
     "Loading request traces…": "İsteğe bağlı izleme talimatları...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Ameliyatı engellemek zorundadır. {variable} Server'ı başlatırken ayarlayın.",
     "No sampled requests on this instance yet.": "Henüz bu konuda herhangi bir örnek talep yok.",
     "Request diagnostics": "Diagnostik İsteğe İlişkin",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Site veritabanından yayın olayları ve bu sunucu örneği tarafından örneklenen isteklilik izleri.",
@@ -1174,7 +1195,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Sample kaldırıldı",
+    "HTML caching is disabled on this instance.": "Bu kurulumda HTML önbellekleme devre dışı."
   },
   "diagnostics": {
     "Module action": "Modül Etkinliği",
@@ -1245,7 +1268,8 @@
     "Discussion policy saved.": "Siyaset kurtarma politikası.",
     "Discussion policy changed. Check the current setting and save again.": "Tartışma politikası değişti. Mevcut ayarları kontrol edin ve tekrar kaydedin.",
     "Discussion status updated.": "Tartışma Durumu Güncellenmiştir.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Bu yorum onu incelediğinizde değişti. Tekrar denemeden önce mevcut durumunu kontrol edin."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Bu yorum onu incelediğinizde değişti. Tekrar denemeden önce mevcut durumunu kontrol edin.",
+    "Pending comments": "Bekleyen yorumlar"
   },
   "download-limits": {
     "Grant quota": "KDV Ödeme",
@@ -1323,7 +1347,12 @@
     "Withdraw": "Geri çekilme",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Her eylem için gelecekteki bir zaman seçin ve yerel bir zaman tekrarlandığında meydana gelen seçin.",
     "Due at ({timezone})": "Çıkış Tarihi ({timezone})",
-    "Campaign authorized": "Kampanya İzin Verildi"
+    "Campaign authorized": "Kampanya İzin Verildi",
+    "Pending action to replace": "Değiştirilecek bekleyen işlem",
+    "Replace the pending actions shown above": "Yukarıdaki bekleyen işlemleri değiştir",
+    "End at (optional)": "Sonuç (Opsiyonel)",
+    "End time occurrence": "Zamanın Sonu Olayları",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Yayınlamadan sonra geçerli bir son zaman seçin. Yerel zaman tekrarlanırsa, meydana geldiğini seçin."
   },
   "editorial-review": {
     "Decision recorded": "Kayıtlı Karar",
@@ -1379,7 +1408,12 @@
     "Comment added.": "nasıl eklendi",
     "Review requested.": "İnceleme talep edildi.",
     "Review decision saved.": "Kurtarma kararı alınmıştır.",
-    "The preview server returned an invalid URL.": "Önizleme sunucusu, geçersiz bir URL döndü."
+    "The preview server returned an invalid URL.": "Önizleme sunucusu, geçersiz bir URL döndü.",
+    "Decision recorded by {username}": "Kararı kaydeden: {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "İnceleme istediğinizde bu makalenin hem bu revizyonu hem de sonraki tüm revizyonları için yayımdan önce bağımsız onay gerekecek.",
+    "No independent publisher is available for this language.": "Bu dil için bağımsız bir yayımcı bulunmuyor.",
+    "Update reviewer": "İnceleyeni güncelle",
+    "Reviewer updated.": "İnceleyen güncellendi."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Editörlük araçları yükleme...",
@@ -1452,7 +1486,8 @@
     "The cover image changed in your working draft.": "İş planınızda resim değişikliği yapılmıştır.",
     "The proposed image is unavailable as a cover.": "Önerilen resim kapağı olarak kullanılamaz.",
     "The request could not be completed.": "Talep tamamlanamadı.",
-    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir."
+    "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir.",
+    "Discard proposal and replace external access token": "Öneriyi reddet ve harici erişim belirtecini değiştir"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1717,7 +1752,14 @@
     "Body, fields and categories change in Edit.": "Vücut, alanlar ve kategoriler Edit'de değişir.",
     "Choose a valid future time in your local time zone.": "Yerel saat bölgesinde geçerli bir gelecekteki saat seçin.",
     "Choose which occurrence of this local time to schedule.": "Bu yerel saatin hangi olayı programlamak için seçin.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Taslaklara etiket ekle",
+    "Remove tag from drafts": "Taslaklardan etiketi kaldır",
+    "Select articles in one language to edit tags.": "Etiketleri düzenlemek için tek bir dildeki makaleleri seçin.",
+    "No matching articles in Trash.": "Çöp kutusunda eşleşen makale yok.",
+    "Manage the pending schedule in Edit.": "Bekleyen zamanlamayı Düzenle bölümünden yönetin.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Atlandı. Bu makaleyi özel yapmadan önce bekleyen zamanlamayı Düzenle bölümünden yönetin.",
+    "Draft revision {revision} saved. Could not change the status.": "{revision} numaralı taslak revizyonu kaydedildi. Durum değiştirilemedi."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -1732,9 +1774,18 @@
     "Article deleted permanently.": "Yazı kalıcı olarak silindi.",
     "{count} articles deleted permanently.": "{count} sayılı Kanun’da belirtilen şartlar doğrultusunda,",
     "Menu items removed: {count}.": "Yorumlar için tıklayın: {count}",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Diğer makaleler hala bu bölümde yer alıyor veya bir işçi etkinliklerini sunuyor. Daha sonra tekrar deneyin."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Saklanan bir revizyon hâlâ bu bölümü içeriyor veya bir işçi bölümün olaylarını iletiyor."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Herkese açık URL",
+    "Publish": "Yayımla",
+    "Unpublish": "Yayından kaldır",
+    "Public": "Herkese açık",
+    "Copied": "Kopyalandı",
+    "Load more": "Daha fazla yükle",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Yayımlanan sürümü herkes indirebilir. Parola, koşul veya kota eklenirse herkese açık bağlantı devre dışı kalır.",
+    "Download created.": "İndirme oluşturuldu.",
+    "The log contains no IP addresses, browsers or reader names.": "Günlükte IP adresleri, tarayıcılar veya okuyucu adları yer almaz.",
     "Downloads": "İndirmeler",
     "All downloads": "Tüm Downloads",
     "Add new": "Yeni ekleme",
@@ -1792,7 +1843,7 @@
     "Expires {date}": "{date} izlenme",
     "Expired {date}": "{date} izlenme",
     "Pinned to an article": "Bir makaleye girdi",
-    "Open": "Aç",
+    "Private": "Özel",
     "Loading the download…": "Download için tıklayınız...",
     "This download does not exist on this site.": "Bu download bu siteye ait değildir.",
     "Back to all downloads": "Tüm Downloads'a Dön",
@@ -1891,7 +1942,6 @@
     "Failed responses": "Başarısız cevaplar",
     "Unfinished requests": "Bitmeyen Başvuru",
     "Export CSV": "CSV Yorumlar",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Günlük kayıtlar yalnızca değişiklikleri ve dosya istekleri sağlar: IP adres, tarayıcı veya okuyucu adları yoktur. Her giriş, onu oluşturan desteği adlandırır.",
     "Filter the log": "Filtreyi Kapatın",
     "All events": "Tüm olaylar",
     "Filter": "Filtreye",
@@ -1938,7 +1988,6 @@
     "Save": "Kaydet",
     "Title saved.": "Adı kurtarılmıştır",
     "The download changed elsewhere and was reloaded.": "Download başka yerde değiştirildi ve yeniden yüklendi.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download oluşturulmuştur. Aşağıdaki veya komut satırı ile sürümleri için ödeme yapın.",
     "Enter a whole number from 1 to 9223372036854775807.": "1 ile 9223372036854775807 arasındaki bir sayı girin.",
     "Enter a date and time in UTC.": "UTC'de bir tarih ve saat girin.",
     "Choose a time in the future.": "Gelecekte bir zaman seçin.",
@@ -2006,15 +2055,19 @@
     "Copy": "Kopyala",
     "Token copied.": "Kopyalanmış bir şey.",
     "Could not copy. Select the token and copy it by hand.": "Kopyalayamadım bile. Token'i seçin ve el ile kopyalayın.",
-    "Download URL": "İndir URL",
-    "Terms URL": "İsim URL",
     "Done": "Tamam",
     "Download changed": "Download Değiştirme",
     "Version removed": "Versiyon kaldırıldı",
     "{count} downloads revoked.": {
       "one": "{count} indirmenin geçerliliği iptal edildi.",
       "other": "{count} indirmenin geçerliliği iptal edildi."
-    }
+    },
+    "Direct download URL": "Doğrudan indirme URL'si",
+    "Browser link": "Tarayıcı bağlantısı",
+    "Account ID": "Hesap kimliği",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Bağlı makale değişti veya artık herkese açık değil. Herkese açık güncel revizyon için yeni bir indirme oluşturun ve eski bağlantılarla erişim izinlerini değiştirin.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} arşivlensin mi? Geçmiş erişim izinleri, notlar ve indirmeler kayıtlarda kalır. Geri yüklemek için sürümü yeniden ekleyin.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Alıcıya tarayıcı bağlantısını gönderin ve belirteci ayrı olarak paylaşın. Doğrudan URL için kimlik doğrulaması gerekir."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "editörlük",
@@ -2176,7 +2229,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "“{title}” ile ilgili yorumlar var. Bunu kullanan yazılar bloklarını koruyor.",
     "Save": "Kaydet",
     "Product reference": "Ürün başvurusu",
-    "Select an approved product offer.": "Onaylı bir ürün teklifi seçin."
+    "Select an approved product offer.": "Onaylı bir ürün teklifi seçin.",
+    "Refresh patterns": "Desenleri yenile",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "“{title}” içindeki {number} numaralı blok burada kullanılamayan bir bölüme bağlı. Deseni eklemek için yerine başka bir bölüm seçin."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2205,7 +2260,13 @@
     "Add media": "Ortam ekle",
     "Insert into article": "Makaleye ekleme",
     "This content type has no body text. Use the title and its fields.": "Bu içerik türü vücut metni yoktur. Başlık ve alanları kullanın.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Bu makale daha önceden vücut metinleri var. Kaydetmek vücudu kaldırır; önceki revizyonlar onu korur."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Bu makale daha önceden vücut metinleri var. Kaydetmek vücudu kaldırır; önceki revizyonlar onu korur.",
+    "Restore from Trash": "Çöp kutusundan geri yükle",
+    "Choose a language": "Dil seç",
+    "Could not load translations.": "Çeviriyi yükleyemiyordum.",
+    "Make revision {revision} public": "{revision} numaralı revizyonu herkese aç",
+    "Make revision {revision} private": "{revision} numaralı revizyonu özel yap",
+    "Publish draft revision {revision}": "{revision} numaralı taslak revizyonunu yayımla"
   },
   "features/editor/fields/design": {
     "Content": "İçerik",
@@ -2323,7 +2384,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} bu yazıyı düzenliyor. Düzenleme, o ayrılana veya siz devralana kadar duraklatıldı.",
     "You are editing this article. Others can read it until you leave.": "Bu yazıyı düzenliyorsunuz. Siz ayrılana kadar başkaları onu okuyabilir.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Canlı güncellemeler kullanılamıyor. Kaydetme yine de daha yeni revizyonları denetler.",
-    "Dismiss": "Kapat"
+    "Dismiss": "Kapat",
+    "Your editing session expired. Try taking over again.": "Düzenleme oturumunuzun süresi doldu. Düzenlemeyi devralmayı yeniden deneyin.",
+    "This account cannot edit this article.": "Bu hesap bu makaleyi düzenleyemez.",
+    "Could not take over. Try again.": "Düzenleme devralınamadı. Yeniden deneyin."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO Kontrolü",
@@ -2568,7 +2632,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Bir değişken seçin ve kurşun üzerinde yerleştirin. Bilinmeyen değişkenler kaydedilemez.",
     "Template saved. New messages use it right away.": "Tapınak kurtarıldı Yeni mesajlar hemen kullanın.",
     "The template cannot be saved. Correct the marked problems.": "Bu tapınak kurtarılamaz. Etiketlenmiş sorunları düzeltin.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Bu tapınak başka yerlerde değişti. Editör şimdi kaydedilmiş sürümünü gösterir; değişikliklerinizi tekrar uygulayın.",
     "Could not save the template.": "Tapınağı kurtaramıyorlardı.",
     "The built-in text applies again.": "Giriş yapılmış metin tekrar geçerlidir.",
     "Could not reset the template.": "Tapınağı yeniden kuramadım.",
@@ -2788,9 +2851,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Bu şablon başka bir yerde değiştirildi. Taslağınızı aşağıdaki kayıtlı metinle karşılaştırın.",
+    "Reapply draft": "Taslağı yeniden uygula",
+    "Keep only one route for {sender}.": "{sender} için yalnızca bir rota bırakın.",
+    "The message content has expired and cannot be resent.": "Mesaj içeriğinin süresi dolduğundan mesaj yeniden gönderilemiyor."
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Bu sürüm kullanılamıyor.",
     "Media Library": "Medya Kütüphanesi",
     "Media rights": "Medya Hakları",
     "Add new media file": "Yeni Media Dosyası",
@@ -2926,7 +2994,6 @@
     "Newest": "Yeniş",
     "Show this version": "Bu versiyonunu göster",
     "Upload a new version": "Yeni bir versiyon yüklemek",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Yeni bir sürüm, bu dosyanın kütüphanede yerini korur ve bu sürümün alt metni, başlıkları, açıklamaları ve hakları ile başlar, sonra düzenleyebilirsiniz. Makaleler, bir editör tarafından değiştirilene kadar zaten kullandıkları sürümü korur.",
     "Drop a file to upload": "Download için dosya indir",
     "Select a file": "Bir dosya seçin",
     "Replacement file": "Dosya değiştirme",
@@ -2960,7 +3027,15 @@
     "Library defaults · {language}": "Kütüphane Destek Programı {language}",
     "The library alt text and caption could not be loaded.": "Alt metin ve alt yazıları yüklemeyi başaramadı.",
     "The article keeps its own copy; edit it there.": "Makale kendi kopyasını korur; oraya düzenle.",
-    "Select a file to see its details.": "Detaylarını görmek için bir dosya seçin."
+    "Select a file to see its details.": "Detaylarını görmek için bir dosya seçin.",
+    "Article revision": "Makale revizyonu",
+    "Video poster or subtitles": "Video kapak görseli veya altyazılar",
+    "Some selected files are no longer available. Review your selection and try again.": "Seçtiğiniz bazı dosyalar artık kullanılamıyor. Seçiminizi gözden geçirip yeniden deneyin.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO görselleri JPEG, PNG, GIF veya WebP biçiminde olmalıdır. SVG kullanılamaz.",
+    "Approve inline image": "Satır içi görseli onayla",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Bu kapak görseli ziyaretçilerden gizleniyor. Onay verdiğinizde altyazılar kaydedilemese bile görsel hemen tüm sitede kullanılabilir hâle gelir.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Başka bir editör kapak görselini veya altyazıları değiştirdi. Sayfayı yeniden yüklemeden önce değişikliklerinizi kopyalayın.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Yeni sürüm, dosyanın kitaplıktaki yerini korur ve en son sürümden ({source}) alternatif metni, görsel yazılarını, açıklamayı ve hak bilgilerini kopyalar. Ardından bu bilgileri düzenleyebilirsiniz. Bir editör değiştirene kadar makaleler mevcut sürümü kullanmaya devam eder."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3164,7 +3239,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Bu dilde hiçbir menü “{key}” anahtarı yoktur, bu nedenle bu konumda hiçbir menü görüntülenmez.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Daha önceki bir konu ile ilgili. Onu temizleyin veya bu konuyu gösteren bir tema için saklayın.",
     "Save changes": "Değişiklikleri kaydet",
-    "Primary menu": "Ana menü"
+    "Primary menu": "Ana menü",
+    "Selected locations will change when you save this menu with items.": "Bu menüyü öğelerle birlikte kaydettiğinizde seçili konumlar değişecek.",
+    "Add an item before assigning this menu to a display location.": "Bu menüyü bir görüntüleme konumuna atamadan önce bir öğe ekleyin.",
+    "The menu was saved, but its display locations could not be updated.": "Menü kaydedildi ancak görüntüleme konumları güncellenemedi.",
+    "Retry display locations": "Görüntüleme konumlarını güncellemeyi yeniden dene"
   },
   "features/overview/overview-messages": {
     "Overview": "Genel bakış",
@@ -3320,7 +3399,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Sayfa kaldırılamadı. Bir site bölümünün kök sayfası, bölüm silinene kadar yerinde kalır.",
     "Pages outside the tree": "Ağaç dışındaki sayfalar",
     "Only pages appear here. Articles of other types join the tree through the API.": "Burada yalnızca sayfalar görünür. Diğer türlerdeki makaleler ağaca API aracılığıyla katılır.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500'den fazla sayfa ağacın dışında; ilk 500 tanesi listelendi.",
     "Every page is in the tree.": "Her sayfa ağaçta.",
     "Title": "Başlık",
     "Languages": "Diller",
@@ -3393,7 +3471,15 @@
     "This page is already the root of a site section.": "Bu sayfa zaten bir site bölümünün kökü.",
     "The site section could not be saved.": "Site bölümü kaydedilemedi.",
     "Reload": "Yeniden yükle",
-    "Open the page tree": "Sayfa ağacını aç"
+    "Open the page tree": "Sayfa ağacını aç",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Bu sayfa bir site bölümünün kök sayfasıdır. Bir site yöneticisi bu sayfayı yönetmek için Site bölümleri özelliğini yeniden etkinleştirebilir.",
+    "The tree changed. Review the updated tree and try again.": "Ağaç değişti. Güncel ağacı inceleyip yeniden deneyin.",
+    "The page tree is full.": "Sayfa ağacı dolu.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Toplam {total} sayfadan {completed} tanesi eklendi. “{title}” eklenemedi. {cause}",
+    "Spaces left in the tree: {remaining}": "Ağaçta kalan yer: {remaining}",
+    "Select fewer pages to fit the tree.": "Ağaca sığması için daha az sayfa seçin.",
+    "Menu language": "Menu dilini",
+    "Pages without a menu in their language show no navigation links.": "Kendi dilinde menüsü olmayan sayfalarda gezinme bağlantıları gösterilmez."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3776,7 +3862,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Çoklu oturum açma kapalı.",
+    "Settings › Modules": "Ayarlar › Modüller",
+    "Checking sign-in providers…": "Oturum açma sağlayıcıları kontrol ediliyor…",
+    "Could not check sign-in providers.": "Oturum açma sağlayıcıları kontrol edilemedi."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Başlık Arama",
@@ -4041,7 +4131,13 @@
     "Keep my edits": "Editörlerimi tut",
     "Use saved details": "Kullanım Detayları Kurtarma",
     "Your network access is no longer available.": "Ağ erişimi artık kullanılamaz.",
-    "Discard your unsaved directory edits?": "Kaydetilmemiş editörlerinizi kaldırmak mı istiyorsunuz?"
+    "Discard your unsaved directory edits?": "Kaydetilmemiş editörlerinizi kaldırmak mı istiyorsunuz?",
+    "Cancel reservation for {name}": "{name} için rezervasyonu iptal et",
+    "Unregister {name}": "{name} kaydını kaldır",
+    "Cancel the reservation for {name} and release its key and addresses?": "{name} için rezervasyon iptal edilip anahtar ve adresler serbest bırakılsın mı?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "{name} dizinden kaldırılsın mı? Kurulum ve devreye alınmış rotalar olduğu gibi kalacak.",
+    "Directory entry removed.": "Dizin kaydı kaldırıldı.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Bu kayıt kaldırılamadı. Değişiklikleri kontrol etmek için site listesini yenileyin. Kaynak sağlama başladıktan sonra rezervasyonlar iptal edilemez."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinkler",
@@ -4150,7 +4246,9 @@
     "Use saved settings": "Kurtarılmış ayarları kullanın",
     "Could not save reading settings. Check that each chosen page is still public.": "Okuma ayarlarını kaydedemezsiniz. Her seçilen sayfanın hala halka açık olduğundan emin olun.",
     "The default language is served at /. Every other language is served at /<code>/.": "Default dil / adresinde sunulmaktadır. Diğer tüm diller /<code> adresinde sunulmaktadır.",
-    "Served at {path}": "{path} izlenme"
+    "Served at {path}": "{path} izlenme",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Ana sayfa ve Yazılar sayfası için farklı sayfalar seçin veya Yazılar sayfası seçimini temizleyin.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Bu dil başka bir yerde değiştirildi. Düzenlemelerinizi korursanız dil de korunur. Silme işlemini onaylamak için dili yeniden kaldırın."
   },
   "features/settings/search-messages": {
     "Search settings": "Arama ayarları",
@@ -4172,7 +4270,8 @@
     "Ready": "Hazır",
     "Not ready": "Hazır değil",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Değişiklikler tüm sunucularda geçerlidir. Bağlantı kimlik bilgilerini ve yüklü modelleri sunucu işletmecisi yönetir.",
-    "Desired mode: {mode}": "İstenen mod: {mode}"
+    "Desired mode: {mode}": "İstenen mod: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "Bazı dillerde sonuçlar ilgililik düzeyine göre sıralanır. Diğer dillerde anahtar sözcükle arama yapılır."
   },
   "features/settings/settings-messages": {
     "General": "Genel",
@@ -4467,8 +4566,6 @@
     "Unreadable manifest": "Anlamlı Manifesto",
     "No bundles in the backups folder.": "Backup dosyasında bir paket yok.",
     "A bundle without a manifest did not finish or is still being written.": "Manifesto olmayan bir paket bitmedi veya hala yazılıyor.",
-    "{count} older bundles are not listed.": "{count} Eski Köpekler listelenmiyor.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Dosya 500'den fazla giriş içerir; sadece ilk 500 okundu.",
     "Where backups are read": "Backup'lar Nerede Okunur",
     "Folder": "Folderi",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Masaüstü yalnızca bu klasördeki manifestoları sunucu üzerinde okuyor. Bir yedeklemeyi başlatamaz, indiremez veya geri yükleyemez.",
@@ -4563,7 +4660,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Son içe aktarmalar",
+    "Older imports": "Önceki içe aktarmalar",
+    "Details omitted from the report: {count}": "Rapora eklenmeyen ayrıntı sayısı: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Bu kural başka bir yerde değiştirildi. Yenilenen listede Düzenle seçeneğini belirleyin, son değerleri gözden geçirin ve değişikliklerinizi yeniden uygulayın.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "{bundle} yedeklemesinin sonucu bilinmiyor. Yeniden denemeden önce klasörü yenileyip paketi kontrol edin."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomik",
@@ -4673,7 +4775,10 @@
     "Could not load the terms.": "Terimleri dolduramıyorum.",
     "Could not load the site languages.": "Site dilini yükleyemedi.",
     "Unknown taxonomy": "Bilinmeyen taksonomik",
-    "This address names no taxonomy.": "Bu adres taksonomiye bir isim değildir."
+    "This address names no taxonomy.": "Bu adres taksonomiye bir isim değildir.",
+    "Current parent": "Geçerli üst kategori",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Bu dildeki kayıtlı özel alanlar ve önceki arşiv adreslerinden yapılan yönlendirmeler silinecek.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Alt kategoriler yalnızca üst kategorinin son çevirisi silindiğinde bir düzey yukarı taşınır."
   },
   "features/themes/themes-messages": {
     "Themes": "Konular",
@@ -4913,7 +5018,9 @@
     "Enter a colour as #rrggbb.": "Renk #rrggbb olarak girin.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Px, rem, em, ch, ex, vw, vh veya % ile bir sayı girin.",
     "Enter font families separated by commas; quote names with spaces.": "Komşularla ayrılan font ailelerini girin; boşluklarla isimler yazın.",
-    "Choose one of the options.": "Seçeneklerden birini seçin."
+    "Choose one of the options.": "Seçeneklerden birini seçin.",
+    "Review restore to default": "Varsayılana geri yükleme işlemini incele",
+    "Save or discard changes before activating a release.": "Bir sürümü etkinleştirmeden önce değişiklikleri kaydedin veya atın."
   },
   "features/types/types-messages": {
     "All types": "Tüm türleri",
@@ -5359,7 +5466,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Türü oluşturmadan önce zorunlu alanları tasarlayın. Sonradan eklenen alanlar isteğe bağlı olmalıdır.",
+    "Type created. Settings were not saved.": "Tür oluşturuldu. Ayarlar kaydedilmedi.",
+    "Retry settings": "Ayarları kaydetmeyi yeniden dene",
+    "Schema update to version {version} is pending ({phase}).": "Şemanın {version} sürümüne güncellenmesi bekleniyor ({phase}).",
+    "Resume": "Sürdür",
+    "Hide from editor": "Düzenleyicide gizle",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Temalar ve API değerlere erişmeye devam eder. Yalnızca varsayılan değeri olmayan ve hiçbir kuralın bağlı olmadığı isteğe bağlı alanlar gizlenebilir.",
+    "New fields on a registered type must be optional.": "Kayıtlı bir türe eklenen yeni alanlar isteğe bağlı olmalıdır.",
+    "A saved optional field can become required only with conditional logic.": "Kayıtlı bir isteğe bağlı alan yalnızca koşullu mantıkla zorunlu hâle getirilebilir."
   },
   "features/users/identity-messages": {
     "Add role": "Rolü ekle",
@@ -5474,7 +5590,14 @@
     "Sent {username} a password reset link": "{username} kullanıcısına parola sıfırlama bağlantısı gönderildi",
     "{username} made new recovery codes": "{username} yeni kurtarma kodları oluşturdu",
     "{username} signed in with a recovery code": "{username} bir kurtarma koduyla oturum açtı",
-    "Unused recovery codes left: {count}": "Kalan kullanılmamış kurtarma kodları: {count}"
+    "Unused recovery codes left: {count}": "Kalan kullanılmamış kurtarma kodları: {count}",
+    "You can only manage roles with capabilities you have.": "Yalnızca sizin de sahip olduğunuz yetkileri içeren rolleri yönetebilirsiniz.",
+    "Transferred article {article} from {previous} to {username}": "{article} makalesi {previous} adlı kullanıcıdan {username} adlı kullanıcıya aktarıldı",
+    "Save or undo your grant changes before resetting the authenticator.": "Kimlik doğrulayıcıyı sıfırlamadan önce erişim izinlerinde yaptığınız değişiklikleri kaydedin veya geri alın.",
+    "Cancel pending change": "Bekleyen değişikliği iptal et",
+    "Pending change canceled.": "Bekleyen değişiklik iptal edildi.",
+    "There is no pending change. Reload the page.": "Bekleyen değişiklik yok. Sayfayı yeniden yükleyin.",
+    "Linked, provider unavailable": "Bağlı, sağlayıcı kullanılamıyor"
   },
   "features/users/notification-messages": {
     "Notifications": "İletişim",
@@ -5632,7 +5755,6 @@
     "Scope": "Sıralaması",
     "Whole site only": "Tüm Site Sadece",
     "One language required": "Gerekli bir dil",
-    "Any language or article": "Herhangi bir dil veya makale",
     "Read drafts": "Tasarımları Oku",
     "Publish": "Yayımla",
     "Moderate discussion": "Moderate tartışma",
@@ -5712,7 +5834,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Kullanıcı eklendi. Davet e-postası yolda; bağlantısı 72 saat çalışır.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Bu hesabın kurtarma adresine bir parola sıfırlama bağlantısı gönderin. Bağlantı bir kez, 30 dakika boyunca çalışır.",
     "Reset link sent.": "Sıfırlama bağlantısı gönderildi.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Son 30 dakika içinde gönderilen bağlantı hâlâ çalışıyor. Kullanıcıdan e-postasını kontrol etmesini isteyin.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Bu hesabın kurtarma adresi yok. Hesap sahibinden profiline bir adres eklemesini isteyin.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Bu sunucu hesap e-postaları göndermez. pressprout user recover ile yeni bir parola belirleyin.",
     "Could not send the reset link.": "Sıfırlama bağlantısı gönderilemedi.",
@@ -5753,7 +5874,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Tüm diller veya tek dil",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Bir davet veya parola sıfırlama bağlantısı hâlâ geçerli. Kullanıcıdan e-postasını kontrol etmesini isteyin.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Cihazınızı mı kaybettiniz? Başka bir yöneticiden Kullanıcılar bölümünde kimlik doğrulayıcınızı sıfırlamasını isteyin. Bir sunucu operatörü de kimliğinizi doğruladıktan sonra pressprout user authenticator-reset komutunu çalıştırabilir.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Diğer tüm oturumlar kapatılamadı. Yeniden denemek için “Diğer tüm oturumları kapat” seçeneğini belirleyin."
   },
   "field-default": {
     "Enter valid text without null characters.": "Null karakterleri olmadan geçerli metin girin.",
@@ -5862,7 +5987,9 @@
     "{label}, saved draft": "{label} Yorum Yapılmıştır",
     "Revision {revision} · {title} · {date} · {actor}": "Revizyon {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, {editor} adına",
-    "{agent}, on behalf of a removed account": "{agent}, kaldırılmış bir hesap adına"
+    "{agent}, on behalf of a removed account": "{agent}, kaldırılmış bir hesap adına",
+    "Assigned term IDs": "Atanan terimlerin kimlikleri",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Yeniden kullanılabilir bir bölüm kalıcı olarak silindiği için {revision} numaralı revizyon geri yüklenemiyor."
   },
   "image-picker-messages": {
     "Preview image": "Önceki İçerikPreview Image",
@@ -6001,7 +6128,9 @@
     "Inspect source revision {rev}": "Etiket Arşivleri {rev}",
     "Retry source revision": "Geri Dönüşüm Kaynakları",
     "Source blocks and fields": "Kaynak Blokları ve Alanları",
-    "Acknowledge this source revision": "Bu kaynağın revizyonunu kabul edin"
+    "Acknowledge this source revision": "Bu kaynağın revizyonunu kabul edin",
+    "The source edition is in the trash.": "Kaynak sürüm çöp kutusunda.",
+    "You do not have access to the source edition.": "Kaynak sürüme erişiminiz yok."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Öne Çıkan Editler Karşılaştır",
@@ -6106,7 +6235,8 @@
     "Inline image": "Inline Görüntü",
     "Gallery image": "Görüntü Galerisi",
     "Publish": "Yayımla",
-    "Withdraw": "Geri çekilme"
+    "Withdraw": "Geri çekilme",
+    "Earlier revisions": "Önceki revizyonlar"
   },
   "rich-editor-messages": {
     "Paragraph text": "paragrafın metni",
@@ -6162,12 +6292,15 @@
     "Visual": "Görsel",
     "HTML source": "HTML Kaynak",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Bu HTML görsel editörün koruyamadığı içerikler içerir. Görsel editörü kullanmak için HTML kaynağını düzenleyin.",
-    "Try a smaller edit or switch to HTML source.": "Daha küçük bir düzenlemeyi deneyin veya HTML kaynağına geçin."
+    "Try a smaller edit or switch to HTML source.": "Daha küçük bir düzenlemeyi deneyin veya HTML kaynağına geçin.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Yapıştırılan bazı bağlantılar, hedefleri veya öznitelikleri desteklenmediği için kaldırıldı."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML’in {size} KiB’yi aşması bekleniyor.",
     "The field would exceed {count} content nodes.": "Bu alan {count} içerik düğümünü aşacaktır.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "HTML nin {depth} seviyesini aşan biçimlendirme."
+    "The formatting would exceed {depth} levels of HTML nesting.": "HTML nin {depth} seviyesini aşan biçimlendirme.",
+    "The article would exceed {count} blocks.": "Makale {count} blok sınırını aşacak.",
+    "The article would exceed {count} list items.": "Makale {count} liste öğesi sınırını aşacak."
   },
   "schedule-messages": {
     "Publish": "Yayımla",
@@ -6238,7 +6371,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Bu tarihlerde program yok. Tarihleri veya filtreleri değiştirin veya bir makaleyi açın.",
     "Untitled article": "Başlıksız makale",
     "Ends": "Sonuçlar",
-    "Load more schedules": "Daha fazla program yükleme"
+    "Load more schedules": "Daha fazla program yükleme",
+    "Load more schedules to see the rest of this day.": "Günün geri kalanını görmek için daha fazla zamanlama yükleyin."
   },
   "schema-messages": {
     "text": "Tekstiği",
@@ -6509,7 +6643,6 @@
     "Signed proposal received.": "Aldığım teklifi imzaladım.",
     "Source revocation accepted. The local edition is retained.": "Kaynak iptal kabul edildi. Yerel baskı tutuluyor.",
     "Edition detached. The local edition is retained.": "Editör ayrılmıştır Yerel baskı tutuluyor.",
-    "Detach this edition from future signed proposals?": "Bu yazıyı gelecekteki imzalanan önerilerden ayırır mısınız?",
     "Source changed": "Kaynak değişikliği",
     "Local changed": "Yerel değişim",
     "Active": "Aktif",
@@ -6523,7 +6656,11 @@
     "Revocation": "İptal etme",
     "Unchanged": "Değişmeyen",
     "Same content": "Aynı İçerik",
-    "Conflict": "Konflik"
+    "Conflict": "Konflik",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Bu sürümün bağlantısı kesilsin mi? Yeniden bağlanmak için aynı kaynaktan daha yeni bir imzalı güncelleme alınması ve yeniden onay verilmesi gerekir.",
+    "Local excerpt": "Yerel özet",
+    "Incoming excerpt": "Gelen özet",
+    "Renew subscription": "Aboneliği yenile"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Kısmi komşularla ayrı ayrı.",
@@ -6881,7 +7018,13 @@
     "Your current account has no capability to give a key.": "Mevcut hesabınızın bir anahtara verebileceği bir yetenek yok.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Taslakları okuma ve önizleme içerik, SEO veya yayınlama ile gelir. Bir dil seçildiğinde yalnızca içerik, SEO, yayınlama, tartışma ve formlar geçerlidir.",
     "Choose at least one permission.": "En az bir izin seçin.",
-    "Leave it empty to use every language your account can.": "Hesabınızın kullanabildiği her dil için boş bırakın."
+    "Leave it empty to use every language your account can.": "Hesabınızın kullanabildiği her dil için boş bırakın.",
+    "Clear this permission to use a language.": "Bir dil kullanmak için bu izni kaldırın.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP için anahtarın süresi oluşturulduktan sonra en geç 30 gün içinde dolmalıdır. Anahtar yenilendiğinde ilk tarihler korunur.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Bu sona erme tarihi yalnızca HTTP için geçerlidir. MCP için geçerlilik süresini oluşturma tarihinden itibaren en fazla 30 gün olacak şekilde kısaltın.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP için 30 günlük süre doldu. MCP için yeni bir anahtar oluşturun.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Anahtar sınırına ulaşıldı. Etkin anahtarlara yer açmak için kullanmadığınız anahtarları iptal edin. Saklanan anahtar sınırına ulaşıldıysa anahtar geçmişinin süresinin dolmasını bekleyin.",
+    "This key is inactive. Revoke it and create a replacement.": "Bu anahtar etkin değil. Anahtarı iptal edip yenisini oluşturun."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Mevcut bir dil sürümüne bağla",
@@ -6927,9 +7070,6 @@
     "Expired": "Süresi doldu",
     "Revoked": "İptal edildi",
     "Revoke": "Bağlantıyı iptal et",
-    "Publishes without approval": "Onaysız yayımlar",
-    "Allow publishing without approval": "Onaysız yayımlamaya izin ver",
-    "Require approval for publishing": "Yayımlama için onay iste",
     "No agent is connected.": "Bağlı ajan yok.",
     "Next page": "Sonraki sayfa",
     "Requested": "İstenme zamanı",
@@ -6941,6 +7081,7 @@
     "Approve": "Onayla",
     "Reject": "Reddet",
     "Reason for rejecting (optional)": "Reddetme nedeni (isteğe bağlı)",
+    "Result unconfirmed": "Sonuç doğrulanmadı",
     "Pending": "Beklemede",
     "Approved": "Onaylandı",
     "Rejected": "Reddedildi",
@@ -6988,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Onaysız değişiklikler",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Bu aracı, mevcut izinleri kapsamında onay almadan makaleleri yayımlayabilir, yayından kaldırabilir, yayımlanacakları zamanı planlayabilir, planları iptal edebilir, makaleleri çöp kutusuna taşıyabilir, içerik türleri oluşturabilir, şemaları güncelleyebilir, tasarımları kaydedebilir ve önbellekleri temizleyebilir.",
+    "Allow changes without approval": "Onaysız değişikliklere izin ver",
+    "Require approval for changes": "Değişiklikler için onay iste"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7115,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Ziyaretçiler bakım bildirimi görür (HTTP 503). Personel Desk üzerinden düzenleme yapmaya devam edebilir. Oturum açmış personel yalnızca Desk ile herkese açık site aynı ana makine adını kullanıyorsa bildirimi atlayabilir.",
+    "The maintenance message cannot exceed 500 characters.": "Bakım mesajı 500 karakteri aşamaz."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7173,6 +7319,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Daha fazla yükle",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,7 +7389,7 @@
     "Duration": "Süreç"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "Daha fazla yükle",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7262,7 +7409,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Kalıcı silme işlemi, makalenin önceki kayıtlarını tek bir silme kaydıyla değiştirir.",
+    "Permanently deleted": "Kalıcı olarak silindi",
+    "Redirect set": "Yönlendirme ayarlandı",
+    "Redirect removed": "Yönlendirme kaldırıldı",
+    "Host ID": "Misafirler ID",
+    "Deleted revisions": "Silinen revizyonlar",
+    "Deleted audit entries": "Silinen denetim kayıtları"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7300,7 +7453,14 @@
     "Event": "Olaylar",
     "Duration": "Süreç",
     "Outcome": "Sonuç",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Düzenle",
+    "Edit webhook": "Webhook'u düzenle",
+    "Save changes": "Değişiklikleri kaydet",
+    "Webhook updated.": "Webhook güncellendi.",
+    "Leave blank to keep the current signing secret.": "Mevcut imzalama sırrını korumak için boş bırakın.",
+    "Enable the webhook before sending a test.": "Deneme isteği göndermeden önce webhook'u etkinleştirin.",
+    "Delivery reference": "Teslimat referansı"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7334,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Yapılandırılmadı. --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) ayarlayıp yeniden başlatın. Koruma açıkken, ayarlanana kadar formlar her gönderimi reddeder.",
     "This is Google's test key: every check passes. Use it only for local development.": "Bu, Google’ın test anahtarıdır: her doğrulama geçer. Yalnızca yerel geliştirme için kullanın.",
     "Save spam protection": "Spam korumasını kaydet",
-    "Spam protection saved.": "Spam koruması kaydedildi."
+    "Spam protection saved.": "Spam koruması kaydedildi.",
+    "Retry": "Yeniden dene",
+    "Loading fields...": "Alanlar yükleniyor...",
+    "This type has no writable form fields.": "Bu türde yazılabilir form alanı yok.",
+    "Notification action": "Bildirim işlemi",
+    "Keep current action": "Geçerli işlemi koru",
+    "Use email addresses": "E-posta adreslerini kullan",
+    "Turn off notifications": "Bildirimleri kapat",
+    "Disable": "Disable",
+    "Form disabled.": "Form devre dışı bırakıldı.",
+    "Load more": "Daha fazla yükle"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7450,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7575,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "Kanallardaki etkin kullanıcıların toplamı içindeki pay: {share}",
+    "Google authentication failed.": "Google kimlik doğrulaması başarısız oldu.",
+    "Reconnect Google": "Google'a yeniden bağlan",
+    "Disconnect Google": "Google bağlantısını kes",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Google bağlantısı kesilsin, kayıtlı kimlik bilgileri ve önbellekteki raporlar kaldırılsın mı? Bu sitedeki ölçüm etiketleri yerinde kalacak.",
+    "Google disconnected.": "Google bağlantısı kesildi."
   }
 }

@@ -47,7 +47,7 @@ function treeStore() {
     renumber(parent);
     version += 1;
   };
-  return {read, place, sections, bump:() => { version += 1; }, get version() { return version; }};
+  return {read, place, groups, placed, sections, bump:() => { version += 1; }, get version() { return version; }};
 }
 
 const theme = {
@@ -56,9 +56,10 @@ const theme = {
   tokens:[{key:"accent", type:"color", label:"Accent", value:"#556744"}, {key:"measure", type:"length", label:"Width", value:"42rem"}],
 };
 
-async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, styles = false, sections = true, viewport = {width:1280, height:900}} = {}) {
+async function openDesk(browser, {capabilities = allCapabilities, locale, staleOnce = false, paged = false, styles = false, sections = true, viewport = {width:1280, height:900}} = {}) {
   const [{outputFiles}, {outputFiles:css}] = await Promise.all([bundle, stylesheet]);
   const store = treeStore();
+  store.sectionsOn = sections;
   const writes = [];
   const errors = [];
   let stale = staleOnce;
@@ -76,12 +77,25 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
     const body = method === "PUT" || method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, ifMatch:request.headers()["if-match"]});
     if (path === "/api/v1/session") return reply({username:"editor", role:"admin", capabilities, public_origin:"https://public.example",
-      ...(locale ? {locale} : {}), modules:sections ? ["sections"] : [], site_languages:{default:"en", locales:["en", "uk"]}});
+      ...(locale ? {locale} : {}), modules:store.sectionsOn ? ["sections"] : [], site_languages:{default:"en", locales:["en", "uk", "fr"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:pageType, key:"page", namespace:"core", label:"Page", settings:{plural_label:"Pages"}},
       {type_id:researcherType, key:"researcher", namespace:"hcr", label:"Researcher"}]});
-    if (path === "/api/v1/page-tree") return reply(store.read());
+    if (path === "/api/v1/page-tree") {
+      const tree = store.read();
+      if (!store.sectionsOn) tree.sections = [];
+      if (!paged || !tree.outside.length || url.searchParams.get("outside_after") === id(0)) return reply(tree);
+      const earlier = {translation_group_id:id(0), type_id:pageType, ordinal:0, items:[{content_id:id(110), locale:"en", title:"Earlier", draft_revision:1}]};
+      return reply({...tree, outside:[earlier], outside_next:id(0), outside_truncated:true});
+    }
     const node = /^\/api\/v1\/page-tree\/([^/]+)$/.exec(path);
+    if (node && method === "DELETE") {
+      if (store.sections.some(section => section.root_group_id === node[1])) return reply({type:"urn:pressprout:problem:site-section-root"}, 409);
+      store.placed.delete(node[1]);
+      store.bump();
+      return reply({version:store.version});
+    }
     if (node && method === "PUT") {
+      if (node[1] === store.staleGroup) stale = true;
       if (stale) {
         stale = false;
         store.bump();
@@ -91,7 +105,10 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
       store.place(node[1], body.parent_group_id, body.position);
       return reply({version:store.version});
     }
-    if (path === "/api/v1/site-sections" && method === "GET") return reply({sections:store.sections, theme});
+    if (path === "/api/v1/site-sections" && method === "GET") {
+      await store.delaySections;
+      return reply({sections:store.sections, theme});
+    }
     if (path === "/api/v1/site-sections" && method === "POST") {
       const section = {key:body.key, root_group_id:body.root_group_id, layout:body.layout || undefined, token_set:body.token_set || undefined,
         navigation:body.navigation || undefined, menu_key:body.menu_key || undefined, type_ids:body.type_ids, version:1};
@@ -99,7 +116,15 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
       store.bump();
       return reply(section, 201);
     }
-    if (path.startsWith("/api/v1/navigation/")) return reply({items:[{key:"hcr-nav", name:"HCR navigation"}]});
+    if (path.startsWith("/api/v1/site-sections/") && method === "PUT") {
+      const section = store.sections.find(item => path.endsWith("/" + item.key));
+      if (request.headers()["if-match"] !== `"${section.version}"`) return reply({type:"urn:pressprout:problem:stale", status:412, title:"stale"}, 412);
+      Object.assign(section, body, {version:section.version + 1});
+      return reply(section);
+    }
+    if (path === "/api/v1/navigation/fr") return reply({items:[{key:"sommaire", name:"Sommaire"}]});
+    if (path.startsWith("/api/v1/navigation/")) return reply(url.searchParams.get("after") === "first"
+      ? {items:[{key:"hcr-nav", name:"HCR navigation"}]} : {items:[{key:"first", name:"First menu"}], next:"first"});
     return reply({items:[]});
   });
   const page = await context.newPage();
@@ -113,7 +138,7 @@ const treeTitles = page => page.locator(".ps-page-tree .rc-sortable-tree-row .ps
 test("page tree: shared languages, keyboard moves, a stale version and pages outside the tree", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const {page, writes, errors} = await openDesk(browser, {staleOnce:true});
+    const {page, writes, errors} = await openDesk(browser, {staleOnce:true, paged:true});
     await page.goto(origin + "/admin/pages/tree");
     await page.getByRole("heading", {name:"Page tree", exact:true}).waitFor();
     assert.equal(await menuEntry(page, "Page tree").getAttribute("aria-current"), "page");
@@ -147,11 +172,55 @@ test("page tree: shared languages, keyboard moves, a stale version and pages out
 
     // A page outside the tree joins at the end of the top level.
     const outside = page.getByRole("table", {name:"Pages outside the tree", exact:true});
+    await outside.getByText("Earlier", {exact:true}).waitFor();
+    await page.getByRole("button", {name:"Next page"}).first().click();
     await outside.getByText("About us", {exact:true}).waitFor();
     await page.getByRole("button", {name:"Add About us to the tree", exact:true}).click();
     await page.getByText("Every page is in the tree.", {exact:true}).waitFor();
     assert.equal((await treeTitles(page)).at(-1), "About us");
     assert.equal(writes.filter(write => write.method === "PUT").at(-1).body.parent_group_id, undefined);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("page tree: bulk placement respects remaining capacity and reports a competing edit", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes, errors} = await openDesk(browser);
+    page.setDefaultTimeout(20_000);
+    store.placed.delete(id(4));
+    const rows = page.locator(".ps-page-tree-outside tbody input[type=checkbox]");
+    const apply = page.getByRole("button", {name:"Apply", exact:true}).first();
+    const selectBoth = async () => {
+      await rows.nth(0).check();
+      await page.getByRole("combobox", {name:"Bulk actions"}).first().selectOption("add");
+      await rows.nth(1).check();
+    };
+    store.staleGroup = id(5);
+    await page.goto(origin + "/admin/pages/tree");
+    await selectBoth();
+    await apply.click();
+    await page.getByText("Added 1 of 2 pages. Could not add “About us”. The tree changed. Review the updated tree and try again.").waitFor();
+    await page.getByText("Spaces left in the tree: 1996", {exact:true}).waitFor();
+    assert.deepEqual(writes.map(write => write.ifMatch), ['"3"', '"4"']);
+    assert.ok(store.placed.has(id(4)));
+    store.placed.delete(id(4));
+    for (let n = 6; n < 2002; n++) {
+      store.groups.set(id(n), {translation_group_id:id(n), type_id:pageType, items:[]});
+      store.placed.set(id(n), {ordinal:n});
+    }
+    await page.reload();
+    await page.getByText("Spaces left in the tree: 1", {exact:true}).waitFor();
+    await selectBoth();
+    await page.getByText(/Select fewer pages/).waitFor();
+    assert.ok(await apply.isDisabled());
+    assert.equal(writes.length, 2);
+    await rows.nth(1).uncheck();
+    await apply.click();
+    await page.getByText("The page tree is full.", {exact:true}).waitFor();
+    assert.equal(store.placed.size, 2000);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -195,6 +264,68 @@ test("site sections: make a page a section and see what its pages inherit", {tim
   }
 });
 
+test("site sections: reload a conflict from another tab before editing again", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, context, store, writes} = await openDesk(browser);
+    store.sections.push({key:"hcr", root_group_id:id(2), navigation:"menu", menu_key:"first", type_ids:[], version:1});
+    const other = await context.newPage();
+    await page.goto(origin + "/admin/pages/sections/hcr");
+    await page.getByLabel("Layout").selectOption("campaign");
+    await other.goto(origin + "/admin/pages/sections/edit/hcr");
+    await other.getByRole("combobox", {name:"Menu", exact:true}).selectOption("hcr-nav");
+    await other.getByRole("button", {name:"Save section"}).click();
+    await other.getByText("Site section saved.").waitFor();
+    const save = page.getByRole("button", {name:"Save section"});
+    await save.click();
+    let release;
+    store.delaySections = new Promise(resolve => { release = resolve; });
+    await page.getByRole("button", {name:"Reload", exact:true}).click();
+    await page.getByText("Loading site sections…").waitFor();
+    assert.equal(await save.count(), 0);
+    release();
+    assert.equal(await page.getByRole("combobox", {name:"Menu", exact:true}).inputValue(), "hcr-nav");
+    assert.equal(await page.getByLabel("Layout").inputValue(), "");
+    assert.ok(await save.isDisabled());
+    await page.getByLabel("Layout").selectOption("campaign");
+    await save.click();
+    await page.getByText("Site section saved.").waitFor();
+    assert.equal(writes.at(-1).ifMatch, '"2"');
+    assert.equal(writes.at(-1).body.menu_key, "hcr-nav");
+  } finally {
+    await browser.close();
+  }
+});
+
+test("site sections: edit the key new and bind a French-only menu", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store} = await openDesk(browser);
+    await page.goto(origin + "/admin/pages/sections/new?root=" + id(2));
+    await page.getByLabel("Key").fill("new");
+    await page.getByRole("radio", {name:"Saved menu", exact:true}).check();
+    await page.getByLabel("Menu language").selectOption("fr");
+    await page.getByRole("combobox", {name:"Menu", exact:true}).selectOption("sommaire");
+    await page.getByRole("button", {name:"Create site section"}).click();
+    const heading = page.getByRole("heading", {name:"Site section new", exact:true});
+    await heading.waitFor();
+    assert.equal(store.sections[0].menu_key, "sommaire");
+    await page.goto(origin + "/admin/pages/sections");
+    await page.getByRole("link", {name:"new", exact:true}).click();
+    await heading.waitFor();
+    await page.goto(origin + "/admin/pages/tree");
+    await page.getByRole("link", {name:"Section settings for Highly Cited Researchers"}).click();
+    await heading.waitFor();
+    await page.getByLabel("Token set").selectOption("wide");
+    await page.getByRole("button", {name:"Save section"}).click();
+    await page.getByText("Site section saved.").waitFor();
+    assert.equal(store.sections[0].token_set, "wide");
+    assert.equal(store.sections[0].menu_key, "sommaire");
+  } finally {
+    await browser.close();
+  }
+});
+
 test("readers without menus or without content for every language", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -221,7 +352,8 @@ test("readers without menus or without content for every language", {timeout:90_
 test("with site sections off the tree stays and section settings disappear", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const {page, errors} = await openDesk(browser, {sections:false});
+    const {page, store, errors} = await openDesk(browser, {sections:false});
+    store.sections.push({key:"method", root_group_id:id(3), type_ids:[], version:1});
     await page.goto(origin + "/admin/pages/tree");
     await page.getByRole("list", {name:"Page structure", exact:true}).waitFor();
     assert.equal(await menuEntry(page, "Page tree").count(), 1);
@@ -229,6 +361,14 @@ test("with site sections off the tree stays and section settings disappear", {ti
     assert.equal(await page.getByRole("link", {name:"Site sections", exact:true}).count(), 0);
     assert.equal(await page.getByRole("link", {name:/^Make .* a site section$/}).count(), 0);
     assert.ok(await page.locator("[data-move]").count() > 0);
+    await page.getByRole("button", {name:"Remove Methodology from the tree"}).click();
+    await page.getByText(/A site administrator can re-enable Site sections/).waitFor();
+    await page.getByRole("button", {name:"Remove Questions from the tree"}).click();
+    await page.getByRole("button", {name:"Add Questions to the tree"}).waitFor();
+    store.sectionsOn = true;
+    await page.reload();
+    await page.locator('[data-page-tree-node="' + id(3) + '"]').getByText("Site section · method").waitFor();
+    assert.equal(await page.getByRole("button", {name:"Remove Methodology from the tree"}).count(), 0);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

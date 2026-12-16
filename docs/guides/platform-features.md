@@ -32,7 +32,7 @@ Open **Tools › Diagnostics** (`/admin/tools/diagnostics`) for a Laravel Telesc
 
 - **Requests (Traces)**: Inspect sampled public requests (`--trace-every 16` by default) plus all Debug Bar requests — full latency breakdown, SQL statements, route/template resolution, and cache state.
 - **Errors & Warnings Log**: In-memory ring buffer (`slog` tee) capturing every server `WARN` and `ERROR` with structured attributes, filterable by level, source, and text — accessible in the Desk, via REST, and via Remote MCP (`list_diagnostic_logs`, `pressprout://diagnostics/logs`).
-- **HTML Cache**: Live hit/miss counts, byte utilization, active entry count, cache epoch, and a 1-click **Purge HTML cache** action.
+- **HTML Cache**: Live hit/miss counts, byte utilization, active entry count, cache epoch, and a **Purge HTML cache** action. The Desk and Remote MCP both advance the site's shared cache generation before clearing the local entries.
 - **Publication Events**: Chronological journal of committed publishes, replacements, and withdrawals.
 - **Prometheus `/metrics`**: Exposed on the private operations listener (`127.0.0.1:8081/metrics`) covering HTTP latencies, HTML cache hits/misses, job queue depth, worker heartbeats, and Remote MCP tool calls.
 
@@ -45,6 +45,8 @@ Open **Tools › Diagnostics** (`/admin/tools/diagnostics`) for a Laravel Telesc
 Open **Tools › Queue** (`/admin/tools/queue`) to monitor and control Pressprout's built-in Laravel Horizon-style SQL job queue — requiring **no Redis, RabbitMQ, or external broker**:
 
 ![Tools Queue & Workers Dashboard](../assets/screenshots/desk-queue-workers.png)
+
+Use **Jobs › Load more** to continue back through the filtered history. The continuous worker polls active queues. `pressprout worker --once` takes one batch per active queue after processing due publications, outbox and mail.
 
 - **Named queues**: Built-in `critical`, `default`, `webhooks`, and `bulk` queues plus any custom queue declared by compiled Go modules.
 - **Durable execution**: Jobs persist in `background_jobs` with `FOR UPDATE SKIP LOCKED` (PostgreSQL/MySQL/MariaDB compatible claiming), exponential backoff retries, unique-key deduplication, per-attempt history (`background_job_attempts`), and dead-letter inspection.
@@ -75,7 +77,7 @@ Create public contact, lead-gen, feedback, or custom module forms visually witho
 ![Tools Form Builder Screen](../assets/screenshots/desk-form-builder.png)
 
 ### Audit Log (`Tools › Audit log`)
-Every administrative, editorial, security, and agent mutation is recorded in `audit_entries`. Filter by actor, action, target type, and date range, or click **Export CSV** for compliance reviews.
+Filter the site's audit entries by action. Use **Load more** for older entries. **Export CSV** includes every entry matching the current action filter, including entries beyond the rows already displayed.
 
 ![Tools Audit Log Screen](../assets/screenshots/desk-audit-log.png)
 
@@ -91,6 +93,8 @@ Every administrative, editorial, security, and agent mutation is recorded in `au
 ---
 
 ## 6. First-Party Analytics & Regional Consent (`analytics` & `consent`)
+
+The Google dashboard reuses a PageSpeed report only for the same address and device. A manual test shows its results in the current view and leaves the configured dashboard cache alone. Refreshing Google credentials preserves the settings version. Changes and disconnects during a refresh take precedence.
 
 - **Privacy-First Built-in Analytics**: Cookie-free daily statistics for site traffic, top articles, listings, referrers, and reader search queries — stored in your own SQL database with zero third-party tracking scripts required.
 - **Built-in Consent & Regional Policy**: Configure a lightweight, accessible consent banner with **regional geolocation rules** (via offline MaxMind/DB-IP GeoIP or trusted reverse-proxy headers), versioned consent policies, proof receipts, and built-in consent-gated vendor integrations (**GA4**, **Google Tag Manager**, **Google Ads**, **Microsoft Clarity**, **UET**, pixels, and embeds).

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -111,15 +112,38 @@ func fieldRowSearchText(bindings map[content.FieldRowBinding]bool, retained, act
 			remaining--
 		}
 		if len(prose) > remaining {
-			for remaining > 0 && !utf8.RuneStart(prose[remaining]) {
-				remaining--
-			}
-			text.WriteString(prose[:remaining])
+			text.WriteString(searchFieldPrefix(prose, remaining))
 			break
 		}
 		text.WriteString(prose)
 	}
 	return text.String()
+}
+
+// searchFieldPrefix is called only when prose exceeds the remaining budget.
+func searchFieldPrefix(prose string, remaining int) string {
+	for remaining > 0 && !utf8.RuneStart(prose[remaining]) {
+		remaining--
+	}
+	if searchWordPart(prose[remaining:]) {
+		for remaining > 0 {
+			_, size := utf8.DecodeLastRuneInString(prose[:remaining])
+			if !searchWordPart(prose[remaining-size:]) {
+				break
+			}
+			remaining -= size
+		}
+	}
+	return prose[:remaining]
+}
+
+func searchWordPart(text string) bool {
+	r, size := utf8.DecodeRuneInString(text)
+	if r == '\'' || r == '’' || r == 'ʼ' {
+		r, _ = utf8.DecodeRuneInString(text[size:])
+		return !unsegmentedLetter(r) && (unicode.IsLetter(r) || unicode.IsNumber(r))
+	}
+	return !unsegmentedLetter(r) && (unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r))
 }
 
 func (s *Store) projectPublicationFieldSearch(ctx context.Context, tx *sql.Tx, item PublishedItem, policy int64,
@@ -192,5 +216,5 @@ func (s *Store) refreshPlacedFieldSearch(ctx context.Context, tx *sql.Tx, typeID
 	if previousPolicy == 0 && placed.policy == 0 {
 		return nil
 	}
-	return s.writePublicSearchDocument(ctx, tx, item, body, placed)
+	return s.writePublicSearchDocument(ctx, tx, item, body, placed, false)
 }

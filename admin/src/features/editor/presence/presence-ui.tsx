@@ -3,7 +3,7 @@ import type {ComponentProps, CSSProperties, ReactNode, RefObject} from "react";
 import {Popover} from "@rcooler/react-admin";
 import {useMessages} from "../../../desk-language";
 import {presenceMessages} from "./presence-messages";
-import type {EditingPresence, PresenceEditor} from "./use-editing-presence";
+import type {EditingPresence, PresenceEditor, TakeoverResult} from "./use-editing-presence";
 
 // The editor's presence widgets: the avatar stack in the header, and the marker around a place
 // (a block, a field occurrence, the title or slug) that shows who is there and, while another
@@ -90,6 +90,27 @@ export function PresenceAvatars() {
   </div>;
 }
 
+export function TakeOverButton({presence, path, className, onTaken}: {
+  presence: EditingPresence; path: string; className: string; onTaken?: () => void;
+}) {
+  const t = useMessages(presenceMessages);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<TakeoverResult>();
+  const takeOver = async () => {
+    setPending(true);
+    const next = await presence.takeOver(path);
+    setPending(false);
+    setResult(next);
+    if (next === "taken") onTaken?.();
+  };
+  return <>
+    {result && result !== "taken" && <span role="alert">{result === "expired"
+      ? t("Your editing session expired. Try taking over again.")
+      : result === "forbidden" ? t("This account cannot edit this article.") : t("Could not take over. Try again.")}</span>}
+    <button type="button" className={className} disabled={pending} onClick={takeOver}>{t("Take over")}</button>
+  </>;
+}
+
 /** Who is in a place, and the marker to show for it: a name chip, or a hold bar with Take over. */
 function usePresencePlace(path: string | undefined, element: RefObject<HTMLElement | null>) {
   const t = useMessages(presenceMessages);
@@ -100,11 +121,10 @@ function usePresencePlace(path: string | undefined, element: RefObject<HTMLEleme
   const held = presence.heldByOther(path);
   const shown = held?.editor ?? presence.focusedBy(path)[0];
   const name = shown ? nameOf(shown) : "";
-  const takeOver = () => void presence.takeOver(path).then(taken => {
-    if (!taken) return;
+  const onTaken = () => {
     requestAnimationFrame(() => element.current?.querySelector<HTMLElement>(
       '[contenteditable="true"], textarea:not(:disabled), input:not(:disabled), select:not(:disabled)')?.focus());
-  });
+  };
   return {
     held: !!held,
     classes: `${shown ? " has-presence" : ""}${held ? " is-held" : ""}`,
@@ -112,7 +132,7 @@ function usePresencePlace(path: string | undefined, element: RefObject<HTMLEleme
     chip: !held && shown ? <span className="ps-presence-chip" dir="auto">{t("{name} is editing here", {name})}</span> : null,
     hold: held ? <div className="ps-presence-hold" role="note">
       <span dir="auto">{t("{name} is editing here. Take over to change it.", {name})}</span>
-      <button type="button" className="ps-presence-take" onClick={takeOver}>{t("Take over")}</button>
+      <TakeOverButton presence={presence} path={path} className="ps-presence-take" onTaken={onTaken}/>
     </div> : null,
   };
 }

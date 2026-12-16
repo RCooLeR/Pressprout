@@ -93,6 +93,20 @@ func TestNetworkDirectoryContract(t *testing.T) {
 	conflict.PublicOrigin, conflict.DeskOrigin = self.PublicOrigin, self.PublicOrigin
 	_, err = store.AddNetworkSite(ctx, primary, digest, conflict)
 	want(err, ErrConflict)
+	want(store.RemoveNetworkSite(ctx, primary, digest, primary, self.HostID, self.Version), ErrConflict)
+	conflict.PublicOrigin, conflict.DeskOrigin = "https://network.example:8443", "https://newdesk.example"
+	_, err = store.AddNetworkSite(ctx, primary, digest, conflict)
+	want(err, ErrConflict)
+	_, err = store.PrepareNetworkSite(ctx, primary, digest, "newdesk", "New", conflict.PublicOrigin, conflict.DeskOrigin)
+	want(err, ErrConflict)
+	collision := second
+	collision.DeskOrigin = "https://public.example:8443"
+	_, err = store.UpdateNetworkSite(ctx, primary, digest, second.Version, collision)
+	want(err, ErrConflict)
+	conflict.PublicOrigin = collision.DeskOrigin
+	sharedPublic, err := store.AddNetworkSite(ctx, primary, digest, conflict)
+	must(err)
+	must(store.RemoveNetworkSite(ctx, primary, digest, sharedPublic.SiteID, sharedPublic.HostID, sharedPublic.Version))
 	split := self
 	split.DeskOrigin = "https://desk.network.example"
 	split, err = store.UpdateNetworkSite(ctx, primary, digest, self.Version, split)

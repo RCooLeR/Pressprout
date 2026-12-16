@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -361,13 +362,31 @@ func (s *Store) replayOutboxDelivery(ctx context.Context, owner string, siteID, 
 
 // PublicationJournal lists the latest recorded publication transitions for a site.
 func (s *Store) PublicationJournal(ctx context.Context, siteID uuid.UUID, limit int) ([]JournalEntry, error) {
+	return s.PublicationJournalAfter(ctx, siteID, "", limit)
+}
+
+// PublicationJournalAfter continues in descending order after recorded_at,event_id.
+func (s *Store) PublicationJournalAfter(ctx context.Context, siteID uuid.UUID, after string, limit int) ([]JournalEntry, error) {
 	if siteID == uuid.Nil || limit < 1 || limit > 100 {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT e.event_id,e.content_id,e.event_name,e.event_version,e.revision,
+	query := `SELECT e.event_id,e.content_id,e.event_name,e.event_version,e.revision,
 		e.publication_generation,e.created_at,j.recorded_at FROM publication_event_journal j
 		JOIN outbox e ON e.site_id=j.site_id AND e.event_id=j.event_id
-		WHERE j.site_id=? ORDER BY j.recorded_at DESC,j.event_id DESC LIMIT ?`), s.id(siteID), limit)
+		WHERE j.site_id=?`
+	args := []any{s.id(siteID)}
+	if after != "" {
+		stamp, key, ok := strings.Cut(after, ",")
+		at, err := time.Parse(time.RFC3339Nano, stamp)
+		id, idErr := uuid.Parse(key)
+		if !ok || err != nil || idErr != nil || id == uuid.Nil || at.Year() < 1000 || at.Location() != time.UTC || id.String() != key {
+			return nil, ErrInvalid
+		}
+		query += " AND (j.recorded_at < ? OR (j.recorded_at = ? AND j.event_id < ?))"
+		args = append(args, at, at, s.id(id))
+	}
+	query += " ORDER BY j.recorded_at DESC,j.event_id DESC LIMIT ?"
+	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, limit)...)
 	if err != nil {
 		return nil, err
 	}

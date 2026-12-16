@@ -263,7 +263,7 @@ func boundedReport(report importer.Report) []byte {
 		return raw
 	}
 	report.OmittedDetails += len(report.Details)
-	report.Details = nil
+	report.Details = []importer.ItemResult{}
 	raw, err = json.Marshal(report)
 	if err != nil || len(raw) > storage.MaxImportReportBytes {
 		return nil

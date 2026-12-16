@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "同意记录",
+    "Loading…": "装载...",
+    "Previous page": "以前的页面",
+    "Next page": "下一页",
+    "Page {page} · {count} records": "第 {page} 页 · {count} 条记录",
+    "Settings saved. Consent controls are still active.": "设置已保存。同意管理功能仍处于启用状态。",
+    "Settings saved. Could not verify whether consent controls are off.": "设置已保存。无法确认同意管理功能是否已关闭。",
+    "Retry disabling consent": "重试关闭同意管理"
   },
   "features/article-history/messages": {
     "Read revision history": "读取修订历史",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "地址无法确认。稍后再试一次。",
     "Password saved. Sign in with your username and new password.": "密码已保存。请使用您的用户名和新密码登录。",
     "Choose your password": "选择您的密码",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "此邀请链接无效或已过期。请联系站点管理员重新邀请您。",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "欢迎！请为受邀加入的账户选择密码，然后使用邮件中的用户名登录。",
     "Saving…": "正在保存…",
     "Save password": "保存密码",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Pressprout 恢复码",
     "Use a recovery code": "使用恢复码",
     "Use your authenticator app": "使用您的身份验证器应用",
-    "Recovery code": "恢复码"
+    "Recovery code": "恢复码",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "此设置密钥已过期。请重新开始设置并替换身份验证器应用中的旧条目。",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "此邀请链接无效或已过期。请在登录页输入用户名申请重置密码，或请站点管理员发送重置链接。"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "转换 WordPress ACF 文本",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "请求恢复存储不可用。在请求结果未知时保持此页面开放。",
     "Loading approved image request…": "已批准的图像请求...",
     "Loading recent image requests…": "最新图片请求...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "在开始另一个图像之前检查和解决或明确放弃不确定图像请求。",
     "Image brief": "图片简介",
     "Use at most 4096 UTF-8 bytes in the image brief.": "使用最多 4096 UTF-8 字节在图像简短。",
     "Retry same image request": "重置相同图像请求",
@@ -317,7 +325,6 @@
     "Model:": "模型:",
     "Request": "请求",
     "Result code:": "结果代码:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "供应商完成未知。更新此请求,或者在开始另一个请求之前明确放弃它。放弃并不证明供应商停止或没有发生费用。",
     "Abandon uncertain request": "放弃不确定要求",
     "Cancel image request": "取消图片请求",
     "The generated version is private.": "生成的版本是私人。",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "添加此图像将超过2 MiB的身体限制。首先要缩短身体。",
     "There is no proposed image to add.": "没有建议的图像可以添加。",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "显示的图像在审查这一建议时发生了变化。您的当前选择被保留。",
-    "The request could not be completed.": "请求无法完成。"
+    "The request could not be completed.": "请求无法完成。",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "部分图片请求的结果尚不明确。请先检查请求状态，再重新提交相同的图片需求。",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "尚不确定服务商是否已完成处理。请先检查此请求，再重新提交相同的图片需求。放弃请求并不代表服务商已停止处理或未产生费用。",
+    "Load older image requests": "加载更早的图片请求",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "此工作进程使用了不同的服务商或配方。请保持原配置的工作进程运行，直到任务完成或确认取消。"
   },
   "ai-phrase-review": {
     "Check exact phrases": "查看精确的句子",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "丰富文本建议必须保留原始边界空间,不能添加线路断层。",
     "This field changed. Keep your edits or request new suggestions after saving.": "这个领域改变了。保存后,保留您的编辑或请求新建议。",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "保持丰富文本边界空间和结构线路断裂不变。",
-    "The request could not be completed.": "请求无法完成。"
+    "The request could not be completed.": "请求无法完成。",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "请先修正正文 HTML 或撤销代码更改，再向正文添加文本。"
   },
   "article-messages": {
     "Language": "语言",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "此恢复副本已不再可用。",
     "This account cannot recover edits for this locale.": "此帐户无法恢复本地的编辑。",
     "The content type for this recovery copy is unavailable.": "此恢复副本的内容类型不可用。",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "密码更新,草案更改。在再次节省之前,审查当前草案。"
+    "The password was updated and the draft changed. Review the current draft before saving again.": "密码更新,草案更改。在再次节省之前,审查当前草案。",
+    "Review source article ↗": "查看源文章 ↗",
+    "Use this source revision": "使用此源版本",
+    "Revoke preview link": "撤销预览链接",
+    "Cancel": "取消",
+    "Revision {revision} is scheduled for publication at {time}.": "版本 {revision} 计划于 {time} 发布。",
+    "Withdraw and cancel scheduled publication": "撤下并取消定时发布",
+    "Withdraw and keep scheduled publication": "撤下并保留定时发布",
+    "The restored draft omits terms no longer available in this language.": "恢复的草稿已略去此语言中不再可用的分类项。",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "原版本已不可用。您的更改仍保存在此浏览器中，但无法自动合并。"
   },
   "article-module-actions": {
     "Module actions": "模块行动",
@@ -643,7 +664,8 @@
     "Desktop": "桌面",
     "Mobile": "移动",
     "{count} / {limit} characters": "{count} / {limit} 字符",
-    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。"
+    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。",
+    "Suggested snippet from article text": "根据文章正文推荐的摘要"
   },
   "block-messages": {
     "Add media": "添加媒体",
@@ -1136,7 +1158,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "此痕迹在本实例中不再可用。更新以查看当前样品。",
     "Retry trace": "追踪 追踪",
     "Loading request traces…": "追踪索引请求...",
-    "Sampling is disabled. Set {variable} when starting the server.": "样品是残疾的。第{variable}章 开启服务器",
     "No sampled requests on this instance yet.": "目前尚未收到此案例的样本请求。",
     "Request diagnostics": "诊断要求",
     "Publication events from the site's database, and request traces sampled by this server instance.": "从网站的数据库中发布事件,并请求由该服务器实例采样的痕迹。",
@@ -1169,7 +1190,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "样品已关闭",
+    "HTML caching is disabled on this instance.": "此实例已禁用 HTML 缓存。"
   },
   "diagnostics": {
     "Module action": "模块行动",
@@ -1240,7 +1263,8 @@
     "Discussion policy saved.": "政治辩论得救。",
     "Discussion policy changed. Check the current setting and save again.": "讨论政策发生了变化。检查当前设置,然后再次保存。",
     "Discussion status updated.": "讨论状态更新。",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "这个评论在你审查它时发生了变化。在再次尝试之前检查当前状态。"
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "这个评论在你审查它时发生了变化。在再次尝试之前检查当前状态。",
+    "Pending comments": "待审核评论"
   },
   "download-limits": {
     "Grant quota": "配额",
@@ -1318,7 +1342,12 @@
     "Withdraw": "退出",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "选择每个操作的未来时间,并选择当本地时间重复时的发生。",
     "Due at ({timezone})": "第{timezone}章(一)",
-    "Campaign authorized": "许可活动"
+    "Campaign authorized": "许可活动",
+    "Pending action to replace": "要替换的待处理操作",
+    "Replace the pending actions shown above": "替换上方显示的待处理操作",
+    "End at (optional)": "终点(可选)",
+    "End time occurrence": "终点时间发生",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "发布后选择有效的终止时间。如果本地时间重复,请选择其发生时间。"
   },
   "editorial-review": {
     "Decision recorded": "决定记录",
@@ -1374,7 +1403,12 @@
     "Comment added.": "如何添加",
     "Review requested.": "审查请求。",
     "Review decision saved.": "评审决定得救。",
-    "The preview server returned an invalid URL.": "预览服务器返回了无效的 URL。"
+    "The preview server returned an invalid URL.": "预览服务器返回了无效的 URL。",
+    "Decision recorded by {username}": "{username} 记录了此决定",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "一旦申请审核，此版本及本文今后的所有版本都须经他人独立批准后才能发布。",
+    "No independent publisher is available for this language.": "此语言没有其他可独立审批的发布者。",
+    "Update reviewer": "更新审核人",
+    "Reviewer updated.": "审核人已更新。"
   },
   "editorial-tools": {
     "Loading editorial tools…": "编辑工具的装载...",
@@ -1447,7 +1481,8 @@
     "The cover image changed in your working draft.": "你的工作草案中修改了封面图像。",
     "The proposed image is unavailable as a cover.": "所提出的图像无法作为封面使用。",
     "The request could not be completed.": "请求无法完成。",
-    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。"
+    "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。",
+    "Discard proposal and replace external access token": "放弃提案并替换外部访问令牌"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1712,7 +1747,14 @@
     "Body, fields and categories change in Edit.": "体、字段和类别在 Edit 中更改。",
     "Choose a valid future time in your local time zone.": "在您的本地时区中选择有效的未来时间。",
     "Choose which occurrence of this local time to schedule.": "选择该当地时间的发生时间来安排。",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "为草稿添加标签",
+    "Remove tag from drafts": "从草稿移除标签",
+    "Select articles in one language to edit tags.": "请选择同一语言的文章以编辑标签。",
+    "No matching articles in Trash.": "回收站中没有匹配的文章。",
+    "Manage the pending schedule in Edit.": "请在“编辑”中管理待执行的计划。",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "已跳过。请先在“编辑”中处理待执行的计划，再将本文设为私密。",
+    "Draft revision {revision} saved. Could not change the status.": "草稿版本 {revision} 已保存。无法更改状态。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -1727,9 +1769,18 @@
     "Article deleted permanently.": "文章永久删除。",
     "{count} articles deleted permanently.": "{count} 文章永久删除。",
     "Menu items removed: {count}.": "已删除的菜单: {count} 件。",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "其他文章仍然嵌入本节,或者一名工人正在交付其事件。稍后再试一次。"
+    "A retained revision still embeds this section, or a worker is delivering its events.": "仍有保留的版本嵌入了此分区，或有工作进程正在投递其事件。"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "公开网址",
+    "Publish": "发布",
+    "Unpublish": "取消发布",
+    "Public": "公开",
+    "Copied": "已复制",
+    "Load more": "加载更多",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "任何人都可以下载已发布的版本。添加密码、条款或配额后，公开链接将失效。",
+    "Download created.": "已创建下载项。",
+    "The log contains no IP addresses, browsers or reader names.": "日志不包含 IP 地址、浏览器信息或读者姓名。",
     "Downloads": "下载",
     "All downloads": "所有下载",
     "Add new": "添加新",
@@ -1787,7 +1838,7 @@
     "Expires {date}": "出生 {date}",
     "Expired {date}": "出生 {date}",
     "Pinned to an article": "点击一个文章",
-    "Open": "打开",
+    "Private": "私有",
     "Loading the download…": "点击下载...",
     "This download does not exist on this site.": "此下载在本网站上不存在。",
     "Back to all downloads": "返回所有下载",
@@ -1886,7 +1937,6 @@
     "Failed responses": "失败的答案",
     "Unfinished requests": "未完成的申请",
     "Export CSV": "出口 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "日志记录只允许更改和文件请求:没有 IP 地址,浏览器或读者名称。每个入口都命名了创建该项目的资助。",
     "Filter the log": "过滤日志",
     "All events": "所有事件",
     "Filter": "过滤器",
@@ -1933,7 +1983,6 @@
     "Save": "保存",
     "Title saved.": "标题 救命",
     "The download changed elsewhere and was reloaded.": "下载在其他地方更改,并重新加载。",
-    "Download created. Issue grants for its versions below or with the command line.": "下载创建。发行奖励其版本下方或与命令行。",
     "Enter a whole number from 1 to 9223372036854775807.": "输入从1到9223372036854775807的整数。",
     "Enter a date and time in UTC.": "输入日期和时间在 UTC 。",
     "Choose a time in the future.": "选择未来时间。",
@@ -2001,14 +2050,18 @@
     "Copy": "复制",
     "Token copied.": "代码 代码",
     "Could not copy. Select the token and copy it by hand.": "无法复制。选择代码并将其手动复制。",
-    "Download URL": "下载 URL",
-    "Terms URL": "名称 URL",
     "Done": "完成",
     "Download changed": "下载 变更",
     "Version removed": "版本删除",
     "{count} downloads revoked.": {
       "other": "已撤销 {count} 项下载。"
-    }
+    },
+    "Direct download URL": "直接下载 URL",
+    "Browser link": "浏览器链接",
+    "Account ID": "账号 ID",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "关联文章已更改或不再公开。请为当前公开版本创建新的下载项，并替换旧链接和授权。",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "要归档 {name} 吗？历史授权、备注和下载记录将保留。重新添加此版本即可恢复。",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "请将浏览器链接发送给接收者，并另行分享令牌。直接下载 URL 需要身份验证。"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "编辑 编辑",
@@ -2170,7 +2223,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "第{title}章 被打死了?使用它的文章保留了他们的块。",
     "Save": "保存",
     "Product reference": "商品引用",
-    "Select an approved product offer.": "选择已批准的商品报价。"
+    "Select an approved product offer.": "选择已批准的商品报价。",
+    "Refresh patterns": "刷新样板",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "“{title}”中的第 {number} 个区块链接到此处不可用的分区。请选择替代分区以插入样板。"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2199,7 +2254,13 @@
     "Add media": "添加媒体",
     "Insert into article": "插入文章",
     "This content type has no body text. Use the title and its fields.": "此内容类型没有身体文本。使用标题及其字段。",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "本文还包含以前的身体文本。保存它会消除身体;以前的修订将保持它。"
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "本文还包含以前的身体文本。保存它会消除身体;以前的修订将保持它。",
+    "Restore from Trash": "从回收站恢复",
+    "Choose a language": "选择语言",
+    "Could not load translations.": "无法加载翻译。",
+    "Make revision {revision} public": "将版本 {revision} 设为公开",
+    "Make revision {revision} private": "将版本 {revision} 设为私密",
+    "Publish draft revision {revision}": "发布草稿版本 {revision}"
   },
   "features/editor/fields/design": {
     "Content": "内容",
@@ -2317,7 +2378,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} 正在编辑这篇文章。在对方离开或你接管之前，编辑已暂停。",
     "You are editing this article. Others can read it until you leave.": "你正在编辑这篇文章。在你离开之前，其他人只能阅读。",
     "Live updates are unavailable. Saving still checks for newer revisions.": "实时更新不可用。保存时仍会检查是否有更新的修订。",
-    "Dismiss": "关闭"
+    "Dismiss": "关闭",
+    "Your editing session expired. Try taking over again.": "编辑会话已过期。请重新尝试接管编辑。",
+    "This account cannot edit this article.": "此账号无法编辑这篇文章。",
+    "Could not take over. Try again.": "无法接管编辑。请重试。"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO检查",
@@ -2562,7 +2626,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "选择一个变量,将其插入向导。未知的变量无法保存。",
     "Template saved. New messages use it right away.": "神庙被拯救新消息立即使用它。",
     "The template cannot be saved. Correct the marked problems.": "寺庙是不能救的。修复标记的问题。",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "这个寺庙在其他地方发生了变化。编辑器现在会显示已保存的版本;再次应用您的更改。",
     "Could not save the template.": "不能拯救寺庙。",
     "The built-in text applies again.": "内置的文本再次应用。",
     "Could not reset the template.": "无法重建寺庙。",
@@ -2782,9 +2845,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "此模板已在别处更改。请将草稿与下方已保存的文本进行比较。",
+    "Reapply draft": "重新应用草稿",
+    "Keep only one route for {sender}.": "仅为 {sender} 保留一条路由。",
+    "The message content has expired and cannot be resent.": "消息内容已过期，无法重新发送。"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "此版本不可用。",
     "Media Library": "媒体图书馆",
     "Media rights": "媒体权利",
     "Add new media file": "添加新媒体文件",
@@ -2920,7 +2988,6 @@
     "Newest": "新人",
     "Show this version": "显示此版本",
     "Upload a new version": "升级新版本",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "新版本将保留该文件在库中的位置,并从该版本的alt 文本、标题、描述和权限开始,然后您可以编辑。文章将保留他们已经使用的版本,直到编辑器取代它。",
     "Drop a file to upload": "放下档案以上传",
     "Select a file": "选择一个文件",
     "Replacement file": "替代文件",
@@ -2954,7 +3021,15 @@
     "Library defaults · {language}": "图书馆 图书馆 {language}",
     "The library alt text and caption could not be loaded.": "图书馆的alt 文本和标题无法加载。",
     "The article keeps its own copy; edit it there.": "文章保留自己的副本;在那里编辑它。",
-    "Select a file to see its details.": "选择一个文件,以查看其细节。"
+    "Select a file to see its details.": "选择一个文件,以查看其细节。",
+    "Article revision": "文章版本",
+    "Video poster or subtitles": "视频封面或字幕",
+    "Some selected files are no longer available. Review your selection and try again.": "部分所选文件已不可用。请检查所选文件并重试。",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO 图片必须使用 JPEG、PNG、GIF 或 WebP 格式。不支持 SVG。",
+    "Approve inline image": "批准内嵌图片",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "访客看不到此封面。批准后，图片将立即在全站可用，即使字幕保存失败也是如此。",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "其他编辑已更改封面或字幕。请先复制您的更改，再重新加载。",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "新版本将保留此文件在媒体库中的位置，并从最新版本（{source}）复制替代文本、图注、描述和权利信息，随后您可编辑这些内容。编辑人员替换版本之前，文章会继续使用原有版本。"
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3158,7 +3233,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "这个语言的菜单没有“{key}”键,所以这个位置没有显示菜单。",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "从一个早期的主题中删除。清除它,或将其保留为显示该位置的主题。",
     "Save changes": "保存更改",
-    "Primary menu": "主菜单"
+    "Primary menu": "主菜单",
+    "Selected locations will change when you save this menu with items.": "添加菜单项并保存此菜单后，所选位置将更改。",
+    "Add an item before assigning this menu to a display location.": "请先添加菜单项，再为此菜单指定显示位置。",
+    "The menu was saved, but its display locations could not be updated.": "菜单已保存，但无法更新显示位置。",
+    "Retry display locations": "重试更新显示位置"
   },
   "features/overview/overview-messages": {
     "Overview": "概览",
@@ -3314,7 +3393,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "无法移除该页面。站点分区的根页面在分区被删除前会一直保留。",
     "Pages outside the tree": "树外的页面",
     "Only pages appear here. Articles of other types join the tree through the API.": "此处仅显示页面。其他类型的文章通过 API 加入树。",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "超过 500 个页面在树外；仅列出前 500 个。",
     "Every page is in the tree.": "所有页面都在树中。",
     "Title": "标题",
     "Languages": "语言",
@@ -3387,7 +3465,15 @@
     "This page is already the root of a site section.": "此页面已是某个站点分区的根页面。",
     "The site section could not be saved.": "无法保存该站点分区。",
     "Reload": "重新加载",
-    "Open the page tree": "打开页面树"
+    "Open the page tree": "打开页面树",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "此页面是站点分区的根页面。站点管理员可重新启用“站点分区”进行管理。",
+    "The tree changed. Review the updated tree and try again.": "树结构已更改。请检查更新后的树结构并重试。",
+    "The page tree is full.": "页面树已满。",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "已添加 {completed} 页，共 {total} 页。无法添加“{title}”。{cause}",
+    "Spaces left in the tree: {remaining}": "树中剩余位置：{remaining}",
+    "Select fewer pages to fit the tree.": "请减少所选页面数量，以免超出树的容量。",
+    "Menu language": "语言菜单",
+    "Pages without a menu in their language show no navigation links.": "如果没有对应语言的菜单，页面将不显示导航链接。"
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3766,7 +3852,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "单点登录已关闭。",
+    "Settings › Modules": "设置 › 模块",
+    "Checking sign-in providers…": "正在检查登录服务商…",
+    "Could not check sign-in providers.": "无法检查登录服务商。"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "搜索标题",
@@ -4031,7 +4121,13 @@
     "Keep my edits": "保持我的编辑",
     "Use saved details": "使用保存的细节",
     "Your network access is no longer available.": "您的网络访问不再可用。",
-    "Discard your unsaved directory edits?": "删除您未保存的目录编辑?"
+    "Discard your unsaved directory edits?": "删除您未保存的目录编辑?",
+    "Cancel reservation for {name}": "取消 {name} 的预留",
+    "Unregister {name}": "注销 {name} 的登记",
+    "Cancel the reservation for {name} and release its key and addresses?": "要取消 {name} 的预留并释放其键和地址吗？",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "要从目录中移除 {name} 吗？安装实例和已部署的路由将保留。",
+    "Directory entry removed.": "已移除目录条目。",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "无法移除此条目。请刷新站点列表以查看变化。开始配置后无法取消预留。"
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "永久性",
@@ -4140,7 +4236,9 @@
     "Use saved settings": "使用保存设置",
     "Could not save reading settings. Check that each chosen page is still public.": "无法保存阅读设置。检查每个选择的页面仍然是公开的。",
     "The default language is served at /. Every other language is served at /<code>/.": "默认语言在 / 服务。所有其他语言都以 /<code> / 服务。",
-    "Served at {path}": "服务员 {path}"
+    "Served at {path}": "服务员 {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "请为首页和文章页选择不同的页面，或清除文章页设置。",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "此语言已在别处更改。保留您的更改也会保留此语言。要确认删除，请再次移除此语言。"
   },
   "features/settings/search-messages": {
     "Search settings": "搜索设置",
@@ -4162,7 +4260,8 @@
     "Ready": "已就绪",
     "Not ready": "未就绪",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "更改对所有服务器生效。连接凭据和已安装的模型由服务器运维人员管理。",
-    "Desired mode: {mode}": "期望模式：{mode}"
+    "Desired mode: {mode}": "期望模式：{mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "部分语言支持按相关性排序的搜索。其他语言使用关键词搜索。"
   },
   "features/settings/settings-messages": {
     "General": "将军",
@@ -4457,8 +4556,6 @@
     "Unreadable manifest": "不可读的宣言",
     "No bundles in the backups folder.": "没有在备份文件夹中的包。",
     "A bundle without a manifest did not finish or is still being written.": "没有宣言的包未完成或仍在写作。",
-    "{count} older bundles are not listed.": "第{count}章 没有人来过",
-    "The folder holds more than 500 entries; only the first 500 were read.": "文件夹包含超过500个条目;只有前500条被读取。",
     "Where backups are read": "备份在哪里读",
     "Folder": "文件",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "桌面只在服务器上阅读该文件夹中的宣言。它无法启动、下载或恢复备份。",
@@ -4553,7 +4650,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "最近的导入",
+    "Older imports": "更早的导入",
+    "Details omitted from the report: {count}": "报告中省略的详情数：{count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "此规则已在别处更改。请在刷新后的列表中选择“编辑”，检查最新值后重新应用您的更改。",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "备份 {bundle} 的结果未知。请刷新文件夹并检查备份包后重试。"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "税收",
@@ -4663,7 +4765,10 @@
     "Could not load the terms.": "不能填写条款。",
     "Could not load the site languages.": "无法加载网站语言。",
     "Unknown taxonomy": "未知的税收",
-    "This address names no taxonomy.": "这个地址没有名称的计量。"
+    "This address names no taxonomy.": "这个地址没有名称的计量。",
+    "Current parent": "当前上级",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "将删除此语言中保存的自定义字段以及从旧归档地址设置的重定向。",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "只有删除父分类的最后一个译本后，子分类才会上移一级。"
   },
   "features/themes/themes-messages": {
     "Themes": "主题",
@@ -4903,7 +5008,9 @@
     "Enter a colour as #rrggbb.": "输入一个颜色为 #rrggbb。",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "输入 px、rem、em、ch、ex、vw、vh 或 % 的数字。",
     "Enter font families separated by commas; quote names with spaces.": "输入分开的字体家族;引用名称与间隙。",
-    "Choose one of the options.": "选择其中一个选项。"
+    "Choose one of the options.": "选择其中一个选项。",
+    "Review restore to default": "检查恢复默认设置的更改",
+    "Save or discard changes before activating a release.": "请先保存或放弃更改，再激活发布版本。"
   },
   "features/types/types-messages": {
     "All types": "所有类型",
@@ -5349,7 +5456,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "创建类型前请先设计必填字段。之后只能添加选填字段。",
+    "Type created. Settings were not saved.": "类型已创建。设置未保存。",
+    "Retry settings": "重试保存设置",
+    "Schema update to version {version} is pending ({phase}).": "架构更新至版本 {version} 的操作尚未完成（{phase}）。",
+    "Resume": "继续",
+    "Hide from editor": "在编辑器中隐藏",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "主题和 API 仍可使用这些值。只能隐藏没有默认值且没有规则依赖的选填字段。",
+    "New fields on a registered type must be optional.": "已注册类型的新字段必须为选填字段。",
+    "A saved optional field can become required only with conditional logic.": "已保存的选填字段只能通过条件逻辑设为必填。"
   },
   "features/users/identity-messages": {
     "Add role": "添加角色",
@@ -5462,7 +5578,14 @@
     "Sent {username} a password reset link": "已向 {username} 发送密码重置链接",
     "{username} made new recovery codes": "{username} 生成了新的恢复码",
     "{username} signed in with a recovery code": "{username} 使用恢复码登录",
-    "Unused recovery codes left: {count}": "剩余未使用的恢复码：{count}"
+    "Unused recovery codes left: {count}": "剩余未使用的恢复码：{count}",
+    "You can only manage roles with capabilities you have.": "您只能管理权限不超出自身权限范围的角色。",
+    "Transferred article {article} from {previous} to {username}": "已将文章 {article} 从 {previous} 转交给 {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "请先保存或撤销授权更改，再重置身份验证器。",
+    "Cancel pending change": "取消待处理的更改",
+    "Pending change canceled.": "已取消待处理的更改。",
+    "There is no pending change. Reload the page.": "没有待处理的更改。请重新加载页面。",
+    "Linked, provider unavailable": "已关联，服务商不可用"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -5620,7 +5743,6 @@
     "Scope": "范围",
     "Whole site only": "全站仅",
     "One language required": "需要的语言",
-    "Any language or article": "任何语言或文章",
     "Read drafts": "阅读草案",
     "Publish": "发布",
     "Moderate discussion": "温和讨论",
@@ -5697,7 +5819,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "用户已添加。邀请邮件正在发送，链接 72 小时内有效。",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "向此账户的恢复邮箱发送密码重置链接。链接仅可使用一次，30 分钟内有效。",
     "Reset link sent.": "重置链接已发送。",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "最近 30 分钟内发送的链接仍然有效。请让对方查看邮箱。",
     "This account has no recovery address. Ask its holder to add one on their profile.": "此账户没有恢复邮箱。请让账户持有人在个人资料中添加。",
     "This server does not send account mail. Set a new password with pressprout user recover.": "此服务器不发送账户邮件。请使用 pressprout user recover 设置新密码。",
     "Could not send the reset link.": "无法发送重置链接。",
@@ -5738,7 +5859,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "所有语言或一种语言",
+    "An invitation or password reset link still works. Ask them to check their mail.": "邀请链接或密码重置链接仍然有效。请提醒对方查收邮件。",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "设备丢失了？请其他管理员在“用户”中重置您的身份验证器。服务器运维人员也可在核实您的身份后运行 pressprout user authenticator-reset。",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "无法退出其他所有会话。请选择“退出其他所有会话”重试。"
   },
   "field-default": {
     "Enter valid text without null characters.": "输入无 null 字符的有效文本。",
@@ -5847,7 +5972,9 @@
     "{label}, saved draft": "{label}保存草案",
     "Revision {revision} · {title} · {date} · {actor}": "修订 {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}，代表 {editor}",
-    "{agent}, on behalf of a removed account": "{agent}，代表已移除的账户"
+    "{agent}, on behalf of a removed account": "{agent}，代表已移除的账户",
+    "Assigned term IDs": "已分配的分类项 ID",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "某个可复用分区已被永久删除，无法恢复版本 {revision}。"
   },
   "image-picker-messages": {
     "Preview image": "预览图像",
@@ -5986,7 +6113,9 @@
     "Inspect source revision {rev}": "第{rev}章 回复",
     "Retry source revision": "回归来源修订",
     "Source blocks and fields": "源块和字段",
-    "Acknowledge this source revision": "承认此源头修订"
+    "Acknowledge this source revision": "承认此源头修订",
+    "The source edition is in the trash.": "源版本在回收站中。",
+    "You do not have access to the source edition.": "您无权访问源版本。"
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "比较重叠编辑",
@@ -6091,7 +6220,8 @@
     "Inline image": "内置图片",
     "Gallery image": "图像画廊",
     "Publish": "发布",
-    "Withdraw": "退出"
+    "Withdraw": "退出",
+    "Earlier revisions": "早期版本"
   },
   "rich-editor-messages": {
     "Paragraph text": "段落文本",
@@ -6147,12 +6277,15 @@
     "Visual": "视觉",
     "HTML source": "第HTML章 源头",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "此 HTML 包含视觉编辑器无法保存的内容。编辑 HTML 源以使用视觉编辑器。",
-    "Try a smaller edit or switch to HTML source.": "尝试更小的编辑或切换到 HTML 源。"
+    "Try a smaller edit or switch to HTML source.": "尝试更小的编辑或切换到 HTML 源。",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "部分粘贴的链接因目标地址或属性不受支持而被移除。"
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "该 HTML 将超过 {size} KiB。",
     "The field would exceed {count} content nodes.": "该领域将超过{count}个内容节点。",
-    "The formatting would exceed {depth} levels of HTML nesting.": "格式化将超过{depth}级的HTML个巢穴。"
+    "The formatting would exceed {depth} levels of HTML nesting.": "格式化将超过{depth}级的HTML个巢穴。",
+    "The article would exceed {count} blocks.": "文章的区块数将超过 {count} 个。",
+    "The article would exceed {count} list items.": "文章的列表项将超过 {count} 个。"
   },
   "schedule-messages": {
     "Publish": "发布",
@@ -6223,7 +6356,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "这些日期没有日程安排。更改日期或过滤器,或者打开文章来安排它。",
     "Untitled article": "未标题文章",
     "Ends": "结局",
-    "Load more schedules": "加载更多日程表"
+    "Load more schedules": "加载更多日程表",
+    "Load more schedules to see the rest of this day.": "加载更多计划以查看当天的其余安排。"
   },
   "schema-messages": {
     "text": "文本",
@@ -6494,7 +6628,6 @@
     "Signed proposal received.": "已收到的签名提案。",
     "Source revocation accepted. The local edition is retained.": "来源撤销被接受。当地版仍保留。",
     "Edition detached. The local edition is retained.": "编辑分开。当地版仍保留。",
-    "Detach this edition from future signed proposals?": "将这个版本从未来的签署提案中分离出来吗?",
     "Source changed": "来源变化",
     "Local changed": "地方变动",
     "Active": "活跃",
@@ -6508,7 +6641,11 @@
     "Revocation": "取消",
     "Unchanged": "无变",
     "Same content": "内容相同",
-    "Conflict": "冲突"
+    "Conflict": "冲突",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "要解除此版本的关联吗？重新关联需要同一来源提供更新的已签名版本，并须重新征得同意。",
+    "Local excerpt": "本地摘要",
+    "Incoming excerpt": "传入的摘要",
+    "Renew subscription": "续订"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "与 ⁇ 子分开的标签。",
@@ -6865,7 +7002,13 @@
     "Your current account has no capability to give a key.": "你当前的账户没有可授予密钥的权限。",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "阅读和预览草稿随内容、SEO 或发布权限一起提供。指定语言后，仅适用内容、SEO、发布、讨论和表单。",
     "Choose at least one permission.": "至少选择一项权限。",
-    "Leave it empty to use every language your account can.": "留空则使用你的账户可用的所有语言。"
+    "Leave it empty to use every language your account can.": "留空则使用你的账户可用的所有语言。",
+    "Clear this permission to use a language.": "要使用某种语言，请取消勾选此权限。",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP 要求密钥在创建后 30 天内过期。轮换密钥会保留原日期。",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "此有效期仅适用于 HTTP。要使用 MCP，请将有效期缩短至创建后 30 天以内。",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP 的 30 天有效期已过。请为 MCP 创建新密钥。",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "密钥数量已达上限。请撤销不用的密钥以腾出可用名额。若保留的密钥数量也已达上限，请等待密钥历史记录过期。",
+    "This key is inactive. Revoke it and create a replacement.": "此密钥已停用。请撤销并创建新密钥。"
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "关联到现有语言版本",
@@ -6911,9 +7054,6 @@
     "Expired": "已过期",
     "Revoked": "已撤销",
     "Revoke": "撤销",
-    "Publishes without approval": "无需批准即可发布",
-    "Allow publishing without approval": "允许无需批准发布",
-    "Require approval for publishing": "发布需要批准",
     "No agent is connected.": "没有已连接的智能体。",
     "Next page": "下一页",
     "Requested": "请求时间",
@@ -6925,6 +7065,7 @@
     "Approve": "批准",
     "Reject": "拒绝",
     "Reason for rejecting (optional)": "拒绝原因（可选）",
+    "Result unconfirmed": "结果尚未确认",
     "Pending": "待处理",
     "Approved": "已批准",
     "Rejected": "已拒绝",
@@ -6972,7 +7113,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "无需批准的更改",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "在现有权限范围内，此智能体可免审批发布文章、取消发布、安排或取消定时发布、将文章移至回收站、创建内容类型、更新架构、保存设计和清除缓存。",
+    "Allow changes without approval": "允许免审批更改",
+    "Require approval for changes": "更改须经批准"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7099,10 +7244,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "访客将看到维护通知（HTTP 503）。工作人员仍可在管理后台编辑。只有当管理后台和公开站点使用同一主机名时，已登录的工作人员才能跳过通知。",
+    "The maintenance message cannot exceed 500 characters.": "维护消息不能超过 500 个字符。"
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7157,6 +7303,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "加载更多",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,7 +7373,7 @@
     "Duration": "长度"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "加载更多",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7246,7 +7393,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "永久删除文章后，该文章的所有早期记录将替换为一条删除记录。",
+    "Permanently deleted": "已永久删除",
+    "Redirect set": "已设置重定向",
+    "Redirect removed": "已移除重定向",
+    "Host ID": "主机ID",
+    "Deleted revisions": "已删除的版本",
+    "Deleted audit entries": "已删除的审计记录"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7284,7 +7437,14 @@
     "Event": "事件",
     "Duration": "长度",
     "Outcome": "结果",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "编辑",
+    "Edit webhook": "编辑 Webhook",
+    "Save changes": "保存更改",
+    "Webhook updated.": "Webhook 已更新。",
+    "Leave blank to keep the current signing secret.": "留空以保留当前签名密钥。",
+    "Enable the webhook before sending a test.": "请先启用 Webhook，再发送测试。",
+    "Delivery reference": "投递参考编号"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7318,7 +7478,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "未配置。请设置 --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) 并重启。在防护开启期间，设置之前表单会拒绝所有提交。",
     "This is Google's test key: every check passes. Use it only for local development.": "这是 Google 的测试密钥：所有验证都会通过。仅用于本地开发。",
     "Save spam protection": "保存垃圾信息防护",
-    "Spam protection saved.": "已保存垃圾信息防护。"
+    "Spam protection saved.": "已保存垃圾信息防护。",
+    "Retry": "重试",
+    "Loading fields...": "正在加载字段…",
+    "This type has no writable form fields.": "此类型没有可写的表单字段。",
+    "Notification action": "通知操作",
+    "Keep current action": "保留当前操作",
+    "Use email addresses": "使用电子邮箱地址",
+    "Turn off notifications": "关闭通知",
+    "Disable": "Disable",
+    "Form disabled.": "表单已禁用。",
+    "Load more": "加载更多"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7434,7 +7604,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7559,6 +7728,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "占各渠道活跃用户数之和的 {share}",
+    "Google authentication failed.": "Google 身份验证失败。",
+    "Reconnect Google": "重新连接 Google",
+    "Disconnect Google": "断开 Google 连接",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "要断开 Google 连接并移除保存的凭据和缓存的报告吗？本站的衡量代码将保留。",
+    "Google disconnected.": "已断开 Google 连接。"
   }
 }

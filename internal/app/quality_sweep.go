@@ -151,7 +151,7 @@ func sweepQualityArticle(ctx context.Context, store *storage.Store, site, actor 
 	}
 	_, err = store.ReconcileContentQuality(ctx, storage.QualityCheck{
 		SiteID: site, ContentID: item.ContentID, ActorID: actor, Revision: item.DraftRevision,
-		ExpectedVersion: item.Version, CompleteRules: report.CompleteRules, Findings: findings,
+		ExpectedVersion: item.Version, CompleteRules: report.CompleteRules, Findings: findings, ClearedLinks: report.ClearedLinks,
 	})
 	return report.UncheckedLinks, err
 }

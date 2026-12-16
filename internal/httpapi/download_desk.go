@@ -3,10 +3,8 @@ package httpapi
 import (
 	"encoding/csv"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -125,12 +123,7 @@ func (a *API) downloadPackage(w http.ResponseWriter, r *http.Request, p access.P
 	if _, ok := downloadQuery(w, r); !ok {
 		return
 	}
-	detail, err := a.store.DownloadPackage(r.Context(), p.SiteID, id)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, detail)
+	a.writeDownloadDetail(w, r, id, http.StatusOK)
 }
 
 func (a *API) addDownloadPackageFile(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -159,12 +152,7 @@ func (a *API) addDownloadPackageFile(w http.ResponseWriter, r *http.Request, p a
 		downloadFailure(w, err)
 		return
 	}
-	detail, err := a.store.DownloadPackage(r.Context(), p.SiteID, id)
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, detail)
+	a.writeDownloadDetail(w, r, id, http.StatusOK)
 }
 
 func (a *API) revokeDownloadPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -441,49 +429,17 @@ func (a *API) downloadLogCSV(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	defer a.downloadLogExport.Store(false)
-	file, err := os.CreateTemp("", "pressprout-download-log-*.csv")
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	if err := os.Remove(file.Name()); err != nil {
-		defer os.Remove(file.Name())
-	}
-	defer file.Close()
-	rows := csv.NewWriter(file)
-	rows.UseCRLF = true
-	err = rows.Write([]string{"occurred_at", "package_id", "label", "event", "range_requested", "status_code", "bytes_written", "grant_id", "version_id", "file_name"})
-	if err == nil {
-		id := func(value uuid.UUID) string { return value.String() }
-		number := func(value int64) string { return strconv.FormatInt(value, 10) }
-		err = a.store.VisitDownloadLog(r.Context(), p.SiteID, q, func(entry storage.DownloadLogEntry) error {
-			return rows.Write([]string{entry.OccurredAt.Format(time.RFC3339Nano), entry.PackageID.String(), csvText(entry.Label), entry.Event,
-				strconv.FormatBool(entry.RangeRequested), optionalText(entry.StatusCode, number), optionalText(entry.BytesWritten, number),
-				optionalText(entry.GrantID, id), optionalText(entry.VersionID, id), csvText(entry.FileName)})
-		})
-	}
-	rows.Flush()
-	if err == nil {
-		err = rows.Error()
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	size, err := file.Seek(0, io.SeekCurrent)
-	if err == nil {
-		_, err = file.Seek(0, io.SeekStart)
-	}
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	if r.Context().Err() != nil {
-		return
-	}
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="pressprout-download-log.csv"`)
-	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
-	w.WriteHeader(http.StatusOK)
-	_, _ = io.Copy(downloads.NewStreamWriter(w), file)
+	writeCSVExport(w, r, "pressprout-download-log", func(rows *csv.Writer) error {
+		err := rows.Write([]string{"occurred_at", "package_id", "label", "event", "range_requested", "status_code", "bytes_written", "grant_id", "version_id", "file_name"})
+		if err == nil {
+			id := func(value uuid.UUID) string { return value.String() }
+			number := func(value int64) string { return strconv.FormatInt(value, 10) }
+			err = a.store.VisitDownloadLog(r.Context(), p.SiteID, q, func(entry storage.DownloadLogEntry) error {
+				return rows.Write([]string{entry.OccurredAt.Format(time.RFC3339Nano), entry.PackageID.String(), csvText(entry.Label), entry.Event,
+					strconv.FormatBool(entry.RangeRequested), optionalText(entry.StatusCode, number), optionalText(entry.BytesWritten, number),
+					optionalText(entry.GrantID, id), optionalText(entry.VersionID, id), csvText(entry.FileName)})
+			})
+		}
+		return err
+	})
 }

@@ -32,7 +32,7 @@ func prepareRevisionBody(raw json.RawMessage) (revisionBody, error) {
 func prepareCanonicalRevisionBody(data json.RawMessage, retain func(uuid.UUID, json.RawMessage) bool) (revisionBody, error) {
 	blocks, _, err := content.ParseBlocksRetainingOpaqueImages(data, retain)
 	if err != nil {
-		return revisionBody{}, fmt.Errorf("%w: body: %v", ErrInvalid, err)
+		return revisionBody{}, fmt.Errorf("%w: body: %w", ErrInvalid, err)
 	}
 	body := revisionBody{json: data}
 	for _, block := range blocks {

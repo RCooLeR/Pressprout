@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
@@ -12,8 +13,6 @@ import (
 )
 
 const (
-	// backupScanLimit bounds the directories one status request inspects.
-	backupScanLimit = 500
 	// backupListLimit bounds the bundles one response lists, newest first.
 	backupListLimit = 50
 )
@@ -30,17 +29,19 @@ type backupStatusEntry struct {
 }
 
 type backupStatus struct {
-	Configured     bool                `json:"configured"`
-	Directory      string              `json:"directory,omitempty"`
-	Available      bool                `json:"available"`
-	CanCreate      bool                `json:"can_create"`
-	CanDownload    bool                `json:"can_download"`
-	PreflightError string              `json:"preflight_error,omitempty"`
-	ActiveJob      *backupjob.Job      `json:"active_job,omitempty"`
-	RecentJobs     []backupjob.Job     `json:"recent_jobs,omitempty"`
-	Items          []backupStatusEntry `json:"items"`
-	Omitted        int                 `json:"omitted"`
-	Truncated      bool                `json:"truncated"`
+	Configured       bool                `json:"configured"`
+	Directory        string              `json:"directory,omitempty"`
+	Available        bool                `json:"available"`
+	CanCreate        bool                `json:"can_create"`
+	CanDownload      bool                `json:"can_download"`
+	PreflightError   string              `json:"preflight_error,omitempty"`
+	ActiveJob        *backupjob.Job      `json:"active_job,omitempty"`
+	RecentJobs       []backupjob.Job     `json:"recent_jobs,omitempty"`
+	Items            []backupStatusEntry `json:"items"`
+	Omitted          int                 `json:"omitted"`
+	Truncated        bool                `json:"truncated"`
+	Next             string              `json:"next,omitempty"`
+	LatestCompleteAt *time.Time          `json:"latest_complete_at,omitempty"`
 }
 
 // backups reports the bundles in the server's local backups folder (the
@@ -51,8 +52,9 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
 		return
 	}
-	if r.URL.RawQuery != "" {
-		problem(w, http.StatusBadRequest, "query", "The backup status takes no query.")
+	q, parseErr := url.ParseQuery(r.URL.RawQuery)
+	if parseErr != nil || len(q) > 1 || (len(q) == 1 && (len(q["before"]) != 1 || q.Get("before") == "")) {
+		problem(w, http.StatusBadRequest, "query", "Only the before cursor is supported.")
 		return
 	}
 	status := backupStatus{Items: []backupStatusEntry{}}
@@ -70,7 +72,11 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 		return
 	}
 	status.Configured, status.Directory = true, a.backupDir
-	bundles, truncated, err := backup.ListBundles(r.Context(), a.backupDir, backupScanLimit)
+	page, err := backup.ListBundlePage(r.Context(), a.backupDir, a.siteID, q.Get("before"), backupListLimit)
+	if errors.Is(err, backup.ErrBundleCursor) {
+		problem(w, http.StatusBadRequest, "query", "Use the cursor from the previous page of backups.")
+		return
+	}
 	if err != nil {
 		if r.Context().Err() != nil {
 			failure(w, r.Context().Err())
@@ -79,12 +85,9 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 		writeJSON(w, http.StatusOK, status)
 		return
 	}
-	status.Available, status.Truncated = true, truncated
-	if len(bundles) > backupListLimit {
-		status.Omitted = len(bundles) - backupListLimit
-		bundles = bundles[:backupListLimit]
-	}
-	for _, bundle := range bundles {
+	status.Available = true
+	status.Next, status.Omitted, status.LatestCompleteAt = page.Next, page.Omitted, page.Latest
+	for _, bundle := range page.Items {
 		entry := backupStatusEntry{Name: bundle.Name, ModifiedAt: bundle.ModifiedAt}
 		switch {
 		case bundle.Summary != nil:
@@ -167,6 +170,8 @@ func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Prin
 	name := r.PathValue("name")
 	err := a.backupJobs.DeleteBundle(name)
 	switch {
+	case errors.Is(err, backupjob.ErrUnexpected):
+		problem(w, http.StatusConflict, "unexpected-contents", "Inspect the backup folder before deleting it. It contains items outside the backup inventory.")
 	case errors.Is(err, backupjob.ErrForbidden):
 		problem(w, http.StatusForbidden, "forbidden", "This backup bundle belongs to a different site.")
 	case errors.Is(err, backupjob.ErrInvalid):
@@ -214,5 +219,7 @@ func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p ac
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.tar.gz"`)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_ = a.backupJobs.StreamArchiveMembers(downloads.NewStreamWriter(w), name, members)
+	if err := a.backupJobs.StreamArchiveMembers(downloads.NewStreamWriter(w), name, members); err != nil {
+		panic(http.ErrAbortHandler)
+	}
 }

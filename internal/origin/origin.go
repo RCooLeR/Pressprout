@@ -107,3 +107,9 @@ func numericHostEnding(host string) bool {
 	}
 	return strings.Trim(label, "0123456789") == ""
 }
+
+// NetworkHostConflict checks distinct routes. Cookies span ports and schemes,
+// so only public routes can share a hostname across origins or installations.
+func NetworkHostConflict(role, otherRole string) bool {
+	return role != "public" || otherRole != "public"
+}

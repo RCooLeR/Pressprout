@@ -13,7 +13,7 @@ import {
 import { preparedOrder } from "./commerce-orders-values.mjs";
 import type { PreparedOrder } from "./commerce-orders-values.mjs";
 
-type Line = { product_id: string; variant_id: string; quantity: string };
+type Line = Pick<ApprovedQuoteProduct, "currency" | "exponent"> & { product_id: string; variant_id: string; quantity: string };
 type Draft = {
   recordID: string;
   requestID: string;
@@ -75,6 +75,9 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
   const active = useRef<AbortController | undefined>(undefined);
   const product = products.find((item) => item.id === productID);
+  const incompatible = product && draft.lines.some((line) =>
+    line.currency !== product.currency || line.exponent !== product.exponent
+  );
   useEffect(() => () => active.current?.abort(), []);
   const remember = (value: Draft, dirty = true) => props.draft.replace(value, { dirty });
   const run = async (operation: (signal: AbortSignal) => Promise<void>) => {
@@ -157,7 +160,10 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
           disabled={props.readOnly}
           onClick={() => {
             if ((props.draft.dirty || draft.pending) && !window.confirm(t("quote-new-confirm"))) return;
-            remember(fresh());
+            const nextDraft = fresh();
+            setLookup(nextDraft.recordID);
+            setProblem("");
+            remember(nextDraft);
           }}
         >
           {t("quote-new")}
@@ -189,7 +195,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
                   }}
                 >
                   {products.map((item) => (
-                    <option key={item.id} value={item.id}>{item.variants[0]?.sku} · {item.id}</option>
+                    <option key={item.id} value={item.id}>{item.variants[0]?.sku} · {item.currency} · {t("quote-exponent")} {item.exponent} · {item.id}</option>
                   ))}
                 </select>
                 <label htmlFor={variantField}>{t("quote-variant")}</label>
@@ -200,17 +206,24 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
                 </select>
                 <button
                   type="button"
-                  disabled={draft.lines.length >= 20 || !productID || !variantID || draft.lines.some((line) =>
+                  disabled={draft.lines.length >= 20 || incompatible || !product || !variantID || draft.lines.some((line) =>
                     line.product_id === productID && line.variant_id === variantID
                   ) || new Set([...draft.lines.map((line) => line.product_id), productID]).size > 16}
                   onClick={() =>
-                    remember({
+                    product && remember({
                       ...draft,
-                      lines: [...draft.lines, { product_id: productID, variant_id: variantID, quantity: "1" }],
+                      lines: [...draft.lines, {
+                        product_id: productID,
+                        variant_id: variantID,
+                        currency: product.currency,
+                        exponent: product.exponent,
+                        quantity: "1",
+                      }],
                     })}
                 >
                   {t("quote-add")}
                 </button>
+                {incompatible && <p role="status">{t("quote-incompatible")}</p>}
               </>
             )}
             {next && <button type="button" onClick={() => void browse(next)}>{t("quote-next")}</button>}
@@ -226,6 +239,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
               {draft.lines.map((line, index) => (
                 <div key={line.product_id + "/" + line.variant_id}>
                   <code dir="ltr">{line.product_id} / {line.variant_id}</code>
+                  <span> {line.currency} · {t("quote-exponent")} {line.exponent}</span>
                   <label>
                     {t("quote-quantity")}
                     <input

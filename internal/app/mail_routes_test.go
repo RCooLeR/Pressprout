@@ -18,8 +18,21 @@ import (
 
 	"github.com/google/uuid"
 
+	delivery "github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+func TestMailTestSimulation(t *testing.T) {
+	args := []string{"pressprout", "mail", "test", "--site-id", uuid.NewString(), "--simulate",
+		"--idempotency-key", "simulate", "--from", "sender@example.org", "--to", "recipient@example.org"}
+	var output bytes.Buffer
+	if err := Run(t.Context(), args, &output); err != nil || strings.TrimSpace(output.String()) != `{"state":"simulated"}` {
+		t.Fatalf("simulation returned %s, %v", output.String(), err)
+	}
+	if err := Run(t.Context(), append(args, "--require-accepted"), &output); err == nil {
+		t.Fatal("simulation allowed required acceptance")
+	}
+}
 
 func TestMailRoutingCLIContract(t *testing.T) {
 	dsn, database := os.Getenv("PRESSPROUT_TEST_DSN"), os.Getenv("PRESSPROUT_TEST_DATABASE")
@@ -161,9 +174,33 @@ func TestMailRoutingCLIContract(t *testing.T) {
 	drain := append([]string{"mail", "drain", "--limit", "1"}, routeFlag...)
 	worker := append([]string{"worker", "--once"}, routeFlag...)
 	accepted := startMailRoute(t, bulk, list, recipient, "250 fixture accepted")
-	got := read(mailTest("bulk", list, routeFlag...)...)
+	got := read(mailTest("bulk", list, "--require-accepted", routeFlag[0], routes)...)
 	accepted(got.ID)
 	checkHistory(got.ID, "accepted", storage.MailAttempt{ConnectionKey: "bulk", Outcome: "accepted", Code: "smtp_250"})
+
+	// A second claimant arriving after delivery must see the completed attempt.
+	store, err := storage.Open(ctx, engine, dsn)
+	check(err)
+	defer store.Close()
+	transport, err := delivery.LoadRoutes(routes)
+	check(err)
+	current, err := runMailAttempt(ctx, store, transport, site, got.ID)
+	check(err)
+	if current.ID != got.ID || current.State != "accepted" || current.Attempts != 1 {
+		t.Fatalf("late claim returned %+v", current)
+	}
+
+	deny := startMailRoute(t, primary, sender, recipient, "550 fixture rejection")
+	output, err := cli(mailTest("strict", sender, "--require-accepted", routeFlag[0], routes)...)
+	if err == nil {
+		t.Fatal("required acceptance succeeded despite rejection")
+	}
+	var refused result
+	check(json.Unmarshal([]byte(output), &refused))
+	deny(refused.ID)
+	if refused.State != "failed" || read(mailTest("strict", sender, routeFlag...)...).State != "failed" {
+		t.Fatal("rejection did not preserve the failed JSON result")
+	}
 
 	failed := enqueue("permanent", sender)
 	rejected := startMailRoute(t, primary, sender, recipient, "550 fixture rejection")

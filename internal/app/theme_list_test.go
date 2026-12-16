@@ -10,6 +10,15 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
+func TestThemeRestoreDefaultRequiresGeneration(t *testing.T) {
+	var out bytes.Buffer
+	err := Run(t.Context(), []string{"pressprout", "theme", "restore-default", "--site-id", "10000000-0000-4000-8000-000000000010",
+		"--themes-dir", t.TempDir(), "--expected-generation", "-1"}, &out)
+	if err == nil || err.Error() != "expected-generation must be nonnegative" {
+		t.Fatalf("negative generation: %v", err)
+	}
+}
+
 func TestThemeListCommand(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "repository")
 	var out bytes.Buffer

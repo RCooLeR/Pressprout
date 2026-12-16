@@ -91,6 +91,21 @@ func TestPageTreeContract(t *testing.T) {
 	if err != nil || tree.Version != 1 || len(tree.Nodes) != 0 || len(tree.Outside) != 5 {
 		t.Fatalf("empty tree = %+v, %v", tree, err)
 	}
+	var after uuid.UUID
+	for index := 0; index < 5; index += 2 {
+		page, err := store.readPageTree(ctx, contractSite, after, "", 2)
+		if err != nil || len(page.Outside) != min(2, 5-index) || page.Outside[0].GroupID != tree.Outside[index].GroupID ||
+			page.OutsideTruncated != (index < 4) || (page.OutsideNext != "") != page.OutsideTruncated {
+			t.Fatalf("outside page %d = %+v, %v", index, page, err)
+		}
+		if page.OutsideTruncated {
+			after = uuid.MustParse(page.OutsideNext)
+		}
+	}
+	uk, err := store.readPageTree(ctx, contractSite, uuid.Nil, "uk", 1)
+	if err != nil || len(uk.Outside) != 1 || uk.OutsideTruncated || len(uk.Outside[0].Items) != 1 || uk.Outside[0].Items[0].ContentID != hcrUK.ContentID {
+		t.Fatalf("language-scoped outside page = %+v, %v", uk, err)
+	}
 	version := tree.Version
 	place := func(item Snapshot, parent uuid.UUID, position int) {
 		t.Helper()
@@ -277,6 +292,24 @@ func TestPageTreeContract(t *testing.T) {
 	gate, page = read("/hcr/faq")
 	if gate.Section.MenuGeneration == 0 || len(page.SiteSection.Menu) != 1 || page.SiteSection.Menu[0].Label != "Custom" || page.SiteSection.Pages[1].Title != "Questions" {
 		t.Fatalf("section menu = %+v, %+v", gate.Section, page.SiteSection)
+	}
+
+	// The nested section inherits the key, but each language supplies its own links.
+	publish(draft(pageType, method.TranslationGroupID, "fr", "Sommaire"), "/fr/methode")
+	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "fr", "sommaire", 0, []NavigationEntry{{Label: "Sommaire", URL: "/fr/methode"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version,
+		SiteSectionSettings{Navigation: SiteSectionNavigationMenu, MenuKey: "sommaire"}); err != nil {
+		t.Fatal(err)
+	}
+	_, page = read("/fr/methode")
+	if page.SiteSection == nil || page.SiteSection.Key != "methods" || len(page.SiteSection.Menu) != 1 || page.SiteSection.Menu[0].Label != "Sommaire" {
+		t.Fatalf("inherited French menu = %+v", page.SiteSection)
+	}
+	_, page = read("/hcr/method")
+	if page.SiteSection == nil || len(page.SiteSection.Menu) != 0 {
+		t.Fatalf("missing English menu = %+v", page.SiteSection)
 	}
 
 	// Removing a page lifts its children into its place; deleting a section

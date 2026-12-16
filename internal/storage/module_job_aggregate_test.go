@@ -12,9 +12,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 const (
@@ -116,6 +116,22 @@ func TestModuleJobAggregateContract(t *testing.T) {
 		claimed, err := store.ClaimBackgroundJob(ctx, contractSite, uuid.New(), "feed", time.Minute)
 		must(err)
 		return claimed, ModuleJobAuthority{SiteID: contractSite, JobID: claimed.JobID, LeaseToken: claimed.LeaseToken, Job: job}
+	}
+	// An old worker cannot dispatch a new release's job. A handler that
+	// survives an activation change cannot settle successfully, even if it
+	// never uses an aggregate.
+	stale, _ := lease(jobFeedSync)
+	old := feed.Package
+	old.Version = "0.9.0"
+	want(store.PinModuleJob(ctx, &stale, old), ErrModuleDisabled)
+	must(store.PinModuleJob(ctx, &stale, feed.Package))
+	must(store.SetModulePackageEnabled(ctx, feed.Package, false, nil, nil))
+	must(store.SetModulePackageEnabled(ctx, feed.Package, true, []string{"core.content"}, nil))
+	must(store.CompleteBackgroundJob(ctx, stale, time.Now(), 1))
+	detail, err := store.GetBackgroundJobDetail(ctx, contractSite, stale.JobID)
+	must(err)
+	if detail.Job.State != "exhausted" || detail.Job.LastErrorCode != "module_activation_changed" {
+		t.Fatalf("stale settlement: %s %s", detail.Job.State, detail.Job.LastErrorCode)
 	}
 	// The consumer chooses a stable record identity before the first sync.
 	record := uuid.NewSHA1(uuid.NameSpaceURL, []byte("https://collector.example/v1/queues/1.1"))

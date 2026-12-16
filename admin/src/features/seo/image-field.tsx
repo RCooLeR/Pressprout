@@ -26,7 +26,7 @@ export function SEOImageField({session, title, value, summary, describedBy, disa
       {value && <button type="button" className="rc-button" disabled={disabled} onClick={() => onChange("")}
         aria-label={`${t("Remove")}: ${title}`}>{t("Remove")}</button>}
     </div>
-    {picking && <MediaPicker session={session} title={title} confirmLabel={t("Use this image")} kind="image"
+    {picking && <MediaPicker session={session} title={title} confirmLabel={t("Use this image")} kind="image" rasterOnly
       initialSelection={value ? [value] : undefined}
       onClose={() => setPicking(false)}
       onSelect={picks => {

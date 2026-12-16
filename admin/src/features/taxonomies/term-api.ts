@@ -16,8 +16,11 @@ export interface Term {
   count?: number;
 }
 
-/** What the operator read before editing: a save that finds something else is refused. */
+/** A full snapshot represents a top-level category with the nil UUID. */
+export const rootParent = "00000000-0000-0000-0000-000000000000";
+
 export interface TermLocalization {
+  parent_id?: string;
   label: string;
   slug: string;
   description?: string;
@@ -79,7 +82,8 @@ export function saveTerm(input: SaveTermInput): Promise<Term> {
   if (input.termID) body.term_id = input.termID;
   if (input.description !== undefined) body.description = input.description;
   if (input.parentID !== undefined) body.parent_id = input.parentID;
-  if (input.expected) body.expected = input.expected;
+  if (input.expected?.parent_id) body.expected_state = input.expected;
+  else if (input.expected) body.expected = input.expected;
   return api<Term>(endpoint, "POST", body);
 }
 
@@ -158,7 +162,7 @@ export function termProblem(error: unknown): TermProblem {
   if (error instanceof APIError) {
     const payload = (error.payload ?? {}) as {type?: string; current?: TermLocalization; articles?: number; menus?: number};
     const type = payload.type ?? "";
-    if (type.endsWith(":taxonomy-localization-changed") && payload.current) return {kind: "changed", current: payload.current};
+    if (payload.current && (type.endsWith(":taxonomy-localization-changed") || (error.status === 409 && payload.current.parent_id))) return {kind: "changed", current: payload.current};
     if (type.endsWith(":taxonomy-term-in-use")) return {kind: "in-use", articles: payload.articles ?? 0, menus: payload.menus ?? 0};
     if (type.endsWith(":taxonomy-translation-exists")) return {kind: "translation-exists"};
     if (type.endsWith(":taxonomy-parent")) return {kind: "parent"};

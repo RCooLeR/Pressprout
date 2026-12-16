@@ -70,10 +70,10 @@ func (b *feedBuffer) close() {
 }
 
 func (h *publicHandler) serveArticleFeed(w http.ResponseWriter, r *http.Request, locale, kind string) {
-	h.serveSyndication(w, r, locale, kind, nil)
+	h.serveSyndication(w, r, locale, kind, "", nil)
 }
 
-func (h *publicHandler) serveSyndication(w http.ResponseWriter, r *http.Request, locale, kind string, event *wordPressEventFeed) {
+func (h *publicHandler) serveSyndication(w http.ResponseWriter, r *http.Request, locale, kind, atomSelf string, event *wordPressEventFeed) {
 	// A full-text feed can cover up to 100 revisions. Reserve a slot before
 	// opening a snapshot and leave time in the server's write deadline to send it.
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -85,7 +85,7 @@ func (h *publicHandler) serveSyndication(w http.ResponseWriter, r *http.Request,
 		publicReadError(w, r, ctx.Err())
 		return
 	}
-	entries := feedEntries{origin: h.origin, locale: locale, atom: kind == "feed.atom", event: event}
+	entries := feedEntries{origin: h.origin, locale: locale, atom: kind == "feed.atom", atomSelf: atomSelf, event: event}
 	// A compatibility feed spans languages and reads its captured Atom ID
 	// in the same snapshot as the entries. Native feeds have a locale.
 	if locale == "" && event == nil {

@@ -75,6 +75,8 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
       case "/api/v1/session/authenticator":
         if (method === "GET") return route.fulfill({json: {available: true, enabled}});
         enableRequests.push(request.postDataJSON());
+        if (enableRequests.length === 1) return route.fulfill({status: 401, json: {title: "Sign in with a valid account."}});
+        if (enableRequests.length === 2) return route.fulfill({status: 410, json: {type: "urn:pressprout:problem:authenticator-setup-expired"}});
         enabled = true;
         signedIn = false;
         return route.fulfill({json: {recovery_codes: recoveryCodes}});
@@ -105,6 +107,22 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     await field("Password").fill("local test password");
     await field("Authenticator code").fill("010203");
     await button("Enable authenticator").click();
+    await page.getByRole("alert").filter({hasText: "Sign in with a valid account."}).waitFor();
+    await page.getByText(setup.secret).waitFor();
+    await field("Password").fill("local test password");
+    await field("Authenticator code").fill("020304");
+    await button("Enable authenticator").click();
+    await page.getByRole("alert").filter({hasText: "replace the old entry"}).waitFor();
+    assert.equal(await page.getByText(setup.secret).count(), 0);
+    assert.deepEqual(enableRequests.map(body => body.setup_token), [setup.setup_token, setup.setup_token]);
+    setup.secret = "NEWSETUPKEY";
+    setup.setup_token = "fresh-token";
+    await button("Set up authenticator").click();
+    await page.getByText(setup.secret).waitFor();
+    assert.equal(await field("Password").inputValue(), "");
+    await field("Password").fill("local test password");
+    await field("Authenticator code").fill("010203");
+    await button("Enable authenticator").click();
     // The recovery codes show once, before signing in again.
     const codes = page.getByRole("region", {name: "Save your recovery codes", exact: true});
     assert.deepEqual(await codes.getByRole("listitem").allTextContents(), recoveryCodes);
@@ -112,7 +130,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     await button("I saved my recovery codes").click();
     await page.getByRole("status").filter({hasText: "Authenticator enabled."}).waitFor();
     assert.equal(await page.getByText(recoveryCodes[0]).count(), 0);
-    assert.deepEqual(enableRequests, [{password: "local test password", setup_token: setup.setup_token, code: "010203"}]);
+    assert.deepEqual(enableRequests.slice(2), [{password: "local test password", setup_token: setup.setup_token, code: "010203"}]);
     assert.equal(await page.getByText(setup.secret).count(), 0);
     assert.equal(page.url(), desk);
     const storage = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
@@ -182,27 +200,40 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
         return route.fulfill({status: 404});
       }
     });
-    await context.route("**/issuer", route => route.fulfill({status: 303, headers: {Location: desk + "?signin=local"}}));
+    await context.route("**/issuer", route => {
+      signedIn = starts.length > 1;
+      return route.fulfill({status: 303, headers: {Location: signedIn ? desk : desk + "?signin=local"}});
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(stepTimeout);
     const button = name => page.getByRole("button", {name, exact: true});
     const firstRedirect = page.waitForResponse(response => response.url() === origin + "/issuer");
-    await page.goto(desk);
+    const destination = desk + "profile?view=details#profile-security";
+    await page.goto(destination);
     await firstRedirect;
     await button("Sign in with your organization").waitFor();
-    assert.equal(page.url(), desk);
+    assert.equal(page.url(), destination);
     assert.deepEqual(starts, [{passive: true}]);
 
     await page.reload();
     await page.getByLabel("Username", {exact: true}).fill("editor");
     await page.getByLabel("Password", {exact: true}).fill("local test password");
     await button("Sign in").click();
+    await button("Sign out").waitFor();
+    assert.equal(page.url(), destination);
     await button("Sign out").click();
     await button("Sign in with your organization").waitFor();
     assert.deepEqual(starts, [{passive: true}]);
+    await page.goto(destination);
     const explicitRedirect = page.waitForResponse(response => response.url() === origin + "/issuer");
     await button("Sign in with your organization").click();
     await explicitRedirect;
+    await button("Sign out").waitFor();
+    assert.equal(page.url(), destination);
+    await page.goto(desk);
+    await button("Sign out").waitFor();
+    assert.equal(page.url(), desk);
+    signedIn = false;
     assert.deepEqual(starts, [{passive: true}, {}]);
 
     const blockedStorage = await context.newPage();
@@ -212,6 +243,12 @@ test("passive sign-in tries once per tab and returns to both local and explicit 
     await blockedStorage.goto(desk);
     await blockedStorage.getByRole("button", {name: "Sign in with your organization"}).waitFor();
     assert.deepEqual(starts, [{passive: true}, {}]);
+
+    const passive = await context.newPage();
+    await passive.goto(destination);
+    await passive.getByRole("button", {name: "Sign out"}).waitFor();
+    assert.equal(passive.url(), destination);
+    assert.deepEqual(starts, [{passive: true}, {}, {passive: true}]);
   } finally {
     await browser?.close();
     await close();
@@ -253,6 +290,12 @@ test("the Desk offers only the configured social providers in order and sends th
     assert.deepEqual(await page.getByRole("button", {name: /Sign in with/}).allTextContents(), []);
 
     enabled = true;
+    await page.route("**/api/v1/federation", route => route.fulfill({
+      json: {enabled, direct_provider: "google", social_providers: ["google"]},
+    }), {times: 1});
+    await page.reload();
+    await button("Sign in with Google").waitFor();
+    assert.deepEqual(await page.getByRole("button", {name: /Sign in with/}).allTextContents(), ["Sign in with Google"]);
     await page.reload();
     await button("Sign in with Facebook").waitFor();
     assert.deepEqual(await page.getByRole("button", {name: /Sign in with/}).allTextContents(), [

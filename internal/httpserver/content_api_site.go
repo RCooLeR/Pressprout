@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type publicSitePresentationReader interface {
@@ -14,14 +14,16 @@ type publicSitePresentationReader interface {
 }
 
 type contentAPISite struct {
-	Locale       string `json:"locale"`
-	PublicOrigin string `json:"public_origin"`
-	SiteTitle    string `json:"site_title"`
-	Tagline      string `json:"tagline"`
-	TimeZone     string `json:"time_zone"`
-	DateFormat   string `json:"date_format"`
-	TimeFormat   string `json:"time_format"`
-	WeekStart    int    `json:"week_start"`
+	HomepageDetailURL string `json:"homepage_detail_url,omitempty"`
+	LatestArticles    bool   `json:"latest_articles"`
+	Locale            string `json:"locale"`
+	PublicOrigin      string `json:"public_origin"`
+	SiteTitle         string `json:"site_title"`
+	Tagline           string `json:"tagline"`
+	TimeZone          string `json:"time_zone"`
+	DateFormat        string `json:"date_format"`
+	TimeFormat        string `json:"time_format"`
+	WeekStart         int    `json:"week_start"`
 }
 
 func (a *ContentAPI) serveSite(ctx context.Context, w http.ResponseWriter, r *http.Request, values url.Values, epoch uuid.UUID) {
@@ -41,7 +43,11 @@ func (a *ContentAPI) serveSite(ctx context.Context, w http.ResponseWriter, r *ht
 		a.failure(w, r, err)
 		return
 	}
-	a.send(w, r, contentAPISite{Locale: locale, PublicOrigin: a.origin.String(),
+	var detail string
+	if site.HomepagePath != "" {
+		detail = a.detailURL(site.HomepagePath)
+	}
+	a.send(w, r, contentAPISite{HomepageDetailURL: detail, LatestArticles: site.LatestArticles, Locale: locale, PublicOrigin: a.origin.String(),
 		SiteTitle: site.SiteTitle, Tagline: site.Tagline, TimeZone: site.TimeZone,
 		DateFormat: site.DateFormat, TimeFormat: site.TimeFormat, WeekStart: site.WeekStart}, locale, epoch)
 }

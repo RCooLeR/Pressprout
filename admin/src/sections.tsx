@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {api, errorText} from "./api";
 import type {Article} from "./api";
+import type {Design} from "./features/editor/fields/design-model";
 import {useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 
@@ -32,8 +33,12 @@ export interface SectionPin {section_id: string; revision: number}
 interface SectionChoice {
   content_id: string; revision: number; title: string; approved: boolean;
 }
-interface SectionChoices {items: SectionChoice[]; next?: string}
-interface SectionBody {blocks: unknown[]; list_blocks?: string[]}
+interface SectionChoices {items: (SectionChoice & {latest_approved?: {revision:number; title:string}})[]; next?: string}
+interface SectionBody {blocks: unknown[]; list_blocks?: string[]; design?: Record<string, Design>}
+
+export function copySection(use: SectionPin, locale: string, signal?: AbortSignal) {
+  return api<{body:SectionBody}>(`/sections/${encodeURIComponent(use.section_id)}/revisions/${use.revision}/copy?locale=${encodeURIComponent(locale)}`, "GET", undefined, undefined, signal);
+}
 
 export function SectionControl({locale, pinned, disabled, link, copy}: {
   locale: string; pinned?: SectionPin; disabled: boolean; link: (pin: SectionPin) => void; copy?: (body: SectionBody) => void;
@@ -69,12 +74,15 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
     }).finally(() => {if (!abort.signal.aborted) setPending(false);});
     return () => abort.abort();
   }, [open, locale, after]);
-  const selected = page.items.find(item => item.content_id === chosen);
+  const choices = page.items.flatMap(item => item.latest_approved
+    ? [item, {...item, ...item.latest_approved, approved:true}] : [item]);
+  const key = (item: SectionChoice) => `${item.content_id}:${item.revision}`;
+  const selected = choices.find(item => key(item) === chosen);
   const pin = selected ? {section_id:selected.content_id, revision:selected.revision} : undefined;
   const detach = async (use: SectionPin) => {
     setPending(true); setProblem("");
     try {
-      const result = await api<{body:SectionBody}>(`/sections/${use.section_id}/revisions/${use.revision}/copy?locale=${encodeURIComponent(locale)}`);
+      const result = await copySection(use, locale);
       copy?.(result.body);
     } catch (error) { setProblem(errorText(error)); }
     finally { setPending(false); }
@@ -93,7 +101,7 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
     {open && <>
       <label>{t("Saved section")}<select aria-label={t("Saved section")} value={chosen} disabled={disabled || pending} onChange={event => setChosen(event.target.value)}>
         <option value="">{t("Choose a section")}</option>
-        {page.items.map(item => <option key={item.content_id} value={item.content_id}>
+        {choices.map(item => <option key={key(item)} value={key(item)}>
           {item.title || t("Untitled section")} · {t("Revision {revision}", {revision: String(item.revision)})}{item.approved && <> · {t("Approved")}</>}
         </option>)}
       </select></label>

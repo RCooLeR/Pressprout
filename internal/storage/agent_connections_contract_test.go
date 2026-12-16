@@ -314,7 +314,7 @@ func TestAgentRequestContract(t *testing.T) {
 		t.Fatalf("a non-publication request was queued: %v", err)
 	}
 	stale := []byte(`{"content_id":"` + draft.ContentID.String() + `","if_match":"\"1\"","revision":2,"path":"/requested","visibility":"public"}`)
-	if _, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, stale); !errors.Is(err, ErrConflict) {
+	if _, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, stale); !errors.Is(err, ErrAgentDraftChanged) {
 		t.Fatalf("a request for another revision than the draft was queued: %v", err)
 	}
 	request, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
@@ -342,16 +342,40 @@ func TestAgentRequestContract(t *testing.T) {
 	if read.Status != "rejected" || read.Outcome != "not today" || read.DecidedBy != "request-admin" {
 		t.Fatalf("decision = %+v", read)
 	}
+	claimed, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
+	must(err)
+	must(s.DecideAgentRequest(ctx, admin, claimed.ID, "approved", ""))
+	inFlight, err := s.AgentRequestForConnection(ctx, token, claimed.ID)
+	must(err)
+	if inFlight.Status != "unconfirmed" {
+		t.Fatalf("missing outcome reported as %q", inFlight.Status)
+	}
+	must(s.FinishAgentRequest(ctx, admin, claimed.ID, true, ""))
+	if err := s.FinishAgentRequest(ctx, admin, claimed.ID, false, "late"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("receipt could be overwritten: %v", err)
+	}
+	finished, err := s.AgentRequestForConnection(ctx, token, claimed.ID)
+	must(err)
+	if finished.Status != "approved" || finished.Outcome == "" {
+		t.Fatalf("missing confirmation: %q", finished.Status)
+	}
 	// Revoking the connection expires what it left waiting.
 	waiting, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
 	must(err)
+	for i := 1; i < agentRequestConnectionLimit; i++ {
+		_, err = s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments)
+		must(err)
+	}
+	if _, err := s.CreateAgentRequest(ctx, token, "publish", draft.ContentID, arguments); !errors.Is(err, ErrAgentInboxFull) {
+		t.Fatalf("full inbox: %v", err)
+	}
 	connections, _, err := s.ListAgentConnections(ctx, admin, false, uuid.Nil, 10)
 	must(err)
 	must(s.RevokeAgentConnection(ctx, admin, connections[0].ID))
 	if _, err := s.ReadAgentRequestDecision(ctx, admin, waiting.ID); !errors.Is(err, ErrConflict) {
 		t.Fatalf("a revoked connection's request stayed approvable: %v", err)
 	}
-	all, _, err := s.ListAgentRequests(ctx, admin, "", uuid.Nil, 10)
+	all, _, err := s.ListAgentRequests(ctx, admin, "", uuid.Nil, agentRequestConnectionLimit+2)
 	must(err)
 	for _, item := range all {
 		if item.ID == waiting.ID && (item.Status != "expired" || item.Outcome != "connection_revoked") {

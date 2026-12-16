@@ -19,11 +19,11 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`360`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
+| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`372`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
 | `pressprout site init --username <name> --password-file <file> [--modules <list>]` | Idempotently migrates the database, creates the installation site/host/default `Post` and `Page` types, enables default modules (`analytics,collaboration,aegrail-gate`), and creates the initial owner account. |
 | `pressprout site show` | Print the installed site ID, publication host ID, and built-in content type UUIDs. |
 | `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
-| `pressprout worker [--once] [flags]` | Start the durable background job worker pool (scheduled publications, outbox, webhooks, mail, recurring schedules, semantic search indexing). Auto-discovers installed site ID with zero extra flags. |
+| `pressprout worker [--once] [flags]` | Run the continuous worker, including semantic search indexing when configured. With `--once`, process due publications, outbox and mail, then dispatch due schedules and run one batch of ready jobs per queue. Each batch takes up to the queue's configured number of worker lanes. |
 | `pressprout migrate [--type-file <schema.json>] [--statement-timeout <dur>]` | Apply pending core and compiled-module SQL migrations, and optionally provision a content type. |
 | `pressprout check` | Verify DB connectivity, minimum engine version, schema readiness, and active module histories. |
 | `pressprout healthcheck [--url http://127.0.0.1:8081/readyz]` | Probe the operations readiness endpoint (exits non-zero if unhealthy; ideal for Docker/Kubernetes probes). |
@@ -46,10 +46,13 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout seo ...` | Inspect and manage site SEO settings and redirects. |
 | `pressprout navigation ...` | Inspect and manage navigation menus and locations. |
 | `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
-| `pressprout media ...` | Inspect media assets, renditions, and rights. |
+| `pressprout media prune [--apply]` | Preview unreferenced private files eligible for deletion. Only `--apply` deletes eligible files. Even a dry run restores files set aside by an interrupted prune and removes their temporary names. |
+| `pressprout media retire-version` | [Preview the retirement of one media version](../storage.md). The operation refuses current or referenced versions. |
+| `pressprout content prune-revisions --file cleanup.json` | [Preview obsolete revisions](../storage.md#draft-revision-cleanup) for one article. Applying a plan requires the matching article version and exact eligible revision IDs. |
 | `pressprout download ...` | Upload private file versions, assemble download packages, set passwords/terms/quotas, and issue signed grants (`downloads` module). |
+| `pressprout download public --site-id SITE --package-id PACKAGE --version-id VERSION` | Publish one bound file and return its stable path. Use `--withdraw` in place of `--version-id VERSION` to turn off public access. |
 | `pressprout form ...` | Manage public forms and submissions (`forms` module). |
-| `pressprout discussion ...` | Manage comment policies and moderation (`discussion` module). |
+| `pressprout discussion limits show` / `pressprout discussion limits set` | Inspect or change ten-minute visitor comment limits per client and site. Pass the version from `show` to `set --expected-version`. |
 | `pressprout quality sweep [--changed-only] [--every 1m]` | Run content quality scans for broken internal links, missing alt text, overdue reviews, and stale translations (`quality` module). |
 
 ---
@@ -64,6 +67,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout theme activate --site-id <uuid> --expected-generation <n> --id <id> --version <v> --themes-dir <dir>` | Activate an installed theme release. |
 | `pressprout module scaffold --id <vendor.name> --output <path>` | Generate a new compiled Go module skeleton (`pkg/extension` `1.3.0`) with `manifest.json`, `module.go`, `migrations/`, and tests. |
 | `pressprout module list / enable / disable` | Inspect and toggle built-in or compiled modules for a site. |
+| `pressprout module inventory / export / purge` | Inspect or export a compiled module’s data across **all sites**. Protect the export as private data. Purging requires disabling the module and confirming its exact ID. Back up first. |
 
 ---
 
@@ -86,7 +90,10 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout security ...` | Manage IP allow/deny rules, security events, and Aegrail Gate state. |
 | `pressprout federation ...` | Configure and link OpenID Connect SSO identities (`sso` module). |
 | `pressprout schedule ...` / `pressprout outbox ...` | Inspect and manage publication schedules and outbox deliveries. |
+| `pressprout outbox failures --site-id UUID` | Page through failed publication deliveries. Use `--limit` to control the page size and pass `next_after` to `--after`. |
+| `pressprout outbox journal --site-id UUID [--limit 20] [--after recorded_at,event_id]` | Read a JSON array of up to 100 transitions, newest first. For the next page, join the last entry’s exact `recorded_at` and `event_id` values with a comma and no spaces. The next page excludes that entry. |
 | `pressprout mail ...` / `pressprout postmark-events ...` | Configure mail routes, send test mail, inspect delivery alerts, and configure Postmark event webhooks. |
+| `pressprout mail test` | By default, a successfully reported result exits zero even if delivery failed. Use `--require-accepted` to print the same JSON and exit nonzero unless the transport accepted the message. If another worker is still processing it, check `mail status` later. Use `--simulate` alone to validate without queuing or sending. |
 
 ---
 

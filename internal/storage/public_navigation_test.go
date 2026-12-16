@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/password"
 )
 
@@ -19,7 +20,7 @@ func TestPublicHeadlessNavigationFiltering(t *testing.T) {
 		{Label: "external", URL: "https://outside.example/a", NewTab: true}, {Label: "group", Group: true, Children: []NavigationEntry{{Label: "child", URL: "https://outside.example"}}},
 		{Label: "empty group", Group: true, Children: []NavigationEntry{{Label: "hidden", URL: "/private"}}},
 	}
-	got := publicHeadlessNavigation(entries, map[uuid.UUID]string{article: "/en/article"}, "public.example")
+	got := publicHeadlessNavigation(entries, map[uuid.UUID]string{article: "/en/article"}, nil, "public.example")
 	if len(got) != 3 || got[0].URL != "/en/article" || got[1].URL != "https://outside.example/a" || got[1].Rel != "noopener" || !got[2].Group || len(got[2].Children) != 1 {
 		t.Fatalf("unexpected public tree: %+v", got)
 	}
@@ -39,9 +40,11 @@ func TestPublicHeadlessNavigationContract(t *testing.T) {
 	_, err = store.SetReadingSettings(ctx, contractSite, contractHost, 0, settings)
 	must(err)
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "headless-nav", Label: "Navigation"}))
-	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Visible", Body: []byte("[]")})
+	term, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "category", Locale: "en", Label: "News", Slug: "news"})
 	must(err)
-	_, err = store.SaveNavigationMenu(ctx, contractSite, actor, "en", "secret", 0, []NavigationEntry{{Label: "external", URL: "https://outside.example"}, {Label: "article", ContentID: &draft.ContentID}})
+	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Visible", TermIDs: []uuid.UUID{term.ID}, Body: []byte("[]")})
+	must(err)
+	_, err = store.SaveNavigationMenu(ctx, contractSite, actor, "en", "secret", 0, []NavigationEntry{{Label: "external", URL: "https://outside.example"}, {Label: "News", TermID: &term.ID, Children: []NavigationEntry{{Label: "article", ContentID: &draft.ContentID}}}})
 	must(err)
 	allow := func(_ context.Context, _ *ThemeReference, location string) (bool, string, error) {
 		return location == "primary", "", nil
@@ -68,7 +71,7 @@ func TestPublicHeadlessNavigationContract(t *testing.T) {
 	must(err)
 	published, err := read("en", "primary")
 	must(err)
-	if len(published.Links) != 2 || published.Links[1].URL != "/en/visible" {
+	if len(published.Links) != 2 || published.Links[1].URL != content.TaxonomyArchivePath("en", "category", "news") || published.Links[1].TermID != term.ID.String() || len(published.Links[1].Children) != 1 || published.Links[1].Children[0].URL != "/en/visible" {
 		t.Fatal("published target missing")
 	}
 	must(store.Unpublish(ctx, PublicationChange{SiteID: contractSite, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: 2}))

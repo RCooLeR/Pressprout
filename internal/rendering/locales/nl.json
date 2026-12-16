@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Plaats een reactie",
   "discussion.respond": "Antwoord op {0}",
   "discussion.display-name": "Weergavenaam",
+  "discussion.byte-limit": "Bytelimiet voor UTF-8",
+  "discussion.too-long": "Kort de tekst in zodat deze binnen de bytelimiet valt.",
   "discussion.comment": "Reactie",
   "discussion.submit": "Versturen ter moderatie",
   "discussion.pending": "Bedankt. Je reactie wacht op moderatie.",

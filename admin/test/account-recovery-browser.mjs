@@ -90,6 +90,8 @@ test("the publishing desk requests and redeems password resets without retaining
     await button("Sign in").waitFor();
 
     signedIn = true;
+    await page.goto(`${desk}#accept-invitation=invalid`);
+    await alert("Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.");
     const beforeMalformed = requests.length;
     await page.goto(`${desk}#reset-password=invalid`);
     await alert("This reset link is invalid or has expired");

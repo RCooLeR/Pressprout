@@ -194,6 +194,12 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	// The content capability also creates translations, which need If-Match.
 	key("POST", path, "", map[string]any{}, 428)
 	call("listTranslations", map[string]any{"content_id": source.ContentID.String(), "site_id": site.String()}, true)
+	_, err = s.Trash(ctx, storage.PublicationChange{SiteID: site, ContentID: first.Items[0].ContentID, ActorID: actor, ExpectedVersion: first.Items[0].Version})
+	must(err)
+	remaining := compare("", map[string]any{"content_id": source.ContentID.String()})
+	if len(remaining.Items) != 1 || !reflect.DeepEqual(remaining.TrashedLocales, []string{first.Items[0].Locale}) {
+		t.Fatal("expected a reserved locale and one active sibling")
+	}
 	localeKey, err := s.CreatePersonalKey(ctx, authority, "Locale restriction", storage.PersonalKeyPolicy{Capabilities: keyCapabilities(all), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	old := issued
@@ -201,7 +207,7 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	limited := key("GET", path, "", nil, 200)
 	var page translationservice.Page
 	must(json.Unmarshal(limited.Body.Bytes(), &page))
-	if len(page.Items) != 0 {
+	if len(page.Items) != 0 || len(page.TrashedLocales) != 0 {
 		t.Fatal("locale scope disclosed sibling")
 	}
 	issued = old
@@ -212,7 +218,7 @@ func TestTranslationDiscoveryHTTPMCPContract(t *testing.T) {
 	must(err)
 	limited = desk("GET", path, readerSession.Token, "", nil, 200)
 	must(json.Unmarshal(limited.Body.Bytes(), &page))
-	if len(page.Items) != 0 {
+	if len(page.Items) != 0 || len(page.TrashedLocales) != 0 {
 		t.Fatal("native locale scope changed")
 	}
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)

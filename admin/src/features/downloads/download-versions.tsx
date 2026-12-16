@@ -18,8 +18,8 @@ import {Badge} from "./ui/badge";
 const maxFiles = 50;
 
 // Versions and files: every immutable file version the download binds, newest upload first, with
-// its own grants and completed downloads. New versions come from the media library; bound ones
-// stay while grants name them; a version nobody holds a grant for can be unbound. Each carries
+// its own grants and completed downloads. New versions come from the media library; ones with only
+// historical grants can be archived and restored, others without grants unbound. Each carries
 // the notes recipients read on the terms page.
 export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChanged, onNotes, onRemoved}: {
   detail: DownloadDetail; session: Session; deny: (error: unknown) => boolean;
@@ -108,12 +108,13 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
         <tbody>{detail.versions.map((file, index) => {
           const granted = !isZero(file.grants_issued);
           const only = detail.versions.length < 2;
-          const reason = granted ? t("Cannot remove {name}: grants were issued for this version.", {name: file.name})
+          const reason = detail.public_version_id === file.version_id ? t("Public URL") : granted && !file.archivable ? t("Cannot remove {name}: grants were issued for this version.", {name: file.name})
             : only ? t("Cannot remove {name}: a download keeps at least one version.", {name: file.name}) : "";
           return <Fragment key={file.version_id}>
             <tr>
               <th scope="row">
                 <a href={deskHref("media", {item: file.file_id, version: file.version_id, tab: "versions"})}><bdi>{file.name}</bdi></a>
+                {detail.public_version_id === file.version_id && !detail.publication_unavailable && downloadState(detail) === "active" && <> <Badge tone="ok">{t("Public")}</Badge></>}
                 {index === 0 && detail.versions.length > 1 && <> <Badge>{t("Newest")}</Badge></>}
                 <div className="ps-dl-meta">{file.detected_type} · <code title={file.sha256}>SHA-256 {file.sha256.slice(0, 12)}…</code></div>
               </th>
@@ -142,7 +143,8 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
     <p className="ps-dl-help">{t("Recipients see each version’s notes on the download’s terms page.")}</p>
     {removing && <ConfirmDialog title={t("Remove this version?")} confirmLabel={t("Remove version")} cancelLabel={t("Cancel")} busy={removeBusy}
       busyLabel={t("Removing…")} tone="danger" onConfirm={() => void remove(removing)} onCancel={() => setRemoving(undefined)}>
-      <p>{t("Remove {name} from “{label}”? No grant names it, so nobody loses access. The file stays in the media library.", {name: removing.name, label: detail.label})}</p>
+      <p>{removing.archivable ? t("Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.", {name: removing.name})
+        : t("Remove {name} from “{label}”? No grant names it, so nobody loses access. The file stays in the media library.", {name: removing.name, label: detail.label})}</p>
     </ConfirmDialog>}
     {picking && <MediaPicker session={session} kind="file" multiple title={t("Add versions to “{label}”", {label: detail.label})}
       confirmLabel={t("Add to download")} disabledIDs={new Set(detail.versions.map(file => file.version_id))}

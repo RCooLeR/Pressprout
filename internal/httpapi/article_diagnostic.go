@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func (a *API) articleDiagnostic(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -15,7 +15,7 @@ func (a *API) articleDiagnostic(w http.ResponseWriter, r *http.Request, p access
 		problem(w, http.StatusForbidden, "forbidden", "Public article traces require the debug_bar or settings capability.")
 		return
 	}
-	if a.traces == nil || a.traceEvery == 0 || a.publicHandler == nil {
+	if a.traces == nil || a.activeTraceEvery() == 0 || a.publicHandler == nil {
 		problem(w, http.StatusServiceUnavailable, "diagnostics_disabled", "Request diagnostics are disabled on this instance.")
 		return
 	}

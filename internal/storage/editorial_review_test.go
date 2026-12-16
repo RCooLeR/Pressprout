@@ -35,8 +35,6 @@ func TestEditorialReviewContract(t *testing.T) {
 		return userID
 	}
 	owner := user("review-owner", "admin", "", true)
-	reviewer := user("review-publisher", "publisher", "en", false)
-	alternate := user("review-alternate", "publisher", "en", false)
 	wrongLocale := user("review-localized", "publisher", "uk", false)
 	foreign, err := store.CreateSiteUser(ctx, uuid.New(), "review-foreign", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
@@ -46,8 +44,13 @@ func TestEditorialReviewContract(t *testing.T) {
 	must(err)
 	publish := PublishInput{PublicationChange: PublicationChange{SiteID: site, ContentID: id, ActorID: owner, ExpectedVersion: first.Version},
 		Revision: first.Revision, HostID: contractHost, Path: "/en/review", Visibility: "public"}
+	_, err = store.SubmitEditorialReview(ctx, EditorialReviewRequest{SiteID: site, ContentID: id, ActorID: owner, Revision: first.Revision, ExpectedVersion: first.Version})
+	want(err, ErrNoReviewer)
 	_, err = store.Publish(ctx, publish)
 	must(err)
+	reviewer := user("review-publisher", "publisher", "en", false)
+	alternate := user("review-alternate", "publisher", "en", false)
+
 	save := func(title string) Snapshot {
 		t.Helper()
 		current, err := store.ContentStatus(ctx, site, id)
@@ -186,7 +189,7 @@ func TestEditorialReviewContract(t *testing.T) {
 	changes, err := decide(in, reviewer, "changes_requested", 1)
 	must(err)
 	if changes.State != "changes_requested" || changes.DecisionNote != "Editorial decision." ||
-		changes.Version != 2 || changes.DecidedAt == nil || changes.DecidedBy == nil || *changes.DecidedBy != reviewer || changes.CanDecide {
+		changes.DecidedByUsername != "review-publisher" || changes.Version != 2 || changes.DecidedAt == nil || changes.DecidedBy == nil || *changes.DecidedBy != reviewer || changes.CanDecide {
 		t.Fatalf("wrong decision receipt: %+v", changes)
 	}
 	stale, err := decide(in, reviewer, "approved", 1)

@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "同意ログ",
+    "Loading…": "ロード...",
+    "Previous page": "前のページ",
+    "Next page": "次のページ",
+    "Page {page} · {count} records": "{page} ページ目 · {count} 件",
+    "Settings saved. Consent controls are still active.": "設定を保存しました。同意管理は引き続き有効です。",
+    "Settings saved. Could not verify whether consent controls are off.": "設定を保存しました。同意管理が無効になったか確認できませんでした。",
+    "Retry disabling consent": "同意管理の無効化を再試行"
   },
   "features/article-history/messages": {
     "Read revision history": "改訂履歴を読む",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "住所は確認できませんでした。後でまた試してみてください。",
     "Password saved. Sign in with your username and new password.": "パスワードを保存しました。ユーザー名と新しいパスワードでサインインしてください。",
     "Choose your password": "パスワードを設定",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "この招待リンクは無効か、期限が切れています。サイト管理者に再度招待を依頼してください。",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ようこそ。招待されたアカウントのパスワードを設定し、メールに記載のユーザー名でサインインしてください。",
     "Saving…": "保存中…",
     "Save password": "パスワードを保存",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Pressprout リカバリーコード",
     "Use a recovery code": "リカバリーコードを使用",
     "Use your authenticator app": "認証アプリを使用",
-    "Recovery code": "リカバリーコード"
+    "Recovery code": "リカバリーコード",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "この設定キーは期限切れです。設定をやり直し、認証アプリの古い登録を置き換えてください。",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "招待リンクが無効か期限切れです。ログイン画面でユーザー名を使ってパスワードの再設定を申請するか、サイト管理者に再設定リンクの送信を依頼してください。"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "変換 WordPress ACF テキスト",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "リクエスト回復ストレージは利用できません。このページは、リクエストの結果が不明な限り開いておきます。",
     "Loading approved image request…": "画像の申請を承認した場合、",
     "Loading recent image requests…": "最近の画像のリクエストをアップロードする...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "別の画像を開始する前に不確実な画像リクエストを確認して解決したり、明示的に放棄したりします。",
     "Image brief": "画像 短編",
     "Use at most 4096 UTF-8 bytes in the image brief.": "画像の短編で最大4096 UTF-8バイトを使用します。",
     "Retry same image request": "同じ画像のリクエストを返す",
@@ -317,7 +325,6 @@
     "Model:": "モデル:",
     "Request": "要請",
     "Result code:": "結果コード:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "プロバイダーの完成は不明。このリクエストを更新するか、別のリクエステを開始する前に明示的に放棄してください。放棄は、プロバイダーが停止したか、費用が発生しなかったことを証明するものではありません。",
     "Abandon uncertain request": "未確認の要求を放棄",
     "Cancel image request": "画像の要求をキャンセル",
     "The generated version is private.": "生成されたバージョンはプライベートです。",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "この画像を追加すると、2 MiBの体制限を超える。まずは体を短くする。",
     "There is no proposed image to add.": "追加するイメージはございません。",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "この提案が検討されている間、展示されたイメージが変更されました。あなたの現在の選択は保存されます。",
-    "The request could not be completed.": "申請は完了できませんでした。"
+    "The request could not be completed.": "申請は完了できませんでした。",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "結果が不明な画像リクエストがあります。同じ指示を再送する前に状態を確認してください。",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "プロバイダー側で処理が完了したか不明です。同じ指示を再送する前にこのリクエストを確認してください。放棄しても、処理が停止したことや料金が発生していないことは保証されません。",
+    "Load older image requests": "以前の画像リクエストを読み込む",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "このワーカーはプロバイダーまたはレシピが異なります。ジョブが完了するかキャンセルが確認されるまで、元の構成のワーカーを稼働させてください。"
   },
   "ai-phrase-review": {
     "Check exact phrases": "正確な言葉をチェック",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "リッチテキストの提案は、元の境界空間を保持し、線の断ち切りを追加することはできません。",
     "This field changed. Keep your edits or request new suggestions after saving.": "このフィールドが変わりました。保存後、編集を保持するか、新しい提案を要求します。",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "リッチテキストの境界空間と構造ラインの断ち切りを変更しないようにします。",
-    "The request could not be completed.": "申請は完了できませんでした。"
+    "The request could not be completed.": "申請は完了できませんでした。",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "本文にテキストを追加する前に、本文の HTML を修正するかコードの変更を元に戻してください。"
   },
   "article-messages": {
     "Language": "言語",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "この復元コピーは、もはや利用できません。",
     "This account cannot recover edits for this locale.": "このアカウントは、このロケーションの編集を復元できません。",
     "The content type for this recovery copy is unavailable.": "この復元コピーのコンテンツ型は利用できません。",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "パスワードが更新され、プロジェクトが変更されました。また貯金する前に、現在のプロジェクトを検討します。"
+    "The password was updated and the draft changed. Review the current draft before saving again.": "パスワードが更新され、プロジェクトが変更されました。また貯金する前に、現在のプロジェクトを検討します。",
+    "Review source article ↗": "元の記事を確認 ↗",
+    "Use this source revision": "この元記事のリビジョンを使用",
+    "Revoke preview link": "プレビューリンクを無効化",
+    "Cancel": "キャンセル",
+    "Revision {revision} is scheduled for publication at {time}.": "リビジョン {revision} は {time} に公開予定です。",
+    "Withdraw and cancel scheduled publication": "公開を取り下げて公開予約を取り消す",
+    "Withdraw and keep scheduled publication": "公開を取り下げて公開予約を維持",
+    "The restored draft omits terms no longer available in this language.": "復元した下書きでは、この言語で利用できなくなったタームを除外しました。",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "元のリビジョンが利用できません。編集内容はこのブラウザーに保存されていますが、自動で統合できません。"
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",
@@ -643,7 +664,8 @@
     "Desktop": "デスクトップ",
     "Mobile": "モバイル",
     "{count} / {limit} characters": "{count} / {limit} 文字",
-    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。"
+    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。",
+    "Suggested snippet from article text": "記事本文からの抜粋候補"
   },
   "block-messages": {
     "Add media": "メディアを追加",
@@ -1136,7 +1158,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "このトラックは、このインスタンスではもはや利用できません。現在のサンプルを見るためにリフレッシュします。",
     "Retry trace": "RETRY TRACE",
     "Loading request traces…": "追跡を求めて...",
-    "Sampling is disabled. Set {variable} when starting the server.": "サンプルは障害者です。サーバーを起動する際に {variable} を設定します。",
     "No sampled requests on this instance yet.": "今のところ、このケースに関してサンプルリクエストはありません。",
     "Request diagnostics": "診断の要請",
     "Publication events from the site's database, and request traces sampled by this server instance.": "サイトのデータベースから発行イベント、およびこのサーバーインスタンスによってサンプルされたリクエストトラック。",
@@ -1169,7 +1190,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "サンプルは終了しました。",
+    "HTML caching is disabled on this instance.": "このインスタンスでは HTML キャッシュが無効です。"
   },
   "diagnostics": {
     "Module action": "モジュールアクション",
@@ -1240,7 +1263,8 @@
     "Discussion policy saved.": "政治論争は救われた。",
     "Discussion policy changed. Check the current setting and save again.": "議論の政策が変わりました。現在の設定を確認し、再度保存します。",
     "Discussion status updated.": "議論の状態を更新しました。",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "このコメントは、あなたがそれをレビューしていた間に変更されました。再試行する前に、現在の状態を確認してください。"
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "このコメントは、あなたがそれをレビューしていた間に変更されました。再試行する前に、現在の状態を確認してください。",
+    "Pending comments": "承認待ちのコメント"
   },
   "download-limits": {
     "Grant quota": "配当金  Grant Quota",
@@ -1318,7 +1342,12 @@
     "Withdraw": "撤退",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "各アクションの将来の時間を選択し、現地時間が繰り返されるときに発生することを選択します。",
     "Due at ({timezone})": "ふたつ({timezone})",
-    "Campaign authorized": "キャンペーン許可"
+    "Campaign authorized": "キャンペーン許可",
+    "Pending action to replace": "置き換える保留中の操作",
+    "Replace the pending actions shown above": "上記の保留中の操作を置き換える",
+    "End at (optional)": "終了(オプション)",
+    "End time occurrence": "終末期の出来事",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "公開後の有効な終了時間を選択します。現地時間が繰り返される場合は、その発生場所を選択します。"
   },
   "editorial-review": {
     "Decision recorded": "決定記録",
@@ -1374,7 +1403,12 @@
     "Comment added.": "どのように追加するか。",
     "Review requested.": "リクエストの要望",
     "Review decision saved.": "復活の決定は、救われた。",
-    "The preview server returned an invalid URL.": "プレビューサーバーが無効な URL を返しました。"
+    "The preview server returned an invalid URL.": "プレビューサーバーが無効な URL を返しました。",
+    "Decision recorded by {username}": "{username} が判断結果を記録しました",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "レビューを依頼すると、このリビジョンと今後のすべてのリビジョンの公開に、別の担当者の承認が必要になります。",
+    "No independent publisher is available for this language.": "この言語で承認を担当できる別の公開担当者がいません。",
+    "Update reviewer": "レビュアーを更新",
+    "Reviewer updated.": "レビュアーを更新しました。"
   },
   "editorial-tools": {
     "Loading editorial tools…": "編集ツールを充電する...",
@@ -1447,7 +1481,8 @@
     "The cover image changed in your working draft.": "あなたの作業プロジェクトでカバーイメージが変更されました。",
     "The proposed image is unavailable as a cover.": "提案された画像はカバーとして利用できません。",
     "The request could not be completed.": "申請は完了できませんでした。",
-    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。"
+    "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。",
+    "Discard proposal and replace external access token": "提案を破棄して外部アクセストークンを置き換える"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1712,7 +1747,14 @@
     "Body, fields and categories change in Edit.": "体、フィールド、カテゴリが Edit で変更されます。",
     "Choose a valid future time in your local time zone.": "現地時間帯で有効な将来の時刻を選択します。",
     "Choose which occurrence of this local time to schedule.": "この現地時間のどのイベントをスケジュールするかを選択します。",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "下書きにタグを追加",
+    "Remove tag from drafts": "下書きからタグを削除",
+    "Select articles in one language to edit tags.": "タグを編集するには、同じ言語の記事を選択してください。",
+    "No matching articles in Trash.": "ゴミ箱に該当する記事はありません。",
+    "Manage the pending schedule in Edit.": "保留中の予約は「編集」で管理してください。",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "スキップしました。記事を非公開にする前に「編集」で保留中の予約を処理してください。",
+    "Draft revision {revision} saved. Could not change the status.": "下書きのリビジョン {revision} を保存しました。ステータスを変更できませんでした。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -1727,9 +1769,18 @@
     "Article deleted permanently.": "記事は永久に削除しました。",
     "{count} articles deleted permanently.": "永久に削除された{count}記事",
     "Menu items removed: {count}.": "メニューの記事一覧: {count}",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "他の記事はまだこのセクションを埋め込んでいるか、あるいは従業員がそのイベントを配信している。後でまた試してみてください。"
+    "A retained revision still embeds this section, or a worker is delivering its events.": "保存されているリビジョンにこのセクションが埋め込まれているか、ワーカーがセクションのイベントを配信中です。"
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "公開 URL",
+    "Publish": "公開",
+    "Unpublish": "公開を停止",
+    "Public": "公開中",
+    "Copied": "コピーしました",
+    "Load more": "さらに読み込む",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "公開したバージョンは誰でもダウンロードできます。パスワード、利用条件、回数制限を設定すると公開リンクは無効になります。",
+    "Download created.": "ダウンロードを作成しました。",
+    "The log contains no IP addresses, browsers or reader names.": "ログには IP アドレス、ブラウザー、読者名は記録されません。",
     "Downloads": "ダウンロード",
     "All downloads": "すべてのダウンロード",
     "Add new": "新しさ追加",
@@ -1787,7 +1838,7 @@
     "Expires {date}": "出演者 {date}",
     "Expired {date}": "出演者 {date}",
     "Pinned to an article": "ピンチ 〜A ARTICLE",
-    "Open": "開く",
+    "Private": "非公開",
     "Loading the download…": "ダウンロードをダウンロードする...",
     "This download does not exist on this site.": "このダウンロードはこのサイトには存在しません。",
     "Back to all downloads": "すべてのダウンロードへ戻る",
@@ -1886,7 +1937,6 @@
     "Failed responses": "失敗した回答",
     "Unfinished requests": "未完成の申請",
     "Export CSV": "輸出 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "ログレコードは変更とファイルリクエストのみを許可します: IP アドレス、ブラウザまたはリーダー名はありません。それぞれの入力は、それを作成した補助金の名前を付けます。",
     "Filter the log": "Filter the Log を表示",
     "All events": "すべてのイベント",
     "Filter": "フィルター",
@@ -1933,7 +1983,6 @@
     "Save": "保存",
     "Title saved.": "タイトルは救われた。",
     "The download changed elsewhere and was reloaded.": "ダウンロードは別の場所で変更され、再ロードされました。",
-    "Download created. Issue grants for its versions below or with the command line.": "Download 作成しました。コマンドラインの下またはそのバージョンのためのグラントを発行します。",
     "Enter a whole number from 1 to 9223372036854775807.": "1 から 9223372036854775807までの整数を入力します。",
     "Enter a date and time in UTC.": "UTC に日付と時間を入力します。",
     "Choose a time in the future.": "将来の時間を選ぶ。",
@@ -2001,14 +2050,18 @@
     "Copy": "コピー",
     "Token copied.": "コピーしたトークン",
     "Could not copy. Select the token and copy it by hand.": "コピーできない。トークンを選択し、手でコピーします。",
-    "Download URL": "ダウンロード URL",
-    "Terms URL": "タイトル URL",
     "Done": "完了",
     "Download changed": "Download 変更",
     "Version removed": "バージョン削除",
     "{count} downloads revoked.": {
       "other": "{count}件のダウンロードを取り消しました。"
-    }
+    },
+    "Direct download URL": "直接ダウンロード用 URL",
+    "Browser link": "ブラウザー用リンク",
+    "Account ID": "アカウント ID",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "リンク先の記事が変更されたか非公開になりました。現在公開中のリビジョン用に新しいダウンロードを作成し、古いリンクとアクセス許可を置き換えてください。",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} をアーカイブしますか？過去のアクセス許可、メモ、ダウンロードの記録は残ります。復元するにはバージョンを再度追加してください。",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "受信者にブラウザー用リンクを送り、トークンは別途共有してください。直接ダウンロード用 URL には認証が必要です。"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "編集者",
@@ -2170,7 +2223,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "「{title}」を削除します。使用した記事はブロックを保持します。",
     "Save": "保存",
     "Product reference": "商品参照",
-    "Select an approved product offer.": "承認済みの商品オファーを選択してください。"
+    "Select an approved product offer.": "承認済みの商品オファーを選択してください。",
+    "Refresh patterns": "パターンを再読み込み",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "「{title}」のブロック {number} は、ここで使えないセクションにリンクしています。代わりのセクションを選択してパターンを挿入してください。"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2199,7 +2254,13 @@
     "Add media": "メディアを追加",
     "Insert into article": "記事に挿入",
     "This content type has no body text. Use the title and its fields.": "このコンテンツ型には、ボディテキストがありません。タイトルとそのフィールドを使用します。",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "この記事は以前から体のテキストがあります。それを保存することは体を除去する;以前の修正はそれを保持します。"
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "この記事は以前から体のテキストがあります。それを保存することは体を除去する;以前の修正はそれを保持します。",
+    "Restore from Trash": "ゴミ箱から復元",
+    "Choose a language": "言語を選択",
+    "Could not load translations.": "翻訳は載せられません。",
+    "Make revision {revision} public": "リビジョン {revision} を公開",
+    "Make revision {revision} private": "リビジョン {revision} を非公開にする",
+    "Publish draft revision {revision}": "下書きのリビジョン {revision} を公開"
   },
   "features/editor/fields/design": {
     "Content": "コンテンツ",
@@ -2317,7 +2378,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} がこの記事を編集中です。相手が退出するか、あなたが引き継ぐまで編集は一時停止されます。",
     "You are editing this article. Others can read it until you leave.": "あなたはこの記事を編集中です。退出するまで、他のユーザーは閲覧のみできます。",
     "Live updates are unavailable. Saving still checks for newer revisions.": "ライブ更新は利用できません。保存時は引き続き新しいリビジョンを確認します。",
-    "Dismiss": "閉じる"
+    "Dismiss": "閉じる",
+    "Your editing session expired. Try taking over again.": "編集セッションの期限が切れました。もう一度編集を引き継いでください。",
+    "This account cannot edit this article.": "このアカウントではこの記事を編集できません。",
+    "Could not take over. Try again.": "編集を引き継げませんでした。もう一度お試しください。"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEOチェック",
@@ -2562,7 +2626,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "変数を選択してカルサーに挿入します。未知の変数は保存できません。",
     "Template saved. New messages use it right away.": "神殿が救われた。新しいメッセージはすぐに使います。",
     "The template cannot be saved. Correct the marked problems.": "神殿は救われない。マークされた問題を修正します。",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "この寺院は他の場所で変わりました。エディターは今、保存されたバージョンを表示し、変更を再度適用します。",
     "Could not save the template.": "寺院を救うことはできませんでした。",
     "The built-in text applies again.": "組み込みのテキストが再び適用されます。",
     "Could not reset the template.": "寺院を再建することはできませんでした。",
@@ -2782,9 +2845,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "このテンプレートは別の場所で変更されました。下書きと下の保存済みテキストを比較してください。",
+    "Reapply draft": "下書きを再適用",
+    "Keep only one route for {sender}.": "{sender} のルートは 1 つだけ残してください。",
+    "The message content has expired and cannot be resent.": "メッセージの内容が期限切れのため再送できません。"
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "このバージョンは利用できません。",
     "Media Library": "メディア図書館",
     "Media rights": "メディア権利",
     "Add new media file": "新しいメディアファイルを追加",
@@ -2920,7 +2988,6 @@
     "Newest": "ニュース",
     "Show this version": "表示 このバージョン",
     "Upload a new version": "Upload new version をアップロード",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "新しいバージョンでは、このファイルの場所をライブラリに保ち、そのバージョンの Alt テキスト、タイトル、説明、および権限から始まり、その後編集できます。記事は、編集者がそれを置き換えるまで、すでに使用しているバージョンを保持します。",
     "Drop a file to upload": "ファイルをダウンロードしてアップロード",
     "Select a file": "ファイルを選択",
     "Replacement file": "ファイル代替",
@@ -2954,7 +3021,15 @@
     "Library defaults · {language}": "図書館の図書館 {language}",
     "The library alt text and caption could not be loaded.": "図書館の Alt テキストとサインは、ロードできませんでした。",
     "The article keeps its own copy; edit it there.": "記事は独自のコピーを保ち、そこで編集します。",
-    "Select a file to see its details.": "ファイルをクリックして詳細を見る"
+    "Select a file to see its details.": "ファイルをクリックして詳細を見る",
+    "Article revision": "記事のリビジョン",
+    "Video poster or subtitles": "動画のポスター画像または字幕",
+    "Some selected files are no longer available. Review your selection and try again.": "選択したファイルの一部が利用できなくなりました。選択内容を確認して再試行してください。",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO 画像には JPEG、PNG、GIF、WebP のいずれかを使用してください。SVG は使えません。",
+    "Approve inline image": "インライン画像を承認",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "このポスター画像は訪問者に非表示です。承認すると、字幕の保存に失敗しても画像はすぐにサイト全体で利用可能になります。",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "別の編集者がポスター画像または字幕を変更しました。再読み込みする前に編集内容をコピーしてください。",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "新しいバージョンはライブラリ内の位置を維持し、最新版（{source}）から代替テキスト、キャプション、説明、権利情報をコピーします。これらは後から編集できます。記事では編集者が差し替えるまで従来のバージョンが使われます。"
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3158,7 +3233,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "この言語のメニューには「{key}」というキーが含まれていないため、この場所ではメニューが表示されません。",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "以前のテーマから引用しました。それをクリアするか、この場所を表示するテーマに保存します。",
     "Save changes": "変更を保存",
-    "Primary menu": "メインメニュー"
+    "Primary menu": "メインメニュー",
+    "Selected locations will change when you save this menu with items.": "項目を追加してこのメニューを保存すると、選択した表示位置が変更されます。",
+    "Add an item before assigning this menu to a display location.": "このメニューに表示位置を割り当てる前に項目を追加してください。",
+    "The menu was saved, but its display locations could not be updated.": "メニューは保存されましたが、表示位置を更新できませんでした。",
+    "Retry display locations": "表示位置の更新を再試行"
   },
   "features/overview/overview-messages": {
     "Overview": "概要",
@@ -3314,7 +3393,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "ページを削除できませんでした。サイトセクションのルートは、セクションを削除するまで残ります。",
     "Pages outside the tree": "ツリー外のページ",
     "Only pages appear here. Articles of other types join the tree through the API.": "ここにはページのみ表示されます。他のタイプの記事は API 経由でツリーに追加されます。",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500ページを超えるページがツリー外にあります。最初の500ページを表示しています。",
     "Every page is in the tree.": "すべてのページがツリーに含まれています。",
     "Title": "タイトル",
     "Languages": "言語",
@@ -3387,7 +3465,15 @@
     "This page is already the root of a site section.": "このページはすでにサイトセクションのルートです。",
     "The site section could not be saved.": "サイトセクションを保存できませんでした。",
     "Reload": "再読み込み",
-    "Open the page tree": "ページツリーを開く"
+    "Open the page tree": "ページツリーを開く",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "このページはサイトセクションのルートです。サイト管理者が「サイトセクション」を再度有効にすると管理できます。",
+    "The tree changed. Review the updated tree and try again.": "ツリーが変更されました。更新後のツリーを確認して再試行してください。",
+    "The page tree is full.": "ページツリーが上限に達しました。",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "全 {total} ページ中 {completed} ページを追加しました。「{title}」を追加できませんでした。{cause}",
+    "Spaces left in the tree: {remaining}": "ツリーの空き枠：{remaining}",
+    "Select fewer pages to fit the tree.": "ツリーに収まるよう選択するページ数を減らしてください。",
+    "Menu language": "言語メニュー",
+    "Pages without a menu in their language show no navigation links.": "ページの言語に対応するメニューがない場合、ナビゲーションリンクは表示されません。"
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3766,7 +3852,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "シングルサインオンは無効です。",
+    "Settings › Modules": "設定 › モジュール",
+    "Checking sign-in providers…": "ログインプロバイダーを確認中…",
+    "Could not check sign-in providers.": "ログインプロバイダーを確認できませんでした。"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "タイトル検索",
@@ -4031,7 +4121,13 @@
     "Keep my edits": "僕のエディションを保つ",
     "Use saved details": "保存詳細 使用",
     "Your network access is no longer available.": "ネットワークアクセスはもはや利用できません。",
-    "Discard your unsaved directory edits?": "あなたの未保存ディレクトリ編集を削除する?"
+    "Discard your unsaved directory edits?": "あなたの未保存ディレクトリ編集を削除する?",
+    "Cancel reservation for {name}": "{name} の予約を取り消す",
+    "Unregister {name}": "{name} の登録を解除",
+    "Cancel the reservation for {name} and release its key and addresses?": "{name} の予約を取り消し、キーとアドレスを解放しますか？",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "ディレクトリから {name} を削除しますか？インストール環境とデプロイ済みのルートは維持されます。",
+    "Directory entry removed.": "ディレクトリの項目を削除しました。",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "この項目を削除できませんでした。サイト一覧を再読み込みして変更を確認してください。プロビジョニング開始後は予約を取り消せません。"
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "ペルマリネクス",
@@ -4140,7 +4236,9 @@
     "Use saved settings": "保存設定の使用",
     "Could not save reading settings. Check that each chosen page is still public.": "読書設定を保存できません。選択したページが公開されているか確認してください。",
     "The default language is served at /. Every other language is served at /<code>/.": "デフォルト言語は / で提供されます。他のすべての言語は /<code>/.",
-    "Served at {path}": "シェア {path}"
+    "Served at {path}": "シェア {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "ホームページと投稿ページには別のページを選択するか、投稿ページの指定を解除してください。",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "この言語は別の場所で変更されました。編集内容を保持すると、この言語も残ります。削除を確定するにはもう一度削除してください。"
   },
   "features/settings/search-messages": {
     "Search settings": "検索設定",
@@ -4162,7 +4260,8 @@
     "Ready": "準備完了",
     "Not ready": "未準備",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "変更はすべてのサーバーに適用されます。接続の認証情報とインストール済みモデルはサーバー運用者が管理します。",
-    "Desired mode: {mode}": "希望するモード: {mode}"
+    "Desired mode: {mode}": "希望するモード: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "一部の言語では関連度順の検索が利用できます。その他の言語ではキーワード検索を使用します。"
   },
   "features/settings/settings-messages": {
     "General": "将軍",
@@ -4457,8 +4556,6 @@
     "Unreadable manifest": "無名の宣言",
     "No bundles in the backups folder.": "バックアップフォルダにバンドルはありません。",
     "A bundle without a manifest did not finish or is still being written.": "宣言のないバンドルは、まだ完成していないか、またはまだ書かれています。",
-    "{count} older bundles are not listed.": "{count} 古いバンドはリストされていません。",
-    "The folder holds more than 500 entries; only the first 500 were read.": "フォルダには500件以上のエントリがあり、最初の500件だけが読まれた。",
     "Where backups are read": "バックアップが読まれる場所",
     "Folder": "フォルダー",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "デスクトップは、サーバー上のこのフォルダのマニフェストのみを読み取ります。バックアップを起動、ダウンロード、または復元することはできません。",
@@ -4553,7 +4650,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "最新のインポート",
+    "Older imports": "以前のインポート",
+    "Details omitted from the report: {count}": "レポートで省略した詳細：{count} 件",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "このルールは別の場所で変更されました。更新後の一覧で「編集」を選択し、最新の値を確認して変更を再適用してください。",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "バックアップ {bundle} の結果が不明です。フォルダーを再読み込みし、バンドルを確認してから再試行してください。"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "タクシー",
@@ -4663,7 +4765,10 @@
     "Could not load the terms.": "条件を載せられなかった。",
     "Could not load the site languages.": "サイトの言語を読み込むことができませんでした。",
     "Unknown taxonomy": "未知のタクシー",
-    "This address names no taxonomy.": "このアドレスはタクソノミーを名乗らない。"
+    "This address names no taxonomy.": "このアドレスはタクソノミーを名乗らない。",
+    "Current parent": "現在の親項目",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "この言語で保存したカスタムフィールドと、以前のアーカイブアドレスからのリダイレクトが削除されます。",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "親カテゴリーの最後の翻訳が削除されたときにのみ、子カテゴリーが 1 階層上に移動します。"
   },
   "features/themes/themes-messages": {
     "Themes": "テーマ",
@@ -4903,7 +5008,9 @@
     "Enter a colour as #rrggbb.": "色を #rrggbb として入力します。",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "px、rem、em、ch、ex、vw、vh、または% を含む数を入力します。",
     "Enter font families separated by commas; quote names with spaces.": "コマで分離したフォントファミリーを入力し、スペースで名前を引用します。",
-    "Choose one of the options.": "選択肢の1つを選択します。"
+    "Choose one of the options.": "選択肢の1つを選択します。",
+    "Review restore to default": "デフォルトに戻す内容を確認",
+    "Save or discard changes before activating a release.": "リリースを有効にする前に変更を保存または破棄してください。"
   },
   "features/types/types-messages": {
     "All types": "すべてのタイプ",
@@ -5349,7 +5456,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "タイプを作成する前に必須フィールドを設計してください。後から追加できるのは任意フィールドのみです。",
+    "Type created. Settings were not saved.": "タイプを作成しました。設定は保存されませんでした。",
+    "Retry settings": "設定の保存を再試行",
+    "Schema update to version {version} is pending ({phase}).": "バージョン {version} へのスキーマ更新は保留中です（{phase}）。",
+    "Resume": "再開",
+    "Hide from editor": "エディターで非表示にする",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "値は引き続きテーマと API で利用できます。非表示にできるのは、デフォルト値がなく、どのルールからも参照されていない任意フィールドのみです。",
+    "New fields on a registered type must be optional.": "登録済みタイプに追加するフィールドは任意にする必要があります。",
+    "A saved optional field can become required only with conditional logic.": "保存済みの任意フィールドを必須にできるのは、条件ロジックを使う場合のみです。"
   },
   "features/users/identity-messages": {
     "Add role": "役割追加",
@@ -5462,7 +5578,14 @@
     "Sent {username} a password reset link": "{username} さんにパスワードリセットリンクを送信しました",
     "{username} made new recovery codes": "{username} さんが新しいリカバリーコードを作成しました",
     "{username} signed in with a recovery code": "{username} さんがリカバリーコードでサインインしました",
-    "Unused recovery codes left: {count}": "未使用のリカバリーコードの残り: {count}"
+    "Unused recovery codes left: {count}": "未使用のリカバリーコードの残り: {count}",
+    "You can only manage roles with capabilities you have.": "自分が持つ権限の範囲内のロールのみ管理できます。",
+    "Transferred article {article} from {previous} to {username}": "記事 {article} を {previous} から {username} に移管しました",
+    "Save or undo your grant changes before resetting the authenticator.": "認証アプリをリセットする前に、権限の変更を保存するか元に戻してください。",
+    "Cancel pending change": "保留中の変更を取り消す",
+    "Pending change canceled.": "保留中の変更を取り消しました。",
+    "There is no pending change. Reload the page.": "保留中の変更はありません。ページを再読み込みしてください。",
+    "Linked, provider unavailable": "連携済み、プロバイダー利用不可"
   },
   "features/users/notification-messages": {
     "Notifications": "通知",
@@ -5620,7 +5743,6 @@
     "Scope": "スケール",
     "Whole site only": "サイトのみ全",
     "One language required": "必要な言語",
-    "Any language or article": "どの言語や記事でも",
     "Read drafts": "読書草案",
     "Publish": "公開",
     "Moderate discussion": "moderate 議論",
@@ -5697,7 +5819,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "ユーザーを追加しました。招待メールを送信中です。リンクは72時間有効です。",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "このアカウントの復旧用アドレスにパスワードリセットリンクを送ります。リンクは1回限り、30分間有効です。",
     "Reset link sent.": "リセットリンクを送信しました。",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "過去30分以内に送信したリンクはまだ有効です。メールを確認するよう伝えてください。",
     "This account has no recovery address. Ask its holder to add one on their profile.": "このアカウントには復旧用アドレスがありません。プロフィールで追加するよう本人に伝えてください。",
     "This server does not send account mail. Set a new password with pressprout user recover.": "このサーバーはアカウント関連のメールを送信しません。pressprout user recover で新しいパスワードを設定してください。",
     "Could not send the reset link.": "リセットリンクを送信できませんでした。",
@@ -5738,7 +5859,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "すべての言語または単一の言語",
+    "An invitation or password reset link still works. Ask them to check their mail.": "招待リンクまたはパスワード再設定リンクがまだ有効です。本人にメールの確認を依頼してください。",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "端末を紛失した場合は、別の管理者に「ユーザー」で認証アプリのリセットを依頼してください。サーバー担当者が本人確認後に pressprout user authenticator-reset を実行することもできます。",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "他のすべてのセッションからログアウトできませんでした。「他のすべてのセッションからログアウト」を選択して再試行してください。"
   },
   "field-default": {
     "Enter valid text without null characters.": "無効文字の正しいテキストを入力します。",
@@ -5847,7 +5972,9 @@
     "{label}, saved draft": "{label}救われたプロジェクト",
     "Revision {revision} · {title} · {date} · {actor}": "リビジョン {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}（{editor}の代理）",
-    "{agent}, on behalf of a removed account": "{agent}（削除されたアカウントの代理）"
+    "{agent}, on behalf of a removed account": "{agent}（削除されたアカウントの代理）",
+    "Assigned term IDs": "割り当て済みのターム ID",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "再利用可能なセクションが完全に削除されたため、リビジョン {revision} を復元できません。"
   },
   "image-picker-messages": {
     "Preview image": "プレビュー画像",
@@ -5986,7 +6113,9 @@
     "Inspect source revision {rev}": "検査情報 {rev}",
     "Retry source revision": "RETRY ソースレビュー",
     "Source blocks and fields": "Source Blocks and Fields(ソース・ブロックとフィールド)",
-    "Acknowledge this source revision": "このソースレビューを承認する"
+    "Acknowledge this source revision": "このソースレビューを承認する",
+    "The source edition is in the trash.": "元のエディションはゴミ箱にあります。",
+    "You do not have access to the source edition.": "元のエディションへのアクセス権がありません。"
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Overlapping edits を比較する",
@@ -6091,7 +6220,8 @@
     "Inline image": "インラインイメージ",
     "Gallery image": "ギャラリー画像",
     "Publish": "公開",
-    "Withdraw": "撤退"
+    "Withdraw": "撤退",
+    "Earlier revisions": "以前のリビジョン"
   },
   "rich-editor-messages": {
     "Paragraph text": "段落のテキスト",
@@ -6147,12 +6277,15 @@
     "Visual": "視覚",
     "HTML source": "HTML 出典",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "この HTML には、ビジュアル エディターが保存できないコンテンツがあります。HTML ソースを編集して、ビジュアルエディターを使用します。",
-    "Try a smaller edit or switch to HTML source.": "より小さい編集を試してみて、または HTML ソースに切り替えましょう。"
+    "Try a smaller edit or switch to HTML source.": "より小さい編集を試してみて、または HTML ソースに切り替えましょう。",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "貼り付けたリンクの一部は、リンク先または属性がサポートされていないため削除されました。"
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTMLは{size} KiBを超える。",
     "The field would exceed {count} content nodes.": "フィールドは、{count}コンテンツノードを超える。",
-    "The formatting would exceed {depth} levels of HTML nesting.": "フォーマットは、HTMLの巣立つ{depth}のレベルを超える。"
+    "The formatting would exceed {depth} levels of HTML nesting.": "フォーマットは、HTMLの巣立つ{depth}のレベルを超える。",
+    "The article would exceed {count} blocks.": "記事のブロック数が {count} 個を超えます。",
+    "The article would exceed {count} list items.": "記事のリスト項目数が {count} 件を超えます。"
   },
   "schedule-messages": {
     "Publish": "公開",
@@ -6223,7 +6356,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "これらの日付にスケジュールはありません。日付やフィルターを変更するか、記事を開いて日程を設定します。",
     "Untitled article": "未定記事",
     "Ends": "終わり",
-    "Load more schedules": "もっとスケジュールを追加"
+    "Load more schedules": "もっとスケジュールを追加",
+    "Load more schedules to see the rest of this day.": "この日の残りの予定を表示するには、さらに予定を読み込んでください。"
   },
   "schema-messages": {
     "text": "テキスト",
@@ -6494,7 +6628,6 @@
     "Signed proposal received.": "受信した提案書に署名。",
     "Source revocation accepted. The local edition is retained.": "原発の撤回は受け入れました。地元版が保存されています。",
     "Edition detached. The local edition is retained.": "編集分割地元版が保存されています。",
-    "Detach this edition from future signed proposals?": "このエディションを将来の署名提案から切り離すか?",
     "Source changed": "源泉変更",
     "Local changed": "地元変更",
     "Active": "アクティブ",
@@ -6508,7 +6641,11 @@
     "Revocation": "キャンセル",
     "Unchanged": "変わらない",
     "Same content": "同じコンテンツ",
-    "Conflict": "紛争"
+    "Conflict": "紛争",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "このエディションの連携を解除しますか？再連携には、同じ配信元からのより新しい署名付き更新と再度の同意が必要です。",
+    "Local excerpt": "ローカルの抜粋",
+    "Incoming excerpt": "受信した抜粋",
+    "Renew subscription": "購読を更新"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "コマスと別々のタグ",
@@ -6865,7 +7002,13 @@
     "Your current account has no capability to give a key.": "現在のアカウントには、キーに付与できる権限がありません。",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "下書きの閲覧とプレビューは、コンテンツ、SEO、公開のいずれかに含まれます。言語を指定すると、コンテンツ、SEO、公開、ディスカッション、フォームのみが適用されます。",
     "Choose at least one permission.": "権限を1つ以上選択してください。",
-    "Leave it empty to use every language your account can.": "空のままにすると、アカウントで使えるすべての言語が対象になります。"
+    "Leave it empty to use every language your account can.": "空のままにすると、アカウントで使えるすべての言語が対象になります。",
+    "Clear this permission to use a language.": "言語を指定するには、この権限のチェックを外してください。",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP の有効期限は作成から 30 日以内です。キーをローテーションしても元の日付は維持されます。",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "この有効期限は HTTP でのみ使用できます。MCP では有効期限を作成から 30 日以内に短縮してください。",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP の有効期間の 30 日が過ぎました。MCP 用の新しいキーを作成してください。",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "キーの上限に達しました。未使用のキーを失効させて有効なキーの枠を空けてください。保管数も上限に達している場合はキーの履歴が期限切れになるまでお待ちください。",
+    "This key is inactive. Revoke it and create a replacement.": "このキーは無効です。失効させて代わりのキーを作成してください。"
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "既存の言語版にリンク",
@@ -6911,9 +7054,6 @@
     "Expired": "期限切れ",
     "Revoked": "取り消し済み",
     "Revoke": "接続を取り消す",
-    "Publishes without approval": "承認なしで公開",
-    "Allow publishing without approval": "承認なしの公開を許可",
-    "Require approval for publishing": "公開に承認を必須にする",
     "No agent is connected.": "接続中のエージェントはありません。",
     "Next page": "次のページ",
     "Requested": "リクエスト日時",
@@ -6925,6 +7065,7 @@
     "Approve": "承認",
     "Reject": "拒否",
     "Reason for rejecting (optional)": "拒否の理由（任意）",
+    "Result unconfirmed": "結果未確認",
     "Pending": "保留中",
     "Approved": "承認済み",
     "Rejected": "拒否済み",
@@ -6972,7 +7113,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "承認不要の変更",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "このエージェントは現在の権限の範囲内で、記事の公開、非公開化、公開予約、予約の取り消し、ゴミ箱への移動、コンテンツタイプの作成、スキーマの更新、デザインの保存、キャッシュの消去を承認なしで実行できます。",
+    "Allow changes without approval": "承認なしの変更を許可",
+    "Require approval for changes": "変更に承認を必須とする"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7099,10 +7244,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "訪問者にはメンテナンスのお知らせ（HTTP 503）が表示されます。スタッフは引き続き管理画面で編集できます。ログイン中のスタッフがお知らせをスキップできるのは、管理画面と公開サイトのホスト名が同じ場合のみです。",
+    "The maintenance message cannot exceed 500 characters.": "メンテナンスメッセージは 500 文字以内で入力してください。"
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7157,6 +7303,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "さらに読み込む",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,7 +7373,7 @@
     "Duration": "長さ"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "さらに読み込む",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7246,7 +7393,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "記事を完全に削除すると、その記事の過去の記録は 1 件の削除記録に置き換わります。",
+    "Permanently deleted": "完全に削除済み",
+    "Redirect set": "リダイレクト設定済み",
+    "Redirect removed": "リダイレクト解除済み",
+    "Host ID": "ゲストID",
+    "Deleted revisions": "削除されたリビジョン",
+    "Deleted audit entries": "削除された監査記録"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7284,7 +7437,14 @@
     "Event": "イベント",
     "Duration": "長さ",
     "Outcome": "結果",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "編集",
+    "Edit webhook": "Webhook を編集",
+    "Save changes": "変更を保存",
+    "Webhook updated.": "Webhook を更新しました。",
+    "Leave blank to keep the current signing secret.": "現在の署名用シークレットを保持するには空欄にしてください。",
+    "Enable the webhook before sending a test.": "テスト送信の前に Webhook を有効にしてください。",
+    "Delivery reference": "配信参照番号"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7318,7 +7478,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "未設定です。--recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) を設定して再起動してください。保護がオンの間、設定されるまでフォームはすべての送信を拒否します。",
     "This is Google's test key: every check passes. Use it only for local development.": "これは Google のテストキーで、すべての確認が通ります。ローカル開発でのみ使用してください。",
     "Save spam protection": "スパム対策を保存",
-    "Spam protection saved.": "スパム対策を保存しました。"
+    "Spam protection saved.": "スパム対策を保存しました。",
+    "Retry": "再試行",
+    "Loading fields...": "フィールドを読み込み中…",
+    "This type has no writable form fields.": "このタイプには書き込み可能なフォームフィールドがありません。",
+    "Notification action": "通知時の操作",
+    "Keep current action": "現在の操作を維持",
+    "Use email addresses": "メールアドレスを使用",
+    "Turn off notifications": "通知をオフにする",
+    "Disable": "Disable",
+    "Form disabled.": "フォームを無効にしました。",
+    "Load more": "さらに読み込む"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7434,7 +7604,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7559,6 +7728,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "全チャネルのアクティブユーザー数の合計に占める割合は {share}",
+    "Google authentication failed.": "Google 認証に失敗しました。",
+    "Reconnect Google": "Google に再接続",
+    "Disconnect Google": "Google との接続を解除",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Google との接続を解除し、保存した認証情報とキャッシュされたレポートを削除しますか？サイトの計測タグは残ります。",
+    "Google disconnected.": "Google との接続を解除しました。"
   }
 }

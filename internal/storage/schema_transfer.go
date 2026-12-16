@@ -244,7 +244,7 @@ func (s *Store) lockSchemaImportStatus(ctx context.Context, tx *sql.Tx, def Type
 	if err != nil {
 		return TypeSchemaStatus{}, err
 	}
-	identity.Fields, err = s.retainedSchema(ctx, tx, def.TypeID, current.Version)
+	identity.Fields, identity.Groups, err = s.retainedTypeSchema(ctx, tx, def.TypeID, current.Version)
 	if err != nil {
 		return TypeSchemaStatus{}, err
 	}
@@ -257,7 +257,7 @@ func (s *Store) lockSchemaImportStatus(ctx context.Context, tx *sql.Tx, def Type
 	if err != nil {
 		return TypeSchemaStatus{}, err
 	}
-	update.Definition.Fields, err = s.retainedSchema(ctx, tx, def.TypeID, update.TargetVersion)
+	update.Definition.Fields, update.Definition.Groups, err = s.retainedTypeSchema(ctx, tx, def.TypeID, update.TargetVersion)
 	if err != nil {
 		return TypeSchemaStatus{}, err
 	}

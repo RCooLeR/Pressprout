@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Yorum bırak",
   "discussion.respond": "{0} için yanıtla",
   "discussion.display-name": "Görünen ad",
+  "discussion.byte-limit": "UTF-8 bayt sınırı",
+  "discussion.too-long": "Bayt sınırını aşmamak için metni kısaltın.",
   "discussion.comment": "Yorum",
   "discussion.submit": "Onay için gönder",
   "discussion.pending": "Teşekkürler. Yorumunuz onay bekliyor.",

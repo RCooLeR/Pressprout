@@ -158,7 +158,7 @@ test("two tabs recover one approved artwork job and stage it in one ordinary dra
     await text(first,"Пропозицію ілюстрації відхилено.").waitFor();
     assert.equal(await button(first,"Схвалити й створити зображення").count(),0);
     await first.getByLabel("Мова інтерфейсу",{exact:true}).selectOption("auto");
-    await share(first,"Replace external access token");
+    await share(first,"Discard proposal and replace external access token");
     const approvedID = grant.id;
     held = proposal;
     await pull(first);

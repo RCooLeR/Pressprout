@@ -8,6 +8,9 @@ import type {MediaVersion} from "../../api";
 export interface LibraryItem extends MediaVersion {
   sha256?: string;
   attached?: boolean;
+  used_by_revision?: boolean;
+  used_by_package?: boolean;
+  used_by_video?: boolean;
   version_count?: number;
 }
 
@@ -21,7 +24,8 @@ export type MediaType = typeof mediaTypes[number];
 /** The server's per-file upload limit. */
 export const uploadLimit = 128 * 1024 * 1024;
 /** Originals that can become public images: rasters re-encode to JPEG, an SVG is sanitized. */
-export const renditionImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"]);
+export const rasterImageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+export const renditionImageTypes = new Set([...rasterImageTypes, "image/svg+xml"]);
 export const isVideo = (item: Pick<MediaVersion, "detected_type">) => item.detected_type === "video/mp4";
 export const isImage = (item: Pick<MediaVersion, "detected_type">) => item.detected_type.toLowerCase().startsWith("image/");
 
@@ -44,6 +48,18 @@ export function libraryPath(filter: LibraryFilter, options: {before?: string; li
 export const readLibrary = (filter: LibraryFilter, options: {before?: string; limit?: number; fileID?: string}, signal?: AbortSignal) =>
   api<LibraryPage>(libraryPath(filter, options), "GET", undefined, undefined, signal);
 
+/** The file's newest upload may have an older ID. Compare creation dates only after all pages arrive. */
+export async function readFileVersions(fileID: string, signal: AbortSignal) {
+  const versions: LibraryItem[] = [];
+  let before = "";
+  do {
+    const page = await readLibrary({}, {fileID, before, limit: 100}, signal);
+    versions.push(...page.items);
+    before = page.next ?? "";
+  } while (before);
+  return versions;
+}
+
 export const readMonths = (signal?: AbortSignal) =>
   api<{items?: unknown[]}>("/media/files/months", "GET", undefined, undefined, signal).then(result => (result.items ?? []).filter(
     (entry): entry is LibraryMonth => typeof (entry as LibraryMonth)?.month === "string" && /^\d{4}-\d{2}$/.test((entry as LibraryMonth).month)));
@@ -65,7 +81,7 @@ export const setPublicVideo = (versionID: string, enabled: boolean) =>
     `/media/versions/${encodeURIComponent(versionID)}/public-video`, "PUT", {enabled});
 
 export interface VideoSubtitles {version_id: string; locale: string; label: string}
-export interface VideoCompanions {poster_version_id: string | null; subtitles: VideoSubtitles[]}
+export interface VideoCompanions {revision: string; poster_version_id: string | null; subtitles: VideoSubtitles[]}
 const companionsPath = (versionID: string) => `/media/versions/${encodeURIComponent(versionID)}/video-companions`;
 export const readVideoCompanions = (versionID: string, signal?: AbortSignal) =>
   api<VideoCompanions>(companionsPath(versionID), "GET", undefined, undefined, signal);

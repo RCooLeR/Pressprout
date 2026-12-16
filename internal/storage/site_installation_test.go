@@ -115,6 +115,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	previous, err := store.SiteUserCredential(ctx, site.SiteID, username)
 	must(err)
 	exec("UPDATE content_types SET label='Edited' WHERE type_id=?", store.id(site.PostTypeID))
+	addSuccessorAdmin(t, store, site.SiteID)
 	must(store.ChangeSiteUserGrant(ctx, site.SiteID, username, UserGrant{Role: "editor"}))
 	replay, err := store.InstallSite(ctx, username, "replacement", builtinmodules.Defaults())
 	must(err)
@@ -135,7 +136,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	if replay != site {
 		t.Fatal("installer replay after erasure changed the receipt")
 	}
-	count("SELECT COUNT(*) FROM site_users WHERE username IS NOT NULL", 0)
+	count("SELECT COUNT(*) FROM site_users WHERE username IS NOT NULL", 1)
 
 	exec("INSERT INTO "+store.restoreTable()+"(singleton,site_id,cache_epoch,runtime_digest,phase) VALUES(1,?,?,?,'restoring')",
 		site.SiteID.String(), uuid.NewString(), "fixture")

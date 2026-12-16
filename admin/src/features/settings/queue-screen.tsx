@@ -17,6 +17,7 @@ function byQueue(a: {queue: string}, b: {queue: string}) {
 const queueMessages = defineMessages("queue#screen", [
   "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
   "Refresh",
+  "Load more",
   "Retry all failed",
   "Purge settled jobs",
   "Confirm purge",
@@ -128,8 +129,10 @@ export function QueueScreen() {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#queue-${next}`);
   };
   const [overview, setOverview] = useState<QueueOverview | null>(null);
+  const [next, setNext] = useState("");
+  const [loading, setLoading] = useState(false);
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
-  const [queueFilter, setQueueFilter] = useState("all");
+  const [queueFilter, setQueueFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("all");
   const [selected, setSelected] = useState<BackgroundJobDetail | null>(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
@@ -138,19 +141,25 @@ export function QueueScreen() {
   const [error, setError] = useState("");
   const loadSeq = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (before = "") => {
     const seq = ++loadSeq.current;
     setError("");
+    setLoading(true);
+    if (!before) { setNext(""); setJobs([]); }
     try {
+      const cursor = before ? "&before=" + encodeURIComponent(before) : "";
       const [ov, jb] = await Promise.all([
         api<QueueOverview>("/queue/overview"),
-        api<{items: BackgroundJob[]}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&state=${encodeURIComponent(stateFilter)}&limit=100`),
+        api<{items: BackgroundJob[]; next?: string}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&exact_queue=${!!queueFilter}&state=${encodeURIComponent(stateFilter)}&limit=100${cursor}`),
       ]);
       if (seq !== loadSeq.current) return;
       setOverview(ov);
-      setJobs(jb.items ?? []);
+      setJobs(previous => before ? [...previous, ...jb.items] : jb.items);
+      setNext(jb.next ?? "");
     } catch (e) {
       if (seq === loadSeq.current) setError(errorText(e));
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [queueFilter, stateFilter]);
 
@@ -203,7 +212,7 @@ export function QueueScreen() {
       title={tw("Queue")}
       actions={<div className="ps-button-group" style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" disabled={busy} onClick={() => void load()}>{t("Refresh")}</button>
-        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
+        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter, exact_queue: !!queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
         {!confirmPurge && <button type="button" className="rc-button" disabled={busy} onClick={() => setConfirmPurge(true)}>{t("Purge settled jobs")}</button>}
       </div>}
     >
@@ -224,7 +233,7 @@ export function QueueScreen() {
 
     <NavTabs label={tw("Queue")} items={[
       {key: "overview", label: t("Overview"), current: tab === "overview", onSelect: () => selectTab("overview")},
-      {key: "jobs", label: `${t("Jobs")} (${jobs.length})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
+      {key: "jobs", label: `${t("Jobs")} (${jobs.length}${next ? "+" : ""})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
       {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
     ]}/>
 
@@ -292,7 +301,7 @@ export function QueueScreen() {
         <span className="ps-field-inline">
           <label htmlFor="ps-queue-filter">{t("Filter by queue")}</label>
           <select id="ps-queue-filter" value={queueFilter} onChange={e => setQueueFilter(e.target.value)}>
-            <option value="all">{t("All queues")}</option>
+            <option value="">{t("All queues")}</option>
             {(overview?.queues ?? []).map(q => <option key={q.queue} value={q.queue}>{q.queue}</option>)}
           </select>
         </span>
@@ -311,7 +320,7 @@ export function QueueScreen() {
         </span>
       </div>
       <PostBox title={t("Jobs")}>
-        {jobs.length === 0 ? <p>{t("No matching background jobs.")}</p> :
+        {jobs.length === 0 ? !loading && !error && <p>{t("No matching background jobs.")}</p> :
           <div className="table-responsive ps-table-scroll">
             <table className="widefat striped">
               <thead><tr>
@@ -330,13 +339,14 @@ export function QueueScreen() {
                     <button type="button" className="rc-button" aria-label={`${t("Details")}: ${j.job_type}`} onClick={() => void openDetail(j.job_id)}>{t("Details")}</button>
                     {(j.state === "failed" || j.state === "exhausted" || j.state === "canceled" || j.state === "held_restore") &&
                       <button type="button" className="rc-button" disabled={busy} aria-label={`${t("Retry")}: ${j.job_type}`} onClick={() => void act(() => api(`/queue/jobs/${encodeURIComponent(j.job_id)}/retry`, "POST"), t("Retry"))}>{t("Retry")}</button>}
-                    {(j.state === "ready" || j.state === "held_restore") &&
+                    {(j.state === "ready" || j.state === "failed" || j.state === "exhausted" || j.state === "held_restore") &&
                       <button type="button" className="rc-button" disabled={busy} aria-label={`${t("Cancel")}: ${j.job_type}`} onClick={() => void act(() => api(`/queue/jobs/${encodeURIComponent(j.job_id)}/cancel`, "POST"), t("Cancel"))}>{t("Cancel")}</button>}
                   </div>
                 </td>
               </tr>)}</tbody>
             </table>
           </div>}
+        {next && <button type="button" className="rc-button" disabled={loading || busy} onClick={() => void load(next)}>{t("Load more")}</button>}
       </PostBox>
       {selected && <PostBox title={`${t("Job details")}: ${selected.job.job_type}`}>
         <p><code>{selected.job.job_id}</code> · {selected.job.queue} · {stateLabel(selected.job.state)}</p>

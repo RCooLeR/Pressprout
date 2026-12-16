@@ -81,7 +81,6 @@
     "The address could not be confirmed. Try again later.": "Osoitetta ei voitu vahvistaa. Kokeile myöhemmin uudelleen.",
     "Password saved. Sign in with your username and new password.": "Salasana tallennettu. Kirjaudu sisään käyttäjänimelläsi ja uudella salasanallasi.",
     "Choose your password": "Valitse salasanasi",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tämä kutsulinkki on virheellinen tai vanhentunut. Pyydä sivuston ylläpitäjää kutsumaan sinut uudelleen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Tervetuloa! Valitse salasana tilille, jolle sinut kutsuttiin, ja kirjaudu sitten sisään sähköpostin käyttäjänimellä.",
     "Saving…": "Tallennetaan…",
     "Save password": "Tallenna salasana",
@@ -94,7 +93,9 @@
     "Pressprout recovery codes": "Pressproutin palautuskoodit",
     "Use a recovery code": "Käytä palautuskoodia",
     "Use your authenticator app": "Käytä todennussovellusta",
-    "Recovery code": "Palautuskoodi"
+    "Recovery code": "Palautuskoodi",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Tämä määritysavain on vanhentunut. Aloita määritys uudelleen ja korvaa vanha merkintä todennussovelluksessa.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Kutsulinkki on virheellinen tai vanhentunut. Pyydä salasanan palautusta kirjautumissivulla käyttäjätunnuksellasi tai pyydä sivuston ylläpitäjää lähettämään palautuslinkki."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Muunna WordPress ACF teksti",
@@ -240,7 +241,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Palautuspyyntö ei ole käytettävissä. Pidä tämä sivu auki, kun pyynnön tulos on tuntematon.",
     "Loading approved image request…": "Hyväksyttyjen kuvien hakeminen ...",
     "Loading recent image requests…": "Kuvan viimeaikaisten pyyntöjen lataaminen...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Tarkista ja ratkaise tai hylkää epävarmat kuvan pyynnöt ennen toisen käynnistämistä.",
     "Image brief": "Kuva lyhyt",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Käytä enintään 4096 UTF-8-bytejä kuvan lyhyessä kuvassa.",
     "Retry same image request": "Palauta sama kuva pyyntö",
@@ -252,7 +252,6 @@
     "Model:": "mallin mukaan:",
     "Request": "Pyyntöjä",
     "Result code:": "Tuloksen koodi :",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Toimittajan täydennys on tuntematon. Päivitä tämä pyyntö tai hylkää se nimenomaisesti ennen toisen aloittamista. Luopuminen ei todista, että palveluntarjoaja on lopettanut tai että kustannuksia ei ole aiheutunut.",
     "Abandon uncertain request": "hylkää epävarma pyyntö",
     "Cancel image request": "Poista kuvan pyyntö",
     "The generated version is private.": "Luotu versio on yksityinen.",
@@ -282,7 +281,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Tämän kuvan lisääminen ylittäisi 2 MiB: n ruumiinrajan. Lyhennä kehoa ensin.",
     "There is no proposed image to add.": "Ei ole ehdotettuja kuvia lisättäväksi.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Esitetty kuva muuttui, kun tätä ehdotusta tarkistettiin. Nykyinen valintasi on säilytetty.",
-    "The request could not be completed.": "Pyyntöä ei voitu täydentää."
+    "The request could not be completed.": "Pyyntöä ei voitu täydentää.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Joidenkin kuvapyyntöjen tulos on epävarma. Tarkista niiden tila ennen kuin lähetät kuvauksen uudelleen.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Ei tiedetä, saiko palveluntarjoaja työn valmiiksi. Tarkista pyyntö ennen kuin lähetät kuvauksen uudelleen. Pyynnöstä luopuminen ei takaa, että palveluntarjoaja lopetti työn tai ettei siitä aiheutunut kuluja.",
+    "Load older image requests": "Lataa vanhempia kuvapyyntöjä",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Tämä taustaprosessi käyttää eri palveluntarjoajaa tai reseptiä. Pidä alkuperäisillä asetuksilla toimiva prosessi käynnissä, kunnes sen tehtävät valmistuvat tai niiden peruutus vahvistetaan."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Tarkista tarkat lauseet",
@@ -410,7 +413,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Rikastekstin ehdotusten on säilytettävä alkuperäiset raja-aukot, eikä niihin saa lisätä rivien taukoja.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Tämä kenttä on muuttunut. Säilytä muokkaukset tai pyydä uusia ehdotuksia tallentamisen jälkeen.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Pidä rikkaan tekstin rajapinnat ja rakenteelliset viivojen katkokset muuttumattomina.",
-    "The request could not be completed.": "Pyyntöä ei voitu täydentää."
+    "The request could not be completed.": "Pyyntöä ei voitu täydentää.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Korjaa leipätekstin HTML-koodi tai kumoa koodimuutokset ennen tekstin lisäämistä."
   },
   "article-messages": {
     "Language": "Kieli",
@@ -531,7 +535,16 @@
     "This recovery copy is no longer available.": "Tämä palautuskopio ei ole enää saatavilla.",
     "This account cannot recover edits for this locale.": "Tämä tili ei voi palauttaa tämän paikan muokkauksia.",
     "The content type for this recovery copy is unavailable.": "Tämän palautuskopion sisältölaji ei ole käytettävissä.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Salasana päivitettiin ja teksti muuttui. Tarkista nykyinen luonnos ennen säästämistä uudelleen."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Salasana päivitettiin ja teksti muuttui. Tarkista nykyinen luonnos ennen säästämistä uudelleen.",
+    "Review source article ↗": "Tarkista lähdeartikkeli ↗",
+    "Use this source revision": "Käytä tätä lähdeversiota",
+    "Revoke preview link": "Mitätöi esikatselulinkki",
+    "Cancel": "Peruuta",
+    "Revision {revision} is scheduled for publication at {time}.": "Versio {revision} on ajastettu julkaistavaksi {time}.",
+    "Withdraw and cancel scheduled publication": "Vedä pois julkaisusta ja peru ajastettu julkaisu",
+    "Withdraw and keep scheduled publication": "Vedä pois julkaisusta ja säilytä ajastettu julkaisu",
+    "The restored draft omits terms no longer available in this language.": "Palautetusta luonnoksesta on jätetty pois termit, joita ei enää ole saatavilla tällä kielellä.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Alkuperäinen versio ei ole saatavilla. Muutoksesi ovat edelleen tallessa tässä selaimessa, mutta niitä ei voi yhdistää automaattisesti."
   },
   "article-module-actions": {
     "Module actions": "Moduuli toiminnot",
@@ -578,7 +591,8 @@
     "Desktop": "Desktopin kanssa",
     "Mobile": "Mobiili",
     "{count} / {limit} characters": "{count} / {limit} merkkiä",
-    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä."
+    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä.",
+    "Suggested snippet from article text": "Ehdotettu katkelma artikkelin tekstistä"
   },
   "block-messages": {
     "Add media": "Lisää mediaa",
@@ -1076,7 +1090,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Tämä jälki ei ole enää käytettävissä tässä tapauksessa. Päivitä nähdäksesi nykyiset näytteet.",
     "Retry trace": "Takaisin jäljiltä",
     "Loading request traces…": "Pyyntöjä jäljittää...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Näytteenotto on vammaista. Aseta {variable} palvelimen käynnistämisen yhteydessä.",
     "No sampled requests on this instance yet.": "Ei vielä näytepyyntöjä tässä tapauksessa.",
     "Request diagnostics": "Diagnoosin hakeminen",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Julkaisutapahtumat sivuston tietokannasta, ja pyyntöjä jälkiä otettu tämän palvelimen instanssi.",
@@ -1109,7 +1122,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Näytteenotto on poissa.",
+    "HTML caching is disabled on this instance.": "HTML-välimuisti on poistettu käytöstä tässä asennuksessa."
   },
   "diagnostics": {
     "Module action": "Moduuli toiminnassa",
@@ -1180,7 +1195,8 @@
     "Discussion policy saved.": "Politiikka on pelastettu.",
     "Discussion policy changed. Check the current setting and save again.": "Keskustelupolitiikka on muuttunut. Tarkista nykyinen asetus ja tallenna uudelleen.",
     "Discussion status updated.": "Keskustelun tila päivitetty.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Tämä kommentti muuttui, kun tarkastelitte sitä. Tarkista nykyinen tila ennen kuin yrität uudelleen."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Tämä kommentti muuttui, kun tarkastelitte sitä. Tarkista nykyinen tila ennen kuin yrität uudelleen.",
+    "Pending comments": "Odottavat kommentit"
   },
   "download-limits": {
     "Grant quota": "Kiintiösuojelu",
@@ -1258,7 +1274,12 @@
     "Withdraw": "vetäytymistä",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Valitse kunkin toimen tuleva aika ja valitse tapahtuma, kun paikallinen aika toistuu.",
     "Due at ({timezone})": "Säästäminen ({timezone})",
-    "Campaign authorized": "Valtuutettu kampanja"
+    "Campaign authorized": "Valtuutettu kampanja",
+    "Pending action to replace": "Korvattava odottava toiminto",
+    "Replace the pending actions shown above": "Korvaa yllä näkyvät odottavat toiminnot",
+    "End at (optional)": "Päättyy (valinnainen)",
+    "End time occurrence": "Loppuun aikaan tapahtuva",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Valitse voimassa oleva loppuaika julkaisun jälkeen. Jos paikallinen aika toistuu, valitse sen esiintyminen."
   },
   "editorial-review": {
     "Decision recorded": "Rekisteröity päätös",
@@ -1314,7 +1335,12 @@
     "Comment added.": "Kuinka lisätä",
     "Review requested.": "Pyydettyä tarkistusta varten.",
     "Review decision saved.": "Päätös on pelastettu.",
-    "The preview server returned an invalid URL.": "Ennakko-ohjelma palautti virheellisen URL -numeron."
+    "The preview server returned an invalid URL.": "Ennakko-ohjelma palautti virheellisen URL -numeron.",
+    "Decision recorded by {username}": "Päätöksen kirjasi {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Kun pyydät tarkistusta, tämä ja kaikki artikkelin tulevat versiot tarvitsevat riippumattoman hyväksynnän ennen julkaisua.",
+    "No independent publisher is available for this language.": "Tälle kielelle ei ole saatavilla riippumatonta julkaisijaa.",
+    "Update reviewer": "Päivitä tarkistaja",
+    "Reviewer updated.": "Tarkistaja päivitetty."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Editointiin liittyviä työkaluja...",
@@ -1387,7 +1413,8 @@
     "The cover image changed in your working draft.": "Kuvan kuva muuttui työluonnoksessasi.",
     "The proposed image is unavailable as a cover.": "Esitetty kuva ei ole saatavilla kannen muodossa.",
     "The request could not be completed.": "Pyyntöä ei voitu täydentää.",
-    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä."
+    "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä.",
+    "Discard proposal and replace external access token": "Hylkää ehdotus ja vaihda ulkoinen käyttöoikeustunnus"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1652,7 +1679,14 @@
     "Body, fields and categories change in Edit.": "Kehon, kenttien ja luokkien muutokset Edit.",
     "Choose a valid future time in your local time zone.": "Valitse paikallisessa aikavyöhykkeessä voimassa oleva tulevaisuuden aika.",
     "Choose which occurrence of this local time to schedule.": "Valitse, mikä tapahtuma paikallisesta ajasta on ajoitettu.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Lisää avainsana luonnoksiin",
+    "Remove tag from drafts": "Poista avainsana luonnoksista",
+    "Select articles in one language to edit tags.": "Valitse samankielisiä artikkeleita muokataksesi avainsanoja.",
+    "No matching articles in Trash.": "Roskakorissa ei ole vastaavia artikkeleita.",
+    "Manage the pending schedule in Edit.": "Hallitse odottavaa ajastusta muokkausnäkymässä.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Ohitettu. Käsittele odottava ajastus muokkausnäkymässä ennen kuin muutat artikkelin yksityiseksi.",
+    "Draft revision {revision} saved. Could not change the status.": "Luonnoksen versio {revision} tallennettu. Tilan muuttaminen epäonnistui."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -1667,9 +1701,18 @@
     "Article deleted permanently.": "Artikkeli poistettu pysyvästi.",
     "{count} articles deleted permanently.": "{count} artikkelia poistettu pysyvästi.",
     "Menu items removed: {count}.": "Valittujen tuotteiden määrä: {count}.",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Muita artikkeleita vielä upottaa tämän osan, tai työntekijä toimittaa sen tapahtumia. Kokeile myöhemmin uudelleen."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Osio on yhä upotettuna säilytettyyn versioon tai taustaprosessi välittää sen tapahtumia."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Julkinen URL-osoite",
+    "Publish": "Julkaise",
+    "Unpublish": "Peru julkaisu",
+    "Public": "Julkinen",
+    "Copied": "Kopioitu",
+    "Load more": "Lataa lisää",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Kuka tahansa voi ladata julkaistun version. Salasanan, ehtojen tai kiintiöiden lisääminen poistaa julkisen linkin käytöstä.",
+    "Download created.": "Lataus luotu.",
+    "The log contains no IP addresses, browsers or reader names.": "Loki ei sisällä IP-osoitteita, selaintietoja eikä lukijoiden nimiä.",
     "Downloads": "Lataukset",
     "All downloads": "Kaikki lataukset",
     "Add new": "Lisää uusi",
@@ -1727,7 +1770,7 @@
     "Expires {date}": "Päättynyt {date}",
     "Expired {date}": "Kuvat {date}",
     "Pinned to an article": "Pinnattu yhteen artikkeliin",
-    "Open": "Avaa",
+    "Private": "Yksityinen",
     "Loading the download…": "Lataa download...",
     "This download does not exist on this site.": "Tätä latausta ei ole tällä sivustolla.",
     "Back to all downloads": "Takaisin kaikkiin latauksiin",
@@ -1826,7 +1869,6 @@
     "Failed responses": "Epäonnistuneet vastaukset",
     "Unfinished requests": "Loputtomat pyynnöt",
     "Export CSV": "Tuotanto CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "Lokitietueet myöntävät vain muutoksia ja tiedostopyyntöjä: ei IP osoitetta, selaimen nimeä tai lukijanimeä. Jokainen merkintä nimittää sen antaneen avustuksen.",
     "Filter the log": "Filterin lukeminen",
     "All events": "Kaikki tapahtumat",
     "Filter": "Filterin",
@@ -1873,7 +1915,6 @@
     "Save": "Tallenna",
     "Title saved.": "Otsikko on pelastettu.",
     "The download changed elsewhere and was reloaded.": "Lataus muuttui muualla ja ladattiin uudelleen.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download luotu Julkaise apurahoja sen versioille alla tai komento-osaan.",
     "Enter a whole number from 1 to 9223372036854775807.": "Syötä kokonaisluku 1 - 9223372036854775807.",
     "Enter a date and time in UTC.": "Anna päivämäärä ja aika UTC.",
     "Choose a time in the future.": "Valitse aika tulevaisuudessa.",
@@ -1941,15 +1982,19 @@
     "Copy": "Kopioi",
     "Token copied.": "Kopioi kopioituja",
     "Could not copy. Select the token and copy it by hand.": "Ei voi kopioida. Valitse kortti ja kopioi se käsin.",
-    "Download URL": "Lataa URL",
-    "Terms URL": "Säätiö URL",
     "Done": "Valmis",
     "Download changed": "Download muuttuu",
     "Version removed": "Versio poistettu",
     "{count} downloads revoked.": {
       "one": "{count} lataus mitätöity.",
       "other": "{count} latausta mitätöity."
-    }
+    },
+    "Direct download URL": "Suora latausosoite (URL)",
+    "Browser link": "Selainlinkki",
+    "Account ID": "Tilin tunnus",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Linkitetty artikkeli on muuttunut tai se ei ole enää julkinen. Luo uusi lataus nykyiselle julkiselle versiolle ja korvaa vanhat linkit ja käyttöoikeudet.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arkistoidaanko {name}? Aiemmat käyttöoikeudet, muistiinpanot ja lataukset jäävät talteen. Voit palauttaa version lisäämällä sen uudelleen.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Lähetä selainlinkki vastaanottajalle ja toimita tunnus erikseen. Suora URL-osoite vaatii todennuksen."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Toimittaja",
@@ -2111,7 +2156,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "Onko se ”{title}”? Artikkelit, jotka käyttivät sitä säilyttävät lohkonsa.",
     "Save": "Tallenna",
     "Product reference": "Tuoteviittaus",
-    "Select an approved product offer.": "Valitse hyväksytty tuotetarjous."
+    "Select an approved product offer.": "Valitse hyväksytty tuotetarjous.",
+    "Refresh patterns": "Päivitä lohkomallit",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Mallin ”{title}” lohko {number} viittaa osioon, joka ei ole saatavilla täällä. Valitse korvaava osio lisätäksesi mallin."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2140,7 +2187,13 @@
     "Add media": "Lisää mediaa",
     "Insert into article": "Lisätään artikkeliin",
     "This content type has no body text. Use the title and its fields.": "Tämän sisällön tyyppi ei sisällä kehon tekstiä. Käytä otsikkoa ja sen kenttiä.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tämä artikkeli on vielä ruumiin tekstiä aikaisemmin. Säästäminen poistaa kehon; aiemmat tarkistukset pitävät sen."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tämä artikkeli on vielä ruumiin tekstiä aikaisemmin. Säästäminen poistaa kehon; aiemmat tarkistukset pitävät sen.",
+    "Restore from Trash": "Palauta roskakorista",
+    "Choose a language": "Valitse kieli",
+    "Could not load translations.": "Käännöksiä ei voi ladata.",
+    "Make revision {revision} public": "Muuta versio {revision} julkiseksi",
+    "Make revision {revision} private": "Muuta versio {revision} yksityiseksi",
+    "Publish draft revision {revision}": "Julkaise luonnoksen versio {revision}"
   },
   "features/editor/fields/design": {
     "Content": "Sisältö",
@@ -2258,7 +2311,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} muokkaa tätä artikkelia. Muokkaus on tauolla, kunnes hän poistuu tai otat sen haltuun.",
     "You are editing this article. Others can read it until you leave.": "Muokkaat tätä artikkelia. Muut voivat lukea sen, kunnes poistut.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Reaaliaikaiset päivitykset eivät ole käytettävissä. Tallennus tarkistaa silti uudemmat versiot.",
-    "Dismiss": "Sulje"
+    "Dismiss": "Sulje",
+    "Your editing session expired. Try taking over again.": "Muokkausistuntosi on vanhentunut. Yritä ottaa muokkaus uudelleen haltuusi.",
+    "This account cannot edit this article.": "Tällä tilillä ei voi muokata tätä artikkelia.",
+    "Could not take over. Try again.": "Muokkauksen haltuunotto epäonnistui. Yritä uudelleen."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO tarkistukset",
@@ -2503,7 +2559,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Valitse muuttuja, jotta voit lisätä sen kursoriin. Tuntemattomia muuttujia ei voi tallentaa.",
     "Template saved. New messages use it right away.": "Temppeli on pelastettu. Uudet viestit käyttävät sitä heti.",
     "The template cannot be saved. Correct the marked problems.": "Temppeliä ei voi pelastaa. Korjaa merkittyjä ongelmia.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Tämä temppeli muuttui muualla. Toimittaja näyttää nyt tallennetun version; soveltaa muutoksia uudelleen.",
     "Could not save the template.": "Temppeliä ei voi pelastaa.",
     "The built-in text applies again.": "Sisäänrakennettu teksti on taas voimassa.",
     "Could not reset the template.": "Temppeliä ei voitu palauttaa.",
@@ -2723,9 +2778,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Tätä mallipohjaa on muutettu muualla. Vertaa luonnostasi alla olevaan tallennettuun tekstiin.",
+    "Reapply draft": "Käytä luonnosta uudelleen",
+    "Keep only one route for {sender}.": "Säilytä lähettäjälle {sender} vain yksi reitti.",
+    "The message content has expired and cannot be resent.": "Viestin sisältö on vanhentunut, eikä sitä voi lähettää uudelleen."
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Tämä versio ei ole saatavilla.",
     "Media Library": "Mediakirjasto",
     "Media rights": "Median oikeudet",
     "Add new media file": "Lisää uusi mediatiedosto",
@@ -2861,7 +2921,6 @@
     "Newest": "Uutta",
     "Show this version": "Näytä tämä versio",
     "Upload a new version": "Upload uusi versio",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Uusi versio säilyttää tämän tiedoston sijainnin kirjastossa ja alkaa tämän version alt-teksistä, otsikoista, kuvauksista ja oikeuksista, joita voit sitten muokata. Artikkelit säilyttävät jo käyttämänsä version, kunnes toimittaja korvaa sen.",
     "Drop a file to upload": "Lataa tiedosto lataamalla",
     "Select a file": "Valitse tiedosto",
     "Replacement file": "Korvaava tiedosto",
@@ -2895,7 +2954,15 @@
     "Library defaults · {language}": "Kirjaston lukeminen {language}",
     "The library alt text and caption could not be loaded.": "Kirjaston alt-tekstiä ja otsikoita ei voitu ladata.",
     "The article keeps its own copy; edit it there.": "Artikkeli pitää oman kopionsa; muokkaa sitä siellä.",
-    "Select a file to see its details.": "Valitse tiedosto nähdäksesi sen yksityiskohdat."
+    "Select a file to see its details.": "Valitse tiedosto nähdäksesi sen yksityiskohdat.",
+    "Article revision": "Artikkelin versio",
+    "Video poster or subtitles": "Videon kansikuva tai tekstitys",
+    "Some selected files are no longer available. Review your selection and try again.": "Osa valituista tiedostoista ei ole enää saatavilla. Tarkista valintasi ja yritä uudelleen.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO-kuvien on oltava JPEG-, PNG-, GIF- tai WebP-muodossa. SVG ei ole käytettävissä.",
+    "Approve inline image": "Hyväksy tekstin sisäinen kuva",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Kansikuva on piilotettu vierailijoilta. Hyväksyntä tuo kuvan heti saataville koko sivustolla, vaikka tekstityksen tallennus epäonnistuisi.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Toinen muokkaaja muutti kansikuvaa tai tekstitystä. Kopioi muutoksesi ennen sivun lataamista uudelleen.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Uusi versio säilyttää tiedoston paikan kirjastossa ja kopioi uusimmasta versiosta ({source}) vaihtoehtoisen tekstin, kuvatekstit, kuvauksen ja oikeudet. Voit muokata niitä myöhemmin. Artikkeleissa säilyy nykyinen versio, kunnes muokkaaja vaihtaa sen."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3099,7 +3166,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Mikään valikko tässä kielessä ei ole avainta \"{key} \", joten tämä sijainti ei näytä valikkoa.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Aihe on jäänyt aiemmasta aiheesta. Poista se tai säilytä se teema, joka näyttää tämän sijainnin.",
     "Save changes": "Tallenna muutokset",
-    "Primary menu": "Päävalikko"
+    "Primary menu": "Päävalikko",
+    "Selected locations will change when you save this menu with items.": "Valitut sijainnit muuttuvat, kun tallennat valikon, jossa on kohteita.",
+    "Add an item before assigning this menu to a display location.": "Lisää valikkoon kohde ennen näyttösijainnin määrittämistä.",
+    "The menu was saved, but its display locations could not be updated.": "Valikko tallennettiin, mutta sen näyttösijainteja ei voitu päivittää.",
+    "Retry display locations": "Yritä päivittää näyttösijainnit uudelleen"
   },
   "features/overview/overview-messages": {
     "Overview": "Yleiskatsaus",
@@ -3255,7 +3326,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Sivua ei voitu poistaa. Sivuston osion juurisivu säilyy, kunnes osio poistetaan.",
     "Pages outside the tree": "Puun ulkopuoliset sivut",
     "Only pages appear here. Articles of other types join the tree through the API.": "Tässä näkyvät vain sivut. Muun tyyppiset artikkelit liittyvät puuhun API:n kautta.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Yli 500 sivua on puun ulkopuolella; ensimmäiset 500 on lueteltu.",
     "Every page is in the tree.": "Kaikki sivut ovat puussa.",
     "Title": "Otsikko",
     "Languages": "Kielet",
@@ -3328,7 +3398,15 @@
     "This page is already the root of a site section.": "Tämä sivu on jo sivuston osion juurisivu.",
     "The site section could not be saved.": "Sivuston osiota ei voitu tallentaa.",
     "Reload": "Lataa uudelleen",
-    "Open the page tree": "Avaa sivupuu"
+    "Open the page tree": "Avaa sivupuu",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Tämä sivu on sivuston osion juurisivu. Sivuston ylläpitäjä voi ottaa Sivuston osiot -toiminnon uudelleen käyttöön sen hallintaa varten.",
+    "The tree changed. Review the updated tree and try again.": "Puu on muuttunut. Tarkista päivitetty puu ja yritä uudelleen.",
+    "The page tree is full.": "Sivupuu on täynnä.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Sivuja lisätty: {completed}/{total}. Sivua ”{title}” ei voitu lisätä. {cause}",
+    "Spaces left in the tree: {remaining}": "Puussa tilaa jäljellä: {remaining}",
+    "Select fewer pages to fit the tree.": "Valitse vähemmän sivuja, jotta ne mahtuvat puuhun.",
+    "Menu language": "Menu kieli",
+    "Pages without a menu in their language show no navigation links.": "Jos sivun kielellä ei ole valikkoa, sivulla ei näy navigointilinkkejä."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3711,7 +3789,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Kertakirjautuminen ei ole käytössä.",
+    "Settings › Modules": "Asetukset › Moduulit",
+    "Checking sign-in providers…": "Tarkistetaan kirjautumispalveluja…",
+    "Could not check sign-in providers.": "Kirjautumispalveluja ei voitu tarkistaa."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Otsikko etsimässä",
@@ -3976,7 +4058,13 @@
     "Keep my edits": "Pidä editietojani",
     "Use saved details": "Käytä tallennettuja yksityiskohtia",
     "Your network access is no longer available.": "Verkkosi ei ole enää käytettävissä.",
-    "Discard your unsaved directory edits?": "Poista tallentamattomat hakemistoedit?"
+    "Discard your unsaved directory edits?": "Poista tallentamattomat hakemistoedit?",
+    "Cancel reservation for {name}": "Peru varaus: {name}",
+    "Unregister {name}": "Poista rekisteröinti: {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Perutaanko varaus {name} ja vapautetaanko sen avain ja osoitteet?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Poistetaanko {name} hakemistosta? Asennus ja käyttöön otetut reitit säilyvät ennallaan.",
+    "Directory entry removed.": "Hakemistomerkintä poistettu.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Merkintää ei voitu poistaa. Tarkista muutokset päivittämällä sivustoluettelo. Varausta ei voi perua, kun käyttöönotto on alkanut."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinksit",
@@ -4085,7 +4173,9 @@
     "Use saved settings": "Käytä tallennettuja asetuksia",
     "Could not save reading settings. Check that each chosen page is still public.": "Et voi tallentaa lukemisen asetuksia. Tarkista, että jokainen valittu sivu on edelleen julkinen.",
     "The default language is served at /. Every other language is served at /<code>/.": "Oletuskieli on käytössä osoitteessa /. Kaikki muut kielet tarjotaan osoitteessa /<code>/.",
-    "Served at {path}": "Käytetty {path}"
+    "Served at {path}": "Käytetty {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Valitse etusivuksi ja artikkelisivuksi eri sivut tai poista artikkelisivun valinta.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tätä kieltä on muutettu muualla. Jos säilytät muutoksesi, myös kieli säilyy. Vahvista poisto poistamalla kieli uudelleen."
   },
   "features/settings/search-messages": {
     "Search settings": "Hakuasetukset",
@@ -4107,7 +4197,8 @@
     "Ready": "Valmis",
     "Not ready": "Ei valmis",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Muutokset koskevat kaikkia palvelimia. Palvelimen ylläpitäjä hallitsee yhteystunnuksia ja asennettuja malleja.",
-    "Desired mode: {mode}": "Haluttu tila: {mode}"
+    "Desired mode: {mode}": "Haluttu tila: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "Joillakin kielillä hakutulokset järjestetään osuvuuden mukaan. Muilla kielillä käytetään avainsanahakua."
   },
   "features/settings/settings-messages": {
     "General": "kenraali",
@@ -4402,8 +4493,6 @@
     "Unreadable manifest": "Lukemattomat manifesti",
     "No bundles in the backups folder.": "Ei pakkauksia backup-kansiossa.",
     "A bundle without a manifest did not finish or is still being written.": "Paketti ilman manifestia ei ole valmis tai sitä kirjoitetaan edelleen.",
-    "{count} older bundles are not listed.": "{count} vanhoja paketteja ei ole lueteltu.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "Kirjassa on yli 500 merkintää, mutta vain ensimmäiset 500 luettiin.",
     "Where backups are read": "Missä backupit luetaan",
     "Folder": "Folderit",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Työpöytä lukee vain tämän kansiossa olevia manifesteja palvelimella. Se ei voi käynnistää, ladata tai palauttaa varmuuskopiota.",
@@ -4498,7 +4587,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Uusimmat tuonnit",
+    "Older imports": "Vanhemmat tuonnit",
+    "Details omitted from the report: {count}": "Raportista pois jätettyjä tietoja: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Tätä sääntöä on muutettu muualla. Valitse päivitetyssä luettelossa Muokkaa, tarkista uusimmat arvot ja tee muutokset uudelleen.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Varmuuskopioinnin {bundle} tulos ei ole tiedossa. Päivitä kansio ja tarkista paketti ennen uutta yritystä."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomiaa",
@@ -4608,7 +4702,10 @@
     "Could not load the terms.": "Ei voinut laittaa ehtoja.",
     "Could not load the site languages.": "Et voi ladata sivuston kieliä.",
     "Unknown taxonomy": "Tuntematon taksonomia",
-    "This address names no taxonomy.": "Tämä osoite ei nimitä taksonomiaa."
+    "This address names no taxonomy.": "Tämä osoite ei nimitä taksonomiaa.",
+    "Current parent": "Nykyinen ylätaso",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Tämän kielen tallennetut mukautetut kentät ja uudelleenohjaukset aiemmista arkisto-osoitteista poistetaan.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Alakategoriat siirtyvät yhden tason ylemmäs vasta, kun yläkategorian viimeinen käännös poistetaan."
   },
   "features/themes/themes-messages": {
     "Themes": "Aiheita",
@@ -4848,7 +4945,9 @@
     "Enter a colour as #rrggbb.": "Kirjoita väri #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Kirjoita numero, jossa on px, rem, em, ch, ex, vw, vh tai %.",
     "Enter font families separated by commas; quote names with spaces.": "Kirjoita kirjainryhmiä, jotka on erotettu komoilla; lainaus nimien kanssa tiloja.",
-    "Choose one of the options.": "Valitse yksi vaihtoehdoista."
+    "Choose one of the options.": "Valitse yksi vaihtoehdoista.",
+    "Review restore to default": "Tarkista oletusarvon palautus",
+    "Save or discard changes before activating a release.": "Tallenna tai hylkää muutokset ennen julkaisuversion aktivointia."
   },
   "features/types/types-messages": {
     "All types": "Kaikki tyypit",
@@ -5294,7 +5393,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Määritä pakolliset kentät ennen tyypin luomista. Myöhemmin lisättävien kenttien on oltava valinnaisia.",
+    "Type created. Settings were not saved.": "Tyyppi luotu. Asetuksia ei tallennettu.",
+    "Retry settings": "Yritä tallentaa asetukset uudelleen",
+    "Schema update to version {version} is pending ({phase}).": "Skeeman päivitys versioon {version} odottaa ({phase}).",
+    "Resume": "Jatka",
+    "Hide from editor": "Piilota muokkaimesta",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Arvot ovat edelleen teemojen ja API:n käytettävissä. Voit piilottaa vain valinnaisia kenttiä, joilla ei ole oletusarvoa ja joista mikään sääntö ei riipu.",
+    "New fields on a registered type must be optional.": "Rekisteröityyn tyyppiin voi lisätä vain valinnaisia kenttiä.",
+    "A saved optional field can become required only with conditional logic.": "Tallennetun valinnaisen kentän voi määrittää pakolliseksi vain ehdollisen logiikan avulla."
   },
   "features/users/identity-messages": {
     "Add role": "Lisää rooli",
@@ -5409,7 +5517,14 @@
     "Sent {username} a password reset link": "Käyttäjälle {username} lähetettiin salasanan palautuslinkki",
     "{username} made new recovery codes": "{username} loi uudet palautuskoodit",
     "{username} signed in with a recovery code": "{username} kirjautui sisään palautuskoodilla",
-    "Unused recovery codes left: {count}": "Käyttämättömiä palautuskoodeja jäljellä: {count}"
+    "Unused recovery codes left: {count}": "Käyttämättömiä palautuskoodeja jäljellä: {count}",
+    "You can only manage roles with capabilities you have.": "Voit hallita vain rooleja, joiden kaikki oikeudet sinullakin on.",
+    "Transferred article {article} from {previous} to {username}": "Artikkeli {article} siirrettiin käyttäjältä {previous} käyttäjälle {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Tallenna tai kumoa käyttöoikeusmuutokset ennen todennussovelluksen nollaamista.",
+    "Cancel pending change": "Peru odottava muutos",
+    "Pending change canceled.": "Odottava muutos peruttu.",
+    "There is no pending change. Reload the page.": "Odottavia muutoksia ei ole. Lataa sivu uudelleen.",
+    "Linked, provider unavailable": "Yhdistetty, palveluntarjoaja ei ole saatavilla"
   },
   "features/users/notification-messages": {
     "Notifications": "Ilmoitukset",
@@ -5567,7 +5682,6 @@
     "Scope": "Laajuus",
     "Whole site only": "Koko sivusto vain",
     "One language required": "Tarvittava kieli",
-    "Any language or article": "Mikä tahansa kieli tai artikkeli",
     "Read drafts": "Lue esitykset",
     "Publish": "Julkaise",
     "Moderate discussion": "Kohtuullinen keskustelu",
@@ -5647,7 +5761,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Käyttäjä lisättiin. Kutsusähköposti on matkalla; sen linkki toimii 72 tuntia.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Lähetä salasanan palautuslinkki tilin palautusosoitteeseen. Linkki toimii kerran, 30 minuuttia.",
     "Reset link sent.": "Palautuslinkki lähetetty.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Viimeisten 30 minuutin aikana lähetetty linkki toimii edelleen. Pyydä käyttäjää tarkistamaan sähköpostinsa.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Tilillä ei ole palautusosoitetta. Pyydä tilin haltijaa lisäämään sellainen profiiliinsa.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Tämä palvelin ei lähetä tilin sähköposteja. Aseta uusi salasana komennolla pressprout user recover.",
     "Could not send the reset link.": "Palautuslinkkiä ei voitu lähettää.",
@@ -5688,7 +5801,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Kaikki kielet tai yksi kieli",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Kutsu- tai salasanan palautuslinkki on yhä voimassa. Pyydä käyttäjää tarkistamaan sähköpostinsa.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Katosiko laitteesi? Pyydä toista ylläpitäjää nollaamaan todennussovelluksesi Käyttäjät-näkymässä. Myös palvelimen ylläpitäjä voi suorittaa komennon pressprout user authenticator-reset tarkistettuaan henkilöllisyytesi.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Uloskirjautuminen kaikista muista istunnoista epäonnistui. Yritä uudelleen valitsemalla ”Kirjaudu ulos kaikista muista istunnoista”."
   },
   "field-default": {
     "Enter valid text without null characters.": "Kirjoita voimassa oleva teksti ilman null-merkkejä.",
@@ -5797,7 +5914,9 @@
     "{label}, saved draft": "{label}, tallennettu projekti",
     "Revision {revision} · {title} · {date} · {actor}": "Versio {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, käyttäjän {editor} puolesta",
-    "{agent}, on behalf of a removed account": "{agent}, poistetun tilin puolesta"
+    "{agent}, on behalf of a removed account": "{agent}, poistetun tilin puolesta",
+    "Assigned term IDs": "Liitettyjen termien tunnukset",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Versiota {revision} ei voi palauttaa, koska uudelleenkäytettävä osio on poistettu pysyvästi."
   },
   "image-picker-messages": {
     "Preview image": "Preview kuvaa",
@@ -5936,7 +6055,9 @@
     "Inspect source revision {rev}": "Tarkastuslaitoksen tarkistus {rev}",
     "Retry source revision": "Retry-lähteen tarkistus",
     "Source blocks and fields": "Lähteen lohkot ja kentät",
-    "Acknowledge this source revision": "Hyväksy tämä lähdekoodi tarkistus"
+    "Acknowledge this source revision": "Hyväksy tämä lähdekoodi tarkistus",
+    "The source edition is in the trash.": "Lähdejulkaisu on roskakorissa.",
+    "You do not have access to the source edition.": "Sinulla ei ole pääsyä lähdejulkaisuun."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Vertaile päällekkäisiä editointeja",
@@ -6041,7 +6162,8 @@
     "Inline image": "Inline kuvan",
     "Gallery image": "Kuvagalleria",
     "Publish": "Julkaise",
-    "Withdraw": "vetäytymistä"
+    "Withdraw": "vetäytymistä",
+    "Earlier revisions": "Aiemmat versiot"
   },
   "rich-editor-messages": {
     "Paragraph text": "Kohdan teksti",
@@ -6097,12 +6219,15 @@
     "Visual": "visuaalisesti",
     "HTML source": "HTML Lähteet",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Tässä HTML on sisältöä, jota visuaalinen editor ei voi säilyttää. Muokkaa HTML -lähde visuaalisen muokkauksen käyttämiseksi.",
-    "Try a smaller edit or switch to HTML source.": "Kokeile pienempää muokkausta tai siirry HTML lähteeseen."
+    "Try a smaller edit or switch to HTML source.": "Kokeile pienempää muokkausta tai siirry HTML lähteeseen.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Osa liitetyistä linkeistä poistettiin, koska niiden kohteita tai määritteitä ei tueta."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML ylittää {size} KiB:n.",
     "The field would exceed {count} content nodes.": "Kenttä ylittää {count} sisältö solmua.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Muotoilu ylittäisi {depth} tasoa HTML pesän."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Muotoilu ylittäisi {depth} tasoa HTML pesän.",
+    "The article would exceed {count} blocks.": "Artikkelin lohkojen enimmäismäärä ({count}) ylittyisi.",
+    "The article would exceed {count} list items.": "Artikkelin luettelokohtien enimmäismäärä ({count}) ylittyisi."
   },
   "schedule-messages": {
     "Publish": "Julkaise",
@@ -6173,7 +6298,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Ei aikatauluja näihin päivämääriin. Muokkaa päivämääriä tai suodattimia tai avaa artikkeli ajoittaaksesi sen.",
     "Untitled article": "Otsikkoon kuulumaton artikkeli",
     "Ends": "päättyy",
-    "Load more schedules": "Lisää aikatauluja"
+    "Load more schedules": "Lisää aikatauluja",
+    "Load more schedules to see the rest of this day.": "Näet loppupäivän lataamalla lisää ajastuksia."
   },
   "schema-messages": {
     "text": "Tekstiä",
@@ -6444,7 +6570,6 @@
     "Signed proposal received.": "Allekirjoitettu ehdotus on vastaanotettu.",
     "Source revocation accepted. The local edition is retained.": "Lähteen peruuttaminen hyväksytty. Paikallinen versio on säilynyt.",
     "Edition detached. The local edition is retained.": "Julkaisu on erotettu. Paikallinen versio on säilynyt.",
-    "Detach this edition from future signed proposals?": "Poistetaanko tämä julkaisu tulevista allekirjoitetuista ehdotuksista?",
     "Source changed": "Lähde muuttui",
     "Local changed": "Paikalliset muutokset",
     "Active": "Aktiivinen",
@@ -6458,7 +6583,11 @@
     "Revocation": "Peruuttaminen",
     "Unchanged": "muuttumaton",
     "Same content": "Samaa sisältöä",
-    "Conflict": "konflikti"
+    "Conflict": "konflikti",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Irrotetaanko tämä julkaisu? Uudelleenyhdistäminen edellyttää uudempaa allekirjoitettua päivitystä samasta lähteestä ja uutta suostumusta.",
+    "Local excerpt": "Paikallinen ote",
+    "Incoming excerpt": "Saapuva ote",
+    "Renew subscription": "Uusi tilaus"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Erilliset tunnukset kompasseilla.",
@@ -6816,7 +6945,13 @@
     "Your current account has no capability to give a key.": "Nykyisellä tililläsi ei ole oikeutta, jonka voisi antaa avaimelle.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Luonnosten lukeminen ja esikatselu kuuluvat sisältöön, SEO:hon tai julkaisuun. Kielen kanssa ovat voimassa vain sisältö, SEO, julkaisu, keskustelu ja lomakkeet.",
     "Choose at least one permission.": "Valitse vähintään yksi oikeus.",
-    "Leave it empty to use every language your account can.": "Jätä tyhjäksi, niin käytössä on jokainen kieli, jota tilisi saa käyttää."
+    "Leave it empty to use every language your account can.": "Jätä tyhjäksi, niin käytössä on jokainen kieli, jota tilisi saa käyttää.",
+    "Clear this permission to use a language.": "Poista tämän oikeuden valinta, jos haluat käyttää kieltä.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP edellyttää, että avain vanhenee 30 päivän kuluessa luomisesta. Avaimen vaihto säilyttää alkuperäiset päivämäärät.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Tämä vanhenemisaika sopii vain HTTP-käyttöön. Lyhennä MCP-käyttöä varten voimassaoloaika enintään 30 päivään luomisesta.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP:n 30 päivän määräaika on kulunut umpeen. Luo uusi avain MCP-käyttöön.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Avainten enimmäismäärä on saavutettu. Vapauta tilaa aktiivisille avaimille mitätöimällä käyttämättömät avaimet. Jos säilytettyjä avaimia on enimmäismäärä, odota avainhistorian vanhenemista.",
+    "This key is inactive. Revoke it and create a replacement.": "Tämä avain ei ole aktiivinen. Mitätöi se ja luo uusi tilalle."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Linkitä olemassa olevaan kieliversioon",
@@ -6894,7 +7029,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Suostumusloki",
+    "Loading…": "Lataus...",
+    "Previous page": "Edellinen sivu",
+    "Next page": "Seuraava sivu",
+    "Page {page} · {count} records": "Sivu {page} · Tietueita: {count}",
+    "Settings saved. Consent controls are still active.": "Asetukset tallennettu. Suostumuksen hallinta on edelleen käytössä.",
+    "Settings saved. Could not verify whether consent controls are off.": "Asetukset tallennettu. Suostumuksen hallinnan poistamista käytöstä ei voitu vahvistaa.",
+    "Retry disabling consent": "Yritä poistaa suostumuksen hallinta uudelleen käytöstä"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Yhdistetyt agentit",
@@ -6927,9 +7070,6 @@
     "Expired": "Vanhentunut",
     "Revoked": "Peruutettu",
     "Revoke": "Peruuta",
-    "Publishes without approval": "Julkaisee ilman hyväksyntää",
-    "Allow publishing without approval": "Salli julkaiseminen ilman hyväksyntää",
-    "Require approval for publishing": "Vaadi hyväksyntä julkaisemiseen",
     "No agent is connected.": "Yhtään agenttia ei ole yhdistetty.",
     "Next page": "Seuraava sivu",
     "Requested": "Pyydetty",
@@ -6941,6 +7081,7 @@
     "Approve": "Hyväksy",
     "Reject": "Hylkää",
     "Reason for rejecting (optional)": "Hylkäyksen syy (valinnainen)",
+    "Result unconfirmed": "Tulosta ei ole vahvistettu",
     "Pending": "Odottaa",
     "Approved": "Hyväksytty",
     "Rejected": "Hylätty",
@@ -6988,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Muutokset ilman hyväksyntää",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Nykyisten oikeuksiensa rajoissa tämä agentti voi ilman hyväksyntää julkaista, perua julkaisuja, ajastaa, perua ajastuksia, siirtää artikkeleita roskakoriin, luoda sisältötyyppejä, päivittää skeemoja, tallentaa ulkoasuja ja tyhjentää välimuisteja.",
+    "Allow changes without approval": "Salli muutokset ilman hyväksyntää",
+    "Require approval for changes": "Vaadi muutoksille hyväksyntä"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7115,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Vierailijoille näytetään huoltoilmoitus (HTTP 503). Henkilökunta voi jatkaa muokkaamista hallintanäkymässä. Kirjautuneet työntekijät voivat ohittaa ilmoituksen vain, jos hallintanäkymällä ja julkisella sivustolla on sama isäntänimi.",
+    "The maintenance message cannot exceed 500 characters.": "Huoltoviestissä saa olla enintään 500 merkkiä."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7173,6 +7319,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Lataa lisää",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,7 +7389,7 @@
     "Duration": "kestoa"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "Lataa lisää",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7262,7 +7409,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Pysyvä poisto korvaa artikkelin aiemmat merkinnät yhdellä poistomerkinnällä.",
+    "Permanently deleted": "Poistettu pysyvästi",
+    "Redirect set": "Uudelleenohjaus asetettu",
+    "Redirect removed": "Uudelleenohjaus poistettu",
+    "Host ID": "Vierailijan ID",
+    "Deleted revisions": "Poistetut versiot",
+    "Deleted audit entries": "Poistetut tarkastuslokin merkinnät"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7300,7 +7453,14 @@
     "Event": "Tapahtuma",
     "Duration": "kestoa",
     "Outcome": "Tuloksena",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Muokkaa",
+    "Edit webhook": "Muokkaa webhookia",
+    "Save changes": "Tallenna muutokset",
+    "Webhook updated.": "Webhook päivitetty.",
+    "Leave blank to keep the current signing secret.": "Jätä tyhjäksi, jos haluat säilyttää nykyisen salaisen allekirjoitusavaimen.",
+    "Enable the webhook before sending a test.": "Ota webhook käyttöön ennen testin lähettämistä.",
+    "Delivery reference": "Toimitusviite"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7334,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Ei määritetty. Aseta --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) ja käynnistä uudelleen. Kun suojaus on päällä, lomakkeet hylkäävät kaikki lähetykset, kunnes se on asetettu.",
     "This is Google's test key: every check passes. Use it only for local development.": "Tämä on Googlen testiavain: jokainen tarkistus menee läpi. Käytä sitä vain paikalliseen kehitykseen.",
     "Save spam protection": "Tallenna roskapostisuojaus",
-    "Spam protection saved.": "Roskapostisuojaus tallennettiin."
+    "Spam protection saved.": "Roskapostisuojaus tallennettiin.",
+    "Retry": "Yritä uudelleen",
+    "Loading fields...": "Ladataan kenttiä...",
+    "This type has no writable form fields.": "Tällä tyypillä ei ole muokattavia lomakekenttiä.",
+    "Notification action": "Ilmoitustoiminto",
+    "Keep current action": "Säilytä nykyinen toiminto",
+    "Use email addresses": "Käytä sähköpostiosoitteita",
+    "Turn off notifications": "Poista ilmoitukset käytöstä",
+    "Disable": "Disable",
+    "Form disabled.": "Lomake poistettu käytöstä.",
+    "Load more": "Lataa lisää"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7450,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7575,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "Osuus kanavien yhteenlasketusta aktiivisten käyttäjien määrästä: {share}",
+    "Google authentication failed.": "Google-todennus epäonnistui.",
+    "Reconnect Google": "Yhdistä Google uudelleen",
+    "Disconnect Google": "Katkaise Google-yhteys",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Katkaistaanko Google-yhteys ja poistetaanko tallennetut tunnistetiedot ja välimuistissa olevat raportit? Sivuston mittaustagit säilyvät.",
+    "Google disconnected.": "Google-yhteys katkaistu."
   }
 }

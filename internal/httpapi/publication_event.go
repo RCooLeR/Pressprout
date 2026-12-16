@@ -17,7 +17,8 @@ import (
 // the optional request timing held on the serving instance.
 func (a *API) beginPublicationTrace(r *http.Request) (context.Context, *diagnostics.Capture) {
 	ctx := r.Context()
-	if a.traces == nil || a.traceEvery == 0 || (a.traceEvery > 1 && a.publicationRequests.Add(1)%a.traceEvery != 0) {
+	every := a.activeTraceEvery()
+	if a.traces == nil || every == 0 || (every > 1 && a.publicationRequests.Add(1)%every != 0) {
 		return ctx, nil
 	}
 	return a.traces.Begin(ctx, a.siteID, r.Method, r.URL.EscapedPath())

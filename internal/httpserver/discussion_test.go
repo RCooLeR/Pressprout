@@ -74,6 +74,7 @@ func TestPublicDiscussionRoute(t *testing.T) {
 	}
 	for _, expected := range []string{"Обговорення закрито.", "До статті", "A &amp; B", `href="` + origin + `/uk/story"`,
 		`rel="alternate" type="application/rss+xml" href="` + origin + path + discussionFeedSuffix + `"`,
+		`href="` + discussionCommentPath(article, parent) + `"`,
 		`href="` + origin + path + "?after=" + cursor + `" rel="next"`, "&lt;b&gt;WordPress markup&lt;/b&gt;", "&lt;Parent&gt;"} {
 		if !strings.Contains(first.Body.String(), expected) {
 			t.Errorf("discussion response lacks %q", expected)

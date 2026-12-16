@@ -62,7 +62,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path.startsWith("/api/")) calls.push({method, path, query:Object.fromEntries(url.searchParams), headers:request.headers(), body:method === "GET" || method === "DELETE" ? undefined : request.postDataJSON?.()});
     if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", capabilities:["content","publish",...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])], 
-       aegrail_gate:operate && gate, public_origin:"https://public.example", site_id:siteID, user_id:id(900)});
+       modules:state.modules, aegrail_gate:operate && gate, public_origin:"https://public.example", site_id:siteID, user_id:id(900)});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
     if (path === "/api/v1/security/aegrail-gate") {
       if (request.headers().accept?.includes("text/html") && !request.headers().accept?.includes("application/json")) {
@@ -127,6 +127,57 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
 const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 const launch = () => chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
 const button = (page, name) => page.getByRole("button", {name, exact:true});
+
+test("Gate Overview reloads changed revisions on refresh and conflict and guards unsaved edits", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/security/aegrail-gate");
+    const level = page.locator(".ps-security-main select");
+    const rate = page.getByRole("checkbox", {name:"Rate limiting", exact:true});
+    const save = button(page, "Save firewall settings");
+    const rules = page.locator('a[href*="aegrail-gate?tab=rules"]');
+    const warning = page.getByText(/The firewall policy changed elsewhere/);
+    await rate.uncheck();
+    state.revision = {...state.revision, version:4, policy:{...state.revision.policy, paranoia_level:2}};
+    await button(page, "Refresh").click();
+    await warning.waitFor();
+    assert.equal(await level.inputValue(), "2");
+    assert.ok(await rate.isChecked());
+    await rate.uncheck();
+    await save.click();
+    await page.getByText("Firewall policy saved.").waitFor();
+    assert.equal(state.revision.policy.paranoia_level, 2);
+
+    await rate.check();
+    state.revision = {...state.revision, version:6, policy:{...state.revision.policy, paranoia_level:3}};
+    await save.click();
+    await page.getByText(/Revision 7, activated/).waitFor();
+    await warning.waitFor();
+    assert.equal(await level.inputValue(), "3");
+    assert.equal(await rate.isChecked(), false);
+
+    await rate.check();
+    const prompts = [];
+    page.on("dialog", async dialog => {
+      prompts.push(dialog.message());
+      await dialog.dismiss();
+    });
+    for (const target of [rules, button(page, "Raw Gate HTML panel")]) {
+      await target.click();
+      assert.ok(await rate.isChecked());
+    }
+    assert.deepEqual(prompts, ["Leave without saving your changes?", "Leave without saving your changes?"]);
+    await save.click();
+    await page.getByText("Firewall policy saved.").waitFor();
+    assert.equal(state.revision.policy.paranoia_level, 3);
+    assert.equal(state.revision.policy.protection.rate_enabled, true);
+    await rules.click();
+    await page.waitForURL(/aegrail-gate[?]tab=rules$/);
+    assert.equal(prompts.length, 2);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
 
 test("Security status shows the firewall and the site's protections and switches Gate to enforce", {timeout:90_000}, async () => {
   const browser = await launch();
@@ -317,6 +368,42 @@ test("Rate limits list the built-in attempt limits and save Gate request rates",
     assert.equal(change.body.policy.protection.requests_per_minute, 900);
     assert.deepEqual(change.body.policy.protection.ignore_404, ["/favicon.ico"]);
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Login security distinguishes disabled, active, failed and unconfigured SSO", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, calls} = await openDesk(browser);
+    state.modules = [];
+    await page.goto(origin + "/admin/security/login");
+    const modules = page.getByRole("link", {name:"Settings › Modules"});
+    assert.equal(await modules.getAttribute("href"), "/admin/settings/modules");
+    assert.equal(calls.some(call => call.path === "/api/v1/federation"), false);
+    const setup = page.getByText("Google OAuth2 setup snippet");
+    const profile = page.getByText("Link your account in Edit Profile");
+    assert.equal(await setup.count() + await profile.count(), 0);
+
+    state.modules = ["sso"];
+    let respond;
+    const pending = new Promise(resolve => { respond = resolve; });
+    await page.route("**/api/v1/federation", async route => route.fulfill(await pending));
+    await page.reload();
+    await page.getByText("Checking sign-in providers…").waitFor();
+    assert.equal(await setup.count(), 0);
+    respond({json:{enabled:true, direct_provider:"google"}});
+    await page.getByText("Google sign-in active").waitFor();
+    await profile.waitFor();
+    await page.route("**/api/v1/federation", route => route.fulfill({status:503, json:{title:"Unavailable"}}));
+    await page.reload();
+    await page.getByText("Could not check sign-in providers.").waitFor();
+    assert.equal(await setup.count() + await profile.count(), 0);
+    await page.route("**/api/v1/federation", route => route.fulfill({json:{enabled:false}}));
+    await button(page, "Retry").click();
+    await setup.waitFor();
+    await page.getByText("Not configured", {exact:true}).waitFor();
   } finally {
     await browser.close();
   }

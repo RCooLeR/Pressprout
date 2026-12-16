@@ -13,6 +13,7 @@ type contentPromotionMerge struct {
 	// Documentation can explicitly reset a Desk-only edit to unchanged source.
 	// Existing content promotion keeps this opt-in disabled.
 	allowLocalReset bool
+	includeExcerpts bool
 	choices         map[string]string
 	used            map[string]bool
 	inherited       map[string]bool
@@ -51,8 +52,34 @@ func (merge *contentPromotionMerge) choose(path string, old, incoming, local jso
 	if resolution == "local" && !bytes.Equal(result, incoming) {
 		merge.overrides = append(merge.overrides, path)
 	}
-	merge.changes = append(merge.changes, ContentPromotionChange{path, sourceChanged, localChanged, resolution})
+	change := ContentPromotionChange{Path: path, SourceChanged: sourceChanged, LocalChanged: localChanged, Resolution: resolution}
+	if merge.includeExcerpts && sourceChanged && localChanged && !bytes.Equal(incoming, local) {
+		change.LocalExcerpt = promotionExcerpt(local)
+		change.IncomingExcerpt = promotionExcerpt(incoming)
+	}
+	merge.changes = append(merge.changes, change)
 	return result
+}
+
+func promotionExcerpt(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return "null"
+	}
+	value := string(raw)
+	if raw[0] == '"' {
+		var decoded string
+		if json.Unmarshal(raw, &decoded) == nil && decoded != "" {
+			value = decoded
+		}
+	}
+	count := 0
+	for i := range value {
+		if count == 400 {
+			return value[:i] + "\u2026"
+		}
+		count++
+	}
+	return value
 }
 
 func rawPromotionValue(value any) json.RawMessage {

@@ -107,6 +107,8 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
         `${releaseName(selection.previous) ?? selection.previous.id} ${selection.previous.version}` : t("Default theme")}</strong></span>}
       {state.canRollback && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "rollback"}
         onClick={rollback}>{t("Review rollback")}</button>}
+      {selection.active && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "restore-default"}
+        onClick={() => state.review({action: "restore-default", release: null})}>{t("Review restore to default")}</button>}
       <button type="button" className="rc-button" disabled={disabled} onClick={() => { state.dismissNotice(); state.refresh(); }}>
         {t("Refresh theme selection")}</button>
     </div>}

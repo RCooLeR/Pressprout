@@ -66,16 +66,19 @@ type MediaLibraryItem struct {
 	MediaVersion
 	Attached     bool `json:"attached"`
 	VersionCount int  `json:"version_count,omitempty"`
+	// Only the operator's per-file version list includes deletion reasons.
+	UsedByRevision bool `json:"used_by_revision,omitempty"`
+	UsedByPackage  bool `json:"used_by_package,omitempty"`
+	UsedByVideo    bool `json:"used_by_video,omitempty"`
 }
 
-// mediaVersionUsed is true when the version is referenced by a revision
-// (cover, inline image, gallery, reference field), a download package or a
-// video that shows it as its poster or subtitles.
-const mediaVersionUsed = `(EXISTS (SELECT 1 FROM revision_reference_uses u WHERE u.site_id=%[1]s.site_id AND u.target_kind='media' AND u.target_id=%[1]s.version_id)
+// Keep deletion, filtering and version usage explanations on the same predicates.
+const mediaRevisionUsed = `(EXISTS (SELECT 1 FROM revision_reference_uses u WHERE u.site_id=%[1]s.site_id AND u.target_kind='media' AND u.target_id=%[1]s.version_id)
 	OR EXISTS (SELECT 1 FROM revision_inline_images ri WHERE ri.site_id=%[1]s.site_id AND ri.version_id=%[1]s.version_id)
-	OR EXISTS (SELECT 1 FROM revision_gallery_images rg WHERE rg.site_id=%[1]s.site_id AND rg.version_id=%[1]s.version_id)
-	OR EXISTS (SELECT 1 FROM download_package_files pf WHERE pf.site_id=%[1]s.site_id AND pf.version_id=%[1]s.version_id)
-	OR EXISTS (SELECT 1 FROM video_companions vc WHERE vc.site_id=%[1]s.site_id AND vc.version_id=%[1]s.version_id))`
+	OR EXISTS (SELECT 1 FROM revision_gallery_images rg WHERE rg.site_id=%[1]s.site_id AND rg.version_id=%[1]s.version_id))`
+const mediaPackageUsed = `EXISTS (SELECT 1 FROM download_package_files pf WHERE pf.site_id=%[1]s.site_id AND pf.version_id=%[1]s.version_id)`
+const mediaVideoUsed = `EXISTS (SELECT 1 FROM video_companions vc WHERE vc.site_id=%[1]s.site_id AND vc.version_id=%[1]s.version_id)`
+const mediaVersionUsed = "(" + mediaRevisionUsed + " OR " + mediaPackageUsed + " OR " + mediaVideoUsed + ")"
 
 func mediaUsed(alias string) string {
 	return strings.ReplaceAll(mediaVersionUsed, "%[1]s", alias)
@@ -83,7 +86,8 @@ func mediaUsed(alias string) string {
 
 // newestMediaVersion keeps only the newest version of each file: the latest
 // created_at, with the larger version ID breaking ties.
-const newestMediaVersion = ` AND NOT EXISTS (SELECT 1 FROM private_file_versions n WHERE n.site_id=v.site_id AND n.file_id=v.file_id
+const newestMediaVersion = " AND " + mediaIsNewest
+const mediaIsNewest = `NOT EXISTS (SELECT 1 FROM private_file_versions n WHERE n.site_id=v.site_id AND n.file_id=v.file_id
 	AND (n.created_at>v.created_at OR (n.created_at=v.created_at AND n.version_id>v.version_id)))`
 
 // MediaLibrary pages the private library. The site filter is always applied in SQL.
@@ -99,11 +103,15 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 		used = `EXISTS (SELECT 1 FROM private_file_versions w WHERE w.site_id=v.site_id AND w.file_id=v.file_id AND ` + mediaUsed("w") + `)`
 		versionCount = `(SELECT COUNT(*) FROM private_file_versions c WHERE c.site_id=v.site_id AND c.file_id=v.file_id)`
 	}
+	usageColumns := used
+	if q.FileID != uuid.Nil {
+		usageColumns = strings.ReplaceAll(mediaRevisionUsed+","+mediaPackageUsed+","+mediaVideoUsed, "%[1]s", "v")
+	}
 	query := `SELECT v.version_id,v.file_id,v.checksum,v.byte_length,v.detected_type,v.display_name,v.created_at,v.editorial,
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_inline_media f WHERE f.site_id=v.site_id AND f.version_id=v.version_id),
 		EXISTS (SELECT 1 FROM public_video_media p WHERE p.site_id=v.site_id AND p.version_id=v.version_id),
-		` + used + `,` + versionCount + `
+		` + usageColumns + `,` + versionCount + `
 		FROM private_file_versions v WHERE v.site_id=?`
 	args := []any{s.id(q.SiteID)}
 	if q.FileID != uuid.Nil {
@@ -147,8 +155,15 @@ func (s *Store) MediaLibrary(ctx context.Context, q MediaLibraryQuery) ([]MediaL
 	items := make([]MediaLibraryItem, 0, q.Limit)
 	for rows.Next() {
 		var item MediaLibraryItem
-		err = rows.Scan(&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
-			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo, &item.Attached, &item.VersionCount)
+		columns := []any{&item.ID, &item.FileID, &item.Checksum, &item.Size, &item.ContentType, &item.Name, &item.CreatedAt,
+			&item.Editorial, &item.FeaturedRendition, &item.InlineRendition, &item.PublicVideo}
+		if q.FileID != uuid.Nil {
+			columns = append(columns, &item.UsedByRevision, &item.UsedByPackage, &item.UsedByVideo)
+		} else {
+			columns = append(columns, &item.Attached)
+		}
+		err = rows.Scan(append(columns, &item.VersionCount)...)
+		item.Attached = item.Attached || item.UsedByRevision || item.UsedByPackage || item.UsedByVideo
 		if err != nil {
 			return nil, err
 		}
@@ -202,6 +217,19 @@ func (s *Store) MediaLibraryMonths(ctx context.Context, site uuid.UUID) ([]Media
 // ErrMediaInUse.
 // The content-addressed bytes stay in the private file store.
 func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error {
+	return s.deleteMedia(ctx, site, file, uuid.Nil, true)
+}
+
+// RetireMediaVersion checks whether an obsolete version can be removed.
+// Only apply removes its records and starts the grace period for its blobs.
+func (s *Store) RetireMediaVersion(ctx context.Context, site, file, version uuid.UUID, apply bool) error {
+	if version == uuid.Nil {
+		return ErrInvalid
+	}
+	return s.deleteMedia(ctx, site, file, version, apply)
+}
+
+func (s *Store) deleteMedia(ctx context.Context, site, file, version uuid.UUID, apply bool) error {
 	if site == uuid.Nil || file == uuid.Nil {
 		return ErrInvalid
 	}
@@ -238,16 +266,32 @@ func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error
 		if err := s.checkReferenceUsageReady(ctx, tx, site); err != nil {
 			return err
 		}
+		filter := "v.site_id=? AND v.file_id=?"
+		args := []any{siteID, fileID}
+		held := mediaUsed("v")
+		if version != uuid.Nil {
+			if !slices.Contains(versions, version) {
+				return ErrNotFound
+			}
+			versions = []uuid.UUID{version}
+			filter += " AND v.version_id=?"
+			args = append(args, s.id(version))
+			// Keep the library's current version even when it is unattached.
+			held += " OR " + mediaIsNewest
+		}
 		var used bool
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM private_file_versions v
-			WHERE v.site_id=? AND v.file_id=? AND `+mediaUsed("v")+`)`), siteID, fileID).Scan(&used); err != nil {
+			WHERE `+filter+` AND (`+held+`))`), args...).Scan(&used); err != nil {
 			return err
 		}
 		if used {
 			return ErrMediaInUse
 		}
+		if !apply {
+			return nil
+		}
 		// The bytes stay; their release time starts the media prune's grace period.
-		blobs, err := s.mediaFileBlobs(ctx, tx, site, file)
+		blobs, err := s.mediaFileBlobs(ctx, tx, filter, args)
 		if err != nil {
 			return err
 		}
@@ -263,7 +307,7 @@ func (s *Store) DeleteMediaFile(ctx context.Context, site, file uuid.UUID) error
 			}
 		}
 		// Image descriptions, their search terms and a video's companions cascade with the versions.
-		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM private_file_versions WHERE site_id=? AND file_id=?`), siteID, fileID); err != nil {
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM private_file_versions WHERE site_id=? AND version_id`+in), ids...); err != nil {
 			return err
 		}
 		return s.releaseBlobs(ctx, tx, blobs)

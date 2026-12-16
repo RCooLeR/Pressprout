@@ -31,7 +31,7 @@ type PruneOptions struct {
 	// Grace is the minimum time since a blob lost its last reference and
 	// since its file was written or reused.
 	Grace time.Duration
-	// Apply deletes; without it the run only reports what it would delete.
+	// Apply deletes eligible blobs. Quarantine recovery runs either way.
 	Apply bool
 	// Mirror, when set, prunes the private S3 mirror's copies too.
 	Mirror *S3Mirror
@@ -105,17 +105,53 @@ func Prune(ctx context.Context, dir string, store *storage.Store, options PruneO
 	if report.Recovered, err = recoverQuarantine(ctx, root); err != nil {
 		return report, err
 	}
-	// The mirror goes first: the local pass forgets release times of blobs
-	// it deletes, and the mirror's copies share those times.
+	// A release time is shared across all sites and both stores.
+	releases := make(pruneReleases)
 	if options.Mirror != nil {
-		scope, err := pruneMirror(ctx, root, store, options.Mirror, report.Cutoff, started, options.Apply)
+		scope, err := pruneMirror(ctx, root, store, options.Mirror, report.Cutoff, started, options.Apply, releases)
 		report.Mirror = &scope
 		if err != nil {
 			return report, err
 		}
 	}
-	report.Local, err = pruneLocal(ctx, root, store, report.Cutoff, started, options.Apply)
+	report.Local, err = pruneLocal(ctx, root, store, report.Cutoff, started, options.Apply, releases)
+	if err == nil && options.Apply {
+		err = releases.forget(ctx, root, store)
+	}
 	return report, err
+}
+
+// A zero time marks a retained mirror copy, regardless of listing order.
+type pruneReleases map[string]time.Time
+
+func (r pruneReleases) deleted(checksum string, at time.Time) {
+	if previous, seen := r[checksum]; !seen {
+		r[checksum] = at
+	} else if !previous.Equal(at) {
+		r[checksum] = time.Time{}
+	}
+}
+
+func (r pruneReleases) forget(ctx context.Context, root *os.Root, store *storage.Store) error {
+	batch := make(map[string]time.Time)
+	for checksum, at := range r {
+		if at.IsZero() {
+			continue
+		}
+		if _, err := root.Lstat(checksum); err == nil {
+			continue
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		batch[checksum] = at
+		if len(batch) == storage.MaxPrivateBlobBatch {
+			if err := store.ForgetPrivateBlobReleases(ctx, batch); err != nil {
+				return err
+			}
+			clear(batch)
+		}
+	}
+	return store.ForgetPrivateBlobReleases(ctx, batch)
 }
 
 type localBlob struct {
@@ -124,7 +160,7 @@ type localBlob struct {
 	modified time.Time
 }
 
-func pruneLocal(ctx context.Context, root *os.Root, store *storage.Store, cutoff, started time.Time, apply bool) (PruneScope, error) {
+func pruneLocal(ctx context.Context, root *os.Root, store *storage.Store, cutoff, started time.Time, apply bool, releases pruneReleases) (PruneScope, error) {
 	var scope PruneScope
 	dir, err := root.Open(".")
 	if err != nil {
@@ -158,13 +194,13 @@ func pruneLocal(ctx context.Context, root *os.Root, store *storage.Store, cutoff
 				batch = append(batch, localBlob{checksum: name, size: info.Size(), modified: info.ModTime().UTC()})
 			}
 		}
-		if err := pruneLocalBatch(ctx, root, store, batch, cutoff, started, apply, &scope); err != nil {
+		if err := pruneLocalBatch(ctx, root, store, batch, cutoff, started, apply, releases, &scope); err != nil {
 			return scope, err
 		}
 	}
 }
 
-func pruneLocalBatch(ctx context.Context, root *os.Root, store *storage.Store, batch []localBlob, cutoff, started time.Time, apply bool, scope *PruneScope) error {
+func pruneLocalBatch(ctx context.Context, root *os.Root, store *storage.Store, batch []localBlob, cutoff, started time.Time, apply bool, releases pruneReleases, scope *PruneScope) error {
 	if len(batch) == 0 {
 		return nil
 	}
@@ -176,7 +212,7 @@ func pruneLocalBatch(ctx context.Context, root *os.Root, store *storage.Store, b
 	if err != nil {
 		return err
 	}
-	var unclocked, gone []string
+	var unclocked []string
 	for _, blob := range batch {
 		state := states[blob.checksum]
 		switch {
@@ -196,7 +232,7 @@ func pruneLocalBatch(ctx context.Context, root *os.Root, store *storage.Store, b
 			}
 			if deleted {
 				scope.Deleted.add(blob.size)
-				gone = append(gone, blob.checksum)
+				releases.deleted(blob.checksum, *state.ReleasedAt)
 			} else {
 				scope.Skipped.add(blob.size)
 			}
@@ -205,10 +241,7 @@ func pruneLocalBatch(ctx context.Context, root *os.Root, store *storage.Store, b
 	if !apply {
 		return nil
 	}
-	if err := store.ObservePrivateBlobs(ctx, unclocked, started); err != nil {
-		return err
-	}
-	return store.ForgetPrivateBlobReleases(ctx, gone)
+	return store.ObservePrivateBlobs(ctx, unclocked, started)
 }
 
 // deleteLocalBlob moves the blob aside under a unique name first, so a
@@ -292,7 +325,7 @@ func hashFile(ctx context.Context, root *os.Root, name string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, cutoff, started time.Time, apply bool) (PruneScope, error) {
+func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, cutoff, started time.Time, apply bool, releases pruneReleases) (PruneScope, error) {
 	var scope PruneScope
 	token := ""
 	for {
@@ -302,7 +335,7 @@ func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirro
 		}
 		for start := 0; start < len(objects); start += storage.MaxPrivateBlobBatch {
 			batch := objects[start:min(start+storage.MaxPrivateBlobBatch, len(objects))]
-			if err := pruneMirrorBatch(ctx, root, store, mirror, batch, cutoff, started, apply, &scope); err != nil {
+			if err := pruneMirrorBatch(ctx, root, store, mirror, batch, cutoff, started, apply, releases, &scope); err != nil {
 				return scope, err
 			}
 		}
@@ -313,7 +346,7 @@ func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirro
 	}
 }
 
-func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, batch []mirrorObject, cutoff, started time.Time, apply bool, scope *PruneScope) error {
+func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, batch []mirrorObject, cutoff, started time.Time, apply bool, releases pruneReleases, scope *PruneScope) error {
 	checksums := make([]string, 0, len(batch))
 	for _, object := range batch {
 		checksums = append(checksums, object.Checksum)
@@ -351,6 +384,7 @@ func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, 
 			}
 			if used {
 				scope.Skipped.add(object.Size)
+				releases[object.Checksum] = time.Time{}
 				version := storage.PrivateFileVersion{Checksum: object.Checksum, Size: object.Size}
 				if err := mirror.upload(ctx, root, object.Site, version); err != nil {
 					return fmt.Errorf("restore the mirror copy of %s for site %s: %w", object.Checksum, object.Site, err)
@@ -358,6 +392,11 @@ func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, 
 				continue
 			}
 			scope.Deleted.add(object.Size)
+			releases.deleted(object.Checksum, *state.ReleasedAt)
+			continue
+		}
+		if apply {
+			releases[object.Checksum] = time.Time{}
 		}
 	}
 	if !apply {

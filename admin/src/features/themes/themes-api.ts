@@ -91,8 +91,8 @@ export function saveCustomization(base: ThemeRelease, values: Record<string, str
     {base: {id: base.id, version: base.version, digest: base.digest}, values}, undefined, signal);
 }
 
-export function rollBack(generation: JSONInteger, signal: AbortSignal) {
-  return api<ThemeSelection>(selectionPath + "/rollback", "POST", {}, generation, signal);
+export function rollBack(generation: JSONInteger, restoreDefault: boolean, signal: AbortSignal) {
+  return api<ThemeSelection>(selectionPath + "/rollback", "POST", restoreDefault ? {restore_default: true} : {}, generation, signal);
 }
 
 export function loadHistory(before: string, signal: AbortSignal) {

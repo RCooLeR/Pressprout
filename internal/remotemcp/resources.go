@@ -144,21 +144,20 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		server.AddResource(&mcp.Resource{
 			URI:         "pressprout://page-tree",
 			Name:        "Page tree",
-			Description: "Hierarchical page tree and site sections for this Pressprout site.",
+			Description: "Page tree and site sections. Pass tree.outside_next to get_page_tree as outside_after for more unplaced groups.",
 			MIMEType:    "application/json",
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.CanReadDraft() {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
-			tree, err := s.Store.PageTree(ctx, s.Site)
+			tree, err := s.Store.PageTreeAfter(ctx, s.Site, uuid.Nil, live.Locale)
 			if err != nil {
 				return nil, err
 			}
 			if !s.Store.SiteSectionsEnabled(ctx) {
 				tree.Sections = []storage.SiteSection{}
 			}
-			tree = storage.FilterPageTreeByLocale(tree, live.Locale)
 			return jsonResource(req.Params.URI, map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
 		})
 

@@ -15,8 +15,8 @@ type Problem = "" | "check" | "rate" | "missing" | "own" | "operator" | "unavail
 // Reset another account's authenticator (a lost phone). The operator confirms with their own
 // password and a fresh code from their own authenticator; an operator without one sets it up
 // first. The account's sessions end, and it is told by mail when it has a recovery address.
-export function UserAuthenticatorReset({user, disabled, onReset, deny}: {
-  user: ManagedUser; disabled: boolean; onReset: (notified: boolean) => void; deny: (error: unknown) => boolean;
+export function UserAuthenticatorReset({user, disabled, onBusy, onReset, deny}: {
+  user: ManagedUser; disabled: boolean; onBusy: (busy: boolean) => void; onReset: (notified: boolean) => Promise<void>; deny: (error: unknown) => boolean;
 }) {
   const t = useMessages(usersMessages);
   const ti = useMessages(identityMessages);
@@ -27,7 +27,6 @@ export function UserAuthenticatorReset({user, disabled, onReset, deny}: {
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<Problem>("");
   const [failure, setFailure] = useState("");
-  const [saving, setSaving] = useState(false);
   useEffect(() => {
     const request = new AbortController();
     readAuthenticator(request.signal).then(status => {
@@ -38,15 +37,15 @@ export function UserAuthenticatorReset({user, disabled, onReset, deny}: {
 
   const reset = async (event: FormEvent) => {
     event.preventDefault();
-    if (saving || disabled || !password || !/^\d{6}$/.test(code)) return;
-    setSaving(true);
+    if (disabled || !password || !/^\d{6}$/.test(code)) return;
+    onBusy(true);
     setProblem("");
     setFailure("");
     try {
       const {notified} = await resetAuthenticator(user, password, code, locale);
       setPassword("");
       setCode("");
-      onReset(notified);
+      await onReset(notified);
     } catch (error) {
       if (deny(error)) return;
       setCode("");
@@ -59,7 +58,7 @@ export function UserAuthenticatorReset({user, disabled, onReset, deny}: {
       else if (error instanceof APIError && error.status === 429) setProblem("rate");
       else setFailure(errorText(error));
     } finally {
-      setSaving(false);
+      onBusy(false);
     }
   };
 
@@ -78,12 +77,12 @@ export function UserAuthenticatorReset({user, disabled, onReset, deny}: {
       {problem === "rate" && <Notice tone="error" inline><p>{t("Too many attempts. Wait a while and try again.")}</p></Notice>}
       {failure && <Notice tone="error" inline><p>{ti("Could not reset the authenticator.")} <span lang="en">{failure}</span></p></Notice>}
       <label htmlFor={id + "-password"}>{ti("Your password")}</label>
-      <PasswordField id={id + "-password"} autoComplete="current-password" value={password} disabled={saving || disabled}
+      <PasswordField id={id + "-password"} autoComplete="current-password" value={password} disabled={disabled}
         labels={{show: t("Show"), hide: t("Hide")}} onChange={setPassword}/>
       <label htmlFor={id + "-code"}>{ti("Code from your authenticator")}</label>
       <input id={id + "-code"} className="form-control ps-users-code" autoComplete="one-time-code" inputMode="numeric"
-        pattern="[0-9]{6}" maxLength={6} value={code} disabled={saving || disabled} onChange={event => setCode(event.target.value.replace(/\D/g, ""))}/>
-      <div><button type="submit" className="btn btn-outline-danger" disabled={saving || disabled || !password || code.length !== 6}>{ti("Reset authenticator")}</button></div>
+        pattern="[0-9]{6}" maxLength={6} value={code} disabled={disabled} onChange={event => setCode(event.target.value.replace(/\D/g, ""))}/>
+      <div><button type="submit" className="btn btn-outline-danger" disabled={disabled || !password || code.length !== 6}>{ti("Reset authenticator")}</button></div>
     </form>}
   </details>;
 }

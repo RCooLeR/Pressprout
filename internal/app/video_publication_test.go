@@ -151,7 +151,15 @@ func TestVideoPublicationContract(t *testing.T) {
 	track := func(version uuid.UUID, locale string) map[string]any {
 		return map[string]any{"version_id": version, "locale": locale, "label": "Українська"}
 	}
-	companions := map[string]any{"poster_version_id": poster.ID, "subtitles": []any{track(captions.ID, "uk")}}
+	previewURL := api + "versions/" + captions.ID.String() + "/preview"
+	send(http.MethodGet, previewURL, editor, nil, nil, 403)
+	send(http.MethodGet, previewURL, operator, nil, nil, 200)
+	var initial storage.VideoCompanions
+	must(json.Unmarshal(send(http.MethodGet, api+"versions/"+film.ID.String()+"/video-companions", operator, nil, nil, 200).Body.Bytes(), &initial))
+	if initial.Revision == "" {
+		t.Fatal("missing revision")
+	}
+	companions := map[string]any{"revision": initial.Revision, "poster_version_id": poster.ID, "subtitles": []any{track(captions.ID, "uk")}}
 	problem(put(film.ID, "video-companions", operator, companions, 422), "video-poster", "inline rendition")
 	put(poster.ID, "inline-rendition", operator, enabled, 200)
 	put(film.ID, "video-companions", editor, companions, 403)
@@ -160,7 +168,12 @@ func TestVideoPublicationContract(t *testing.T) {
 	problem(put(film.ID, "video-companions", operator, map[string]any{"subtitles": []any{track(captions.ID, "uk"), track(captions.ID, "uk")}}, 422), "invalid", "")
 	put(film.ID, "video-companions", operator, companions, 200)
 	saved := send(http.MethodGet, api+"versions/"+film.ID.String()+"/video-companions", operator, nil, nil, 200).Body.String()
-	if want := fmt.Sprintf(`{"poster_version_id":"%s","subtitles":[{"version_id":"%s","locale":"uk","label":"Українська"}]}`, poster.ID, captions.ID); strings.TrimSpace(saved) != want {
+	var current storage.VideoCompanions
+	must(json.Unmarshal([]byte(saved), &current))
+	if current.Revision == "" || current.Revision == initial.Revision {
+		t.Fatal("revision did not change")
+	}
+	if want := fmt.Sprintf(`{"revision":"%s","poster_version_id":"%s","subtitles":[{"version_id":"%s","locale":"uk","label":"Українська"}]}`, current.Revision, poster.ID, captions.ID); strings.TrimSpace(saved) != want {
 		t.Fatalf("companions %s, want %s", saved, want)
 	}
 	must(store.SetMediaEditorial(ctx, site, film.ID, true))
@@ -231,12 +244,23 @@ func TestVideoPublicationContract(t *testing.T) {
 	send(http.MethodGet, films, "", map[string]string{"Range": fmt.Sprintf("bytes=%d-", film.Size)}, nil, 416)
 	tag := whole.Header().Get("ETag")
 	send(http.MethodGet, films, "", map[string]string{"If-None-Match": tag}, nil, 304)
+	// A second editor opened the empty selection and only changed the poster.
+	put(film.ID, "video-companions", operator, map[string]any{"revision": initial.Revision, "poster_version_id": poster.ID, "subtitles": []any{}}, 409)
 	if got := send(http.MethodGet, captionsAddress, "", nil, nil, 200); got.Header().Get("Content-Type") != "text/vtt; charset=utf-8" || !strings.Contains(got.Body.String(), "Привіт") {
 		t.Fatal(got.Header())
 	}
 	if got := send(http.MethodGet, posterAddress, "", nil, nil, 200); got.Header().Get("Content-Type") != content.JPEGRendition {
 		t.Fatal(got.Header())
 	}
+	put(poster.ID, "inline-rendition", operator, disabled, 200)
+	current.Subtitles[0].Label = "Changed"
+	put(film.ID, "video-companions", operator, current, 200)
+	send(http.MethodGet, posterAddress, "", nil, nil, 404)
+	current.Subtitles[0].VersionID = poster.ID
+	put(film.ID, "video-companions", operator, current, 422)
+	send(http.MethodGet, posterAddress, "", nil, nil, 404)
+	put(poster.ID, "inline-rendition", operator, enabled, 200)
+	send(http.MethodGet, posterAddress, "", nil, nil, 200)
 	// A request must name the article that plays the film.
 	send(http.MethodGet, public+content.VideoPath(uuid.New(), film.ID), "", nil, nil, 404)
 

@@ -37,9 +37,9 @@ export function articleHref(id: string) {
 }
 
 /** An open new draft serves an address for a new draft when no type is asked for, or the same type. */
-function servesNewDraft(id: string, query: URLSearchParams) {
+function servesNewDraft(id: string, article: Article | null | undefined, query: URLSearchParams) {
   const type = query.get("type") ?? "";
-  return id.startsWith("new:") && (!type || draftType(id) === type);
+  return article === null && id.startsWith("new:") && (!type || draftType(id) === type);
 }
 
 interface PendingOpen {id: string; source: Article | null; locale?: string; redirectPath: string; from: string}
@@ -145,7 +145,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     } else {
       const requestedType = location.query.get("type") ?? "";
       const wanted = routeTarget === "new" ?
-        opening?.id.startsWith("new:") ? opening.id : servesNewDraft(target, location.query) ? target : canCreate ? newDraft(requestedType) : "" :
+        opening?.id.startsWith("new:") ? opening.id : servesNewDraft(target, article, location.query) ? target : canCreate ? newDraft(requestedType) : "" :
         routeTarget;
       // The loaded article counts only while it is still the open one (a saved new draft).
       const same = wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
@@ -196,10 +196,16 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     setTrashRevision(previous => previous + 1);
     setListRevision(previous => previous + 1);
   };
+  // The editor stays mounted behind the list. Only its own saves may change the selection.
+  const active = useRef({target, onArticles, routeTarget});
+  if (active.current.target !== target || active.current.onArticles !== onArticles) active.current = {target, onArticles, routeTarget};
+  const editor = active.current;
+  editor.routeTarget = routeTarget;
   const saved = (updated: Article) => {
-    setArticle(updated);
-    if (target.startsWith("new:") && articleRoute(location.path) === "new") navigate(articleHref(updated.content_id), {replace: true, force: true});
     setListRevision(previous => previous + 1);
+    if (editor !== active.current) return;
+    setArticle(updated);
+    if (target.startsWith("new:") && editor.routeTarget === "new") navigate(articleHref(updated.content_id), {replace: true, force: true});
   };
   const trashed = (updated: Article, message: ArticleRemovalNotice, eventID?: string) => {
     setArticle(previous => previous?.content_id === updated.content_id ? undefined : previous);
@@ -211,7 +217,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const keepsWork = (to: DeskLocation) => {
     const destination = articleRoute(to.path);
     if (destination === undefined) return true;
-    const wanted = destination === "new" ? pendingOpen.current?.id ?? (servesNewDraft(target, to.query) ? target : "") : destination;
+    const wanted = destination === "new" ? pendingOpen.current?.id ?? (servesNewDraft(target, article, to.query) ? target : "") : destination;
     return wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
   };
   return {

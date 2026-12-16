@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Hozzászólás írása",
   "discussion.respond": "Válasz neki: {0}",
   "discussion.display-name": "Megjelenített név",
+  "discussion.byte-limit": "Bájtkorlát UTF-8 kódolásnál",
+  "discussion.too-long": "Rövidítse le a szöveget, hogy ne lépje túl a bájtkorlátot.",
   "discussion.comment": "Hozzászólás",
   "discussion.submit": "Küldés moderálásra",
   "discussion.pending": "Köszönjük. A hozzászólásod moderálásra vár.",

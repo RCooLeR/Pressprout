@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io/fs"
 	"maps"
 	"slices"
 	"strconv"
@@ -77,6 +78,7 @@ func coreUpgradeSteps(engine Engine, after int64) ([]CoreUpgradeStep, error) {
 	if err != nil {
 		return nil, errors.New("cannot read embedded core migration inventory")
 	}
+	scripts := migrationScripts{FS: coreMigrations, engine: engine}
 	steps := []CoreUpgradeStep{}
 	// The squashed baseline is the first migration; later ones follow it without gaps.
 	expected := coreBaselineVersion
@@ -93,7 +95,7 @@ func coreUpgradeSteps(engine Engine, after int64) ([]CoreUpgradeStep, error) {
 		if int64(version) <= after {
 			continue
 		}
-		raw, err := coreMigrations.ReadFile("migrations/" + family + "/" + entry.Name())
+		raw, err := fs.ReadFile(scripts, "migrations/"+family+"/"+entry.Name())
 		if err != nil {
 			return nil, errors.New("cannot read embedded core migration")
 		}
@@ -141,6 +143,11 @@ func (s *Store) InspectModuleUpgrade(ctx context.Context, registry *extension.Re
 	}
 	defer conn.Close()
 	plans := registry.MigrationPlans()
+	for i, item := range result {
+		if item.Target != nil && s.checkMissingModulePlan(ctx, conn, item.ID, plans) != nil {
+			result[i].Status, result[i].Reason = "blocked", "module_history_or_shape_unverified"
+		}
+	}
 	for _, plan := range plans {
 		index := slices.IndexFunc(result, func(item ModuleUpgradePlan) bool { return item.ID == plan.ModuleID })
 		if index < 0 {

@@ -189,7 +189,8 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
       {!self && <UserPasswordReset user={user} disabled={locked} deny={deny} onSent={() => setActivityRevision(previous => previous + 1)}/>}
       {user.authenticator && !self && <section className="ps-users-section" aria-labelledby="ps-users-reset-heading">
         <h2 id="ps-users-reset-heading">{t("Two-step sign-in")}</h2>
-        <UserAuthenticatorReset user={user} disabled={locked} onReset={notified => void afterReset(notified)} deny={deny}/>
+        {dirty && <p role="status">{ti("Save or undo your grant changes before resetting the authenticator.")}</p>}
+        <UserAuthenticatorReset user={user} disabled={locked || dirty} onBusy={setSaving} onReset={afterReset} deny={deny}/>
       </section>}
       <UserFields userID={user.user_id} username={user.username} disabled={saving}
         onDirty={setFieldsDirty} onBusy={setFieldsBusy} onDenied={deny}/>

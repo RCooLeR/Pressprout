@@ -24,7 +24,7 @@ function languageName(tag: string, locale: string) {
   }
 }
 
-export function MediaTextsEditor({versionID, image}: {versionID: string; image: boolean}) {
+export function MediaTextsEditor({versionID, image, onDirty}: {onDirty: (value: boolean) => void; versionID: string; image: boolean}) {
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const id = useId();
@@ -75,6 +75,19 @@ export function MediaTextsEditor({versionID, image}: {versionID: string; image: 
   const captionTooLong = encoder.encode(caption.trim()).length > captionLimit;
   const unchanged = !!saved && alt.trim() === saved.alt && caption.trim() === saved.caption;
 
+  const dirty = !!saved && !unchanged;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+
+  function changeLanguage(next: string) {
+    if (next !== language && (!dirty || window.confirm(t("Leave without saving your changes?")))) {
+      setSaved(undefined);
+      setLanguage(next);
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!saved || busy || stale || altTooLong || captionTooLong || unchanged) return;
@@ -100,10 +113,10 @@ export function MediaTextsEditor({versionID, image}: {versionID: string; image: 
     <div className="ps-media-texts-head">
       <h3 id={id + "-title"}>{t("Alt text and caption")}</h3>
       <label htmlFor={id + "-language"}>{t("Language")}</label>
-      {languages?.length ? <select id={id + "-language"} value={language} disabled={busy} onChange={event => setLanguage(event.target.value)}>
+      {languages?.length ? <select id={id + "-language"} value={language} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
         {options.map(tag => <option key={tag} value={tag}>{languageName(tag, deskLocale)}</option>)}
       </select> : <input id={id + "-language"} value={language} disabled={busy || !languages} maxLength={35} spellCheck={false}
-        onChange={event => setLanguage(event.target.value.trim())}/>}
+        onChange={event => changeLanguage(event.target.value.trim())}/>}
     </div>
     <p className="ps-muted">{t("Editors start from these texts when they insert this file. Each article keeps its own copy.")}</p>
     {busy && !saved && <p role="status">{t("Loading alt text and caption…")}</p>}

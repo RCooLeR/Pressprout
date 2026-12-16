@@ -23,6 +23,9 @@ test("ranges come from the address: presets up to today, chosen days within two 
   assert.deepEqual(range("range=12"), range(""), "an unknown preset falls back to 30 days");
   assert.deepEqual(range("from=2026-11-01&to=2026-11-03&range=7"), {preset: "custom", from: "2026-11-01", to: "2026-11-03"}, "chosen days win");
   assert.deepEqual(range("from=2026-11-03&to=2026-11-01"), range(""), "a reversed range is ignored");
+  assert.deepEqual(range("from=2026-13-01&to=2026-11-01&range=7"), range("range=7"));
+  assert.deepEqual(range("from=2026-01-01&to=2026-01-32"), range(""));
+  assert.equal(customRange("2024-02-29", "2024-03-01", Date.parse("2025-03-01"))?.from, "2024-02-29");
   assert.deepEqual(range("from=2026-02-30&to=2026-03-01"), range(""), "an impossible day is ignored");
   assert.deepEqual(range("from=2026-11-01&to=2026-11-29"), range(""), "a day after today is ignored");
   assert.equal(customRange(addDays("2026-11-28", -729), "2026-11-28", now)?.from, "2024-11-29", "730 days are kept");

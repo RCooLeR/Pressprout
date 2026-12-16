@@ -387,7 +387,7 @@ func (s *Store) notifyReviewRequestedTx(ctx context.Context, tx *sql.Tx, review 
 		"review_link": deskLink(settings, "articles/"+review.ContentID.String())}
 	for _, id := range recipients {
 		if err := s.notifyAccountTx(ctx, tx, review.SiteID, id, notice{key: templates.ReviewRequested,
-			ref: review.ID.String(), values: values}); err != nil {
+			ref: fmt.Sprintf("%s:%d", review.ID, review.Version), values: values}); err != nil {
 			return err
 		}
 	}

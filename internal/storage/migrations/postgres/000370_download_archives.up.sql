@@ -1,0 +1,1 @@
+ALTER TABLE download_package_files ADD COLUMN archived BOOLEAN NOT NULL DEFAULT FALSE;

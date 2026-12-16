@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Lämna en kommentar",
   "discussion.respond": "Svara {0}",
   "discussion.display-name": "Visningsnamn",
+  "discussion.byte-limit": "Bytegräns för UTF-8",
+  "discussion.too-long": "Förkorta texten så att den ryms inom bytegränsen.",
   "discussion.comment": "Kommentar",
   "discussion.submit": "Skicka för granskning",
   "discussion.pending": "Tack. Din kommentar väntar på granskning.",

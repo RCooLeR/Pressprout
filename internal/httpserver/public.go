@@ -439,7 +439,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 	if capture != nil {
 		started = time.Now()
 	}
-	value, err := h.renderPage(ctx, page, canonical, theme, "", false, measurementEligibleRequest(r))
+	value, err := h.renderPage(ctx, page, canonical, theme, "", h.activeContentFallback(), false, measurementEligibleRequest(r))
 	if capture != nil {
 		traceTemplate(capture, time.Since(started), theme, page.Locale, theme.ArticleLookup(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout))
 	}
@@ -528,7 +528,7 @@ func (h *publicHandler) measurementSlot(eligible bool) template.HTML {
 	return template.HTML(`<link rel="stylesheet" href="/_pressprout/consent/consent.css"><script defer src="/_pressprout/measurement/runtime.js" data-measurement-config="/_pressprout/measurement/config" data-consent-config="/_pressprout/consent/config"></script>`)
 }
 
-func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch string, requireDeclared, measurementEligible bool) (representation, error) {
+func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch, fallback string, requireDeclared, measurementEligible bool) (representation, error) {
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
 	}
@@ -589,7 +589,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	var translations []rendering.ArticleTranslation
 	if !override.NoIndex {
 		var err error
-		translations, err = h.articleTranslations(ctx, page, canonical, alternates, layout)
+		translations, err = h.articleTranslations(ctx, page, canonical, fallback, alternates, layout)
 		if err != nil {
 			return representation{}, err
 		}

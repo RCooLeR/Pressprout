@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/exporter"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -14,7 +16,7 @@ import (
 const wordpressExportRoute = "GET /api/v1/export/wordpress"
 
 // wordpressExport streams a WXR 1.2 export of the site's articles: ?types=post,page limits
-// the content types by key and ?status=all|publish|draft the selection. Operators only.
+// the content types by key, ?type_id selects a single type and ?status=all|publish|draft the selection. Operators only.
 func (a *API) wordpressExport(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Exporting requires a site-wide operator grant.")
@@ -22,10 +24,18 @@ func (a *API) wordpressExport(w http.ResponseWriter, r *http.Request, p access.P
 	}
 	query := storage.WordPressExportQuery{SiteID: a.siteID, Status: r.URL.Query().Get("status")}
 	for name, values := range r.URL.Query() {
-		if (name != "types" && name != "status") || len(values) != 1 {
-			problem(w, http.StatusBadRequest, "export-query", "Use one types and one status parameter.")
+		if (name != "types" && name != "type_id" && name != "status") || len(values) != 1 {
+			problem(w, http.StatusBadRequest, "export-query", "Use types, type_id and status at most once each.")
 			return
 		}
+	}
+	if r.URL.Query().Has("type_id") {
+		id, err := uuid.Parse(r.URL.Query().Get("type_id"))
+		if err != nil || id == uuid.Nil {
+			problem(w, http.StatusBadRequest, "export-query", "Choose a valid content type ID.")
+			return
+		}
+		query.TypeID = id
 	}
 	for key := range strings.SplitSeq(r.URL.Query().Get("types"), ",") {
 		if key = strings.TrimSpace(key); key != "" {

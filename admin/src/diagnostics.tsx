@@ -51,7 +51,7 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "This trace is no longer available on this instance. Refresh to see current samples.",
   "Retry trace",
   "Loading request traces…",
-  "Sampling is disabled. Set {variable} when starting the server.",
+  "Sampling is off.",
   "No sampled requests on this instance yet.",
   "Request diagnostics",
   "Publication events from the site's database, and request traces sampled by this server instance.",
@@ -76,6 +76,7 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "Clear logs",
   "No warnings or errors recorded on this instance.",
   "Anonymous HTML cache",
+  "HTML caching is disabled on this instance.",
   "Hit ratio",
   "Hits",
   "Misses",
@@ -272,7 +273,7 @@ function SQLDetails({trace}: {trace: Trace}) {
   </>;
 }
 
-function TraceDetails({trace}: {trace: Trace}) {
+function TraceDetails({canOpenEvents, trace}: {canOpenEvents: boolean; trace: Trace}) {
   const t = useMessages(screenMessages);
   const assistant = useAssistantTraceLabel(trace);
   const module = useModuleTraceLabel(trace);
@@ -296,7 +297,7 @@ function TraceDetails({trace}: {trace: Trace}) {
       {!!trace.revision && <><div><dt>{t("Revision")}</dt><dd>{trace.revision}</dd></div></>}
       {!!trace.omitted_module_blocks && <><div><dt>{t("Module blocks omitted")}</dt><dd>{trace.omitted_module_blocks}</dd></div></>}
       {!!trace.publication_generation && <><div><dt>{t("Publication generation")}</dt><dd>{trace.publication_generation}</dd></div></>}
-      {trace.publication_event_id && <><div><dt>{t("Publication event")}</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></div></>}
+      {canOpenEvents && trace.publication_event_id && <><div><dt>{t("Publication event")}</dt><dd><PublicationEventLink id={trace.publication_event_id}/></dd></div></>}
       {!!trace.module_projection_generation && <><div><dt>{t("Module projection generation")}</dt><dd>{String(trace.module_projection_generation)}</dd></div></>}
       {!!trace.theme_generation && <><div><dt>{t("Theme generation")}</dt><dd>{trace.theme_generation}</dd></div></>}
       {trace.navigation_key && trace.navigation_generation !== undefined && <>
@@ -316,7 +317,7 @@ function TraceDetails({trace}: {trace: Trace}) {
 type DetailState = {status: "idle" | "loading" | "unavailable"} |
   {status: "ready"; trace: Trace} | {status: "error"; message: string};
 
-export function ArticleDiagnostic({id}: {id: string}) {
+export function ArticleDiagnostic({canOpenEvents, id}: {canOpenEvents: boolean; id: string}) {
   const t = useMessages(screenMessages);
   const [detail, setDetail] = useState<DetailState>({status: "idle"});
   const pending = useRef<AbortController>(null);
@@ -345,13 +346,13 @@ export function ArticleDiagnostic({id}: {id: string}) {
       <p role="status">{t("Live page trace captured.")}</p>
       <details open>
         <summary>{t("Live page trace · {cache} · {duration}", {cache: detail.trace.cache, duration: duration(detail.trace.duration_us)})}</summary>
-        <TraceDetails trace={detail.trace}/>
+        <TraceDetails canOpenEvents={canOpenEvents} trace={detail.trace}/>
       </details>
     </>}
   </div>;
 }
 
-function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessError: (message: string) => void}) {
+function TracePanel({canOpenEvents, sample, onAccessError}: {canOpenEvents: boolean; sample: TraceSummary; onAccessError: (message: string) => void}) {
   const t = useMessages(screenMessages);
   const {locale} = useDeskLanguage();
   const assistant = useAssistantTraceLabel(sample);
@@ -398,11 +399,11 @@ function TracePanel({sample, onAccessError}: {sample: TraceSummary; onAccessErro
       <p>{detail.message}</p>
       <button type="button" className="rc-button" onClick={() => void load()}>{t("Retry trace")}</button>
     </Notice>}
-    {detail.status === "ready" && <TraceDetails trace={detail.trace}/>}
+    {detail.status === "ready" && <TraceDetails canOpenEvents={canOpenEvents} trace={detail.trace}/>}
   </details>;
 }
 
-function TraceSamples({filter}: {filter: "all" | "slow" | "n1" | "issues"}) {
+function TraceSamples({canOpenEvents, filter}: {canOpenEvents: boolean; filter: "all" | "slow" | "n1" | "issues"}) {
   const t = useMessages(screenMessages);
   const [samples, setSamples] = useState<Samples>();
   const [error, setError] = useState("");
@@ -422,7 +423,7 @@ function TraceSamples({filter}: {filter: "all" | "slow" | "n1" | "issues"}) {
 
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!samples) return <p role="status">{t("Loading request traces…")}</p>;
-  if (!samples.enabled) return <Notice tone="info">{t("Sampling is disabled. Set {variable} when starting the server.", {variable: "PRESSPROUT_TRACE_EVERY"})}</Notice>;
+  if (!samples.enabled && !samples.items.length) return <Notice tone="info">{t("Sampling is off.")}</Notice>;
   const items = samples.items.filter(s => {
     if (filter === "slow") return s.duration_us >= 50000;
     if (filter === "n1") return (s.repeated_sql_count ?? 0) > 0;
@@ -430,7 +431,7 @@ function TraceSamples({filter}: {filter: "all" | "slow" | "n1" | "issues"}) {
     return true;
   });
   if (items.length === 0) return <p className="ps-muted">{t("No sampled requests on this instance yet.")}</p>;
-  return items.map(sample => <TracePanel key={sample.id} sample={sample} onAccessError={loseAccess}/>);
+  return items.map(sample => <TracePanel canOpenEvents={canOpenEvents} key={sample.id} sample={sample} onAccessError={loseAccess}/>);
 }
 
 interface LogEntry {
@@ -447,7 +448,7 @@ interface CacheStatsPayload {
   bypasses: number; evictions: number; entries: number; bytes: number; max_entries: number; max_bytes: number;
 }
 
-function LogsPanel({refreshKey}: {refreshKey: number}) {
+function LogsPanel({refreshKey, canManage}: {refreshKey: number; canManage: boolean}) {
   const t = useMessages(screenMessages);
   const [level, setLevel] = useState("all");
   const [query, setQuery] = useState("");
@@ -487,7 +488,7 @@ function LogsPanel({refreshKey}: {refreshKey: number}) {
         <label htmlFor="ps-diag-log-query">{t("Search logs")}</label>
         <input id="ps-diag-log-query" type="search" className="form-control" style={{maxWidth: "280px"}} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search logs…")}/>
       </span>
-      <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear logs")}</button>
+      {canManage && <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear logs")}</button>}
     </div>
     {error && <Notice tone="error"><p>{error}</p></Notice>}
     {data && data.items.length === 0 && <p className="ps-muted">{t("No warnings or errors recorded on this instance.")}</p>}
@@ -507,7 +508,7 @@ function LogsPanel({refreshKey}: {refreshKey: number}) {
   </PostBox>;
 }
 
-function CachePanel({refreshKey}: {refreshKey: number}) {
+function CachePanel({refreshKey, canManage}: {refreshKey: number; canManage: boolean}) {
   const t = useMessages(screenMessages);
   const {locale} = useDeskLanguage();
   const kilobytes = (bytes: number) => new Intl.NumberFormat(locale, {style: "unit", unit: "kilobyte", unitDisplay: "short", maximumFractionDigits: 0}).format(bytes / 1024);
@@ -541,7 +542,8 @@ function CachePanel({refreshKey}: {refreshKey: number}) {
   return <PostBox title={t("Anonymous HTML cache")}>
     {notice && <Notice tone="success"><p>{notice}</p></Notice>}
     {error && <Notice tone="error"><p>{error}</p></Notice>}
-    {stats && <table className="widefat striped">
+    {stats && !stats.enabled && <p>{t("HTML caching is disabled on this instance.")}</p>}
+    {stats?.enabled && <table className="widefat striped">
       <tbody>
         <tr><th>{t("Hit ratio")}</th><td><strong>{ratio}</strong></td></tr>
         <tr><th>{t("Hits")} / {t("Misses")}</th><td>{stats.hits} / {stats.misses} ({t("coalesced: {count}", {count: stats.coalesced})})</td></tr>
@@ -549,7 +551,7 @@ function CachePanel({refreshKey}: {refreshKey: number}) {
         <tr><th>{t("Entries")}</th><td>{stats.entries} / {stats.max_entries} ({kilobytes(stats.bytes)} / {kilobytes(stats.max_bytes)})</td></tr>
       </tbody>
     </table>}
-    <p style={{marginTop: "12px"}}><button type="button" className="rc-button rc-button-primary" onClick={() => void purge()}>{t("Purge site cache")}</button></p>
+    {canManage && <p style={{marginTop: "12px"}}><button type="button" className="rc-button rc-button-primary" onClick={() => void purge()}>{t("Purge site cache")}</button></p>}
   </PostBox>;
 }
 
@@ -562,11 +564,12 @@ function initialDiagTab(): DiagTab {
   return diagTabs.includes(raw) ? raw : "requests";
 }
 
-export function Diagnostics() {
+export function Diagnostics({canManage}: {canManage: boolean}) {
   const t = useMessages(screenMessages);
   const [refresh, setRefresh] = useState(0);
   const [live, setLive] = useState(false);
-  const [tab, setTab] = useState<DiagTab>(initialDiagTab);
+  const [selected, setTab] = useState<DiagTab>(initialDiagTab);
+  const tab = selected === "events" && !canManage ? "requests" : selected;
   const [reqFilter, setReqFilter] = useState<"all" | "slow" | "n1" | "issues">("all");
   const selectTab = (next: DiagTab) => {
     setTab(next);
@@ -587,13 +590,13 @@ export function Diagnostics() {
         <button type="button" className="rc-button" onClick={() => setRefresh(n => n + 1)}>{t("Refresh")}</button>
       </div>}
     >
-      <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>
+      {canManage && <p className="ps-screen-lead">{t("Publication events from the site's database, and request traces sampled by this server instance.")}</p>}
     </ScreenHeader>
     <NavTabs label={t("Request diagnostics")} items={[
       {key: "requests", label: t("Requests"), current: tab === "requests", onSelect: () => selectTab("requests")},
       {key: "logs", label: t("Errors & Warnings"), current: tab === "logs", onSelect: () => selectTab("logs")},
       {key: "cache", label: t("Cache"), current: tab === "cache", onSelect: () => selectTab("cache")},
-      {key: "events", label: t("Publication events"), current: tab === "events", onSelect: () => selectTab("events")},
+      ...(canManage ? [{key: "events", label: t("Publication events"), current: tab === "events", onSelect: () => selectTab("events")}] : []),
     ]}/>
     {tab === "requests" && <PostBox title={t("Request traces")}>
       <div className="ps-field-inline" style={{marginBottom: "10px"}}>
@@ -605,10 +608,10 @@ export function Diagnostics() {
           <option value="issues">{t("With errors/warnings")}</option>
         </select>
       </div>
-      <TraceSamples key={refresh} filter={reqFilter}/>
+      <TraceSamples canOpenEvents={canManage} key={refresh} filter={reqFilter}/>
     </PostBox>}
-    {tab === "logs" && <LogsPanel refreshKey={refresh}/>}
-    {tab === "cache" && <CachePanel refreshKey={refresh}/>}
+    {tab === "logs" && <LogsPanel canManage={canManage} refreshKey={refresh}/>}
+    {tab === "cache" && <CachePanel canManage={canManage} refreshKey={refresh}/>}
     {tab === "events" && <PublicationEvents/>}
   </main>;
 }

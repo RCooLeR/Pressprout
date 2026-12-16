@@ -18,7 +18,12 @@ export function totalUsage(usages: readonly TermUsage[]): TermUsage {
 }
 
 /** The confirmation text; without counts (the usage request failed) it says what happens in words. */
-export function deletionQuestion(t: Translate, chosen: readonly Pick<Term, "label">[], language: string, usage?: TermUsage): string {
+export function deletionQuestion(t: Translate, chosen: readonly Pick<Term, "label" | "kind">[], language: string, usage?: TermUsage): string {
+  return usageQuestion(t, chosen, language, usage) + " " + t("Saved custom fields and redirects from earlier archive addresses in this language will be deleted.") +
+    (chosen.some(term => term.kind === "category") ? " " + t("Child categories move up one level only when the last translation of their parent is deleted.") : "");
+}
+
+function usageQuestion(t: Translate, chosen: readonly Pick<Term, "label">[], language: string, usage?: TermUsage): string {
   if (chosen.length === 1) {
     const name = chosen[0].label;
     if (!usage) return t("Delete “{name}” in {language}? It is removed from the articles and menus that use it in this language. Earlier revisions keep it.", {name, language});

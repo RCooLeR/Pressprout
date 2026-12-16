@@ -37,6 +37,12 @@ func (scope externalEditorialScope) storageScope() storage.EditorialMCPScope {
 	return storage.EditorialMCPScope{ShareText: scope.ShareText, ShareSEO: scope.ShareSEO, ShareMedia: scope.ShareMedia, ShareArtwork: scope.ShareArtwork}
 }
 
+type externalEditorialIssue struct {
+	externalEditorialScope
+	ExpectedID      uuid.UUID `json:"expected_id"`
+	DiscardProposal bool      `json:"discard_proposal"`
+}
+
 type externalEditorialGrant struct {
 	ID        uuid.UUID `json:"id"`
 	ContentID uuid.UUID `json:"content_id"`
@@ -146,7 +152,7 @@ func (a *API) externalEditorialDesk(w http.ResponseWriter, r *http.Request, p ac
 		if !condition(w, r, binding.Version) {
 			return
 		}
-		var scope externalEditorialScope
+		var scope externalEditorialIssue
 		if !decode(w, r, &scope, 1024) {
 			return
 		}
@@ -160,7 +166,7 @@ func (a *API) externalEditorialDesk(w http.ResponseWriter, r *http.Request, p ac
 				return
 			}
 		}
-		connection, token, err := a.store.IssueEditorialMCP(r.Context(), binding, scope.storageScope())
+		connection, token, err := a.store.ReplaceEditorialMCP(r.Context(), binding, scope.storageScope(), scope.ExpectedID, scope.DiscardProposal)
 		if err != nil {
 			failure(w, err)
 			return
@@ -302,17 +308,13 @@ func (a *API) externalEditorialMedia(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	items, err := a.store.ListEditorialMCPImages(r.Context(), a.siteID, token, r.URL.Query().Get("prefix"), 12)
+	query := r.URL.Query()
+	page, err := a.store.EditorialMCPImagePage(r.Context(), a.siteID, token, query.Get("prefix"), query.Get("cursor"), 12)
 	if err != nil {
 		externalEditorialFailure(w, err)
 		return
 	}
-	if items == nil {
-		items = []storage.AssistantImage{}
-	}
-	writeJSON(w, 200, struct {
-		Items []storage.AssistantImage `json:"items"`
-	}{Items: items})
+	writeJSON(w, 200, page)
 }
 
 func (a *API) submitExternalEditorialProposal(w http.ResponseWriter, r *http.Request) {

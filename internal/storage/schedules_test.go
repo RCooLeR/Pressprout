@@ -10,6 +10,85 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestPendingLaunchPublicationContract(t *testing.T) {
+	ctx, store, _, _ := contractStore(t, false)
+	now := time.Now().UTC().Truncate(time.Second)
+	store.now = func() time.Time { return now }
+	admin := analyticsOperationSession(t, store, contractSite, "launch-admin", UserGrant{Role: "admin"}, true)
+	if err := store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "launch", Key: "article", Label: "Article"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"correct", "withdraw", "cancel", "keep"} {
+		t.Run(action, func(t *testing.T) {
+			check := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: admin.ActorID,
+				EditorID: admin.ActorID, Locale: "en", Title: action, Slug: action, Body: []byte("[]")})
+			check(err)
+			in := ScheduleInput{PublishInput: PublishInput{PublicationChange: PublicationChange{SiteID: contractSite, ContentID: draft.ContentID,
+				ActorID: admin.ActorID, ExpectedVersion: draft.Version}, HostID: contractHost, Revision: 1, Path: "/en/" + action, Visibility: "public"},
+				DueAt: now.Add(time.Minute), Timezone: "UTC"}
+			p, err := store.SchedulePublication(ctx, in)
+			check(err)
+			if action == "correct" {
+				latest, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: draft.ContentID, TypeID: contractType, EditorID: admin.ActorID,
+					ExpectedVersion: draft.Version, Title: "Corrected", Slug: action, Body: []byte("[]")})
+				check(err)
+				in.Revision, in.ExpectedVersion = latest.Revision, latest.Version
+			}
+			_, err = store.Publish(ctx, in.PublishInput)
+			check(err)
+			if action != "correct" {
+				change := PublicationOperationInput{ContentID: draft.ContentID, ExpectedVersion: in.ExpectedVersion + 1}
+				if action != "withdraw" {
+					cancel := action == "cancel"
+					change.Schedule = &WithdrawalSchedule{ExpectedGeneration: p.Generation + 1, Cancel: &cancel}
+					if _, err := store.WritePublicationOperation(ctx, OperationAuthority(admin), "unpublish", change); !errors.Is(err, ErrConflict) {
+						t.Fatalf("stale withdrawal: %v", err)
+					}
+					change.Schedule.ExpectedGeneration = p.Generation
+				}
+				_, err = store.WritePublicationOperation(ctx, OperationAuthority(admin), "unpublish", change)
+				check(err)
+				if _, _, err := store.ResolvePublic(ctx, contractSite, contractHost, in.Path); !errors.Is(err, ErrNotFound) {
+					t.Fatalf("withdrawal: %v", err)
+				}
+			}
+			now = in.DueAt
+			done, err := store.RunSchedule(ctx, contractSite)
+			switch action {
+			case "cancel":
+				if !errors.Is(err, ErrNotFound) {
+					t.Fatalf("canceled job ran: %+v, %v", done, err)
+				}
+			case "keep":
+				check(err)
+				if done.State != "completed" {
+					t.Fatalf("kept launch: %+v", done)
+				}
+			default:
+				check(err)
+				if done.FailureReason != "edition_changed" {
+					t.Fatalf("unexpected result: %+v", done)
+				}
+			}
+			live, _, err := store.ResolvePublic(ctx, contractSite, contractHost, in.Path)
+			if action == "keep" || action == "correct" {
+				check(err)
+				if live.Revision != in.Revision {
+					t.Fatalf("public revision: %d", live.Revision)
+				}
+			} else if !errors.Is(err, ErrNotFound) {
+				t.Fatalf("withdrawn publication returned: %+v, %v", live, err)
+			}
+		})
+	}
+}
+
 func TestScheduleContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	now := time.Unix(1_800_000_000, 0).UTC()
@@ -194,9 +273,17 @@ func TestScheduleContract(t *testing.T) {
 	request.ExpectedVersion = latest.Version + 2
 	request.DueAt = now.Add(time.Minute)
 	request.Revision = latest.Revision
+	request.Action = "publish"
+	if _, err := store.SchedulePublication(ctx, request); !errors.Is(err, ErrConflict) {
+		t.Fatalf("explicit launch over live edition: %v", err)
+	}
+	request.Action = ""
 	pending, err := store.SchedulePublication(ctx, request)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if pending.Action != "replace" || pending.ExpectedPublicRevision != draft.Revision || pending.ExpectedPublicationGeneration != republished.Generation {
+		t.Fatalf("implicit replacement did not pin the current edition: %+v", pending)
 	}
 	pendingRead, err := second.PublicationSchedule(ctx, contractSite, contractContent)
 	if err != nil || pending.PublicationEventID != nil || pendingRead.State != "pending" || pendingRead.PublicationEventID != nil {

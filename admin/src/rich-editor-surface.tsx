@@ -1,7 +1,7 @@
 import {useId, useLayoutEffect, useRef, useState} from "react";
 import {Editor, Extension, getMarkRange, type JSONContent} from "@tiptap/core";
 import {history, redo, redoDepth, undo, undoDepth} from "@tiptap/pm/history";
-import {EditorState, Plugin, TextSelection} from "@tiptap/pm/state";
+import {EditorState, Plugin, TextSelection, type Transaction} from "@tiptap/pm/state";
 import {allowedRichTextLink, normalizeRichTextRel, readRichTextLink, type RichTextLink} from "./rich-document";
 import {classicBodyExtensions, inlineTextExtensions, richHTMLFieldExtensions, richTextExtensions} from "./rich-extensions";
 import {classicImageNode} from "./classic-image-node";
@@ -13,7 +13,7 @@ import {richEditorMessages, richHTMLLimitMessage, richHTMLLimitMessages, type Ri
 
 export interface RichEditorSurfaceProps {
   document: JSONContent;
-  onChange: (value: JSONContent) => void;
+  onChange: (value: JSONContent, transaction: Transaction) => void;
   label: string;
   locale?: string;
   mode: "block" | "inline" | "heading" | "html";
@@ -101,6 +101,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
   const [editor, setEditor] = useState<Editor>();
   const [, setRevision] = useState(0);
   const [link, setLink] = useState<LinkForm>();
+  const [strippedLink, setStrippedLink] = useState(false);
   const [limitProblem, setLimitProblem] = useState<RichHTMLLimitProblem | "">("");
 
   useLayoutEffect(() => {
@@ -117,7 +118,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
         ...(mode === "html" ? initial.imageViews ? classicBodyExtensions([classicImageNode(initial.imageViews)]) : richHTMLFieldExtensions
           : inline ? inlineTextExtensions : richTextExtensions),
         controls.configure({inline}),
-        ...(mode === "html" ? [RichHTMLLimit.configure({reject: setLimitProblem})] : []),
+        ...(mode === "html" ? [RichHTMLLimit.configure({reject: setLimitProblem, classic: !!initial.imageViews})] : []),
       ],
       content: initial.document,
       injectCSS: false,
@@ -132,6 +133,13 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
           ...(mode === "html" ? {"aria-describedby": limitStatusID} : {}),
           class: mode === "html" ? "rich-editor-input rich-editor-structure" : "rich-editor-input",
         },
+        transformPastedHTML(html) {
+          const template = window.document.createElement("template");
+          template.innerHTML = html;
+          setStrippedLink(Array.from(template.content.querySelectorAll("a[href]")).some(element =>
+            !readRichTextLink({href:element.getAttribute("href"), target:element.getAttribute("target"), rel:element.getAttribute("rel")}, true)));
+          return html;
+        },
         handleDOMEvents: {
           click: (_view, event) => {
             if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
@@ -140,11 +148,13 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
         },
       },
       onTransaction: () => setRevision(revision => revision + 1),
-      onUpdate: ({editor}) => {
+      onUpdate: ({editor, transaction}) => {
+        setLink(undefined);
+        if (!transaction.getMeta("paste")) setStrippedLink(false);
         setLimitProblem("");
         const next = editor.getJSON();
         synchronizedDocument.current = next;
-        latest.current.onChange(next);
+        latest.current.onChange(next, transaction);
       },
     });
     instance.current = editor;
@@ -242,6 +252,7 @@ export function RichEditorSurface(props: RichEditorSurfaceProps) {
     else close();
   }}>
     <div ref={host} />
+    {strippedLink && <div role="status" className="ps-muted">{t("Some pasted links were removed because their destinations or attributes are unsupported.")}</div>}
     {mode === "html" && <div id={limitStatusID} className="ps-muted" role="status">
       {limitProblem && <>{(limit => translateLimit(limit.key, limit.values))(richHTMLLimitMessage(deskLocale, limitProblem))} {t("Try a smaller edit or switch to HTML source.")}</>}
     </div>}

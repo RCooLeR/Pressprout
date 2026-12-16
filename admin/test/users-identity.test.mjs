@@ -19,14 +19,18 @@ async function load() {
   return module;
 }
 
-test("custom role capability sets hold known area capabilities in matrix order", async () => {
+test("role edits preserve hidden capabilities and compare the entire server set", async () => {
   const model = await load();
   assert.deepEqual([...model.customCapabilities], ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"].map(String));
-  assert.deepEqual(model.roleCapabilities([]), []);
-  assert.deepEqual(model.roleCapabilities(["publish", "site.operate", "content", "content"]), ["content", "publish"]);
+  const original = ["seo", "agents", "admin_bar", "debug_bar", "future"];
+  for (const capability of original) {
+    const removed = model.toggleCapability(original, capability, false);
+    assert.ok(!model.sameCapabilities(removed, original));
+    assert.ok(model.sameCapabilities(model.toggleCapability(removed, capability, true), original));
+  }
+  assert.ok(model.languageCapabilities.includes("admin_bar"));
   assert.deepEqual(model.toggleCapability(["content"], "forms", true), ["content", "forms"]);
   assert.deepEqual(model.toggleCapability(["content", "forms"], "content", false), ["forms"]);
-  assert.deepEqual(model.toggleCapability(["users"], "site.operate", true), ["users"]);
   assert.ok(model.sameCapabilities(["seo", "content"], ["content", "seo"]));
   assert.ok(!model.sameCapabilities(["content"], ["seo"]));
 });

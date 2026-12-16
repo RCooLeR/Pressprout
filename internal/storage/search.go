@@ -25,14 +25,36 @@ var searchApostrophes = strings.NewReplacer("’", "'", "ʼ", "'")
 
 // searchWords preserves accents and internal apostrophes. The same normalizer
 // runs before both writes and lookups, independent of the database collation.
-func searchWords(value string) iter.Seq[string] {
+func searchWords(value string, index bool) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		// Decompose before folding so canonically equivalent combining marks
 		// keep the same order even when a fold turns a mark into a letter.
 		decomposed := norm.NFD.String(searchApostrophes.Replace(value))
 		text := norm.NFC.String(cases.Fold().String(decomposed))
 		start := -1
+		// Index individual characters and overlapping pairs. Query pairs
+		// preserve adjacency for short searches such as 東京.
+		previous, single := -1, false
 		for offset, r := range text {
+			if unsegmentedLetter(r) {
+				if start >= 0 && !yield(text[start:offset]) {
+					return
+				}
+				start = -1
+				if previous >= 0 && !yield(text[previous:offset+utf8.RuneLen(r)]) {
+					return
+				}
+				if index && !yield(text[offset:offset+utf8.RuneLen(r)]) {
+					return
+				}
+				single = previous < 0
+				previous = offset
+				continue
+			}
+			if single && !index && !yield(text[previous:offset]) {
+				return
+			}
+			previous, single = -1, false
 			if unicode.IsLetter(r) || unicode.IsNumber(r) {
 				if start < 0 {
 					start = offset
@@ -44,7 +66,7 @@ func searchWords(value string) iter.Seq[string] {
 			}
 			if r == '\'' {
 				next, _ := utf8.DecodeRuneInString(text[offset+1:])
-				if unicode.IsLetter(next) || unicode.IsNumber(next) {
+				if !unsegmentedLetter(next) && (unicode.IsLetter(next) || unicode.IsNumber(next)) {
 					continue
 				}
 			}
@@ -53,10 +75,17 @@ func searchWords(value string) iter.Seq[string] {
 			}
 			start = -1
 		}
+		if single && !index {
+			yield(text[previous:])
+		}
 		if start >= 0 {
 			yield(text[start:])
 		}
 	}
+}
+
+func unsegmentedLetter(r rune) bool {
+	return r >= 0x3000 && (unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) || r == 'ー')
 }
 
 func documentSearchTerms(title string, body []byte) []string {
@@ -81,7 +110,7 @@ func legacyDocumentSearchTerms(title string, body []byte) []string {
 func collectSearchTerms(title string, texts iter.Seq[string]) []string {
 	words := make(map[string]struct{})
 	add := func(text string) {
-		for word := range searchWords(text) {
+		for word := range searchWords(text, true) {
 			if len(word) <= MaxSearchQueryBytes {
 				words[word] = struct{}{}
 			}
@@ -109,7 +138,7 @@ func querySearchTerms(text string) ([]string, error) {
 		return nil, nil
 	}
 	var words []string
-	for word := range searchWords(text) {
+	for word := range searchWords(text, false) {
 		if len(word) > MaxSearchQueryBytes {
 			return nil, ErrInvalid
 		}
@@ -124,6 +153,12 @@ func querySearchTerms(text string) ([]string, error) {
 		return nil, ErrInvalid
 	}
 	return words, nil
+}
+
+// HasDefinitionSubject reports whether keyword search can retry a question
+// using just its subject.
+func HasDefinitionSubject(text string) bool {
+	return len(definitionSearchSubject(text)) > 0
 }
 
 // definitionSearchSubject strips only an initial supported question phrase.

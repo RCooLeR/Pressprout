@@ -11,10 +11,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 var catalogProductID = uuid.MustParse("019ab080-0000-7000-8000-000000000081")
@@ -147,6 +147,7 @@ func TestModuleManagementContract(t *testing.T) {
 	}
 	actor, err := store.CreateSiteUser(ctx, contractSite, "catalog-operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
+	addSuccessorAdmin(t, store, contractSite)
 	authority := ModuleManagementAuthority{SiteID: contractSite, ActorID: actor}
 	in := ModuleManagementRequest{Command: catalog.SaveProduct, RecordID: catalogProductID, RequestID: catalogRequestID, Payload: catalogFixturePayload(catalogProductID)}
 	_, err = runCatalogFixture(ctx, store, registry, authority, in)

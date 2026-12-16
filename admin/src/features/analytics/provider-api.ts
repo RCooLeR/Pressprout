@@ -338,6 +338,7 @@ export interface ExternalLiveStats {
 }
 
 export interface GoogleDashboardData {
+  auth_failed?: boolean;
   connection: ProviderConnectionView;
   days: number;
   ga4?: GA4Report;

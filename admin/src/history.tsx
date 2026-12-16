@@ -57,6 +57,8 @@ const messages = defineMessages("history", [
   "Saved schema version",
   "Retry revision image details",
   "Article body",
+  "Assigned term IDs",
+  "Revision {revision} cannot be restored because a reusable section was permanently deleted.",
   "Custom field values",
   "Module projection overrides",
   "Restore revision {revision} as new draft",
@@ -88,6 +90,8 @@ interface Revision extends RevisionSummary {
   slug: string;
   body: unknown;
   values: unknown;
+  term_ids?: string[] | null;
+  purged_section?: boolean;
   layout_key?: string;
   module_overrides?: Record<string, number>;
 }
@@ -232,11 +236,15 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
           <div><dt>{compared ? t("Comparison schema version") : t("Saved schema version")}</dt><dd>{String(comparison.schema_version)}</dd></div>
         </dl>
         {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
+        <CompareJSON label={t("Assigned term IDs")} earlier={[...(first.detail.term_ids ?? [])].sort()} other={[...(comparison.term_ids ?? [])].sort()} historical={!!compared} />
         <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
         <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
         {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
           earlier={first.detail.module_overrides ?? {}} other={comparison.module_overrides ?? {}} historical={!!compared} />}
-        {canRestore && restoreTargets.map(detail => detail && String(detail.revision) !== String(article.draft_revision) &&
+        {restoreTargets.map(detail => detail?.purged_section && <p key={String(detail.revision)} role="alert">
+          {t("Revision {revision} cannot be restored because a reusable section was permanently deleted.", {revision: String(detail.revision)})}
+        </p>)}
+        {canRestore && restoreTargets.map(detail => detail && !detail.purged_section && String(detail.revision) !== String(article.draft_revision) &&
           <button type="button" key={String(detail.revision)} disabled={blocked} onClick={() => restore(detail.revision)}>
             {t("Restore revision {revision} as new draft", {revision: String(detail.revision)})}
           </button>)}

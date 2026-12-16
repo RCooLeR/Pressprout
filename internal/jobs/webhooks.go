@@ -62,7 +62,13 @@ func (p *Pool) RegisterWebhooks() {
 			return err
 		}
 		if !hook.Enabled {
-			return nil
+			return p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{
+				WebhookID:   hook.WebhookID,
+				EventName:   payload.EventName,
+				JobID:       job.JobID,
+				Outcome:     "skipped",
+				ErrorDetail: "webhook_disabled",
+			})
 		}
 		if _, err := outboundhttp.ValidatePublicURL(hook.TargetURL, true); err != nil {
 			_ = p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{

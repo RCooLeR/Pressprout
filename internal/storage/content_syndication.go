@@ -166,8 +166,17 @@ func (s *Store) Syndication(ctx context.Context, in SyndicationInput) (Syndicati
 		sub, public, err := s.lockSyndicationSubscription(ctx, tx, in)
 		if in.Operation == "consent" || in.Operation == "preview-consent" {
 			if err == nil {
-				if in.Operation == "consent" && sub.State != "detached" && public == in.Update.PublicKey &&
-					sub.SourceSiteID == in.Update.SourceSiteID && sub.SourceContentID == in.Update.SourceContentID {
+				if public != in.Update.PublicKey || sub.SourceSiteID != in.Update.SourceSiteID ||
+					sub.SourceContentID != in.Update.SourceContentID || sub.SourceLocale != in.Update.SourceLocale {
+					return ErrSyndicationSignature
+				}
+				if sub.State == "detached" {
+					if in.ExpectedVersion != sub.Version || in.Update.Generation <= sub.LatestGeneration {
+						return ErrPromotionPrecondition
+					}
+					return s.consentSyndication(ctx, tx, in, grant, typeID, locale, fingerprint, sub.Version, &result)
+				}
+				if in.Operation == "consent" {
 					return s.retrySyndicationConsent(ctx, tx, in, sub, fingerprint, &result)
 				}
 				return ErrConflict
@@ -175,7 +184,7 @@ func (s *Store) Syndication(ctx context.Context, in SyndicationInput) (Syndicati
 			if !errors.Is(err, ErrNotFound) {
 				return err
 			}
-			return s.consentSyndication(ctx, tx, in, grant, typeID, locale, fingerprint, &result)
+			return s.consentSyndication(ctx, tx, in, grant, typeID, locale, fingerprint, 0, &result)
 		}
 		if err != nil {
 			return err
@@ -194,10 +203,19 @@ func (s *Store) Syndication(ctx context.Context, in SyndicationInput) (Syndicati
 	return result, nil
 }
 
-func (s *Store) consentSyndication(ctx context.Context, tx *sql.Tx, in SyndicationInput, grant UserGrant, typeID uuid.UUID, locale, fingerprint string, result *SyndicationResult) error {
+func (s *Store) consentSyndication(ctx context.Context, tx *sql.Tx, in SyndicationInput, grant UserGrant, typeID uuid.UUID, locale, fingerprint string, detachedVersion int64, result *SyndicationResult) error {
 	promotion, plan, work, err := s.prepareSyndication(ctx, tx, in, grant, *in.Update, typeID, locale)
 	if err != nil {
 		return err
+	}
+	if detachedVersion > 0 {
+		plan.Fingerprint, err = promotionDigest(struct {
+			Plan            string
+			DetachedVersion int64
+		}{plan.Fingerprint, detachedVersion})
+		if err != nil {
+			return err
+		}
 	}
 	result.Plan = &plan
 	if in.Operation == "preview-consent" {
@@ -214,10 +232,17 @@ func (s *Store) consentSyndication(ctx context.Context, tx *sql.Tx, in Syndicati
 		return err
 	}
 	update := *in.Update
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_syndication_subscriptions
+	version := detachedVersion + 1
+	if detachedVersion > 0 {
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE content_syndication_subscriptions
+            SET state='active',version=?,latest_generation=?,accepted_generation=?,consented_by=?
+            WHERE site_id=? AND content_id=?`), version, update.Generation, update.Generation, s.id(in.ActorID), s.id(in.SiteID), s.id(in.ContentID))
+	} else {
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_syndication_subscriptions
 		(site_id,content_id,source_site_id,source_content_id,source_locale,source_public_key,state,version,latest_generation,accepted_generation,consented_by)
 		VALUES (?,?,?,?,?,?,'active',1,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(update.SourceSiteID), s.id(update.SourceContentID),
-		update.SourceLocale, update.PublicKey, update.Generation, update.Generation, s.id(in.ActorID))
+			update.SourceLocale, update.PublicKey, update.Generation, update.Generation, s.id(in.ActorID))
+	}
 	if uniqueViolation(err) {
 		return ErrConflict
 	}
@@ -238,7 +263,7 @@ func (s *Store) consentSyndication(ctx context.Context, tx *sql.Tx, in Syndicati
 		return err
 	}
 	result.Subscription = &SyndicationSubscription{ContentID: in.ContentID, SourceSiteID: update.SourceSiteID, SourceContentID: update.SourceContentID,
-		SourceLocale: update.SourceLocale, KeyID: update.KeyID, State: "active", Version: 1, LatestGeneration: update.Generation, AcceptedGeneration: update.Generation,
+		SourceLocale: update.SourceLocale, KeyID: update.KeyID, State: "active", Version: version, LatestGeneration: update.Generation, AcceptedGeneration: update.Generation,
 		ProposalState: "accepted", ProposalKind: update.Kind, ProposalRevision: update.revision()}
 	result.Draft = &draft
 	return nil
@@ -290,6 +315,9 @@ func (s *Store) reviewSyndication(ctx context.Context, tx *sql.Tx, in Syndicatio
 		return s.receiveSyndication(ctx, tx, in, public, fingerprint, proposal, sub)
 	}
 	if in.Operation == "preview" {
+		if in.ExpectedVersion != 0 && in.ExpectedVersion != sub.Version {
+			return ErrPromotionPrecondition
+		}
 		if proposal.state != "pending" || proposal.kind != "update" {
 			return ErrConflict
 		}
@@ -324,6 +352,9 @@ func (s *Store) reviewSyndication(ctx context.Context, tx *sql.Tx, in Syndicatio
 		if in.Operation == "accept" {
 			sub.ProposalState = "accepted"
 			if proposal.kind == "revocation" {
+				if in.ExpectedPlan != "" {
+					return ErrPromotionPrecondition
+				}
 				if len(in.Mappings.Articles)+len(in.Mappings.Media)+len(in.Mappings.Terms)+len(in.Mappings.Sections) != 0 {
 					return ErrInvalid
 				}

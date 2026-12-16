@@ -23,7 +23,7 @@ import (
 const importJobsRoute = "POST /api/v1/import/jobs"
 
 type importJobsList struct {
-	Items []storage.ImportJob `json:"items"`
+	uuidPage[storage.ImportJob]
 	// Attachments is true when the server can import files from an uploads ZIP.
 	Attachments bool `json:"attachments"`
 	// MaxUploadsBytes bounds the uploads ZIP.
@@ -53,12 +53,22 @@ func (a *API) listImportJobs(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !a.requireImportJobs(w, p) {
 		return
 	}
-	jobs, err := a.store.ImportJobs(r.Context(), a.siteID, 20)
+	var after uuid.UUID
+	if value := r.URL.Query().Get("after"); value != "" {
+		id, err := uuid.Parse(value)
+		if err != nil || id == uuid.Nil {
+			problem(w, http.StatusBadRequest, "after", "Use a job ID for the import history cursor.")
+			return
+		}
+		after = id
+	}
+	const limit = 20
+	jobs, err := a.store.ImportJobsAfter(r.Context(), a.siteID, after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, importJobsList{Items: jobs, Attachments: a.importJobs.Attachments(), MaxUploadsBytes: importjob.MaxUploadsBytes})
+	writeJSON(w, http.StatusOK, importJobsList{uuidPage: paginateUUID(jobs, limit, func(job storage.ImportJob) uuid.UUID { return job.JobID }), Attachments: a.importJobs.Attachments(), MaxUploadsBytes: importjob.MaxUploadsBytes})
 }
 
 // importJob returns one job with its report once it finished.
@@ -106,17 +116,9 @@ func (a *API) changeImportJob(w http.ResponseWriter, r *http.Request, p access.P
 			a.importJobs.Wake()
 		}
 	case "discard":
-		current, readErr := a.store.ImportJob(ctx, a.siteID, id)
-		if readErr != nil {
-			failure(w, readErr)
-			return
-		}
-		if current.State != storage.ImportStopped && current.State != storage.ImportFailed {
-			problem(w, http.StatusConflict, "import-state", "Only a stopped or failed import can be discarded.")
-			return
-		}
-		if err = a.importJobs.Remove(id); err == nil {
-			job, err = a.store.DiscardImportJob(ctx, a.siteID, id)
+		job, err = a.store.DiscardImportJob(ctx, a.siteID, id)
+		if err == nil {
+			err = a.importJobs.Remove(id)
 		}
 	default:
 		http.NotFound(w, r)

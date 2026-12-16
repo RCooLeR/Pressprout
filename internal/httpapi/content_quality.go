@@ -103,7 +103,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	result, err := a.store.ReconcileContentQuality(ctx, storage.QualityCheck{
 		SiteID: a.siteID, ActorID: p.UserID, ContentID: item.ContentID, Revision: item.DraftRevision,
 		ExpectedVersion: item.Version,
-		CompleteRules:   report.CompleteRules, Findings: findings,
+		CompleteRules:   report.CompleteRules, Findings: findings, ClearedLinks: report.ClearedLinks,
 	})
 	if err != nil {
 		a.transitionError(w, r, item, err)

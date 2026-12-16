@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {api, errorText} from "../../../api";
+import {api, APIError, errorText} from "../../../api";
 import {duplicateBlock, object} from "./block-model";
 import type {NewBlocks, ObjectValue} from "./block-model";
 
@@ -77,10 +77,11 @@ export const savedPatternsAPI = {
 export interface SavedPatternsControl {
   state: "idle" | "loading" | "ready" | "failed";
   items: readonly SavedPatternSummary[];
-  /** Loads the list when it has not loaded yet (or failed). */
+  locale: string;
+  /** Refreshes the list when the inserter opens or an entry has changed. */
   load: () => void;
   /** Inserts the pattern's blocks at the position and returns the first new block's ID. */
-  insert: (pattern: SavedPatternSummary, at: number) => Promise<string | undefined>;
+  insert: (document: SavedPatternDocument, at: number) => string | undefined;
   /** Returns a problem to show, or "" when renamed. */
   rename: (pattern: SavedPatternSummary, title: string) => Promise<string>;
   /** Returns a problem to show, or "" when deleted. */
@@ -90,7 +91,7 @@ export interface SavedPatternsControl {
 }
 
 /** The saved patterns of the site for one editor. `place` copies a pattern's document into the article. */
-export function useSavedPatterns(enabled: boolean, place: (document: SavedPatternDocument, at: number) => string | undefined): SavedPatternsControl | undefined {
+export function useSavedPatterns(enabled: boolean, locale: string, place: SavedPatternsControl["insert"]): SavedPatternsControl | undefined {
   const [state, setState] = useState<SavedPatternsControl["state"]>("idle");
   const [items, setItems] = useState<SavedPatternSummary[]>([]);
   const request = useRef<AbortController | null>(null);
@@ -98,7 +99,7 @@ export function useSavedPatterns(enabled: boolean, place: (document: SavedPatter
   placeRef.current = place;
   useEffect(() => () => request.current?.abort(), []);
   const load = useCallback(() => {
-    if (!enabled || state === "loading" || state === "ready") return;
+    if (!enabled) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -108,26 +109,23 @@ export function useSavedPatterns(enabled: boolean, place: (document: SavedPatter
       setItems(page.items);
       setState("ready");
     }, () => { if (!controller.signal.aborted) setState("failed"); });
-  }, [enabled, state]);
+  }, [enabled]);
+  const failed = (error: unknown) => {
+    if (error instanceof APIError && [404, 409, 412].includes(error.status)) load();
+    return errorText(error);
+  };
   const sorted = (list: SavedPatternSummary[]) => [...list].sort((left, right) => left.title.localeCompare(right.title));
   if (!enabled) return undefined;
   return {
-    state, items, load,
-    insert: async (pattern, at) => {
-      try {
-        const saved = await savedPatternsAPI.read(pattern.id);
-        return placeRef.current(saved.document, at);
-      } catch {
-        return undefined;
-      }
-    },
+    state, items, load, locale,
+    insert: (document, at) => placeRef.current(document, at),
     rename: async (pattern, title) => {
       try {
         const renamed = await savedPatternsAPI.rename(pattern, title);
         setItems(list => sorted(list.map(item => item.id === pattern.id ? {...item, ...renamed} : item)));
         return "";
       } catch (error) {
-        return errorText(error);
+        return failed(error);
       }
     },
     remove: async pattern => {
@@ -136,7 +134,7 @@ export function useSavedPatterns(enabled: boolean, place: (document: SavedPatter
         setItems(list => list.filter(item => item.id !== pattern.id));
         return "";
       } catch (error) {
-        return errorText(error);
+        return failed(error);
       }
     },
     created: pattern => setItems(list => sorted([...list.filter(item => item.id !== pattern.id), pattern])),

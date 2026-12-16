@@ -24,7 +24,8 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     public_origin: "https://garden.example"};
   let session = operator;
   const share = {version_id: id(1), file_id: id(101), name: "share.jpg", detected_type: "image/jpeg", bytes: 2048, editorial: true, featured_rendition: true};
-  const banner = {version_id: id(2), file_id: id(102), name: "banner.jpg", detected_type: "image/jpeg", bytes: 4096, editorial: true, featured_rendition: true};
+  const banner = {version_id: id(2), file_id: id(102), name: "banner.png", detected_type: "image/png", bytes: 4096, editorial: true, featured_rendition: true};
+  const svg = {...banner, version_id: id(4), file_id: id(104), name: "mark.svg", detected_type: "image/svg+xml"};
   const privateLogo = {version_id: id(3), file_id: id(103), name: "private-logo.png", detected_type: "image/png", bytes: 512, editorial: false, featured_rendition: false};
   let saved = {version: 1, settings: {title_pattern: "{title} | Garden", social_image: share.version_id,
     types: {post: {description: "Posts from the garden"}}}};
@@ -48,7 +49,8 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
       const ids = (url.searchParams.get("ids") ?? "").split(",");
       return json({items: [share, banner, privateLogo].filter(item => ids.includes(item.version_id))});
     }
-    if (url.pathname === "/api/v1/media/selections") return json({items: [banner, privateLogo, share]});
+    if (url.pathname === "/api/v1/media/files") return json({...svg, version_id: id(5), file_id: id(105), name: "new.svg", featured_rendition: false});
+    if (url.pathname === "/api/v1/media/selections") return json({items: [banner, privateLogo, share, svg]});
     if (url.pathname === "/api/v1/site/seo") {
       if (session !== operator) return json({type: "urn:pressprout:problem:forbidden", status: 403, title: "Forbidden"}, 403);
       if (request.method === "PUT") {
@@ -135,10 +137,12 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     await social.getByText("Public rendition on").waitFor();
     await social.getByRole("button", {name: "Change image: Default social image"}).click();
     const picker = page.getByRole("dialog", {name: "Default social image"});
-    await picker.getByRole("button", {name: "banner.jpg", exact: true}).click();
+    await picker.getByText("SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.").waitFor();
+    assert.equal(await picker.getByRole("button", {name: "mark.svg"}).isDisabled(), true);
+    await picker.getByRole("button", {name: "banner.png", exact: true}).click();
     await picker.getByRole("button", {name: "Use this image", exact: true}).click();
     await picker.waitFor({state: "detached"});
-    await social.getByText("banner.jpg", {exact: true}).waitFor();
+    await social.getByText("banner.png", {exact: true}).waitFor();
     await page.getByRole("textbox", {name: "X username"}).fill("@garden_commons");
 
     // Schema: a logo without a public rendition and profiles without an address are refused.
@@ -151,6 +155,11 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
     await page.getByRole("textbox", {name: "Organization address"}).fill("https://garden.example/about");
     await page.getByRole("button", {name: "Choose image: Logo"}).click();
     const logoPicker = page.getByRole("dialog", {name: "Logo"});
+    assert.equal(await logoPicker.getByRole("button", {name: "mark.svg"}).isDisabled(), true);
+    await logoPicker.getByRole("tab", {name: "Upload files"}).click();
+    await logoPicker.locator('input[type=file]').setInputFiles({name: "new.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg/>")});
+    assert.equal(await logoPicker.getByRole("button", {name: "new.svg"}).isDisabled(), true);
+    assert.equal(await logoPicker.getByRole("button", {name: "Use this image"}).isDisabled(), true);
     await logoPicker.getByRole("button", {name: "private-logo.png", exact: true}).click();
     await logoPicker.getByRole("button", {name: "Use this image", exact: true}).click();
     await page.getByText("Turn on the public rendition of this image in the media library, or choose another.").waitFor();
@@ -194,7 +203,7 @@ test("SEO section edits the site defaults across tabs and keeps old addresses", 
 
     // The old editorial address opens SEO drafts in the SEO section.
     await page.goto(origin + "/admin/seo");
-    await page.getByRole("heading", {name: "SEO drafts", exact: true}).waitFor();
+    await page.getByRole("heading", {name: "SEO drafts", level: 1, exact: true}).waitFor();
     assert.equal(await menuEntry(page, "SEO drafts").getAttribute("aria-current"), "page");
 
     // An account without the seo capability has no SEO section.

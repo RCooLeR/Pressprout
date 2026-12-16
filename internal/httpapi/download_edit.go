@@ -19,6 +19,7 @@ import (
 // Like the other Downloads endpoints they are for site operators only.
 
 func (a *API) registerDownloadEdits() {
+	a.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/public", a.auth(a.setPublicDownload))
 	a.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/label", a.auth(a.downloadLabel))
 	a.mux.HandleFunc("PUT /api/v1/downloads/packages/{id}/limits", a.auth(a.downloadLimits))
 	a.mux.HandleFunc("POST /api/v1/downloads/packages/{id}/limits/impact", a.auth(a.downloadLimitImpact))
@@ -29,11 +30,15 @@ func (a *API) registerDownloadEdits() {
 
 func downloadEditFailure(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, storage.ErrDownloadRestricted):
+		problem(w, http.StatusConflict, "download-restricted", "Public downloads require a package without a password, terms or quotas.")
+	case errors.Is(err, storage.ErrDownloadVersionPublic):
+		problem(w, http.StatusConflict, "download-version-public", "Withdraw or switch the public download before removing this version.")
 	case errors.Is(err, storage.ErrDownloadAccountMode):
 		problem(w, http.StatusConflict, "download-account-mode",
 			"Keep the account download limit above zero, or at zero: switching it would change which grants are valid.")
 	case errors.Is(err, storage.ErrDownloadVersionGranted):
-		problem(w, http.StatusConflict, "download-version-granted", "Grants were issued for this version, so it stays bound to the download.")
+		problem(w, http.StatusConflict, "download-version-granted", "Revoke or wait for all grants for this version to expire before removing it.")
 	case errors.Is(err, storage.ErrDownloadLastVersion):
 		problem(w, http.StatusConflict, "download-last-version", "A download keeps at least one file version.")
 	case errors.Is(err, storage.ErrDownloadQuota):
@@ -60,7 +65,59 @@ func (a *API) writeDownloadDetail(w http.ResponseWriter, r *http.Request, id uui
 		return
 	}
 	w.Header().Set("ETag", versionTag(detail.Revision))
-	writeJSON(w, status, detail)
+	writeJSON(w, status, a.downloadDetailResponse(detail))
+}
+
+type downloadDetailResponse struct {
+	storage.DownloadPackageDetail
+	PublicURL string `json:"public_url,omitempty"`
+}
+
+func (a *API) downloadDetailResponse(detail storage.DownloadPackageDetail) downloadDetailResponse {
+	response := downloadDetailResponse{DownloadPackageDetail: detail}
+	if detail.PublicVersionID != nil && !detail.PublicationUnavailable {
+		response.PublicURL = a.publicOrigin.JoinPath(downloads.PublicPath(detail.PackageID)).String()
+	}
+	return response
+}
+
+func (a *API) setPublicDownload(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !downloadOperator(w, p) {
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok || !noQuery(w, r) {
+		return
+	}
+	expected, ok := requiredVersion(w, r, 1, "download")
+	if !ok {
+		return
+	}
+	var in struct {
+		VersionID uuid.UUID `json:"version_id"`
+		Withdraw  bool      `json:"withdraw"`
+	}
+	if !decode(w, r, &in, 1024) {
+		return
+	}
+	if in.Withdraw != (in.VersionID == uuid.Nil) {
+		problem(w, http.StatusUnprocessableEntity, "public-download", "Choose a version or withdraw the public link.")
+		return
+	}
+	if !in.Withdraw && a.privateFilesDir == "" {
+		problem(w, http.StatusServiceUnavailable, "private-files", "Configure the private files directory before publishing downloads.")
+		return
+	}
+	err := a.store.SetPublicDownload(r.Context(), a.siteID, id, in.VersionID, expected)
+	if errors.Is(err, storage.ErrConflict) {
+		a.writeDownloadDetail(w, r, id, http.StatusPreconditionFailed)
+		return
+	}
+	if err != nil {
+		downloadEditFailure(w, err)
+		return
+	}
+	a.writeDownloadDetail(w, r, id, http.StatusOK)
 }
 
 // downloadLabel renames a download. A stale revision answers 412 with the
@@ -175,9 +232,9 @@ func (a *API) downloadLimits(w http.ResponseWriter, r *http.Request, p access.Pr
 	}
 	w.Header().Set("ETag", versionTag(detail.Revision))
 	writeJSON(w, http.StatusOK, struct {
-		Package storage.DownloadPackageDetail `json:"package"`
-		Impact  storage.DownloadLimitImpact   `json:"impact"`
-	}{detail, impact})
+		Package downloadDetailResponse      `json:"package"`
+		Impact  storage.DownloadLimitImpact `json:"impact"`
+	}{a.downloadDetailResponse(detail), impact})
 }
 
 func versionPathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
@@ -230,7 +287,7 @@ func (a *API) downloadVersionNotes(w http.ResponseWriter, r *http.Request, p acc
 	writeJSON(w, status, notes)
 }
 
-// removeDownloadPackageFile unbinds a version no grant references and returns
+// removeDownloadPackageFile removes or archives an inactive version and returns
 // the package.
 func (a *API) removeDownloadPackageFile(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !downloadOperator(w, p) {

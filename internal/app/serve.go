@@ -48,6 +48,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "geoip-city-db", Usage: "Local MaxMind GeoLite2-City / GeoIP2-City / DB-IP City MMDB file for offline geolocation (defaults to <private-files-dir>/geoip/GeoLite2-City.mmdb when private-files-dir is set)", Sources: cli.EnvVars("PRESSPROUT_GEOIP_CITY_DB")},
 			&cli.StringFlag{Name: "maxmind-license-key-file", Usage: "Private file containing the MaxMind license key for automatic GeoIP database updates (secret; non-secret settings live in the desk)", Sources: cli.EnvVars("PRESSPROUT_MAXMIND_LICENSE_KEY_FILE")},
 			&cli.StringFlag{Name: "public-origin", Usage: "Public origin used for host matching and canonical URLs", Value: "http://localhost:8080", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN")},
+			&cli.BoolFlag{Name: "public-video-cors", Usage: "Allow configured public API origins to read published MP4 and WebVTT anonymously", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_VIDEO_CORS")},
 			&cli.StringSliceFlag{Name: "public-content-api-origin", Usage: "Allow anonymous public API browser reads from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS")},
 			&cli.StringSliceFlag{Name: "public-form-origin", Usage: "Allow credential-free URL-encoded public form submissions with JSON responses from this HTTPS or loopback HTTP origin; repeat up to 32 times", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_FORM_ORIGINS")},
 			&cli.StringFlag{Name: "recaptcha-secret-file", Usage: "Private file with the Google reCAPTCHA v2 secret key that public forms verify tokens with (the site key is set in the desk)", Sources: cli.EnvVars("PRESSPROUT_RECAPTCHA_SECRET_FILE")},
@@ -72,7 +73,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "env", Usage: "Deployment environment label shown to signed-in staff (local, development, staging, production)", Sources: cli.EnvVars("PRESSPROUT_ENV")},
 			&cli.Uint64Flag{Name: "trace-every", Value: 16, Usage: "Record one public trace per N requests, or zero to disable", Sources: cli.EnvVars("PRESSPROUT_TRACE_EVERY")},
 			&cli.IntFlag{Name: "trace-capacity", Value: diagnostics.DefaultCapacity, Usage: "Maximum sampled requests retained per instance", Sources: cli.EnvVars("PRESSPROUT_TRACE_CAPACITY")},
-			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
+			&cli.DurationFlag{Name: "trace-retention", Value: diagnostics.DefaultRetention, Usage: "How long a sampled request can be retrieved (1 to 1440 whole minutes)", Sources: cli.EnvVars("PRESSPROUT_TRACE_RETENTION")},
 			&cli.StringFlag{Name: "download-grant-key-file", Usage: "File with 32 to 256 bytes of private key material for issuing download grants from the desk (the download grant key)",
 				Sources: cli.EnvVars("PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE")},
 			&cli.StringFlag{Name: "backup-dir", Usage: "Local folder of backup bundles whose manifests the desk lists and where desk/MCP backups are created", Sources: cli.EnvVars("PRESSPROUT_BACKUP_DIR")},
@@ -123,8 +124,8 @@ func serveCommand(output io.Writer) *cli.Command {
 			if capacity < 1 || capacity > diagnostics.MaxCapacity {
 				return fmt.Errorf("trace-capacity must be between 1 and %d", diagnostics.MaxCapacity)
 			}
-			if retention <= 0 {
-				return errors.New("trace-retention must be positive")
+			if retention%time.Minute != 0 || retention < storage.MinTraceRetentionMinutes*time.Minute || retention > storage.MaxTraceRetentionMinutes*time.Minute {
+				return fmt.Errorf("trace-retention must be between %d and %d whole minutes", storage.MinTraceRetentionMinutes, storage.MaxTraceRetentionMinutes)
 			}
 			if c.String("listen") == "" || c.String("ops-listen") == "" {
 				return errors.New("listen and ops-listen must each specify a TCP address")
@@ -350,7 +351,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				SearchFallbackLocale:  c.String("search-fallback-locale"),
 				ContentFallbackLocale: c.String("content-fallback-locale"),
 				TraceEvery:            int(c.Uint64("trace-every")),
-				TraceRetentionMinutes: max(1, int(retention/time.Minute)),
+				TraceRetentionMinutes: int(retention / time.Minute),
 				BackupAllowDownload:   c.Bool("backup-allow-download"),
 			}
 			activeOp := envOpDefaults
@@ -371,7 +372,9 @@ func serveCommand(output io.Writer) *cli.Command {
 				}
 			}
 			jobPool := jobs.NewPool(store, siteID, "")
-			modules.RegisterPoolJobs(ctx, registry, store, siteID, jobPool)
+			if err := modules.RegisterPoolJobs(ctx, registry, store, siteID, jobPool); err != nil {
+				return err
+			}
 			var cacheCtrl httpserver.CacheController
 			var mcpServer *remotemcp.Server
 			var applyOperational func(storage.OperationalSettings)
@@ -379,13 +382,14 @@ func serveCommand(output io.Writer) *cli.Command {
 				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
+				publicVideoCORS:         c.Bool("public-video-cors"),
 				publicContentAPIOrigins: c.StringSlice("public-content-api-origin"),
 				publicFormOrigins:       c.StringSlice("public-form-origin"),
 				recaptcha:               formCheck,
 				publicDiscussionOrigins: c.StringSlice("public-discussion-origin"),
 				llmsPaths:               c.StringSlice("llms-path"),
 				moduleConfig: moduleServerConfig{
-					"private-files-dir": c.String("private-files-dir") != "", "download-grant-key-file": grantKey != nil,
+					"private-files-dir":      c.String("private-files-dir") != "",
 					"remote-mcp-config-file": adminOrigin != "", "ai-text-model": c.String("ai-text-model") != "",
 					"ai-image-model-file": images != nil, "search-vector-dsn-file": search != nil, "oidc-config-file": c.String("oidc-config-file") != "",
 					"aegrail-gate-state": securityGate != nil,

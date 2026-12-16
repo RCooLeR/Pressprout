@@ -127,6 +127,22 @@ type testEntitlements struct {
 	audits      atomic.Int64
 }
 
+func (e *testEntitlements) CheckPublicDownload(_ context.Context, site, pack, version uuid.UUID) error {
+	if e.revoked.Load() || site != e.site || pack != e.grant || version != e.asset.ID {
+		return storage.ErrNotFound
+	}
+	return nil
+}
+
+func (e *testEntitlements) AuthorizePublicDownload(ctx context.Context, site, pack uuid.UUID, _ string, _ bool) (storage.DownloadAsset, error) {
+	if err := e.CheckPublicDownload(ctx, site, pack, e.asset.ID); err != nil {
+		return storage.DownloadAsset{}, err
+	}
+	asset := e.asset
+	asset.AuditID = uuid.New()
+	return asset, nil
+}
+
 func (e *testEntitlements) AuthorizeDownloadWithPassword(_ context.Context, site, grant uuid.UUID, digest, _ string, _ bool, _ storage.DownloadPasswordProof) (storage.DownloadAsset, error) {
 	e.reads.Add(1)
 	if e.revoked.Load() || site != e.site || grant != e.grant || digest != e.digest {

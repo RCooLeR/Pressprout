@@ -25,7 +25,7 @@ func siteCommand(output io.Writer) *cli.Command {
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "username", Usage: "Initial administrator username", Required: true},
 					&cli.StringFlag{Name: "password-file", Usage: "File containing the initial administrator password", Required: true},
-					&cli.StringFlag{Name: "modules", Usage: "Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration,aegrail-gate)"},
+					&cli.StringFlag{Name: "modules", Usage: "First install only. Comma-separated built-in modules to turn on, \"all\" or \"none\" (default: analytics,collaboration,aegrail-gate)"},
 					autoMigrateFlag(),
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
@@ -131,12 +131,22 @@ func installFirstSite(ctx context.Context, c *cli.Command, username, verifier st
 			if err := applyPendingMigrations(ctx, c, registry); err != nil {
 				return err
 			}
-			return installedSiteReady(ctx, store, registry)
+			if err := installedSiteReady(ctx, store, registry); err != nil {
+				return err
+			}
+			if c.IsSet("modules") {
+				fmt.Fprintln(c.Root().ErrWriter, "Site already initialized. --modules applies only on first install. Existing module settings are unchanged. Use Desk Settings > Modules or pressprout module enable --module <id>.")
+			}
+			return nil
 		}
 		if !errors.Is(err, storage.ErrNotFound) {
 			return err
 		}
-		if err := prepareSiteSchema(ctx, store, engine, dsn, registry); err != nil {
+		if !c.Bool("auto-migrate") {
+			if err := installedSiteReady(ctx, store, registry); err != nil {
+				return fmt.Errorf("site init requires a migrated database with --auto-migrate=false; run pressprout migrate first: %w", err)
+			}
+		} else if err := prepareSiteSchema(ctx, store, engine, dsn, registry); err != nil {
 			return err
 		}
 		receipt, err = store.InstallSite(ctx, username, verifier, modules)
@@ -148,7 +158,7 @@ func installFirstSite(ctx context.Context, c *cli.Command, username, verifier st
 // Both the first-site installer and the network installer use the same schema,
 // module checks and transaction that creates the initial administrator.
 func prepareSiteSchema(ctx context.Context, store *storage.Store, engine storage.Engine, dsn string, registry *extension.Registry) error {
-	if err := storage.Migrate(ctx, engine, dsn); err != nil {
+	if err := storage.MigrateAtStartup(ctx, engine, dsn); err != nil {
 		return err
 	}
 	if err := store.CheckReady(ctx); err != nil {

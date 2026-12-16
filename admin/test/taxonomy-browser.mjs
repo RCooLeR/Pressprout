@@ -11,7 +11,7 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
     resolveDir:fileURLToPath(new URL("../src/",import.meta.url)),loader:"tsx",contents:`
       import {useState} from 'react'; import {createRoot} from 'react-dom/client';
       import {CategoryBox, TagBox, TaxonomySelector} from './taxonomy';
-      function App() {const [value,setValue]=useState('other,unloaded');
+      function App() {const [value,setValue]=useState(new URLSearchParams(location.search).get('assigned') ?? 'other,unloaded');
         const props={locale:"en",value,disabled:false,canCreate:!location.search.includes('readonly'),change:setValue};
         return <>{location.search.includes('single') ? <TaxonomySelector {...props} kind="tag"/> : <><CategoryBox {...props}/><TagBox {...props}/></>}<output>{value}</output></>}
       createRoot(document.getElementById('root')).render(<App/>);`}});
@@ -38,8 +38,8 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
       const kind=url.searchParams.get("kind");
       termReads.push({kind,after:url.searchParams.get("after")});
       return route.fulfill({json:kind==="category" ? {items:[{term_id:"news",kind:"category",label:"News"}]} :
-        url.searchParams.has("after") ? {items:[{term_id:"other",kind:"tag",label:"Travel"},{term_id:"season",kind:"tag",label:"Season"}]} :
-        {items:[{term_id:"coffee",kind:"tag",label:"Coffee"},{term_id:"comma",kind:"tag",label:"Tea, cake"},...createdTerms],next:"next-page"}});
+        url.searchParams.has("after") ? {items:[{term_id:"java2",kind:"tag",label:"Java",slug:"language"},{term_id:"other",kind:"tag",label:"Travel"},{term_id:"season",kind:"tag",label:"Season"}]} :
+        {items:[{term_id:"java1",kind:"tag",label:"Java",slug:"island"},{term_id:"coffee",kind:"tag",label:"Coffee"},{term_id:"comma",kind:"tag",label:"Tea, cake"},...createdTerms],next:"next-page"}});
     });
     await page.goto(origin);
     await page.getByRole("checkbox",{name:"News",exact:true}).check();
@@ -91,6 +91,17 @@ test("taxonomy picker preserves assignments, creates persisted terms and support
     assert.equal(await page.getByRole("checkbox",{name:"News",exact:true}).isChecked(),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.equal(termReads.length,loadedReadCount,"tag creation and subsequent searches retain the cached vocabulary");
+    const inputJava=tags.getByLabel("Tag name",{exact:true});
+    await inputJava.fill("JAVA");
+    await inputJava.press("Enter");
+    await tags.getByRole("alert").filter({hasText:"Choose an existing tag"}).waitFor();
+    assert.doesNotMatch(await page.locator("output").textContent(),/java/);
+    for (const slug of ["island","language"]) {
+      await inputJava.fill("Java");
+      await tags.getByRole("button",{name:"Java ("+slug+")",exact:true}).click();
+    }
+    await page.goto(origin+"/?assigned="+encodeURIComponent(await page.locator("output").textContent()));
+    for (const slug of ["island","language"]) await tags.getByRole("button",{name:"Remove tag: Java ("+slug+")",exact:true}).waitFor();
     const beforeReadonly=writes.length;
     await page.goto(origin+"/?readonly");
     const readonlyInput=page.locator(".ps-taxonomy-tag").getByLabel("Tag name",{exact:true});

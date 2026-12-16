@@ -33,6 +33,7 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
   case "plain": return {message: "{key}: plaintext SMTP is only for a loopback sink without authentication; tick that it is local.", values: {key: problem.key}};
   case "use-fallback": return {message: "{key}: choose a fallback connection other than this one first.", values: {key: problem.key}};
   case "sender": return {message: "{sender}: enter one plain address.", values: {sender: problem.sender}};
+  case "duplicate-sender": return {message: "Keep only one route for {sender}.", values: {sender: problem.sender}};
   case "sender-connection": return {message: "{sender}: choose a configured connection.", values: {sender: problem.sender}};
   }
 }

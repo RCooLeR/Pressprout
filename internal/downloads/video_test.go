@@ -81,7 +81,7 @@ func TestPublicVideoDelivery(t *testing.T) {
 	dir := t.TempDir()
 	film := mp4test.Movie(mp4test.Options{})
 	f := newVideoFixture(t, dir, film)
-	h := videoHandler(f.site, f.host, dir, f)
+	h := videoHandler(f.site, f.host, dir, f, nil)
 	path := content.VideoPath(f.article, f.video)
 	poster := content.VideoPosterPath(f.article, f.video, f.poster, content.JPEGRendition)
 	subtitles := content.VideoSubtitlesPath(f.article, f.video, f.subtitles)
@@ -150,6 +150,22 @@ func TestPublicVideoDelivery(t *testing.T) {
 		t.Fatal(got.Header())
 	}
 
+	const reader = "https://reader.example"
+	cors := http.Header{"Origin": {reader}, "Range": {"bytes=0-"}}
+	checkOrigin := func(w *httptest.ResponseRecorder, want string) {
+		t.Helper()
+		if w.Header().Get("Access-Control-Allow-Origin") != want || w.Header().Get("Access-Control-Allow-Credentials") != "" || want != "" && w.Header().Get("Vary") != "Origin" {
+			t.Fatal(w.Header())
+		}
+	}
+	checkOrigin(request(http.MethodGet, path, cors, 206), "")
+	h = videoHandler(f.site, f.host, dir, f, map[string]struct{}{reader: {}})
+	for _, url := range []string{path, subtitles} {
+		checkOrigin(request(http.MethodGet, url, cors, 206), reader)
+		checkOrigin(request(http.MethodHead, url, http.Header{"Origin": {reader}}, 200), reader)
+		checkOrigin(request(http.MethodGet, url, http.Header{"Origin": {"https://unknown.example"}}, 200), "")
+	}
+	checkOrigin(request(http.MethodGet, poster, cors, 206), "")
 	// A browser's copy must not outlive the permission.
 	f.allowed = false
 	for _, address := range []string{path, poster, subtitles} {
@@ -157,6 +173,7 @@ func TestPublicVideoDelivery(t *testing.T) {
 			t.Fatal(got.Header())
 		}
 		request(http.MethodHead, address, nil, 404)
+		checkOrigin(request(http.MethodGet, address, cors, 404), "")
 	}
 	f.allowed, f.failure = true, errors.New("database is away")
 	request(http.MethodGet, path, nil, 503)
@@ -179,6 +196,12 @@ func TestPrivateVideoPreview(t *testing.T) {
 	if w.Code != 206 || w.Body.String() != "ftyp" || w.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatal(w.Code, w.Header())
 	}
+	vtt := storeTestBlob(t, dir, storage.SubtitlesMediaType, []byte(testSubtitles))
+	w = httptest.NewRecorder()
+	ServePrivateVideo(w, httptest.NewRequest(http.MethodGet, "/", nil), dir, vtt)
+	if w.Code != 200 || w.Body.String() != testSubtitles || w.Header().Get("Content-Type") != "text/vtt; charset=utf-8" || w.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal(w.Code, w.Header())
+	}
 	film.ContentType = "text/plain"
 	w = httptest.NewRecorder()
 	if ServePrivateVideo(w, r, dir, film); w.Code != 404 {
@@ -191,7 +214,7 @@ func TestPrivateVideoPreview(t *testing.T) {
 func TestVideoOutlivesWriteTimeout(t *testing.T) {
 	dir := t.TempDir()
 	f := newVideoFixture(t, dir, mp4test.Movie(mp4test.Options{Media: slowTestFile()}))
-	server := slowServer(t, videoHandler(f.site, f.host, dir, f))
+	server := slowServer(t, videoHandler(f.site, f.host, dir, f, nil))
 	response, err := http.Get(server.URL + content.VideoPath(f.article, f.video))
 	if err != nil {
 		t.Fatal(err)
@@ -217,8 +240,11 @@ func TestSubtitleDetection(t *testing.T) {
 	}
 	for raw, want := range map[string]bool{
 		testSubtitles: true,
-		strings.ReplaceAll("\xef\xbb\xbf"+testSubtitles, "\n", "\r\n"):      true,
-		"WEBVTT\n\nintro\n01:00:00.000 --> 101:00:05.000 align:start\nText": true,
+		"WEBVTT\n\nNOTE example\n00:00.000 --> 00:01.000\nHidden":                             false,
+		"WEBVTT\n\nNOTE\n00:00.000 --> 00:01.000\nHidden\n\n00:02.000 --> 00:03.000\nVisible": true,
+		"WEBVTT\n\n00:00.000 --> 00:01.000\n  \n":                                             false,
+		strings.ReplaceAll("\xef\xbb\xbf"+testSubtitles, "\n", "\r\n"):                        true,
+		"WEBVTT\n\nintro\n01:00:00.000 --> 101:00:05.000 align:start\nText":                   true,
 		"WEBVTT\n":                                false,
 		"WEBVTT\n\n00:00:00,650 --> 00:05,874\n":  false,
 		"WEBVTT\n\n00:00.650 --> 00:05.874\n\xff": false,

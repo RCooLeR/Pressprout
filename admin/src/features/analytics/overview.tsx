@@ -24,6 +24,7 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
   const data = report.data;
   const linked = rangeQuery(range);
   const change = (current: number, previous: number) => {
+    if (!data?.comparison_available) return undefined;
     const percent = percentChange(current, previous);
     if (percent === undefined) return t("No views in the period before");
     return t("{change} against {previous}", {change: (percent > 0 ? "+" : "") + percent + "%", previous: format.count(previous)});
@@ -38,9 +39,9 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
     {report.error !== undefined && <ReportProblem error={report.error} retry={report.retry} what={t("Could not load the statistics.")}/>}
     {!data && report.pending && <p role="status">{t("Loading statistics…")}</p>}
     {data && <>
-      <p className="ps-an-period">{t("{from} to {to}, compared with {previousFrom} to {previousTo}.", {
+      {data.comparison_available && <p className="ps-an-period">{t("{from} to {to}, compared with {previousFrom} to {previousTo}.", {
         from: formatLongDay(data.from, format.locale), to: formatLongDay(data.to, format.locale),
-        previousFrom: formatLongDay(data.previous_from, format.locale), previousTo: formatLongDay(data.previous_to, format.locale)})}</p>
+        previousFrom: formatLongDay(data.previous_from, format.locale), previousTo: formatLongDay(data.previous_to, format.locale)})}</p>}
       <div className="ps-an-tiles">
         <StatTile label={t("Views")} value={format.count(data.totals.views)} detail={change(data.totals.views, data.previous.views)}/>
         <StatTile label={t("Listing views")} value={format.count(data.totals.listing_views)}

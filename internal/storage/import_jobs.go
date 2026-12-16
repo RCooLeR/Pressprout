@@ -128,11 +128,25 @@ func (s *Store) ImportJobReport(ctx context.Context, site, job uuid.UUID) ([]byt
 
 // ImportJobs lists the site's jobs, newest first.
 func (s *Store) ImportJobs(ctx context.Context, site uuid.UUID, limit int) ([]ImportJob, error) {
+	return s.ImportJobsAfter(ctx, site, uuid.Nil, limit)
+}
+
+// ImportJobsAfter continues in descending creation time and job ID order.
+func (s *Store) ImportJobsAfter(ctx context.Context, site, after uuid.UUID, limit int) ([]ImportJob, error) {
 	if site == uuid.Nil || limit < 1 || limit > 100 {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT `+importJobColumns+importJobFrom+` WHERE j.site_id=? ORDER BY j.created_at DESC,j.job_id DESC LIMIT ?`),
-		s.id(site), limit)
+	query := `SELECT ` + importJobColumns + importJobFrom + ` WHERE j.site_id=?`
+	args := []any{s.id(site)}
+	if after != uuid.Nil {
+		cursor, err := s.ImportJob(ctx, site, after)
+		if err != nil {
+			return nil, err
+		}
+		query += ` AND (j.created_at<? OR (j.created_at=? AND j.job_id<?))`
+		args = append(args, cursor.CreatedAt, cursor.CreatedAt, s.id(after))
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+` ORDER BY j.created_at DESC,j.job_id DESC LIMIT ?`), append(args, limit)...)
 	if err != nil {
 		return nil, err
 	}
@@ -299,10 +313,13 @@ func (s *Store) ResumeImportJob(ctx context.Context, site, job uuid.UUID) (Impor
 	})
 }
 
-// DiscardImportJob marks a stopped or failed job discarded once the caller removed its files.
+// DiscardImportJob marks a stopped or failed job discarded before file removal.
 func (s *Store) DiscardImportJob(ctx context.Context, site, job uuid.UUID) (ImportJob, error) {
 	now := s.now().UTC().Truncate(time.Microsecond)
 	return s.moveImportJob(ctx, site, job, func(tx *sql.Tx, state string) error {
+		if state == ImportDiscarded {
+			return nil // Retry cleanup after a failed removal.
+		}
 		if state != ImportStopped && state != ImportFailed {
 			return ErrConflict
 		}

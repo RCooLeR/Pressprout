@@ -120,6 +120,11 @@ func (s *Store) SetDownloadPackageTerms(ctx context.Context, site, packageID, ac
 		if current.Version == math.MaxInt64 {
 			return ErrInvalid
 		}
+		if text != "" && policy.publicVersion.Valid {
+			if err := s.withdrawPublicDownload(ctx, tx, site, packageID); err != nil {
+				return err
+			}
+		}
 		current = DownloadPackageTerms{Version: current.Version + 1, Text: text}
 		return s.insertDownloadPackageTerms(ctx, tx, site, packageID, current.Version, text)
 	})

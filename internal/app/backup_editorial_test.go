@@ -87,8 +87,8 @@ func prepareEditorialDiscoveryBackup(t *testing.T, ctx context.Context, source *
 			publication.Path = edition.path
 			published, err = writer.Publish(ctx, publication)
 			check(err)
-			if !published.PublishedAt.Equal(clock) || published.PublishedAt.Equal(first) {
-				t.Fatal("the moved fixture did not receive a distinct projection clock")
+			if !published.PublishedAt.Equal(first) || published.Generation <= edition.generation {
+				t.Fatal("moving an article must advance its generation and preserve its first publication date")
 			}
 			edition.generation = published.Generation
 			clock = first

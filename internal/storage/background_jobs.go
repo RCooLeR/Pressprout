@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ const (
 
 // BackgroundJob is one durable job row stored across PostgreSQL, MySQL, and MariaDB.
 type BackgroundJob struct {
+	activation      moduleActivation
 	SiteID          uuid.UUID       `json:"site_id"`
 	JobID           uuid.UUID       `json:"job_id"`
 	Queue           string          `json:"queue"`
@@ -81,10 +83,11 @@ type BackgroundJobInput struct {
 
 // BackgroundJobFilter filters jobs listed in the Horizon desk UI.
 type BackgroundJobFilter struct {
-	Queue   string
-	State   string
-	JobType string
-	Limit   int
+	ExactQueue bool
+	Queue      string
+	State      string
+	JobType    string
+	Limit      int
 }
 
 // QueueSummary summarizes live counts and pause state for one named queue.
@@ -329,15 +332,10 @@ func (s *Store) ClaimBackgroundJob(ctx context.Context, siteID, workerID uuid.UU
 			if err != nil {
 				return err
 			}
-			if job.Attempts >= job.MaxAttempts {
-				_, err = tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state='exhausted',lease_owner=NULL,lease_token=NULL,lease_expires_at=NULL,
-					last_error_code='lease_exhausted',finished_at=? WHERE site_id=? AND job_id=?`),
-					now, s.id(siteID), s.id(jobID))
-				if err != nil {
-					return err
-				}
-				if err := s.releaseJobUniqueKeyTx(ctx, tx, siteID, jobID); err != nil {
-					return err
+			if job.State == "leased" {
+				outcome, code, detail := "failed", "lease_expired", "lease expired before settlement"
+				if job.Attempts >= job.MaxAttempts {
+					outcome, code, detail = "exhausted", "lease_exhausted", "final lease expired before settlement"
 				}
 				attemptNo, err := s.nextAttemptNumberTx(ctx, tx, siteID, jobID)
 				if err != nil {
@@ -353,8 +351,19 @@ func (s *Store) ClaimBackgroundJob(ctx context.Context, siteID, workerID uuid.UU
 				}
 				if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO background_job_attempts(
 					site_id,job_id,attempt,worker_id,started_at,finished_at,duration_ms,outcome,error_code,error_detail
-				) VALUES (?,?,?,?,?,?,0,'exhausted','lease_exhausted','final lease expired before settlement')`),
-					s.id(siteID), s.id(jobID), attemptNo, s.id(attemptWorker), startedAt.UTC(), now); err != nil {
+				) VALUES (?,?,?,?,?,?,?,?,?,?)`),
+					s.id(siteID), s.id(jobID), attemptNo, s.id(attemptWorker), startedAt.UTC(), now, max(0, now.Sub(startedAt).Milliseconds()), outcome, code, detail); err != nil {
+					return err
+				}
+			}
+			if job.Attempts >= job.MaxAttempts {
+				_, err = tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state='exhausted',lease_owner=NULL,lease_token=NULL,lease_expires_at=NULL,
+					last_error_code='lease_exhausted',finished_at=? WHERE site_id=? AND job_id=?`),
+					now, s.id(siteID), s.id(jobID))
+				if err != nil {
+					return err
+				}
+				if err := s.releaseJobUniqueKeyTx(ctx, tx, siteID, jobID); err != nil {
 					return err
 				}
 				// Commit exhaustion cleanly so this row never blocks the queue again,
@@ -369,11 +378,9 @@ func (s *Store) ClaimBackgroundJob(ctx context.Context, siteID, workerID uuid.UU
 			job.LeaseOwner = workerID
 			job.LeaseToken = token
 			job.LeaseExpiresAt = &expires
-			if job.StartedAt == nil {
-				job.StartedAt = &now
-			}
+			job.StartedAt = &now
 			_, err = tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state='leased',attempts=?,lease_owner=?,lease_token=?,
-				lease_expires_at=?,started_at=COALESCE(started_at,?) WHERE site_id=? AND job_id=?`),
+				lease_expires_at=?,started_at=? WHERE site_id=? AND job_id=?`),
 				job.Attempts, s.id(workerID), s.id(token), expires, now, s.id(siteID), s.id(jobID))
 			if err != nil {
 				return err
@@ -411,13 +418,24 @@ func (s *Store) RenewBackgroundJobLease(ctx context.Context, siteID, jobID, leas
 	})
 }
 
+// PinModuleJob binds a run to the installed activation before dispatch.
+func (s *Store) PinModuleJob(ctx context.Context, job *BackgroundJob, pkg ModulePackage) error {
+	if !validModulePackage(pkg) || (job.ModuleOwner != "" && job.ModuleOwner != pkg.ID) {
+		return ErrModuleDisabled
+	}
+	state, err := s.installedModuleState(ctx, s.db, pkg.ID, "")
+	if errors.Is(err, ErrNotFound) || err == nil && (!state.Enabled || state.ModulePackage != pkg) {
+		return ErrModuleDisabled
+	}
+	if err == nil {
+		job.activation = moduleActivation{owner: pkg.ID, generation: state.Generation}
+	}
+	return err
+}
+
 // CompleteBackgroundJob marks a leased job completed and records the attempt row.
 func (s *Store) CompleteBackgroundJob(ctx context.Context, job BackgroundJob, startedAt time.Time, durationMS int64) error {
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		now, err := s.outboxNow(ctx, tx)
-		if err != nil {
-			return err
-		}
+	return s.settleBackgroundJob(ctx, job, startedAt, durationMS, func(tx *sql.Tx, now time.Time) error {
 		res, err := tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state='completed',lease_owner=NULL,lease_token=NULL,
 			lease_expires_at=NULL,last_error_code='',last_error_detail='',finished_at=?
 			WHERE site_id=? AND job_id=? AND state='leased' AND lease_token=?`),
@@ -451,46 +469,66 @@ func (s *Store) FailBackgroundJob(ctx context.Context, job BackgroundJob, starte
 	if len(detail) > 512 {
 		detail = detail[:512]
 	}
+	return s.settleBackgroundJob(ctx, job, startedAt, durationMS, func(tx *sql.Tx, now time.Time) error {
+		return s.failJobTx(ctx, tx, job, startedAt, durationMS, now, code, detail)
+	})
+}
+
+func (s *Store) settleBackgroundJob(ctx context.Context, job BackgroundJob, startedAt time.Time, durationMS int64, settle func(*sql.Tx, time.Time) error) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
 		}
-		nextState := "ready"
-		backoffSec := math.Min(1800, 5*math.Pow(2, float64(max(0, job.Attempts-1))))
-		nextAvail := now.Add(time.Duration(backoffSec) * time.Second)
-		var finished any = nil
-		outcome := "failed"
-		if job.Attempts >= job.MaxAttempts {
-			nextState = "exhausted"
-			outcome = "exhausted"
-			finished = now
-		}
-		res, err := tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state=?,available_at=?,lease_owner=NULL,lease_token=NULL,
-			lease_expires_at=NULL,last_error_code=?,last_error_detail=?,finished_at=?
-			WHERE site_id=? AND job_id=? AND state='leased' AND lease_token=?`),
-			nextState, nextAvail, code, detail, finished, s.id(job.SiteID), s.id(job.JobID), s.id(job.LeaseToken))
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return ErrConflict
-		}
-		if nextState == "exhausted" {
-			if err := s.releaseJobUniqueKeyTx(ctx, tx, job.SiteID, job.JobID); err != nil {
+		if job.activation.owner != "" {
+			_, err := s.requireModuleEnabled(ctx, tx, job.activation.owner, job.activation)
+			if errors.Is(err, ErrModuleDisabled) {
+				// External effects may have happened. Require manual reconciliation.
+				return s.failJobTx(ctx, tx, job, startedAt, durationMS, now, "module_activation_changed", "Reconcile external effects before retrying")
+			}
+			if err != nil {
 				return err
 			}
 		}
-		attemptNo, err := s.nextAttemptNumberTx(ctx, tx, job.SiteID, job.JobID)
-		if err != nil {
+		return settle(tx, now)
+	})
+}
+
+func (s *Store) failJobTx(ctx context.Context, tx *sql.Tx, job BackgroundJob, startedAt time.Time, durationMS int64, now time.Time, code, detail string) error {
+	nextState := "ready"
+	backoffSec := math.Min(1800, 5*math.Pow(2, float64(max(0, job.Attempts-1))))
+	nextAvail := now.Add(time.Duration(backoffSec) * time.Second)
+	var finished any = nil
+	outcome := "failed"
+	if job.Attempts >= job.MaxAttempts || code == "module_activation_changed" {
+		nextState = "exhausted"
+		outcome = "exhausted"
+		finished = now
+	}
+	res, err := tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state=?,available_at=?,lease_owner=NULL,lease_token=NULL,
+			lease_expires_at=NULL,last_error_code=?,last_error_detail=?,finished_at=?
+			WHERE site_id=? AND job_id=? AND state='leased' AND lease_token=?`),
+		nextState, nextAvail, code, detail, finished, s.id(job.SiteID), s.id(job.JobID), s.id(job.LeaseToken))
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrConflict
+	}
+	if nextState == "exhausted" {
+		if err := s.releaseJobUniqueKeyTx(ctx, tx, job.SiteID, job.JobID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO background_job_attempts(
+	}
+	attemptNo, err := s.nextAttemptNumberTx(ctx, tx, job.SiteID, job.JobID)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO background_job_attempts(
 			site_id,job_id,attempt,worker_id,started_at,finished_at,duration_ms,outcome,error_code,error_detail
 		) VALUES (?,?,?,?,?,?,?,?,?,?)`),
-			s.id(job.SiteID), s.id(job.JobID), attemptNo, s.id(job.LeaseOwner), startedAt.UTC(), now, durationMS, outcome, code, detail)
-		return err
-	})
+		s.id(job.SiteID), s.id(job.JobID), attemptNo, s.id(job.LeaseOwner), startedAt.UTC(), now, durationMS, outcome, code, detail)
+	return err
 }
 
 // ReleaseDisabledJobClaim surrenders a lease when a job's owning module is deactivated.
@@ -554,6 +592,12 @@ func (s *Store) readJobRow(ctx context.Context, q rowQueryer, siteID, jobID uuid
 
 // ListBackgroundJobs lists jobs newest-first for the Horizon desk screen.
 func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f BackgroundJobFilter) ([]BackgroundJob, error) {
+	page, err := s.BackgroundJobsPage(ctx, siteID, f, "")
+	return page.Items, err
+}
+
+func (s *Store) BackgroundJobsPage(ctx context.Context, siteID uuid.UUID, f BackgroundJobFilter, before string) (HistoryPage[BackgroundJob], error) {
+	page := HistoryPage[BackgroundJob]{Items: []BackgroundJob{}}
 	limit := f.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50
@@ -561,7 +605,10 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 	var conds []string
 	args := []any{s.id(siteID)}
 	conds = append(conds, "site_id=?")
-	if f.Queue != "" && f.Queue != "all" {
+	if f.ExactQueue && f.Queue == "" {
+		return page, ErrInvalid
+	}
+	if f.Queue != "" && (f.ExactQueue || f.Queue != "all") {
 		conds = append(conds, "queue=?")
 		args = append(args, f.Queue)
 	}
@@ -573,16 +620,23 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 		conds = append(conds, "job_type=?")
 		args = append(args, f.JobType)
 	}
-	args = append(args, limit)
+	if before != "" {
+		at, id, err := parseHistoryCursor(before)
+		if err != nil {
+			return page, err
+		}
+		conds = append(conds, "(created_at<? OR (created_at=? AND job_id<?))")
+		args = append(args, at, at, s.id(id))
+	}
+	args = append(args, limit+1)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT site_id,job_id,queue,job_type,module_owner,state,priority,unique_key,
 		payload_summary,attempts,max_attempts,timeout_seconds,available_at,lease_owner,lease_expires_at,
 		trace_id,last_error_code,last_error_detail,created_at,started_at,finished_at
-		FROM background_jobs WHERE `+strings.Join(conds, " AND ")+` ORDER BY created_at DESC LIMIT ?`), args...)
+		FROM background_jobs WHERE `+strings.Join(conds, " AND ")+` ORDER BY created_at DESC,job_id DESC LIMIT ?`), args...)
 	if err != nil {
-		return nil, err
+		return page, err
 	}
 	defer rows.Close()
-	out := []BackgroundJob{}
 	for rows.Next() {
 		var j BackgroundJob
 		var leaseOwner, traceID uuid.NullUUID
@@ -590,7 +644,7 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 		if err := rows.Scan(&j.SiteID, &j.JobID, &j.Queue, &j.JobType, &j.ModuleOwner, &j.State, &j.Priority, &j.UniqueKey,
 			&j.PayloadSummary, &j.Attempts, &j.MaxAttempts, &j.TimeoutSeconds, &j.AvailableAt,
 			&leaseOwner, &leaseExp, &traceID, &j.LastErrorCode, &j.LastErrorDetail, &j.CreatedAt, &started, &finished); err != nil {
-			return nil, err
+			return page, err
 		}
 		if leaseOwner.Valid {
 			j.LeaseOwner = leaseOwner.UUID
@@ -610,9 +664,14 @@ func (s *Store) ListBackgroundJobs(ctx context.Context, siteID uuid.UUID, f Back
 			t := finished.Time.UTC()
 			j.FinishedAt = &t
 		}
-		out = append(out, j)
+		page.Items = append(page.Items, j)
 	}
-	return out, rows.Err()
+	if len(page.Items) > limit {
+		page.Items = page.Items[:limit]
+		last := page.Items[limit-1]
+		page.Next = historyCursor(last.CreatedAt, last.JobID)
+	}
+	return page, rows.Err()
 }
 
 // GetBackgroundJobDetail returns one job plus its recorded execution attempts.
@@ -679,7 +738,10 @@ func (s *Store) RetryBackgroundJob(ctx context.Context, siteID, jobID uuid.UUID)
 
 // RetryFailedBackgroundJobs retries all failed/exhausted jobs (optionally filtered by queue),
 // skipping any job whose unique key is currently held by an active job.
-func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID, queue string) (int64, error) {
+func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID, queue string, exactQueue bool) (int64, error) {
+	if exactQueue && queue == "" {
+		return 0, ErrInvalid
+	}
 	var count int64
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		now, err := s.outboxNow(ctx, tx)
@@ -687,9 +749,9 @@ func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID,
 			return err
 		}
 		sel := `SELECT job_id,queue,job_type,unique_key FROM background_jobs
-			WHERE site_id=? AND state IN ('failed','exhausted')`
+			WHERE site_id=? AND state IN ('failed','exhausted') AND last_error_code<>'module_activation_changed'`
 		args := []any{s.id(siteID)}
-		if queue != "" && queue != "all" {
+		if queue != "" && (exactQueue || queue != "all") {
 			sel += " AND queue=?"
 			args = append(args, queue)
 		}
@@ -825,6 +887,55 @@ func (s *Store) SetQueuePaused(ctx context.Context, siteID uuid.UUID, queue stri
 
 // UpsertScheduledTask registers or refreshes a recurring task definition.
 func (s *Store) UpsertScheduledTask(ctx context.Context, task ScheduledTask) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		return s.upsertScheduledTask(ctx, tx, task)
+	})
+}
+
+// ReconcileModuleSchedules refreshes one installed release atomically. The
+// upsert preserves operator pauses and the due time of retained tasks.
+func (s *Store) ReconcileModuleSchedules(ctx context.Context, siteID uuid.UUID, pkg ModulePackage, tasks []ScheduledTask) error {
+	if siteID == uuid.Nil || !validModulePackage(pkg) {
+		return ErrInvalid
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		state, err := s.installedModuleState(ctx, tx, pkg.ID, " FOR UPDATE")
+		if errors.Is(err, ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if state.ModulePackage != pkg {
+			if state.Enabled {
+				return ErrModulePackageMismatch
+			}
+			return nil
+		}
+		now, err := s.outboxNow(ctx, tx)
+		if err != nil {
+			return err
+		}
+		q := "UPDATE scheduled_tasks SET enabled=FALSE,updated_at=? WHERE site_id=? AND module_owner=? AND enabled=TRUE"
+		args := []any{now, s.id(siteID), pkg.ID}
+		if len(tasks) > 0 {
+			q += " AND task_key NOT IN (" + placeholders(len(tasks)) + ")"
+		}
+		for _, task := range tasks {
+			if task.ModuleOwner != pkg.ID || task.SiteID != siteID {
+				return ErrInvalid
+			}
+			if err := s.upsertScheduledTask(ctx, tx, task); err != nil {
+				return fmt.Errorf("schedule %s: %w", task.TaskKey, err)
+			}
+			args = append(args, task.TaskKey)
+		}
+		_, err = tx.ExecContext(ctx, s.bind(q), args...)
+		return err
+	})
+}
+
+func (s *Store) upsertScheduledTask(ctx context.Context, tx *sql.Tx, task ScheduledTask) error {
 	if task.SiteID == uuid.Nil || task.TaskKey == "" || task.JobType == "" || task.IntervalSeconds < 10 {
 		return ErrInvalid
 	}
@@ -843,30 +954,29 @@ func (s *Store) UpsertScheduledTask(ctx context.Context, task ScheduledTask) err
 	if task.TimeoutSeconds > 3600 {
 		task.TimeoutSeconds = 3600
 	}
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		now, err := s.outboxNow(ctx, tx)
-		if err != nil {
-			return err
-		}
-		nextRun := task.NextRunAt
-		if nextRun.IsZero() {
-			nextRun = now.Add(time.Duration(task.IntervalSeconds) * time.Second)
-		}
-		q := `INSERT INTO scheduled_tasks(site_id,task_key,module_owner,job_type,queue,interval_seconds,max_attempts,timeout_seconds,enabled,next_run_at,updated_at)
+	now, err := s.outboxNow(ctx, tx)
+	if err != nil {
+		return err
+	}
+	nextRun := task.NextRunAt
+	if nextRun.IsZero() {
+		nextRun = now.Add(time.Duration(task.IntervalSeconds) * time.Second)
+	}
+	q := `INSERT INTO scheduled_tasks(site_id,task_key,module_owner,job_type,queue,interval_seconds,max_attempts,timeout_seconds,enabled,next_run_at,updated_at)
 			VALUES (?,?,?,?,?,?,?,?,?,?,?)`
-		if s.engine == PostgreSQL {
-			q += ` ON CONFLICT(site_id,task_key) DO UPDATE SET module_owner=EXCLUDED.module_owner,job_type=EXCLUDED.job_type,
+	if s.engine == PostgreSQL {
+		q += ` ON CONFLICT(site_id,task_key) DO UPDATE SET module_owner=EXCLUDED.module_owner,job_type=EXCLUDED.job_type,
 				queue=EXCLUDED.queue,interval_seconds=EXCLUDED.interval_seconds,max_attempts=EXCLUDED.max_attempts,
 				timeout_seconds=EXCLUDED.timeout_seconds,updated_at=EXCLUDED.updated_at`
-		} else {
-			q += ` ON DUPLICATE KEY UPDATE module_owner=VALUES(module_owner),job_type=VALUES(job_type),
+	} else {
+		q += ` ON DUPLICATE KEY UPDATE module_owner=VALUES(module_owner),job_type=VALUES(job_type),
 				queue=VALUES(queue),interval_seconds=VALUES(interval_seconds),max_attempts=VALUES(max_attempts),
 				timeout_seconds=VALUES(timeout_seconds),updated_at=VALUES(updated_at)`
-		}
-		_, err = tx.ExecContext(ctx, s.bind(q), s.id(task.SiteID), task.TaskKey, task.ModuleOwner, task.JobType,
-			task.Queue, task.IntervalSeconds, task.MaxAttempts, task.TimeoutSeconds, task.Enabled, nextRun.UTC(), now)
-		return err
-	})
+	}
+	_, err = tx.ExecContext(ctx, s.bind(q), s.id(task.SiteID), task.TaskKey, task.ModuleOwner, task.JobType,
+		task.Queue, task.IntervalSeconds, task.MaxAttempts, task.TimeoutSeconds, task.Enabled, nextRun.UTC(), now)
+	return err
+
 }
 
 // SetScheduledTaskEnabled toggles one scheduled task on or off.

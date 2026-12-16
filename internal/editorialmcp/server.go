@@ -44,11 +44,13 @@ type draft struct {
 }
 
 type mediaQuery struct {
+	Cursor string `json:"cursor,omitempty" jsonschema:"Use next_cursor from the previous page with the same filename prefix."`
 	Prefix string `json:"prefix,omitempty" jsonschema:"Optional literal filename prefix for eligible cover images."`
 }
 
 type mediaPage struct {
-	Items []struct {
+	NextCursor string `json:"next_cursor,omitempty"`
+	Items      []struct {
 		VersionID string `json:"version_id"`
 		Name      string `json:"name"`
 	} `json:"items"`
@@ -137,6 +139,9 @@ func (c articleConnection) listMedia(ctx context.Context, _ *mcp.CallToolRequest
 	query := url.Values{}
 	if in.Prefix != "" {
 		query.Set("prefix", in.Prefix)
+	}
+	if in.Cursor != "" {
+		query.Set("cursor", in.Cursor)
 	}
 	err := c.call(ctx, "media", query, nil, &page)
 	if err == nil && page.Items == nil {

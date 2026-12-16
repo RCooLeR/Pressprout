@@ -17,6 +17,8 @@
   "discussion.leave-comment": "اترك تعليقًا",
   "discussion.respond": "الرد على {0}",
   "discussion.display-name": "الاسم المعروض",
+  "discussion.byte-limit": "الحد الأقصى بالبايت بترميز UTF-8",
+  "discussion.too-long": "اختصر النص حتى لا يتجاوز الحد الأقصى بالبايت.",
   "discussion.comment": "التعليق",
   "discussion.submit": "إرسال للمراجعة",
   "discussion.pending": "شكرًا. تعليقك بانتظار المراجعة.",

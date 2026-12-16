@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"context"
-	"github.com/google/uuid"
-	"net/http"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/discussionservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"net/http"
 	"time"
 )
 
@@ -29,6 +29,40 @@ func (a *API) sessionDiscussion(w http.ResponseWriter, r *http.Request, p access
 func (a *API) discussion(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	a.sessionDiscussion(w, r, p, "listDiscussion")
 }
+func (a *API) pendingDiscussion(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	q, err := discussionQuery(r.URL.RawQuery)
+	if err != nil || q.Status != "" {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	page, release, err := a.store.PendingDiscussion(r.Context(), storage.OperationAuthority(authority), q)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	type entry struct {
+		discussionservice.Item
+		ContentID uuid.UUID `json:"content_id"`
+		Title     string    `json:"title,omitempty"`
+	}
+	type response struct {
+		Items []entry `json:"items"`
+		Next  string  `json:"next,omitempty"`
+	}
+	out := response{Items: make([]entry, 0, len(page.Comments))}
+	for _, c := range page.Comments {
+		out.Items = append(out.Items, entry{discussionservice.View(c), c.ContentID, c.ArticleTitle})
+	}
+	if page.Next != nil {
+		out.Next = discussionCursor(*page.Next)
+	}
+	releaseDiscussion(a, w, r, discussionservice.Result[response]{Data: out, Release: release}, nil, nil)
+}
+
 func (a *API) moderateDiscussion(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	a.sessionDiscussion(w, r, p, "moderateDiscussion")
 }

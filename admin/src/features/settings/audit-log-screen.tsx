@@ -8,7 +8,7 @@ import {workspaceMessages} from "../../workspace-messages";
 
 const auditMessages = defineMessages("audit#screen", [
   "Recent entries",
-  "Immutable record of publication and editorial actions on this site.",
+  "Permanent deletion replaces earlier entries for that article with a single deletion record.",
   "Refresh",
   "Export CSV",
   "Filter by action",
@@ -17,10 +17,16 @@ const auditMessages = defineMessages("audit#screen", [
   "Unpublished",
   "Trashed",
   "Restored",
+  "Permanently deleted",
+  "Redirect set",
+  "Redirect removed",
+  "Host ID",
+  "Deleted revisions",
+  "Deleted audit entries",
   "Article password set",
   "Article password removed",
   "SEO focus updated",
-  "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.",
+  "Load more",
   "No audit entries recorded yet.",
   "Time",
   "Action",
@@ -31,6 +37,8 @@ const auditMessages = defineMessages("audit#screen", [
 ]);
 
 interface AuditEntry {
+  redirect?: {host_id: string; path: string; old_status: number; new_status: number};
+  purged_revisions?: number; purged_audit_entries?: number;
   audit_id: string; content_id: string; actor_id: string; actor_username?: string;
   action: string; revision: number; publication_generation: number; created_at: string;
 }
@@ -42,20 +50,28 @@ export function AuditLogScreen() {
   const [action, setAction] = useState("all");
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
+  const [next, setNext] = useState("");
+  const [pending, setPending] = useState(false);
   const reqSeq = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (before = "") => {
     const seq = ++reqSeq.current;
     setError("");
+    setPending(true);
+    if (!before) { setItems([]); setNext(""); }
     try {
-      const res = await api<{items: AuditEntry[]}>(`/audit?action=${encodeURIComponent(action)}&limit=200`);
+      const cursor = before ? "&before=" + encodeURIComponent(before) : "";
+      const res = await api<{items: AuditEntry[]; next?: string}>(`/audit?action=${encodeURIComponent(action)}&limit=200${cursor}`);
       if (seq === reqSeq.current) {
-        setItems(res.items ?? []);
+        setItems(previous => before ? [...previous, ...res.items] : res.items);
+        setNext(res.next ?? "");
       }
     } catch (e) {
       if (seq === reqSeq.current) {
         setError(errorText(e));
       }
+    } finally {
+      if (seq === reqSeq.current) setPending(false);
     }
   }, [action]);
 
@@ -66,6 +82,9 @@ export function AuditLogScreen() {
     {value: "content.published", label: `${t("Published")} (content.published)`},
     {value: "content.unpublished", label: `${t("Unpublished")} (content.unpublished)`},
     {value: "content.trashed", label: `${t("Trashed")} (content.trashed)`},
+    {value: "content.purged", label: `${t("Permanently deleted")} (content.purged)`},
+    {value: "content.redirect_set", label: `${t("Redirect set")} (content.redirect_set)`},
+    {value: "content.redirect_removed", label: `${t("Redirect removed")} (content.redirect_removed)`},
     {value: "content.restored", label: `${t("Restored")} (content.restored)`},
     {value: "content.article_password_set", label: `${t("Article password set")} (content.article_password_set)`},
     {value: "content.article_password_removed", label: `${t("Article password removed")} (content.article_password_removed)`},
@@ -80,7 +99,7 @@ export function AuditLogScreen() {
         <a className="rc-button" href={`/api/v1/audit.csv?action=${encodeURIComponent(action)}`} download>{t("Export CSV")}</a>
       </div>}
     >
-      <p>{t("Immutable record of publication and editorial actions on this site.")}</p>
+      <p>{t("Permanent deletion replaces earlier entries for that article with a single deletion record.")}</p>
       {error && <Notice tone="error"><p>{error}</p></Notice>}
     </ScreenHeader>
 
@@ -92,8 +111,7 @@ export function AuditLogScreen() {
     </div>
 
     <PostBox title={t("Recent entries")}>
-      <p className="ps-settings-note">{t("Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.")}</p>
-      {items.length === 0 ? <p>{t("No audit entries recorded yet.")}</p> :
+      {items.length === 0 ? !pending && !error && <p>{t("No audit entries recorded yet.")}</p> :
         <div className="table-responsive ps-table-scroll">
           <table className="widefat striped">
             <thead><tr>
@@ -102,14 +120,25 @@ export function AuditLogScreen() {
             </tr></thead>
             <tbody>{items.map(e => <tr key={e.audit_id}>
               <td><time dateTime={e.created_at}>{formatDeskDateTime(e.created_at, locale)}</time></td>
-              <td><code>{e.action}</code></td>
+              <td>
+                <code>{e.action}</code>
+                {e.redirect && <>
+                  <div><code style={{overflowWrap: "anywhere"}}>{e.redirect.path}</code> {e.redirect.old_status || "\u2014"} {"\u2192"} {e.redirect.new_status || "\u2014"}</div>
+                  <div>{t("Host ID")} <code>{e.redirect.host_id}</code></div>
+                </>}
+                {e.action === "content.purged" && <>
+                  <div>{t("Deleted revisions")} {e.purged_revisions}</div>
+                  <div>{t("Deleted audit entries")} {e.purged_audit_entries}</div>
+                </>}
+              </td>
               <td>{e.actor_username || <code>{e.actor_id.slice(0, 8)}</code>}</td>
               <td><code>{e.content_id}</code></td>
-              <td>{e.revision}</td>
+              <td>{e.revision || "\u2014"}</td>
               <td>{e.publication_generation}</td>
             </tr>)}</tbody>
           </table>
         </div>}
+      {next && <button type="button" className="rc-button" disabled={pending} onClick={() => void load(next)}>{t("Load more")}</button>}
     </PostBox>
   </main>;
 }

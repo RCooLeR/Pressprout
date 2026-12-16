@@ -63,7 +63,7 @@ func (s *Server) runUpdateContentTypeSchema(ctx context.Context, raw []byte) (*m
 	return jsonResult(map[string]any{"version": version, "etag": strongDraftTag(version), "definition": def})
 }
 
-func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte) (*mcp.CallToolResult, error) {
+func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte, receiptOnly bool) (*mcp.CallToolResult, error) {
 	if s.Themes == nil {
 		return toolFailure("Managed theme releases are unavailable on this site."), nil
 	}
@@ -83,6 +83,10 @@ func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte) (*mcp.CallTo
 	design, err := s.Themes.VisualDesign(s.Site, release.Reference)
 	if err != nil {
 		return toolFailure("Saved design could not be read back."), nil
+	}
+	if receiptOnly {
+		// Keep the release address intact in the 512-byte approval outcome.
+		return jsonResult(map[string]any{"release": release.Reference})
 	}
 	return jsonResult(map[string]any{"design": design, "release": release.Reference})
 }
@@ -338,7 +342,7 @@ func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, gran
 				if !live.Direct {
 					return s.requestSiteApproval(ctx, c, "saveSiteDesign", req.Params.Arguments)
 				}
-				return s.runSaveSiteDesign(ctx, req.Params.Arguments)
+				return s.runSaveSiteDesign(ctx, req.Params.Arguments, false)
 			})
 		}
 	}
@@ -405,7 +409,7 @@ func (s *Server) requestSiteApproval(ctx context.Context, c caller, op string, r
 		return toolFailure("Invalid arguments."), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, uuid.Nil, json.RawMessage(raw))
-	if errors.Is(err, storage.ErrConflict) {
+	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
 	}
 	if err != nil {

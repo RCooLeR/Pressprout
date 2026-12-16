@@ -186,6 +186,18 @@ func (s *Store) CurrentReviewDecision(ctx context.Context, a OperationAuthority,
 	return result, err
 }
 func (s *Store) WriteReviewOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID, revision, expected int64, reviewer uuid.UUID, decision, note string) (ReviewOperationResult, error) {
+	return s.writeReviewOperation(ctx, a, op, id, revision, expected, reviewer, decision, note, false)
+}
+
+// ReassignEditorialReview uses the requester's session grant and the review version.
+func (s *Store) ReassignEditorialReview(ctx context.Context, a OperationAuthority, id uuid.UUID, revision, expected int64, reviewer uuid.UUID) (ReviewOperationResult, error) {
+	if a.Kind != EditorialSession {
+		return ReviewOperationResult{}, ErrEditorialCredentials
+	}
+	return s.writeReviewOperation(ctx, a, "requestEditorialReview", id, revision, expected, reviewer, "", "", true)
+}
+
+func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID, revision, expected int64, reviewer uuid.UUID, decision, note string, reassign bool) (ReviewOperationResult, error) {
 	if id == uuid.Nil || revision < 1 || expected < 1 || !validEditorialReviewNote(note) || op != "requestEditorialReview" && op != "decideEditorialReview" || op == "decideEditorialReview" && (decision != "approved" && decision != "changes_requested" || decision == "changes_requested" && strings.TrimSpace(note) == "") {
 		return ReviewOperationResult{}, ErrInvalid
 	}
@@ -212,7 +224,7 @@ func (s *Store) WriteReviewOperation(ctx context.Context, a OperationAuthority, 
 			return ErrNotFound
 		}
 		if op == "requestEditorialReview" {
-			err = s.submitEditorialReviewTx(ctx, tx, EditorialReviewRequest{SiteID: a.SiteID, ContentID: id, ActorID: actor, ReviewerID: reviewer, Revision: revision, ExpectedVersion: expected, Note: note}, &result.Review)
+			err = s.submitEditorialReviewTx(ctx, tx, EditorialReviewRequest{SiteID: a.SiteID, ContentID: id, ActorID: actor, ReviewerID: reviewer, Revision: revision, ExpectedVersion: expected, Note: note}, reassign, &result.Review)
 		} else {
 			err = s.decideEditorialReviewTx(ctx, tx, EditorialReviewDecision{SiteID: a.SiteID, ContentID: id, ActorID: actor, Revision: revision, ExpectedVersion: expected, Decision: decision, Note: note}, &result.Review)
 		}

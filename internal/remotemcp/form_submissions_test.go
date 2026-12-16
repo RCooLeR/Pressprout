@@ -27,3 +27,14 @@ func TestFormSubmissionToolArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicFormToolArguments(t *testing.T) {
+	in, ok := decodeTool[publicFormInput]([]byte(`{"key":"contact","expected_version":2,"title":"New title","locale":"en","enabled":true,"type_id":"2c56942b-df36-4211-ae68-64a5bfdb4d91","field_ids":["2c56942b-df36-4211-ae68-64a5bfdb4d92"]}`), 32<<10)
+	if !ok || in.Key != "contact" || in.ExpectedVersion != 2 || in.ClearNotification || in.Notification != nil || len(in.FieldIDs) != 1 {
+		t.Fatal("title edit changed delivery")
+	}
+	in, ok = decodeTool[publicFormInput]([]byte(`{"notification_action":{"key":"desk","version":3}}`), 32<<10)
+	if !ok || in.Notification == nil || in.Notification.Key != "desk" || in.Notification.Version != 3 {
+		t.Fatal("missing notification action")
+	}
+}

@@ -15,19 +15,19 @@ import {rebaseRichReview} from "./ai-rich-values";
 import type {SuggestionChange, SuggestionDraft, SuggestionField} from "./ai-suggestion-values";
 
 interface SuggestionProps {
-  article: Article; session: Session; draft: SuggestionDraft; disabled: boolean; apply: (draft: SuggestionDraft) => void;
+  article: Article; session: Session; draft: SuggestionDraft; disabled: boolean; pendingBodySource: boolean; apply: (draft: SuggestionDraft) => void;
 }
 
 export function AISuggestions(props: SuggestionProps) {
   const t = useMessages(aiWritingMessages);
   const [opened, setOpened] = useState(false);
-  return <details className="ps-ai-suggestions" onToggle={event => setOpened(event.currentTarget.open)}>
+  return <details className="ps-ai-suggestions" onToggle={event => {if (event.currentTarget.open) setOpened(true);}}>
     <summary>{t("AI writing suggestions")}</summary>
     {opened && <SuggestionReview {...props}/>}
   </details>;
 }
 
-function SuggestionReview({article, session, draft, disabled, apply}: SuggestionProps) {
+function SuggestionReview({article, session, draft, disabled, pendingBodySource, apply}: SuggestionProps) {
   const t = useMessages(aiWritingMessages);
   const {locale:deskLocale} = useDeskLanguage();
   const [brief, setBrief] = useState("");
@@ -42,9 +42,9 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
   const phraseReview = usePhraseReview(review?.changes.length ? article.content_id : undefined, article.locale);
   const briefTooLong = new TextEncoder().encode(brief.trim()).length > 4096;
   const request = useRef<AbortController | undefined>(undefined);
-  const live = useRef({article, draft, disabled, apply, generation:0});
+  const live = useRef({article, draft, disabled, pendingBodySource, apply, generation:0});
   // A save attempt invalidates pending responses even if that save later fails.
-  live.current = {article, draft, disabled, apply, generation:live.current.generation + (live.current.disabled !== disabled ? 1 : 0)};
+  live.current = {article, draft, disabled, pendingBodySource, apply, generation:live.current.generation + (live.current.disabled !== disabled ? 1 : 0)};
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (disabled) {
@@ -108,7 +108,7 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
     finally { if (!operation.controller.signal.aborted) setBusy(false); }
   };
   const useChange = async (change:SuggestionChange, saved:SuggestionField) => {
-    if (busy || disabled || !matchingSuggestionField(live.current.draft, saved)) return;
+    if (busy || disabled || (pendingBodySource && change.field !== "title") || !matchingSuggestionField(live.current.draft, saved)) return;
     const operation = begin();
     setBusy(true); setProblem(undefined); setMessage(undefined);
     try {
@@ -128,6 +128,7 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
         throw new Error("The saved draft changed. Reload and review it before requesting new suggestions.");
       }
       const current = live.current;
+      if (current.pendingBodySource && change.field !== "title") return;
       current.apply(applySuggestion(current.draft, saved, change.value));
       setReview(previous => previous ? {...previous,fields:rebaseRichReview(previous.fields,saved,change.value),changes:previous.changes.filter(item => item.field !== change.field)} : undefined);
       setMessage({key:"{field} suggestion added to the working draft. Use Save draft to keep it.", field:saved});
@@ -171,9 +172,10 @@ function SuggestionReview({article, session, draft, disabled, apply}: Suggestion
           <dl><dt>{t("Current input")}</dt><dd className="ps-ai-text">{current ? <span lang={article.locale}>{current.value}</span> : t("Field unavailable")}</dd>
             <dt>{t("Suggested text")}</dt><dd className="ps-ai-text">{change.value ? <span lang={article.locale}>{change.value}</span> : t("Empty text")}</dd></dl>
           {phraseReview.compare(change.value)}
+          {pendingBodySource && change.field !== "title" && <p role="status">{t("Fix the body HTML or revert your code changes before adding text to the body.")}</p>}
           {conflict && <p role="status">{t("This field changed in your editor. Save your edits and request new suggestions to review this field.")}</p>}
           <div className="ps-actions">
-            <button type="button" disabled={disabled || busy || conflict} onClick={() => void useChange(change, saved)}>{t("Use {field} suggestion", {field:fieldLabel})}</button>
+            <button type="button" disabled={disabled || busy || conflict || (pendingBodySource && change.field !== "title")} onClick={() => void useChange(change, saved)}>{t("Use {field} suggestion", {field:fieldLabel})}</button>
             <button type="button" disabled={busy} onClick={() => setReview(previous => previous ?
               {...previous, changes:previous.changes.filter(item => item.field !== change.field)} : undefined)}>{t("Dismiss {field} suggestion", {field:fieldLabel})}</button>
           </div>

@@ -15,8 +15,50 @@ function editionState(summary: Pick<ArticleSummary, "visibility" | "published_re
   return summary.visibility === "private" ? "Private" : "Published";
 }
 
-export function LocaleSelector({article, canTranslate, canReadSiteLanguages, disabled, onOpen, onTranslate}: {
+interface TranslationGroup {
+  siblings: ArticleSummary[];
+  trashed: string[];
+  taken: Set<string>;
+}
+
+export function useTranslationGroup(article: Article | null) {
+  const id = article?.content_id;
+  const locale = article?.locale;
+  const key = JSON.stringify([id, article?.version, locale]);
+  const [result, setResult] = useState<{key: string; group: TranslationGroup | null}>();
+  useEffect(() => {
+    if (!id || !locale) return;
+    const request = new AbortController();
+    async function discover() {
+      const siblings: ArticleSummary[] = [];
+      const cursors = new Set<string>();
+      const trashed: string[] = [];
+      let query = "";
+      do {
+        const page = await api<{items: ArticleSummary[]; next?: string; trashed_locales?: string[]}>(
+          `/content/${id}/translations${query}`, "GET", undefined, undefined, request.signal);
+        if (!Array.isArray(page.items)) throw new Error("Invalid translations");
+        siblings.push(...page.items.filter(item => item.content_id !== id));
+        if (page.trashed_locales) trashed.push(...page.trashed_locales);
+        if (!page.next) break;
+        if (cursors.has(page.next)) throw new Error("Repeated translations cursor");
+        cursors.add(page.next);
+        query = "?after=" + encodeURIComponent(page.next);
+      } while (!request.signal.aborted);
+      const taken = new Set([locale!, ...trashed, ...siblings.map(item => item.locale)].map(tag => tag.toLowerCase()));
+      return {siblings, trashed, taken};
+    }
+    discover().then(group => {
+      if (!request.signal.aborted) setResult({key, group});
+    }, () => { if (!request.signal.aborted) setResult({key, group:null}); });
+    return () => request.abort();
+  }, [key, id, locale]);
+  return result?.key === key ? result.group : undefined;
+}
+
+export function LocaleSelector({article, group, canTranslate, canReadSiteLanguages, disabled, onOpen, onTranslate}: {
   article: Article;
+  group: TranslationGroup | null | undefined;
   /** The reader may create translations in other languages. */
   canTranslate: boolean;
   canReadSiteLanguages: boolean;
@@ -27,18 +69,7 @@ export function LocaleSelector({article, canTranslate, canReadSiteLanguages, dis
   const e = useMessages(editorMessages);
   const selectID = useId();
   const {locale: deskLocale} = useDeskLanguage();
-  const [siblings, setSiblings] = useState<ArticleSummary[]>([]);
   const [siteLocales, setSiteLocales] = useState<string[]>();
-  useEffect(() => {
-    const request = new AbortController();
-    setSiblings([]);
-    api<{items?: unknown}>(`/content/${article.content_id}/translations`, "GET", undefined, undefined, request.signal).then(page => {
-      const items = Array.isArray(page?.items) ? page.items as ArticleSummary[] : [];
-      if (!request.signal.aborted) setSiblings(items.filter(item => item && typeof item.content_id === "string" && typeof item.locale === "string"
-        && item.content_id !== article.content_id));
-    }, () => { /* Keep this edition available; the Language box can still list translations. */ });
-    return () => request.abort();
-  }, [article.content_id, article.version]);
   useEffect(() => {
     if (!canTranslate || !canReadSiteLanguages) { setSiteLocales(undefined); return; }
     const request = new AbortController();
@@ -50,10 +81,11 @@ export function LocaleSelector({article, canTranslate, canReadSiteLanguages, dis
   const languageName = (tag: string) => {
     try { return new Intl.DisplayNames([deskLocale], {type: "language"}).of(tag) ?? tag; } catch { return tag; }
   };
-  const taken = new Set([article.locale, ...siblings.map(item => item.locale)].map(tag => tag.toLowerCase()));
+  if (!group) return null;
+  const {siblings, taken, trashed} = group;
   const missing = canTranslate && siteLocales ? siteLocales.filter(tag => !taken.has(tag.toLowerCase())) : [];
   const genericAdd = canTranslate && !siteLocales;
-  if (!siblings.length && !missing.length && !genericAdd) return null;
+  if (!siblings.length && !missing.length && !genericAdd && !trashed.length) return null;
   const collator = new Intl.Collator(deskLocale);
   const editions = [...siblings].sort((a, b) => collator.compare(languageName(a.locale), languageName(b.locale)));
   const additions = [...missing].sort((a, b) => collator.compare(languageName(a), languageName(b)));
@@ -81,6 +113,9 @@ export function LocaleSelector({article, canTranslate, canReadSiteLanguages, dis
         {additions.map(tag => <option key={tag} value={`new:${tag}`}>+ {languageName(tag)}</option>)}
       </optgroup>}
       {genericAdd && <option value="new" disabled={disabled}>+ {e("Add translation")}</option>}
+      {trashed.map(tag => <option key={tag} disabled value={`trashed:${tag}`}>
+        {languageName(tag)} — {e("Restore from Trash")}
+      </option>)}
     </select>
   </div>;
 }

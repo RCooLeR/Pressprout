@@ -84,6 +84,9 @@ test("external editorial review stages selected changes and protects the saved d
         return route.fulfill({json:saved});
       }
       if (path === externalPath && method === "POST") {
+        if (connection.proposal && !request.postDataJSON().discard_proposal) {
+          return route.fulfill({status:409,json:{detail:"Connection changed."}});
+        }
         connection = {grant,proposal:null};
         return route.fulfill({status:201,json:{...connection,token}});
       }
@@ -104,7 +107,7 @@ test("external editorial review stages selected changes and protects the saved d
         const current = connection.grant?.active && connection.proposal?.featured_image_version_id;
         const expected = externalPath + "/" + connection.grant?.id + "/covers/" + current + "/preview";
         if (!current || path !== expected) return route.fulfill({status:404});
-        assert.equal(request.headers()["accept"],"image/jpeg");
+        assert.equal(request.headers()["accept"],"image/jpeg, image/svg+xml");
         assert.equal(request.headers()["x-test-session"],undefined);
         return route.fulfill({contentType:"image/jpeg",body:jpeg});
       }
@@ -162,7 +165,10 @@ test("external editorial review stages selected changes and protects the saved d
     assert.equal(await text(token).count(),0);
 
     connection = {grant, proposal};
-    await button("Refresh external proposal").click();
+    await field("Saved title and paragraph excerpts").check();
+    await button("Replace external access token").click();
+    await button("Discard proposal and replace external access token").waitFor();
+    assert.deepEqual(writes.pop().body,{...scope,share_seo:false,share_media:false,expected_id:grant.id,discard_proposal:false});
     await text(image.name).waitFor();
     const phrase = await openPhraseCheck(page);
     const privatePhrase = "невідома точна фраза";
@@ -187,6 +193,29 @@ test("external editorial review stages selected changes and protects the saved d
     await otherTab.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     await otherTab.getByText("External editorial client",{exact:true}).click();
     assert.equal(await (await openPhraseCheck(otherTab)).inputValue(),"");
+    await otherTab.getByRole("button",{name:"Dismiss proposed paragraph"}).click();
+    const toggle = otherTab.getByText("External editorial client",{exact:true});
+    await toggle.click();
+    await otherTab.getByText(image.name,{exact:true}).waitFor({state:"detached"});
+    await toggle.click();
+    await otherTab.getByText(image.name,{exact:true}).waitFor();
+    assert.equal(await otherTab.getByRole("button",{name:"Use proposed paragraph"}).count(),0);
+    connection = {grant:{...grant,id:id(94)},proposal};
+    await otherTab.getByRole("button",{name:"Refresh external proposal"}).click();
+    await otherTab.getByRole("button",{name:"Use proposed paragraph"}).waitFor();
+
+    type.settings = {supports:["featured_image"]};
+    await reloadDesk(otherTab);
+    await otherTab.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
+    await toggle.click();
+    await otherTab.getByRole("button",{name:"Use proposed cover image"}).waitFor();
+    for (const label of ["Saved title and paragraph excerpts","Saved search description"]) {
+      assert.equal(await otherTab.getByLabel(label,{exact:true}).count(),0);
+    }
+    for (const name of ["Use proposed paragraph","Use proposed search description"]) {
+      assert.equal(await otherTab.getByRole("button",{name,exact:true}).count(),0);
+    }
+    delete type.settings;
     await otherTab.close();
     connection = {grant,proposal};
     await button("Refresh external proposal").click();
@@ -283,7 +312,7 @@ test("external editorial review stages selected changes and protects the saved d
     await page.getByRole("region",{name:"Articles",exact:true}).getByText(article.title,{exact:true}).click();
     await panel.click();
     await text(image.name).waitFor();
-    const publishDraft = button("Publish");
+    const publishDraft = button("Update");
     assert.equal(await publishDraft.isEnabled(),true);
     const canceledCheck = holdCoverCheck();
     try {
@@ -306,8 +335,8 @@ test("external editorial review stages selected changes and protects the saved d
     await text("Proposed paragraph staged. Use Save draft to keep it.").waitFor();
     await panel.click();
     await panel.click();
-    await text("This paragraph is already in the working draft.").waitFor();
-    assert.equal(await acceptParagraph.isDisabled(),true);
+    await text(image.name).waitFor();
+    assert.equal(await acceptParagraph.count(),0);
     await page.getByRole("navigation", {name:"Search and social metadata"}).getByRole("button", {name:"General"}).click();
     await field("Search description").fill("Мій опис.");
     await text("The search description changed in your working draft.").waitFor();
@@ -357,7 +386,7 @@ test("external editorial review stages selected changes and protects the saved d
     await publisher.goto("http://desk.localhost/admin/");
     await publisher.getByRole("region",{name:"Articles",exact:true})
       .getByText(saved.title,{exact:true}).click();
-    await publisher.getByRole("button",{name:"Publish",exact:true}).click();
+    await publisher.getByRole("button",{name:"Publish draft revision 5",exact:true}).click();
     await publisher.getByText("Publication updated.",{exact:true}).waitFor();
     assert.equal(saved.published_revision,5);
     await reader.reload();
@@ -407,6 +436,9 @@ test("saved insertions pin boundaries, preserve manual edits and recheck permiss
   const changed=structuredClone(initial);changed.blocks[2].attrs.text="My unrelated manual edit";
   await page.getByLabel("Working body",{exact:true}).fill(JSON.stringify(changed));await page.getByLabel("Working title",{exact:true}).fill("Keep title");
   await page.getByLabel("Use proposed heading 2",{exact:true}).check();await page.getByLabel("Use proposed paragraph 1",{exact:true}).check();
+  const summary=page.getByText("Insert text with AI",{exact:true});
+  await summary.click();await accept().waitFor({state:"hidden"});await summary.click();await accept().waitFor();
+  assert.equal(requests.length,1);
   await page.getByRole("button",{name:"Dismiss proposed paragraph 3",exact:true}).click();
   await page.getByLabel("Interface language",{exact:true}).selectOption("uk");
   assert.equal(await page.getByLabel("Місце вставлення",{exact:true}).inputValue(), `after:${id(1)}`);

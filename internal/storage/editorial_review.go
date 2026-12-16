@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
+var ErrNoReviewer = errors.New("no eligible independent reviewer")
 var ErrReviewForbidden = errors.New("editorial review is forbidden")
 var ErrReviewRequired = errors.New("this revision requires editorial review approval")
 var ErrReviewStale = errors.New("editorial review version changed")
@@ -34,6 +35,7 @@ type EditorialReview struct {
 	Version           int64      `json:"version"`
 	RequestNote       string     `json:"request_note"`
 	DecisionNote      string     `json:"decision_note,omitempty"`
+	DecidedByUsername string     `json:"decided_by_username,omitempty"`
 	DecidedBy         *uuid.UUID `json:"decided_by,omitempty"`
 	RequestedAt       time.Time  `json:"requested_at"`
 	DecidedAt         *time.Time `json:"decided_at,omitempty"`
@@ -101,7 +103,7 @@ func (s *Store) SubmitEditorialReview(ctx context.Context, in EditorialReviewReq
 	}
 	var result EditorialReview
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		return s.submitEditorialReviewTx(ctx, tx, in, &result)
+		return s.submitEditorialReviewTx(ctx, tx, in, false, &result)
 	})
 	if err != nil {
 		return EditorialReview{}, err
@@ -109,7 +111,7 @@ func (s *Store) SubmitEditorialReview(ctx context.Context, in EditorialReviewReq
 	return result, nil
 }
 
-func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in EditorialReviewRequest, result *EditorialReview) error {
+func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in EditorialReviewRequest, reassign bool, result *EditorialReview) error {
 	grant, err := s.editorialReviewGrant(ctx, tx, in.SiteID, in.ActorID)
 	if err != nil {
 		return err
@@ -129,10 +131,33 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if !grant.Allows("content", t.locale) || !grant.Allows("content.read_draft", t.locale) {
 		return ErrReviewForbidden
 	}
-	if t.trashed || t.ExpectedVersion != in.ExpectedVersion || t.draftRevision != in.Revision {
+	if t.trashed || (!reassign && t.ExpectedVersion != in.ExpectedVersion) || t.draftRevision != in.Revision {
 		return ErrConflict
 	}
-	if in.ReviewerID != uuid.Nil {
+	if reassign {
+		prior, err := s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+		if err != nil {
+			return err
+		}
+		if prior.RequesterID != in.ActorID {
+			return ErrReviewForbidden
+		}
+		if prior.Version != in.ExpectedVersion {
+			return ErrReviewStale
+		}
+		if prior.State != "pending" || (prior.ReviewerID == nil && in.ReviewerID == uuid.Nil) || (prior.ReviewerID != nil && *prior.ReviewerID == in.ReviewerID) {
+			return ErrConflict
+		}
+	}
+	if in.ReviewerID == uuid.Nil {
+		var candidates []EditorialReviewer
+		if err := s.editorialReviewersTx(ctx, tx, in.SiteID, in.ActorID, in.ContentID, uuid.Nil, 1, &candidates); err != nil {
+			return err
+		}
+		if len(candidates) == 0 {
+			return ErrNoReviewer
+		}
+	} else {
 		owner, err := s.editorialReviewOwner(ctx, tx, in.SiteID, in.ContentID)
 		if err != nil {
 			return err
@@ -141,19 +166,27 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 			return ErrReviewForbidden
 		}
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, s.bind("INSERT INTO editorial_reviews "+
-		"(review_id,site_id,content_id,revision,requester_id,reviewer_id,state,version,request_note,decision_note,requested_at) "+
-		"VALUES (?,?,?,?,?,?,'pending',1,?,'',?)"),
-		s.id(id), s.id(in.SiteID), s.id(in.ContentID), in.Revision, s.id(in.ActorID), s.nullableID(in.ReviewerID),
-		in.Note, s.now().UTC().Truncate(time.Microsecond)); err != nil {
-		if uniqueViolation(err) {
-			return ErrConflict
+	if reassign {
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE editorial_reviews SET reviewer_id=?,version=version+1 WHERE site_id=? AND content_id=? AND revision=?"),
+			s.nullableID(in.ReviewerID), s.id(in.SiteID), s.id(in.ContentID), in.Revision)
+		if err != nil {
+			return err
 		}
-		return err
+	} else {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind("INSERT INTO editorial_reviews "+
+			"(review_id,site_id,content_id,revision,requester_id,reviewer_id,state,version,request_note,decision_note,requested_at) "+
+			"VALUES (?,?,?,?,?,?,'pending',1,?,'',?)"),
+			s.id(id), s.id(in.SiteID), s.id(in.ContentID), in.Revision, s.id(in.ActorID), s.nullableID(in.ReviewerID),
+			in.Note, s.now().UTC().Truncate(time.Microsecond)); err != nil {
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			return err
+		}
 	}
 	*result, err = s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
 	result.CanComment = err == nil
@@ -237,19 +270,20 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 		in.Decision, in.Note, s.id(in.ActorID), when, s.id(prior.ID)); err != nil {
 		return err
 	}
-	prior.State, prior.Version, prior.DecisionNote, prior.DecidedBy, prior.DecidedAt = in.Decision, prior.Version+1, in.Note, &in.ActorID, &when
-	*result = prior
-	return nil
+	*result, err = s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+	result.CanComment = result.canComment(in.ActorID, grant)
+	return err
 }
 
 const editorialReviewColumns = `SELECT r.review_id,r.site_id,r.content_id,r.revision,c.draft_revision,c.locale,a.title,c.owner_id,c.trashed,
-	r.requester_id,COALESCE(requester.username,'Erased account'),r.reviewer_id,reviewer.username,r.state,r.version,r.request_note,r.decision_note,r.decided_by,r.requested_at,r.decided_at`
+	r.requester_id,COALESCE(requester.username,'Erased account'),r.reviewer_id,reviewer.username,r.state,r.version,r.request_note,r.decision_note,r.decided_by,decider.username,r.requested_at,r.decided_at`
 
 const editorialReviewArticle = ` JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
 	JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
 	JOIN article_revisions a ON a.content_id=r.content_id AND a.revision=r.revision
 	JOIN site_users requester ON requester.site_id=r.site_id AND requester.user_id=r.requester_id
-	LEFT JOIN site_users reviewer ON reviewer.site_id=r.site_id AND reviewer.user_id=r.reviewer_id`
+	LEFT JOIN site_users reviewer ON reviewer.site_id=r.site_id AND reviewer.user_id=r.reviewer_id
+ LEFT JOIN site_users decider ON decider.site_id=r.site_id AND decider.user_id=r.decided_by`
 
 func (s *Store) editorialReview(ctx context.Context, tx *sql.Tx, site, id uuid.UUID, revision int64) (EditorialReview, error) {
 	return scanEditorialReview(tx.QueryRowContext(ctx, s.bind(editorialReviewColumns+" FROM editorial_reviews r"+editorialReviewArticle+
@@ -261,11 +295,11 @@ type editorialReviewScanner interface{ Scan(...any) error }
 func scanEditorialReview(row editorialReviewScanner) (EditorialReview, error) {
 	var result EditorialReview
 	var reviewer, decidedBy uuid.NullUUID
-	var reviewerUsername sql.NullString
+	var reviewerUsername, deciderUsername sql.NullString
 	var decidedAt sql.NullTime
 	err := row.Scan(&result.ID, &result.SiteID, &result.ContentID, &result.Revision, &result.CurrentRevision, &result.Locale, &result.Title, &result.ownerID, &result.trashed,
 		&result.RequesterID, &result.RequesterUsername, &reviewer, &reviewerUsername, &result.State, &result.Version, &result.RequestNote, &result.DecisionNote,
-		&decidedBy, &result.RequestedAt, &decidedAt)
+		&decidedBy, &deciderUsername, &result.RequestedAt, &decidedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return EditorialReview{}, ErrNotFound
 	}
@@ -281,6 +315,10 @@ func scanEditorialReview(row editorialReviewScanner) (EditorialReview, error) {
 	}
 	if decidedBy.Valid {
 		result.DecidedBy = &decidedBy.UUID
+		result.DecidedByUsername = deciderUsername.String
+		if !deciderUsername.Valid {
+			result.DecidedByUsername = "Erased account"
+		}
 	}
 	if decidedAt.Valid {
 		result.DecidedAt = &decidedAt.Time
@@ -425,7 +463,7 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 	}
 	holds, holdArgs := roleHoldsSQL(capPublish)
 	query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
-		WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>?
+		WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
 		  AND (u.locale='' OR u.locale=?)
 		  AND ` + holds
 	args := append([]any{s.id(site), s.id(actor), s.id(owner), locale}, holdArgs...)
