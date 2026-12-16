@@ -72,28 +72,34 @@ func ValidatePublicURL(raw string, requireHTTPS bool) (*url.URL, error) {
 	if u.User != nil {
 		return nil, errors.New("target URL must not contain credentials")
 	}
-	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
-	if host == "" {
-		return nil, errors.New("target URL must specify a host")
-	}
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") ||
-		strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
-		return nil, ErrBlockedDestination
-	}
-	if ip, err := netip.ParseAddr(host); err == nil {
-		if !PublicIP(ip) {
-			return nil, ErrBlockedDestination
-		}
+	if err := ValidatePublicHost(u.Hostname()); err != nil {
+		return nil, err
 	}
 	return u, nil
 }
 
-// NewPublicClient returns an http.Client that connects only to globally
-// routable public IP addresses verified at dial time, with no proxy and no
-// automatic redirect following.
-func NewPublicClient(timeout time.Duration) *http.Client {
-	dialer := &net.Dialer{
-		Timeout: 5 * time.Second,
+// ValidatePublicHost screens literal hosts. Use NewPublicDialer for DNS results.
+func ValidatePublicHost(host string) error {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if host == "" {
+		return errors.New("target URL must specify a host")
+	}
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") ||
+		strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		return ErrBlockedDestination
+	}
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if !PublicIP(ip) {
+			return ErrBlockedDestination
+		}
+	}
+	return nil
+}
+
+// NewPublicDialer checks the actual destination of each socket before connecting.
+func NewPublicDialer(timeout time.Duration) *net.Dialer {
+	return &net.Dialer{
+		Timeout: timeout,
 		Control: func(_, address string, _ syscall.RawConn) error {
 			host, _, err := net.SplitHostPort(address)
 			if err != nil {
@@ -106,6 +112,13 @@ func NewPublicClient(timeout time.Duration) *http.Client {
 			return nil
 		},
 	}
+}
+
+// NewPublicClient returns an http.Client that connects only to globally
+// routable public IP addresses verified at dial time, with no proxy and no
+// automatic redirect following.
+func NewPublicClient(timeout time.Duration) *http.Client {
+	dialer := NewPublicDialer(5 * time.Second)
 	transport := &http.Transport{
 		Proxy:                  nil,
 		DialContext:            dialer.DialContext,

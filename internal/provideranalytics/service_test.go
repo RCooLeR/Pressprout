@@ -22,6 +22,30 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func TestProviderDestinations(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	svc := NewService(nil, nil)
+	for _, client := range []*http.Client{svc.httpClient(), (&Service{}).httpClient()} {
+		tr, ok := client.Transport.(*http.Transport)
+		if !ok || tr.Proxy != nil || client.CheckRedirect == nil || client.CheckRedirect(nil, nil) != http.ErrUseLastResponse {
+			t.Error("expected a direct public transport with redirects disabled")
+		}
+	}
+	for _, fetch := range []func(context.Context, string, string, string, int) (*ExternalLiveStats, error){
+		svc.FetchPlausibleStats, svc.FetchMatomoStats, svc.FetchUmamiStats,
+	} {
+		for _, host := range []string{"http://stats.example", "https://localhost", "https://10.1.1.2", "https://[::1]", "https://stats.example/internal?x=1"} {
+			if _, err := fetch(ctx, "fixture", "site", host, 7); !errors.Is(err, storage.ErrInvalid) {
+				t.Errorf("expected invalid provider base for %q", host)
+			}
+		}
+		if _, err := fetch(ctx, "fixture", "site", "https://stats.example/reports", 7); err == nil || !strings.Contains(err.Error(), "canceled") || strings.Contains(err.Error(), "stats.example") {
+			t.Error("valid HTTPS base should reach the cancelled transport")
+		}
+	}
+}
+
 func TestSecretBoxRoundTripAndBinding(t *testing.T) {
 	box, err := NewSecretBox(nil, t.TempDir())
 	if err != nil {
@@ -189,7 +213,7 @@ func TestGoogleServiceAccountJWTAndReports(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	svc := NewService(nil, nil).WithEndpoints(Endpoints{
+	svc := NewService(nil, nil).WithEndpoints(srv.Client(), Endpoints{
 		GoogleTokenURL:    srv.URL + "/token",
 		GA4DataBase:       srv.URL + "/ga4",
 		SearchConsoleBase: srv.URL + "/gsc",
@@ -282,7 +306,7 @@ func TestMicrosoftClarityAndBingReports(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	svc := NewService(nil, nil).WithEndpoints(Endpoints{
+	svc := NewService(nil, nil).WithEndpoints(srv.Client(), Endpoints{
 		ClarityBase: srv.URL + "/clarity",
 		BingBase:    srv.URL + "/bing",
 	})
@@ -393,7 +417,7 @@ func TestGoogleDashboardContract(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	svc := NewService(store, box).WithEndpoints(Endpoints{
+	svc := NewService(store, box).WithEndpoints(srv.Client(), Endpoints{
 		GoogleTokenURL: srv.URL + "/token", GoogleUserInfoURL: srv.URL + "/userinfo",
 		GA4DataBase: srv.URL + "/ga4", SearchConsoleBase: srv.URL + "/search", PageSpeedBase: srv.URL + "/speed",
 	})

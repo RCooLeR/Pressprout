@@ -14,6 +14,21 @@ import (
 	"time"
 )
 
+func TestPublicDialerChecksResolvedAddresses(t *testing.T) {
+	dialer := NewPublicDialer(6 * time.Second)
+	if dialer.Timeout != 6*time.Second || dialer.Control == nil {
+		t.Fatal("missing timeout or socket policy")
+	}
+	for _, address := range []string{"127.0.0.1:587", "[::1]:443", "[::ffff:192.168.1.1]:465", "169.254.169.254:25", "unresolved.example:443"} {
+		if err := dialer.Control("tcp", address, nil); !errors.Is(err, ErrBlockedDestination) {
+			t.Errorf("expected to block %s", address)
+		}
+	}
+	if err := dialer.Control("tcp", "93.184.216.34:443", nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestPublicIPClassification(t *testing.T) {
 	blocked := []string{
 		"127.0.0.1",

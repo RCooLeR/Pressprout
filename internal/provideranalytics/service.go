@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -29,13 +30,14 @@ func NewService(store *storage.Store, secrets *SecretBox) *Service {
 	return &Service{
 		store:   store,
 		secrets: secrets,
-		client:  &http.Client{Timeout: 25 * time.Second},
+		client:  outboundhttp.NewPublicClient(25 * time.Second),
 	}
 }
 
 // WithEndpoints returns a copy configured with custom upstream URLs (used in tests).
-func (s *Service) WithEndpoints(e Endpoints) *Service {
+func (s *Service) WithEndpoints(client *http.Client, e Endpoints) *Service {
 	cp := *s
+	cp.client = client
 	cp.endpoints = e
 	return &cp
 }
@@ -44,7 +46,12 @@ func (s *Service) httpClient() *http.Client {
 	if s.client != nil {
 		return s.client
 	}
-	return &http.Client{Timeout: 25 * time.Second}
+	return outboundhttp.NewPublicClient(25 * time.Second)
+}
+
+func validAPIHost(host string) bool {
+	u, err := outboundhttp.ValidatePublicURL(host, true)
+	return err == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
 }
 
 // LinkedProviders returns the ordered list of provider hub IDs currently linked for a site
@@ -197,6 +204,12 @@ func (s *Service) SaveConnection(ctx context.Context, siteID uuid.UUID, provider
 	cfg := map[string]any{}
 	_ = json.Unmarshal(existing.ConfigJSON, &cfg)
 	for k, v := range in.Config {
+		if strings.EqualFold(k, "api_host") && v != nil {
+			host, ok := v.(string)
+			if !ok || (host != "" && !validAPIHost(host)) {
+				return ProviderConnectionView{}, storage.ErrInvalid
+			}
+		}
 		cfg[k] = v
 	}
 
