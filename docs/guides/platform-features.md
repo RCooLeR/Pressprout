@@ -60,12 +60,16 @@ Use **Jobs › Load more** to continue back through the filtered history. The co
 ## 4. Outbound Webhooks, Visual Form Builder & Audit Log
 
 ### Outbound Webhooks (`Tools › Webhooks`)
-Before upgrading a site with signed webhooks, give `serve` and all workers the same private
-`PRESSPROUT_WEBHOOK_SECRET_KEY_FILE`. Generate a dedicated random 32-byte key encoded as
-64 hexadecimal digits. Keep a separate secure backup of the key and restore it with the site.
-Schema 380 expands the secret column. Startup with the key encrypts legacy signing secrets
-and verifies previously encrypted values. A wrong key stops startup. Without a key, unsigned
-hooks still work, but signed hooks cannot be created, updated or delivered. Older database
+Point `serve` and every `worker` at the same persistent `PRESSPROUT_PRIVATE_FILES_DIR`.
+On first start they create a private `webhook-secrets.key` in that directory. The directory
+must support writes and hard links for creation. To use a separately managed key, set
+`PRESSPROUT_WEBHOOK_SECRET_KEY_FILE` on every process to a file containing the same
+32 random bytes encoded as 64 hexadecimal digits. An explicit path always takes precedence.
+
+Keep a secure backup of the key separately from the site backup bundle. Restore it before
+starting the restored site. Startup encrypts legacy signing secrets and checks existing
+ciphertexts. A wrong key or a missing key for previously encrypted data stops startup when
+key storage is configured. With neither setting, only unsigned webhooks work. Older database
 backups may contain the original signing secrets.
 
 Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord bots, CRMs) to Pressprout lifecycle events (`content.published`, `content.unpublished`, `form.submitted`, `comment.created`, etc.):

@@ -4,8 +4,8 @@ go 1.27.5
 
 require (
 	github.com/RCooLeR/AegrailGate v0.0.0-20261208173827-3820b07fc059
-	github.com/RCooLeR/consent v0.0.0-20261211113517-d959e7bf218e
-	github.com/RCooLeR/kit v0.0.0-20261205193016-e2b5f16c42d5
+	github.com/RCooLeR/consent v0.0.0-20261216102034-3b433bfcff94
+	github.com/RCooLeR/kit v0.0.0-20261216131528-34c401188589
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.27
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.3

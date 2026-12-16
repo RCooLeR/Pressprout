@@ -34,7 +34,7 @@ func TestConsentUnknownCommitContract(t *testing.T) {
 		t.Fatalf("unexpected lost-ack result: %v commits=%d", err, commits.Load())
 	}
 	current, policy, err := s.ConsentPolicy(ctx, contractSite)
-	if err != nil || current.Version != 1 || policy.Version != 3 {
+	if err != nil || current.Version != 1 || policy.Version != 4 {
 		t.Fatalf("lost-ack write was not committed once: %v", err)
 	}
 	policies, err := s.ConsentPolicies(ctx, contractSite)
@@ -53,7 +53,7 @@ func TestConsentUnknownCommitContract(t *testing.T) {
 	if err != nil || second.Conflict {
 		t.Fatalf("second known write: %v", err)
 	}
-	if first.Setting.Version != 2 || first.Policy.Version != 4 || second.Setting.Version != 3 || second.Policy.Version != 5 {
+	if first.Setting.Version != 2 || first.Policy.Version != 5 || second.Setting.Version != 3 || second.Policy.Version != 6 {
 		t.Fatal("committed snapshot was replaced by later settings")
 	}
 	if err = s.FenceOperationRelease(ctx, first.Release); err != nil {

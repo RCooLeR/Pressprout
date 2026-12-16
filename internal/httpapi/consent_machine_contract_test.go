@@ -190,11 +190,29 @@ func TestConsentOperationsHTTPMCPContract(t *testing.T) {
 	}
 	key("PUT", path, native.Header().Get("ETag"), update, 409)
 	update["if_match"] = "\"1\""
+	update["remember_until_change"] = true
+	update["services"] = []map[string]any{{
+		"id": "metrics", "kind": "plausible", "tag_id": "example.com", "provider": "Example", "category": "analytics",
+		"name": "Metrics", "description": "Count visits", "descriptions": map[string]string{"uk": "Підрахунок відвідувань"},
+		"policy_url": "https://example.com/privacy", "storage": []any{}, "requires_authorization": true,
+	}}
+	update["regional"] = map[string]any{
+		"rules_version": initial.Regional.RulesVersion, "applicable_profiles": []string{},
+		"blocked_services": map[string][]string{"us": {"metrics"}},
+		"profile_rights":   map[string]any{"us-ca": map[string]any{"en": map[string]string{"request_url": "/requests"}}},
+	}
 	result := call("setConsentSettings", update, false)
 	var write map[string]any
 	must(json.Unmarshal(result, &write))
 	if write["etag"] != "\"2\"" {
 		t.Fatal("MCP write version")
+	}
+	var saved storage.ConsentSetting
+	must(json.Unmarshal(desk("GET", path, session.Token, "", nil, 200).Body.Bytes(), &saved))
+	if !saved.RememberUntilChange || len(saved.Services) != 1 || !saved.Services[0].RequiresAuthorization ||
+		saved.Services[0].Descriptions["uk"] == "" || saved.Regional == nil || saved.Regional.ProfileRights["us-ca"]["en"].RequestURL != "/requests" ||
+		!reflect.DeepEqual(saved.Regional.BlockedServices["us"], []string{"metrics"}) {
+		t.Fatal("consent settings did not round-trip from MCP to Desk")
 	}
 	update["if_match"] = "\"1\""
 	call("setConsentSettings", update, true)
