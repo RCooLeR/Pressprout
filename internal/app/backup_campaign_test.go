@@ -82,6 +82,13 @@ func prepareCampaignBackup(t *testing.T, source *storage.Store, engine storage.E
 	guardedSchedule, err := source.PublicationSchedule(ctx, site, guarded.ContentID)
 	check(err)
 
+	// Detail reads include live schedule outcomes. The original receipts
+	// stay unchanged even when a later schedule supersedes a member.
+	proposedDetail, err := source.EditorialCampaign(ctx, scope, proposed.ID)
+	check(err)
+	authorizedDetail, err := source.EditorialCampaign(ctx, scope, authorized.ID)
+	check(err)
+
 	return func(restored *storage.Store, dsn string) {
 		t.Helper()
 		listed, err := restored.EditorialCampaigns(ctx, scope, uuid.Nil, 10)
@@ -96,7 +103,7 @@ func prepareCampaignBackup(t *testing.T, source *storage.Store, engine storage.E
 		if !reflect.DeepEqual(replayedProposal, proposed) || !reflect.DeepEqual(receipt, authorized) {
 			t.Fatal("campaign proposal or authorization receipt changed after recovery")
 		}
-		for _, candidate := range []storage.EditorialCampaign{proposed, authorized} {
+		for _, candidate := range []storage.EditorialCampaign{proposedDetail, authorizedDetail} {
 			recovered, err := restored.EditorialCampaign(ctx, scope, candidate.ID)
 			check(err)
 			if !reflect.DeepEqual(recovered, candidate) {
@@ -162,6 +169,14 @@ func prepareCampaignBackup(t *testing.T, source *storage.Store, engine storage.E
 		check(err)
 		if live.ContentID != changed.ContentID || live.Revision != updated.Revision {
 			t.Fatal("the recovered superseding schedule published a different revision")
+		}
+		detail, err := restored.EditorialCampaign(ctx, scope, authorized.ID)
+		check(err)
+		wantOutcomes := map[uuid.UUID]string{pinned.ContentID: "completed", guarded.ContentID: "failed", changed.ContentID: "superseded"}
+		for _, member := range detail.Members {
+			if member.Outcome != wantOutcomes[member.ContentID] {
+				t.Fatalf("restored campaign member %s has outcome %q, want %q", member.ContentID, member.Outcome, wantOutcomes[member.ContentID])
+			}
 		}
 		replayed, err := restored.AuthorizeCampaign(ctx, scope, host, publisher, authorized.ID)
 		check(err)

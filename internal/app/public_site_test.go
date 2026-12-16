@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/importer"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // HTTP fixtures use the same bundled modules as the stock executable.
@@ -355,8 +355,15 @@ func testManagedArchives(t *testing.T, ctx context.Context, dir string, site, ty
 	_, parentArchive := page(archivePath, "archive", "")
 	_, parentResource := page(resourcePath, "library-resource-archive", "")
 	if !strings.Contains(parentArchive, otherTitle) || strings.Contains(parentResource, otherTitle) || strings.Contains(parentResource, draftTitle) ||
-		strings.Contains(parentResource, `rel="next"`) || strings.Contains(parentResource, `type="application/rss+xml"`) {
+		strings.Contains(parentResource, `rel="next"`) {
 		t.Fatal("the first resource archive page did not isolate published resources")
+	}
+	for _, format := range []string{"rss", "atom"} {
+		feed := origin + "/_pressprout/uk/feed." + format
+		if !strings.Contains(parentResource, `type="application/`+format+`+xml" href="`+feed+`/library/resource"`) ||
+			strings.Contains(parentResource, `href="`+feed+`"`) {
+			t.Fatalf("resource archive must advertise the type-specific %s feed instead of the site feed", format)
+		}
 	}
 	for _, missing := range []string{archivePath + "/", resourcePath + "/", archivePath + "/library/unknown"} {
 		request(http.MethodGet, addr, missing, originHost, "", http.StatusNotFound)
