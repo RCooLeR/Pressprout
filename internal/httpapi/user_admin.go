@@ -75,6 +75,8 @@ func canManageUsers(w http.ResponseWriter, p access.Principal) bool {
 
 func managedUserFailure(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, storage.ErrEditorialCredentials):
+		editorialAuthorityFailure(w, err)
 	case errors.Is(err, storage.ErrForbidden):
 		problem(w, http.StatusForbidden, "forbidden", "Managing user grants requires a current site-wide operator grant.")
 	case errors.Is(err, storage.ErrLastAdministrator):
@@ -164,7 +166,11 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 		managedUserFailure(w, err)
 		return
 	}
-	user, err := a.store.SetManagedSiteUserGrant(r.Context(), a.siteID, p.UserID, userID, expected, grant)
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	user, err := a.store.SetDeskSiteUserGrant(r.Context(), authority, userID, expected, grant)
 	if err != nil {
 		managedUserFailure(w, err)
 		return
@@ -221,12 +227,16 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		problem(w, http.StatusUnprocessableEntity, "username", "Use 1 to 64 letters, digits, dots, hyphens or underscores, starting with a letter or digit.")
 		return
 	}
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
 	var user storage.ManagedSiteUser
 	var err error
 	if in.InviteEmail != "" {
-		user, err = a.inviteSiteUser(r, p, in.Username, in.InviteEmail, in.Role, in.Locale)
+		user, err = a.inviteSiteUser(r, authority, in.Username, in.InviteEmail, in.Role, in.Locale)
 	} else {
-		user, err = a.identity.CreateManagedUser(r.Context(), p, in.Username, in.Password, in.Role, in.Locale)
+		user, err = a.identity.CreateManagedUser(r.Context(), authority, in.Username, in.Password, in.Role, in.Locale)
 	}
 	switch {
 	case errors.Is(err, access.ErrRecoveryAddress):

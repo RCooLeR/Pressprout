@@ -107,6 +107,35 @@ func TestSiteUsersHTTPContract(t *testing.T) {
 	users := "/api/v1/users"
 	editorPath := users + "/" + editor.String()
 	grantPath, historyPath := editorPath+"/grant", editorPath+"/grant-history"
+	t.Run("session revoked before the managed write", func(t *testing.T) {
+		login, err := identity.SignIn(ctx, site, "grant-operator", password)
+		must(err)
+		actor, err := identity.Authenticate(ctx, site, login.Token)
+		must(err)
+		digest, err := sessionDigest(login.Token)
+		must(err)
+		must(store.RevokeUserSession(ctx, site, digest))
+		raw, err := json.Marshal(map[string]string{"username": "expired-write", "password": password, "role": "admin"})
+		must(err)
+		r := httptest.NewRequest("POST", origin.String()+users, bytes.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.AddCookie(&http.Cookie{Name: api.cookie, Value: login.Token})
+		w := httptest.NewRecorder()
+		api.createSiteUser(w, r, actor)
+		if _, err := store.SiteUserCredential(ctx, site, "expired-write"); w.Code != 401 || err != storage.ErrNotFound {
+			t.Fatalf("revoked create returned %d, account absent = %t", w.Code, err == storage.ErrNotFound)
+		}
+		r = httptest.NewRequest("PUT", origin.String()+grantPath, bytes.NewBufferString(`{"role":"admin"}`))
+		r.SetPathValue("id", editor.String())
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("If-Match", versionTag(1))
+		r.AddCookie(&http.Cookie{Name: api.cookie, Value: login.Token})
+		w = httptest.NewRecorder()
+		api.setSiteUserGrant(w, r, actor)
+		if w.Code != 401 {
+			t.Fatalf("revoked grant change returned %d", w.Code)
+		}
+	})
 	request("GET", users, "", "", nil, 401)
 	request("GET", users, foreignLogin.Token, "", nil, 401)
 	request("GET", users, editorToken, "", nil, 403)
