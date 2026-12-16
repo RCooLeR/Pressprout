@@ -150,7 +150,7 @@ func (a *API) previewSelectedMedia(w http.ResponseWriter, r *http.Request, p acc
 
 func (a *API) referenceUsage(w http.ResponseWriter, r *http.Request, p access.Principal, kind string, id uuid.UUID) {
 	invalid := func() {
-		problem(w, http.StatusBadRequest, "reference-usage-query", "Choose draft, scheduled, or public usage and use the returned page cursor.")
+		problem(w, http.StatusBadRequest, "reference-usage-query", "Choose draft, scheduled, public, or history usage and use the returned page cursor.")
 	}
 	if len(r.URL.RawQuery) > 512 {
 		invalid()
@@ -171,7 +171,7 @@ func (a *API) referenceUsage(w http.ResponseWriter, r *http.Request, p access.Pr
 	switch stage {
 	case "":
 		stage = "draft"
-	case "draft", "scheduled", "public":
+	case "draft", "scheduled", "public", "history":
 	default:
 		invalid()
 		return

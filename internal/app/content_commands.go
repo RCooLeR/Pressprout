@@ -50,6 +50,10 @@ func contentCommand(output io.Writer) *cli.Command {
 			forModule(builtinmodules.Syndication, contentSyndicationCommand(output)),
 			contentStatusCommand(output),
 			contentReindexUsageCommand(output),
+			contentSubcommand("prune-revisions", "Preview obsolete drafts or confirm the exact revisions to remove", output,
+				func(ctx context.Context, store *storage.Store, in storage.PruneRevisionsInput) (storage.RevisionPrune, error) {
+					return store.PruneRevisions(ctx, in)
+				}, nil),
 			contentEnableSectionsCommand(output),
 			contentSubcommand("create", "Create the first draft revision", output,
 				func(ctx context.Context, store *storage.Store, in createDraftContentInput) (contentReceipt, error) {
@@ -57,6 +61,11 @@ func contentCommand(output io.Writer) *cli.Command {
 					draft, err := store.CreateDraft(ctx, in.CreateDraftInput)
 					return contentReceipt{ContentID: draft.ContentID, Revision: draft.Revision, Version: draft.Version}, err
 				}, func(in *createDraftContentInput, layout string) { in.LayoutKey = layout }),
+			contentSubcommand("transfer-owner", "Transfer an article to another site editor", output,
+				func(ctx context.Context, store *storage.Store, in storage.TransferOwnerInput) (contentReceipt, error) {
+					err := store.TransferOwner(ctx, in)
+					return contentReceipt{ContentID: in.ContentID, Version: in.ExpectedVersion + 1}, err
+				}, nil),
 			contentSubcommand("save", "Save a new draft revision", output,
 				func(ctx context.Context, store *storage.Store, in saveDraftContentInput) (contentReceipt, error) {
 					in.FeaturedImageVersionID = in.FeaturedImage.VersionID

@@ -32,12 +32,14 @@ test("a saved article analyzes primary and related focus groups separately and r
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
       if (path === "/api/v1/session") return json({username:"reviewer", role:"editor",
+        seo_preview:editable ? {title_pattern:"{title}", title_separator:"|", site_titles:{uk:"Сад",en:"Garden"},
+          types:{article:{title_pattern:"{title} {sep} {site}",description:"Article summary"}},social_title:"Shared title"} : undefined,
         site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:[...(editable ? ["content","seo"] : [])]});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return json({version:1, definition:{...type,fields:[]}});
       if (path === "/api/v1/content") return json({items:[article]});
       if (path === articlePath) {
-        if (method === "GET") return json(article);
+        if (method === "GET") return json(editable ? article : {...article, body:{...article.body, seo:undefined}});
         const changes = request.postDataJSON();
         draftWrites.push({tag:request.headers()["if-match"], changes});
         article = {...article, ...changes, version:article.version+1, draft_revision:article.draft_revision+1};
@@ -123,6 +125,18 @@ test("a saved article analyzes primary and related focus groups separately and r
     assert.equal(await button("Save focus phrases").isEnabled(), true);
     await page.getByText("No article override. The site default is outside this analysis.", {exact:true}).waitFor();
     await page.getByRole("navigation", {name:"Search and social metadata"}).getByRole("button", {name:"General"}).click();
+    const preview = group("Search preview");
+    assert.equal(await preview.locator("strong").innerText(), (await field("Title").inputValue()) + " | Сад");
+    assert.equal(await preview.locator("p").innerText(), "Article summary");
+    const tabs = page.getByRole("navigation", {name:"Search and social metadata"});
+    await tabs.getByRole("button", {name:"Social"}).click();
+    const social = group("Social preview");
+    assert.equal(await social.locator("strong").innerText(), "Shared title");
+    assert.equal(await social.locator("p").innerText(), "Article summary");
+    await field("Social title").fill("My own title");
+    assert.equal(await social.locator("strong").innerText(), "My own title");
+    await field("Social title").fill("");
+    await tabs.getByRole("button", {name:"General"}).click();
     await field("Search title").fill("М’якої води");
     await field("Search description").fill("М’яка вода у статті");
     const snippet = group("Search preview");
@@ -167,6 +181,11 @@ test("a saved article analyzes primary and related focus groups separately and r
     assert.deepEqual(reads, [true,true]);
 
     const viewer = await open(false);
+    await viewer.getByText("Suggested snippet from article text", {exact:true}).waitFor();
+    const viewerTabs = viewer.getByRole("navigation", {name:"Search and social metadata"});
+    await viewerTabs.getByRole("button", {name:"Social"}).click();
+    assert.equal(await viewer.getByRole("group", {name:"Social preview"}).locator("p").count(), 0);
+    await viewerTabs.getByRole("button", {name:"General"}).click();
     await viewer.getByText("SEO focus phrases", {exact:true}).click();
     const primary = viewer.getByRole("textbox", {name:"Primary phrase", exact:true});
     await primary.waitFor();

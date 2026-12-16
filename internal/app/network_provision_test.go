@@ -22,6 +22,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/networkroutes"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -182,7 +183,7 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 	recovery := reserve("recover-site", "Interrupted journal", "interrupted")
 	binding, err := alternateStore.ProvisionDestination(ctx, alternate)
 	must(err)
-	_, err = primary.BindNetworkProvision(ctx, home.SiteID, recovery.ProvisionKey, binding)
+	_, err = primary.BindNetworkProvision(ctx, home.SiteID, recovery.ProvisionKey, recovery.SiteID, binding)
 	must(err)
 	registry, err := modules.Compile()
 	must(err)
@@ -204,6 +205,28 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 	if _, err := provision(plan.ProvisionKey, alternateFile, "alternate-owner", passwordFile); !errors.Is(err, storage.ErrSiteInstallOccupied) {
 		t.Fatalf("other installed destination unexpectedly accepted the reservation: %v", err)
 	}
+
+	primaryHTTP.do(t, operatorCookie, http.MethodDelete, "/api/v1/network/sites/"+ready.SiteID.String(), map[string]uuid.UUID{"host_id": ready.HostID}, ready.Version, http.StatusNoContent, nil)
+	primaryHTTP.do(t, operatorCookie, http.MethodPost, "/api/v1/network/provisions", map[string]string{
+		"key": "duplicate-desk", "display_name": "Rejected", "public_origin": plan.DeskOrigin + ":8443", "desk_origin": "https://newdesk.example",
+	}, 0, http.StatusConflict, nil)
+	snapshot, err := primary.NetworkDirectorySnapshot(ctx, home.SiteID)
+	must(err)
+	manifest := map[uuid.UUID]networkUpgradeTarget{plan.SiteID: {SiteID: plan.SiteID}}
+	selected, err := selectNetworkUpgradeSites(snapshot, home.SiteID, manifest)
+	must(err)
+	if len(selected) != 1 || selected[0].SiteID != plan.SiteID {
+		t.Fatalf("unexpected remaining targets: %+v", selected)
+	}
+	_, err = networkroutes.Caddyfile(snapshot, []byte(`{"sites":[{"site_id":"`+plan.SiteID.String()+`","upstream":"127.0.0.1:9000"}]}`))
+	must(err)
+	if _, err := networkroutes.Caddyfile(snapshot, []byte(`{"sites":[]}`)); err == nil {
+		t.Fatal("missing backend accepted")
+	}
+	if receipt, err := alternateStore.InstalledSite(ctx); err != nil || receipt.SiteID != ready.SiteID {
+		t.Fatal("unregister changed destination")
+	}
+	reserve("recover-site", "Replacement", "interrupted")
 
 	targetHTTP := networkProvisionFixtureHTTP(t, target, targetReceipt, "target")
 	targetCookie := targetHTTP.login(t, "target-owner", password)

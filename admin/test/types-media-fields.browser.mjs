@@ -53,9 +53,9 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
       }
       if (url.pathname === "/api/v1/media/selections") {
         const kind = url.searchParams.get("kind");
-        return route.fulfill({json:{items:library.filter(item => kind !== "image" || item.detected_type.startsWith("image/"))}});
+        return route.fulfill({json:{items:library.filter(item => item.name.startsWith(url.searchParams.get("prefix") ?? "") && (kind !== "image" || item.detected_type.startsWith("image/")))}});
       }
-      if (/\/texts$/.test(url.pathname)) return route.fulfill({json:{alt:"", caption:"", revision:0}});
+      if (/\/texts$/.test(url.pathname)) return route.fulfill({json:{locale:url.searchParams.get("locale"), alt:"", caption:"Library caption", revision:1}});
       return route.fulfill({status:404, json:{detail:"Not found"}});
     });
     await page.goto(origin);
@@ -95,8 +95,12 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
     await button(galleryField, "Add image to Gallery").click();
     dialog = page.getByRole("dialog", {name:"Add image to Gallery"});
     assert.equal(await button(dialog, "reading-room.png").isDisabled(), true, "an image already in the gallery cannot be picked again");
-    await button(dialog, "garden.png").click();
-    await button(dialog, "east-wing.png").click();
+    for (const name of ["garden.png", "east-wing.png"]) {
+      await dialog.getByLabel("Search media").fill(name);
+      await button(dialog, "Search").click();
+      await button(dialog, "reading-room.png").waitFor({state:"detached"});
+      await button(dialog, name).click();
+    }
     await button(dialog, "Add to gallery").click();
     await dialog.waitFor({state:"detached"});
     const images = (await wire()).filter(value => value.field_id === gallery.id).sort((a, b) => Number(a.ordinal) - Number(b.ordinal));

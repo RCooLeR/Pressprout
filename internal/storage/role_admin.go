@@ -4,11 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 
 	"github.com/google/uuid"
 )
+
+// ErrRoleRestricted means a user manager lacks a capability of the current or proposed role.
+var ErrRoleRestricted = fmt.Errorf("role exceeds manager capabilities: %w", ErrForbidden)
 
 // ErrRoleInUse means a custom role still has accounts holding it.
 var ErrRoleInUse = errors.New("custom role is assigned to accounts")
@@ -61,7 +65,7 @@ func (s *Store) createManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 			return err
 		}
 		if !manages(actor, id, bits) {
-			return ErrForbidden
+			return ErrRoleRestricted
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_roles(site_id,role_id,label,capabilities,version) VALUES (?,?,?,?,1)`),
 			s.id(siteID), id, label, bits)
@@ -123,7 +127,7 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 			return ErrConflict
 		}
 		if !manages(actor, id, oldBits) || !manages(actor, id, bits) {
-			return ErrForbidden
+			return ErrRoleRestricted
 		}
 		if oldLabel == label && oldBits == bits {
 			result.Version = current
@@ -210,7 +214,7 @@ func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id 
 			return ErrConflict
 		}
 		if !manages(actor, id, bits) {
-			return ErrForbidden
+			return ErrRoleRestricted
 		}
 		var held bool
 		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_users WHERE site_id=? AND custom_role=?)`),

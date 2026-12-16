@@ -154,12 +154,21 @@ func TestReferenceUsageContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	read(q, 0)
+	history := q
+	history.Stage, history.Kind, history.TargetID = "history", "media", image.ID
+	if use := read(history, 2)[0]; use.Title != used.Title || use.Revision != 1 {
+		t.Fatalf("lost historical image blocker: %+v", use)
+	}
+	history.Scope.Locale = "uk"
+	read(history, 0)
+	history.Scope.Locale, history.Scope.ContentID = "en", decoy.ContentID
+	read(history, 0)
 	q.Stage = "public"
 	if use := read(q, 1)[0]; use.Revision != 1 || use.Title != "Frozen source" || use.Route != "/en/frozen" {
 		t.Fatalf("public selection drifted to the current draft: %+v", use)
 	}
 	q.Stage = "scheduled"
-	if use := read(q, 1)[0]; use.Revision != 1 || use.Title != "Frozen source" || use.DueAt == nil || !use.DueAt.Equal(scheduled.DueAt) || use.Action != "publish" {
+	if use := read(q, 1)[0]; use.Revision != 1 || use.Title != "Frozen source" || use.DueAt == nil || !use.DueAt.Equal(scheduled.DueAt) || use.Action != "replace" || use.Action != scheduled.Action {
 		t.Fatalf("schedule selection drifted to the current draft: %+v", use)
 	}
 	restored, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site}, ContentID: used.ContentID,

@@ -233,6 +233,36 @@ func TestEditorialCampaignContract(t *testing.T) {
 	if len(done[0].Receipt) != 2 || done[0].Receipt[0].Generation != 1 || done[0].Receipt[1].Generation != 1 {
 		t.Fatalf("competing proposals interleaved existing schedules: %+v", done[0].Receipt)
 	}
+	// A proposal must not silently displace a pending withdrawal.
+	withdrawal := intent(replace, "withdraw", "").schedule(site, host, publisher)
+	withdrawal.ExpectedGeneration = 1
+	withdrawal.DueAt = due.Add(time.Hour)
+	pinned, err := store.SchedulePublication(ctx, withdrawal)
+	check(err)
+	replacement := intent(replace, "replace", "/uk/campaign")
+	replacement.ExpectedGeneration = pinned.Generation
+	another := create(6, "Additional launch", "en")
+	next := CampaignProposal{ID: uuid.New(), Title: "Change of plan", Actions: []CampaignAction{replacement, intent(another, "publish", "/en/additional")}}
+	propose(next)
+	details, err := store.EditorialCampaign(ctx, scope, next.ID)
+	check(err)
+	if displaced := details.Members[0].Pending; displaced == nil || displaced.Action != "withdraw" || displaced.Generation != pinned.Generation {
+		t.Fatalf("missing pending withdrawal: %+v", details)
+	}
+	_, err = authorize(publisher, next.ID)
+	want(err, ErrConflict)
+	unchanged, err := store.PublicationSchedule(ctx, site, replace.ContentID)
+	check(err)
+	if unchanged.Action != "withdraw" || unchanged.Generation != pinned.Generation {
+		t.Fatal("withdrawal lost without consent")
+	}
+	consent := map[uuid.UUID]int64{replace.ContentID: pinned.Generation}
+	withdrawal.ExpectedGeneration = pinned.Generation
+	withdrawal.DueAt = due.Add(2 * time.Hour)
+	_, err = store.SchedulePublication(ctx, withdrawal)
+	check(err)
+	_, err = store.AuthorizeCampaignReplacing(ctx, scope, host, publisher, next.ID, consent)
+	want(err, ErrConflict)
 	publish(late, "/en/manual")
 	now = due.Add(time.Second)
 	failuresByItem := make(map[uuid.UUID]string)

@@ -38,7 +38,7 @@ func downloadEditFailure(w http.ResponseWriter, err error) {
 		problem(w, http.StatusConflict, "download-account-mode",
 			"Keep the account download limit above zero, or at zero: switching it would change which grants are valid.")
 	case errors.Is(err, storage.ErrDownloadVersionGranted):
-		problem(w, http.StatusConflict, "download-version-granted", "Grants were issued for this version, so it stays bound to the download.")
+		problem(w, http.StatusConflict, "download-version-granted", "Revoke or wait for all grants for this version to expire before removing it.")
 	case errors.Is(err, storage.ErrDownloadLastVersion):
 		problem(w, http.StatusConflict, "download-last-version", "A download keeps at least one file version.")
 	case errors.Is(err, storage.ErrDownloadQuota):
@@ -75,7 +75,7 @@ type downloadDetailResponse struct {
 
 func (a *API) downloadDetailResponse(detail storage.DownloadPackageDetail) downloadDetailResponse {
 	response := downloadDetailResponse{DownloadPackageDetail: detail}
-	if detail.PublicVersionID != nil {
+	if detail.PublicVersionID != nil && !detail.PublicationUnavailable {
 		response.PublicURL = a.publicOrigin.JoinPath(downloads.PublicPath(detail.PackageID)).String()
 	}
 	return response
@@ -287,7 +287,7 @@ func (a *API) downloadVersionNotes(w http.ResponseWriter, r *http.Request, p acc
 	writeJSON(w, status, notes)
 }
 
-// removeDownloadPackageFile unbinds a version no grant references and returns
+// removeDownloadPackageFile removes or archives an inactive version and returns
 // the package.
 func (a *API) removeDownloadPackageFile(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !downloadOperator(w, p) {

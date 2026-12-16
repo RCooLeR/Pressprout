@@ -429,6 +429,7 @@ func (s *Service) GoogleDashboard(ctx context.Context, siteID uuid.UUID, publicO
 	rangeKey := fmt.Sprintf("%dd", days)
 
 	tok, cfg, sec, authErr := s.GoogleAccessToken(ctx, siteID)
+	dash.AuthFailed = view.Connected && authErr != nil
 	if authErr == nil && cfg.GA4PropertyID != "" {
 		var rep GA4Report
 		if !forceRefresh && s.readCache(ctx, siteID, ProviderGoogle, "ga4", rangeKey, &rep) {

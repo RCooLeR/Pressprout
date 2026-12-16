@@ -81,7 +81,6 @@
     "The address could not be confirmed. Try again later.": "Adresa nebyla potvrzena. Zkuste to znovu později.",
     "Password saved. Sign in with your username and new password.": "Heslo bylo uloženo. Přihlaste se svým uživatelským jménem a novým heslem.",
     "Choose your password": "Zvolte si heslo",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Tento odkaz na pozvánku je neplatný nebo vypršel. Požádejte správce webu, aby vás pozval znovu.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Vítejte! Zvolte heslo k účtu, do kterého jste byli pozváni, a poté se přihlaste uživatelským jménem z e-mailu.",
     "Saving…": "Ukládání…",
     "Save password": "Uložit heslo",
@@ -94,7 +93,9 @@
     "Pressprout recovery codes": "Kódy pro obnovení Pressprout",
     "Use a recovery code": "Použít kód pro obnovení",
     "Use your authenticator app": "Použít ověřovací aplikaci",
-    "Recovery code": "Kód pro obnovení"
+    "Recovery code": "Kód pro obnovení",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Platnost tohoto klíče pro nastavení vypršela. Spusťte nastavení znovu a nahraďte starý záznam v ověřovací aplikaci.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Odkaz v pozvánce je neplatný nebo jeho platnost vypršela. Na přihlašovací stránce zadejte své uživatelské jméno a požádejte o obnovení hesla nebo požádejte správce webu o zaslání odkazu k obnovení hesla."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Převést WordPress ACF text",
@@ -240,7 +241,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Požadavek na obnovení úložiště není k dispozici. Udržujte tuto stránku otevřenou, dokud není výsledek žádosti znám.",
     "Loading approved image request…": "Přihláška na vyžádání o schválení obrázku...",
     "Loading recent image requests…": "Přihlášení do nedávných žádostí o fotografie...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Zkontrolujte a vyřešte nebo výslovně opustíte nejisté požadavky na obrázek před zahájením dalšího.",
     "Image brief": "Krátký obrázek",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Použijte maximálně 4096 UTF-8 bajtů v obrázku.",
     "Retry same image request": "Zpět na stejnou žádost o obrázek",
@@ -252,7 +252,6 @@
     "Model:": "Modelové :",
     "Request": "žádost",
     "Result code:": "Kód výsledku :",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Dokončení poskytovatele není známo. Obnovte tuto žádost nebo ji výslovně opusťte před zahájením další. Opuštění neprokazuje, že poskytovatel přestal nebo že nebyly vynaloženy žádné náklady.",
     "Abandon uncertain request": "Zrušení nejisté žádosti",
     "Cancel image request": "Zrušit požadavek na obrázek",
     "The generated version is private.": "Generovaná verze je soukromá.",
@@ -282,7 +281,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Přidání tohoto obrázku by překročilo 2 MiB tělesného limitu. Nejdříve zkrátíme tělo.",
     "There is no proposed image to add.": "Není žádný návrh na přidání obrázku.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Obraz se změnil, zatímco tento návrh byl přezkoumán. Váš aktuální výběr je zachován.",
-    "The request could not be completed.": "Žádost nelze dokončit."
+    "The request could not be completed.": "Žádost nelze dokončit.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Výsledek některých požadavků na vytvoření obrázku je nejistý. Než zadání zopakujete, zkontrolujte jejich stav.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Není známo, zda poskytovatel práci dokončil. Než zadání zopakujete, zkontrolujte tento požadavek. Opuštění požadavku nezaručuje, že poskytovatel práci zastavil nebo že nevznikly žádné náklady.",
+    "Load older image requests": "Načíst starší požadavky na vytvoření obrázků",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Tento pracovní proces používá jiného poskytovatele nebo jiný postup. Ponechte proces s původní konfigurací spuštěný až do dokončení jeho úloh nebo potvrzení jejich zrušení."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Zkontrolujte přesné fráze",
@@ -410,7 +413,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Návrhy bohatého textu musí zachovat původní mezní prostory a nemohou přidávat přerušení řádků.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Toto pole se změnilo. Uložte své úpravy nebo požádejte o nové návrhy po uložení.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Udržujte nezměněné prostorové hranice a strukturální přerušení linek.",
-    "The request could not be completed.": "Žádost nelze dokončit."
+    "The request could not be completed.": "Žádost nelze dokončit.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Než do těla článku přidáte text, opravte jeho HTML nebo vraťte změny v kódu."
   },
   "article-messages": {
     "Language": "Jazyk",
@@ -531,7 +535,16 @@
     "This recovery copy is no longer available.": "Tato kopie obnovení již není k dispozici.",
     "This account cannot recover edits for this locale.": "Tento účet nemůže obnovit edice pro toto místo.",
     "The content type for this recovery copy is unavailable.": "Typ obsahu pro tuto kopii obnovení není k dispozici.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Heslo bylo aktualizováno a návrh byl změněn. Zkontrolujte aktuální návrh předtím, než znovu ušetříte."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Heslo bylo aktualizováno a návrh byl změněn. Zkontrolujte aktuální návrh předtím, než znovu ušetříte.",
+    "Review source article ↗": "Zkontrolovat zdrojový článek ↗",
+    "Use this source revision": "Použít tuto zdrojovou revizi",
+    "Revoke preview link": "Zneplatnit odkaz na náhled",
+    "Cancel": "Zrušit",
+    "Revision {revision} is scheduled for publication at {time}.": "Zveřejnění revize {revision} je naplánováno na {time}.",
+    "Withdraw and cancel scheduled publication": "Stáhnout a zrušit plánované zveřejnění",
+    "Withdraw and keep scheduled publication": "Stáhnout a zachovat plánované zveřejnění",
+    "The restored draft omits terms no longer available in this language.": "Obnovený koncept neobsahuje termíny, které už v tomto jazyce nejsou dostupné.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Původní revize není dostupná. Vaše úpravy jsou stále uložené v tomto prohlížeči, ale nelze je automaticky sloučit."
   },
   "article-module-actions": {
     "Module actions": "Modulární akce",
@@ -578,7 +591,8 @@
     "Desktop": "Desktopové",
     "Mobile": "Mobilní",
     "{count} / {limit} characters": "{count} / {limit} znaků",
-    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO."
+    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO.",
+    "Suggested snippet from article text": "Navržený úryvek z textu článku"
   },
   "block-messages": {
     "Add media": "Přidat média",
@@ -1086,7 +1100,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Tato stopa již není v tomto případě k dispozici. Aktualizujte, abyste viděli aktuální vzorky.",
     "Retry trace": "Zpět na stopy",
     "Loading request traces…": "Požadavky na sledování...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Sampling je invalidní. {variable} při spuštění serveru.",
     "No sampled requests on this instance yet.": "Žádné vzorkové žádosti v tomto případě zatím nebyly podány.",
     "Request diagnostics": "Požádat o diagnostiku",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Události publikování z databáze webu a stopy požadavků vyzkoušené touto instancí serveru.",
@@ -1119,7 +1132,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Sampling je vypnutý.",
+    "HTML caching is disabled on this instance.": "V této instanci je ukládání HTML do mezipaměti vypnuté."
   },
   "diagnostics": {
     "Module action": "Modul akce",
@@ -1190,7 +1205,8 @@
     "Discussion policy saved.": "Diskuse o politice zachráněna.",
     "Discussion policy changed. Check the current setting and save again.": "Politika diskuze se změnila. Zkontrolujte aktuální nastavení a uložte znovu.",
     "Discussion status updated.": "Aktualizovaný stav diskuze.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Tento komentář se změnil, když jste ho přezkoumávali. Zkontrolujte aktuální stav předtím, než to zkusíte znovu."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Tento komentář se změnil, když jste ho přezkoumávali. Zkontrolujte aktuální stav předtím, než to zkusíte znovu.",
+    "Pending comments": "Čekající komentáře"
   },
   "download-limits": {
     "Grant quota": "Grantová kvóta",
@@ -1268,7 +1284,12 @@
     "Withdraw": "Odstoupit",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Vyberte budoucí čas pro každou akci a vyberte událost, kdy se místní čas opakuje.",
     "Due at ({timezone})": "Dvojice ({timezone})",
-    "Campaign authorized": "Povolená kampaň"
+    "Campaign authorized": "Povolená kampaň",
+    "Pending action to replace": "Čekající akce k nahrazení",
+    "Replace the pending actions shown above": "Nahradit výše uvedené čekající akce",
+    "End at (optional)": "Konec na (volitelné)",
+    "End time occurrence": "Konec času události",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Vyberte platný čas ukončení po zveřejnění. Pokud se místní čas opakuje, vyberte jeho výskyt."
   },
   "editorial-review": {
     "Decision recorded": "Rozhodnutí zaznamenané",
@@ -1324,7 +1345,12 @@
     "Comment added.": "Jak jsem přidal.",
     "Review requested.": "Žádost o revizi.",
     "Review decision saved.": "Rozhodnutí o revizi zachráněno.",
-    "The preview server returned an invalid URL.": "Server předběžného zobrazení vrátil neplatnou hodnotu URL."
+    "The preview server returned an invalid URL.": "Server předběžného zobrazení vrátil neplatnou hodnotu URL.",
+    "Decision recorded by {username}": "Rozhodnutí zaznamenal uživatel {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Jakmile požádáte o kontrolu, bude tato i každá další revize článku před zveřejněním vyžadovat nezávislé schválení.",
+    "No independent publisher is available for this language.": "Pro tento jazyk není dostupný nezávislý vydavatel.",
+    "Update reviewer": "Změnit recenzenta",
+    "Reviewer updated.": "Recenzent byl změněn."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Nakládání s editačními nástroji...",
@@ -1397,7 +1423,8 @@
     "The cover image changed in your working draft.": "Obraz na obálce se změnil ve vašem pracovním návrhu.",
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázek není k dispozici jako obal.",
     "The request could not be completed.": "Žádost nelze dokončit.",
-    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO."
+    "Only accounts with the SEO capability change these fields.": "Tato pole mění jen účty s oprávněním SEO.",
+    "Discard proposal and replace external access token": "Zahodit návrh a nahradit token pro externí přístup"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1662,7 +1689,14 @@
     "Body, fields and categories change in Edit.": "Tělo, pole a kategorie se v Edit.",
     "Choose a valid future time in your local time zone.": "Vyberte platný budoucí čas ve vašem místním časovém pásmu.",
     "Choose which occurrence of this local time to schedule.": "Vyberte, jaký čas v tomto místním čase plánovat.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Přidat štítek ke konceptům",
+    "Remove tag from drafts": "Odebrat štítek z konceptů",
+    "Select articles in one language to edit tags.": "Chcete-li upravit štítky, vyberte články v jednom jazyce.",
+    "No matching articles in Trash.": "V koši nejsou žádné odpovídající články.",
+    "Manage the pending schedule in Edit.": "Naplánované zveřejnění spravujte v nabídce „Upravit“.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Přeskočeno. Než článek nastavíte jako soukromý, upravte plánované zveřejnění v nabídce „Upravit“.",
+    "Draft revision {revision} saved. Could not change the status.": "Koncept revize {revision} byl uložen. Stav se nepodařilo změnit."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trvale smazat",
@@ -1677,7 +1711,7 @@
     "Article deleted permanently.": "Článek byl trvale vymazán.",
     "{count} articles deleted permanently.": "{count} článků trvale odstraněno.",
     "Menu items removed: {count}.": "Zobrazit všechny položky: {count}",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Jiné články stále vkládají tuto sekci, nebo zaměstnanec dodává své události. Zkuste to znovu později."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Některá z uchovaných revizí stále obsahuje tuto sekci nebo pracovní proces doručuje její události."
   },
   "features/downloads/downloads-messages": {
     "Public URL": "Veřejná adresa URL",
@@ -1958,8 +1992,6 @@
     "Copy": "Kopírovat",
     "Token copied.": "Kopírování tokenů .",
     "Could not copy. Select the token and copy it by hand.": "Nemohla jsem kopírovat. Vyberte kód a kopírujte ho ručně.",
-    "Download URL": "Download URL Kč",
-    "Terms URL": "Články URL",
     "Done": "Hotovo",
     "Download changed": "Download změn",
     "Version removed": "Odstraněná verze",
@@ -1968,7 +2000,13 @@
       "few": "Zneplatněná stažení: {count}.",
       "many": "Zneplatněná stažení: {count}.",
       "other": "Zneplatněná stažení: {count}."
-    }
+    },
+    "Direct download URL": "Přímá adresa URL ke stažení",
+    "Browser link": "Odkaz pro prohlížeč",
+    "Account ID": "ID účtu",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Propojený článek se změnil nebo už není veřejný. Pro aktuální veřejnou revizi vytvořte nový soubor ke stažení a nahraďte staré odkazy a oprávnění.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Archivovat {name}? Záznamy o dřívějších oprávněních, poznámkách a staženích zůstanou zachovány. Verzi obnovíte jejím opětovným přidáním.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Pošlete příjemci odkaz pro prohlížeč a token předejte zvlášť. Přímá adresa URL vyžaduje ověření."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Redakce",
@@ -2130,7 +2168,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "Zobrazit článek „{title}“ Články, které ho používají, si ponechávají své bloky.",
     "Save": "Uložit",
     "Product reference": "Odkaz na produkt",
-    "Select an approved product offer.": "Vyberte schválenou nabídku produktu."
+    "Select an approved product offer.": "Vyberte schválenou nabídku produktu.",
+    "Refresh patterns": "Obnovit vzory",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} ve vzoru „{title}“ odkazuje na sekci, která zde není dostupná. Pro vložení vzoru vyberte náhradní sekci."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2159,7 +2199,13 @@
     "Add media": "Přidat média",
     "Insert into article": "Vložit do článku",
     "This content type has no body text. Use the title and its fields.": "Tento typ obsahu nemá žádný text těla. Použijte název a jeho pole.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tento článek má ještě tělesný text z předchozího. Ušetřete ji odstraňuje tělo; předchozí revize udržet."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Tento článek má ještě tělesný text z předchozího. Ušetřete ji odstraňuje tělo; předchozí revize udržet.",
+    "Restore from Trash": "Obnovit z koše",
+    "Choose a language": "Vybrat jazyk",
+    "Could not load translations.": "Překlady nelze přeložit.",
+    "Make revision {revision} public": "Nastavit revizi {revision} jako veřejnou",
+    "Make revision {revision} private": "Nastavit revizi {revision} jako soukromou",
+    "Publish draft revision {revision}": "Zveřejnit koncept revize {revision}"
   },
   "features/editor/fields/design": {
     "Content": "Obsah",
@@ -2277,7 +2323,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} upravuje tento článek. Úpravy jsou pozastaveny, dokud neodejde nebo je nepřevezmete.",
     "You are editing this article. Others can read it until you leave.": "Upravujete tento článek. Ostatní si ho mohou přečíst, dokud neodejdete.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Živé aktualizace nejsou dostupné. Ukládání stále kontroluje novější revize.",
-    "Dismiss": "Zavřít"
+    "Dismiss": "Zavřít",
+    "Your editing session expired. Try taking over again.": "Platnost relace úprav vypršela. Zkuste znovu převzít úpravy.",
+    "This account cannot edit this article.": "Tento účet nemůže upravovat tento článek.",
+    "Could not take over. Try again.": "Úpravy se nepodařilo převzít. Zkuste to znovu."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO kontroly",
@@ -2522,7 +2571,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Vyberte proměnnou, kterou chcete vložit do kurzoru. Neznámé proměnné nelze uložit.",
     "Template saved. New messages use it right away.": "Chrám je zachráněn. Nové zprávy ji okamžitě použijí.",
     "The template cannot be saved. Correct the marked problems.": "Chrám nemůže být zachráněn. Oprava označených problémů.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Tento chrám se změnil jinde. Editor nyní zobrazí uloženou verzi; změny použijte znovu.",
     "Could not save the template.": "Nemohli zachránit chrám.",
     "The built-in text applies again.": "Vestavěný text se opět použije.",
     "Could not reset the template.": "Nemohla jsem obnovit chrám.",
@@ -2742,7 +2790,11 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Tato šablona byla změněna jinde. Porovnejte svůj koncept s uloženým textem níže.",
+    "Reapply draft": "Znovu použít koncept",
+    "Keep only one route for {sender}.": "Pro odesílatele {sender} ponechte jen jednu trasu.",
+    "The message content has expired and cannot be resent.": "Platnost obsahu zprávy vypršela a zprávu nelze znovu odeslat."
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Tato verze není dostupná.",
@@ -2881,7 +2933,6 @@
     "Newest": "Nově",
     "Show this version": "Zobrazit tuto verzi",
     "Upload a new version": "Upload nové verze",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nová verze zachovává místo tohoto souboru v knihovně a začíná tím, že obsahuje alt text, titulky, popis a oprávnění této verze, které pak můžete upravovat. Články si ponechávají verzi, kterou již používají, dokud ji nenahradí editor.",
     "Drop a file to upload": "Přidat soubor k nahrávání",
     "Select a file": "Vyberte si soubor",
     "Replacement file": "Nahrazení souboru",
@@ -2915,7 +2966,15 @@
     "Library defaults · {language}": "Knihovna - {language}",
     "The library alt text and caption could not be loaded.": "Text a nápisy knihovny se nedají načítat.",
     "The article keeps its own copy; edit it there.": "Článek si ponechává vlastní kopii; tam jej upravte.",
-    "Select a file to see its details.": "Vyberte soubor, abyste si mohli prohlédnout jeho podrobnosti."
+    "Select a file to see its details.": "Vyberte soubor, abyste si mohli prohlédnout jeho podrobnosti.",
+    "Article revision": "Revize článku",
+    "Video poster or subtitles": "Náhledový obrázek videa nebo titulky",
+    "Some selected files are no longer available. Review your selection and try again.": "Některé vybrané soubory už nejsou dostupné. Zkontrolujte výběr a zkuste to znovu.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "Obrázky pro SEO musí být ve formátu JPEG, PNG, GIF nebo WebP. Formát SVG není dostupný.",
+    "Approve inline image": "Schválit obrázek vložený do textu",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Tento náhledový obrázek je před návštěvníky skrytý. Schválením ho okamžitě zpřístupníte na celém webu, i když se titulky nepodaří uložit.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Jiný redaktor změnil náhledový obrázek nebo titulky. Před opětovným načtením zkopírujte své změny.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nová verze zachová umístění souboru v knihovně a převezme alternativní text, popisky, popis a informace o právech z nejnovější verze ({source}). Tyto údaje pak můžete upravit. Články budou nadále používat stávající verzi, dokud ji redaktor nenahradí."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3119,7 +3178,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Žádné menu v tomto jazyce nemá klíč „{key} “, takže toto místo nezobrazuje žádné menu.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Odloženo z předchozího tématu. Vymažte ji nebo si ji ponechte pro téma, které zobrazuje toto umístění.",
     "Save changes": "Uložit změny",
-    "Primary menu": "Hlavní menu"
+    "Primary menu": "Hlavní menu",
+    "Selected locations will change when you save this menu with items.": "Vybraná umístění se změní po uložení této nabídky s položkami.",
+    "Add an item before assigning this menu to a display location.": "Než nabídce přiřadíte místo zobrazení, přidejte položku.",
+    "The menu was saved, but its display locations could not be updated.": "Nabídka byla uložena, ale místa zobrazení se nepodařilo aktualizovat.",
+    "Retry display locations": "Znovu zkusit aktualizovat místa zobrazení"
   },
   "features/overview/overview-messages": {
     "Overview": "Přehled",
@@ -3347,7 +3410,15 @@
     "This page is already the root of a site section.": "Tato stránka už je kořenem sekce webu.",
     "The site section could not be saved.": "Sekci webu se nepodařilo uložit.",
     "Reload": "Znovu načíst",
-    "Open the page tree": "Otevřít strom stránek"
+    "Open the page tree": "Otevřít strom stránek",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Tato stránka je kořenovou stránkou sekce webu. Správce webu může znovu zapnout „Sekce webu“ a stránku spravovat.",
+    "The tree changed. Review the updated tree and try again.": "Strom se změnil. Zkontrolujte aktualizovaný strom a zkuste to znovu.",
+    "The page tree is full.": "Strom stránek je plný.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Přidané stránky: {completed} z {total}. Stránku „{title}“ se nepodařilo přidat. {cause}",
+    "Spaces left in the tree: {remaining}": "Volná místa ve stromu: {remaining}",
+    "Select fewer pages to fit the tree.": "Vyberte méně stránek, aby se vešly do stromu.",
+    "Menu language": "Menu Jazyk",
+    "Pages without a menu in their language show no navigation links.": "Na stránkách bez nabídky v jejich jazyce se nezobrazují navigační odkazy."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3738,7 +3809,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Jednotné přihlašování je vypnuté.",
+    "Settings › Modules": "Nastavení › Moduly",
+    "Checking sign-in providers…": "Kontrola poskytovatelů přihlášení…",
+    "Could not check sign-in providers.": "Poskytovatele přihlášení se nepodařilo zkontrolovat."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Hledání titulu",
@@ -4003,7 +4078,13 @@
     "Keep my edits": "Držte si své edice",
     "Use saved details": "Použijte uložené detaily",
     "Your network access is no longer available.": "Váš přístup k síti již není k dispozici.",
-    "Discard your unsaved directory edits?": "Vyhodit vaše nespasené adresáře edice?"
+    "Discard your unsaved directory edits?": "Vyhodit vaše nespasené adresáře edice?",
+    "Cancel reservation for {name}": "Zrušit rezervaci pro {name}",
+    "Unregister {name}": "Zrušit registraci {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Zrušit rezervaci pro {name} a uvolnit její klíč a adresy?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Odebrat {name} z adresáře? Instalace a nasazené trasy zůstanou beze změny.",
+    "Directory entry removed.": "Záznam byl z adresáře odebrán.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Tento záznam se nepodařilo odebrat. Obnovte seznam webů a zkontrolujte změny. Po zahájení přípravy prostředí už rezervaci nelze zrušit."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinky",
@@ -4112,7 +4193,9 @@
     "Use saved settings": "Používejte uložené nastavení",
     "Could not save reading settings. Check that each chosen page is still public.": "Nemohl uložit nastavení čtení. Zkontrolujte, zda je každá vybraná stránka stále veřejná.",
     "The default language is served at /. Every other language is served at /<code>/.": "Výchozí jazyk je podáván na /. Všechny ostatní jazyky jsou podávány na /<code>/.",
-    "Served at {path}": "Přihlášené {path}"
+    "Served at {path}": "Přihlášené {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Vyberte různé stránky pro úvodní stránku a stránku příspěvků nebo zrušte výběr stránky příspěvků.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tento jazyk byl změněn jinde. Pokud ponecháte své úpravy, jazyk se zachová. Odstranění potvrďte opětovným odebráním jazyka."
   },
   "features/settings/search-messages": {
     "Search settings": "Nastavení vyhledávání",
@@ -4134,7 +4217,8 @@
     "Ready": "Připraven",
     "Not ready": "Nepřipraven",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Změny platí na všech serverech. Přihlašovací údaje připojení a nainstalované modely spravuje provozovatel serveru.",
-    "Desired mode: {mode}": "Požadovaný režim: {mode}"
+    "Desired mode: {mode}": "Požadovaný režim: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "V některých jazycích je dostupné vyhledávání s řazením podle relevance. Ostatní jazyky používají vyhledávání podle klíčových slov."
   },
   "features/settings/settings-messages": {
     "General": "Generál",
@@ -4523,7 +4607,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Nejnovější importy",
+    "Older imports": "Starší importy",
+    "Details omitted from the report: {count}": "Počet podrobností vynechaných ze zprávy: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Toto pravidlo bylo změněno jinde. V obnoveném seznamu vyberte „Upravit“, zkontrolujte nejnovější hodnoty a znovu použijte své změny.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Výsledek zálohování {bundle} není znám. Před dalším pokusem obnovte složku a zkontrolujte balíček."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomické",
@@ -4633,7 +4722,10 @@
     "Could not load the terms.": "Nemohla jsem si vytisknout podmínky.",
     "Could not load the site languages.": "Nemohla jsem načíst jazyky stránek.",
     "Unknown taxonomy": "Neznámá taxonomie",
-    "This address names no taxonomy.": "Tato adresa nenazývá taxonomii."
+    "This address names no taxonomy.": "Tato adresa nenazývá taxonomii.",
+    "Current parent": "Aktuální nadřazená kategorie",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Uložená vlastní pole a přesměrování ze starších adres archivu v tomto jazyce budou odstraněna.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Podřízené kategorie se přesunou o úroveň výš až po odstranění posledního překladu nadřazené kategorie."
   },
   "features/themes/themes-messages": {
     "Themes": "Témata",
@@ -4873,7 +4965,9 @@
     "Enter a colour as #rrggbb.": "Zadejte barvu jako #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Zadejte číslo s px, rem, em, ch, ex, vw, vh nebo %.",
     "Enter font families separated by commas; quote names with spaces.": "Zadejte písma rodin oddělených komnatami; citovat jména s mezerami.",
-    "Choose one of the options.": "Vyberte jednu z možností."
+    "Choose one of the options.": "Vyberte jednu z možností.",
+    "Review restore to default": "Zkontrolovat obnovení výchozího nastavení",
+    "Save or discard changes before activating a release.": "Před aktivací vydání změny uložte nebo zahoďte."
   },
   "features/types/types-messages": {
     "All types": "Všechny typy",
@@ -5319,7 +5413,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Povinná pole navrhněte před vytvořením typu. Později přidaná pole musí být nepovinná.",
+    "Type created. Settings were not saved.": "Typ byl vytvořen. Nastavení se neuložilo.",
+    "Retry settings": "Znovu zkusit uložit nastavení",
+    "Schema update to version {version} is pending ({phase}).": "Aktualizace schématu na verzi {version} čeká na provedení ({phase}).",
+    "Resume": "Pokračovat",
+    "Hide from editor": "Skrýt v editoru",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Hodnoty zůstanou dostupné pro motivy a API. Skrýt lze jen nepovinná pole bez výchozích hodnot, na kterých nezávisí žádná pravidla.",
+    "New fields on a registered type must be optional.": "Nová pole registrovaného typu musí být nepovinná.",
+    "A saved optional field can become required only with conditional logic.": "Uložené nepovinné pole lze nastavit jako povinné pouze pomocí podmíněné logiky."
   },
   "features/users/identity-messages": {
     "Add role": "Přidejte roli",
@@ -5438,7 +5541,14 @@
     "Sent {username} a password reset link": "Uživateli {username} byl odeslán odkaz pro obnovení hesla",
     "{username} made new recovery codes": "{username} vytvořil nové kódy pro obnovení",
     "{username} signed in with a recovery code": "{username} se přihlásil kódem pro obnovení",
-    "Unused recovery codes left: {count}": "Zbývající nepoužité kódy pro obnovení: {count}"
+    "Unused recovery codes left: {count}": "Zbývající nepoužité kódy pro obnovení: {count}",
+    "You can only manage roles with capabilities you have.": "Můžete spravovat pouze role, jejichž veškerá oprávnění máte i vy.",
+    "Transferred article {article} from {previous} to {username}": "Článek {article} byl převeden z účtu {previous} na účet {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Před resetováním ověřovací aplikace změny oprávnění uložte nebo vraťte zpět.",
+    "Cancel pending change": "Zrušit čekající změnu",
+    "Pending change canceled.": "Čekající změna byla zrušena.",
+    "There is no pending change. Reload the page.": "Žádná změna nečeká na provedení. Načtěte stránku znovu.",
+    "Linked, provider unavailable": "Propojeno, poskytovatel nedostupný"
   },
   "features/users/notification-messages": {
     "Notifications": "Oznámení",
@@ -5596,7 +5706,6 @@
     "Scope": "Rozsah",
     "Whole site only": "Celá stránka pouze",
     "One language required": "Jeden jazyk požadovaný",
-    "Any language or article": "Jakýkoli jazyk nebo článek",
     "Read drafts": "Číst návrhy",
     "Publish": "Publikovat",
     "Moderate discussion": "Moderní diskuse",
@@ -5682,7 +5791,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Uživatel byl přidán. E-mail s pozvánkou je na cestě; odkaz v něm funguje 72 hodin.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Pošlete odkaz pro obnovení hesla na adresu pro obnovení tohoto účtu. Odkaz funguje jednou, po dobu 30 minut.",
     "Reset link sent.": "Odkaz pro obnovení byl odeslán.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Odkaz odeslaný v posledních 30 minutách stále funguje. Požádejte uživatele, aby zkontroloval poštu.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Tento účet nemá adresu pro obnovení. Požádejte jeho držitele, aby si ji přidal v profilu.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Tento server neposílá e-maily k účtům. Nové heslo nastavte příkazem pressprout user recover.",
     "Could not send the reset link.": "Odkaz pro obnovení se nepodařilo odeslat.",
@@ -5723,7 +5831,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Všechny jazyky nebo jeden jazyk",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Odkaz v pozvánce nebo odkaz k obnovení hesla stále funguje. Požádejte uživatele, aby zkontroloval poštu.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Ztratili jste zařízení? Požádejte jiného správce o resetování ověřovací aplikace v části „Uživatelé“. Po ověření vaší totožnosti může také správce serveru spustit příkaz pressprout user authenticator-reset.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Odhlášení ze všech ostatních relací se nezdařilo. Zkuste to znovu volbou „Odhlásit ze všech ostatních relací“."
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadejte platný text bez nulových znaků.",
@@ -5832,7 +5944,9 @@
     "{label}, saved draft": "{label}, zachráněný návrh",
     "Revision {revision} · {title} · {date} · {actor}": "Revize {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, jménem uživatele {editor}",
-    "{agent}, on behalf of a removed account": "{agent}, jménem odstraněného účtu"
+    "{agent}, on behalf of a removed account": "{agent}, jménem odstraněného účtu",
+    "Assigned term IDs": "ID přiřazených termínů",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revizi {revision} nelze obnovit, protože opakovaně použitelná sekce byla trvale odstraněna."
   },
   "image-picker-messages": {
     "Preview image": "Preview obrázek",
@@ -5971,7 +6085,9 @@
     "Inspect source revision {rev}": "Inspekce zdroje revize {rev}",
     "Retry source revision": "Revize zdrojů Retry",
     "Source blocks and fields": "Zdrojové bloky a pole",
-    "Acknowledge this source revision": "Přijměte tuto revizi zdroje"
+    "Acknowledge this source revision": "Přijměte tuto revizi zdroje",
+    "The source edition is in the trash.": "Zdrojové vydání je v koši.",
+    "You do not have access to the source edition.": "Nemáte přístup ke zdrojovému vydání."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Srovnání překrývajících edic",
@@ -6076,7 +6192,8 @@
     "Inline image": "Inline obrázek",
     "Gallery image": "Galerie obrázků",
     "Publish": "Publikovat",
-    "Withdraw": "Odstoupit"
+    "Withdraw": "Odstoupit",
+    "Earlier revisions": "Dřívější revize"
   },
   "rich-editor-messages": {
     "Paragraph text": "Text odstavce",
@@ -6132,12 +6249,15 @@
     "Visual": "vizuální",
     "HTML source": "HTML zdrojů",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Tento HTML obsahuje obsah, který vizuální editor nemůže zachovat. Upravte zdroj HTML pro použití vizuálního editoru.",
-    "Try a smaller edit or switch to HTML source.": "Zkuste menší úpravy nebo přepněte na zdroj HTML ."
+    "Try a smaller edit or switch to HTML source.": "Zkuste menší úpravy nebo přepněte na zdroj HTML .",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Některé vložené odkazy byly odstraněny, protože jejich cíle nebo atributy nejsou podporovány."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML by překročilo {size} KiB.",
     "The field would exceed {count} content nodes.": "Pole by přesahovalo {count} obsahových uzlin.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Formátování by překročilo {depth} úrovní HTML hnízdění."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Formátování by překročilo {depth} úrovní HTML hnízdění.",
+    "The article would exceed {count} blocks.": "Článek by překročil limit počtu bloků ({count}).",
+    "The article would exceed {count} list items.": "Článek by překročil limit počtu položek seznamu ({count})."
   },
   "schedule-messages": {
     "Publish": "Publikovat",
@@ -6208,7 +6328,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "V těchto termínech žádné termíny. Změňte data nebo filtry nebo otevřete článek, abyste jej naplánovali.",
     "Untitled article": "Neznámý článek",
     "Ends": "Konec",
-    "Load more schedules": "Více plánů na přihlášení"
+    "Load more schedules": "Více plánů na přihlášení",
+    "Load more schedules to see the rest of this day.": "Zbytek dne zobrazíte načtením dalších plánovaných zveřejnění."
   },
   "schema-messages": {
     "text": "Texty",
@@ -6479,7 +6600,6 @@
     "Signed proposal received.": "Podepsaný návrh obdržel.",
     "Source revocation accepted. The local edition is retained.": "Zrušení zdroje přijato. Místní edice je zachována.",
     "Edition detached. The local edition is retained.": "Vydavatelství se odděluje. Místní edice je zachována.",
-    "Detach this edition from future signed proposals?": "Oddělujete toto vydání od budoucích podepsaných návrhů?",
     "Source changed": "Změna zdroje",
     "Local changed": "Místní změny",
     "Active": "aktivní",
@@ -6493,7 +6613,11 @@
     "Revocation": "Zrušení",
     "Unchanged": "nezměněné",
     "Same content": "Stejný obsah",
-    "Conflict": "Konflikt"
+    "Conflict": "Konflikt",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Odpojit toto vydání? Opětovné připojení vyžaduje novější podepsanou aktualizaci ze stejného zdroje a opětovné udělení souhlasu.",
+    "Local excerpt": "Místní úryvek",
+    "Incoming excerpt": "Příchozí úryvek",
+    "Renew subscription": "Obnovit odběr"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Samostatné štítky s komáry.",
@@ -6853,7 +6977,13 @@
     "Your current account has no capability to give a key.": "Váš současný účet nemá žádné oprávnění, které by mohl klíči dát.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Čtení a náhled konceptů přichází s obsahem, SEO nebo publikováním. S jazykem platí jen obsah, SEO, publikování, diskuse a formuláře.",
     "Choose at least one permission.": "Vyberte alespoň jedno oprávnění.",
-    "Leave it empty to use every language your account can.": "Nechte prázdné, chcete-li použít každý jazyk, který váš účet smí."
+    "Leave it empty to use every language your account can.": "Nechte prázdné, chcete-li použít každý jazyk, který váš účet smí.",
+    "Clear this permission to use a language.": "Chcete-li použít jazyk, zrušte zaškrtnutí tohoto oprávnění.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "Pro MCP musí platnost klíče vypršet do 30 dnů od vytvoření. Při rotaci se původní data zachovají.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Tato doba platnosti vyhovuje pouze pro HTTP. Pro MCP ji zkraťte na nejvýše 30 dnů od vytvoření.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "Lhůta 30 dnů pro MCP uplynula. Vytvořte nový klíč pro MCP.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Byl dosažen limit klíčů. Zneplatněním nepoužívaných klíčů uvolníte místo pro aktivní klíče. Pokud byl dosažen limit uchovávaných klíčů, počkejte, až vyprší doba uchování historie klíčů.",
+    "This key is inactive. Revoke it and create a replacement.": "Tento klíč je neaktivní. Zneplatněte ho a vytvořte nový."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Propojit s existující jazykovou verzí",
@@ -6931,7 +7061,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Protokol souhlasů",
+    "Loading…": "Nabíjení...",
+    "Previous page": "Předchozí stránka",
+    "Next page": "Další stránka",
+    "Page {page} · {count} records": "Stránka {page} · Počet záznamů: {count}",
+    "Settings saved. Consent controls are still active.": "Nastavení bylo uloženo. Správa souhlasů je stále aktivní.",
+    "Settings saved. Could not verify whether consent controls are off.": "Nastavení bylo uloženo. Nepodařilo se ověřit, zda je správa souhlasů vypnutá.",
+    "Retry disabling consent": "Znovu zkusit vypnout správu souhlasů"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Připojení agenti",
@@ -6964,9 +7102,6 @@
     "Expired": "Vypršelo",
     "Revoked": "Odvoláno",
     "Revoke": "Odvolat",
-    "Publishes without approval": "Publikuje bez schválení",
-    "Allow publishing without approval": "Povolit publikování bez schválení",
-    "Require approval for publishing": "Vyžadovat schválení publikování",
     "No agent is connected.": "Není připojen žádný agent.",
     "Next page": "Další stránka",
     "Requested": "Požádáno",
@@ -7026,7 +7161,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Změny bez schválení",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "V rámci svých oprávnění může tento agent bez schválení zveřejňovat obsah, rušit zveřejnění, plánovat zveřejnění, rušit plány, přesouvat články do koše, vytvářet typy obsahu, aktualizovat schémata, ukládat návrhy a mazat mezipaměť.",
+    "Allow changes without approval": "Povolit změny bez schválení",
+    "Require approval for changes": "Vyžadovat schválení změn"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7153,10 +7292,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Návštěvníkům se zobrazí oznámení o údržbě (HTTP 503). Tým může dál upravovat obsah v administraci. Přihlášení členové týmu mohou oznámení obejít pouze tehdy, když mají administrace a veřejný web stejný název hostitele.",
+    "The maintenance message cannot exceed 500 characters.": "Oznámení o údržbě smí mít nejvýše 500 znaků."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7282,7 +7422,6 @@
   },
   "audit#screen": {
     "Load more": "Načíst další",
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7301,7 +7440,14 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated"
+    "SEO focus updated": "SEO focus updated",
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Trvalé odstranění nahradí předchozí záznamy o článku jediným záznamem o odstranění.",
+    "Permanently deleted": "Trvale odstraněno",
+    "Redirect set": "Přesměrování nastaveno",
+    "Redirect removed": "Přesměrování odstraněno",
+    "Host ID": "Hostitelský ID",
+    "Deleted revisions": "Odstraněné revize",
+    "Deleted audit entries": "Odstraněné záznamy auditu"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7339,7 +7485,14 @@
     "Event": "Událost",
     "Duration": "Doba trvání",
     "Outcome": "Výsledek",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Upravit",
+    "Edit webhook": "Upravit webhook",
+    "Save changes": "Uložit změny",
+    "Webhook updated.": "Webhook byl aktualizován.",
+    "Leave blank to keep the current signing secret.": "Ponechte prázdné, chcete-li zachovat současný tajný klíč pro podepisování.",
+    "Enable the webhook before sending a test.": "Před odesláním testu zapněte webhook.",
+    "Delivery reference": "Identifikátor doručení"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7373,7 +7526,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Není nastaveno. Nastavte --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) a restartujte server. Dokud je ochrana zapnutá, formuláře odmítnou každé odeslání, dokud nebude nastaven.",
     "This is Google's test key: every check passes. Use it only for local development.": "Toto je testovací klíč Googlu: každé ověření projde. Používejte ho jen pro místní vývoj.",
     "Save spam protection": "Uložit ochranu proti spamu",
-    "Spam protection saved.": "Ochrana proti spamu byla uložena."
+    "Spam protection saved.": "Ochrana proti spamu byla uložena.",
+    "Retry": "Zkusit znovu",
+    "Loading fields...": "Načítání polí…",
+    "This type has no writable form fields.": "Tento typ nemá žádná pole formuláře, do kterých lze zapisovat.",
+    "Notification action": "Akce pro oznámení",
+    "Keep current action": "Ponechat aktuální akci",
+    "Use email addresses": "Použít e-mailové adresy",
+    "Turn off notifications": "Vypnout oznámení",
+    "Disable": "Disable",
+    "Form disabled.": "Formulář byl vypnut.",
+    "Load more": "Načíst další"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7489,7 +7652,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7614,6 +7776,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} ze součtu aktivních uživatelů napříč kanály",
+    "Google authentication failed.": "Ověření u Googlu se nezdařilo.",
+    "Reconnect Google": "Znovu připojit Google",
+    "Disconnect Google": "Odpojit Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Odpojit Google a odstranit uložené přihlašovací údaje a přehledy z mezipaměti? Měřicí značky na webu zůstanou.",
+    "Google disconnected.": "Google byl odpojen."
   }
 }

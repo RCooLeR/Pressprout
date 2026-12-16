@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Jurnal de consimțământ",
+    "Loading…": "Încărcare...",
+    "Previous page": "Pagina anterioară",
+    "Next page": "Pagina următoare",
+    "Page {page} · {count} records": "Pagina {page} · Înregistrări: {count}",
+    "Settings saved. Consent controls are still active.": "Setările au fost salvate. Opțiunile de consimțământ sunt încă active.",
+    "Settings saved. Could not verify whether consent controls are off.": "Setările au fost salvate. Nu s-a putut verifica dacă opțiunile de consimțământ sunt dezactivate.",
+    "Retry disabling consent": "Reîncearcă dezactivarea consimțământului"
   },
   "features/article-history/messages": {
     "Read revision history": "Citește istoricul reviziilor",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "Adresa nu putea fi confirmată. Încercați din nou mai târziu.",
     "Password saved. Sign in with your username and new password.": "Parola a fost salvată. Conectați-vă cu numele de utilizator și noua parolă.",
     "Choose your password": "Alegeți parola",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Acest link de invitație este nevalid sau a expirat. Rugați administratorul site-ului să vă invite din nou.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Bun venit! Alegeți parola pentru contul la care ați fost invitat, apoi conectați-vă cu numele de utilizator din e-mail.",
     "Saving…": "Se salvează…",
     "Save password": "Salvează parola",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Coduri de recuperare Pressprout",
     "Use a recovery code": "Folosește un cod de recuperare",
     "Use your authenticator app": "Folosește aplicația de autentificare",
-    "Recovery code": "Cod de recuperare"
+    "Recovery code": "Cod de recuperare",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Cheia de configurare a expirat. Reia configurarea și înlocuiește vechea intrare din aplicația de autentificare.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Linkul de invitație nu este valid sau a expirat. Cere resetarea parolei folosind numele de utilizator pe pagina de autentificare sau roagă administratorul site-ului să îți trimită un link de resetare."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertire WordPress text ACF",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Solicitarea de recuperare nu este disponibilă. Păstrați această pagină deschisă în timp ce rezultatul solicitării este necunoscut.",
     "Loading approved image request…": "Încărcarea cererii de imagine aprobate...",
     "Loading recent image requests…": "Încărcarea cererilor de imagini recente ...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Inspectați și rezolvați sau renunțați explicit la solicitările de imagine nesigure înainte de a începe o altă.",
     "Image brief": "Imaginea scurtă",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Utilizați la maximum 4096 byte UTF-8 în imaginea scurtă.",
     "Retry same image request": "Return to the same image Request aceeași imagine",
@@ -317,7 +325,6 @@
     "Model:": "Modelul :",
     "Request": "cerere",
     "Result code:": "Codul rezultatului:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Finalizarea furnizorului este necunoscută. Reîmprospătați această cerere sau renunțați explicit la ea înainte de a începe o altă cerere. Renunțarea nu dovedește că furnizorul s-a oprit sau că nu au fost suportate costuri.",
     "Abandon uncertain request": "Renunță la cererea nesigură",
     "Cancel image request": "Anulează solicitarea de imagine",
     "The generated version is private.": "Versiunea generată este privată.",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Adăugarea acestei imagini ar depăși limita corpului de 2 MiB. Mai întâi scurtează corpul.",
     "There is no proposed image to add.": "Nu există o imagine propusă de adăugat.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Imaginea prezentată s-a schimbat în timp ce această sugestie era revizuită. Selecția dvs. actuală este păstrată.",
-    "The request could not be completed.": "Cererea nu a putut fi completată."
+    "The request could not be completed.": "Cererea nu a putut fi completată.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Rezultatul unor cereri de imagini este incert. Verifică starea lor înainte să retrimiți descrierea.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Nu se știe dacă furnizorul a terminat procesarea. Verifică cererea înainte să retrimiți descrierea. Renunțarea la cerere nu garantează că furnizorul s-a oprit sau că nu au apărut costuri.",
+    "Load older image requests": "Încarcă cereri de imagini mai vechi",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Acest proces de fundal folosește alt furnizor sau altă rețetă. Lasă un proces să ruleze cu configurația inițială până când se încheie sarcinile sale sau se confirmă anularea lor."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Verificați frazele exacte",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Sugestiile de text bogat trebuie să păstreze spațiile de limită originale și nu pot adăuga pauze de linie.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Acest câmp s-a schimbat. Păstrați editiile sau solicitați noi sugestii după salvare.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Păstrați spațiile de limită bogate în text și rupturile liniilor structurale neschimbate.",
-    "The request could not be completed.": "Cererea nu a putut fi completată."
+    "The request could not be completed.": "Cererea nu a putut fi completată.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Corectează codul HTML din corpul articolului sau anulează modificările de cod înainte de a adăuga text în corpul articolului."
   },
   "article-messages": {
     "Language": "Limbă",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "Această copie de recuperare nu mai este disponibilă.",
     "This account cannot recover edits for this locale.": "Acest cont nu poate recupera editiile pentru acest loc.",
     "The content type for this recovery copy is unavailable.": "Tipul de conținut pentru această copie de recuperare nu este disponibil.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Parola a fost actualizată și proiectul a fost schimbat. Revizuiți proiectul actual înainte de a salva din nou."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Parola a fost actualizată și proiectul a fost schimbat. Revizuiți proiectul actual înainte de a salva din nou.",
+    "Review source article ↗": "Verifică articolul sursă ↗",
+    "Use this source revision": "Folosește această revizie a sursei",
+    "Revoke preview link": "Revocă linkul de previzualizare",
+    "Cancel": "Anulează",
+    "Revision {revision} is scheduled for publication at {time}.": "Publicarea reviziei {revision} este programată pentru {time}.",
+    "Withdraw and cancel scheduled publication": "Retrage și anulează publicarea programată",
+    "Withdraw and keep scheduled publication": "Retrage și păstrează publicarea programată",
+    "The restored draft omits terms no longer available in this language.": "Ciorna restaurată omite termenii care nu mai sunt disponibili în această limbă.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Revizia inițială nu este disponibilă. Modificările tale sunt încă salvate în acest browser, dar nu pot fi îmbinate automat."
   },
   "article-module-actions": {
     "Module actions": "Modulul de acțiune",
@@ -643,7 +664,8 @@
     "Desktop": "Desktopul",
     "Mobile": "mobilă",
     "{count} / {limit} characters": "{count} / {limit} caractere",
-    "Only accounts with the SEO capability change these fields.": "Doar conturile cu capacitatea SEO modifică aceste câmpuri."
+    "Only accounts with the SEO capability change these fields.": "Doar conturile cu capacitatea SEO modifică aceste câmpuri.",
+    "Suggested snippet from article text": "Fragment sugerat din textul articolului"
   },
   "block-messages": {
     "Add media": "Adaugă media",
@@ -1146,7 +1168,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Această urmărire nu mai este disponibilă în acest caz. Refresh pentru a vedea eșantioanele actuale.",
     "Retry trace": "Retragere pe urmele",
     "Loading request traces…": "Încărcarea cererii de urme...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Eșantionul este invalid. Set {variable} la pornirea serverului.",
     "No sampled requests on this instance yet.": "Nu există încă solicitări de eșantionare pentru această instanță.",
     "Request diagnostics": "Cerere de diagnosticare",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Evenimente de publicare din baza de date a site-ului și urme de cerere prelevate de această instanță server.",
@@ -1179,7 +1200,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Samplingul este oprit.",
+    "HTML caching is disabled on this instance.": "Stocarea HTML în memoria cache este dezactivată pe această instanță."
   },
   "diagnostics": {
     "Module action": "Modulul de acțiune",
@@ -1250,7 +1273,8 @@
     "Discussion policy saved.": "Discuție politică salvată.",
     "Discussion policy changed. Check the current setting and save again.": "Politica de dezbatere s-a schimbat. Verificați setarea curentă și salvați din nou.",
     "Discussion status updated.": "Starea discuției actualizată.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Acest comentariu s-a schimbat în timp ce îl revizuiți. Verificați starea curentă înainte de a încerca din nou."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Acest comentariu s-a schimbat în timp ce îl revizuiți. Verificați starea curentă înainte de a încerca din nou.",
+    "Pending comments": "Comentarii în așteptare"
   },
   "download-limits": {
     "Grant quota": "Grantul de cota",
@@ -1328,7 +1352,12 @@
     "Withdraw": "Retragere",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Selectați o oră viitoare pentru fiecare acțiune și selectați evenimentul când se repetă un timp local.",
     "Due at ({timezone})": "Cuvânt cheie ({timezone})",
-    "Campaign authorized": "Campanie autorizată"
+    "Campaign authorized": "Campanie autorizată",
+    "Pending action to replace": "Acțiune în așteptare de înlocuit",
+    "Replace the pending actions shown above": "Înlocuiește acțiunile în așteptare de mai sus",
+    "End at (optional)": "Închideți la (opțional)",
+    "End time occurrence": "Timpul de sfârșit eveniment",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Selectați o dată de expirare valabilă după publicare. Dacă ora locală se repetă, selectați momentul apariției acesteia."
   },
   "editorial-review": {
     "Decision recorded": "Decizie înregistrată",
@@ -1384,7 +1413,12 @@
     "Comment added.": "Cum se adaugă.",
     "Review requested.": "Revizuire solicitată .",
     "Review decision saved.": "Decizia de revizuire salvată.",
-    "The preview server returned an invalid URL.": "Serverul de preview a returnat un URL invalid."
+    "The preview server returned an invalid URL.": "Serverul de preview a returnat un URL invalid.",
+    "Decision recorded by {username}": "Decizie înregistrată de {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "După ce soliciți verificarea, această revizie și toate reviziile viitoare ale articolului vor necesita o aprobare independentă înainte de publicare.",
+    "No independent publisher is available for this language.": "Nu există un editor independent cu drept de publicare pentru această limbă.",
+    "Update reviewer": "Actualizează responsabilul cu verificarea",
+    "Reviewer updated.": "Responsabilul cu verificarea a fost actualizat."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Încărcarea instrumentelor editoriale...",
@@ -1457,7 +1491,8 @@
     "The cover image changed in your working draft.": "Imaginea de copertă a fost modificată în proiectul de lucru.",
     "The proposed image is unavailable as a cover.": "Imaginea propusă nu este disponibilă ca copertă.",
     "The request could not be completed.": "Cererea nu a putut fi completată.",
-    "Only accounts with the SEO capability change these fields.": "Doar conturile cu capacitatea SEO modifică aceste câmpuri."
+    "Only accounts with the SEO capability change these fields.": "Doar conturile cu capacitatea SEO modifică aceste câmpuri.",
+    "Discard proposal and replace external access token": "Renunță la propunere și înlocuiește tokenul de acces extern"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1722,7 +1757,14 @@
     "Body, fields and categories change in Edit.": "Corpul, câmpurile și categoriile se schimbă în Edit.",
     "Choose a valid future time in your local time zone.": "Selectați o oră viitoare valabilă în fusul orar local.",
     "Choose which occurrence of this local time to schedule.": "Alegeți ce eveniment al acestei ore locale să programați.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Adaugă eticheta la ciorne",
+    "Remove tag from drafts": "Elimină eticheta din ciorne",
+    "Select articles in one language to edit tags.": "Selectează articole în aceeași limbă pentru a edita etichetele.",
+    "No matching articles in Trash.": "Nu există articole corespunzătoare în coșul de gunoi.",
+    "Manage the pending schedule in Edit.": "Gestionează programarea în așteptare în secțiunea Editare.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Articol omis. Gestionează programarea în așteptare în secțiunea Editare înainte de a face articolul privat.",
+    "Draft revision {revision} saved. Could not change the status.": "Revizia {revision} a ciornei a fost salvată. Starea nu a putut fi schimbată."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -1737,7 +1779,7 @@
     "Article deleted permanently.": "Articolul a fost șters definitiv.",
     "{count} articles deleted permanently.": "{count} Articolele sunt șterse permanent.",
     "Menu items removed: {count}.": "Articole de meniu eliminate: {count} .",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Alte articole încă încorporează această secțiune, sau un lucrător este livrarea evenimentelor sale. Încercați din nou mai târziu."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "O revizie păstrată încă include această secțiune sau un proces de fundal îi transmite evenimentele."
   },
   "features/downloads/downloads-messages": {
     "Public URL": "URL public",
@@ -2018,8 +2060,6 @@
     "Copy": "Copiază",
     "Token copied.": "Copiere de tip.",
     "Could not copy. Select the token and copy it by hand.": "Nu se poate copia. Selectați tokenul și copiați-l cu mâna.",
-    "Download URL": "Descărcare URL",
-    "Terms URL": "Cuvânt cheie URL",
     "Done": "Gata",
     "Download changed": "Download modificări",
     "Version removed": "Versiune eliminată",
@@ -2027,7 +2067,13 @@
       "one": "Descărcări revocate: {count}.",
       "few": "Descărcări revocate: {count}.",
       "other": "Descărcări revocate: {count}."
-    }
+    },
+    "Direct download URL": "URL de descărcare directă",
+    "Browser link": "Link pentru browser",
+    "Account ID": "ID cont",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Articolul asociat s-a schimbat sau nu mai este public. Creează o descărcare nouă pentru revizia publică actuală și înlocuiește linkurile și permisiunile vechi.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arhivezi „{name}”? Permisiunile, notele și descărcările anterioare rămân în evidență. Adaugă din nou versiunea pentru a o restaura.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Trimite destinatarului linkul pentru browser și comunică-i tokenul separat. URL-ul direct necesită autentificare."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Editorială",
@@ -2189,7 +2235,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "Să fie „{title}”? Articolele care l-au folosit își păstrează blocurile.",
     "Save": "Salvează",
     "Product reference": "Referință de produs",
-    "Select an approved product offer.": "Selectează o ofertă de produs aprobată."
+    "Select an approved product offer.": "Selectează o ofertă de produs aprobată.",
+    "Refresh patterns": "Reîmprospătează modelele",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blocul {number} din „{title}” trimite la o secțiune indisponibilă aici. Alege altă secțiune pentru a insera modelul."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2218,7 +2266,13 @@
     "Add media": "Adaugă media",
     "Insert into article": "Introduceți în articol",
     "This content type has no body text. Use the title and its fields.": "Acest tip de conținut nu are text de corp. Utilizați titlul și câmpurile sale.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Acest articol are încă textul corpului de mai înainte. Salvarea elimină corpul; revizuirile anterioare îl păstrează."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Acest articol are încă textul corpului de mai înainte. Salvarea elimină corpul; revizuirile anterioare îl păstrează.",
+    "Restore from Trash": "Restaurează din coșul de gunoi",
+    "Choose a language": "Alege o limbă",
+    "Could not load translations.": "Nu se pot încărca traduceri.",
+    "Make revision {revision} public": "Fă publică revizia {revision}",
+    "Make revision {revision} private": "Fă privată revizia {revision}",
+    "Publish draft revision {revision}": "Publică revizia {revision} a ciornei"
   },
   "features/editor/fields/design": {
     "Content": "Conținut",
@@ -2336,7 +2390,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} editează acest articol. Editarea este în pauză până când iese sau preluați dumneavoastră.",
     "You are editing this article. Others can read it until you leave.": "Editați acest articol. Ceilalți îl pot citi până când ieșiți.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Actualizările în direct nu sunt disponibile. Salvarea verifică în continuare dacă există revizii mai noi.",
-    "Dismiss": "Închide"
+    "Dismiss": "Închide",
+    "Your editing session expired. Try taking over again.": "Sesiunea de editare a expirat. Încearcă din nou să preiei editarea.",
+    "This account cannot edit this article.": "Acest cont nu poate edita articolul.",
+    "Could not take over. Try again.": "Preluarea editării a eșuat. Încearcă din nou."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "Verificări SEO",
@@ -2581,7 +2638,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Selectaţi o variabilă pentru a o introduce pe cursor. Variabilele necunoscute nu pot fi salvate.",
     "Template saved. New messages use it right away.": "Templul a fost salvat. Noile mesaje îl folosesc imediat.",
     "The template cannot be saved. Correct the marked problems.": "Templul nu poate fi salvat. Corectați problemele marcate.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Acest templu s-a schimbat în altă parte. Editorul afișează acum versiunea salvată; aplicați din nou modificările.",
     "Could not save the template.": "Nu puteam salva templul.",
     "The built-in text applies again.": "Textul încorporat se aplică din nou.",
     "Could not reset the template.": "Nu puteam să reînnoiesc templul.",
@@ -2801,7 +2857,11 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Acest șablon a fost modificat în altă parte. Compară ciorna cu textul salvat de mai jos.",
+    "Reapply draft": "Reaplică ciorna",
+    "Keep only one route for {sender}.": "Păstrează o singură rută pentru {sender}.",
+    "The message content has expired and cannot be resent.": "Conținutul mesajului a expirat și nu poate fi retrimis."
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Această versiune nu este disponibilă.",
@@ -2940,7 +3000,6 @@
     "Newest": "Noua",
     "Show this version": "Arată această versiune",
     "Upload a new version": "Încarcă o nouă versiune",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "O nouă versiune păstrează locul acestui fișier în bibliotecă și începe cu textul alt, titlurile, descrierea și drepturile acestei versiuni, pe care le puteți edita apoi. Articolele păstrează versiunea pe care o folosesc deja până când un editor o înlocuiește.",
     "Drop a file to upload": "Drop un fișier pentru a încărca",
     "Select a file": "Selectaţi un fişier",
     "Replacement file": "Înlocuirea fișierului",
@@ -2974,7 +3033,15 @@
     "Library defaults · {language}": "Biblioteca de la Bârlad, {language}",
     "The library alt text and caption could not be loaded.": "Textul alt și subtitrarea bibliotecii nu au putut fi încărcate.",
     "The article keeps its own copy; edit it there.": "Articolul păstrează propria sa copie; editați-l acolo.",
-    "Select a file to see its details.": "Selectaţi un fişier pentru a vedea detaliile acestuia."
+    "Select a file to see its details.": "Selectaţi un fişier pentru a vedea detaliile acestuia.",
+    "Article revision": "Revizia articolului",
+    "Video poster or subtitles": "Imagine de copertă sau subtitrări video",
+    "Some selected files are no longer available. Review your selection and try again.": "Unele fișiere selectate nu mai sunt disponibile. Verifică selecția și încearcă din nou.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "Imaginile SEO trebuie să fie în format JPEG, PNG, GIF sau WebP. Formatul SVG nu este disponibil.",
+    "Approve inline image": "Aprobă imaginea din text",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Imaginea de copertă este ascunsă vizitatorilor. Aprobarea o face disponibilă imediat pe întregul site, chiar dacă salvarea subtitrărilor eșuează.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Alt editor a modificat imaginea de copertă sau subtitrările. Copiază modificările tale înainte de reîncărcare.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Noua versiune păstrează locul fișierului în bibliotecă și copiază din ultima versiune ({source}) textul alternativ, legendele, descrierea și drepturile. Le poți edita apoi. Articolele păstrează versiunea folosită până când un editor o înlocuiește."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3178,7 +3245,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Niciun meniu în această limbă nu are cheia „{key} ”, astfel încât această locație nu afișează niciun meniu.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Răspundeți la un subiect anterior. Ștergeți-l sau păstrați-l pentru un subiect care afișează această locație.",
     "Save changes": "Salvează modificările",
-    "Primary menu": "Meniul principal"
+    "Primary menu": "Meniul principal",
+    "Selected locations will change when you save this menu with items.": "Pozițiile selectate se vor schimba când salvezi meniul cu elemente.",
+    "Add an item before assigning this menu to a display location.": "Adaugă un element înainte de a atribui meniul unei poziții de afișare.",
+    "The menu was saved, but its display locations could not be updated.": "Meniul a fost salvat, dar pozițiile de afișare nu au putut fi actualizate.",
+    "Retry display locations": "Reîncearcă actualizarea pozițiilor de afișare"
   },
   "features/overview/overview-messages": {
     "Overview": "Prezentare generală",
@@ -3406,7 +3477,15 @@
     "This page is already the root of a site section.": "Această pagină este deja rădăcina unei secțiuni a site-ului.",
     "The site section could not be saved.": "Secțiunea site-ului nu a putut fi salvată.",
     "Reload": "Reîncărcați",
-    "Open the page tree": "Deschideți arborele paginilor"
+    "Open the page tree": "Deschideți arborele paginilor",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Aceasta este pagina rădăcină a unei secțiuni a site-ului. Administratorul site-ului poate reactiva funcția Secțiunile site-ului pentru a o gestiona.",
+    "The tree changed. Review the updated tree and try again.": "Arborele s-a schimbat. Verifică arborele actualizat și încearcă din nou.",
+    "The page tree is full.": "Arborele de pagini este plin.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Pagini adăugate: {completed} din {total}. Nu s-a putut adăuga „{title}”. {cause}",
+    "Spaces left in the tree: {remaining}": "Locuri libere în arbore: {remaining}",
+    "Select fewer pages to fit the tree.": "Selectează mai puține pagini ca să încapă în arbore.",
+    "Menu language": "Limbajul meniu",
+    "Pages without a menu in their language show no navigation links.": "Paginile fără meniu în limba lor nu afișează linkuri de navigare."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3793,7 +3872,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Autentificarea unică este dezactivată.",
+    "Settings › Modules": "Setări › Module",
+    "Checking sign-in providers…": "Se verifică furnizorii de autentificare…",
+    "Could not check sign-in providers.": "Nu s-au putut verifica furnizorii de autentificare."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Căutare titlu",
@@ -4058,7 +4141,13 @@
     "Keep my edits": "Păstrează editiile mele",
     "Use saved details": "Folosește detaliile salvate",
     "Your network access is no longer available.": "Accesul la rețea nu mai este disponibil.",
-    "Discard your unsaved directory edits?": "Să-ți elimini editiile de directorie nesalvate?"
+    "Discard your unsaved directory edits?": "Să-ți elimini editiile de directorie nesalvate?",
+    "Cancel reservation for {name}": "Anulează rezervarea pentru {name}",
+    "Unregister {name}": "Anulează înregistrarea pentru {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Anulezi rezervarea pentru {name} și eliberezi cheia și adresele asociate?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Elimini „{name}” din director? Instalarea și rutele implementate rămân intacte.",
+    "Directory entry removed.": "Intrarea din director a fost eliminată.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Intrarea nu a putut fi eliminată. Reîmprospătează lista site-urilor pentru a verifica modificările. Rezervările nu mai pot fi anulate după începerea configurării."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinci",
@@ -4167,7 +4256,9 @@
     "Use saved settings": "Utilizați setările salvate",
     "Could not save reading settings. Check that each chosen page is still public.": "Nu puteți salva setările de citire. Verificați dacă fiecare pagină selectată este încă publică.",
     "The default language is served at /. Every other language is served at /<code>/.": "Limba implicită este servită la /. Toate celelalte limbi sunt servite la /<code>/.",
-    "Served at {path}": "Întrebare la {path}"
+    "Served at {path}": "Întrebare la {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Alege pagini diferite pentru pagina principală și pagina de articole sau deselectează pagina de articole.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Această limbă a fost modificată în altă parte. Dacă păstrezi modificările tale, se va păstra și limba. Elimin-o din nou pentru a confirma ștergerea."
   },
   "features/settings/search-messages": {
     "Search settings": "Setări de căutare",
@@ -4189,7 +4280,8 @@
     "Ready": "Pregătit",
     "Not ready": "Nepregătit",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Modificările se aplică pe toate serverele. Datele de conectare și modelele instalate sunt gestionate de operatorul serverului.",
-    "Desired mode: {mode}": "Modul dorit: {mode}"
+    "Desired mode: {mode}": "Modul dorit: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "În unele limbi, rezultatele căutării sunt ordonate după relevanță. În celelalte limbi se folosește căutarea după cuvinte-cheie."
   },
   "features/settings/settings-messages": {
     "General": "generală",
@@ -4578,7 +4670,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Importuri recente",
+    "Older imports": "Importuri mai vechi",
+    "Details omitted from the report: {count}": "Detalii omise din raport: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Această regulă a fost modificată în altă parte. Alege Editează în lista actualizată, verifică valorile recente și reaplică modificările.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Nu se știe dacă s-a creat copia de siguranță {bundle}. Reîmprospătează dosarul și verifică pachetul înainte să încerci din nou."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomii",
@@ -4688,7 +4785,10 @@
     "Could not load the terms.": "Nu puteam să încărc termenii.",
     "Could not load the site languages.": "Nu a putut încărca limbile site-ului.",
     "Unknown taxonomy": "Taxonomie necunoscută",
-    "This address names no taxonomy.": "Această adresă nu numește taxonomie."
+    "This address names no taxonomy.": "Această adresă nu numește taxonomie.",
+    "Current parent": "Părinte actual",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Se vor șterge câmpurile personalizate salvate și redirecționările de la vechile adrese ale arhivei în această limbă.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Subcategoriile urcă un nivel doar la ștergerea ultimei traduceri a categoriei părinte."
   },
   "features/themes/themes-messages": {
     "Themes": "temă",
@@ -4928,7 +5028,9 @@
     "Enter a colour as #rrggbb.": "Introduceți o culoare ca #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Introduceți un număr cu px, rem, em, ch, ex, vw, vh sau %.",
     "Enter font families separated by commas; quote names with spaces.": "Introduceți familiile de fonturi separate de comă; citați nume cu spații.",
-    "Choose one of the options.": "Alege una dintre opțiuni."
+    "Choose one of the options.": "Alege una dintre opțiuni.",
+    "Review restore to default": "Verifică revenirea la valoarea implicită",
+    "Save or discard changes before activating a release.": "Salvează modificările sau renunță la ele înainte de a activa o versiune."
   },
   "features/types/types-messages": {
     "All types": "Toate tipurile",
@@ -5374,7 +5476,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Definește câmpurile obligatorii înainte de a crea tipul. Câmpurile adăugate ulterior trebuie să fie opționale.",
+    "Type created. Settings were not saved.": "Tipul a fost creat. Setările nu au fost salvate.",
+    "Retry settings": "Reîncearcă salvarea setărilor",
+    "Schema update to version {version} is pending ({phase}).": "Actualizarea schemei la versiunea {version} este în așteptare ({phase}).",
+    "Resume": "Reia",
+    "Hide from editor": "Ascunde din editor",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Valorile rămân disponibile pentru teme și API. Poți ascunde doar câmpurile opționale fără valori implicite și de care nu depinde nicio regulă.",
+    "New fields on a registered type must be optional.": "Câmpurile noi ale unui tip înregistrat trebuie să fie opționale.",
+    "A saved optional field can become required only with conditional logic.": "Un câmp opțional salvat poate deveni obligatoriu doar prin logică condițională."
   },
   "features/users/identity-messages": {
     "Add role": "Adaugă rol",
@@ -5491,7 +5602,14 @@
     "Sent {username} a password reset link": "I s-a trimis lui {username} un link de resetare a parolei",
     "{username} made new recovery codes": "{username} a generat coduri de recuperare noi",
     "{username} signed in with a recovery code": "{username} s-a autentificat cu un cod de recuperare",
-    "Unused recovery codes left: {count}": "Coduri de recuperare nefolosite rămase: {count}"
+    "Unused recovery codes left: {count}": "Coduri de recuperare nefolosite rămase: {count}",
+    "You can only manage roles with capabilities you have.": "Poți gestiona doar roluri ale căror permisiuni le ai și tu.",
+    "Transferred article {article} from {previous} to {username}": "Articolul {article} a fost transferat de la {previous} la {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Salvează sau anulează modificările permisiunilor înainte de a reseta aplicația de autentificare.",
+    "Cancel pending change": "Anulează modificarea în așteptare",
+    "Pending change canceled.": "Modificarea în așteptare a fost anulată.",
+    "There is no pending change. Reload the page.": "Nu există nicio modificare în așteptare. Reîncarcă pagina.",
+    "Linked, provider unavailable": "Asociat, furnizor indisponibil"
   },
   "features/users/notification-messages": {
     "Notifications": "Notificări",
@@ -5649,7 +5767,6 @@
     "Scope": "Scopul",
     "Whole site only": "Site-ul complet numai",
     "One language required": "O limbă necesară",
-    "Any language or article": "Orice limbă sau articol",
     "Read drafts": "Citește proiecte",
     "Publish": "Publică",
     "Moderate discussion": "Discuție moderată",
@@ -5732,7 +5849,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Utilizator adăugat. E-mailul de invitație este pe drum; linkul lui funcționează 72 de ore.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Trimiteți un link de resetare a parolei la adresa de recuperare a acestui cont. Linkul funcționează o singură dată, timp de 30 de minute.",
     "Reset link sent.": "Link de resetare trimis.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Un link trimis în ultimele 30 de minute încă funcționează. Rugați persoana să-și verifice e-mailul.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Acest cont nu are adresă de recuperare. Rugați titularul să adauge una în profil.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Acest server nu trimite e-mailuri despre conturi. Setați o parolă nouă cu pressprout user recover.",
     "Could not send the reset link.": "Linkul de resetare nu a putut fi trimis.",
@@ -5773,7 +5889,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Toate limbile sau o singură limbă",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Un link de invitație sau de resetare a parolei este încă valid. Roagă utilizatorul să își verifice e-mailul.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Ai pierdut dispozitivul? Roagă alt administrator să îți reseteze aplicația de autentificare în secțiunea Utilizatori. Un operator al serverului poate rula și comanda pressprout user authenticator-reset după ce îți verifică identitatea.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Deconectarea din toate celelalte sesiuni a eșuat. Selectează „Deconectează-te din toate celelalte sesiuni” pentru a încerca din nou."
   },
   "field-default": {
     "Enter valid text without null characters.": "Introduceți text valabil fără caractere null.",
@@ -5882,7 +6002,9 @@
     "{label}, saved draft": "{label}, proiectul salvat",
     "Revision {revision} · {title} · {date} · {actor}": "Revizia {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, în numele {editor}",
-    "{agent}, on behalf of a removed account": "{agent}, în numele unui cont eliminat"
+    "{agent}, on behalf of a removed account": "{agent}, în numele unui cont eliminat",
+    "Assigned term IDs": "ID-urile termenilor atribuiți",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revizia {revision} nu poate fi restaurată deoarece o secțiune reutilizabilă a fost ștearsă definitiv."
   },
   "image-picker-messages": {
     "Preview image": "Preview imagine",
@@ -6021,7 +6143,9 @@
     "Inspect source revision {rev}": "Inspectorul de sursă {rev}",
     "Retry source revision": "Revizuirea surselor Retry",
     "Source blocks and fields": "Blocuri de sursă și câmpuri",
-    "Acknowledge this source revision": "Recunoașteți această revizuire a surselor"
+    "Acknowledge this source revision": "Recunoașteți această revizuire a surselor",
+    "The source edition is in the trash.": "Ediția sursă este în coșul de gunoi.",
+    "You do not have access to the source edition.": "Nu ai acces la ediția sursă."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Comparați editiile suprapuse",
@@ -6126,7 +6250,8 @@
     "Inline image": "Imaginea inline",
     "Gallery image": "Galerie de imagini",
     "Publish": "Publică",
-    "Withdraw": "Retragere"
+    "Withdraw": "Retragere",
+    "Earlier revisions": "Revizii anterioare"
   },
   "rich-editor-messages": {
     "Paragraph text": "Textul paragrafului",
@@ -6182,12 +6307,15 @@
     "Visual": "vizuală",
     "HTML source": "HTML de surse",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Acest HTML are conținut pe care editorul vizual nu îl poate păstra. Editați sursa HTML pentru a utiliza editorul vizual.",
-    "Try a smaller edit or switch to HTML source.": "Încercați o editare mai mică sau treceți la sursa HTML ."
+    "Try a smaller edit or switch to HTML source.": "Încercați o editare mai mică sau treceți la sursa HTML .",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Unele linkuri lipite au fost eliminate deoarece destinațiile sau atributele lor nu sunt acceptate."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML ar depăși {size} KiB.",
     "The field would exceed {count} content nodes.": "Câmpul ar depăși {count} noduri de conținut.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Formatul ar depăși {depth} de niveluri de HTML de cuiburi."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Formatul ar depăși {depth} de niveluri de HTML de cuiburi.",
+    "The article would exceed {count} blocks.": "Articolul ar depăși limita de blocuri ({count}).",
+    "The article would exceed {count} list items.": "Articolul ar depăși limita de elemente de listă ({count})."
   },
   "schedule-messages": {
     "Publish": "Publică",
@@ -6258,7 +6386,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Nu există programe în aceste date. Modificați datele sau filtrele sau deschideți un articol pentru a-l programa.",
     "Untitled article": "Articol fără titlu",
     "Ends": "sfârşit",
-    "Load more schedules": "Încărcați mai multe programe"
+    "Load more schedules": "Încărcați mai multe programe",
+    "Load more schedules to see the rest of this day.": "Încarcă mai multe programări pentru a vedea restul zilei."
   },
   "schema-messages": {
     "text": "textului",
@@ -6529,7 +6658,6 @@
     "Signed proposal received.": "Propunere semnată primită.",
     "Source revocation accepted. The local edition is retained.": "Revocarea sursă acceptată. Ediția locală este păstrată.",
     "Edition detached. The local edition is retained.": "Ediţia a fost detaşată. Ediția locală este păstrată.",
-    "Detach this edition from future signed proposals?": "Separați această ediție de viitoarele propuneri semnate?",
     "Source changed": "Sursă modificată",
     "Local changed": "Schimbare locală",
     "Active": "activă",
@@ -6543,7 +6671,11 @@
     "Revocation": "Revocarea",
     "Unchanged": "neschimbate",
     "Same content": "Același conținut",
-    "Conflict": "conflictului"
+    "Conflict": "conflictului",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Detașezi această ediție? Reconectarea necesită o actualizare semnată mai recentă din aceeași sursă și reînnoirea consimțământului.",
+    "Local excerpt": "Extras local",
+    "Incoming excerpt": "Extras primit",
+    "Renew subscription": "Reînnoiește abonamentul"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Tabel separat cu comă.",
@@ -6902,7 +7034,13 @@
     "Your current account has no capability to give a key.": "Contul tău actual nu are nicio capacitate de dat unei chei.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Citirea și previzualizarea ciornelor vin cu conținutul, SEO sau publicarea. Cu o limbă, se aplică doar conținutul, SEO, publicarea, discuțiile și formularele.",
     "Choose at least one permission.": "Selectați cel puțin o permisiune.",
-    "Leave it empty to use every language your account can.": "Lasă gol pentru a folosi fiecare limbă permisă contului tău."
+    "Leave it empty to use every language your account can.": "Lasă gol pentru a folosi fiecare limbă permisă contului tău.",
+    "Clear this permission to use a language.": "Debifează această permisiune pentru a folosi o limbă.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "Pentru MCP, cheia trebuie să expire în cel mult 30 de zile de la creare. Rotirea cheii păstrează datele inițiale.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Această dată de expirare este valabilă doar pentru HTTP. Pentru MCP, redu valabilitatea la cel mult 30 de zile de la creare.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "Perioada de 30 de zile pentru MCP a expirat. Creează o cheie nouă pentru MCP.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Ai atins limita de chei. Revocă cheile nefolosite pentru a elibera locuri pentru chei active. Dacă ai atins limita de chei păstrate, așteaptă să expire istoricul cheilor.",
+    "This key is inactive. Revoke it and create a replacement.": "Această cheie este inactivă. Revoc-o și creează alta în locul ei."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Leagă de o ediție existentă într-o altă limbă",
@@ -6948,9 +7086,6 @@
     "Expired": "Expirată",
     "Revoked": "Revocată",
     "Revoke": "Revocă",
-    "Publishes without approval": "Publică fără aprobare",
-    "Allow publishing without approval": "Permite publicarea fără aprobare",
-    "Require approval for publishing": "Cere aprobare pentru publicare",
     "No agent is connected.": "Niciun agent conectat.",
     "Next page": "Pagina următoare",
     "Requested": "Solicitat",
@@ -7010,7 +7145,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Modificări fără aprobare",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "În limitele permisiunilor sale, acest agent poate publica, retrage de la publicare, programa, anula programări, muta articole la coș, crea tipuri de conținut, actualiza scheme, salva designuri și goli memoria cache fără aprobare.",
+    "Allow changes without approval": "Permite modificări fără aprobare",
+    "Require approval for changes": "Solicită aprobare pentru modificări"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7137,10 +7276,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Vizitatorii primesc o notificare de mentenanță (HTTP 503). Echipa poate edita în continuare în panoul de administrare. Membrii autentificați pot ocoli notificarea doar dacă panoul de administrare și site-ul public au același nume de gazdă.",
+    "The maintenance message cannot exceed 500 characters.": "Mesajul de mentenanță nu poate depăși 500 de caractere."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7266,7 +7406,6 @@
   },
   "audit#screen": {
     "Load more": "Încarcă mai multe",
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7285,7 +7424,14 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated"
+    "SEO focus updated": "SEO focus updated",
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Ștergerea definitivă înlocuiește intrările anterioare ale articolului cu o singură înregistrare a ștergerii.",
+    "Permanently deleted": "Șters definitiv",
+    "Redirect set": "Redirecționare configurată",
+    "Redirect removed": "Redirecționare eliminată",
+    "Host ID": "ID gazdă",
+    "Deleted revisions": "Revizii șterse",
+    "Deleted audit entries": "Intrări șterse din jurnalul de audit"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7323,7 +7469,14 @@
     "Event": "Evenimentul",
     "Duration": "Durată",
     "Outcome": "Rezultatul",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Editează",
+    "Edit webhook": "Editează webhookul",
+    "Save changes": "Salvează modificările",
+    "Webhook updated.": "Webhookul a fost actualizat.",
+    "Leave blank to keep the current signing secret.": "Lasă câmpul gol pentru a păstra cheia secretă de semnare actuală.",
+    "Enable the webhook before sending a test.": "Activează webhookul înainte de a trimite un test.",
+    "Delivery reference": "Referință de livrare"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7357,7 +7510,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Neconfigurată. Setează --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) și repornește. Cât timp protecția este activă, formularele refuză orice trimitere până când este setată.",
     "This is Google's test key: every check passes. Use it only for local development.": "Aceasta este cheia de test Google: orice verificare trece. Folosește-o doar pentru dezvoltare locală.",
     "Save spam protection": "Salvează protecția antispam",
-    "Spam protection saved.": "Protecția antispam a fost salvată."
+    "Spam protection saved.": "Protecția antispam a fost salvată.",
+    "Retry": "Reîncearcă",
+    "Loading fields...": "Se încarcă câmpurile...",
+    "This type has no writable form fields.": "Acest tip nu are câmpuri de formular editabile.",
+    "Notification action": "Acțiune de notificare",
+    "Keep current action": "Păstrează acțiunea actuală",
+    "Use email addresses": "Folosește adrese de e-mail",
+    "Turn off notifications": "Dezactivează notificările",
+    "Disable": "Disable",
+    "Form disabled.": "Formular dezactivat.",
+    "Load more": "Încarcă mai multe"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7473,7 +7636,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7598,6 +7760,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} din suma utilizatorilor activi pe toate canalele",
+    "Google authentication failed.": "Autentificarea prin Google a eșuat.",
+    "Reconnect Google": "Reconectează Google",
+    "Disconnect Google": "Deconectează Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Deconectezi Google și elimini datele de autentificare salvate și rapoartele din cache? Etichetele de măsurare rămân pe site.",
+    "Google disconnected.": "Google a fost deconectat."
   }
 }

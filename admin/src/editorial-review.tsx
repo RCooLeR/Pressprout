@@ -10,6 +10,11 @@ import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("editorial-review", [
   "Decision recorded",
+  "Decision recorded by {username}",
+  "Once you request review, this revision and every future revision of this article will need independent approval before publication.",
+  "No independent publisher is available for this language.",
+  "Update reviewer",
+  "Reviewer updated.",
   "Loading saved revision…",
   "Retry revision",
   "Create revision preview",
@@ -70,7 +75,7 @@ interface Review {
   id: string; content_id: string; revision: number; current_revision: number; locale: string; title: string;
   state: ReviewState; version: number; requester_id: string; reviewer_id?: string;
   requester_username?: string; reviewer_username?: string; request_note?: string; decision_note?: string;
-  requested_at: string; decided_at?: string; can_decide: boolean; can_comment: boolean;
+  requested_at: string; decided_at?: string; decided_by_username?: string; can_decide: boolean; can_comment: boolean;
 }
 interface Reviewer {id: string; username: string;}
 interface ReviewComment {id: string; author_id: string; author_username: string; body: string; created_at: string;}
@@ -125,7 +130,7 @@ function ReviewSummary({review}: {review: Review}) {
       <time dateTime={review.requested_at}>{formatDeskDateTime(review.requested_at, locale)}</time></p>
     {review.request_note && <p className="ps-review-note" lang={review.locale} dir="auto">{review.request_note}</p>}
     {review.decision_note && <p className="ps-review-note" lang={review.locale} dir="auto">{review.decision_note}</p>}
-    {review.decided_at && <p className="ps-muted">{t("Decision recorded")} <time dateTime={review.decided_at}>{formatDeskDateTime(review.decided_at, locale)}</time></p>}
+    {review.decided_at && <p className="ps-muted">{review.decided_by_username ? t("Decision recorded by {username}", {username:review.decided_by_username}) : t("Decision recorded")} <time dateTime={review.decided_at}>{formatDeskDateTime(review.decided_at, locale)}</time></p>}
   </div>;
 }
 
@@ -197,17 +202,23 @@ export function EditorialQueue({open}: {open: (id: string) => void}) {
   </main>;
 }
 
-function RequestReview({article, submitted, onStale}: {article: Article; submitted: () => void; onStale: () => Promise<void>}) {
+function RequestReview({article, submitted, onStale, review}: {article: Article; review?: Review; submitted: () => void; onStale: () => Promise<void>}) {
   const t = useMessages(messages);
   const reviewers = useReviewPages<Reviewer>(`/content/${article.content_id}/reviewers`);
-  const [assignee, setAssignee] = useState("");
+  const [assignee, setAssignee] = useState(review?.reviewer_id || "");
+  const unavailable = !reviewers.busy && !reviewers.problem && !reviewers.items.length;
+  const unchanged = review && assignee === (review.reviewer_id || "");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setProblem("");
     try {
-      await api(`/content/${article.content_id}/reviews`, "POST", {
+      if (review) {
+        await api(`/content/${article.content_id}/reviews/${review.revision}/assignment`, "POST", {
+          reviewer_id: assignee || undefined,
+        }, review.version);
+      } else await api(`/content/${article.content_id}/reviews`, "POST", {
         revision: article.draft_revision, reviewer_id: assignee || undefined, note: note.trim() || undefined,
       }, article.version);
       submitted();
@@ -218,39 +229,48 @@ function RequestReview({article, submitted, onStale}: {article: Article; submitt
   };
   return <form className="ps-review-request" onSubmit={e => void submit(e)}>
     {problem && <p role="alert" className="ps-notice">{problem === "The preview server returned an invalid URL." ? t(problem) : <span lang="en">{problem}</span>}</p>}
+    {!review && <p>{t("Once you request review, this revision and every future revision of this article will need independent approval before publication.")}</p>}
+    {unavailable && <p role="status">{t("No independent publisher is available for this language.")} <button type="button" onClick={() => void reviewers.load()}>{t("Retry reviewers")}</button></p>}
     <div className="ps-review-request-fields"><label>{t("Reviewer")}<select aria-label={t("Reviewer")} value={assignee} onChange={e => setAssignee(e.target.value)} disabled={busy}>
       <option value="">{t("Unassigned")}</option>
+      {review?.reviewer_id && !reviewers.items.some(person => person.id === review.reviewer_id) &&
+        <option disabled value={review.reviewer_id}>{review.reviewer_username || t("Assigned reviewer")}</option>}
       {reviewers.items.map(person => <option value={person.id} key={person.id}>{person.username}</option>)}
     </select></label>
     {reviewers.problem && <p role="alert">{reviewers.problem} <button type="button" onClick={() => void reviewers.load()}>{t("Retry reviewers")}</button></p>}
     {reviewers.next && <button type="button" disabled={reviewers.busy} onClick={() => void reviewers.load(reviewers.next)}>{t("More reviewers")}</button>}
-    <label>{t("Review note")}<textarea rows={3} value={note} onChange={e => setNote(e.target.value)} disabled={busy} /></label></div>
+    {!review && <label>{t("Review note")}<textarea rows={3} value={note} onChange={e => setNote(e.target.value)} disabled={busy} /></label>}</div>
     {noteTooLong(note) && <p role="alert">{t("The note exceeds 4,000 UTF-8 bytes.")}</p>}
-    <div className="ps-review-request-actions"><button type="submit" className="ps-primary" disabled={busy || noteTooLong(note)}>{t("Request review")}</button></div>
+    <div className="ps-review-request-actions"><button type="submit" className="ps-primary" disabled={busy || !reviewers.items.length || unchanged || noteTooLong(note)}>{review ? t("Update reviewer") : t("Request review")}</button></div>
   </form>;
 }
 
-function ReviewDiscussion({review, canComment}: {review: Review; canComment: boolean}) {
+interface CommentDraft {body: string; id: string;}
+interface DiscussionProps {
+  review: Review;
+  draft?: CommentDraft;
+  change: (body: string) => void;
+  sent: (draft: CommentDraft) => void;
+}
+
+function ReviewDiscussion({review, draft, change, sent}: DiscussionProps) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const path = `/content/${review.content_id}/reviews/${review.revision}/comments`;
   const list = useReviewPages<ReviewComment>(path);
-  const [body, setBody] = useState("");
+  const body = draft?.body || "";
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
-  // If the POST committed just before the connection closed, retrying the same
-  // note must acknowledge that comment rather than adding a second one.
-  const pending = useRef<{body: string; id: string} | null>(null);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = body.trim();
-    if (!value || busy || noteTooLong(value)) return;
-    if (pending.current?.body !== value) pending.current = {body: value, id: newID()};
+    if (!draft || !value || busy || noteTooLong(value)) return;
     setBusy(true); setProblem(""); setNotice("");
     try {
-      await api<ReviewComment>(path, "POST", {body: value, request_id: pending.current.id});
-      pending.current = null; setBody(""); setNotice("Comment added.");
+      await api<ReviewComment>(path, "POST", {body: value, request_id: draft.id});
+      sent(draft);
+      setNotice("Comment added.");
       await list.load();
     } catch (err) {setProblem(errorText(err));}
     finally {setBusy(false);}
@@ -266,8 +286,8 @@ function ReviewDiscussion({review, canComment}: {review: Review; canComment: boo
     {list.next && <button type="button" disabled={list.busy} onClick={() => void list.load(list.next)}>{t("More comments")}</button>}
     {!list.busy && !list.problem && !list.items.length && <p>{t("No comments on this revision.")}</p>}
     {notice && <p role="status">{t(notice as keyof typeof messages)}</p>}
-    {canComment && <form className="ps-review-comment-form" onSubmit={e => void submit(e)}>
-      <label>{t("Comment on this revision")}<textarea rows={3} value={body} disabled={busy} onChange={e => setBody(e.target.value)} /></label>
+    {review.can_comment && <form className="ps-review-comment-form" onSubmit={e => void submit(e)}>
+      <label>{t("Comment on this revision")}<textarea rows={3} value={body} disabled={busy} onChange={e => change(e.target.value)} /></label>
       {problem && <p role="alert">{problem === "The preview server returned an invalid URL." ? t(problem) : <span lang="en">{problem}</span>}</p>}
       {noteTooLong(body) && <p role="alert">{t("The comment exceeds 4,000 UTF-8 bytes.")}</p>}
       <button type="submit" className="ps-primary" disabled={busy || !body.trim() || noteTooLong(body)}>{t("Add comment")}</button>
@@ -275,12 +295,12 @@ function ReviewDiscussion({review, canComment}: {review: Review; canComment: boo
   </div>;
 }
 
-function DiscussionPanel({review, canComment}: {review: Review; canComment: boolean}) {
+function DiscussionPanel(props: DiscussionProps) {
   const t = useMessages(messages);
   const [open, setOpen] = useState(false);
   return <details className="ps-review-comments-panel" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{t("Review comments")}</summary>
-    {open && <ReviewDiscussion review={review} canComment={canComment} />}
+    {open && <ReviewDiscussion {...props} />}
   </details>;
 }
 
@@ -323,8 +343,13 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
   const t = useMessages(messages);
   const history = useReviewPages<Review>(`/content/${article.content_id}/reviews`);
   const [notice, setNotice] = useState("");
-  // A new draft revision, saved here or by another editor, refreshes the history in place, so
-  // revisions a reviewer has open stay open.
+  // History refreshes can unmount a discussion while its author is typing.
+  // Keep the request ID with the text so a retry cannot duplicate a committed comment.
+  const [drafts, setDrafts] = useState<Record<string, CommentDraft | undefined>>({});
+  const changeDraft = (id: string, body: string) => {
+    const draft = body ? {body, id: newID()} : undefined;
+    setDrafts(previous => ({...previous, [id]: draft}));
+  };
   const revision = String(article.draft_revision);
   const shown = useRef(revision);
   useEffect(() => {
@@ -348,7 +373,11 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
     {history.items.map(review => <section key={review.id} className="ps-review-record" aria-label={t("Review of revision {revision}", {revision:review.revision})}>
       <ReviewSummary review={review} />
       <ReviewSnapshot review={review} />
-      <DiscussionPanel review={review} canComment={review.can_comment} />
+      <DiscussionPanel review={review} draft={drafts[review.id]} change={body => changeDraft(review.id, body)}
+        sent={draft => setDrafts(previous => previous[review.id] === draft ? {...previous, [review.id]: undefined} : previous)} />
+      {review === current && review.state === "pending" && session.user_id && review.requester_id === session.user_id &&
+        !blocked && can(session, "content") && <RequestReview article={article} review={review}
+          onStale={() => history.load()} submitted={() => {setNotice("Reviewer updated."); void history.load();}} />}
       {review.state === "pending" && review.can_decide && !blocked && <ReviewDecision review={review}
         updated={() => {setNotice("Review decision saved."); void history.load();}} />}
     </section>)}

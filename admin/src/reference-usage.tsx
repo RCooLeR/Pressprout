@@ -51,6 +51,7 @@ const screenMessages = defineMessages("reference-usage#screen", [
   "Close preview",
   "Close change",
   "Current drafts",
+  "Earlier revisions",
   "Scheduled revisions",
   "Public revisions",
   "Advance this pin to revision {revision}",
@@ -105,10 +106,10 @@ function UsageResults({endpoint, onOpen, change, stage, previewMedia}: {
 }) {
   const t = useMessages(screenMessages);
   const {locale} = useDeskLanguage();
-  const [selectedStage, setSelectedStage] = useState<UsageStage>("draft");
+  const [selectedStage, setSelectedStage] = useState<UsageStage | "history">("draft");
   const scope = stage ?? selectedStage;
   const target: ChangeTarget | PreviewTarget | undefined = (scope === "draft" ? change : undefined) ??
-    (previewMedia ? {kind:"media-preview", id:previewMedia, scope} : undefined);
+    (previewMedia && scope !== "history" ? {kind:"media-preview", id:previewMedia, scope} : undefined);
   const [after, setAfter] = useState("");
   const [page, setPage] = useState<UsagePage>({items:[]});
   const [pending, setPending] = useState(true);
@@ -130,9 +131,10 @@ function UsageResults({endpoint, onOpen, change, stage, previewMedia}: {
   }, [endpoint, scope, after, retry]);
   return <section aria-label={t("Reference usage")}>
     {stage ? <p>{t(usageStages[stage])}</p> : <label>{t("Revision selection")}<select aria-label={t("Revision selection")} value={scope} onChange={event => {
-      setSelectedStage(event.target.value as UsageStage); setAfter(""); setPage({items:[]}); setPending(true); setProblem(""); setSelection(undefined);
+      setSelectedStage(event.target.value as UsageStage | "history"); setAfter(""); setPage({items:[]}); setPending(true); setProblem(""); setSelection(undefined);
     }}>
       {Object.entries(usageStages).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+      <option value="history">{t("Earlier revisions")}</option>
     </select></label>}
     {pending && <p role="status">{t("Loading usage…")}</p>}
     {problem && <div className="ps-notice"><p role="alert">{problem}</p>

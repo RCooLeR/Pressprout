@@ -31,6 +31,7 @@ type QualityCheck struct {
 	// URL baselines are operator-selected subsets. A successful check may
 	// resolve only these identities, including when it found no mismatch.
 	ObservedURLs []string
+	ClearedLinks []string
 }
 
 type QualityCheckResult struct {
@@ -114,6 +115,17 @@ func qualityCandidates(in QualityCheck) (map[string]map[string]QualityCandidate,
 		}
 		rules[rule] = make(map[string]QualityCandidate)
 	}
+	if len(in.ClearedLinks) > 0 {
+		if len(observed) != 0 || rules["broken_local_link"] != nil {
+			return nil, ErrInvalid
+		}
+		rules["broken_local_link"] = make(map[string]QualityCandidate)
+		for _, id := range in.ClearedLinks {
+			if !fileText(id, 256) {
+				return nil, ErrInvalid
+			}
+		}
+	}
 	for _, candidate := range in.Findings {
 		if candidate.Rule == "url_baseline" && !observed[candidate.Occurrence] {
 			return nil, ErrInvalid
@@ -126,7 +138,7 @@ func qualityCandidates(in QualityCheck) (map[string]map[string]QualityCandidate,
 		findings := rules[candidate.Rule]
 		if findings == nil {
 			// A temporary failure at one URL does not invalidate a definite
-			// 404 at another. Partial checks may update only observed failures.
+			// 404 at another. Partial checks may update observed occurrences.
 			if candidate.Rule != "broken_local_link" || len(observed) != 0 {
 				continue
 			}
@@ -159,7 +171,7 @@ func canEditSEO(grant UserGrant, locale string) bool {
 }
 
 // ReconcileContentQuality records observed failures for the exact saved draft.
-// Only a complete rule or an explicitly observed baseline can close findings.
+// Only a complete rule or an explicitly observed occurrence can close findings.
 func (s *Store) ReconcileContentQuality(ctx context.Context, in QualityCheck) (QualityCheckResult, error) {
 	return s.reconcileContentQuality(ctx, in, nil, false)
 }
@@ -199,31 +211,37 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 		report.CompleteRules = slices.Clone(in.CompleteRules)
 		report.Findings = slices.Clone(in.Findings)
 		if len(in.ObservedURLs) == 0 {
-			if err := s.appendQualityPolicyFindings(ctx, tx, in.SiteID, in.ContentID, &report); err != nil {
+			policy, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)
+			if err != nil {
 				return err
 			}
+			s.appendQualityPolicyFindings(policy, &report)
 		}
-		rules, err := qualityCandidates(report)
-		if err != nil {
-			return err
-		}
-		slices.Sort(report.CompleteRules)
-		result = QualityCheckResult{Revision: in.Revision, CompleteRules: report.CompleteRules}
-		if result.CompleteRules == nil {
-			result.CompleteRules = []string{}
-		}
-		now := s.now().UTC().Truncate(time.Microsecond)
-		for _, rule := range slices.Sorted(maps.Keys(rules)) {
-			if err := s.reconcileQualityRule(ctx, tx, report, rule, rules[rule], now, &result); err != nil {
-				return err
-			}
-		}
-		return nil
+		return s.reconcileQualityReport(ctx, tx, report, &result)
 	})
 	if err != nil {
 		return QualityCheckResult{}, err
 	}
 	return result, nil
+}
+
+func (s *Store) reconcileQualityReport(ctx context.Context, tx *sql.Tx, report QualityCheck, result *QualityCheckResult) error {
+	rules, err := qualityCandidates(report)
+	if err != nil {
+		return err
+	}
+	slices.Sort(report.CompleteRules)
+	*result = QualityCheckResult{Revision: report.Revision, CompleteRules: report.CompleteRules}
+	if result.CompleteRules == nil {
+		result.CompleteRules = []string{}
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	for _, rule := range slices.Sorted(maps.Keys(rules)) {
+		if err := s.reconcileQualityRule(ctx, tx, report, rule, rules[rule], now, result); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type qualityPrior struct {
@@ -282,6 +300,8 @@ func (s *Store) reconcileQualityRule(ctx context.Context, tx *sql.Tx, in Quality
 	observed := keys
 	if rule == "url_baseline" {
 		observed = in.ObservedURLs
+	} else if rule == "broken_local_link" {
+		observed = append(keys, in.ClearedLinks...)
 	}
 	previous, err := s.priorQualityFindings(ctx, tx, in, rule, observed)
 	if err != nil {

@@ -47,8 +47,10 @@ func ValidatePermalinkBases(b PermalinkBases) error {
 		if err := validateArchiveSlug(v); err != nil {
 			return fmt.Errorf("%w: %s is not a valid URL segment", ErrInvalid, entry.name)
 		}
-		if v == "admin" || v == "api" || v == "preview" || v == "assets" || v == "media" || v == "downloads" {
-			return fmt.Errorf("%w: %s cannot use reserved prefix %q", ErrInvalid, entry.name, v)
+		prefix, _, _ := strings.Cut(v, "/")
+		switch prefix {
+		case "admin", "api", "preview", "assets", "media", "downloads", "download", "theme-assets":
+			return fmt.Errorf("%w: %s cannot use reserved prefix %q", ErrInvalid, entry.name, prefix)
 		}
 		if other, dup := seen[v]; dup {
 			return fmt.Errorf("%w: %s and %s cannot share the same base %q", ErrInvalid, other, entry.name, v)

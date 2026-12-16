@@ -9,9 +9,8 @@ The public specification is available at `/_pressprout/api/v1/openapi.json` whil
 Build a standalone reader with [React](../examples/frontends/reading-room-react/README.md)
 or [Vue](../examples/frontends/field-notes-vue/README.md). Both examples cover
 search, pagination, native translation links, browser history and structured
-rendering. The [JavaScript walkthrough](site/examples/headless-api.md) covers
-category browsing, search fallback, conditional reads, withdrawal and the
-boundary between a public reader and the CMS's visitor and preview pages.
+rendering. For filtered archive pages, see [page collections](#read-collections-for-a-public-page).
+For search fallback, see [published article search](#search-published-articles).
 
 ## Read publications
 
@@ -44,8 +43,7 @@ Unknown or repeated query parameters, invalid cursors and unsupported selectors 
 Follow the optional `collections_url` in article detail. Its presence offers
 discovery, even when the page has no collections. The response identifies the
 source by `content_id`, `locale` and `canonical_url`. An empty `collections`
-array is a successful result. The [JavaScript reader](site/examples/headless-api.md#read-a-pages-collections)
-shows how to select an archive choice and continue a filtered page.
+array is a successful result.
 
 GET and HEAD require `path` in the same escaped site-path form as
 `/content/resolve`. For example, use
@@ -144,11 +142,13 @@ The same opt-in flag, public origin, Gate/IP rules, current-publication checks a
 
 `GET /_pressprout/api/v1/navigation?locale=en&location=primary` returns `locale`, `location` and ordered `items`. Locations are limited to `primary` and locations actually declared by active theme entry templates, including inherited declarations and child overrides. An unknown location or unconfigured locale returns 404; a declared location without an assigned or same-key menu returns an empty array. The menu is bounded to 100 entries and four levels, and excludes editor menu names, keys and IDs.
 
-Article links are included only for current public canonical publications on this host and locale. Authored external HTTPS links and nonempty groups are retained; links that open a new tab include `noopener` in their relation tokens. Term archives and manually entered internal or same-host URLs are omitted, together with descendants of omitted links; this projection is deliberately narrower than rendered navigation. Private, withdrawn and password-protected articles remain unavailable. GET and HEAD use the anonymous API CORS, Gate and IP rules. Each request rechecks the active theme, menu and current eligibility before conditional validation; a restore epoch or selected theme change also changes the validator.
+Article links are included only for current public canonical publications on this host and locale. Authored external HTTPS links and nonempty groups are retained; links that open a new tab include `noopener` in their relation tokens. A localized category or tag link includes `term_id` and the escaped, root-relative archive `url`. Resolve it against the public origin, or pass the ID to [list articles for that term](#list-articles-for-a-term). Manually entered internal or same-host URLs and the descendants of omitted links remain excluded. Private, withdrawn and password-protected articles remain unavailable. GET and HEAD use the anonymous API CORS, Gate and IP rules. Each request rechecks the active theme, menu and current eligibility before conditional validation; a restore epoch or selected theme change also changes the validator.
 
 ## Site presentation
 
 `GET /_pressprout/api/v1/site?locale=en` reads the configured public origin, exact `locale`, `site_title`, `tagline`, `time_zone`, `date_format`, `time_format` and `week_start`. Title and tagline come from the requested host and locale in Reading settings. Empty branding remains empty; the server does not borrow another language's profile. Date conventions are site-wide. Patterns use the native WordPress/PHP-style date syntax, not JavaScript `Intl.DateTimeFormat` options; week start is 0 for Sunday through 6 for Saturday.
+
+Use `latest_articles: true` to select the latest-articles listing. For a public homepage, follow the absolute `homepage_detail_url` to read its publication. If `latest_articles` is false and the detail URL is absent, the root may be protected. Do not substitute another publication.
 
 The response is an explicit public projection. Administration email, private settings versions, homepage draft assignments and credentials are omitted. Branding, configured-locale eligibility and date settings are read from one database snapshot on every request. Changes to public values or the restore epoch change the validator; changing only the administration email does not. Removing a locale returns 404 even when the caller sends an older ETag. The endpoint supports the same HEAD, anonymous CORS, Gate/IP and no-cache contracts as publication reads. It does not publish drafts or expose navigation definitions.
 
@@ -342,6 +342,8 @@ Approved native image DTOs also expose optional `variants` and `srcset` with act
 
 A public video field whose MP4 the operator allows to play has an object `value` with `url`, `width`, `height`, `duration_ms`, an optional `poster_url` and `subtitles` (`url`, `locale`, `label`). Without the permission the field is absent. The addresses answer byte ranges and check the permission on every request. [Public video](storage.md#public-video)
 
+For an external player, set `--public-content-api-origin` to the player origin and opt in with `--public-video-cors`. A `<video crossorigin="anonymous">` element can then fetch public MP4 and WebVTT tracks with anonymous GET or HEAD, including a single byte range. A same-origin proxy for both resources is also possible. The setting never authorizes playback of a withdrawn file.
+
 Approved module aggregate blocks use the closed `public-aggregate` DTO. Aggregate-containing responses are buffered and rechecked before delivery, with `private, no-store`, no ETag and no 304. Markdown retains its omitted/incomplete behavior and does not invoke aggregate presenters. [Contract and limits](public-aggregate-views.md).
 
 
@@ -364,6 +366,6 @@ Only explicitly registered public API routes receive this policy. Public JSON an
 
 An allowed response returns the exact origin and `Vary: Origin`; it never sends `Access-Control-Allow-Credentials`. JavaScript can inspect `ETag`, `Link`, `Content-Language`, `X-Pressprout-Markdown-Version` and `X-Pressprout-Markdown-Incomplete`. Allowed requests' API errors, canonical redirects and 304 responses retain those headers, so handle their normal status codes. Wrong hosts, unknown routes and denied origins/preflights grant no browser access. A known public route with a disallowed or malformed Origin returns 403. Requests without Origin retain the ordinary server-client contract; CORS is browser response-sharing policy, not authentication or content secrecy.
 
-No headers are added to the admin API, MCP, previews, media files, visitor commands or the rest of the website. Do not put long-lived admin keys in frontend JavaScript. Cookies and article-unlock state never expand public visibility, and `credentials: "include"` is not supported for cross-origin reads. Current publication checks, field/media policy, byte limits, cache rules and aggregate rechecks remain unchanged.
+The public API origin setting alone adds no headers to the admin API, MCP, previews, media files, visitor commands or the rest of the website. To share approved MP4 and WebVTT responses with those origins, also enable `--public-video-cors`. Do not put long-lived admin keys in frontend JavaScript. Cookies and article-unlock state never expand public visibility, and `credentials: "include"` is not supported for cross-origin reads. Current publication checks, field/media policy, byte limits, cache rules and aggregate rechecks remain unchanged.
 
 To exercise the browser contract after installing the admin's Playwright dependency and Chrome, set `PRESSPROUT_PUBLIC_API_BROWSER=1` and run `go test ./internal/httpserver -run '^TestContentAPIBrowserContract$' -count=1 -v`. `PRESSPROUT_BROWSER_CHANNEL` selects another installed Playwright browser channel. The test uses three disposable local HTTP origins and the actual Go handler; the native host contract separately checks stored publications and Gate/IP composition.

@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"bufio"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -39,8 +41,13 @@ func (a *API) listQueueJobs(w http.ResponseWriter, r *http.Request, p access.Pri
 		}
 		limit = n
 	}
+	exact := q.Get("exact_queue")
+	if exact != "" && exact != "true" && exact != "false" {
+		problem(w, http.StatusBadRequest, "invalid", "exact_queue must be true or false.")
+		return
+	}
 	jobs, err := a.store.BackgroundJobsPage(r.Context(), a.siteID, storage.BackgroundJobFilter{
-		Queue:   q.Get("queue"),
+		Queue: q.Get("queue"), ExactQueue: exact == "true",
 		State:   q.Get("state"),
 		JobType: q.Get("job_type"),
 		Limit:   limit,
@@ -106,24 +113,47 @@ func (a *API) cancelQueueJob(w http.ResponseWriter, r *http.Request, p access.Pr
 	writeJSON(w, http.StatusOK, map[string]any{"canceled": true})
 }
 
+// Empty requests use the bulk defaults. A streamed body has no known
+// length, so check for EOF before applying the same strict JSON decoder.
+func decodeQueueFilter[T any](w http.ResponseWriter, r *http.Request, dst *T) bool {
+	if r.ContentLength == 0 {
+		return true
+	}
+	if r.ContentLength < 0 {
+		reader := bufio.NewReader(r.Body)
+		if _, err := reader.Peek(1); err == io.EOF {
+			return true
+		} else if err != nil {
+			problem(w, http.StatusBadRequest, "json", "Could not read the request body.")
+			return false
+		}
+		r.Body = struct {
+			io.Reader
+			io.Closer
+		}{reader, r.Body}
+	}
+	return decode(w, r, dst, 4<<10)
+}
+
 func (a *API) retryFailedQueueJobs(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
 	var in struct {
-		Queue string `json:"queue"`
+		Queue      string `json:"queue"`
+		ExactQueue bool   `json:"exact_queue"`
 	}
-	if r.ContentLength > 0 && !decode(w, r, &in, 4<<10) {
+	if !decodeQueueFilter(w, r, &in) {
 		return
 	}
-	count, err := a.store.RetryFailedBackgroundJobs(r.Context(), a.siteID, in.Queue)
+	count, err := a.store.RetryFailedBackgroundJobs(r.Context(), a.siteID, in.Queue, in.ExactQueue)
 	if err != nil {
 		failure(w, err)
 		return
 	}
 	if a.jobPool != nil && count > 0 {
-		if in.Queue != "" && in.Queue != "all" {
+		if in.Queue != "" && (in.ExactQueue || in.Queue != "all") {
 			a.jobPool.Notify(in.Queue)
 		} else {
 			for _, q := range []string{"critical", "default", "webhooks", "bulk"} {
@@ -142,7 +172,7 @@ func (a *API) purgeQueueJobs(w http.ResponseWriter, r *http.Request, p access.Pr
 	var in struct {
 		OlderThanHours int `json:"older_than_hours"`
 	}
-	if r.ContentLength > 0 && !decode(w, r, &in, 4<<10) {
+	if !decodeQueueFilter(w, r, &in) {
 		return
 	}
 	older := time.Duration(max(0, in.OlderThanHours)) * time.Hour

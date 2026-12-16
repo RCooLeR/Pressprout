@@ -14,11 +14,11 @@ import {identityMessages, roleHolders, signedOutAccounts} from "./identity-messa
 import {NetworkSites} from "./network-sites";
 import {RoleMatrix} from "./role-matrix";
 import type {RoleColumn, RoleDraft} from "./role-matrix";
-import {roleCapabilities, roleLabelUsable, sameCapabilities, validRoleName} from "./roles-model";
+import {roleLabelUsable, sameCapabilities, validRoleName} from "./roles-model";
 import {useCapabilityLabel, useCustomRoles, useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-type Problem = "" | "label" | "name" | "exists" | "stale" | "gone" | "in-use" | "invalid";
+type Problem = "" | "label" | "name" | "exists" | "stale" | "gone" | "in-use" | "invalid" | "restricted";
 
 // Roles: what each built-in and custom role may do, read from the server's own policy, with the
 // number of accounts holding it. Custom roles are added, edited in their matrix column and deleted
@@ -73,8 +73,9 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
   const reset = () => { setProblem(""); setFailure(""); setConfirming(false); };
   const start = (next: RoleDraft | null) => { reset(); setDone(""); setDeleting(null); setDraft(next); };
   const refused = (error: unknown) => {
-    if (deny(error)) return;
     const type = problemType(error);
+    if (type === "role-restricted") { setProblem("restricted"); return; }
+    if (deny(error)) return;
     if (type === "role-exists") setProblem("exists");
     else if (type === "stale") setProblem("stale");
     else if (type === "role-in-use") setProblem("in-use");
@@ -89,7 +90,7 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
     const label = draft.label.trim();
     if (!roleLabelUsable(label)) { setProblem("label"); return; }
     if (draft.mode === "new" && !validRoleName(draft.name)) { setProblem("name"); return; }
-    const capabilities = roleCapabilities(draft.capabilities);
+    const {capabilities} = draft;
     if (draft.mode === "edit" && !confirmed && count(draft.role.id) > 0 && !sameCapabilities(capabilities, draft.role.capabilities)) {
       setConfirming(true);
       return;
@@ -151,6 +152,7 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
         {problem === "label" && <Notice tone="error"><p>{ti("Give the role a name of up to 128 characters.")}</p></Notice>}
         {problem === "name" && <Notice tone="error"><p>{ti("Give the role an ID: a lowercase Latin letter, then up to 39 lowercase letters, digits or hyphens.")}</p></Notice>}
         {problem === "exists" && <Notice tone="error"><p>{ti("Another role uses this ID. Choose another one.")}</p></Notice>}
+        {problem === "restricted" && <Notice tone="error"><p>{ti("You can only manage roles with capabilities you have.")}</p></Notice>}
         {problem === "invalid" && <Notice tone="error"><p>{ti("The server refused this role. Check its name, ID and capabilities.")}</p></Notice>}
         {(problem === "stale" || problem === "gone") && <Notice tone="error">
           <p>{problem === "stale" ? ti("This role changed since you opened it. Reload the roles and edit it again.") : ti("This role does not exist any more.")}</p>
@@ -161,7 +163,7 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
       </div>
     </ScreenHeader>
     {!matrix && !readProblem && <p role="status">{t("Loading roles…")}</p>}
-    {matrix && <RoleMatrix capabilities={matrix.capabilities.filter(capability => capabilityShown(session, capability))} columns={columns} draft={draft} busy={saving} count={count}
+    {matrix && <RoleMatrix heldCapabilities={session.role === "admin" ? undefined : session.capabilities} capabilities={matrix.capabilities.filter(capability => capabilityShown(session, capability))} columns={columns} draft={draft} busy={saving} count={count}
       roleLabel={roleLabel} capabilityLabel={capabilityLabel} onDraft={next => { setDraft(next); setConfirming(false); }}
       onEdit={role => start({mode: "edit", role, label: role.label, capabilities: role.capabilities})} onDelete={askDelete}/>}
     {draft && <div className="ps-users-role-editor" role="group" aria-label={draft.mode === "new" ? ti("New role") : ti("Edit the role {role}", {role: draft.role.label})}>

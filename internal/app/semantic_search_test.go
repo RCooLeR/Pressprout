@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/google/uuid"
@@ -183,6 +184,43 @@ func TestSearchIndexOptionalLocaleValidation(t *testing.T) {
 	}
 }
 
+func TestWorkerSearchIndexerHostPolicy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		wake := make(chan struct{}, 1)
+		enabled := false
+		checks, prepares, rebuilds := 0, 0, 0
+		w := &workerSearchIndexer{
+			moduleEnabled: func(context.Context) (bool, error) { return true, nil },
+			hybridEnabled: func(context.Context) (bool, error) { checks++; return enabled, nil },
+			prepare:       func(context.Context) error { prepares++; return nil },
+			locales:       func(context.Context) ([]string, error) { return []string{"en"}, nil },
+			rebuild: func(context.Context, string) (semantic.IndexReceipt, error) {
+				rebuilds++
+				return semantic.IndexReceipt{}, nil
+			},
+			emit:     func(any) error { return nil },
+			interval: time.Minute, wake: wake,
+		}
+		go w.run(ctx)
+		synctest.Wait()
+		wake <- struct{}{}
+		synctest.Wait()
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if checks != 3 || prepares != 0 || rebuilds != 0 {
+			t.Fatalf("keyword startup, wake and timer: checks=%d prepares=%d rebuilds=%d", checks, prepares, rebuilds)
+		}
+		enabled = true
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if checks != 4 || prepares != 1 || rebuilds != 1 {
+			t.Fatalf("enabled timer: checks=%d prepares=%d rebuilds=%d", checks, prepares, rebuilds)
+		}
+	})
+}
+
 func TestWorkerSearchIndexerMultiLocaleAndWake(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -202,6 +240,7 @@ func TestWorkerSearchIndexerMultiLocaleAndWake(t *testing.T) {
 		moduleEnabled: func(context.Context) (bool, error) {
 			return enabled.Load(), nil
 		},
+		hybridEnabled: func(context.Context) (bool, error) { return true, nil },
 		prepare: func(context.Context) error {
 			if prepareAttempts.Add(1) == 1 {
 				return errors.New("temporary vector db error")

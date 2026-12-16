@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Jätä kommentti",
   "discussion.respond": "Vastaa käyttäjälle {0}",
   "discussion.display-name": "Näyttönimi",
+  "discussion.byte-limit": "Tavuraja UTF-8-koodauksella",
+  "discussion.too-long": "Lyhennä tekstiä niin, ettei tavuraja ylity.",
   "discussion.comment": "Kommentti",
   "discussion.submit": "Lähetä tarkistettavaksi",
   "discussion.pending": "Kiitos. Kommenttisi odottaa tarkistusta.",

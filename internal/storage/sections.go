@@ -35,6 +35,13 @@ type SectionChoice struct {
 	Title     string    `json:"title"`
 	Locale    string    `json:"locale"`
 	Approved  bool      `json:"approved"`
+	// Keep pagination by content ID even when the chooser offers two revisions.
+	LatestApproved *ApprovedSectionRevision `json:"latest_approved,omitempty"`
+}
+
+type ApprovedSectionRevision struct {
+	Revision int64  `json:"revision"`
+	Title    string `json:"title"`
 }
 
 type sectionRead struct {
@@ -122,14 +129,30 @@ func (s *Store) validateDraftSections(ctx context.Context, q rowQueryer, site, i
 	return images, sectionEditorialError(err, "invalid, inaccessible, retired, or cyclic reusable section")
 }
 
-func (s *Store) inheritedSectionImages(ctx context.Context, q rowQueryer, site, item uuid.UUID, locale string, raw json.RawMessage) ([]content.SectionImageUse, error) {
+// Inspect historical pins only. A documented purge leaves an incomplete
+// expansion. Never use this result to render or validate a new draft.
+func (s *Store) historicalSectionImages(ctx context.Context, q rowQueryer, site, item uuid.UUID, locale string, raw json.RawMessage) ([]content.SectionImageUse, bool, error) {
+	purged := false
 	var images []content.SectionImageUse
 	_, err := content.ExpandSectionsRetaining(raw, item, uuid.Nil, nil, func(use content.SectionImageUse) {
 		images = append(images, use)
 	}, func(pin content.SectionPin, _ bool) (json.RawMessage, error) {
-		return s.sectionBody(ctx, q, sectionRead{site: site, locale: locale, includeRetired: true}, pin)
+		body, err := s.sectionBody(ctx, q, sectionRead{site: site, locale: locale, includeRetired: true}, pin)
+		if !errors.Is(err, ErrNotFound) {
+			return body, err
+		}
+		var recorded bool
+		if err := q.QueryRowContext(ctx, s.bind("SELECT EXISTS (SELECT 1 FROM content_purges WHERE site_id=? AND content_id=? AND type_id=? AND locale=?)"),
+			s.id(site), s.id(pin.SectionID), s.id(SectionTypeID(site)), locale).Scan(&recorded); err != nil {
+			return nil, err
+		}
+		if !recorded {
+			return nil, ErrNotFound
+		}
+		purged = true
+		return json.RawMessage("[]"), nil
 	})
-	return images, err
+	return images, purged, err
 }
 
 func sectionEditorialError(err error, message string) error {
@@ -150,8 +173,11 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 		return result, nil
 	}
 	query := `SELECT i.content_id,a.revision,a.title,i.locale,
-		EXISTS (SELECT 1 FROM section_public_approvals p WHERE p.site_id=i.site_id AND p.content_id=i.content_id AND p.revision=a.revision)
+		approved.revision,approved.title
 		FROM content_items i JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=i.draft_revision
+		LEFT JOIN article_revisions approved ON approved.content_id=i.content_id AND approved.type_id=i.type_id
+			AND approved.revision=(SELECT MAX(p.revision) FROM section_public_approvals p
+				WHERE p.site_id=i.site_id AND p.content_id=i.content_id)
 		JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
 		WHERE i.site_id=? AND i.type_id=? AND i.locale=? AND i.trashed=FALSE AND i.content_id>?`
 	args := []any{s.id(scope.SiteID), s.id(SectionTypeID(scope.SiteID)), locale, s.id(after)}
@@ -167,8 +193,14 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 	defer rows.Close()
 	for rows.Next() {
 		var item SectionChoice
-		if err := rows.Scan(&item.ContentID, &item.Revision, &item.Title, &item.Locale, &item.Approved); err != nil {
+		var revision sql.NullInt64
+		var title sql.NullString
+		if err := rows.Scan(&item.ContentID, &item.Revision, &item.Title, &item.Locale, &revision, &title); err != nil {
 			return nil, err
+		}
+		item.Approved = revision.Valid && revision.Int64 == item.Revision
+		if revision.Valid && !item.Approved {
+			item.LatestApproved = &ApprovedSectionRevision{Revision: revision.Int64, Title: title.String}
 		}
 		result = append(result, item)
 	}

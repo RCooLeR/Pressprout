@@ -17,6 +17,8 @@
   "discussion.leave-comment": "发表评论",
   "discussion.respond": "回复 {0}",
   "discussion.display-name": "显示名称",
+  "discussion.byte-limit": "UTF-8 字节上限",
+  "discussion.too-long": "请缩短文本，使其不超过字节上限。",
   "discussion.comment": "评论",
   "discussion.submit": "提交审核",
   "discussion.pending": "谢谢。您的评论正在等待审核。",

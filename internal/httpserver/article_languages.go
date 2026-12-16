@@ -10,14 +10,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/google/uuid"
-	"golang.org/x/text/language"
-	"golang.org/x/text/language/display"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 )
 
 const (
@@ -58,7 +58,7 @@ func articleLanguageChoices(ui, current, fallback, selector string, locales []st
 	return choices
 }
 
-func (h *publicHandler) articleTranslations(ctx context.Context, page storage.PublicPage, canonical string, editions []seo.Alternate, layout storage.LanguageLayout) ([]rendering.ArticleTranslation, error) {
+func (h *publicHandler) articleTranslations(ctx context.Context, page storage.PublicPage, canonical, fallback string, editions []seo.Alternate, layout storage.LanguageLayout) ([]rendering.ArticleTranslation, error) {
 	locales := make([]string, 0, len(editions))
 	paths := make(map[string]string, len(editions))
 	for _, edition := range editions {
@@ -93,7 +93,7 @@ func (h *publicHandler) articleTranslations(ctx context.Context, page storage.Pu
 	if paths[page.Locale] != canonical {
 		return nil, nil
 	}
-	return articleLanguageChoices(page.Locale, page.Locale, h.activeContentFallback(), canonical+"?"+articleLanguageParam, locales, paths), nil
+	return articleLanguageChoices(page.Locale, page.Locale, fallback, canonical+"?"+articleLanguageParam, locales, paths), nil
 }
 
 var languagePickerHead = template.Must(template.New("language chooser head").Parse(`<title>{{.}}</title><meta name="robots" content="noindex, follow">`))

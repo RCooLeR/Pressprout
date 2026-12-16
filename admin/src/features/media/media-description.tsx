@@ -9,7 +9,7 @@ interface MediaDescription {description: string; revision: number;}
 
 const bytes = new TextEncoder();
 
-export function MediaDescriptionEditor({versionID}: {versionID: string}) {
+export function MediaDescriptionEditor({versionID, onDirty}: {onDirty: (value: boolean) => void; versionID: string}) {
   const t = useMessages(mediaRightsMessages);
   const {locale} = useDeskLanguage();
   const [saved, setSaved] = useState<MediaDescription>();
@@ -47,6 +47,11 @@ export function MediaDescriptionEditor({versionID}: {versionID: string}) {
   }, [endpoint, load]);
 
   const description = text.trim();
+  const dirty = !!saved && description !== saved.description;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
   const overLimit = bytes.encode(description).length > mediaDescriptionLimit;
 
   async function save(event: FormEvent) {

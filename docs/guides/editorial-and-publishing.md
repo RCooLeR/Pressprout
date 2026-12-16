@@ -85,8 +85,9 @@ flowchart LR
 
 ![Content Types and Custom Fields builder](../assets/screenshots/desk-content-types.png)
 
-- **Taxonomies (`Content › Taxonomies`)**: Manage Categories, Tags, and custom hierarchical or flat taxonomies with localized labels, custom term fields, and archive pages.
-- **Content Quality (`quality` module)**: Automatically flags broken internal links, informative images missing alt text (with an explicit decorative-image toggle), overdue review dates, and stale translations. Run continuous background checks with `pressprout quality sweep --changed-only --every 1m`.
+- **Taxonomies (`Content › Taxonomies`)**: Use hierarchical Categories and flat Tags. Custom fields describe terms in these two vocabularies. For Events, create a **Locations** category with child categories for cities. Add labels and slugs in each site language, assign the corresponding city to each translated event and link to its category archive. The branch shares the category tree and archives with other content types. Independent vocabularies and separate Locations archives are unavailable.
+- **Bulk tags**. Select articles in one language, choose **Add tag to drafts** or **Remove tag from drafts**, then **Apply**. Choose an existing tag and select **Update**. Each changed draft gets a new revision. Live articles keep their published revision. Check any reported conflicts before retrying those rows.
+- **Content Quality (`quality` module)**: Automatically flags broken internal links, informative images missing alt text (with an explicit decorative-image toggle), overdue review dates, and stale translations. With the site ID, host ID and public origin configured, run `pressprout quality sweep --actor-id <editor-uuid> --every 1h` to revisit all editions in the account’s scope as deadlines pass and source editions change. For faster checks after draft saves, also run `pressprout quality sweep --actor-id <editor-uuid> --changed-only --every 1m`. The second worker only checks queued drafts. Saving a review date or acknowledging a source immediately updates both policy findings.
 
 ---
 

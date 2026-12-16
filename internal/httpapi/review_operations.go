@@ -45,6 +45,10 @@ func (a *API) authorityReviewOperation(w http.ResponseWriter, r *http.Request, a
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	reassign := op == "reassignEditorialReview"
+	if reassign {
+		op = "requestEditorialReview"
+	}
 	prepared, err := a.store.PrepareReviewOperation(r.Context(), authority, op, id)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
@@ -72,7 +76,7 @@ func (a *API) authorityReviewOperation(w http.ResponseWriter, r *http.Request, a
 		var revision, expected int64
 		var reviewer uuid.UUID
 		var decision, note string
-		if op == "requestEditorialReview" {
+		if op == "requestEditorialReview" && !reassign {
 			if err = a.store.FenceReviewRelease(r.Context(), prepared); err != nil {
 				editorialAuthorityFailure(w, err)
 				return
@@ -97,13 +101,27 @@ func (a *API) authorityReviewOperation(w http.ResponseWriter, r *http.Request, a
 			if !ok {
 				return
 			}
-			var in reviewservice.Decision
-			if !decode(w, r, &in, reviewservice.InputLimit) {
-				return
+			if reassign {
+				var in struct {
+					ReviewerID uuid.UUID `json:"reviewer_id"`
+				}
+				if !decode(w, r, &in, reviewservice.InputLimit) {
+					return
+				}
+				reviewer = in.ReviewerID
+			} else {
+				var in reviewservice.Decision
+				if !decode(w, r, &in, reviewservice.InputLimit) {
+					return
+				}
+				decision, note = in.Decision, in.Note
 			}
-			decision, note = in.Decision, in.Note
 		}
-		result, err = reviewservice.Command(r.Context(), a.store, authority, prepared, op, id, revision, expected, reviewer, decision, note)
+		if reassign {
+			result, err = a.store.ReassignEditorialReview(r.Context(), authority, id, revision, expected, reviewer)
+		} else {
+			result, err = reviewservice.Command(r.Context(), a.store, authority, prepared, op, id, revision, expected, reviewer, decision, note)
+		}
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 			reviewUnknown(w)
 			return
@@ -127,7 +145,14 @@ func (a *API) authorityReviewOperation(w http.ResponseWriter, r *http.Request, a
 			editorialAuthorityFailure(w, fence)
 			return
 		}
-		editorialAuthorityFailure(w, err)
+		switch {
+		case errors.Is(err, storage.ErrNoReviewer):
+			problem(w, 409, "no-reviewer", "An independent publisher with access to this language is required for review.")
+		case errors.Is(err, storage.ErrReviewStale):
+			problem(w, 412, "stale", "This review has changed. Refresh review history before assigning again.")
+		default:
+			editorialAuthorityFailure(w, err)
+		}
 		return
 	}
 	body, err := reviewservice.EncodeAndFence(r.Context(), a.store, result.Access, data)

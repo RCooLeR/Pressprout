@@ -186,10 +186,9 @@ func (s *Store) ConfirmRecoveryEmail(ctx context.Context, siteID uuid.UUID, dige
 	})
 }
 
-// RemoveRecoveryEmail removes the holder's confirmed and pending addresses for
-// an account whose credential still has the verified version. An account with
-// neither is a conflict.
-func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUID, version int64) error {
+// RemoveRecoveryEmail clears both addresses or just the pending confirmation.
+// Canceling a pending change preserves any active password reset link.
+func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUID, version int64, pendingOnly bool) error {
 	if siteID == uuid.Nil || userID == uuid.Nil || version < 1 {
 		return ErrInvalid
 	}
@@ -207,8 +206,12 @@ func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUI
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
+		tables := []string{"site_user_recovery_confirmations"}
+		if !pendingOnly {
+			tables = append(tables, "site_user_recovery")
+		}
 		var removed int64
-		for _, table := range []string{"site_user_recovery", "site_user_recovery_confirmations"} {
+		for _, table := range tables {
 			result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM `+table+` WHERE site_id=? AND user_id=?`), site, user)
 			if err != nil {
 				return err
@@ -221,6 +224,9 @@ func (s *Store) RemoveRecoveryEmail(ctx context.Context, siteID, userID uuid.UUI
 		}
 		if removed == 0 {
 			return ErrConflict
+		}
+		if pendingOnly {
+			return nil
 		}
 		if err = s.notifyRecoveryEmailChangedTx(ctx, tx, siteID, userID, previous, ""); err != nil {
 			return err

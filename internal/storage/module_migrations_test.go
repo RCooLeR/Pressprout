@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -188,6 +189,63 @@ func testRegistryModuleMigrationPreflight(t *testing.T, ctx context.Context, s *
 	if enabled, err := s.ModuleEnabled(ctx, owner); err != nil || !enabled {
 		t.Fatalf("rejected graph changed the enabled owner: enabled=%t error=%v", enabled, err)
 	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(s.SetModuleEnabled(ctx, owner, false, nil, nil))
+	current := build(withDependency, newModule)
+	must(s.MigrateModuleRegistry(ctx, current))
+	next := build(strings.Replace(baseOwner, "1.0.0", "2.0.0", 1), newModule)
+	preview, err := s.InspectModuleUpgrade(ctx, next)
+	must(err)
+	blocked := false
+	for _, item := range preview {
+		if item.ID == owner {
+			blocked = item.Status == "blocked" && item.Reason == "module_history_or_shape_unverified"
+		}
+		if item.ID == dependency && item.Status == "blocked" {
+			t.Fatal("storage-free module blocked")
+		}
+	}
+	if !blocked || s.MigrateModuleRegistry(ctx, next) == nil {
+		t.Fatal("release discarded the entire migration history")
+	}
+	if _, err := s.PurgeModuleData(ctx, current, dependency); !errors.Is(err, ErrConflict) {
+		t.Fatalf("dependent did not block purge: %v", err)
+	}
+	table := extension.ModuleStoragePrefix(owner) + "items"
+	unrelated := extension.ModuleStoragePrefix(newOwner) + "items"
+	for _, name := range []string{table, unrelated} {
+		_, err := s.db.ExecContext(ctx, "INSERT INTO "+name+" (id) VALUES (42)")
+		must(err)
+	}
+	must(s.SetModuleEnabled(ctx, dependency, true, nil, nil))
+	must(s.SetModuleEnabled(ctx, owner, true, []string{dependency}, nil))
+	if _, err := s.PurgeModuleData(ctx, current, owner); err == nil {
+		t.Fatal("purged an enabled module")
+	}
+	must(s.SetModuleEnabled(ctx, owner, false, nil, nil))
+	counts, err := s.ReadModuleData(ctx, current, owner, nil)
+	must(err)
+	if counts[table] != 1 {
+		t.Fatal("disable lost owned data")
+	}
+	var exported string
+	_, err = s.ReadModuleData(ctx, current, owner, func(row ModuleDataRow) error { exported = string(row.Values["id"]); return nil })
+	must(err)
+	if exported != "42" {
+		t.Fatalf("exported %q", exported)
+	}
+	counts, err = s.PurgeModuleData(ctx, current, owner)
+	must(err)
+	if counts[table] != 1 {
+		t.Fatal("purge missed owned data")
+	}
+	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM "+table, 0)
+	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM "+unrelated, 1)
 }
 
 func testAdditiveModuleMigration(t *testing.T, ctx context.Context, s *Store) {

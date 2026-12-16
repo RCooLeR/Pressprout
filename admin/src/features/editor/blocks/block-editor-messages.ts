@@ -154,6 +154,8 @@ export const blockEditorMessages = defineMessages("features/editor/blocks/block-
   "Could not create the pattern.",
   "Pattern “{title}” created.",
   "My patterns",
+  "Refresh patterns",
+  "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.",
   "Built-in patterns",
   "Loading your patterns…",
   "Could not load your patterns.",

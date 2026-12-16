@@ -34,9 +34,9 @@ type DiscussionPage struct {
 
 // DiscussionItem holds plain text and the immediate parent only if it is public.
 type DiscussionItem struct {
-	ID, ParentID, ParentAuthor, AuthorName, Body, Kind, URL string
-	CreatedAt                                               time.Time
-	ReplyForm                                               *DiscussionForm
+	ID, ParentID, ParentURL, ParentAuthor, AuthorName, Body, Kind, URL string
+	CreatedAt                                                          time.Time
+	ReplyForm                                                          *DiscussionForm
 }
 
 // DiscussionForm contains the controls and stable request ID for one submission.

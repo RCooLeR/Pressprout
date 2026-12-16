@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -374,29 +375,80 @@ func (a ConsentReceiptStore) Record(ctx context.Context, policy consent.Policy, 
 	return receipt, err
 }
 
+// Include epoch in both sort keys because versions and event IDs can recur after a restore.
+type consentCursor struct {
+	At      time.Time
+	Epoch   string
+	Version int64
+	Event   string
+}
+
+func (c consentCursor) encode() string {
+	raw, _ := json.Marshal(c)
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+func decodeConsentCursor(token string, receipts bool) (consentCursor, error) {
+	var c consentCursor
+	if token == "" {
+		return c, nil
+	}
+	if len(token) > 512 {
+		return c, ErrInvalid
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || json.Unmarshal(raw, &c) != nil || c.At.IsZero() || uuid.Validate(c.Epoch) != nil {
+		return c, ErrInvalid
+	}
+	if (receipts && (uuid.Validate(c.Event) != nil || c.Version != 0)) || (!receipts && (c.Event != "" || c.Version <= 0)) {
+		return c, ErrInvalid
+	}
+	return c, nil
+}
+
 // ConsentPolicies returns a bounded inventory of retained immutable snapshots.
 func (s *Store) ConsentPolicies(ctx context.Context, site uuid.UUID) ([]consent.Policy, error) {
-	if site == uuid.Nil {
-		return nil, ErrInvalid
+	items, _, err := s.ConsentPoliciesPage(ctx, site, "")
+	return items, err
+}
+
+func (s *Store) ConsentPoliciesPage(ctx context.Context, site uuid.UUID, token string) ([]consent.Policy, string, error) {
+	c, err := decodeConsentCursor(token, false)
+	if site == uuid.Nil || err != nil {
+		return nil, "", ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind("SELECT policy_json FROM consent_policies WHERE site_id=? ORDER BY created_at DESC,policy_version DESC LIMIT 128"), s.id(site))
+	query := "SELECT policy_json,created_at,policy_version,epoch FROM consent_policies WHERE site_id=?"
+	args := []any{s.id(site)}
+	if token != "" {
+		query += " AND (created_at,policy_version,epoch)<(?,?,?)"
+		args = append(args, c.At, c.Version, c.Epoch)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY created_at DESC,policy_version DESC,epoch DESC LIMIT 129"), args...)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer rows.Close()
 	out := []consent.Policy{}
+	size := 0
 	for rows.Next() {
 		var raw string
 		var policy consent.Policy
-		if err = rows.Scan(&raw); err != nil {
-			return nil, err
+		var key consentCursor
+		if err = rows.Scan(&raw, &key.At, &key.Version, &key.Epoch); err != nil {
+			return nil, "", err
+		}
+		// Leave room for the envelope and cursor in the 8 MiB consent response.
+		if len(out) == 128 || size+len(raw) > (8<<20)-1024 {
+			return out, c.encode(), nil
 		}
 		if len(raw) > consent.MaxPolicyBytes || json.Unmarshal([]byte(raw), &policy) != nil || policy.Validate() != nil {
-			return nil, ErrInvalid
+			return nil, "", ErrInvalid
 		}
+		size += len(raw) + 1
 		out = append(out, policy)
+		c = key
 	}
-	return out, rows.Err()
+	return out, "", rows.Err()
 }
 
 // PruneConsent removes a bounded batch of expired receipts, then unreferenced
@@ -622,25 +674,40 @@ type ConsentReceiptSummary struct {
 }
 
 func (s *Store) ConsentReceipts(ctx context.Context, site uuid.UUID) ([]ConsentReceiptSummary, error) {
-	if site == uuid.Nil {
-		return nil, ErrInvalid
+	items, _, err := s.ConsentReceiptsPage(ctx, site, "")
+	return items, err
+}
+
+func (s *Store) ConsentReceiptsPage(ctx context.Context, site uuid.UUID, token string) ([]ConsentReceiptSummary, string, error) {
+	c, err := decodeConsentCursor(token, true)
+	if site == uuid.Nil || err != nil {
+		return nil, "", ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind("SELECT receipt_json FROM consent_receipts WHERE site_id=? ORDER BY received_at DESC,event_id DESC LIMIT 50"), s.id(site))
+	query := "SELECT receipt_json,received_at,event_id,epoch FROM consent_receipts WHERE site_id=?"
+	args := []any{s.id(site)}
+	if token != "" {
+		query += " AND (received_at,event_id,epoch)<(?,?,?)"
+		args = append(args, c.At, c.Event, c.Epoch)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY received_at DESC,event_id DESC,epoch DESC LIMIT 51"), args...)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer rows.Close()
 	out := []ConsentReceiptSummary{}
 	for rows.Next() {
+		if len(out) == 50 {
+			return out, c.encode(), nil
+		}
 		var raw string
 		var r consent.Receipt
-		if err = rows.Scan(&raw); err != nil {
-			return nil, err
+		if err = rows.Scan(&raw, &c.At, &c.Event, &c.Epoch); err != nil {
+			return nil, "", err
 		}
 		if len(raw) > consent.MaxPolicyBytes+consent.MaxSubmissionBytes+4096 || json.Unmarshal([]byte(raw), &r) != nil {
-			return nil, ErrInvalid
+			return nil, "", ErrInvalid
 		}
 		out = append(out, ConsentReceiptSummary{r.ID, r.Submission.EventID, r.Policy.Version, r.Policy.Epoch, r.Submission.Choices, r.Submission.Locale, r.ReceivedAt, r.ExpiresAt, r.Submission.Region, r.Submission.PrivacySignals, r.Submission.Restrictions})
 	}
-	return out, rows.Err()
+	return out, "", rows.Err()
 }

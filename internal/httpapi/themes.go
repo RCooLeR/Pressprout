@@ -134,12 +134,18 @@ func (a *API) rollbackTheme(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	var input struct{}
+	var input struct {
+		RestoreDefault bool `json:"restore_default"`
+	}
 	if !decode(w, r, &input, 2<<10) {
 		return
 	}
 	state, ok := a.currentThemeSelection(w, r, expected)
 	if !ok {
+		return
+	}
+	if input.RestoreDefault {
+		a.changeThemeSelection(w, r, p, expected, nil)
 		return
 	}
 	if state.Generation == 0 {

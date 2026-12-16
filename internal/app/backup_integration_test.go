@@ -508,6 +508,15 @@ func TestBackupCLIContract(t *testing.T) {
 	checkTaxonomyFieldsBackup := prepareTaxonomyFieldsBackup(t, ctx, store, site, grantOperator)
 	checkUserFieldsBackup := prepareUserFieldsBackup(t, ctx, store, site, grantOperator)
 	checkFieldRowBlockBackup := prepareFieldRowBlockBackup(t, ctx, store, site, host, grantOperator)
+	const recoveryTask = "recovery.nightly"
+	check(store.UpsertScheduledTask(ctx, storage.ScheduledTask{
+		SiteID: site, TaskKey: recoveryTask, JobType: "recovery.sync", IntervalSeconds: 60, Enabled: true,
+	}))
+	readyJob, err := store.TriggerScheduledTaskNow(ctx, site, recoveryTask)
+	check(err)
+	if readyJob.State != "ready" {
+		t.Fatalf("expected ready job, got %s", readyJob.State)
+	}
 	bundle := filepath.Join(root, "bundle")
 	const dumpName = "database.dump"
 	dump := filepath.Join(bundle, dumpName)
@@ -626,10 +635,31 @@ func TestBackupCLIContract(t *testing.T) {
 	if string(sentinel) != "existing data" {
 		t.Fatal("restore changed existing assets")
 	}
-	check(restore(assets))
+	var restoreOutput bytes.Buffer
+	check(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", targetFile, "restore", "--input", bundle, "--assets-dir", assets}, &restoreOutput))
+	if !strings.Contains(restoreOutput.String(), "run restore finish. Start the server and review held background jobs and paused schedules in Tools > Queue") {
+		t.Fatal("restore must put Desk review after finish and server startup")
+	}
 	restoredStore, err := storage.Open(ctx, engine, targetDSN)
 	check(err)
 	t.Cleanup(func() { _ = restoredStore.Close() })
+	checkHeldWork := func() {
+		t.Helper()
+		detail, err := restoredStore.GetBackgroundJobDetail(ctx, site, readyJob.JobID)
+		check(err)
+		if detail.Job.State != "held_restore" {
+			t.Fatalf("restored job state = %s", detail.Job.State)
+		}
+		overview, err := restoredStore.QueueOverview(ctx, site)
+		check(err)
+		for _, task := range overview.Schedules {
+			if task.TaskKey == recoveryTask && !task.Enabled {
+				return
+			}
+		}
+		t.Fatal("restored schedule missing or enabled before operator review")
+	}
+	checkHeldWork()
 	checkSourceMCP(restoredStore)
 	checkDumpRemoved := func(dir string) {
 		t.Helper()
@@ -906,6 +936,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(targetFile, "restore", "finish", "--assets-dir", assets))
 	check(cli(targetFile, "check"))
 	check(cli(targetFile, "worker", "--site-id", site.String(), "--once"))
+	checkHeldWork()
 	checkSourceRecovery(restoredStore)
 	checkSourceKeys(restoredStore, targetDSN)
 	checkSharedMCP(restoredStore)

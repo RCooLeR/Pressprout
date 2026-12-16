@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -85,7 +86,7 @@ func ValidateOperationalSettings(in OperationalSettings) (OperationalSettings, e
 		return OperationalSettings{}, fmt.Errorf("%w: trace_retention_minutes must be between %d and %d", ErrInvalid, MinTraceRetentionMinutes, MaxTraceRetentionMinutes)
 	}
 	in.MaintenanceMessage = strings.TrimSpace(in.MaintenanceMessage)
-	if len(in.MaintenanceMessage) > 500 {
+	if utf8.RuneCountInString(in.MaintenanceMessage) > 500 {
 		return OperationalSettings{}, fmt.Errorf("%w: maintenance_message exceeds 500 characters", ErrInvalid)
 	}
 	return in, nil

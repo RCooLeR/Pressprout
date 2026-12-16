@@ -269,7 +269,8 @@ export function applyPattern(pattern: string, title: string, site = "", separato
     while (words.at(-1) === "{sep}") words.pop();
     text = words.join(" ");
   }
-  return text.replaceAll("{site}", site).replaceAll("{sep}", separator || defaultTitleSeparator).replace("{title}", title);
+  return text.replace(/\{site\}|\{sep\}/g, token => token === "{site}" ? site : separator || defaultTitleSeparator)
+    .replace("{title}", () => title);
 }
 
 /** Runtime facts from this process; null means the host has not reported them. */

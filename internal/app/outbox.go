@@ -18,10 +18,16 @@ func outboxCommand(output io.Writer) *cli.Command {
 		{"event", "Inspect a committed publication event and its consumer deliveries"},
 		{"status", "Inspect an event's delivery state"},
 		{"replay", "Reset a failed delivery for the worker"},
+		{"failures", "List failed deliveries for replay"},
 		{"journal", "List recent recorded publication transitions"},
 	} {
 		flags := []cli.Flag{&cli.StringFlag{Name: "site-id", Usage: "Site UUID", Required: true, Sources: cli.EnvVars("PRESSPROUT_SITE_ID")}}
-		if sub.name == "journal" {
+		if sub.name == "journal" || sub.name == "failures" {
+			if sub.name == "failures" {
+				flags = append(flags, &cli.StringFlag{Name: "after", Usage: "Cursor returned as next_after by the previous page"})
+			} else {
+				flags = append(flags, &cli.StringFlag{Name: "after", Usage: "Continue after the last entry using recorded_at,event_id"})
+			}
 			flags = append(flags, &cli.IntFlag{Name: "limit", Value: 20, Usage: "Number of entries, from 1 to 100"})
 		} else {
 			flags = append(flags, &cli.StringFlag{Name: "event-id", Usage: "Event UUID", Required: true})
@@ -50,8 +56,15 @@ func runOutboxCommand(ctx context.Context, c *cli.Command, output io.Writer) err
 	}
 	defer store.Close()
 	encoder := json.NewEncoder(output)
+	if c.Name == "failures" {
+		page, err := store.FailedOutboxDeliveries(ctx, siteID, c.String("after"), c.Int("limit"))
+		if err != nil {
+			return err
+		}
+		return encoder.Encode(page)
+	}
 	if c.Name == "journal" {
-		entries, err := store.PublicationJournal(ctx, siteID, c.Int("limit"))
+		entries, err := store.PublicationJournalAfter(ctx, siteID, c.String("after"), c.Int("limit"))
 		if err != nil {
 			return err
 		}

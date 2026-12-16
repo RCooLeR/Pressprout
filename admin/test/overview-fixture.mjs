@@ -67,9 +67,10 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
     const operate = state.operate;
     if (path === "/api/v1/session") return route.fulfill({json:{
       username:operate ? "operator" : "editor", role:operate ? "admin" : "editor", site_id:id(6), user_id:id(operate ? 7 : 8),
-      public_origin:"https://public.example",
+      public_origin:"https://public.example", locale:state.locale,
       capabilities:["content", ...(operate ? ["publish", "seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : state.editorAnalytics ? ["analytics"] : [])],
     }});
+    if (path === "/api/v1/site/reading") return route.fulfill({json:state.reading ?? {default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}]}});
     if (path === "/api/v1/types") return route.fulfill({json:{items:[post, page, notice]}});
     const type = [post, page, notice].find(item => path === `/api/v1/types/${item.type_id}`);
     if (type) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
@@ -87,7 +88,7 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
     }
     if (path === "/api/v1/content/counts") return route.fulfill({json:{
       types:[{type_id:post.type_id, key:"post", counts:{all:2, mine:1, published:1, drafts:1, scheduled:0, private:0, ...operate ? {trash:1} : {}}}],
-      locales:operate ? ["en", "uk"] : ["en"], ...operate ? {missing_translations:state.missingTranslations} : {},
+      locales:state.contentLocales ?? (operate ? ["en", "uk"] : ["en"]), ...operate ? {missing_translations:state.missingTranslations} : {},
     }});
     if (path === "/api/v1/content/recent-edits") return route.fulfill({json:{items:[
       {...articles[0], modified_at:"2026-10-01T11:30:00Z", editor:"andrii"},

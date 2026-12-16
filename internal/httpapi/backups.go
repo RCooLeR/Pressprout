@@ -170,6 +170,8 @@ func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Prin
 	name := r.PathValue("name")
 	err := a.backupJobs.DeleteBundle(name)
 	switch {
+	case errors.Is(err, backupjob.ErrUnexpected):
+		problem(w, http.StatusConflict, "unexpected-contents", "Inspect the backup folder before deleting it. It contains items outside the backup inventory.")
 	case errors.Is(err, backupjob.ErrForbidden):
 		problem(w, http.StatusForbidden, "forbidden", "This backup bundle belongs to a different site.")
 	case errors.Is(err, backupjob.ErrInvalid):
@@ -217,5 +219,7 @@ func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p ac
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.tar.gz"`)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_ = a.backupJobs.StreamArchiveMembers(downloads.NewStreamWriter(w), name, members)
+	if err := a.backupJobs.StreamArchiveMembers(downloads.NewStreamWriter(w), name, members); err != nil {
+		panic(http.ErrAbortHandler)
+	}
 }

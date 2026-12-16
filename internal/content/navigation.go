@@ -8,6 +8,7 @@ import (
 // NavigationLink is one node in a prepared public menu. URLs and visibility
 // are resolved by the caller before the menu reaches a presentation template.
 type NavigationLink struct {
+	TermID string `json:"term_id,omitempty"`
 	Label  string `json:"label"`
 	URL    string `json:"url,omitempty"`
 	Group  bool   `json:"group,omitempty"`

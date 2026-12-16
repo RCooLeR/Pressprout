@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Lasă un comentariu",
   "discussion.respond": "Răspunde lui {0}",
   "discussion.display-name": "Nume afișat",
+  "discussion.byte-limit": "Limită de octeți în UTF-8",
+  "discussion.too-long": "Scurtați textul pentru a vă încadra în limita de octeți.",
   "discussion.comment": "Comentariu",
   "discussion.submit": "Trimite spre moderare",
   "discussion.pending": "Mulțumim. Comentariul tău așteaptă moderarea.",

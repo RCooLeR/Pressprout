@@ -50,7 +50,8 @@ function regionName(code: string, locale: string) {
   try { return new Intl.DisplayNames([locale], {type: "region"}).of(code) ?? ""; } catch { return ""; }
 }
 
-export function MediaRightsEditor({selection, close, select}: {
+export function MediaRightsEditor({selection, close, select, onDirty}: {
+  onDirty: (value: boolean) => void;
   selection: RightsSelection; close: () => void; select: (value: RightsSelection) => void;
 }) {
   const t = useMessages(mediaRightsMessages);
@@ -67,6 +68,13 @@ export function MediaRightsEditor({selection, close, select}: {
   const [history, setHistory] = useState<RightsPage<number>>();
   const endpoint = `/media/versions/${selection.version_id}/rights`;
   const scope = `territory=${encodeURIComponent(selection.territory)}`;
+
+  const dirty = !!saved && (textFields.some(([key]) => terms[key] !== saved[key])
+    || validFrom !== utcInput(saved.valid_from) || expiresAt !== utcInput(saved.expires_at));
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
 
   function receive(rights: Rights) {
     setSaved(rights);

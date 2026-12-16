@@ -215,6 +215,7 @@ func TestImageJobContract(t *testing.T) {
 	t.Run("submission fencing and provider scope", func(t *testing.T) {
 		site := uuid.New()
 		actor := newActor(site, "lease-admin", "admin", true)
+		newActor(site, "lease-successor", "admin", false)
 		in := input(site, actor)
 		job := create(in)
 		leased := claim(site)

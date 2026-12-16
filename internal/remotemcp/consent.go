@@ -8,13 +8,14 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/RCooLeR/consent"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/consentservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/consent"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type consentInput struct {
+	Cursor               string                    `json:"cursor"`
 	IfMatch              string                    `json:"if_match"`
 	Notices              map[string]consent.Notice `json:"notices"`
 	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
@@ -30,6 +31,9 @@ var consentServiceKinds = []string{"iframe", "script", "custom", "gtm", "google_
 
 func consentInputFields(op string) (map[string]any, []string) {
 	fields := map[string]any{}
+	if op == "getConsentPolicies" || op == "getConsentReceipts" {
+		fields["cursor"] = map[string]any{"type": "string", "maxLength": 512}
+	}
 	if op != "setConsentSettings" {
 		return fields, nil
 	}
@@ -145,13 +149,13 @@ func (s *Server) consentTool(ctx context.Context, remote caller, op string, req 
 		}
 		return consentToolResult(ctx, s, service, consentservice.Result[any]{Data: map[string]any{"data": result.Data, "etag": strongDraftTag(result.Data.Version)}, Release: result.Release})
 	case "getConsentPolicies":
-		result, e := service.HistoryPolicies(ctx, authority)
+		result, e := service.HistoryPolicies(ctx, authority, input.Cursor)
 		if e != nil {
 			return toolFailure("The consent operation is unavailable."), nil
 		}
 		return consentToolResult(ctx, s, service, result)
 	case "getConsentReceipts":
-		result, e := service.HistoryReceipts(ctx, authority)
+		result, e := service.HistoryReceipts(ctx, authority, input.Cursor)
 		if e != nil {
 			return toolFailure("The consent operation is unavailable."), nil
 		}

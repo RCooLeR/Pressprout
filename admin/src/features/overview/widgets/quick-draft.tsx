@@ -21,40 +21,46 @@ export function quickDraftBody(text: string) {
 
 type Result = {tone: "success"; article: {id: string; title: string; locale: string}} | {tone: "error"; detail: string};
 
-// Title and text saved as a new draft of the chosen type, and the reader's latest drafts. The
-// language follows the reader's grant; a site-wide reader picks it when several are in use.
-export function QuickDraft({session, types, paths, onDirty, onBusy}: {
-  session: Session; types: ContentType[]; paths: OverviewPaths; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
-}) {
-  const t = useMessages(overviewMessages);
-  const {locale: deskLocale} = useDeskLanguage();
-  const labels = useAdminPatternLabels();
-  const store = useSummaries();
-  const id = useId();
-  const counts = useSummary<ContentCounts>(paths.counts);
-  const drafts = useSummary<LibraryPage>(paths.drafts);
+// The overview owns the form so moving or hiding its box cannot discard unsaved work.
+export function useQuickDraft(types: ContentType[], onDirty: (dirty: boolean) => void) {
   const [typeID, setTypeID] = useState(types[0]?.type_id ?? "");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [chosenLocale, setChosenLocale] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>();
-  const fallbackLocale = session.locale || "en";
-  const locales = useMemo(() => session.locale ? [session.locale] :
-    [...new Set([...(counts.state === "ready" ? counts.data.locales : []), fallbackLocale])].sort(), [session.locale, counts, fallbackLocale]);
-  const locale = chosenLocale && locales.includes(chosenLocale) ? chosenLocale : fallbackLocale;
   const type = types.find(item => item.type_id === typeID) ?? types[0];
   // A type whose saved settings leave out the editor has no body: its drafts save an empty one.
   const bodyless = type?.settings?.supports !== undefined && !type.settings.supports.includes("editor");
-  const dirty = title.trim() !== "" || (!bodyless && text.trim() !== "");
-  const dates = useMemo(() => new Intl.DateTimeFormat(deskLocale, {day: "numeric", month: "short"}), [deskLocale]);
-
+  const dirty = title.trim() !== "" || text.trim() !== "";
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
+  return {type, setTypeID, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult};
+}
+
+export function QuickDraft({session, types, paths, draft, onBusy}: {
+  session: Session; types: ContentType[]; paths: OverviewPaths; draft: ReturnType<typeof useQuickDraft>; onBusy: (busy: boolean) => void;
+}) {
+  const {type, setTypeID, bodyless, title, setTitle, text, setText, chosenLocale, setChosenLocale, busy, setBusy, result, setResult} = draft;
+  const t = useMessages(overviewMessages);
+  const {locale: deskLocale} = useDeskLanguage();
+  const labels = useAdminPatternLabels();
+  const store = useSummaries();
+  const id = useId();
+  const reading = useSummary<{default_locale: string; locales: {locale: string}[]}>(session.locale ? null : "/site/reading");
+  const drafts = useSummary<LibraryPage>(paths.drafts);
+  const settings = reading.state === "ready" ? reading.data : undefined;
+  const locales = settings?.default_locale
+    ? [settings.default_locale, ...(settings.locales ?? []).map(item => item.locale).filter(tag => tag !== settings.default_locale)]
+    : [];
+  const manual = !session.locale && reading.state !== "loading" && !locales.length;
+  const counts = useSummary<ContentCounts>(manual ? paths.counts : null);
+  const locale = session.locale || chosenLocale.trim() || locales[0] || "";
+  const dates = useMemo(() => new Intl.DateTimeFormat(deskLocale, {day: "numeric", month: "short"}), [deskLocale]);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!type || busy || !title.trim()) return;
+    if (!type || busy || !locale || !title.trim()) return;
     setBusy(true);
     onBusy(true);
     setResult(undefined);
@@ -90,6 +96,13 @@ export function QuickDraft({session, types, paths, onDirty, onBusy}: {
             {types.map(item => <option key={item.type_id} value={item.type_id}>{item.label}</option>)}
           </select>
         </div>}
+        {manual && <div className="ps-quick-draft-field"><label htmlFor={`${id}-locale`}>{t("Language")}</label>
+          <input id={`${id}-locale`} className="rc-input" list={`${id}-languages`} value={chosenLocale}
+            onChange={event => setChosenLocale(event.target.value)} required disabled={busy}/>
+          <datalist id={`${id}-languages`}>
+            {counts.state === "ready" && counts.data.locales.map(tag => <option key={tag} value={tag}/>)}
+          </datalist>
+        </div>}
         {locales.length > 1 && <div className="ps-quick-draft-field"><label htmlFor={`${id}-locale`}>{t("Language")}</label>
           <select id={`${id}-locale`} className="rc-input" value={locale} onChange={event => setChosenLocale(event.target.value)} disabled={busy}>
             {locales.map(item => <option key={item} value={item}>{item}</option>)}
@@ -107,7 +120,7 @@ export function QuickDraft({session, types, paths, onDirty, onBusy}: {
         </div>
         <p className="ps-quick-draft-hint" id={`${id}-hint`}>{t("Each paragraph becomes a text block; edit the rest in the editor.")}</p>
       </>}
-      <button type="submit" className="rc-button rc-button-primary" disabled={busy || !title.trim()}>
+      <button type="submit" className="rc-button rc-button-primary" disabled={busy || !locale || !title.trim()}>
         {busy ? t("Saving…") : t("Save draft")}
       </button>
     </form>

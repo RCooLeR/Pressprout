@@ -45,15 +45,29 @@ func (a *API) exportAuditEntriesCSV(w http.ResponseWriter, r *http.Request, p ac
 	}
 	defer a.auditExport.Store(false)
 	writeCSVExport(w, r, "pressprout-audit-log", func(cw *csv.Writer) error {
-		if err := cw.Write([]string{"created_at", "action", "actor_username", "actor_id", "content_id", "revision", "publication_generation", "audit_id"}); err != nil {
+		if err := cw.Write([]string{"created_at", "action", "actor_username", "actor_id", "content_id", "revision", "publication_generation", "audit_id",
+			"redirect_host_id", "redirect_path", "old_status", "new_status", "purged_revisions", "purged_audit_entries"}); err != nil {
 			return err
 		}
 		return a.store.VisitAuditEntries(r.Context(), a.siteID, r.URL.Query().Get("action"), func(e storage.AuditFeedEntry) error {
-			return cw.Write([]string{
-				e.CreatedAt.UTC().Format(time.RFC3339),
-				csvText(e.Action), csvText(e.ActorUsername), e.ActorID.String(), e.ContentID.String(),
-				strconv.FormatInt(e.Revision, 10), strconv.FormatInt(e.PublicationGeneration, 10), e.AuditID.String(),
-			})
+			return cw.Write(auditCSVRow(e))
 		})
 	})
+}
+
+func auditCSVRow(e storage.AuditFeedEntry) []string {
+	var host, path, oldStatus, newStatus, revisions, entries string
+	if d := e.Redirect; d != nil {
+		host, path = d.HostID.String(), csvText(d.Path)
+		oldStatus, newStatus = strconv.Itoa(d.OldStatus), strconv.Itoa(d.NewStatus)
+	}
+	if e.PurgedRevisions != nil && e.PurgedAuditEntries != nil {
+		revisions, entries = strconv.FormatInt(*e.PurgedRevisions, 10), strconv.FormatInt(*e.PurgedAuditEntries, 10)
+	}
+	return []string{
+		e.CreatedAt.UTC().Format(time.RFC3339Nano),
+		csvText(e.Action), csvText(e.ActorUsername), e.ActorID.String(), e.ContentID.String(),
+		strconv.FormatInt(e.Revision, 10), strconv.FormatInt(e.PublicationGeneration, 10), e.AuditID.String(),
+		host, path, oldStatus, newStatus, revisions, entries,
+	}
 }

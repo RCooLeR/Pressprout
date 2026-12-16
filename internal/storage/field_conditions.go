@@ -106,7 +106,7 @@ func ValidateFieldConditionScope(target FieldDefinition, groups [][]FieldPredica
 	for _, group := range groups {
 		for _, rule := range group {
 			controller, ok := defs[rule.Controller]
-			if !ok || controller.ID == target.ID || (controller.Kind != "boolean" && controller.Kind != "text" && !controller.ChoiceList) ||
+			if !ok || controller.Presentation.Hidden || controller.ID == target.ID || (controller.Kind != "boolean" && controller.Kind != "text" && !controller.ChoiceList) ||
 				(rule.Operator == FieldEmpty && controller.Kind != "text") ||
 				(rule.Operator == FieldUnchecked && controller.Kind != "boolean") ||
 				(controller.Kind == "boolean" && rule.Operator != FieldUnchecked && rule.Operator != FieldNotEmpty && rule.Value != "0" && rule.Value != "1") {

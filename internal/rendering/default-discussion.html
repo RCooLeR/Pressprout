@@ -43,7 +43,7 @@
         · <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Dates.DateTime .CreatedAt}} {{$.Dates.Zone .CreatedAt}}</time>
         {{with .URL}} · <a href="{{.}}">{{t $.Locale "discussion.permalink"}}</a>{{end}}
         {{if .ParentID}}
-        <p>{{if .ParentAuthor}}{{t $.Locale "discussion.reply" .ParentAuthor}}{{else}}{{t $.Locale "discussion.reply" (t $.Locale "discussion.author")}}{{end}}</p>
+        <p>{{with .ParentURL}}<a href="{{.}}">{{end}}{{if .ParentAuthor}}{{t $.Locale "discussion.reply" .ParentAuthor}}{{else}}{{t $.Locale "discussion.reply" (t $.Locale "discussion.author")}}{{end}}{{if .ParentURL}}</a>{{end}}</p>
         {{end}}
         <p class="discussion-body">{{.Body}}</p>
         {{if .ReplyForm}}
@@ -64,6 +64,23 @@
     </section>
     {{end}}
   </main>
+  <script>
+    // Native form encoding sends textarea line breaks as CRLF.
+    for (const field of document.querySelectorAll("form [data-byte-limit]")) {
+      const warning = field.parentElement.querySelector('[role="alert"]');
+      const validate = () => {
+        const bytes = new TextEncoder().encode(field.value.replace(/\n/g, "\r\n")).length;
+        warning.hidden = bytes <= Number(field.dataset.byteLimit);
+        field.setCustomValidity(warning.hidden ? "" : warning.textContent);
+      };
+      field.addEventListener("input", validate);
+      field.form.addEventListener("submit", event => {
+        validate();
+        if (!field.reportValidity()) event.preventDefault();
+      });
+      validate();
+    }
+  </script>
 </body>
 </html>
 {{define "discussion-form"}}
@@ -71,10 +88,14 @@
   <input type="hidden" name="request_id" value="{{.RequestID}}">
   <input type="hidden" name="parent_id" value="{{.ParentID}}">
   <label>{{t .Locale "discussion.display-name"}}
-    <input name="author_name" value="{{.AuthorName}}" maxlength="{{.AuthorNameLimit}}" required>
+    <input name="author_name" value="{{.AuthorName}}" data-byte-limit="{{.AuthorNameLimit}}" required>
+    <small>{{t .Locale "discussion.byte-limit"}} · {{.AuthorNameLimit}}</small>
+    <span role="alert" hidden>{{t .Locale "discussion.too-long"}}</span>
   </label>
   <label>{{t .Locale "discussion.comment"}}
-    <textarea name="body" rows="5" maxlength="{{.BodyLimit}}" required>{{.Body}}</textarea>
+    <textarea name="body" rows="5" data-byte-limit="{{.BodyLimit}}" required>{{.Body}}</textarea>
+    <small>{{t .Locale "discussion.byte-limit"}} · {{.BodyLimit}}</small>
+    <span role="alert" hidden>{{t .Locale "discussion.too-long"}}</span>
   </label>
   <button type="submit">{{t .Locale "discussion.submit"}}</button>
 </form>

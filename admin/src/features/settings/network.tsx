@@ -24,6 +24,12 @@ const messages = defineMessages("features/settings/network", [
   "This key or address is already in use.",
   "Refresh sites",
   "Edit {name}",
+  "Cancel reservation for {name}",
+  "Unregister {name}",
+  "Cancel the reservation for {name} and release its key and addresses?",
+  "Remove {name} from the directory? The installation and deployed routes will stay intact.",
+  "Directory entry removed.",
+  "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.",
   "Edit directory entry",
   "Site ID",
   "Host ID",
@@ -114,7 +120,7 @@ function mergeSites(current: Site[], incoming: Site[]) {
 }
 
 /** Displays the private directory and saves metadata for an existing site. */
-export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void}) {
+export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined; onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const [items,setItems] = useState<Site[]>();
@@ -188,6 +194,30 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
     setNotice(undefined);
   }
 
+  async function remove(item: Site) {
+    if (pending || revoked || item.site_id === primaryID || (dirty && saved?.site_id === item.site_id)) return;
+    if (!window.confirm(t(item.provision_state === "pending"
+      ? "Cancel the reservation for {name} and release its key and addresses?"
+      : "Remove {name} from the directory? The installation and deployed routes will stay intact.", {name:item.display_name}))) return;
+    const request = new AbortController();
+    active.current = request;
+    setPending(true);
+    setNotice(undefined);
+    try {
+      await api(endpoint+"/"+encodeURIComponent(item.site_id), "DELETE", {host_id:item.host_id}, item.version, request.signal);
+      if (request.signal.aborted) return;
+      setItems(rows => rows?.filter(row => row.site_id !== item.site_id));
+      if (saved?.site_id === item.site_id) pick();
+      setNotice("Directory entry removed.");
+    } catch (error) {
+      if (!request.signal.aborted && !denied(error)) {
+        setNotice("Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.");
+      }
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
   async function save() {
     if (!draft || !dirty || revoked || !complete || saved?.provision_state === "pending" ||
         active.current?.signal.aborted || pending || conflict) return;
@@ -259,7 +289,7 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
     setNotice(undefined);
   }
 
-  const success = notice === "Directory entry saved." || notice === "Site reservation saved.";
+  const success = notice === "Directory entry removed." || notice === "Directory entry saved." || notice === "Site reservation saved.";
   return <main id="main" className="ps-main ps-network" lang={locale}>
     <ScreenHeader title={t("Network sites")}>
       {!revoked && <p className="ps-screen-lead">{t("Register an existing site to keep its public and desk addresses in this directory.")}</p>}
@@ -292,6 +322,10 @@ export function Network({onDirty,onBusy}:{onDirty:(value:boolean)=>void; onBusy:
                 {!awaitingProvision && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
                 {!awaitingProvision && deskURL && <a href={deskURL + "/admin/"} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}/admin/</bdi></a>}
                 <button type="button" className="rc-button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
+                {item.site_id !== primaryID && <button type="button" className="ps-link-button ps-danger-link"
+                  disabled={pending || dirty && saved?.site_id === item.site_id} onClick={() => void remove(item)}>
+                  {t(awaitingProvision ? "Cancel reservation for {name}" : "Unregister {name}", {name:item.display_name})}
+                </button>}
               </div>
             </li>;
           })}</ul>}

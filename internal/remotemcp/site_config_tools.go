@@ -11,6 +11,11 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+type publicFormInput struct {
+	Key string `json:"key"`
+	storage.FormEdit
+}
+
 // registerSiteConfigTools exposes site option pages, permalink bases,
 // operational settings (read-only), and the visual public form builder.
 func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
@@ -202,50 +207,53 @@ func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant cal
 	if modules.On(builtinmodules.Forms) && (grant.Has("forms") || grant.SiteWide("settings")) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_public_forms",
-			Description: "List configured public forms (keys, titles, locales, target content type, field IDs, and enabled state).",
-			InputSchema: objectSchema(nil),
+			Description: "List up to 200 configured public forms. Pass next_cursor as after to continue.",
+			InputSchema: objectSchema(map[string]any{"after": map[string]any{"type": "string"}}),
 			Annotations: readonly,
-		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			type cursor struct {
+				After string `json:"after"`
+			}
+			var in cursor
+			if len(req.Params.Arguments) > 0 {
+				var ok bool
+				in, ok = decodeTool[cursor](req.Params.Arguments, 1024)
+				if !ok {
+					return toolFailure("Invalid form cursor."), nil
+				}
+			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || (!live.Has("forms") && !live.SiteWide("settings")) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Listing public forms requires forms or settings capability."), nil
 			}
-			items, err := s.Store.ListSiteForms(ctx, s.Site)
+			page, err := s.Store.ListSiteForms(ctx, s.Site, in.After)
 			if err != nil {
 				return toolFailure("Could not list public forms."), nil
 			}
-			return jsonResult(map[string]any{"items": items})
+			return jsonResult(page)
 		})
 	}
 
 	if modules.On(builtinmodules.Forms) && (grant.SiteWide("forms") || grant.SiteWide("settings")) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "save_public_form",
-			Description: "Create (expected_version=0) or update a public form definition (title, locale, backing type_id, field_ids, enabled, optional notification sender/recipient). Requires site-wide forms or settings OAuth grant.",
+			Description: "Create (expected_version=0) or update a public form definition (title, locale, backing type_id, field_ids, enabled, delivery preserved unless you supply notification_action with key and version, both inline addresses, or clear_notification=true). Requires site-wide forms or settings OAuth grant.",
 			InputSchema: objectSchema(map[string]any{
-				"key":              map[string]any{"type": "string"},
-				"expected_version": map[string]any{"type": "integer", "minimum": 0},
-				"title":            map[string]any{"type": "string"},
-				"locale":           map[string]any{"type": "string"},
-				"type_id":          map[string]any{"type": "string", "format": "uuid"},
-				"field_ids":        map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}},
-				"enabled":          map[string]any{"type": "boolean"},
-				"notify_from":      map[string]any{"type": "string"},
-				"notify_to":        map[string]any{"type": "string"},
+				"key":                 map[string]any{"type": "string"},
+				"expected_version":    map[string]any{"type": "integer", "minimum": 0},
+				"title":               map[string]any{"type": "string"},
+				"locale":              map[string]any{"type": "string"},
+				"type_id":             map[string]any{"type": "string", "format": "uuid"},
+				"field_ids":           map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}},
+				"enabled":             map[string]any{"type": "boolean"},
+				"notify_from":         map[string]any{"type": "string"},
+				"notify_to":           map[string]any{"type": "string"},
+				"clear_notification":  map[string]any{"type": "boolean"},
+				"notification_action": objectSchema(map[string]any{"key": map[string]any{"type": "string"}, "version": map[string]any{"type": "integer", "minimum": 1}}, "key", "version"),
 			}, "key", "expected_version", "title", "locale", "type_id", "field_ids", "enabled"),
 			Annotations: write,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
-				Key             string      `json:"key"`
-				ExpectedVersion int64       `json:"expected_version"`
-				Title           string      `json:"title"`
-				Locale          string      `json:"locale"`
-				TypeID          uuid.UUID   `json:"type_id"`
-				FieldIDs        []uuid.UUID `json:"field_ids"`
-				Enabled         bool        `json:"enabled"`
-				NotifyFrom      string      `json:"notify_from"`
-				NotifyTo        string      `json:"notify_to"`
-			}](req.Params.Arguments, 32<<10)
+			in, ok := decodeTool[publicFormInput](req.Params.Arguments, 32<<10)
 			if !ok || in.Key == "" || in.ExpectedVersion < 0 || in.TypeID == uuid.Nil {
 				return toolFailure("Invalid public form definition."), nil
 			}
@@ -253,15 +261,11 @@ func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant cal
 			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Saving public forms requires a site-wide forms or settings OAuth grant."), nil
 			}
-			def := storage.FormDefinition{
-				Key: in.Key, Title: in.Title, Locale: in.Locale, TypeID: in.TypeID, FieldIDs: in.FieldIDs,
-				Enabled: in.Enabled, NotifyFrom: in.NotifyFrom, NotifyTo: in.NotifyTo,
-			}
-			version, err := s.Store.SaveForm(ctx, s.Site, in.ExpectedVersion, def)
+			saved, err := s.Store.SaveFormEdit(ctx, s.Site, in.Key, in.FormEdit)
 			if err != nil {
 				return toolFailure("Could not save public form: " + err.Error()), nil
 			}
-			return jsonResult(storage.SiteFormSummary{Key: in.Key, Version: version, Definition: def})
+			return jsonResult(saved)
 		})
 
 		server.AddTool(&mcp.Tool{
@@ -283,6 +287,9 @@ func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant cal
 				return toolFailure("Deleting public forms requires a site-wide forms or settings OAuth grant."), nil
 			}
 			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key); err != nil {
+				if errors.Is(err, storage.ErrFormHasSubmissions) {
+					return toolFailure("This form has retained submissions. Set enabled=false to stop new submissions."), nil
+				}
 				return toolFailure("Could not delete public form."), nil
 			}
 			return jsonResult(map[string]any{"deleted": true, "key": in.Key})

@@ -6,7 +6,7 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 
 // An MP4 in the media library: the operator plays the original, allows public playback, and
-// chooses a poster and subtitles. A poster without a public rendition is prepared on saving.
+// chooses a poster and subtitles. A poster without a public rendition needs explicit approval.
 test("an operator allows an MP4's public playback and gives it a poster and subtitles", {timeout:60_000}, async () => {
   const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
@@ -17,7 +17,7 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
     editorial:false, featured_rendition:false, inline_rendition:false, public_video:false, created_at:"2026-12-01T09:00:00Z", attached:false, version_count:1});
   const film = file(1, "film.mp4", "video/mp4");
   const versions = new Map([film, file(2, "poster.png", "image/png")].map(item => [item.version_id, item]));
-  let companions = {poster_version_id:null, subtitles:[]};
+  let companions = {revision:"0", poster_version_id:null, subtitles:[]};
   let refuse = true;
   let next = 10;
   const writes = [];
@@ -67,7 +67,8 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
           versions.get(setting[1]).inline_rendition = body.enabled;
           return reply({inline_rendition:body.enabled});
         }
-        companions = body;
+        if (body.revision !== companions.revision) return reply({title:"Stale selection"}, 409);
+        companions = {...body, revision:String(Number(body.revision) + 1)};
         return reply(companions);
       }
       return reply({items:[]});
@@ -98,11 +99,17 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
     await picker.getByRole("button", {name:"Use this image"}).click();
     await form.locator("bdi", {hasText:"poster.png"}).waitFor();
     await form.locator("input[type=file]").setInputFiles([
-      {name:"film.uk.vtt", mimeType:"text/vtt", buffer:Buffer.from("WEBVTT\n")}, {name:"film.en.vtt", mimeType:"text/vtt", buffer:Buffer.from("WEBVTT\n")}]);
+      {name:"film.uk.vtt", mimeType:"text/vtt", buffer:Buffer.from("WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n")}, {name:"film.en.vtt", mimeType:"text/vtt", buffer:Buffer.from("WEBVTT\n")}]);
     const tracks = form.getByRole("list", {name:"Subtitles"}).getByRole("listitem");
     await tracks.nth(1).waitFor();
     assert.equal(await tracks.nth(0).getByLabel("Language").inputValue(), "uk");
     assert.equal(await tracks.nth(0).getByLabel("Name in the player").inputValue(), "Українська");
+    await player.locator('track[src^="blob:"]').first().waitFor({state:"attached"});
+    assert.equal(await player.getAttribute("poster"), "/api/v1/media/versions/" + id(2) + "/preview");
+    assert.equal(await player.evaluate(video => {
+      video.textTracks[0].mode = "showing";
+      return video.textTracks[0].mode;
+    }), "showing");
     // The same language twice cannot be saved.
     await tracks.nth(1).getByLabel("Language").fill("uk");
     await form.getByRole("alert").filter({hasText:"Use each language only once."}).waitFor();
@@ -110,22 +117,39 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
     await tracks.nth(1).getByLabel("Language").fill("de");
     assert.equal(await tracks.nth(1).getByLabel("Name in the player").inputValue(), "Deutsch");
     await tracks.nth(1).getByRole("button", {name:"Remove film.en.vtt"}).click();
+    await player.locator("track").nth(1).waitFor({state:"detached"});
+    assert.equal(await player.locator("track").count(), 1);
+    assert.equal(companions.subtitles.length, 0);
+    assert.ok(await save.isDisabled());
     writes.length = 0;
+    await form.getByRole("button", {name:"Approve inline image"}).click();
     await save.click();
     await form.getByRole("status").filter({hasText:"Poster and subtitles saved."}).waitFor();
     assert.deepEqual(writes, [["inline-rendition", id(2), {enabled:true}],
-      ["video-companions", film.version_id, {poster_version_id:id(2), subtitles:[{version_id:id(10), locale:"uk", label:"Українська"}]}]]);
+      ["video-companions", film.version_id, {revision:"0", poster_version_id:id(2), subtitles:[{version_id:id(10), locale:"uk", label:"Українська"}]}]]);
     assert.ok(await save.isDisabled());
     assert.equal(await details.getByRole("form").count(), 2);
 
     // The saved choice returns with its names, and an unchanged poster is not approved again.
+    versions.get(id(2)).inline_rendition = false;
     await page.reload();
     await form.locator("bdi", {hasText:"film.uk.vtt"}).waitFor();
+    writes.length = 0;
+    const label = tracks.first().getByLabel("Name in the player");
+    await label.fill("My draft");
+    companions.revision = "2";
+    await save.click();
+    await form.getByRole("alert").filter({hasText:"Another editor changed"}).waitFor();
+    assert.equal(await label.inputValue(), "My draft");
+    assert.equal(companions.subtitles[0].label, "Українська");
+    assert.deepEqual(writes.map(write => write[0]), ["video-companions"]);
+    page.once("dialog", dialog => dialog.accept());
+    await page.reload();
     writes.length = 0;
     await form.getByRole("button", {name:"Remove film.uk.vtt"}).click();
     await save.click();
     await form.getByRole("status").filter({hasText:"Poster and subtitles saved."}).waitFor();
-    assert.deepEqual(writes, [["video-companions", film.version_id, {poster_version_id:id(2), subtitles:[]}]]);
+    assert.deepEqual(writes, [["video-companions", film.version_id, {revision:"2", poster_version_id:id(2), subtitles:[]}]]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

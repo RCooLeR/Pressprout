@@ -10,7 +10,7 @@ async function load() {
       contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
       export * from './features/content/library/library-query';
         export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath} from './features/content/library/library-api';
-        export {failureReason, conflictMessage} from './features/content/library/library-actions';
+        export {failureReason, conflictMessage, quickEditArticle, setArticleStatus, skippedMessage} from './features/content/library/library-actions';
         export {deskHref} from './desk/router';
         export {APIError} from './api';
         export {libraryMessages, libraryViewMessages} from './features/content/library/library-messages';
@@ -104,4 +104,41 @@ test("the list's catalogs translate every key to Ukrainian and Polish", async ()
   assert.equal(translateMessage("uk", libraryViewMessages, "Drafts"), "Чернетки");
   assert.equal(translateMessage("uk", libraryMessages, "Draft"), "Чернетка");
   assert.equal(translateMessage("pl", libraryMessages, "{count} articles moved to Trash.", {count:3}), "Przeniesiono do kosza: 3.");
+});
+
+test("quick edits leave pending schedules alone and report partial saves", async t => {
+  const {quickEditArticle} = await load();
+  const item = {content_id:id, title:"Old", version:3, draft_revision:2, path:"/live"};
+  const changes = {title:"New", slug:"", status:"unchanged"};
+  const schedule = {generation:5, revision:1, visibility:"private", path:"/custom",
+    due_at:"2030-04-01T12:00:00Z", end_at:"2030-05-01T12:00:00Z"};
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (path, {method}) => {
+    requests.push(method + " " + path);
+    if (path.endsWith("/publication")) return Response.json({title:"Publish refused"}, {status:403});
+    if (path.endsWith("/schedule")) return Response.json(schedule);
+    return Response.json(method === "GET" ? item : {...item, version:4, draft_revision:3});
+  });
+  assert.equal(await quickEditArticle({...item, scheduled_at:schedule.due_at}, changes, {}), undefined);
+  assert.deepEqual(requests, [`GET /api/v1/content/${id}`, `PUT /api/v1/content/${id}`]);
+  assert.deepEqual(await quickEditArticle(item, {...changes, status:"published"}, {}), {revision:3, reason:"Publish refused"});
+});
+
+test("bulk Private skips listed and newly scheduled rows through publication time", async t => {
+  const {setArticleStatus, skippedMessage} = await load();
+  const rows = ["listed", "stale", "clear"].map(content_id => ({content_id, version:1, draft_revision:1, path:"/" + content_id}));
+  rows[0].scheduled_at = "2030-04-01T12:00:00Z";
+  const queued = new Set(["listed", "stale"]);
+  const live = new Map();
+  t.mock.method(globalThis, "fetch", async (path, {body}) => {
+    const [key, action] = path.split("/").slice(-2);
+    if (action === "schedule") return queued.has(key) ? Response.json({state:"pending"}) : Response.json({}, {status:404});
+    live.set(key, JSON.parse(body).visibility);
+    return Response.json({version:2});
+  });
+  const result = await setArticleStatus(rows, "private", {});
+  assert.deepEqual(result.failed, rows.slice(0, 2).map(item => ({item, reason:skippedMessage})));
+  assert.deepEqual([...live], [["clear", "private"]]);
+  for (const key of queued) live.set(key, "public");
+  assert.deepEqual(result.done.map(item => [item.content_id, live.get(item.content_id)]), [["clear", "private"]]);
 });

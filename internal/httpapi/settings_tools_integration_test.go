@@ -11,8 +11,10 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -43,7 +45,7 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		return id, session.Token
 	}
 	actor, operator := login("tools-admin", access.Admin, "")
-	_, editor := login("tools-editor", access.Editor, "en")
+	editorID, editor := login("tools-editor", access.Editor, "en")
 	backups := t.TempDir()
 	origin, _ := url.Parse("https://desk.example")
 	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin, BackupDir: backups})
@@ -163,12 +165,173 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 			_, _, err := store.EnqueueJob(ctx, storage.BackgroundJobInput{SiteID: site, Queue: "default", JobType: "acme.sync", MaxAttempts: 1})
 			must(err)
 		}
+		const audit = "/api/v1/audit?action=content.redirect_set&limit=2"
+		var recent, last storage.HistoryPage[storage.AuditFeedEntry]
+		decodeBody(request("GET", audit, operator, "", nil, 200), &recent)
+		decodeBody(request("GET", audit+"&before="+url.QueryEscape(recent.Next), operator, "", nil, 200), &last)
+		if len(recent.Items) != 2 || recent.Next == "" || len(last.Items) != 1 || last.Next != "" || last.Items[0].Action != "content.redirect_set" || last.Items[0].AuditID == recent.Items[1].AuditID {
+			t.Fatal("unexpected filtered audit pages")
+		}
 		path := "/api/v1/queue/jobs?job_type=acme.sync&limit=1"
 		var first, second storage.HistoryPage[storage.BackgroundJob]
 		decodeBody(request("GET", path, operator, "", nil, 200), &first)
 		decodeBody(request("GET", path+"&before="+url.QueryEscape(first.Next), operator, "", nil, 200), &second)
 		if len(first.Items) != 1 || first.Next == "" || len(second.Items) != 1 || second.Next != "" || first.Items[0].JobID == second.Items[0].JobID {
 			t.Fatal("queue pagination lost an entry")
+		}
+	})
+
+	t.Run("redirect and permanent deletion reports", func(t *testing.T) {
+		draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en", Slug: "audit", Title: "Audit", Body: json.RawMessage("[]")})
+		must(err)
+		change := storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version}
+		_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: change, HostID: host, Revision: draft.Revision, Path: "/en/audit", Visibility: "public"})
+		must(err)
+		change.ExpectedVersion++
+		for _, alias := range []string{"/one", "/two"} {
+			change.ExpectedVersion, err = store.SetArticleRedirect(ctx, change, host, alias, 301)
+			must(err)
+		}
+		change.ActorID = editorID
+		change.ExpectedVersion, err = store.SetArticleRedirect(ctx, change, host, "/one", 308)
+		must(err)
+		change.ActorID = actor
+		change.ExpectedVersion, err = store.SetArticleRedirect(ctx, change, host, "/two", 0)
+		must(err)
+		reports := func(action string) ([]storage.AuditFeedEntry, [][]string) {
+			t.Helper()
+			var page storage.HistoryPage[storage.AuditFeedEntry]
+			decodeBody(request("GET", "/api/v1/audit?action="+action, operator, "", nil, 200), &page)
+			rows, err := csv.NewReader(request("GET", "/api/v1/audit.csv?action="+action, operator, "", nil, 200).Body).ReadAll()
+			must(err)
+			if len(rows) != len(page.Items)+1 {
+				t.Fatal("audit report count mismatch")
+			}
+			for i, e := range page.Items {
+				row := rows[i+1]
+				if (action != "all" && e.Action != action) || row[1] != e.Action || row[7] != e.AuditID.String() || row[3] != e.ActorID.String() || row[0] != e.CreatedAt.UTC().Format(time.RFC3339Nano) {
+					t.Fatalf("audit report mismatch %+v %v", e, row)
+				}
+			}
+			return page.Items, rows[1:]
+		}
+		for _, want := range []struct {
+			action, path string
+			editor       uuid.UUID
+			status       int
+		}{
+			{"content.redirect_set", "/one", editorID, 308}, {"content.redirect_removed", "/two", actor, 0},
+		} {
+			events, rows := reports(want.action)
+			found := 0
+			for i, e := range events {
+				if e.ContentID != draft.ContentID || e.ActorID != want.editor {
+					continue
+				}
+				found++
+				d := e.Redirect
+				row := rows[i]
+				if d == nil || d.HostID != host || d.Path != want.path || d.OldStatus != 301 || d.NewStatus != want.status || e.Revision != draft.Revision ||
+					row[8] != host.String() || row[9] != want.path || row[10] != "301" || row[11] != strconv.Itoa(want.status) {
+					t.Fatalf("redirect details %+v %v", d, row)
+				}
+			}
+			if found != 1 {
+				t.Fatalf("matched %d %s events", found, want.action)
+			}
+		}
+		status, err := store.Trash(ctx, change)
+		must(err)
+		purge, err := store.PurgeTrashedContent(ctx, storage.PurgeContentInput{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: status.Version})
+		must(err)
+		for _, action := range []string{"all", "content.purged"} {
+			events, rows := reports(action)
+			found := 0
+			for i, e := range events {
+				if e.ContentID != draft.ContentID {
+					continue
+				}
+				found++
+				if e.Action != "content.purged" || e.ActorID != actor || !e.CreatedAt.Equal(purge.PurgedAt) || e.PurgedRevisions == nil || *e.PurgedRevisions != purge.Revisions ||
+					e.PurgedAuditEntries == nil || *e.PurgedAuditEntries != purge.AuditEntries || rows[i][12] != strconv.FormatInt(purge.Revisions, 10) || rows[i][13] != strconv.FormatInt(purge.AuditEntries, 10) {
+					t.Fatalf("purge report mismatch %+v %v", e, rows[i])
+				}
+			}
+			if found != 1 {
+				t.Fatalf("found %d events after deletion", found)
+			}
+		}
+	})
+
+	t.Run("bulk queue filters", func(t *testing.T) {
+		request("PUT", "/api/v1/queue/controls/bulk", operator, "", map[string]bool{"paused": true}, 200)
+		for _, stream := range []bool{false, true} {
+			post := func(action, body string, status int) map[string]int {
+				t.Helper()
+				req := httptest.NewRequest("POST", origin.String()+"/api/v1/queue/jobs/"+action, strings.NewReader(body))
+				if stream {
+					req.ContentLength = -1
+				}
+				req.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: operator})
+				req.Header.Set("Origin", origin.String())
+				if body != "" {
+					req.Header.Set("Content-Type", "application/json")
+				}
+				res := httptest.NewRecorder()
+				api.ServeHTTP(res, req)
+				if res.Code != status {
+					t.Fatalf("stream=%v %s = %d: %s", stream, action, res.Code, res.Body)
+				}
+				var counts map[string]int
+				if status == 200 {
+					decodeBody(res, &counts)
+				}
+				return counts
+			}
+			enqueue := func(queue string) uuid.UUID {
+				job, _, err := store.EnqueueJob(ctx, storage.BackgroundJobInput{SiteID: site, Queue: queue, JobType: "acme.retry"})
+				must(err)
+				return job.JobID
+			}
+			literal, webhook, retired := enqueue("all"), enqueue("webhooks"), enqueue("webhooks")
+			for _, id := range []uuid.UUID{literal, webhook, retired} {
+				updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='exhausted' WHERE job_id=", id)
+			}
+			var exact storage.HistoryPage[storage.BackgroundJob]
+			decodeBody(request("GET", "/api/v1/queue/jobs?queue=all&exact_queue=true&state=exhausted", operator, "", nil, 200), &exact)
+			if len(exact.Items) != 1 || exact.Items[0].JobID != literal {
+				t.Fatalf("literal queue returned %+v", exact)
+			}
+			post("retry-failed", `{"exact_queue":true}`, 422)
+			if post("retry-failed", `{"queue":"all","exact_queue":true}`, 200)["retried"] != 1 {
+				t.Fatal("literal all retry crossed queues")
+			}
+			request("POST", "/api/v1/queue/jobs/"+retired.String()+"/cancel", operator, "", nil, 200)
+			if post("retry-failed", `{"queue":"all"}`, 200)["retried"] != 1 {
+				t.Fatal("wildcard retry must skip canceled jobs")
+			}
+			for id, state := range map[uuid.UUID]string{literal: "ready", webhook: "ready", retired: "canceled"} {
+				detail, err := store.GetBackgroundJobDetail(ctx, site, id)
+				must(err)
+				if detail.Job.State != state {
+					t.Fatalf("expected %s, got %s", state, detail.Job.State)
+				}
+			}
+			bulk := enqueue("bulk")
+			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='exhausted' WHERE job_id=", bulk)
+			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='failed' WHERE job_id=", enqueue("default"))
+			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='completed',finished_at='2020-01-01 00:00:00' WHERE job_id=", enqueue("default"))
+
+			post("retry-failed", "{", 400)
+			post("purge", "{", 400)
+			if post("retry-failed", `{"queue":"bulk"}`, 200)["retried"] != 1 || post("purge", `{"older_than_hours":24}`, 200)["deleted"] != 1 {
+				t.Fatalf("stream=%v unexpected bulk scope", stream)
+			}
+			detail, err := store.GetBackgroundJobDetail(ctx, site, bulk)
+			must(err)
+			if detail.Job.State != "ready" || post("retry-failed", "", 200)["retried"] != 1 || post("purge", "", 200)["deleted"] != 1 {
+				t.Fatalf("stream=%v unexpected remaining jobs", stream)
+			}
 		}
 	})
 
@@ -305,4 +468,23 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 			t.Fatalf("a replay must resume without duplicates: %v", replay)
 		}
 	})
+}
+
+func TestAuditCSVSubsecondTimes(t *testing.T) {
+	for _, ns := range []int{123456000, 123457000} {
+		entry := storage.AuditFeedEntry{CreatedAt: time.Unix(123, int64(ns)).UTC()}
+		data, err := json.Marshal(entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var feed struct {
+			CreatedAt string `json:"created_at"`
+		}
+		if err := json.Unmarshal(data, &feed); err != nil {
+			t.Fatal(err)
+		}
+		if got := auditCSVRow(entry)[0]; got != feed.CreatedAt {
+			t.Fatalf("CSV %q, feed %q", got, feed.CreatedAt)
+		}
+	}
 }

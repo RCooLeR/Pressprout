@@ -15,8 +15,8 @@ const pageSize = 20;
 // The grants a download issued, newest first: version, expiry, transfers against the per-grant
 // limit, accepted terms and whether an account is bound (never which). A grant can be issued here
 // when the server holds a grant key (its token is shown once) or on the command line, and revoked here.
-export function DownloadGrants({detail, deny, onDirty, onIssued}: {
-  detail: DownloadDetail; deny: (error: unknown) => boolean; onDirty: (dirty: boolean) => void; onIssued: () => void;
+export function DownloadGrants({canSearch, detail, deny, onDirty, onChanged}: {
+  canSearch: boolean; detail: DownloadDetail; deny: (error: unknown) => boolean; onDirty: (dirty: boolean) => void; onChanged: () => void;
 }) {
   const id = detail.package_id;
   const t = useMessages(downloadsMessages);
@@ -38,7 +38,7 @@ export function DownloadGrants({detail, deny, onDirty, onIssued}: {
       if (!request.signal.aborted && !deny(error)) setProblem(errorText(error));
     });
     return () => request.abort();
-  }, [id, before, revision, deny]);
+  }, [id, before, revision, detail.revision, deny]);
 
   const revoke = async (grant: DownloadGrant) => {
     if (revoking || !window.confirm(t("Revoke grant {grant}? Its holder can no longer download. This cannot be undone.", {grant: shortID(grant.grant_id)}))) return;
@@ -48,6 +48,7 @@ export function DownloadGrants({detail, deny, onDirty, onIssued}: {
       await revokeGrant(grant.grant_id);
       setNotice(t("Grant {grant} revoked.", {grant: shortID(grant.grant_id)}));
       setRevision(previous => previous + 1);
+      onChanged();
     } catch (error) {
       if (!deny(error)) setProblem(errorText(error));
     } finally {
@@ -97,7 +98,7 @@ export function DownloadGrants({detail, deny, onDirty, onIssued}: {
       </table>
     </div>}
     {page && (page.can_issue
-      ? <DownloadIssue detail={detail} deny={deny} onDirty={onDirty} onDone={() => { setRevision(previous => previous + 1); setCursors([""]); onIssued(); }}/>
+      ? <DownloadIssue canSearch={canSearch} detail={detail} deny={deny} onDirty={onDirty} onDone={() => { setRevision(previous => previous + 1); setCursors([""]); onChanged(); }}/>
       : <p className="ps-dl-help">{t("Grants can be issued from the desk once the server starts with PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE.")}</p>)}
     <div className="ps-dl-box-actions">
       {cursors.length > 1 && <button type="button" className="rc-button" onClick={() => setCursors([""])}>{t("Newest grants")}</button>}

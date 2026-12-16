@@ -90,11 +90,15 @@ func (s *Store) NetworkProvision(ctx context.Context, primarySite uuid.UUID, key
 }
 
 // BindNetworkProvision claims a verified destination before any target writes.
-func (s *Store) BindNetworkProvision(ctx context.Context, primarySite uuid.UUID, key string, destination [32]byte) (NetworkSite, error) {
-	if destination == ([32]byte{}) {
+func (s *Store) BindNetworkProvision(ctx context.Context, primarySite uuid.UUID, key string, siteID uuid.UUID, destination [32]byte) (NetworkSite, error) {
+	if siteID == uuid.Nil || destination == ([32]byte{}) {
 		return NetworkSite{}, ErrInvalid
 	}
 	return s.withNetworkProvision(ctx, primarySite, key, func(tx *sql.Tx, entry *NetworkSite, fingerprint []byte) error {
+		// An unbound reservation can be cancelled and its key reused during preflight.
+		if entry.SiteID != siteID {
+			return ErrConflict
+		}
 		if bytes.Equal(fingerprint, destination[:]) {
 			return nil
 		}

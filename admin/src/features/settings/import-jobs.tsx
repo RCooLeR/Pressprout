@@ -22,20 +22,21 @@ const stateLabels: Record<ImportJob["state"], Message> = {
 /** The site's recent jobs; refresh reloads them. */
 export function useImportJobs() {
   const [list, setList] = useState<ImportJobsList>();
+  const [after, setAfter] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    listImportJobs(request.signal).then(value => { if (!request.signal.aborted) { setList(value); setFailed(false); } },
+    listImportJobs(request.signal, after).then(value => { if (!request.signal.aborted) { setList(value); setFailed(false); } },
       () => { if (!request.signal.aborted) setFailed(true); });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt, after]);
   const refresh = useCallback(() => setAttempt(value => value + 1), []);
-  return {list, failed, refresh};
+  return {list, failed, refresh, after, setAfter};
 }
 
 /** Follows one job until it is no longer active; the detail carries its report afterwards. */
-export function useFollowedJob(id: string | undefined, onSettled: () => void) {
+export function useFollowedJob(id: string | undefined, resumeAttempt: number, onSettled: () => void) {
   const [job, setJob] = useState<ImportJob>();
   useEffect(() => {
     setJob(undefined);
@@ -50,7 +51,7 @@ export function useFollowedJob(id: string | undefined, onSettled: () => void) {
     }, () => { if (!request.signal.aborted) timer = window.setTimeout(read, pollInterval * 2); });
     void read();
     return () => { request.abort(); window.clearTimeout(timer); };
-  }, [id, onSettled]);
+  }, [id, resumeAttempt, onSettled]);
   return job;
 }
 
@@ -76,7 +77,8 @@ export function JobProgress({job}: {job: ImportJob}) {
     detail={t("The import runs on the server. You can leave this screen; it keeps going and this screen shows it when you come back.")}/>;
 }
 
-export function ImportHistory({jobs, current, pending, onView, onAction}: {
+export function ImportHistory({jobs, current, pending, onView, onAction, next, after, onPage}: {
+  next?: string; after?: string; onPage: (after?: string) => void;
   jobs: readonly ImportJob[]; current?: string; pending: boolean;
   onView: (job: ImportJob) => void; onAction: (job: ImportJob, action: ImportJobAction) => void;
 }) {
@@ -107,6 +109,10 @@ export function ImportHistory({jobs, current, pending, onView, onAction}: {
             </>}
           </span>},
         ]}/>
+      {(after || next) && <div className="ps-actions">
+        {after && <button type="button" className="rc-button" onClick={() => onPage()}>{t("Latest imports")}</button>}
+        {next && <button type="button" className="rc-button" onClick={() => onPage(next)}>{t("Older imports")}</button>}
+      </div>}
     </div>
   </section>;
 }

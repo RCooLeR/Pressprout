@@ -15,6 +15,8 @@ const screenMessages = defineMessages("quality-policy#screen", [
   "Save review date",
   "The source edition has changed since this translation was reviewed.",
   "Translation based on source revision {source_revision}.",
+  "The source edition is in the trash.",
+  "You do not have access to the source edition.",
   "Find source editions",
   "Source edition",
   "Choose a sibling edition",
@@ -27,6 +29,7 @@ const screenMessages = defineMessages("quality-policy#screen", [
 
 interface Policy {
   version: number; review_due_at?: string; translation_stale: boolean;
+  source_hidden?: boolean; source_unavailable?: boolean;
   source_content_id?: string; source_revision?: number; current_source_revision?: number;
 }
 
@@ -104,9 +107,11 @@ function PolicyEditor({articleID, editable}: {articleID: string; editable: boole
     {policy && <>
       <div className="ps-policy-deadline"><label>{t("Next review due (UTC)")}<input type="datetime-local" disabled={!editable || busy} value={deadline} onChange={e => setDeadline(e.target.value)}/></label>
       {editable && <button type="button" disabled={busy || stale} onClick={() => void save(false)}>{t("Save review date")}</button>}</div>
-      {policy.translation_stale && <p role="status">{t("The source edition has changed since this translation was reviewed.")}</p>}
+      {policy.source_hidden && <p role="status">{t("You do not have access to the source edition.")}</p>}
+      {policy.source_unavailable && <p role="status">{t("The source edition is in the trash.")}</p>}
+      {policy.translation_stale && !policy.source_unavailable && <p role="status">{t("The source edition has changed since this translation was reviewed.")}</p>}
       {policy.source_revision && <p>{t("Translation based on source revision {source_revision}.", {source_revision: String(policy.source_revision)})}</p>}
-      <div className="ps-policy-source-actions">{!policy.source_content_id && editable && <>
+      <div className="ps-policy-source-actions">{!policy.source_content_id && !policy.source_hidden && editable && <>
         <button type="button" disabled={busy} onClick={() => void editions()}>{t("Find source editions")}</button>
         {siblings.length > 0 && <label>{t("Source edition")}<select aria-label={t("Source edition")} value={candidate} onChange={e => {setCandidate(e.target.value); setShowSource(false);}}>
           <option value="">{t("Choose a sibling edition")}</option>

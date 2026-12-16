@@ -151,8 +151,12 @@ func (s *Store) searchAssistantMediaCandidates(ctx context.Context, q revisionRe
 	if err != nil {
 		return nil, err
 	}
+	return s.readAssistantImages(ctx, q, query, args, descriptionQuery != "", limit)
+}
+
+func (s *Store) readAssistantImages(ctx context.Context, q revisionReader, query string, args []any, description bool, limit int) ([]AssistantImage, error) {
 	order := " ORDER BY r.version_id DESC LIMIT ?"
-	if descriptionQuery != "" {
+	if description {
 		order = " ORDER BY t.version_id DESC LIMIT ?"
 	}
 	rows, err := q.QueryContext(ctx, s.bind(query+order), append(args, limit)...)
@@ -162,7 +166,7 @@ func (s *Store) searchAssistantMediaCandidates(ctx context.Context, q revisionRe
 	defer rows.Close()
 	items := []AssistantImage{}
 	for rows.Next() {
-		item, err := scanAssistantImage(rows, descriptionQuery != "")
+		item, err := scanAssistantImage(rows, description)
 		if err != nil {
 			return nil, err
 		}

@@ -6,7 +6,7 @@ import {useMessages} from "../../desk-language";
 import {locationLabel, menuLabel} from "./menus-addresses";
 import {MenuSources} from "./menu-sources";
 import {nameProblem, suggestMenuKey, validMenuKey} from "./menu-items";
-import {assignLocations, saveMenu} from "./menus-api";
+import {saveMenu} from "./menus-api";
 import type {MenuLocations, MenuSummary} from "./menus-api";
 import {menusMessages} from "./menus-messages";
 
@@ -22,7 +22,7 @@ export function MenuCreate({locale, menus, locations, types, preselected, cancel
   cancelHref: string;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
-  onCreated: (key: string, message: string) => void;
+  onCreated: (key: string, chosen: ReadonlySet<string>, message: string) => void;
 }) {
   const t = useMessages(menusMessages);
   const id = useId();
@@ -55,9 +55,7 @@ export function MenuCreate({locale, menus, locations, types, preselected, cancel
     try {
       await saveMenu(locale, effectiveKey, 0, [], name.trim());
       onDirty(false);
-      const assignments = [...chosen].map(location => ({location, menu_key: effectiveKey}));
-      if (assignments.length) await assignLocations(locale, assignments);
-      onCreated(effectiveKey, t("Menu “{name}” created. Add items from the column on the left.", {name: name.trim()}));
+      onCreated(effectiveKey, chosen, t("Menu “{name}” created. Add items from the column on the left.", {name: name.trim()}));
     } catch (error) {
       setProblem(error instanceof APIError && error.status === 412 ? t("A menu with this key already exists in this language.") : errorText(error));
     } finally {
@@ -90,6 +88,7 @@ export function MenuCreate({locale, menus, locations, types, preselected, cancel
         </div>
         {declared.length > 0 && <fieldset className="ps-menus-field ps-menus-display">
           <legend>{t("Display location")}</legend>
+          <p className="ps-menus-help">{t("Selected locations will change when you save this menu with items.")}</p>
           {declared.map(row => {
             const showing = row.menu_key || (menus.some(menu => menu.key === row.location) ? row.location : "");
             const current = menus.find(menu => menu.key === showing);

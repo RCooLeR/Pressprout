@@ -313,11 +313,16 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 			t.Fatalf("confirmed recovery status: %+v", status)
 		}
 		problemType(d.request("PUT", "/api/v1/session/recovery-email", token, "", map[string]string{"password": password, "email": "new@example.test"}, 409), "unchanged")
+		d.request("PUT", "/api/v1/session/recovery-email", token, "", map[string]string{"password": password, "email": "cancel@example.test"}, 202)
+		cancel := map[string]any{"password": password, "pending_only": true}
+		problemType(d.request("DELETE", "/api/v1/session/recovery-email", token, "", map[string]any{"password": "wrong password value", "pending_only": true}, 403), "password-check")
+		d.request("DELETE", "/api/v1/session/recovery-email", token, "", cancel, 204)
+		problemType(d.request("DELETE", "/api/v1/session/recovery-email", token, "", cancel, 409), "not-enrolled")
 		problemType(d.request("DELETE", "/api/v1/session/recovery-email", token, "", map[string]string{"password": "wrong password value"}, 403), "password-check")
 		d.request("DELETE", "/api/v1/session/recovery-email", token, "", map[string]string{"password": password}, 204)
 		problemType(d.request("DELETE", "/api/v1/session/recovery-email", token, "", map[string]string{"password": password}, 409), "not-enrolled")
 		operator := signIn(d, "recovery-operator", "")
-		if got := actions(activity(d, operator, "?user="+holder.String())); got != "account.recovery_email_removed,account.recovery_email_confirmed,account.recovery_email_requested" {
+		if got := actions(activity(d, operator, "?user="+holder.String())); got != "account.recovery_email_removed,account.recovery_email_requested,account.recovery_email_confirmed,account.recovery_email_requested" {
 			t.Fatalf("recovery activity: %s", got)
 		}
 	})

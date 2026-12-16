@@ -170,6 +170,9 @@ func (s *Server) reviewTool(ctx context.Context, remote caller, op string, req *
 		if fence := s.Store.FenceReviewRelease(ctx, prepared); fence != nil {
 			return toolFailure("Editorial review is unavailable."), nil
 		}
+		if errors.Is(err, storage.ErrNoReviewer) {
+			return toolFailure("An independent publisher with access to this language is required for review."), nil
+		}
 		return toolFailure("Editorial review is unavailable or its arguments are invalid."), nil
 	}
 	body, err := reviewservice.EncodeAndFence(ctx, s.Store, result.Access, data)

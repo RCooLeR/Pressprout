@@ -23,6 +23,7 @@ type PostsPage struct {
 	SiteProfile
 	Page         PublishedItem
 	SEO          content.SEO
+	SEOSettings  content.SiteSEO
 	NoIndex      bool
 	PostsPerPage int
 	Items        []PublishedItem
@@ -92,7 +93,7 @@ func (s *Store) ReadPostsPage(ctx context.Context, site, host uuid.UUID, escaped
 	projection, metadataJoin := s.editorialSEOProjection()
 	selection := `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.locale,p.title,p.canonical_path,
 		p.revision,p.publication_generation,p.published_at,COALESCE(p.updated_at,p.published_at),p.noindex,rs.posts_per_page,
-		COALESCE(sp.site_title,''),COALESCE(sp.tagline,''),` + projection + `
+		COALESCE(sp.site_title,''),COALESCE(sp.tagline,''),seo.definition,` + projection + `
 		FROM routes r JOIN published_items p ON p.site_id=r.site_id AND p.host_id=r.host_id
 			AND p.content_id=r.content_id AND p.canonical_path=r.normalized_path
 		JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id
@@ -102,15 +103,16 @@ func (s *Store) ReadPostsPage(ctx context.Context, site, host uuid.UUID, escaped
 		JOIN reading_posts_pages pp ON pp.site_id=p.site_id AND pp.host_id=p.host_id
 			AND pp.locale=p.locale AND pp.content_id=p.content_id
 		JOIN reading_settings rs ON rs.site_id=pp.site_id AND rs.host_id=pp.host_id
+		LEFT JOIN site_seo_settings seo ON seo.site_id=p.site_id
 		LEFT JOIN reading_site_profiles sp ON sp.site_id=p.site_id AND sp.host_id=p.host_id AND sp.locale=p.locale` + metadataJoin + `
 		WHERE r.site_id=? AND r.host_id=? AND r.normalized_path=? AND r.kind='canonical' AND p.visibility='public' AND ` + exactCorePageSQL
 	var result PostsPage
-	var format, version, metadata, legacyBody []byte
+	var format, version, metadata, legacyBody, defaults []byte
 	p := &result.Page
 	started := time.Now()
 	err = tx.QueryRowContext(ctx, s.bind(selection), s.id(site), s.id(host), path).
 		Scan(&p.ContentID, &p.TypeID, &p.SiteID, &p.HostID, &p.Locale, &p.Title, &p.Path, &p.Revision,
-			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &result.NoIndex, &result.PostsPerPage, &result.SiteTitle, &result.Tagline,
+			&p.Generation, &p.PublishedAt, &p.UpdatedAt, &result.NoIndex, &result.PostsPerPage, &result.SiteTitle, &result.Tagline, &defaults,
 			&format, &version, &metadata, &legacyBody)
 	diagnostics.SQL(ctx, "public_posts_page_selection", selection, started)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -121,6 +123,10 @@ func (s *Store) ReadPostsPage(ctx context.Context, site, host uuid.UUID, escaped
 	}
 	if p.Path != path || result.PostsPerPage < 1 || result.PostsPerPage > maxPostsPerPage {
 		return PostsPage{}, ErrNotFound
+	}
+	result.SEOSettings, err = decodeSiteSEO(defaults)
+	if err != nil {
+		return PostsPage{}, err
 	}
 	if len(legacyBody) != 0 {
 		result.SEO = content.ReadSEO(legacyBody)

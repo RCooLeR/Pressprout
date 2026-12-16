@@ -8,6 +8,31 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestHiddenFieldPresentation(t *testing.T) {
+	field := FieldDefinition{ID: uuid.New(), Key: "old", Kind: "text", Public: true}
+	hidden := field
+	hidden.Presentation.Hidden = true
+	if err := validateFields([]FieldDefinition{hidden}); err != nil {
+		t.Fatal(err)
+	}
+	if len(fieldConflicts([]FieldDefinition{field}, []FieldDefinition{hidden})) != 0 ||
+		len(fieldConflicts([]FieldDefinition{hidden}, []FieldDefinition{field})) != 0 {
+		t.Fatal("hiding and restoring must preserve the value contract")
+	}
+	dependent := FieldDefinition{ID: uuid.New(), Key: "other", Kind: "text"}
+	dependent.Conditions, _ = NewFieldConditions([][]FieldPredicate{{{Controller: field.ID, Operator: FieldNotEmpty}}})
+	if err := validateFields([]FieldDefinition{field, dependent}); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateFields([]FieldDefinition{hidden, dependent}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("hidden controller: %v", err)
+	}
+	hidden.Required = true
+	if err := validateFields([]FieldDefinition{hidden}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("hidden required field: %v", err)
+	}
+}
+
 func TestFieldPresentationFitsTheStoredShape(t *testing.T) {
 	text := func(p FieldPresentation) FieldDefinition {
 		return FieldDefinition{ID: uuid.New(), Key: "field", Kind: "text", Presentation: p}

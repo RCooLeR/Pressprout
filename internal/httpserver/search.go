@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
@@ -64,7 +66,8 @@ const subjectCursorPrefix = "s."
 
 func parseSearchQuery(raw string) (searchRequest, bool) {
 	query := searchRequest{limit: DefaultSearchPageSize}
-	if len(raw) > 3*storage.MaxSearchQueryBytes+128 {
+	// A form character can occupy three UTF-8 bytes, each percent-encoded.
+	if len(raw) > 9*storage.MaxSearchQueryBytes+128 {
 		return query, false
 	}
 	for entry := range strings.SplitSeq(raw, "&") {
@@ -76,6 +79,16 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 	if err != nil {
 		return query, false
 	}
+	if entries := values["q"]; len(entries) == 1 {
+		value := entries[0]
+		if !utf8.ValidString(value) || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+			return query, false
+		}
+		query.text = value
+		if storage.ValidateSearchQuery(value) != nil {
+			return query, false
+		}
+	}
 	for key, entries := range values {
 		if len(entries) != 1 {
 			return query, false
@@ -83,10 +96,7 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 		value := entries[0]
 		switch key {
 		case "q":
-			if storage.ValidateSearchQuery(value) != nil {
-				return query, false
-			}
-			query.text = value
+			continue
 		case "limit":
 			limit, err := strconv.Atoi(value)
 			if err != nil || limit < 1 || limit > maxSearchPageSize || strconv.Itoa(limit) != value {
@@ -194,12 +204,17 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 		page.HybridLabel, page.KeywordLabel = "", ""
 	}
 	query, ok := parseSearchQuery(r.URL.RawQuery)
+	page.Query = query.text
 	if !ok || r.URL.ForceQuery {
 		page.ErrorLabel = searchInputError(locale)
+		if len(query.text) > storage.MaxSearchQueryBytes {
+			page.ErrorLabel = publicText(locale, "Shorten your search to 256 bytes or fewer.")
+			runes := []rune(query.text)
+			page.Query = string(runes[:min(len(runes), storage.MaxSearchQueryBytes)])
+		}
 		h.writeSearch(ctx, w, r, page, http.StatusBadRequest)
 		return true
 	}
-	page.Query = query.text
 	page.AllLanguages = query.allLanguages
 	languages, languageReader := h.search.(languageSearchReader)
 	if languageReader {

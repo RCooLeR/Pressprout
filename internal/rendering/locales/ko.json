@@ -17,6 +17,8 @@
   "discussion.leave-comment": "댓글 남기기",
   "discussion.respond": "{0}님에게 답글",
   "discussion.display-name": "표시 이름",
+  "discussion.byte-limit": "UTF-8 바이트 제한",
+  "discussion.too-long": "허용된 바이트 수를 넘지 않도록 글을 줄여 주세요.",
   "discussion.comment": "댓글",
   "discussion.submit": "검토 요청",
   "discussion.pending": "감사합니다. 댓글이 검토를 기다리고 있습니다.",

@@ -11,14 +11,14 @@ import {browserTimeZone as browserZone} from "./desk-time";
 
 type ScheduleAction = "publish" | "replace" | "withdraw";
 
-interface Schedule {
+export interface Schedule {
   generation: number; state: string; revision: number; path: string;
   visibility: string; due_at: string; timezone: string; failure_reason?: string; publication_event_id?: string;
   action: ScheduleAction; end_at?: string; window_started_at?: string; window_publication_event_id?: string;
   warnings?: string[];
 }
 
-function instantLabel(instant: string, zone: string, locale: string) {
+export function instantLabel(instant: string, zone: string, locale: string) {
   const date = new Date(instant);
   const localTime = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short", timeZone: zone}).format(date);
   return `${localTime} ${scheduleOffset(date, zone)}`;

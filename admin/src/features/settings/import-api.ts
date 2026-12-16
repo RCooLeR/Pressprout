@@ -21,7 +21,7 @@ export interface InventoryResult {inventory: ImportInventory; problem?: "duplica
 
 export interface ImportDetail {external_id: number; outcome: string; reason?: string; result?: {content_id?: string; action?: string}}
 export interface ImportReport {
-  source_key: string; outcomes: Record<string, number>; published: number; details: ImportDetail[]; omitted_details: number; complete: boolean;
+  source_key: string; outcomes: Record<string, number>; published: number; details: ImportDetail[] | null; omitted_details: number; complete: boolean;
 }
 export type ImportLine =
   | {type: "progress"; items: number}
@@ -122,13 +122,13 @@ export interface ImportJob {
   /** The importer's report once the job finished (GET /import/jobs/{id} only). */
   report?: ImportReport & {suggested_paths?: number};
 }
-export interface ImportJobsList {items: ImportJob[]; attachments: boolean; max_uploads_bytes: number}
+export interface ImportJobsList {next?: string; items: ImportJob[]; attachments: boolean; max_uploads_bytes: number}
 export type ImportJobAction = "stop" | "resume" | "discard";
 
 export const activeJob = (job: ImportJob) => job.state === "queued" || job.state === "running" || job.state === "stopping";
 
-export function listImportJobs(signal?: AbortSignal) {
-  return api<ImportJobsList>("/import/jobs", "GET", undefined, undefined, signal);
+export function listImportJobs(signal?: AbortSignal, after?: string) {
+  return api<ImportJobsList>(after ? `/import/jobs?after=${encodeURIComponent(after)}` : "/import/jobs", "GET", undefined, undefined, signal);
 }
 
 export function readImportJob(id: string, signal?: AbortSignal) {

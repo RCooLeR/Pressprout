@@ -20,7 +20,7 @@ export function DownloadPublic({detail, deny, disabled, onBusy, onSaved, onStale
   const [copied, setCopied] = useState(false);
   const restricted = detail.terms_required || detail.password_protected || !isZero(detail.grant_quota)
     || !isZero(detail.download_limit) || !isZero(detail.account_download_limit);
-  const active = downloadState(detail) === "active";
+  const active = !detail.publication_unavailable && downloadState(detail) === "active";
   const current = detail.public_version_id;
   const version = detail.versions.some(file => file.version_id === selected) ? selected
     : current ?? (detail.versions.length === 1 ? detail.versions[0].version_id : "");
@@ -55,6 +55,7 @@ export function DownloadPublic({detail, deny, disabled, onBusy, onSaved, onStale
 
   return <div className="ps-dl-box">
     {problem && <p role="alert" className="ps-dl-error">{problem}</p>}
+    {detail.publication_unavailable && <p role="alert" className="ps-dl-error">{t("The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.")}</p>}
     <p className="ps-dl-help">{t("Anyone can download the published version. Adding a password, terms or quotas disables the public link.")}</p>
     {active && !restricted && <div className="ps-dl-field">
       <label htmlFor={field}>{t("Version")}</label>

@@ -76,7 +76,7 @@ func (a *API) sendUserPasswordReset(w http.ResponseWriter, r *http.Request, p ac
 	case errors.Is(err, storage.ErrNoRecoveryAddress):
 		problem(w, http.StatusConflict, "no-recovery-address", "This account has no recovery address. Ask its holder to add one on their profile, or set one with pressprout user recovery-email.")
 	case errors.Is(err, storage.ErrResetPending):
-		problem(w, http.StatusConflict, "reset-pending", "A password link sent to this account in the last 30 minutes still works.")
+		problem(w, http.StatusConflict, "reset-pending", "An invitation or password reset link for this account still works.")
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrNotFound):
 		managedUserFailure(w, err)
 	default:

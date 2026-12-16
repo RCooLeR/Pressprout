@@ -91,18 +91,25 @@ func TestNetworkProvisionContract(t *testing.T) {
 	if current != pending {
 		t.Fatalf("local lookup changed the plan: %+v", current)
 	}
+	must(store.RemoveNetworkSite(ctx, site, token, pending.SiteID, pending.HostID, pending.Version))
+	cancelled := pending
+	pending, err = store.PrepareNetworkSite(ctx, site, token, key, cancelled.DisplayName, cancelled.PublicOrigin, cancelled.DeskOrigin)
+	must(err)
+	_, err = store.BindNetworkProvision(ctx, site, key, cancelled.SiteID, [32]byte{7})
+	expect(err, ErrConflict)
 	destination, wrong := [32]byte{5}, [32]byte{6}
 	_, err = store.CompleteNetworkProvision(ctx, site, key, pending.SiteID, pending.HostID, destination)
 	expect(err, ErrConflict)
-	_, err = store.BindNetworkProvision(ctx, site, key, [32]byte{})
+	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, [32]byte{})
 	expect(err, ErrInvalid)
-	_, err = store.BindNetworkProvision(ctx, site, key, destination)
+	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, destination)
 	must(err)
-	_, err = store.BindNetworkProvision(ctx, site, key, destination)
+	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, destination)
 	must(err)
-	_, err = store.BindNetworkProvision(ctx, site, key, wrong)
+	expect(store.RemoveNetworkSite(ctx, site, token, pending.SiteID, pending.HostID, pending.Version), ErrConflict)
+	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, wrong)
 	expect(err, ErrConflict)
-	_, err = store.BindNetworkProvision(ctx, site, other.ProvisionKey, destination)
+	_, err = store.BindNetworkProvision(ctx, site, other.ProvisionKey, other.SiteID, destination)
 	expect(err, ErrConflict)
 	_, err = store.CompleteNetworkProvision(ctx, site, key, pending.SiteID, uuid.New(), destination)
 	expect(err, ErrConflict)
@@ -125,7 +132,7 @@ func TestNetworkProvisionContract(t *testing.T) {
 	if ready != replayed {
 		t.Fatal("identical completion advanced the version")
 	}
-	_, err = store.BindNetworkProvision(ctx, site, key, wrong)
+	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, wrong)
 	expect(err, ErrConflict)
 	ready.DisplayName = "Completed publication"
 	updated, err := store.UpdateNetworkSite(ctx, site, token, ready.Version, ready)

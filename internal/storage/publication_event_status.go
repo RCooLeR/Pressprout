@@ -4,10 +4,61 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+type OutboxFailure struct {
+	EventID       uuid.UUID `json:"event_id"`
+	Consumer      string    `json:"consumer"`
+	Attempts      int       `json:"attempts"`
+	FailureReason string    `json:"failure_reason"`
+}
+
+type OutboxFailurePage struct {
+	Deliveries []OutboxFailure `json:"deliveries"`
+	NextAfter  string          `json:"next_after,omitempty"`
+}
+
+// FailedOutboxDeliveries lists failures independently of journal writes.
+// The cursor remains valid when the operator replays a previous page.
+func (s *Store) FailedOutboxDeliveries(ctx context.Context, siteID uuid.UUID, after string, limit int) (OutboxFailurePage, error) {
+	page := OutboxFailurePage{Deliveries: []OutboxFailure{}}
+	if siteID == uuid.Nil || limit < 1 || limit > 100 {
+		return page, ErrInvalid
+	}
+	query := `SELECT event_id,consumer,attempts,failure_reason FROM outbox_deliveries WHERE site_id=? AND state='failed'`
+	args := []any{s.id(siteID)}
+	if after != "" {
+		raw, consumer, _ := strings.Cut(after, ":")
+		id, err := uuid.Parse(raw)
+		if err != nil || id == uuid.Nil || !validOutboxConsumer(consumer) {
+			return page, ErrInvalid
+		}
+		query += ` AND (event_id>? OR (event_id=? AND consumer>?))`
+		args = append(args, s.id(id), s.id(id), consumer)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+` ORDER BY event_id,consumer LIMIT ?`), append(args, limit+1)...)
+	if err != nil {
+		return page, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		if len(page.Deliveries) == limit {
+			last := page.Deliveries[limit-1]
+			page.NextAfter = last.EventID.String() + ":" + last.Consumer
+			break
+		}
+		var failure OutboxFailure
+		if err := rows.Scan(&failure.EventID, &failure.Consumer, &failure.Attempts, &failure.FailureReason); err != nil {
+			return page, err
+		}
+		page.Deliveries = append(page.Deliveries, failure)
+	}
+	return page, rows.Err()
+}
 
 const publicationEventDeliveryPageSize = 32
 

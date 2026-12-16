@@ -14,12 +14,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 const MaxImageJobPromptBytes = 4096
 const MaxImageJobsPerDay = 1000
 const imageJobLease = 2 * time.Minute
 
+var ErrImageGenerationDisabled = errors.New("image generation is disabled")
 var ErrImageJobQuota = errors.New("daily image job limit reached")
 var ErrImageJobForbidden = errors.New("image job operation is forbidden")
 var imageJobCode = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
@@ -34,25 +37,26 @@ type ImageJobInput struct {
 
 // ImageJob deliberately excludes the private prompt and provider job identity.
 type ImageJob struct {
-	ID        uuid.UUID  `json:"id"`
-	State     string     `json:"state"`
-	Model     string     `json:"model"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
-	VersionID *uuid.UUID `json:"version_id,omitempty"`
-	Code      string     `json:"code,omitempty"`
+	ProviderFingerprint string     `json:"-"`
+	ProviderMismatch    bool       `json:"provider_mismatch,omitempty"`
+	ID                  uuid.UUID  `json:"id"`
+	State               string     `json:"state"`
+	Model               string     `json:"model"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+	VersionID           *uuid.UUID `json:"version_id,omitempty"`
+	Code                string     `json:"code,omitempty"`
 }
 
 // ImageJobClaim is an attempt-scoped capability, never an HTTP response.
 type ImageJobClaim struct {
 	ImageJob
-	SiteID              uuid.UUID `json:"-"`
-	ActorID             uuid.UUID `json:"-"`
-	WorkerID            uuid.UUID `json:"-"`
-	Token               uuid.UUID `json:"-"`
-	Prompt              string    `json:"-"`
-	ProviderID          string    `json:"-"`
-	ProviderFingerprint string    `json:"-"`
+	SiteID     uuid.UUID `json:"-"`
+	ActorID    uuid.UUID `json:"-"`
+	WorkerID   uuid.UUID `json:"-"`
+	Token      uuid.UUID `json:"-"`
+	Prompt     string    `json:"-"`
+	ProviderID string    `json:"-"`
 }
 
 type imageJobRecord struct {
@@ -61,14 +65,14 @@ type imageJobRecord struct {
 	availableAt time.Time
 }
 
-const imageJobViewColumns = `job_id,state,model,created_at,updated_at,version_id,outcome_code`
+const imageJobViewColumns = `job_id,state,model,created_at,updated_at,version_id,outcome_code,provider_fingerprint`
 const imageJobColumns = imageJobViewColumns + `,
-	site_id,actor_id,lease_owner,lease_token,prompt,provider_id,provider_fingerprint,fingerprint,available_at`
+	site_id,actor_id,lease_owner,lease_token,prompt,provider_id,fingerprint,available_at`
 
 func scanImageJobView(row interface{ Scan(...any) error }) (ImageJob, error) {
 	var job ImageJob
 	var version uuid.NullUUID
-	err := row.Scan(&job.ID, &job.State, &job.Model, &job.CreatedAt, &job.UpdatedAt, &version, &job.Code)
+	err := row.Scan(&job.ID, &job.State, &job.Model, &job.CreatedAt, &job.UpdatedAt, &version, &job.Code, &job.ProviderFingerprint)
 	if errors.Is(err, sql.ErrNoRows) {
 		return job, ErrNotFound
 	}
@@ -81,8 +85,8 @@ func scanImageJobView(row interface{ Scan(...any) error }) (ImageJob, error) {
 func scanImageJob(row interface{ Scan(...any) error }) (imageJobRecord, error) {
 	var record imageJobRecord
 	var owner, token, version uuid.NullUUID
-	err := row.Scan(&record.ID, &record.State, &record.Model, &record.CreatedAt, &record.UpdatedAt, &version, &record.Code,
-		&record.SiteID, &record.ActorID, &owner, &token, &record.Prompt, &record.ProviderID, &record.ProviderFingerprint, &record.fingerprint, &record.availableAt)
+	err := row.Scan(&record.ID, &record.State, &record.Model, &record.CreatedAt, &record.UpdatedAt, &version, &record.Code, &record.ProviderFingerprint,
+		&record.SiteID, &record.ActorID, &owner, &token, &record.Prompt, &record.ProviderID, &record.fingerprint, &record.availableAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return record, ErrNotFound
 	}
@@ -196,6 +200,13 @@ func (s *Store) createImageJobLocked(ctx context.Context, tx *sql.Tx, in ImageJo
 	if !errors.Is(err, ErrNotFound) {
 		return ImageJob{}, false, err
 	}
+	enabled, err := s.moduleOnTx(ctx, tx, builtinmodules.ImageGeneration)
+	if err != nil {
+		return ImageJob{}, false, err
+	}
+	if !enabled {
+		return ImageJob{}, false, ErrImageGenerationDisabled
+	}
 	if day > savedDay {
 		used = 0
 	} else if day < savedDay {
@@ -212,7 +223,7 @@ func (s *Store) createImageJobLocked(ctx context.Context, tx *sql.Tx, in ImageJo
 	if _, err = tx.ExecContext(ctx, s.bind(`UPDATE image_job_daily_limits SET day_utc=?,jobs_created=? WHERE site_id=?`), day, used+1, s.id(in.SiteID)); err != nil {
 		return ImageJob{}, false, err
 	}
-	return ImageJob{ID: in.RequestID, State: "queued", Model: in.Model, CreatedAt: now, UpdatedAt: now}, true, nil
+	return ImageJob{ID: in.RequestID, State: "queued", ProviderFingerprint: in.ProviderFingerprint, Model: in.Model, CreatedAt: now, UpdatedAt: now}, true, nil
 }
 
 func (s *Store) ImageJob(ctx context.Context, site, id uuid.UUID) (ImageJob, error) {

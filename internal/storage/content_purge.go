@@ -14,9 +14,9 @@ import (
 // ErrContentNotTrashed refuses to purge an article that is not in Trash.
 var ErrContentNotTrashed = errors.New("article is not in Trash")
 
-// ContentPurgeBlocked refuses a purge that would break something still live.
+// ContentPurgeBlocked refuses a purge that would break something still retained.
 type ContentPurgeBlocked struct {
-	// Sections counts other articles whose draft, live or scheduled revision
+	// Sections counts other articles where any retained revision
 	// depends on this section, including through an older pinned wrapper.
 	Sections int64
 	// LeasedDeliveries counts worker deliveries of this article's events that
@@ -206,12 +206,15 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition) error {
 	var blocked ContentPurgeBlocked
 	if t.typeID == SectionTypeID(t.SiteID) {
+		if err := s.checkReferenceUsageReady(ctx, tx, t.SiteID); err != nil {
+			return err
+		}
 		// Walk backwards through exact pins. A wrapper can drop a section
 		// from its draft while a page still embeds the earlier revision.
 		// UNION deduplicates shared paths through the same revision.
 		if err := tx.QueryRowContext(ctx, s.bind(`WITH RECURSIVE parents(site_id,content_id,revision) AS (
 			SELECT site_id,content_id,revision FROM revision_reference_uses
-			WHERE site_id=? AND target_kind='article' AND target_id=?
+			WHERE site_id=? AND target_kind='article' AND target_id=? AND target_revision>0
 			UNION
 			SELECT u.site_id,u.content_id,u.revision FROM revision_reference_uses u
 			JOIN parents child ON child.site_id=u.site_id AND child.content_id=u.target_id AND child.revision=u.target_revision
@@ -219,10 +222,7 @@ func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition
 		)
 		SELECT COUNT(DISTINCT r.content_id) FROM parents r
 		JOIN content_items i ON i.site_id=r.site_id AND i.content_id=r.content_id
-		WHERE r.content_id<>? AND (r.revision=i.draft_revision
-			OR EXISTS (SELECT 1 FROM published_items p WHERE p.site_id=r.site_id AND p.content_id=r.content_id AND p.revision=r.revision)
-			OR EXISTS (SELECT 1 FROM publication_schedules p WHERE p.site_id=r.site_id AND p.content_id=r.content_id
-				AND p.revision=r.revision AND p.state='pending' AND p.action='publish'))`),
+		WHERE r.content_id<>?`),
 			s.id(t.SiteID), s.id(t.ContentID), s.id(t.ContentID)).Scan(&blocked.Sections); err != nil {
 			return err
 		}

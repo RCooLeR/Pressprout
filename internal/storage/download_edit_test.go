@@ -116,6 +116,71 @@ func TestDownloadEditContract(t *testing.T) {
 		check(set(file.ID, 8), ErrDownloadPackageClosed)
 	})
 
+	t.Run("archive and replace at capacity", func(t *testing.T) {
+		versions := make([]uuid.UUID, MaxDownloadPackageFiles)
+		for i := range versions {
+			versions[i] = register("guide.pdf").ID
+		}
+		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Guide editions", Versions: versions})
+		must(err)
+		must(store.SetPublicDownload(ctx, contractSite, pack, versions[1], 1))
+		old := versions[0]
+		token := digest("edition-token")
+		grant, err := store.IssueDownloadGrant(ctx, contractSite, pack, old, digest("edition-request"), token, time.Hour)
+		must(err)
+		must(transfer(grant.ID, token))
+		if err := store.RemoveDownloadPackageFile(ctx, contractSite, pack, old); !errors.Is(err, ErrDownloadVersionGranted) {
+			t.Fatalf("live grant: %v", err)
+		}
+		must(store.RevokeDownloadGrant(ctx, contractSite, grant.ID))
+		must(store.RemoveDownloadPackageFile(ctx, contractSite, pack, old))
+		if _, err := store.IssueDownloadGrant(ctx, contractSite, pack, old, digest("archive-request"), digest("archive-token"), time.Hour); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("archived grant: %v", err)
+		}
+		if err := store.SetPublicDownload(ctx, contractSite, pack, old, 2); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("archived public: %v", err)
+		}
+		next := register("guide.pdf").ID
+		must(store.AddDownloadPackageFile(ctx, contractSite, pack, next))
+		must(store.SetPublicDownload(ctx, contractSite, pack, next, 2))
+		must(store.CheckPublicDownload(ctx, contractSite, pack, next))
+		detail, err := store.DownloadPackage(ctx, contractSite, pack)
+		must(err)
+		if detail.VersionCount != MaxDownloadPackageFiles || len(detail.Versions) != MaxDownloadPackageFiles || detail.Transfers != 1 {
+			t.Fatal("incorrect release counts")
+		}
+		log, err := store.DownloadLog(ctx, contractSite, DownloadLogQuery{PackageID: pack, Event: "get", From: time.Now().Add(-time.Hour), Until: time.Now().Add(time.Hour), Limit: 10})
+		must(err)
+		if len(log.Items) != 1 || log.Items[0].VersionID == nil || *log.Items[0].VersionID != old {
+			t.Fatalf("lost archive history: %+v", log)
+		}
+		must(store.RemoveDownloadPackageFile(ctx, contractSite, pack, versions[1]))
+		must(store.AddDownloadPackageFile(ctx, contractSite, pack, old))
+		must(store.SetPublicDownload(ctx, contractSite, pack, old, 3))
+	})
+
+	t.Run("restore grant limit", func(t *testing.T) {
+		file := register("eight.pdf")
+		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Eight", Versions: []uuid.UUID{file.ID}, DownloadLimit: 10})
+		must(err)
+		token := digest("eight-token")
+		grant, err := store.IssueDownloadGrant(ctx, contractSite, pack, file.ID, digest("eight-request"), token, time.Hour)
+		must(err)
+		for range 8 {
+			must(transfer(grant.ID, token))
+		}
+		for i, limit := range []int64{2, 10} {
+			_, _, err := store.SetDownloadPackageLimits(ctx, contractSite, pack, int64(i+1), DownloadLimits{DownloadLimit: limit})
+			must(err)
+		}
+		for range 2 {
+			must(transfer(grant.ID, token))
+		}
+		if err := transfer(grant.ID, token); !errors.Is(err, ErrDownloadTransferQuota) {
+			t.Fatalf("extra grant transfer: %v", err)
+		}
+	})
+
 	t.Run("unlimited to limited", func(t *testing.T) {
 		file := register("open.pdf")
 		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Open", Versions: []uuid.UUID{file.ID}})
@@ -172,22 +237,34 @@ func TestDownloadEditContract(t *testing.T) {
 		account, err := store.CreateSiteUser(ctx, contractSite, "reader-"+uuid.NewString()[:8], verifier, UserGrant{Role: "translator", Locale: "en"}, false)
 		must(err)
 		file := register("members.pdf")
-		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Members", Versions: []uuid.UUID{file.ID}, AccountDownloadLimit: 3})
+		pack, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, Label: "Members", Versions: []uuid.UUID{file.ID}, AccountDownloadLimit: 10})
 		must(err)
 		token := digest("member-token")
 		grant, err := store.IssueAccountDownloadGrant(ctx, contractSite, pack, file.ID, account, digest("member-request"), token, time.Hour)
 		must(err)
-		must(transfer(grant.ID, token))
-		must(transfer(grant.ID, token))
-		impact, err := store.DownloadPackageLimitImpact(ctx, contractSite, pack, DownloadLimits{AccountDownloadLimit: 1})
+		secondToken := digest("second-member-token")
+		second, err := store.IssueAccountDownloadGrant(ctx, contractSite, pack, file.ID, account, digest("second-member-request"), secondToken, time.Hour)
+		must(err)
+		for range 4 {
+			must(transfer(grant.ID, token))
+			must(transfer(second.ID, secondToken))
+		}
+		impact, err := store.DownloadPackageLimitImpact(ctx, contractSite, pack, DownloadLimits{AccountDownloadLimit: 2})
 		if err != nil || impact.ExhaustedAccounts != 1 {
 			t.Fatalf("account impact = %+v, %v", impact, err)
 		}
-		if _, _, err := store.SetDownloadPackageLimits(ctx, contractSite, pack, 1, DownloadLimits{AccountDownloadLimit: 1}); err != nil {
+		if _, _, err := store.SetDownloadPackageLimits(ctx, contractSite, pack, 1, DownloadLimits{AccountDownloadLimit: 2}); err != nil {
 			t.Fatal(err)
 		}
 		if err := transfer(grant.ID, token); !errors.Is(err, ErrDownloadTransferQuota) {
 			t.Fatalf("an account over its new limit transferred: %v", err)
+		}
+		_, _, err = store.SetDownloadPackageLimits(ctx, contractSite, pack, 2, DownloadLimits{AccountDownloadLimit: 10})
+		must(err)
+		must(transfer(grant.ID, token))
+		must(transfer(second.ID, secondToken))
+		if err := transfer(grant.ID, token); !errors.Is(err, ErrDownloadTransferQuota) {
+			t.Fatalf("extra account transfer: %v", err)
 		}
 		must(store.VerifyDownloadAccountQuotas(ctx))
 	})

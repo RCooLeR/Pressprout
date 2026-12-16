@@ -165,14 +165,13 @@ func (s *Service) ConfirmRecoveryEmail(ctx context.Context, site uuid.UUID, toke
 	return err
 }
 
-// RemoveRecoveryEmail removes the holder's confirmed and pending recovery
-// addresses after checking the password.
-func (s *Service) RemoveRecoveryEmail(ctx context.Context, p Principal, password, client string) error {
+// RemoveRecoveryEmail clears all recovery addresses or just the pending change after checking the password.
+func (s *Service) RemoveRecoveryEmail(ctx context.Context, p Principal, password, client string, pendingOnly bool) error {
 	account, err := s.verifyHolder(ctx, p, password, client)
 	if err != nil {
 		return err
 	}
-	err = s.store.RemoveRecoveryEmail(ctx, p.SiteID, p.UserID, account.Version)
+	err = s.store.RemoveRecoveryEmail(ctx, p.SiteID, p.UserID, account.Version, pendingOnly)
 	if errors.Is(err, storage.ErrConflict) {
 		return ErrNotEnrolled
 	}

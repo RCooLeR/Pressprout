@@ -23,7 +23,12 @@ func TestOllamaNativeTools(t *testing.T) {
 			Stream bool
 			Tools  []struct {
 				Type     string
-				Function struct{ Name string }
+				Function struct {
+					Name       string
+					Parameters struct {
+						Properties map[string]struct{ Description string }
+					}
+				}
 			}
 			Messages []struct{ Role, Content string }
 		}
@@ -32,6 +37,10 @@ func TestOllamaNativeTools(t *testing.T) {
 		}
 		if request.Stream || len(request.Tools) != 1 || request.Tools[0].Function.Name != toolName || len(request.Messages) != 2 {
 			t.Error("missing native tool contract")
+			return
+		}
+		if got := request.Tools[0].Function.Parameters.Properties["value"].Description; got != "Maximum UTF-8 bytes per field: rich_text_1: 8192, seo_title: 256, title: 1024" {
+			t.Errorf("unexpected limits: %s", got)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"done":true,"message":{"role":"assistant","tool_calls":[{"function":{"name":"propose_text_change","arguments":{"field":"title","value":"New title"}}}]}}`))
@@ -41,9 +50,21 @@ func TestOllamaNativeTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve clarity", Fields: map[string]string{"title": "Old title"}})
+	changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve clarity", Fields: map[string]string{"title": "Old title", "seo_title": "Search", "block:2e28d7f7-a53a-47c4-91dd-74070df9db85:rich:0:2": "Text"}})
 	if err != nil || len(changes) != 1 || changes[0].Value != "New title" {
 		t.Fatalf("unexpected suggestions: %v, %v", changes, err)
+	}
+}
+
+func TestSuggestionByteLimits(t *testing.T) {
+	input := Input{Locale: "uk", Brief: "Improve", Fields: map[string]string{"seo_title": "Old title"}}
+	changes := []Change{{Field: "seo_title", Value: strings.Repeat("\u044f", 128)}}
+	if err := ValidateChanges(input, changes); err != nil {
+		t.Fatal(err)
+	}
+	changes[0].Value += "x"
+	if ValidateChanges(input, changes) == nil {
+		t.Fatal("accepted 257-byte search title")
 	}
 }
 

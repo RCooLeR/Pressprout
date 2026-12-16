@@ -126,7 +126,7 @@ func TestSiteSEOHTTPContract(t *testing.T) {
 			"verification": map[string]string{"google": "abc_DEF-123", "bing": "0123ABCD"},
 			"robots_txt":   "User-agent: *\r\nDisallow: /drafts/\r\n\r\n",
 			"types": map[string]any{"post": map[string]any{
-				"robots": map[string]bool{"noindex": true, "nosnippet": true}, "schema_type": "NewsArticle"}},
+				"description": "Post summary", "robots": map[string]bool{"noindex": true, "nosnippet": true}, "schema_type": "NewsArticle"}},
 		}
 		for _, invalid := range []map[string]any{
 			{"title_separator": " | "}, {"title_pattern": "{site} {sep}"},
@@ -144,6 +144,15 @@ func TestSiteSEOHTTPContract(t *testing.T) {
 			!typed.Settings.Types["post"].Robots.NoIndex || !typed.Settings.Types["post"].Robots.NoSnippet ||
 			typed.Settings.SchemaTypeFor("post") != content.SchemaNewsArticle || typed.Settings.Verification["bing"] != "0123ABCD" {
 			t.Fatalf("unexpected typed settings: %+v", typed)
+		}
+		var session struct {
+			Preview json.RawMessage `json:"seo_preview"`
+		}
+		must(json.Unmarshal(request("GET", "/api/v1/session", editor, "", nil, 200).Body.Bytes(), &session))
+		preview := string(session.Preview)
+		if !strings.Contains(preview, "Post summary") || !strings.Contains(preview, "{title} {sep} {site}") ||
+			strings.Contains(preview, "verification") || strings.Contains(preview, "robots") {
+			t.Fatal("editor preview must include public defaults only")
 		}
 		var reread storage.SiteSEOSettings
 		must(json.Unmarshal(request("GET", path, operator, "", nil, 200).Body.Bytes(), &reread))

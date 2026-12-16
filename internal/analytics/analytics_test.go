@@ -274,7 +274,8 @@ func TestRecorderRunFlushesOnShutdownAndDropsFailedBatches(t *testing.T) {
 
 func TestReferrerCategory(t *testing.T) {
 	for host, want := range map[string]string{
-		"google.com": ReferrerSearch, "google.co.uk": ReferrerSearch, "bing.com": ReferrerSearch, "search.yahoo.com": ReferrerSearch,
+		"google.com": ReferrerSearch, "google.co.uk": ReferrerSearch,
+		"google.example.org": ReferrerOther, "yandex.example": ReferrerOther, "pinterest.example.com": ReferrerOther, "bing.com": ReferrerSearch, "search.yahoo.com": ReferrerSearch,
 		"duckduckgo.com": ReferrerSearch, "yandex.ua": ReferrerSearch, "news.google.com": ReferrerOther, "mail.google.co.uk": ReferrerOther,
 		"t.co": ReferrerSocial, "l.facebook.com": ReferrerSocial, "old.reddit.com": ReferrerSocial, "pinterest.de": ReferrerSocial,
 		"x.com": ReferrerSocial, "notx.com": ReferrerOther, "news.example.org": ReferrerOther, "": ReferrerOther,

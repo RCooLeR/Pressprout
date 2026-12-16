@@ -12,10 +12,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const MaxExportBytes = 16 << 20
@@ -50,7 +50,7 @@ func csvText(value string) string {
 
 // exportRows is the single native CSV row contract shared by file transfer and
 // structured MCP pages. Text cells include the native spreadsheet escaping.
-func (s Service) exportRows(ctx context.Context, site uuid.UUID, report string, p period, emit func([]string) error) error {
+func (s Service) exportRows(ctx context.Context, site uuid.UUID, report string, p period, today int64, emit func([]string) error) error {
 	number := func(n int64) string { return strconv.FormatInt(n, 10) }
 	switch report {
 	case "days":
@@ -92,6 +92,10 @@ func (s Service) exportRows(ctx context.Context, site uuid.UUID, report string, 
 		if err := emit([]string{"locale", "term", "searches", "searches_without_results"}); err != nil {
 			return err
 		}
+		p = p.searchTerms(today)
+		if p.from > p.to {
+			return nil
+		}
 		return s.Store.VisitAnalyticsSearchesBounded(ctx, site, p.from, p.to, MaxExportRows+1, func(row storage.AnalyticsSearchCount) error {
 			return emit([]string{row.Locale, csvText(row.Term), number(row.Searches), number(row.Empty)})
 		})
@@ -100,10 +104,10 @@ func (s Service) exportRows(ctx context.Context, site uuid.UUID, report string, 
 	}
 }
 
-func (s Service) exportSelection(ctx context.Context, site uuid.UUID, q Query) (string, period, error) {
-	p, _, err := s.dateRange(ctx, site, q)
+func (s Service) exportSelection(ctx context.Context, site uuid.UUID, q Query) (string, period, int64, error) {
+	p, today, err := s.dateRange(ctx, site, q)
 	if err != nil {
-		return "", p, err
+		return "", p, today, err
 	}
 	report := q.Report
 	if report == "" {
@@ -111,9 +115,9 @@ func (s Service) exportSelection(ctx context.Context, site uuid.UUID, q Query) (
 	}
 	switch report {
 	case "days", "articles", "listings", "referrers", "searches":
-		return report, p, nil
+		return report, p, today, nil
 	}
-	return "", p, ErrReport
+	return "", p, today, ErrReport
 }
 
 func (s Service) ExportCSV(ctx context.Context, a storage.OperationAuthority, q Query) (_ *ExportFile, err error) {
@@ -121,7 +125,7 @@ func (s Service) ExportCSV(ctx context.Context, a storage.OperationAuthority, q 
 	if err != nil {
 		return nil, err
 	}
-	report, p, err := s.exportSelection(ctx, a.SiteID, q)
+	report, p, today, err := s.exportSelection(ctx, a.SiteID, q)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +143,7 @@ func (s Service) ExportCSV(ctx context.Context, a storage.OperationAuthority, q 
 	w := csv.NewWriter(bounded)
 	w.UseCRLF = true
 	count := -1
-	err = s.exportRows(ctx, a.SiteID, report, p, func(row []string) error {
+	err = s.exportRows(ctx, a.SiteID, report, p, today, func(row []string) error {
 		count++
 		if count > MaxExportRows {
 			return ErrExportLimit
@@ -228,7 +232,7 @@ func (s Service) ExportRows(ctx context.Context, a storage.OperationAuthority, q
 			q = Query{Report: c.Report, From: c.From, To: c.To}
 			offset = c.Offset
 		}
-		report, p, err := s.exportSelection(ctx, a.SiteID, q)
+		report, p, today, err := s.exportSelection(ctx, a.SiteID, q)
 		if err != nil {
 			return ExportPage{}, err
 		}
@@ -239,7 +243,7 @@ func (s Service) ExportRows(ctx context.Context, a storage.OperationAuthority, q
 		index := -1
 		pageBytes := 0
 		pageFull := false
-		err = s.exportRows(ctx, a.SiteID, report, p, func(row []string) error {
+		err = s.exportRows(ctx, a.SiteID, report, p, today, func(row []string) error {
 			index++
 			if index > MaxExportRows {
 				return ErrExportLimit

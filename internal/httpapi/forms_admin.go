@@ -1,9 +1,8 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
-
-	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -14,12 +13,12 @@ func (a *API) listPublicForms(w http.ResponseWriter, r *http.Request, p access.P
 		problem(w, http.StatusForbidden, "forbidden", "Listing public forms requires forms or settings capability.")
 		return
 	}
-	items, err := a.store.ListSiteForms(r.Context(), a.siteID)
+	page, err := a.store.ListSiteForms(r.Context(), a.siteID, r.URL.Query().Get("after"))
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *API) savePublicForm(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -28,35 +27,16 @@ func (a *API) savePublicForm(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	key := r.PathValue("key")
-	var in struct {
-		ExpectedVersion int64       `json:"expected_version"`
-		Title           string      `json:"title"`
-		Locale          string      `json:"locale"`
-		TypeID          uuid.UUID   `json:"type_id"`
-		FieldIDs        []uuid.UUID `json:"field_ids"`
-		Enabled         bool        `json:"enabled"`
-		NotifyFrom      string      `json:"notify_from"`
-		NotifyTo        string      `json:"notify_to"`
-	}
+	var in storage.FormEdit
 	if !decode(w, r, &in, 32<<10) {
 		return
 	}
-	def := storage.FormDefinition{
-		Key:        key,
-		Title:      in.Title,
-		Locale:     in.Locale,
-		TypeID:     in.TypeID,
-		FieldIDs:   in.FieldIDs,
-		Enabled:    in.Enabled,
-		NotifyFrom: in.NotifyFrom,
-		NotifyTo:   in.NotifyTo,
-	}
-	version, err := a.store.SaveForm(r.Context(), a.siteID, in.ExpectedVersion, def)
+	saved, err := a.store.SaveFormEdit(r.Context(), a.siteID, key, in)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, storage.SiteFormSummary{Key: key, Version: version, Definition: def})
+	writeJSON(w, http.StatusOK, saved)
 }
 
 func (a *API) deletePublicForm(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -66,6 +46,10 @@ func (a *API) deletePublicForm(w http.ResponseWriter, r *http.Request, p access.
 	}
 	key := r.PathValue("key")
 	if err := a.store.DeletePublicForm(r.Context(), a.siteID, key); err != nil {
+		if errors.Is(err, storage.ErrFormHasSubmissions) {
+			problem(w, http.StatusConflict, "form_has_submissions", "This form has retained submissions. Disable it to stop new submissions.")
+			return
+		}
 		failure(w, err)
 		return
 	}

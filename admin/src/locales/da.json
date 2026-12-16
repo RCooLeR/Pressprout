@@ -81,7 +81,6 @@
     "The address could not be confirmed. Try again later.": "Adressen kunne ikke bekræftes. Prøv igen senere.",
     "Password saved. Sign in with your username and new password.": "Adgangskoden er gemt. Log ind med dit brugernavn og din nye adgangskode.",
     "Choose your password": "Vælg din adgangskode",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Dette invitationslink er ugyldigt eller udløbet. Bed webstedets administrator om at invitere dig igen.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Velkommen! Vælg adgangskoden til den konto, du er inviteret til, og log derefter ind med brugernavnet fra mailen.",
     "Saving…": "Gemmer…",
     "Save password": "Gem adgangskode",
@@ -94,7 +93,9 @@
     "Pressprout recovery codes": "Pressprout-gendannelseskoder",
     "Use a recovery code": "Brug en gendannelseskode",
     "Use your authenticator app": "Brug din godkendelsesapp",
-    "Recovery code": "Gendannelseskode"
+    "Recovery code": "Gendannelseskode",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Denne opsætningsnøgle er udløbet. Start opsætningen igen, og erstat den gamle post i din godkendelsesapp.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Dette invitationslink er ugyldigt eller udløbet. Bed om at få nulstillet din adgangskode med dit brugernavn på loginsiden, eller bed webstedets administrator om at sende et nulstillingslink."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konverter WordPress ACF tekst",
@@ -240,7 +241,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Anmodning om genoprettelse af opbevaring er ikke tilgængelig. Hold denne side åben, mens resultatet af anmodningen er ukendt.",
     "Loading approved image request…": "Udsendelse af godkendt billedansøgning ...",
     "Loading recent image requests…": "Indlæse de seneste billedforespørgsler ...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Inspicere og løse eller udtrykkeligt opgive usikre billedforespørgsler, før du starter en anden.",
     "Image brief": "Billede kort",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Brug ikke mere end 4096 UTF-8 bytes i billedkortet.",
     "Retry same image request": "Retur samme billedforespørgsel",
@@ -252,7 +252,6 @@
     "Model:": "af modellen:",
     "Request": "Anmodning om",
     "Result code:": "Resultatets kode:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Leverandørens færdiggørelse er ukendt. Opdatere denne anmodning eller udtrykkeligt opgive det, før du starter en anden. Opgivelse beviser ikke, at udbyderen har stoppet eller at der ikke er opstået nogen omkostninger.",
     "Abandon uncertain request": "Afsluttede usikre anmodninger",
     "Cancel image request": "Annuller billedforespørgsel",
     "The generated version is private.": "Den genererede version er privat.",
@@ -282,7 +281,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Tilføjelsen af dette billede ville overstige 2 MiB kropsgrænse. Skær kroppen først.",
     "There is no proposed image to add.": "Der er ikke noget billede at tilføje.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Billedet ændrede sig, mens forslaget blev gennemgået. Din nuværende udvælgelse bevares.",
-    "The request could not be completed.": "Anmodningen kunne ikke fuldføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fuldføres.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Resultatet af nogle billedanmodninger er ukendt. Tjek deres status, før du gentager en billedbeskrivelse.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Det er uvist, om udbyderen er færdig. Tjek anmodningen, før du sender billedbeskrivelsen igen. Selvom du opgiver anmodningen, kan udbyderen stadig arbejde på den, og der kan være påløbet omkostninger.",
+    "Load older image requests": "Indlæs ældre billedanmodninger",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Denne baggrundsproces bruger en anden udbyder eller opskrift. Lad en proces med den oprindelige konfiguration køre, indtil dens opgaver er afsluttet, eller annulleringen er bekræftet."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Tjek de nøjagtige sætninger",
@@ -410,7 +413,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Rig tekstforslag skal beholde de oprindelige grænse mellemrum og kan ikke tilføje linjebrud.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Dette felt ændrede sig. Gem dine redigeringer eller anmode om nye forslag efter opbevaring.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Hold de rige tekst grænse mellemrum og strukturelle linje brud uændret.",
-    "The request could not be completed.": "Anmodningen kunne ikke fuldføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fuldføres.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Ret brødtekstens HTML, eller fortryd dine kodeændringer, før du tilføjer tekst i brødteksten."
   },
   "article-messages": {
     "Language": "Sprog",
@@ -531,7 +535,16 @@
     "This recovery copy is no longer available.": "Denne genoprettelseskopi er ikke længere tilgængelig.",
     "This account cannot recover edits for this locale.": "Denne konto kan ikke gendanne redigering for denne lokal.",
     "The content type for this recovery copy is unavailable.": "Indholdstypen for denne genoprettelseskopi er ikke tilgængelig.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Passordet blev opdateret og udkastet ændret. Gennemgå det nuværende udkast, før du sparer igen."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Passordet blev opdateret og udkastet ændret. Gennemgå det nuværende udkast, før du sparer igen.",
+    "Review source article ↗": "Gennemgå kildeartikel ↗",
+    "Use this source revision": "Brug denne kildeversion",
+    "Revoke preview link": "Tilbagekald link til forhåndsvisning",
+    "Cancel": "Annuller",
+    "Revision {revision} is scheduled for publication at {time}.": "Version {revision} er planlagt til udgivelse {time}.",
+    "Withdraw and cancel scheduled publication": "Træk tilbage og annuller planlagt udgivelse",
+    "Withdraw and keep scheduled publication": "Træk tilbage og behold planlagt udgivelse",
+    "The restored draft omits terms no longer available in this language.": "Den gendannede kladde udelader termer, der ikke længere er tilgængelige på dette sprog.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Den oprindelige version er ikke tilgængelig. Dine ændringer er stadig gemt i denne browser, men de kan ikke flettes automatisk."
   },
   "article-module-actions": {
     "Module actions": "Modulindsatser",
@@ -578,7 +591,8 @@
     "Desktop": "Desktop af",
     "Mobile": "Mobilen",
     "{count} / {limit} characters": "{count} / {limit} tegn",
-    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter."
+    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter.",
+    "Suggested snippet from article text": "Foreslået uddrag af artikelteksten"
   },
   "block-messages": {
     "Add media": "Tilføj medier",
@@ -1076,7 +1090,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Dette spor er ikke længere tilgængeligt i dette tilfælde. Opdater for at se aktuelle prøver.",
     "Retry trace": "Returneret spor",
     "Loading request traces…": "Ladning af anmodninger spor ...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Sampling er handicappede. {variable} når du starter serveren.",
     "No sampled requests on this instance yet.": "Der er endnu ingen samplede anmodninger om dette tilfælde.",
     "Request diagnostics": "Anmodning om diagnostik",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Udgivelse hændelser fra webstedets database, og anmodning spor samplet af denne serverinstans.",
@@ -1109,7 +1122,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Sampling er afbrudt.",
+    "HTML caching is disabled on this instance.": "HTML-cache er deaktiveret på denne instans."
   },
   "diagnostics": {
     "Module action": "Modul af aktion",
@@ -1180,7 +1195,8 @@
     "Discussion policy saved.": "Diskussionspolitikken blev reddet.",
     "Discussion policy changed. Check the current setting and save again.": "Diskussionspolitikken har ændret sig. Tjek den aktuelle indstilling og gem igen.",
     "Discussion status updated.": "Diskussionsstatus opdateret.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Denne kommentar ændrede sig, mens du gennemgik den. Tjek nuværende status, før du forsøger igen."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Denne kommentar ændrede sig, mens du gennemgik den. Tjek nuværende status, før du forsøger igen.",
+    "Pending comments": "Afventende kommentarer"
   },
   "download-limits": {
     "Grant quota": "Grant kvoter",
@@ -1258,7 +1274,12 @@
     "Withdraw": "Træk sig",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Vælg en fremtidig tid for hver handling, og vælg forekomsten, når en lokal tid gentager sig.",
     "Due at ({timezone})": "Du søgte på ({timezone})",
-    "Campaign authorized": "Kampagne godkendt"
+    "Campaign authorized": "Kampagne godkendt",
+    "Pending action to replace": "Afventende handling, der skal erstattes",
+    "Replace the pending actions shown above": "Erstat de afventende handlinger vist ovenfor",
+    "End at (optional)": "End at (valgfrit)",
+    "End time occurrence": "End time begivenhed",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Vælg en gyldig sluttidspunkt efter offentliggørelse. Hvis den lokale tid gentager sig, skal du vælge dens forekomst."
   },
   "editorial-review": {
     "Decision recorded": "Beslutning registreret",
@@ -1314,7 +1335,12 @@
     "Comment added.": "Hvordan tilføjes det.",
     "Review requested.": "Revision anmodet om.",
     "Review decision saved.": "Revisionsbeslutningen blev reddet.",
-    "The preview server returned an invalid URL.": "Forhåndsvisningsserveren returnerede en ugyldig URL."
+    "The preview server returned an invalid URL.": "Forhåndsvisningsserveren returnerede en ugyldig URL.",
+    "Decision recorded by {username}": "Beslutning registreret af {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Når du beder om en gennemgang, skal denne og alle fremtidige versioner af artiklen godkendes af en anden person før udgivelse.",
+    "No independent publisher is available for this language.": "Der er ingen uafhængig udgiver til rådighed for dette sprog.",
+    "Update reviewer": "Opdater bedømmer",
+    "Reviewer updated.": "Bedømmer opdateret."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Udgivelsesværktøjer til udgivelse...",
@@ -1387,7 +1413,8 @@
     "The cover image changed in your working draft.": "Dens coverbillede ændrede sig i dit arbejdsprojekt.",
     "The proposed image is unavailable as a cover.": "Billedet er ikke tilgængeligt som cover.",
     "The request could not be completed.": "Anmodningen kunne ikke fuldføres.",
-    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter."
+    "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter.",
+    "Discard proposal and replace external access token": "Kassér forslag og erstat eksternt adgangstoken"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1652,7 +1679,14 @@
     "Body, fields and categories change in Edit.": "Felt, krop og kategori ændres i Edit.",
     "Choose a valid future time in your local time zone.": "Vælg en gyldig fremtidig tid i din lokale tidszone.",
     "Choose which occurrence of this local time to schedule.": "Vælg, hvilken forekomst af denne lokale tid du vil planlægge.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Tilføj tag til kladder",
+    "Remove tag from drafts": "Fjern tag fra kladder",
+    "Select articles in one language to edit tags.": "Vælg artikler på ét sprog for at redigere tags.",
+    "No matching articles in Trash.": "Ingen matchende artikler i papirkurven.",
+    "Manage the pending schedule in Edit.": "Administrer den ventende udgivelsesplan under Rediger.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Sprunget over. Administrer den ventende udgivelsesplan under Rediger, før du gør artiklen privat.",
+    "Draft revision {revision} saved. Could not change the status.": "Kladdeversion {revision} gemt. Kunne ikke ændre status."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -1667,7 +1701,7 @@
     "Article deleted permanently.": "Artiklen er permanent slettet.",
     "{count} articles deleted permanently.": "{count} artikler slettet permanent.",
     "Menu items removed: {count}.": "Menuen varer fjernet: {count} .",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Andre artikler indeholder stadig denne sektion, eller en arbejdstager leverer sine begivenheder. Prøv igen senere."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "En gemt version har stadig denne sektion indlejret, eller en baggrundsproces leverer dens hændelser."
   },
   "features/downloads/downloads-messages": {
     "Public URL": "Offentlig URL",
@@ -1948,15 +1982,19 @@
     "Copy": "Kopiér",
     "Token copied.": "Kopieret af Token.",
     "Could not copy. Select the token and copy it by hand.": "Kan ikke kopiere. Vælg billedet og kopier det med hånden.",
-    "Download URL": "Download URL af",
-    "Terms URL": "Udtalelse URL",
     "Done": "Færdig",
     "Download changed": "Download ændret",
     "Version removed": "Version fjernet",
     "{count} downloads revoked.": {
       "one": "{count} download tilbagekaldt.",
       "other": "{count} downloads tilbagekaldt."
-    }
+    },
+    "Direct download URL": "Direkte download-URL",
+    "Browser link": "Browserlink",
+    "Account ID": "Konto-id",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Den tilknyttede artikel er ændret eller ikke længere offentlig. Opret en ny download til den aktuelle offentlige version, og erstat de gamle links og adgangstilladelser.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Arkivér {name}? Tidligere adgangstilladelser, noter og downloads forbliver registreret. Tilføj versionen igen for at gendanne den.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Send browserlinket til modtageren, og del tokenet separat. Den direkte URL kræver godkendelse."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Redaktør",
@@ -2118,7 +2156,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "Er der tale om ”{title}”? Artikler, der brugte det, holder deres blokke.",
     "Save": "Gem",
     "Product reference": "Produktreference",
-    "Select an approved product offer.": "Vælg et godkendt produkttilbud."
+    "Select an approved product offer.": "Vælg et godkendt produkttilbud.",
+    "Refresh patterns": "Opdater mønstre",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} i »{title}« linker til en sektion, der ikke er tilgængelig her. Vælg en erstatning for at indsætte mønsteret."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2147,7 +2187,13 @@
     "Add media": "Tilføj medier",
     "Insert into article": "Indsæt i artiklen",
     "This content type has no body text. Use the title and its fields.": "Denne indholdstype har ingen kropstekst. Brug titlen og dens felter.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Denne artikel har stadig krop tekst fra før. At gemme det fjerner kroppen; tidligere revisioner holder det."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Denne artikel har stadig krop tekst fra før. At gemme det fjerner kroppen; tidligere revisioner holder det.",
+    "Restore from Trash": "Gendan fra papirkurven",
+    "Choose a language": "Vælg et sprog",
+    "Could not load translations.": "Kan ikke lade oversættelser.",
+    "Make revision {revision} public": "Gør version {revision} offentlig",
+    "Make revision {revision} private": "Gør version {revision} privat",
+    "Publish draft revision {revision}": "Udgiv kladdeversion {revision}"
   },
   "features/editor/fields/design": {
     "Content": "Indhold",
@@ -2265,7 +2311,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} redigerer denne artikel. Redigering er sat på pause, indtil vedkommende forlader den, eller du overtager.",
     "You are editing this article. Others can read it until you leave.": "Du redigerer denne artikel. Andre kan læse den, indtil du forlader den.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Liveopdateringer er ikke tilgængelige. Gemning tjekker stadig for nyere revisioner.",
-    "Dismiss": "Afvis"
+    "Dismiss": "Afvis",
+    "Your editing session expired. Try taking over again.": "Din redigeringssession er udløbet. Prøv at overtage igen.",
+    "This account cannot edit this article.": "Denne konto kan ikke redigere artiklen.",
+    "Could not take over. Try again.": "Kunne ikke overtage. Prøv igen."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO kontrol",
@@ -2510,7 +2559,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Vælg en variabel for at indsætte den i kursoren. Ukendte variabler kan ikke gemmes.",
     "Template saved. New messages use it right away.": "Templet blev reddet. Nye meddelelser bruger det med det samme.",
     "The template cannot be saved. Correct the marked problems.": "Templet kan ikke reddes. Korriger de markerede problemer.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Dette tempel ændrede sig andre steder. Redigereren viser nu den gemte version; anvende dine ændringer igen.",
     "Could not save the template.": "Det kunne ikke redde templet.",
     "The built-in text applies again.": "Den indbyggede tekst gælder igen.",
     "Could not reset the template.": "Det lykkedes ikke at genoprette templet.",
@@ -2730,7 +2778,11 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Denne skabelon er ændret et andet sted. Sammenlign din kladde med den gemte tekst nedenfor.",
+    "Reapply draft": "Anvend kladden igen",
+    "Keep only one route for {sender}.": "Behold kun én rute for {sender}.",
+    "The message content has expired and cannot be resent.": "Beskedens indhold er udløbet og kan ikke sendes igen."
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Denne version er ikke tilgængelig.",
@@ -2869,7 +2921,6 @@
     "Newest": "Nyeste",
     "Show this version": "Vis denne version",
     "Upload a new version": "Upload en ny version",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny version beholder filens plads i biblioteket og starter med denne versions alt-tekst, overskrifter, beskrivelse og rettigheder, som du derefter kan redigere. Artikler beholder den version, de allerede bruger, indtil en redaktør erstatter den.",
     "Drop a file to upload": "Slip en fil til at uploade",
     "Select a file": "Vælg en fil",
     "Replacement file": "Erstatning af filen",
@@ -2903,7 +2954,15 @@
     "Library defaults · {language}": "Biblioteksindstillinger · {language}",
     "The library alt text and caption could not be loaded.": "Bibliotekets alt-tekst og undertekster kunne ikke indlæses.",
     "The article keeps its own copy; edit it there.": "Artiklen beholder sin egen kopi; redigér den der.",
-    "Select a file to see its details.": "Vælg en fil for at se detaljer."
+    "Select a file to see its details.": "Vælg en fil for at se detaljer.",
+    "Article revision": "Artikelversion",
+    "Video poster or subtitles": "Videoforside eller undertekster",
+    "Some selected files are no longer available. Review your selection and try again.": "Nogle af de valgte filer er ikke længere tilgængelige. Gennemgå dit valg, og prøv igen.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO-billeder skal være i JPEG-, PNG-, GIF- eller WebP-format. SVG er ikke tilgængeligt.",
+    "Approve inline image": "Godkend billede i teksten",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Dette forsidebillede er skjult for besøgende. Ved godkendelse bliver billedet straks tilgængeligt på hele webstedet, selv hvis underteksterne ikke kan gemmes.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "En anden redaktør har ændret forsidebilledet eller underteksterne. Kopiér dine ændringer, før du genindlæser siden.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny version bevarer filens plads i biblioteket og kopierer alternativ tekst, billedtekster, beskrivelse og rettigheder fra den nyeste version ({source}). Du kan derefter redigere oplysningerne. Artikler beholder den version, de bruger, indtil en redaktør erstatter den."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3107,7 +3166,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Ingen menu på dette sprog har nøglen \"{key}\", så denne placering viser ingen menu.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Ud af et tidligere emne. Fjern den, eller gem den for et tema, der viser denne placering.",
     "Save changes": "Gem ændringer",
-    "Primary menu": "Primærmenuen"
+    "Primary menu": "Primærmenuen",
+    "Selected locations will change when you save this menu with items.": "De valgte placeringer ændres, når du gemmer denne menu med menupunkter.",
+    "Add an item before assigning this menu to a display location.": "Tilføj et menupunkt, før du vælger, hvor menuen skal vises.",
+    "The menu was saved, but its display locations could not be updated.": "Menuen blev gemt, men dens visningsplaceringer kunne ikke opdateres.",
+    "Retry display locations": "Prøv at opdatere visningsplaceringer igen"
   },
   "features/overview/overview-messages": {
     "Overview": "Oversigt",
@@ -3335,7 +3398,15 @@
     "This page is already the root of a site section.": "Denne side er allerede rod for en webstedssektion.",
     "The site section could not be saved.": "Webstedssektionen kunne ikke gemmes.",
     "Reload": "Genindlæs",
-    "Open the page tree": "Åbn sidetræet"
+    "Open the page tree": "Åbn sidetræet",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Denne side er roden af en webstedssektion. En webstedsadministrator kan aktivere Webstedssektioner igen for at administrere den.",
+    "The tree changed. Review the updated tree and try again.": "Træet er ændret. Gennemgå det opdaterede træ, og prøv igen.",
+    "The page tree is full.": "Sidetræet er fuldt.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Tilføjede {completed} af {total} sider. Kunne ikke tilføje »{title}«. {cause}",
+    "Spaces left in the tree: {remaining}": "Ledige pladser i træet: {remaining}",
+    "Select fewer pages to fit the tree.": "Vælg færre sider, så der er plads i træet.",
+    "Menu language": "Sprogmenu",
+    "Pages without a menu in their language show no navigation links.": "Sider uden en menu på deres sprog viser ingen navigationslinks."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3718,7 +3789,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Enkeltlogin er slået fra.",
+    "Settings › Modules": "Indstillinger › Moduler",
+    "Checking sign-in providers…": "Tjekker loginudbydere…",
+    "Could not check sign-in providers.": "Kunne ikke tjekke loginudbydere."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Søg titel",
@@ -3983,7 +4058,13 @@
     "Keep my edits": "Hold mine edits",
     "Use saved details": "Brug gemte detaljer",
     "Your network access is no longer available.": "Din netværksadgang er ikke længere tilgængelig.",
-    "Discard your unsaved directory edits?": "Fjern dine usavede katalogudgaver?"
+    "Discard your unsaved directory edits?": "Fjern dine usavede katalogudgaver?",
+    "Cancel reservation for {name}": "Annuller reservation for {name}",
+    "Unregister {name}": "Afregistrer {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Annuller reservationen for {name} og frigiv dens nøgle og adresser?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Fjern {name} fra registret? Installationen og de udrullede ruter bevares.",
+    "Directory entry removed.": "Post fjernet fra registret.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Kunne ikke fjerne denne post. Opdater listen over websteder for at se ændringer. Reservationer kan ikke annulleres, når klargøringen er startet."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalink",
@@ -4092,7 +4173,9 @@
     "Use saved settings": "Brug af gemte indstillinger",
     "Could not save reading settings. Check that each chosen page is still public.": "Kan ikke gemme læseindstillinger. Kontroller, at hver side stadig er offentlig.",
     "The default language is served at /. Every other language is served at /<code>/.": "Det standardsprog serveres på /. Alle andre sprog serveres på /<code>/.",
-    "Served at {path}": "Udgivet i {path}"
+    "Served at {path}": "Udgivet i {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Vælg forskellige sider til forsiden og indlægssiden, eller fjern valget af indlægsside.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Dette sprog er ændret et andet sted. Hvis du beholder dine ændringer, bevares sproget. Fjern det igen for at bekræfte sletningen."
   },
   "features/settings/search-messages": {
     "Search settings": "Søgeindstillinger",
@@ -4114,7 +4197,8 @@
     "Ready": "Klar",
     "Not ready": "Ikke klar",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Ændringer gælder på alle servere. Forbindelsesoplysninger og installerede modeller administreres af serveroperatøren.",
-    "Desired mode: {mode}": "Ønsket tilstand: {mode}"
+    "Desired mode: {mode}": "Ønsket tilstand: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "Søgning med rangordnede resultater er tilgængelig på nogle sprog. Andre sprog bruger søgeordssøgning."
   },
   "features/settings/settings-messages": {
     "General": "Generalen",
@@ -4503,7 +4587,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Seneste importer",
+    "Older imports": "Ældre importer",
+    "Details omitted from the report: {count}": "Detaljer udeladt fra rapporten: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Denne regel er ændret et andet sted. Vælg Rediger på den opdaterede liste, gennemgå de nyeste værdier, og anvend dine ændringer igen.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Resultatet af sikkerhedskopieringen {bundle} er ukendt. Opdater mappen, og tjek pakken, før du prøver igen."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -4613,7 +4702,10 @@
     "Could not load the terms.": "Kan ikke lade vilkårene.",
     "Could not load the site languages.": "Kan ikke indlæse webstedets sprog.",
     "Unknown taxonomy": "Ukendt taxonomisk",
-    "This address names no taxonomy.": "Denne adresse kalder ingen taxonomi."
+    "This address names no taxonomy.": "Denne adresse kalder ingen taxonomi.",
+    "Current parent": "Nuværende overordnede kategori",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Gemte brugerdefinerede felter og omdirigeringer fra tidligere arkivadresser på dette sprog bliver slettet.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Underkategorier flyttes først et niveau op, når den sidste oversættelse af deres overordnede kategori slettes."
   },
   "features/themes/themes-messages": {
     "Themes": "Temaer",
@@ -4853,7 +4945,9 @@
     "Enter a colour as #rrggbb.": "Indtast en farve som #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Indtast et tal med px, rem, em, ch, ex, vw, vh eller %.",
     "Enter font families separated by commas; quote names with spaces.": "Skriv skrifttyper, der er adskilt af kommer; citer navne med mellemrum.",
-    "Choose one of the options.": "Vælg en af mulighederne."
+    "Choose one of the options.": "Vælg en af mulighederne.",
+    "Review restore to default": "Gennemgå nulstilling til standard",
+    "Save or discard changes before activating a release.": "Gem eller kassér ændringer, før du aktiverer en udgivelse."
   },
   "features/types/types-messages": {
     "All types": "Alle typer",
@@ -5299,7 +5393,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Definer obligatoriske felter, før du opretter typen. Felter, der tilføjes senere, skal være valgfrie.",
+    "Type created. Settings were not saved.": "Typen er oprettet. Indstillingerne blev ikke gemt.",
+    "Retry settings": "Prøv at gemme indstillingerne igen",
+    "Schema update to version {version} is pending ({phase}).": "Skemaopdatering til version {version} afventer ({phase}).",
+    "Resume": "Fortsæt",
+    "Hide from editor": "Skjul i redigeringsværktøjet",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Værdierne er stadig tilgængelige for temaer og API'et. Kun valgfrie felter uden standardværdier eller regler, der afhænger af dem, kan skjules.",
+    "New fields on a registered type must be optional.": "Nye felter på en registreret type skal være valgfrie.",
+    "A saved optional field can become required only with conditional logic.": "Et gemt valgfrit felt kan kun gøres obligatorisk med betinget logik."
   },
   "features/users/identity-messages": {
     "Add role": "Tilføj en rolle",
@@ -5414,7 +5517,14 @@
     "Sent {username} a password reset link": "Sendte {username} et link til nulstilling af adgangskode",
     "{username} made new recovery codes": "{username} oprettede nye gendannelseskoder",
     "{username} signed in with a recovery code": "{username} loggede ind med en gendannelseskode",
-    "Unused recovery codes left: {count}": "Ubrugte gendannelseskoder tilbage: {count}"
+    "Unused recovery codes left: {count}": "Ubrugte gendannelseskoder tilbage: {count}",
+    "You can only manage roles with capabilities you have.": "Du kan kun administrere roller med rettigheder, du selv har.",
+    "Transferred article {article} from {previous} to {username}": "Overførte artikel {article} fra {previous} til {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Gem eller fortryd dine ændringer af adgangstilladelser, før du nulstiller godkendelsesappen.",
+    "Cancel pending change": "Annuller afventende ændring",
+    "Pending change canceled.": "Afventende ændring annulleret.",
+    "There is no pending change. Reload the page.": "Der er ingen afventende ændring. Genindlæs siden.",
+    "Linked, provider unavailable": "Tilknyttet, udbyder utilgængelig"
   },
   "features/users/notification-messages": {
     "Notifications": "Notifikationer",
@@ -5572,7 +5682,6 @@
     "Scope": "Omfanget",
     "Whole site only": "Hele webstedet kun",
     "One language required": "Et sprog, der kræves",
-    "Any language or article": "Et hvilket som helst sprog eller artikel",
     "Read drafts": "Læs udkast",
     "Publish": "Udgiv",
     "Moderate discussion": "Moderat diskussion",
@@ -5652,7 +5761,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Brugeren er tilføjet. Invitationsmailen er på vej; linket virker i 72 timer.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Send et link til nulstilling af adgangskode til kontoens gendannelsesadresse. Linket virker én gang i 30 minutter.",
     "Reset link sent.": "Nulstillingslink sendt.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Et link sendt inden for de seneste 30 minutter virker stadig. Bed vedkommende tjekke sin mail.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Denne konto har ingen gendannelsesadresse. Bed kontoindehaveren tilføje en på sin profil.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Denne server sender ikke kontomails. Angiv en ny adgangskode med pressprout user recover.",
     "Could not send the reset link.": "Nulstillingslinket kunne ikke sendes.",
@@ -5693,7 +5801,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Alle sprog eller ét sprog",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Et invitationslink eller et link til nulstilling af adgangskoden virker stadig. Bed brugeren om at tjekke sin e-mail.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Har du mistet din enhed? Bed en anden administrator om at nulstille din godkendelsesapp under Brugere. En serveroperatør kan også køre pressprout user authenticator-reset efter at have bekræftet din identitet.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Kunne ikke logge ud alle andre steder. Vælg »Log ud alle andre steder« for at prøve igen."
   },
   "field-default": {
     "Enter valid text without null characters.": "Indtast gyldig tekst uden nultegn.",
@@ -5802,7 +5914,9 @@
     "{label}, saved draft": "{label}, gemt udkast",
     "Revision {revision} · {title} · {date} · {actor}": "Revision {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, på vegne af {editor}",
-    "{agent}, on behalf of a removed account": "{agent}, på vegne af en fjernet konto"
+    "{agent}, on behalf of a removed account": "{agent}, på vegne af en fjernet konto",
+    "Assigned term IDs": "Tildelte term-id'er",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Version {revision} kan ikke gendannes, fordi en genanvendelig sektion blev slettet permanent."
   },
   "image-picker-messages": {
     "Preview image": "Forhåndsvisning af billedet",
@@ -5941,7 +6055,9 @@
     "Inspect source revision {rev}": "Oversigt over kildekode {rev}",
     "Retry source revision": "Revision af Retry Source",
     "Source blocks and fields": "Kildeblokke og felter",
-    "Acknowledge this source revision": "Anerkend denne revision af kilden"
+    "Acknowledge this source revision": "Anerkend denne revision af kilden",
+    "The source edition is in the trash.": "Kildeudgaven ligger i papirkurven.",
+    "You do not have access to the source edition.": "Du har ikke adgang til kildeudgaven."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Sammenlign overlappende edits",
@@ -6046,7 +6162,8 @@
     "Inline image": "Inline billede",
     "Gallery image": "Billedgalleri",
     "Publish": "Udgiv",
-    "Withdraw": "Træk sig"
+    "Withdraw": "Træk sig",
+    "Earlier revisions": "Tidligere versioner"
   },
   "rich-editor-messages": {
     "Paragraph text": "Paragraftekst",
@@ -6102,12 +6219,15 @@
     "Visual": "Visuelt",
     "HTML source": "HTML kilder",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Denne HTML har indhold, som den visuelle editor ikke kan bevare. Rediger kilden HTML for at bruge den visuelle editor.",
-    "Try a smaller edit or switch to HTML source.": "Prøv en mindre redigering eller skift til HTML kilde."
+    "Try a smaller edit or switch to HTML source.": "Prøv en mindre redigering eller skift til HTML kilde.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Nogle indsatte links blev fjernet, fordi deres destinationer eller attributter ikke understøttes."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML ville overstige {size} KiB.",
     "The field would exceed {count} content nodes.": "Feltet ville overstige {count} indholdsknuder.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Formateringen ville overstige {depth} niveauer af HTML nesting."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Formateringen ville overstige {depth} niveauer af HTML nesting.",
+    "The article would exceed {count} blocks.": "Artiklen ville få flere end {count} blokke.",
+    "The article would exceed {count} list items.": "Artiklen ville få flere end {count} listepunkter."
   },
   "schedule-messages": {
     "Publish": "Udgiv",
@@ -6178,7 +6298,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Ingen tidsplaner på disse datoer. Skift datoer eller filtre, eller åbn en artikel for at planlægge den.",
     "Untitled article": "Ubetitlet artikel",
     "Ends": "Slutter",
-    "Load more schedules": "Lade flere tidsplaner"
+    "Load more schedules": "Lade flere tidsplaner",
+    "Load more schedules to see the rest of this day.": "Indlæs flere planlagte udgivelser for at se resten af dagen."
   },
   "schema-messages": {
     "text": "Teksten",
@@ -6449,7 +6570,6 @@
     "Signed proposal received.": "Underskrevet forslag modtaget.",
     "Source revocation accepted. The local edition is retained.": "Kilde tilbagekaldelse accepteret. Den lokale udgave er bevaret.",
     "Edition detached. The local edition is retained.": "Udgivelsen er udgivet. Den lokale udgave er bevaret.",
-    "Detach this edition from future signed proposals?": "Skille denne udgave fra fremtidige underskrevne forslag?",
     "Source changed": "Kilde ændret",
     "Local changed": "Lokale ændringer",
     "Active": "Aktivt",
@@ -6463,7 +6583,11 @@
     "Revocation": "Annullering af",
     "Unchanged": "Uændret",
     "Same content": "Samme indhold",
-    "Conflict": "Konflikt"
+    "Conflict": "Konflikt",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Frakobl denne udgave? Gentilslutning kræver en nyere signeret opdatering fra samme kilde og fornyet samtykke.",
+    "Local excerpt": "Lokalt uddrag",
+    "Incoming excerpt": "Indgående uddrag",
+    "Renew subscription": "Forny abonnement"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Separate tags med kommer.",
@@ -6821,7 +6945,13 @@
     "Your current account has no capability to give a key.": "Din nuværende konto har ingen rettighed at give en nøgle.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Læsning og forhåndsvisning af kladder følger med indhold, SEO eller udgivelse. Med et sprog gælder kun indhold, SEO, udgivelse, diskussion og formularer.",
     "Choose at least one permission.": "Vælg mindst én tilladelse.",
-    "Leave it empty to use every language your account can.": "Lad feltet være tomt for at bruge alle sprog, din konto har adgang til."
+    "Leave it empty to use every language your account can.": "Lad feltet være tomt for at bruge alle sprog, din konto har adgang til.",
+    "Clear this permission to use a language.": "Fjern markeringen af denne tilladelse for at bruge et sprog.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP kræver udløb senest 30 dage efter oprettelsen. De oprindelige datoer bevares ved rotation.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Dette udløbstidspunkt fungerer kun med HTTP. For MCP skal du forkorte gyldigheden til højst 30 dage fra oprettelsen.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP-perioden på 30 dage er udløbet. Opret en ny nøgle til MCP.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Nøglegrænsen er nået. Tilbagekald ubrugte nøgler for at frigøre plads til aktive nøgler. Hvis grænsen for gemte nøgler er nået, skal du vente, til nøglehistorikken udløber.",
+    "This key is inactive. Revoke it and create a replacement.": "Denne nøgle er inaktiv. Tilbagekald den, og opret en ny."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Knyt til en eksisterende sprogudgave",
@@ -6899,7 +7029,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Samtykkelog",
+    "Loading…": "Lade...",
+    "Previous page": "Forrige side",
+    "Next page": "Næste side",
+    "Page {page} · {count} records": "Side {page} · {count} poster",
+    "Settings saved. Consent controls are still active.": "Indstillinger gemt. Samtykkefunktionerne er stadig aktive.",
+    "Settings saved. Could not verify whether consent controls are off.": "Indstillinger gemt. Kunne ikke bekræfte, om samtykkefunktionerne er slået fra.",
+    "Retry disabling consent": "Prøv at slå samtykke fra igen"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Forbundne agenter",
@@ -6932,9 +7070,6 @@
     "Expired": "Udløbet",
     "Revoked": "Tilbagekaldt",
     "Revoke": "Tilbagekald",
-    "Publishes without approval": "Udgiver uden godkendelse",
-    "Allow publishing without approval": "Tillad udgivelse uden godkendelse",
-    "Require approval for publishing": "Kræv godkendelse for udgivelse",
     "No agent is connected.": "Ingen agent er forbundet.",
     "Next page": "Næste side",
     "Requested": "Anmodet",
@@ -6994,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Ændringer uden godkendelse",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Inden for sine nuværende tilladelser kan denne agent uden godkendelse udgive, afpublicere, planlægge og annullere udgivelser, flytte artikler til papirkurven, oprette indholdstyper, opdatere skemaer, gemme design og rydde cacher.",
+    "Allow changes without approval": "Tillad ændringer uden godkendelse",
+    "Require approval for changes": "Kræv godkendelse af ændringer"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7121,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Besøgende får en vedligeholdelsesmeddelelse (HTTP 503). Medarbejdere kan stadig redigere i administrationen. Medarbejdere, der er logget ind, kan kun omgå meddelelsen, når administrationen og det offentlige websted har samme værtsnavn.",
+    "The maintenance message cannot exceed 500 characters.": "Vedligeholdelsesmeddelelsen må højst være på 500 tegn."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7250,7 +7390,6 @@
   },
   "audit#screen": {
     "Load more": "Indlæs flere",
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7269,7 +7408,14 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated"
+    "SEO focus updated": "SEO focus updated",
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Ved permanent sletning erstattes tidligere poster for artiklen med én sletningspost.",
+    "Permanently deleted": "Slettet permanent",
+    "Redirect set": "Omdirigering oprettet",
+    "Redirect removed": "Omdirigering fjernet",
+    "Host ID": "Værts ID",
+    "Deleted revisions": "Slettede versioner",
+    "Deleted audit entries": "Slettede poster i revisionsloggen"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7307,7 +7453,14 @@
     "Event": "Begivenhed",
     "Duration": "Varighed",
     "Outcome": "Resultatet af",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Rediger",
+    "Edit webhook": "Rediger webhook",
+    "Save changes": "Gem ændringer",
+    "Webhook updated.": "Webhook opdateret.",
+    "Leave blank to keep the current signing secret.": "Lad feltet stå tomt for at beholde den nuværende signeringshemmelighed.",
+    "Enable the webhook before sending a test.": "Aktivér webhooken, før du sender en test.",
+    "Delivery reference": "Leveringsreference"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7341,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Ikke konfigureret. Angiv --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE), og genstart. Mens beskyttelsen er slået til, afviser formularerne alle indsendelser, indtil den er angivet.",
     "This is Google's test key: every check passes. Use it only for local development.": "Dette er Googles testnøgle: alle tjek består. Brug den kun til lokal udvikling.",
     "Save spam protection": "Gem spambeskyttelse",
-    "Spam protection saved.": "Spambeskyttelsen er gemt."
+    "Spam protection saved.": "Spambeskyttelsen er gemt.",
+    "Retry": "Prøv igen",
+    "Loading fields...": "Indlæser felter...",
+    "This type has no writable form fields.": "Denne type har ingen redigerbare formularfelter.",
+    "Notification action": "Notifikationshandling",
+    "Keep current action": "Behold nuværende handling",
+    "Use email addresses": "Brug e-mailadresser",
+    "Turn off notifications": "Slå notifikationer fra",
+    "Disable": "Disable",
+    "Form disabled.": "Formular deaktiveret.",
+    "Load more": "Indlæs flere"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7457,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7582,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} af summen af aktive brugere på tværs af kanaler",
+    "Google authentication failed.": "Google-godkendelse mislykkedes.",
+    "Reconnect Google": "Genopret forbindelse til Google",
+    "Disconnect Google": "Afbryd forbindelsen til Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Afbryd forbindelsen til Google og fjern gemte loginoplysninger og cachelagrede rapporter? Målingstags på dette websted bevares.",
+    "Google disconnected.": "Forbindelsen til Google er afbrudt."
   }
 }

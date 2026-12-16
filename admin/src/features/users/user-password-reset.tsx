@@ -43,7 +43,7 @@ export function UserPasswordReset({user, disabled, deny, onSent}: {
     <h2 id="ps-users-password-heading">{t("Password")}</h2>
     <p className="ps-muted">{t("Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.")}</p>
     {state === "sent" && <Notice tone="success" inline><p>{t("Reset link sent.")}</p></Notice>}
-    {state === "pending" && <Notice tone="info" inline><p>{t("A link sent in the last 30 minutes still works. Ask them to check their mail.")}</p></Notice>}
+    {state === "pending" && <Notice tone="info" inline><p>{t("An invitation or password reset link still works. Ask them to check their mail.")}</p></Notice>}
     {state === "no-address" && <Notice tone="error" inline><p>{t("This account has no recovery address. Ask its holder to add one on their profile.")}</p></Notice>}
     {state === "unavailable" && <Notice tone="error" inline><p>{t("This server does not send account mail. Set a new password with pressprout user recover.")}</p></Notice>}
     {state === "failed" && <Notice tone="error" inline><p>{t("Could not send the reset link.")} <span lang="en">{failure}</span></p></Notice>}

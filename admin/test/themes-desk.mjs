@@ -60,7 +60,7 @@ export function themeAPI({releases, details, selection, actor = "10000000-0000-4
         return json({detail: "Theme generation changed."}, 412);
       }
       assert.equal(tag, `"${state.selection.generation}"`);
-      record(state.selection.previous);
+      record(body.restore_default ? null : state.selection.previous);
       return json(state.selection);
     }
     if (path === "/api/v1/themes/selection/history") {
@@ -112,8 +112,8 @@ export function themeAPI({releases, details, selection, actor = "10000000-0000-4
       assert.equal(role, "administrator");
       if (method === "POST") {
         state.savedDesign = body.design;
-        const saved = release(visualID, "412.88.3901", "d");
-        if (!state.releases.some(item => item.id === saved.id)) state.releases.push(saved);
+        const saved = state.releases.some(item => item.id === visualID) ? release(visualID, "412.88.3902", "e") : release(visualID, "412.88.3901", "d");
+        if (!state.releases.some(item => item.digest === saved.digest)) state.releases.push(saved);
         return json({design: state.savedDesign, release: saved}, 201);
       }
       if (query.has("id")) {
@@ -123,7 +123,7 @@ export function themeAPI({releases, details, selection, actor = "10000000-0000-4
       }
       return json({design: state.design ?? {accent: "#a34831", surface: "#faf6ea", text: "#262321", width: "reading", font: "sans", header: "title-tagline"}});
     }
-    if (path === `/api/v1/content/${article.content_id}/previews`) return json({url: "https://public.example/admin-preview", expires_at: "2026-12-01T12:00:00Z"});
+    if (path === `/api/v1/content/${article.content_id}/previews`) return json({id: "test-preview", url: "https://public.example/admin-preview", expires_at: new Date(await route.request().frame().evaluate(() => Date.now() + 60_000)).toISOString()});
     if (path === "/api/v1/types") return json({items: [type]});
     if (path === "/api/v1/types/" + type.type_id) return json({version: 1, definition: {...type, fields: []}});
     if (path === "/api/v1/content") return json({items: [article]});

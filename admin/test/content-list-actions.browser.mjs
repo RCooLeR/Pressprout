@@ -80,6 +80,12 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
       expected_generation:0, revision:1, path:"/entry-22", visibility:"public"});
     assert.ok((await row("Cover crops").locator(".rc-column-title").innerText()).includes("— Scheduled"));
 
+    // Pending releases are edited in the full editor, even by publishers.
+    await quick("Cover crops").click();
+    await form.getByText("Manage the pending schedule in Edit.").waitFor();
+    assert.equal(await form.getByRole("combobox").count(), 0);
+    await page.keyboard.press("Escape");
+
     // A conflict keeps quick edit open with the reader's changes.
     await quick("Old notice").click();
     await form.getByRole("textbox", {name:"Title", exact:true}).fill("Older notice");
@@ -118,6 +124,17 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     await notice("“Garden tours” updated.").waitFor();
     assert.deepEqual(state.publications.at(-1), {id:id(25), revision:1, path:"/about/entry-25", visibility:"public"});
 
+    await row("Cover crops").getByRole("checkbox").check();
+    await row("Garden tours").getByRole("checkbox").check();
+    await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("edit");
+    await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+    await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("private");
+    await bulk.getByRole("listitem").filter({hasText:"Cover crops"}).getByText(/Skipped/).waitFor();
+    await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    await library.getByRole("alert").filter({hasText:/Cover crops.*Skipped/}).waitFor();
+    await row("Garden tours").locator(".rc-column-title").filter({hasText:"Private"}).waitFor();
+    assert.equal(state.schedules.length, 1);
+
     // Bulk Trash asks before withdrawing live articles; the notice restores them as drafts.
     await row("Asters").getByRole("checkbox").check();
     await row("Old notice").getByRole("checkbox").check();
@@ -140,7 +157,9 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     // The Trash screen restores one article and opens it.
     await row("Old notice").getByRole("button", {name:"Move “Old notice” to Trash", exact:true}).click();
     await notice("Article moved to Trash.").waitFor();
-    await page.goto(origin + "/admin/trash");
+    await page.goto(origin + "/admin/trash?type=page");
+    await page.getByRole("table", {name:"Trash", exact:true}).getByText("No matching articles in Trash.").waitFor();
+    await page.getByRole("link", {name:"Clear filters", exact:true}).click();
     const trash = page.getByRole("table", {name:"Trash", exact:true});
     await trash.getByRole("row").filter({hasText:"Old notice"}).waitFor();
     assert.equal(await page.getByRole("searchbox").count(), 0, "Trash has no search");
@@ -152,12 +171,35 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     await page.getByRole("textbox", {name:"Title", exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname, `/admin/articles/${id(24)}`);
 
+    // A refused second step still saves the draft. The next edit uses its new version.
+    await page.goto(origin + "/admin/");
+    await quick("Old notice").click();
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("New notice");
+    await form.getByRole("combobox", {name:"Status", exact:true}).selectOption("published");
+    await page.route(origin + "/api/v1/content/" + id(24) + "/publication",
+      route => route.fulfill({status:403, json:{title:"Publish refused"}}), {times:1});
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await library.getByRole("alert").filter({hasText:"Draft revision 2 saved."}).waitFor();
+    await quick("New notice").click();
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("Updated notice");
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Updated notice” updated.").waitFor();
+
+    state.session = librarySession({role:"contributor", capabilities:["content"]});
+    await page.goto(origin + "/admin/");
+    await quick("Cover crops").click();
+    await form.getByRole("textbox", {name:"Title", exact:true}).fill("Winter cover crops");
+    const start = state.requests.length;
+    await form.getByRole("button", {name:"Update", exact:true}).click();
+    await notice("“Winter cover crops” updated.").waitFor();
+    assert.equal(state.requests.slice(start).some(line => line.includes("/schedule")), false);
+
     // On a phone the edit row spans the screen and its fields stack.
     await page.setViewportSize({width:390, height:844});
     await page.goto(origin + "/admin/");
-    await row("Cover crops").waitFor();
-    await row("Cover crops").getByRole("button", {name:"Show more details"}).click();
-    await quick("Cover crops").click();
+    await row("Winter cover crops").waitFor();
+    await row("Winter cover crops").getByRole("button", {name:"Show more details"}).click();
+    await quick("Winter cover crops").click();
     const title = await form.getByRole("textbox", {name:"Title", exact:true}).boundingBox();
     const slug = await form.getByRole("textbox", {name:"Slug", exact:true}).boundingBox();
     assert.ok(title.width > 250 && slug.y > title.y, "fields stack at phone width");
@@ -166,4 +208,46 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
   } finally {
     await browser.close();
   }
+});
+
+test("bulk tags update selected drafts and report stale rows", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://tags.localhost";
+  const live = article(1, "Story", {state:"published", categories:[id(81)]});
+  const stale = article(2, "Stale");
+  const other = article(3, "Other");
+  const state = {requests:[], session:librarySession(), articles:[live, stale, other]};
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(5000);
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    await page.route(origin + "/api/v1/taxonomy/terms?*", route => route.fulfill({json:{items:[{kind:"tag", term_id:id(88), label:"Campaign"}]}}));
+    await page.goto(origin + "/admin/");
+    const library = page.locator(".ps-article-library");
+    const select = title => library.getByRole("row").filter({has:page.getByRole("link", {name:title, exact:true})}).getByRole("checkbox").check();
+    const apply = async action => {
+      await library.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption(action);
+      await library.getByRole("button", {name:"Apply", exact:true}).first().click();
+      await library.getByText("Choose tag", {exact:true}).click();
+      await library.getByRole("checkbox", {name:"Campaign"}).check();
+      await library.getByRole("button", {name:"Update", exact:true}).click();
+    };
+    await select("Story");
+    await select("Stale");
+    stale.version++;
+    await apply("add-tag");
+    await library.getByRole("alert").filter({hasText:/Stale.*The article changed/}).waitFor();
+    assert.deepEqual(live.term_ids, [id(81), id(88)]);
+    assert.deepEqual(stale.term_ids, []);
+    await page.reload();
+    await select("Story");
+    await apply("remove-tag");
+    await library.getByText("“Story” updated.", {exact:true}).waitFor();
+    assert.deepEqual(live.term_ids, [id(81)]);
+    assert.equal(live.draft_revision, 3);
+    assert.equal(live.published_revision, 1);
+    assert.equal(other.version, 1);
+    assert.deepEqual(state.requests.filter(line => !line.startsWith("GET ")), Array(2).fill(`PUT /api/v1/content/${id(1)}`));
+  } finally { await browser.close(); }
 });

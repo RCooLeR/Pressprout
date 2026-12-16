@@ -137,10 +137,12 @@ type ContentPromotionItem struct {
 }
 
 type ContentPromotionChange struct {
-	Path          string `json:"path"`
-	SourceChanged bool   `json:"source_changed"`
-	LocalChanged  bool   `json:"local_changed"`
-	Resolution    string `json:"resolution"`
+	Path            string `json:"path"`
+	SourceChanged   bool   `json:"source_changed"`
+	LocalChanged    bool   `json:"local_changed"`
+	Resolution      string `json:"resolution"`
+	LocalExcerpt    string `json:"local_excerpt,omitempty"`
+	IncomingExcerpt string `json:"incoming_excerpt,omitempty"`
 }
 
 type ContentPromotionReceipt struct {

@@ -112,8 +112,18 @@ func TestPinnedSectionsContract(t *testing.T) {
 		t.Fatalf("indirect cycle did not fail: %v", err)
 	}
 	next, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: fragment.ContentID, TypeID: fragment.TypeID, EditorID: actor,
-		ExpectedVersion: fragment.Version, Title: fragment.Title, Body: paragraph("Unapproved future change")})
+		ExpectedVersion: fragment.Version, Title: "New title", Body: paragraph("Unapproved future change")})
 	if err != nil {
+		t.Fatal(err)
+	}
+	choices, err := s.EditorialSections(ctx, EditorialScope{SiteID: site, ContentID: fragment.ContentID}, "en", uuid.Nil, 1)
+	if err != nil || len(choices) != 1 || choices[0].Approved || choices[0].Revision != 2 || choices[0].LatestApproved == nil ||
+		choices[0].LatestApproved.Revision != 1 || choices[0].LatestApproved.Title != fragment.Title {
+		t.Fatalf("section choices after draft edit: %+v %v", choices, err)
+	}
+	selected := pinBody(fragment.ContentID, choices[0].LatestApproved.Revision)
+	linked := mustCreate(site, ordinary, "en", "Approved choice", selected)
+	if _, err := s.Publish(ctx, PublishInput{PublicationChange: change(linked), HostID: host, Revision: 1, Path: "/en/linked", Visibility: "public"}); err != nil {
 		t.Fatal(err)
 	}
 	second := mustCreate(site, ordinary, "en", "Selected second article", pinBody(fragment.ContentID, 1))
@@ -172,6 +182,14 @@ func TestPinnedSectionsContract(t *testing.T) {
 	if _, err := create(site, ordinary, "en", "After retirement", pinBody(fragment.ContentID, 1)); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("new selection accepted a retired reusable section: %v", err)
 	}
+	status, err = s.ContentStatus(ctx, site, linked.ContentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: linked.ContentID, TypeID: ordinary, EditorID: actor,
+		ExpectedVersion: status.Version, Title: "Updated title", Body: selected}); err != nil {
+		t.Fatalf("unrelated edit lost its retained pin: %v", err)
+	}
 	for _, stage := range []string{"draft", "published", "scheduled"} {
 		t.Run("protect_nested_"+stage, func(t *testing.T) {
 			check := func(err error) {
@@ -210,13 +228,25 @@ func TestPinnedSectionsContract(t *testing.T) {
 			input := PurgeContentInput{SiteID: site, ContentID: leaf.ContentID, ActorID: actor, ExpectedVersion: trashed.Version}
 			_, err = s.PurgeTrashedContent(ctx, input)
 			var blocked *ContentPurgeBlocked
-			if !errors.As(err, &blocked) || blocked.Sections != 1 {
+			if !errors.As(err, &blocked) || blocked.Sections != 2 {
 				t.Fatalf("nested %s pin should block deletion: %v, %+v", stage, err, blocked)
 			}
 			if stage == "draft" {
 				replace(page)
 				_, err = s.PurgeTrashedContent(ctx, input)
+				if !errors.As(err, &blocked) || blocked.Sections != 2 {
+					t.Fatalf("historical pins did not block deletion: %v, %+v", err, blocked)
+				}
+				untrash := change(leaf)
+				untrash.ExpectedVersion = trashed.Version
+				_, err = s.RestoreTrash(ctx, untrash)
 				check(err)
+				for _, snap := range []Snapshot{page, wrapper} {
+					status, err := s.ContentStatus(ctx, site, snap.ContentID)
+					check(err)
+					_, err = s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site}, ContentID: snap.ContentID, EditorID: actor, Revision: 1, ExpectedVersion: status.Version})
+					check(err)
+				}
 			}
 		})
 	}
@@ -436,4 +466,39 @@ func testPinnedSectionImages(t *testing.T, ctx context.Context, s *Store, engine
 	if !bytes.Equal(frozen.Body, leaf.Body) {
 		t.Fatal("replacement rewrote a frozen section revision")
 	}
+	t.Run("legacy_purge", func(t *testing.T) {
+		image := registerEditorialTestMedia(t, ctx, s, site, uuid.New(), "legacy.png", "image/png")
+		check(s.SetMediaEditorial(ctx, site, image.ID, true))
+		check(s.SetInlineRendition(ctx, site, image.ID, &rendition))
+		section := create(sectionType, "Legacy", imageBlock(uuid.New(), image.ID))
+		parent := create(articleType, "Historical parent", pinBlock(section))
+		_, err := s.SaveDraft(ctx, SaveDraftInput{ContentID: parent.ContentID, TypeID: articleType, EditorID: actor, ExpectedVersion: parent.Version, Title: "Without pins", Body: []byte("[]")})
+		check(err)
+		trashed, err := s.Trash(ctx, change(section))
+		check(err)
+		// Simulate the former guard while retaining the historical media path.
+		_, err = s.db.ExecContext(ctx, s.bind("DELETE FROM revision_reference_uses WHERE site_id=? AND target_id=? AND target_kind='article'"), s.id(site), s.id(section.ContentID))
+		check(err)
+		_, err = s.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: site, ContentID: section.ContentID, ExpectedVersion: trashed.Version, ActorID: actor})
+		check(err)
+		check(s.RestartReferenceUsageRebuild(ctx, site))
+		finishRebuild()
+		history, err := s.ReferenceUsage(ctx, ReferenceUsageQuery{Scope: scope, Kind: "media", Stage: "history", TargetID: image.ID, Limit: 10})
+		check(err)
+		if len(history) != 1 || history[0].ContentID != parent.ContentID || history[0].Section == nil {
+			t.Fatalf("historical claim lost: %+v", history)
+		}
+		digest := [32]byte{99}
+		check(s.CreateUserSession(ctx, site, actor, 1, digest, now.Add(time.Hour)))
+		detail, err := s.ReadEditorialRevision(ctx, EditorialAuthority{Kind: EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest}, parent.ContentID, 1)
+		check(err)
+		if !detail.PurgedSection {
+			t.Fatal("history did not flag the purged pin")
+		}
+		if err := s.DeleteMediaFile(ctx, site, image.FileID); !errors.Is(err, ErrMediaInUse) {
+			t.Fatalf("historical media no longer protected: %v", err)
+		}
+		unrelated := registerEditorialTestMedia(t, ctx, s, site, uuid.New(), "unrelated.png", "image/png")
+		check(s.DeleteMediaFile(ctx, site, unrelated.FileID))
+	})
 }

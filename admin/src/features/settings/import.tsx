@@ -39,6 +39,7 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   const [inventory, setInventory] = useState<InventoryResult>();
   const [checking, setChecking] = useState<number>();
   const [uploading, setUploading] = useState<number>();
+  const [resumeAttempt, setResumeAttempt] = useState(0);
   const [followed, setFollowed] = useState<string>();
   const [viewed, setViewed] = useState<ImportJob>();
   const [result, setResult] = useState<ImportLine>();
@@ -47,7 +48,7 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
   const active = useRef<AbortController | null>(null);
   const jobs = useImportJobs();
   const settled = useCallback(() => jobs.refresh(), [jobs.refresh]);
-  const job = useFollowedJob(followed, settled);
+  const job = useFollowedJob(followed, resumeAttempt, settled);
   const running = !!job && activeJob(job);
   const busy = checking !== undefined || uploading !== undefined;
   const maxUploads = jobs.list?.max_uploads_bytes ?? 0;
@@ -120,6 +121,7 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
       const started = await startImportJob({wxr, acf, mapping, publish, uploads: jobs.list?.attachments ? uploads : undefined,
         pathTemplates: publish && pathTemplates}, fraction => setUploading(fraction), controller.signal);
       setFollowed(started.job_id);
+      jobs.setAfter(undefined);
       jobs.refresh();
     } catch (error) {
       failure(error, "The import could not start.");
@@ -134,7 +136,11 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
     setProblem(undefined);
     try {
       const changed = await changeImportJob(target.job_id, action);
-      if (action === "resume") { setViewed(undefined); setFollowed(changed.job_id); }
+      if (action === "resume") {
+        setViewed(undefined);
+        setFollowed(changed.job_id);
+        setResumeAttempt(value => value + 1);
+      }
       if (action === "discard" && viewed?.job_id === target.job_id) setViewed(undefined);
       jobs.refresh();
     } catch (error) {
@@ -217,7 +223,9 @@ export function ImportScreen({onBusy}: {onBusy: (busy: boolean) => void}) {
       setResult(undefined); setViewed(undefined); setFollowed(undefined); setInventory(undefined);
       setWxr(undefined); setAcf(undefined); setMapping(undefined); setUploads(undefined); setPublish(false); setPathTemplates(false);
     }}/>}
-    {jobs.list && <ImportHistory jobs={jobs.list.items} current={viewed?.job_id ?? followed} pending={acting} onView={job => void view(job)}
+    {jobs.failed && <button type="button" className="rc-button" onClick={jobs.refresh}>{t("Retry")}</button>}
+    {jobs.list && <ImportHistory jobs={jobs.list.items} next={jobs.list.next} after={jobs.after} onPage={jobs.setAfter}
+      current={viewed?.job_id ?? followed} pending={acting} onView={job => void view(job)}
       onAction={(job, action) => void act(job, action)}/>}
   </main>;
 }
@@ -266,7 +274,7 @@ function ImportResult({line, onRestart}: {line: ImportLine; onRestart: () => voi
   const heading = useId();
   const number = new Intl.NumberFormat(locale);
   const report: ImportReport | undefined = line.type === "report" ? line.report : undefined;
-  const review = report?.details.filter(detail => reviewOutcomes.has(detail.outcome) || !!detail.reason) ?? [];
+  const review = report?.details?.filter(detail => reviewOutcomes.has(detail.outcome) || !!detail.reason) ?? [];
   const reviewCount = report ? Object.entries(report.outcomes).filter(([key]) => reviewOutcomes.has(key)).reduce((sum, [, count]) => sum + count, 0) : 0;
   const download = () => {
     if (!report) return;
@@ -300,8 +308,10 @@ function ImportResult({line, onRestart}: {line: ImportLine; onRestart: () => voi
           {key: "article", header: t("Article"), render: detail => detail.result?.content_id
             ? <a href={deskHref(`articles/${detail.result.content_id}`)}>{t("Open draft")}</a> : "—"},
         ]}/>}
-      {report && (review.length > detailLimit || report.omitted_details > 0) &&
-        <p className="ps-settings-note">{t("{count} more details are in the report.", {count: number.format(Math.max(0, review.length - detailLimit) + report.omitted_details)})}</p>}
+      {review.length > detailLimit &&
+        <p className="ps-settings-note">{t("{count} more details are in the report.", {count: number.format(review.length - detailLimit)})}</p>}
+      {report && report.omitted_details > 0 &&
+        <p className="ps-settings-note">{t("Details omitted from the report: {count}", {count: number.format(report.omitted_details)})}</p>}
       <div className="ps-actions">
         {report && <button type="button" className="rc-button" onClick={download}>{t("Download the report (JSON)")}</button>}
         <button type="button" className="rc-button" onClick={onRestart}>{t("Start another import")}</button>

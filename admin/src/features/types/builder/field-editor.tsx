@@ -64,7 +64,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
   const moveButton = useRef<HTMLButtonElement>(null);
   const knownMessage = (detail: string) => Object.hasOwn(schemaMessages, detail) ? t(detail as SchemaMessage) : undefined;
   const {byID, containers, locked, privateFields} = builder;
-  const existing = builder.existingIDs.has(field.id);
+  const saved = builder.savedFields.get(field.id);
+  const existing = !!saved;
+  const registered = !privateFields && !builder.registering;
+  const canRequire = registered ? saved && !saved.required && field.conditions?.length : !existing;
   const type = fieldTypeOf(field, builder.pendingTypes.get(field.id));
   const fixed = locked || existing;
   const open = builder.isOpen(field);
@@ -133,8 +136,8 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       <LayoutsEditor flexible={field} depth={depth}/>
     </SettingRow>}
     {holdsValue(type) && <SettingRow label={tt("Default value")}>
-      <FieldDefaultEditor field={field} disabled={locked} update={value => patch({editor_default: value})}/>
-      <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked} update={rules => patch({conditional_defaults: rules})}/>
+      <FieldDefaultEditor field={field} disabled={locked || !!presentation.hidden} update={value => patch({editor_default: value})}/>
+      <ConditionalDefaultEditor field={field} definitions={byID} disabled={locked || !!presentation.hidden} update={rules => patch({conditional_defaults: rules})}/>
     </SettingRow>}
     {!privateFields && parentID === nilID && !message && <SettingRow label={tt("Translations")} hint={tt(translationHints[(field.translation_policy || "translated") as keyof typeof translationHints] ?? translationHints.translated)}>
       <SegmentedControl label={tt("Translations")} size="small" disabled={locked} value={field.translation_policy || "translated"}
@@ -184,9 +187,14 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     </SettingRow>
   </div>;
 
+  const canHide = !field.required && !field.min_rows && !field.editor_default && !field.conditional_defaults?.length &&
+    !builder.fields.some(other => other.conditions?.some(group => group.some(rule => rule.field_id === field.id)) ||
+      other.conditional_defaults?.some(item => item.when.some(group => group.some(rule => rule.field_id === field.id))));
   const validation = <div className="ps-fg-rows">
-    {holdsValue(type) && <SettingRow label={tt("Required")} hint={existing ? tt("Required can change only while the field is new.") : undefined}>
-      <Switch checked={!!field.required} disabled={fixed || insideFlexible} aria-label={tt("Required")} onText={tt("Yes")} offText={tt("No")}
+    {holdsValue(type) && <SettingRow label={tt("Required")} hint={registered && !saved
+      ? tt("New fields on a registered type must be optional.")
+      : registered && !saved?.required ? tt("A saved optional field can become required only with conditional logic.") : undefined}>
+      <Switch checked={!!field.required} disabled={locked || !canRequire || insideFlexible || !!presentation.hidden} aria-label={tt("Required")} onText={tt("Yes")} offText={tt("No")}
         onChange={checked => patch({required: checked || undefined})}/>
     </SettingRow>}
     {field.kind === "text" && !message && <SettingRow label={t("Max length")}>
@@ -195,7 +203,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     </SettingRow>}
     {(field.kind === "container" || field.reference_list) && <SettingRow label={tt("Rows")}>
       <div className="ps-fg-inline">
-        {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={locked || existing}
+        {(!field.reference_list || existing) && <label>{t(minimum)}<input type="number" min={0} max={10000} value={field.min_rows || ""} disabled={fixed || registered}
           onChange={event => patch({min_rows: Number(event.target.value) || undefined})}/></label>}
         <label>{t(maximum)}<input type="number" min={0} max={10000} value={field.max_rows || ""} disabled={locked || existing}
           onChange={event => patch({max_rows: Number(event.target.value) || undefined})}/></label>
@@ -204,7 +212,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {layoutChoice && <SettingRow label={tt("Rows of this layout")}>
       <div className="ps-fg-inline">
         <label>{t("Minimum rows of this layout")}<input type="number" min={0} max={field.layout_max_rows || 10000} value={field.layout_min_rows || ""}
-          disabled={locked || existing} onChange={event => patch({layout_min_rows: Number(event.target.value) || undefined})}/></label>
+          disabled={fixed || registered} onChange={event => patch({layout_min_rows: Number(event.target.value) || undefined})}/></label>
         <label>{t("Maximum rows of this layout")}<input type="number" min={field.layout_min_rows || 0} max={10000} value={field.layout_max_rows || ""}
           disabled={locked || existing} onChange={event => patch({layout_max_rows: Number(event.target.value) || undefined})}/></label>
       </div>
@@ -213,6 +221,11 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
   </div>;
 
   const presentationTab = <div className="ps-fg-rows">
+    {registered && existing && !parent && field.kind !== "container" && !message && <SettingRow label={tt("Hide from editor")}
+      hint={tt("Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.")}>
+      <Switch checked={!!presentation.hidden} disabled={locked || (!presentation.hidden && !canHide)} aria-label={tt("Hide from editor")}
+        onText={tt("Yes")} offText={tt("No")} onChange={checked => setPresentation({hidden: checked || undefined})}/>
+    </SettingRow>}
     <SettingRow label={tt("Width")} hint={tt("Fields share a row while their widths add up to 100%.")}>
       <SegmentedControl label={tt("Width")} size="small" disabled={locked} value={String(presentation.width ?? 100)}
         options={widths.map(width => ({value: width, label: `${width}%`}))}
@@ -307,7 +320,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {key: "validation", label: tt("Validation"), content: validation},
     {key: "presentation", label: tt("Presentation"), content: presentationTab},
     {key: "conditions", label: tt("Conditional logic"), content: <div className="ps-fg-rows ps-fg-pad">
-      <ConditionsEditor field={field} definitions={byID} disabled={locked} update={conditions => patch({conditions})}/></div>},
+      <ConditionsEditor field={field} definitions={byID} disabled={locked} update={conditions => patch(!conditions && registered && !saved?.required ? {conditions, required: undefined} : {conditions})}/></div>},
   ];
 
   return <div className={`ps-fg-field${open ? " is-open" : ""}`} id={fieldElementID(field)} tabIndex={-1} data-depth={depth} role="group" aria-label={name}>

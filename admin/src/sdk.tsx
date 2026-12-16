@@ -6,7 +6,7 @@ import { DeskThemeProvider } from "./desk-theme";
 import { ExtensionProvider } from "./admin-extension-runtime";
 import { validateOptions } from "./admin-extension-state";
 import { takeRecoveryEmailLink, takeResetLink } from "./account-recovery";
-import { reservePassiveSignIn } from "./passive-sign-in";
+import { reservePassiveSignIn, restoreSignInDestination } from "./passive-sign-in";
 import type { DeskOptions } from "./sdk-public";
 export type * from "./sdk-public";
 export { AdminWidget } from "./admin-extension-runtime";
@@ -29,6 +29,7 @@ export async function mountDesk(element: HTMLElement, options: DeskOptions = {})
       url.searchParams.delete("signin");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + window.location.hash);
     }
+    if (!linked && !initialResetLink && !initialConfirmLink) restoreSignInDestination();
     await loadDeskLocale(initialDeskLocale()).catch(() => undefined);
     const root = createRoot(element);
     root.render(

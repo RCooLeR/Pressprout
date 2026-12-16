@@ -37,3 +37,28 @@ func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope,
 	}
 	return s.readEditorialItems(ctx, query+" ORDER BY i.content_id LIMIT ?", append(args, limit), limit)
 }
+
+// TrashedTranslationLocales returns only tags reserved by recoverable siblings.
+// A single-item or single-locale grant cannot cover any sibling of the source.
+func (s *Store) TrashedTranslationLocales(ctx context.Context, scope EditorialScope, source uuid.UUID) ([]string, error) {
+	if scope.Locale != "" || scope.ContentID != uuid.Nil {
+		return nil, nil
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT i.locale FROM content_items src
+ JOIN content_items i ON i.site_id=src.site_id AND i.translation_group_id=src.translation_group_id
+ JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
+ WHERE src.site_id=? AND src.content_id=? AND src.trashed=FALSE AND i.trashed=TRUE ORDER BY i.locale`), s.id(scope.SiteID), s.id(source))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var tags []string
+	for rows.Next() {
+		var tag string
+		if err := rows.Scan(&tag); err != nil {
+			return nil, err
+		}
+		tags = append(tags, tag)
+	}
+	return tags, rows.Err()
+}

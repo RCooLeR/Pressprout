@@ -8,6 +8,7 @@ export const externalEditorialMessages = defineMessages("external-editorial-mess
   "Choose what an external client may read from this saved draft. Review its proposal here before saving any changes.",
   "Share with the external client",
   "Replace external access token",
+  "Discard proposal and replace external access token",
   "Create external access token",
   "Refresh external proposal",
   "Revoke external access",

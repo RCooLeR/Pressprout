@@ -6,9 +6,9 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/RCooLeR/consent"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/consent"
 )
 
 const ResponseLimit = 8 << 20
@@ -40,10 +40,12 @@ type Settings struct {
 	DefaultArticleSlot string         `json:"default_article_slot"`
 }
 type Policies struct {
-	Policies []consent.Policy `json:"policies"`
+	NextCursor string           `json:"next_cursor,omitempty"`
+	Policies   []consent.Policy `json:"policies"`
 }
 type Receipts struct {
-	Receipts []storage.ConsentReceiptSummary `json:"receipts"`
+	NextCursor string                          `json:"next_cursor,omitempty"`
+	Receipts   []storage.ConsentReceiptSummary `json:"receipts"`
 }
 type Result[T any] struct {
 	Data    T
@@ -78,33 +80,33 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority) (Result
 	}
 	return Result[Settings]{Data: s.settings(ctx, setting, policy), Release: proof}, nil
 }
-func (s Service) HistoryPolicies(ctx context.Context, a storage.OperationAuthority) (Result[Policies], error) {
+func (s Service) HistoryPolicies(ctx context.Context, a storage.OperationAuthority, cursor string) (Result[Policies], error) {
 	proof, err := s.Store.PrepareSiteOperation(ctx, a, "getConsentPolicies")
 	if err != nil {
 		return Result[Policies]{}, err
 	}
-	data, err := s.Store.ConsentPolicies(ctx, a.SiteID)
+	data, next, err := s.Store.ConsentPoliciesPage(ctx, a.SiteID, cursor)
 	if err != nil {
 		if e := s.Store.FenceOperationRelease(ctx, proof); e != nil {
 			return Result[Policies]{}, e
 		}
 		return Result[Policies]{}, err
 	}
-	return Result[Policies]{Data: Policies{Policies: data}, Release: proof}, nil
+	return Result[Policies]{Data: Policies{Policies: data, NextCursor: next}, Release: proof}, nil
 }
-func (s Service) HistoryReceipts(ctx context.Context, a storage.OperationAuthority) (Result[Receipts], error) {
+func (s Service) HistoryReceipts(ctx context.Context, a storage.OperationAuthority, cursor string) (Result[Receipts], error) {
 	proof, err := s.Store.PrepareSiteOperation(ctx, a, "getConsentReceipts")
 	if err != nil {
 		return Result[Receipts]{}, err
 	}
-	data, err := s.Store.ConsentReceipts(ctx, a.SiteID)
+	data, next, err := s.Store.ConsentReceiptsPage(ctx, a.SiteID, cursor)
 	if err != nil {
 		if e := s.Store.FenceOperationRelease(ctx, proof); e != nil {
 			return Result[Receipts]{}, e
 		}
 		return Result[Receipts]{}, err
 	}
-	return Result[Receipts]{Data: Receipts{Receipts: data}, Release: proof}, nil
+	return Result[Receipts]{Data: Receipts{Receipts: data, NextCursor: next}, Release: proof}, nil
 }
 func (s Service) Write(ctx context.Context, a storage.OperationAuthority, expected int64, input storage.ConsentSetting) (Result[Settings], bool, error) {
 	result, err := s.Store.WriteOperationConsent(ctx, a, expected, input)
@@ -113,7 +115,7 @@ func (s Service) Write(ctx context.Context, a storage.OperationAuthority, expect
 	}
 	return Result[Settings]{Data: s.settings(ctx, result.Setting, result.Policy), Release: result.Release}, result.Conflict, nil
 }
-func encodeHistory[T any](name string, items []T) ([]byte, error) {
+func encodeHistory[T any](name string, items []T, next string) ([]byte, error) {
 	var out bytes.Buffer
 	out.WriteString(`{"` + name + `":[`)
 	for index, item := range items {
@@ -133,15 +135,21 @@ func encodeHistory[T any](name string, items []T) ([]byte, error) {
 		}
 		out.Write(encoded)
 	}
-	out.WriteString(`]}`)
+	out.WriteByte(']')
+	if next != "" {
+		token, _ := json.Marshal(next)
+		out.WriteString(`,"next_cursor":`)
+		out.Write(token)
+	}
+	out.WriteByte('}')
 	return out.Bytes(), nil
 }
 func encodeData(data any) ([]byte, error) {
 	switch value := data.(type) {
 	case Policies:
-		return encodeHistory("policies", value.Policies)
+		return encodeHistory("policies", value.Policies, value.NextCursor)
 	case Receipts:
-		return encodeHistory("receipts", value.Receipts)
+		return encodeHistory("receipts", value.Receipts, value.NextCursor)
 	default:
 		return json.Marshal(data)
 	}

@@ -74,7 +74,11 @@ func (s *Search) SearchLanguages(ctx context.Context, q storage.ArchiveQuery, te
 	if err != nil {
 		return nil, false, false, err
 	}
-	return rankLanguageEditions(text, identifier, wordItems, vectors, current, q.Locale, q.Limit), true, len(ready) != len(locales), nil
+	ranked := rankLanguageEditions(text, identifier, wordItems, vectors, current, q.Locale, q.Limit)
+	if len(ranked) == 0 && storage.HasDefinitionSubject(text) {
+		return fallback()
+	}
+	return ranked, true, len(ready) != len(locales), nil
 }
 
 func (s *Search) languageCandidates(ctx context.Context, index LanguageVectorIndex, scope Scope, locales []string, text string, limit int) ([]storage.PublishedItem, []string, bool) {

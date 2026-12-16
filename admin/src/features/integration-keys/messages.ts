@@ -3,6 +3,12 @@ import {usersMessages} from "../users/users-messages";
 
 export const integrationKeyMessages = defineMessages("features/integration-keys/messages", [
   "Integration keys", "User integration keys", "Create key", "Key name", "Permissions", "Expiry (your time zone)",
+  "Clear this permission to use a language.",
+  "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.",
+  "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.",
+  "The 30-day MCP window has closed. Create a new key for MCP.",
+  "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.",
+  "This key is inactive. Revoke it and create a replacement.",
   "Use keys only on a server. Keep them out of browser code, URLs and agent prompts.",
   "Choose an expiry within {days} days. Each owner can have {owner} active keys; the site limit is {site}.",
   "Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.",

@@ -13,6 +13,10 @@ func TestValidatePermalinkBases(t *testing.T) {
 		{CategoryBase: "_pressprout"},
 		{TagBase: "/tag"},
 		{SearchBase: "admin"},
+		{CategoryBase: "download"},
+		{CategoryBase: "download/topics"},
+		{TagBase: "theme-assets/tags"},
+		{FeedBase: "api/feed"},
 		{CategoryBase: "topics", TagBase: "topics"},
 	} {
 		if err := ValidatePermalinkBases(bad); err == nil {

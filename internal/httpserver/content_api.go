@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const ContentAPIPath = "/_pressprout/api/v1"
@@ -56,7 +56,7 @@ func NewContentAPI(site, host uuid.UUID, origin string, reader ContentAPIReader,
 	if err != nil || site == uuid.Nil || host == uuid.Nil || reader == nil {
 		return nil, storage.ErrInvalid
 	}
-	allowed, err := contentAPIOrigins(allowedOrigins)
+	allowed, err := ContentAPIOrigins(allowedOrigins)
 	if err != nil {
 		return nil, err
 	}

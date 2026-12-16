@@ -66,7 +66,7 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 			return report, err
 		}
 		if checkErr == nil {
-			checkErr = store.ReconcileContentQualityWork(ctx, work, probe.CompleteRules, findings, probe.UncheckedLinks != 0)
+			checkErr = store.ReconcileContentQualityWork(ctx, work, probe.CompleteRules, findings, probe.ClearedLinks, probe.UncheckedLinks != 0)
 		}
 		if errors.Is(checkErr, storage.ErrQualityForbidden) {
 			return report, checkErr

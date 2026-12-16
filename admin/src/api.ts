@@ -117,6 +117,10 @@ export interface Session {
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
   /** The public host's languages (Reading settings): the default is served at /, the others below /<tag>/. */
   site_languages?: SiteLanguages;
+  seo_preview?: {
+    title_pattern: string; title_separator: string; description: string; social_title: string; social_description: string;
+    site_titles: Record<string, string>; types: Record<string, {title_pattern: string; description: string}>;
+  };
 }
 /** Where the public host serves each language: the default at /, every other language below /<tag>/. */
 export interface SiteLanguages {default: string; locales: string[]}
@@ -146,7 +150,7 @@ export interface ArticleSummary extends ArticleLinkSummary {
   trashed?: boolean;
 }
 export interface WordPressAttribution {author_id?: string; published_at?: string;}
-export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string;}
+export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string;}
 export interface ArticleLayout {key: string; label: string;}
 export interface ThemeRelease {id: string; version: string; digest: string;}
 export interface ThemeSelection {generation: JSONInteger; active: ThemeRelease | null; previous: ThemeRelease | null; actor_id?: string;}
@@ -162,6 +166,7 @@ export interface FieldTab {group_id: string; id: string; label: string; placemen
 export interface Field {id: string; key: string; label?: string; instructions?: string; group?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; filterable?: boolean; public?: boolean; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; editor_tab?: FieldTab; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[]; presentation?: FieldPresentation;}
 /** How the desk draws a field (editor-only, except format and range bounds, which also check values). */
 export interface FieldPresentation {
+  hidden?: boolean;
   control?: "select" | "radio" | "button_group" | "checkboxes" | "checkbox" | "switch" | "range" | "message";
   format?: "email" | "url" | "time" | "link";
   width?: number; placeholder?: string; prepend?: string; append?: string; on_text?: string; off_text?: string; message?: string;
@@ -178,4 +183,4 @@ export interface SchemaFieldGroup {
   order?: number; collapsed?: boolean; style?: "boxed" | "seamless"; label_placement?: "top" | "left";
 }
 export interface Definition {site_id: string; type_id: string; namespace: string; key: string; label: string; fields: Field[]; groups?: SchemaFieldGroup[];}
-export interface TypeSchema {version: number; definition: Definition;}
+export interface TypeSchema {version: number; definition: Definition; update?: {phase: string; target_version: number; definition: Definition};}

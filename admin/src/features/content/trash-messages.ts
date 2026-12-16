@@ -14,5 +14,5 @@ export const trashMessages = defineMessages("features/content/trash-messages", [
   "Article deleted permanently.",
   "{count} articles deleted permanently.",
   "Menu items removed: {count}.",
-  "Other articles still embed this section, or a worker is delivering its events. Try again later.",
+  "A retained revision still embeds this section, or a worker is delivering its events.",
 ]);

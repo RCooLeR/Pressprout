@@ -215,10 +215,39 @@ func TestEditorialReviewHTTPContract(t *testing.T) {
 	if stale.Header().Get("ETag") != versionTag(review.Version) {
 		t.Fatal("stale decision did not return the current review version")
 	}
-	approved := request(http.MethodPost, decisionPath, reviewerCookie, versionTag(review.Version), decision, 200)
+	assignmentPath := path + "/reviews/1/assignment"
+	replacement, replacementCookie := create("review-replacement", access.Publisher, "en")
+	_, nonRequesterCookie := create("review-non-requester", access.Editor, "en")
+	release := map[string]any{}
+	assign := map[string]any{"reviewer_id": replacement}
+	request(http.MethodPost, assignmentPath, authorCookie, "", release, 428)
+	request(http.MethodPost, assignmentPath, nonRequesterCookie, versionTag(1), release, 403)
+	request(http.MethodPost, assignmentPath, authorCookie, versionTag(1), map[string]any{"reviewer_id": author}, 403)
+	request(http.MethodPost, assignmentPath, authorCookie, versionTag(1), release, 200)
+	request(http.MethodPost, decisionPath, reviewerCookie, versionTag(1), decision, 412)
+	request(http.MethodPost, assignmentPath, authorCookie, versionTag(1), assign, 412)
+	assigned := request(http.MethodPost, assignmentPath, authorCookie, versionTag(2), assign, 200)
+	var updatedReview storage.EditorialReview
+	must(json.Unmarshal(assigned.Body.Bytes(), &updatedReview))
+	if updatedReview.ID != review.ID || updatedReview.ReviewerID == nil || *updatedReview.ReviewerID != replacement || updatedReview.Version != 3 || updatedReview.RequestNote != review.RequestNote {
+		t.Fatal("assignment replaced the original review")
+	}
+	request(http.MethodPost, decisionPath, reviewerCookie, versionTag(3), decision, 403)
+	must(json.Unmarshal(request(http.MethodGet, commentPath, replacementCookie, "", nil, 200).Body.Bytes(), &comments))
+	if len(comments.Items) != 2 || comments.Items[0].ID != cursor {
+		t.Fatal("handover lost review comments")
+	}
+	approved := request(http.MethodPost, decisionPath, replacementCookie, versionTag(3), decision, 200)
 	must(json.Unmarshal(approved.Body.Bytes(), &review))
-	if review.State != "approved" || review.CanDecide || review.Version != 2 || approved.Header().Get("ETag") != versionTag(2) {
+	if review.State != "approved" || review.CanDecide || review.Version != 4 || review.DecidedByUsername != "review-replacement" || approved.Header().Get("ETag") != versionTag(4) {
 		t.Fatalf("unexpected review decision: %+v", review)
+	}
+	request(http.MethodPost, assignmentPath, authorCookie, versionTag(4), release, 409)
+	_, err = store.EraseSiteAccount(ctx, site, replacement)
+	must(err)
+	must(json.Unmarshal(request(http.MethodGet, path+"/reviews", authorCookie, "", nil, 200).Body.Bytes(), &queue))
+	if len(queue.Items) != 1 || queue.Items[0].DecidedByUsername != "Erased account" {
+		t.Fatal("erased decision maker was not anonymized")
 	}
 	published := request(http.MethodPost, path+"/publication", reviewerCookie, versionTag(item.Version), publication, 200)
 	draft := map[string]any{"title": "New revision needs review", "slug": "review", "body": json.RawMessage(item.Body)}
@@ -229,12 +258,13 @@ func TestEditorialReviewHTTPContract(t *testing.T) {
 		t.Fatal("approval of the earlier revision unlocked the newer draft")
 	}
 	submission["revision"] = 2
+	delete(submission, "reviewer_id")
 	request(http.MethodPost, path+"/reviews", authorCookie, updated.Header().Get("ETag"), submission, 201)
 	changes := request(http.MethodPost, path+"/reviews/2/decision", reviewerCookie, versionTag(1),
 		map[string]any{"decision": "changes_requested", "note": "Clarify the opening paragraph"}, 200)
 	var returned storage.EditorialReview
 	must(json.Unmarshal(changes.Body.Bytes(), &returned))
-	if returned.State != "changes_requested" || returned.DecisionNote != "Clarify the opening paragraph" || returned.CanDecide {
+	if returned.ReviewerID != nil || returned.DecidedByUsername != "review-publisher" || returned.State != "changes_requested" || returned.DecisionNote != "Clarify the opening paragraph" || returned.CanDecide {
 		t.Fatalf("unexpected returned review: %+v", returned)
 	}
 	draft["title"] = "Requested changes applied"

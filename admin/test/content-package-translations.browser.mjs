@@ -34,7 +34,7 @@ test("package translation requires a reviewed native source selection", {timeout
         if(url.pathname==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
         if(url.pathname==="/style.css")return route.fulfill({contentType:"text/css",body:css});
         if(url.pathname==="/api/v1/content") {searches.push(url.searchParams);return route.fulfill({json:{items:articles}})}
-        if(url.pathname==="/api/v1/content-packages/preview") {previews.push(route.request().postDataJSON());return route.fulfill({json:{fingerprint:"reviewed-"+previews.length,entries:[{source_content_id:sourceID,content_id:destinationID,action:"create"}]}})}
+        if(url.pathname==="/api/v1/content-packages/preview") {previews.push(route.request().postDataJSON());return route.fulfill({json:{fingerprint:"reviewed-"+previews.length,entries:[{source_content_id:sourceID,content_id:destinationID,action:"create",changes:previews.at(-1).targets[0].content_id?[{path:"title",source_changed:true,resolution:"conflict"}]:[]}]}})}
         if(url.pathname==="/api/v1/content-packages/apply") {applies.push(route.request().postDataJSON());return route.fulfill({status:412,json:{title:"Preview is stale"}})}
         return route.fulfill({json:{items:[]}});
       });
@@ -72,6 +72,16 @@ test("package translation requires a reviewed native source selection", {timeout
       assert.equal(applies.length,1);assert.deepEqual(applies[0].targets[0].translation_source,{content_id:goodID,revision:4,version:12});assert.equal(applies[0].expected_plan,"reviewed-"+reviewed);assert.equal(previews.length,reviewed);assert.equal(await apply.isDisabled(),true);
       await preview.click();assert.equal(previews.length,reviewed+1);assert.equal(applies.length,1);
       await link.uncheck();await preview.click();await apply.waitFor();assert.equal(Object.hasOwn(previews.at(-1).targets[0],"translation_source"),false);assert.equal(applies.length,1);
+      const existing=page.getByLabel("Existing article ID (optional)",{exact:true});
+      const choice=page.getByLabel("Choice for title");
+      for(const id of [otherID,""]) {
+        await choice.selectOption("source");
+        await existing.fill(id);
+        await preview.click();await apply.waitFor();
+        assert.equal(previews.at(-1).targets[0].choices,undefined);
+        if(id)assert.equal(await choice.inputValue(),"");
+        else assert.equal(await choice.count(),0);
+      }
       const metrics=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));assert.equal(metrics.width,metrics.viewport);
       assert.deepEqual(errors,[]);if(output)await page.screenshot({path:join(output,`package-translation-${width}.png`),fullPage:true});
       await page.close();

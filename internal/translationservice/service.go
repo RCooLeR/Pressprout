@@ -7,15 +7,16 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const ResponseLimit = 1 << 20
 
 type Page struct {
-	Items []storage.EditorialItem `json:"items"`
-	Next  uuid.UUID               `json:"next,omitzero"`
+	TrashedLocales []string                `json:"trashed_locales,omitempty"`
+	Items          []storage.EditorialItem `json:"items"`
+	Next           uuid.UUID               `json:"next,omitzero"`
 }
 type Result struct {
 	Data    Page
@@ -55,13 +56,16 @@ func List(ctx context.Context, store *storage.Store, authority storage.Operation
 		return Result{}, err
 	}
 	items, err := store.EditorialTranslations(ctx, access.Scope, source, after, limit+1)
+	page := Page{Items: items}
+	if err == nil && after == uuid.Nil {
+		page.TrashedLocales, err = store.TrashedTranslationLocales(ctx, access.Scope, source)
+	}
 	if err != nil {
 		if fence := store.FenceOperationRelease(ctx, access.Release); fence != nil {
 			return Result{}, fence
 		}
 		return Result{}, err
 	}
-	page := Page{Items: items}
 	if len(items) > limit {
 		page.Items = items[:limit]
 		page.Next = items[limit-1].ContentID

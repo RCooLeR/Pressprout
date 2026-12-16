@@ -108,6 +108,59 @@ func TestMigrateFutureVersionDoesNotWrite(t *testing.T) {
 	}
 }
 
+func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
+	ctx, store, engine, dsn := contractStore(t, false)
+	if engine == PostgreSQL {
+		t.Skip("MySQL and MariaDB commit DDL separately")
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := store.db.ExecContext(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO download_packages (site_id,package_id,label,generation,grant_quota,grants_issued,revoked)
+		VALUES (1,2,'retained',1,0,0,FALSE)`)
+	exec(`INSERT INTO download_audit (site_id,audit_id,package_id,event_name,range_requested,occurred_at)
+		VALUES (1,3,2,'retained',FALSE,UTC_TIMESTAMP())`)
+	// Simulate a committed 366 with a stale journal and 367 still pending.
+	exec("ALTER TABLE download_packages DROP COLUMN public_version_id")
+	for _, version := range []int{365, 366, 367, 368, 369, 370, 371} {
+		exec("UPDATE schema_migrations SET version=?", version)
+		if err := Migrate(ctx, engine, dsn); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.CheckSchema(ctx); err != nil {
+			t.Fatal(err)
+		}
+		var retained int
+		err := store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM download_packages p JOIN download_audit a
+			USING (site_id,package_id) WHERE p.label='retained' AND a.event_name='retained'
+			AND p.public_version_id IS NULL AND a.public_version_id IS NULL`).Scan(&retained)
+		if err != nil || retained != 1 {
+			t.Fatalf("retry from %d retained %d rows: %v", version, retained, err)
+		}
+	}
+	exec("UPDATE schema_migrations SET version=371")
+	exec("ALTER TABLE audit_entries MODIFY COLUMN redirect_details VARBINARY(1024) NULL")
+	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of audit_entries.redirect_details") {
+		t.Fatalf("accepted an undersized audit column: %v", err)
+	}
+	exec("UPDATE schema_migrations SET version=369")
+	exec("ALTER TABLE download_package_files MODIFY COLUMN archived BOOLEAN NOT NULL DEFAULT TRUE")
+	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of download_package_files.archived") {
+		t.Fatalf("accepted a default that would archive every new download: %v", err)
+	}
+	exec("UPDATE schema_migrations SET version=366")
+	exec("ALTER TABLE download_packages MODIFY COLUMN public_version_id VARBINARY(16) NULL")
+	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of download_packages.public_version_id") {
+		t.Fatalf("expected definition mismatch, got %v", err)
+	}
+	if v, dirty, count, err := readCoreJournal(ctx, store.db); err != nil || v != 366 || dirty || count != 1 {
+		t.Fatalf("drift changed journal: version=%d dirty=%t count=%d err=%v", v, dirty, count, err)
+	}
+}
+
 // MySQL and MariaDB commit each DDL statement on its own, so a migration after the baseline holds one
 // statement and cannot fail half applied. The baseline creates an empty schema and runs statement by
 // statement.

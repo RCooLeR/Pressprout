@@ -4,7 +4,7 @@
 
 ## 1. The 19 Switchable Built-in Modules
 
-Every Pressprout executable ships all 19 built-in modules (`internal/builtinmodules`). Toggle any module live in **Settings › Modules** (`/admin/settings/modules`), via `pressprout site init --modules ...`, or via `pressprout module enable/disable`.
+Every Pressprout executable ships all 19 built-in modules (`internal/builtinmodules`). On first install, `pressprout site init --modules ...` selects the initial modules. Repeating `site init` preserves existing settings. Change them live in **Settings › Modules** (`/admin/settings/modules`) or use `pressprout module enable --module forms` or `pressprout module disable --module forms` to switch forms on or off.
 
 ![Settings Modules Grid](../assets/screenshots/desk-modules-matrix.png)
 

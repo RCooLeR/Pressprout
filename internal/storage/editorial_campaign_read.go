@@ -133,5 +133,27 @@ func (s *Store) readCampaign(ctx context.Context, tx *sql.Tx, scope EditorialSco
 		}
 		out.Members = append(out.Members, member)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil || lock != "" || out.AuthorizedAt != nil {
+		return out, err
+	}
+	return out, s.campaignPending(ctx, tx, scope.SiteID, out.Members)
+}
+
+// Authorization rechecks the displayed generation under the schedule lock.
+func (s *Store) campaignPending(ctx context.Context, tx *sql.Tx, site uuid.UUID, members []CampaignMember) error {
+	for i, member := range members {
+		if member.ExpectedGeneration == 0 {
+			continue
+		}
+		p, err := readSchedule(tx.QueryRowContext(ctx, s.bind("SELECT "+scheduleColumns+
+			" FROM publication_schedules WHERE site_id=? AND content_id=? AND state='pending'"), s.id(site), s.id(member.ContentID)))
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		members[i].Pending = &p
+	}
+	return nil
 }

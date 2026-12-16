@@ -78,7 +78,12 @@ test("quote picker keeps identities and approved labels, discarding amounts and 
       variants: [{ id: id(2), sku: "APPROVED", sale_amount_minor: "9007199254740993" }],
     },
   };
-  assert.deepEqual(approvedQuoteProduct(offer, id(1)), { id: id(1), variants: [{ id: id(2), sku: "APPROVED" }] });
+  assert.deepEqual(approvedQuoteProduct(offer, id(1)), {
+    id: id(1),
+    currency: "UAH",
+    exponent: 2,
+    variants: [{ id: id(2), sku: "APPROVED" }],
+  });
   assert.equal(approvedQuoteProduct({ ...offer, state: "withdrawn" }, id(1)), undefined);
   assert.equal(
     approvedQuoteProduct({

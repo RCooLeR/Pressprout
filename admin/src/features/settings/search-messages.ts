@@ -6,6 +6,7 @@ export const searchMessages = defineMessages("features/settings/search-messages"
   "The selected profile is no longer available. Choose the server's current profile or use keyword search.",
   "The index is not ready. Readers receive keyword results until indexing completes.",
   "The vector index is unavailable. Readers receive keyword results.",
+  "Ranked search is available in some languages. Other languages use keyword search.",
   "The index is ready. Model failures and busy requests still use keyword results.",
   "Keyword search is enabled for this host.", "Index readiness", "Ready", "Not ready",
   "Changes apply on every server. Connection credentials and installed models are managed by the server operator.",

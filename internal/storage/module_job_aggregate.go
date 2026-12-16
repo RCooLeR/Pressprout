@@ -9,8 +9,8 @@ import (
 	"errors"
 	"math"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 // ErrModuleJobRefused reports a job aggregate call outside the job's declared
@@ -19,13 +19,17 @@ var ErrModuleJobRefused = errors.New("module job aggregate scope or lease refuse
 
 // ModuleJobAuthority identifies one leased run of a declared module job. The
 // host builds it from the claimed job; modules never receive the lease token.
-// The first successful call pins the module activation, so a disable and
+// Dispatch or the first successful call pins the module activation, so a disable and
 // re-enable cycle during the run refuses its later calls. It is not safe for
 // concurrent use.
 type ModuleJobAuthority struct {
 	SiteID, JobID, LeaseToken uuid.UUID
 	Job                       string
 	activation                moduleActivation
+}
+
+func (job BackgroundJob) ModuleAuthority(id string) ModuleJobAuthority {
+	return ModuleJobAuthority{SiteID: job.SiteID, JobID: job.JobID, LeaseToken: job.LeaseToken, Job: id, activation: job.activation}
 }
 
 func (s *Store) moduleJobAggregate(authority *ModuleJobAuthority, aggregate string) (*extension.Registry, extension.AggregateBinding, error) {

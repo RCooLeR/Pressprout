@@ -287,6 +287,12 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   await page.getByLabel("Minor-unit exponent", { exact: true }).fill("0");
   await page.getByLabel("Product kind", { exact: true }).selectOption("digital");
   await amount.fill("17");
+  const removeVariant = page.getByRole("button", { name: "Remove variant", exact: true });
+  await page.getByRole("button", { name: "Add variant", exact: true }).click();
+  assert.equal(await removeVariant.count(), 2);
+  await removeVariant.last().click();
+  assert.equal(await removeVariant.count(), 0);
+  assert.equal(await amount.inputValue(), "17");
   await page.getByRole("button", { name: "Save product draft", exact: true }).click();
   await page.getByText("Saved draft", { exact: true }).waitFor();
   await waitVersion(4);
@@ -299,6 +305,7 @@ func main(){assets,err:=fs.Sub(files,"web");if err!=nil{panic(err)};bundle,err:=
   assert.equal(updated.product.currency, "EUR");
   assert.equal(updated.product.exponent, 0);
   assert.equal(updated.product.kind, "digital");
+  assert.equal(updated.product.variants[0].id, approved.product.variants[0].id);
   assert.equal(updated.product.variants[0].sale_amount_minor, "17");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Withdraw offer", exact: true }).click();

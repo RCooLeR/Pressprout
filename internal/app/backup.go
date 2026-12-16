@@ -210,7 +210,7 @@ func restoreBundle(ctx context.Context, c *cli.Command, output io.Writer) error 
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, review held background jobs and paused schedules in Tools > Queue, then run restore finish. Unfinished image requests are held for review in Media after serving resumes.\n", bundle.SiteID)
+	_, err = fmt.Fprintf(output, "Restored site %s is in maintenance. Inspect held mail with mail list --state unknown, reconcile pending deliveries, then run restore finish. Start the server and review held background jobs and paused schedules in Tools > Queue and unfinished image requests in Media.\n", bundle.SiteID)
 	return err
 }
 

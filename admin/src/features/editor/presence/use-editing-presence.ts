@@ -17,6 +17,8 @@ export interface PresenceLock {path: string; presence_id: string; actor_id: stri
 export interface SavedActor {actor_id: string; name: string; kind?: PresenceKind; client?: string}
 export interface SavedEvent {revision: number; version: number; actor: SavedActor}
 
+export type TakeoverResult = "taken" | "expired" | "forbidden" | "failed";
+
 export interface EditingPresence {
   /** This tab's presence once joined. */
   self?: string;
@@ -29,7 +31,7 @@ export interface EditingPresence {
   heldByOther: (path: string) => {lock: PresenceLock; editor?: PresenceEditor} | undefined;
   /** Other tabs whose editor is in a place. */
   focusedBy: (path: string) => PresenceEditor[];
-  takeOver: (path: string) => Promise<boolean>;
+  takeOver: (path: string) => Promise<TakeoverResult>;
   /** With exclusive editing: the editor of another account who holds the article. */
   exclusiveHolder?: PresenceEditor;
   /** With exclusive editing: whether this tab holds the article. */
@@ -47,7 +49,7 @@ export function presencePathAt(target: EventTarget | null): string | undefined {
 
 export function useEditingPresence({contentID, userID, canLock, root, onSaved, onChanged, onTaken}: {
   contentID?: string; userID?: string; canLock: boolean; root: RefObject<HTMLElement | null>;
-  onSaved: (event: SavedEvent) => void; onChanged: (version: number) => void;
+  onSaved: (event: SavedEvent) => void; onChanged: () => void;
   onTaken: (path: string, by: PresenceEditor | undefined) => void;
 }): EditingPresence {
   const [self, setSelf] = useState<string>();
@@ -65,18 +67,26 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
   const activity = useRef(Date.now());
   const base = contentID ? `/content/${encodeURIComponent(contentID)}` : "";
 
-  const take = async (path: string, takeOver: boolean) => {
+  const rejoin = useRef<(() => Promise<boolean>) | undefined>(undefined);
+  const take = async (path: string, takeOver: boolean): Promise<TakeoverResult> => {
     const id = selfRef.current;
-    if (!id || !base) return false;
+    if (!id || !base) return "failed";
     held.current.set(path, Date.now());
     try {
       await api(`${base}/presence/${id}/locks/${encodeURIComponent(path)}`, "PUT", takeOver ? {take_over: true} : undefined);
       // A tab holds one place besides the article; the server released the others.
       if (path !== articlePath) for (const other of [...held.current.keys()]) if (other !== path && other !== articlePath) held.current.delete(other);
-      return true;
-    } catch {
+      return "taken";
+    } catch (error) {
       held.current.delete(path);
-      return false;
+      if (takeOver && error instanceof APIError) {
+        if (error.status === 403) return "forbidden";
+        if (error.status === 404) {
+          if (selfRef.current === id) await rejoin.current?.();
+          return "expired";
+        }
+      }
+      return "failed";
     }
   };
   const release = (path: string) => {
@@ -100,7 +110,7 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
       void fetch(`/api/v1${base}/presence/${id}`, {method: "DELETE", credentials: "same-origin", keepalive: true}).catch(() => undefined);
     };
     // False when this desk cannot join (no access, or a server without presence): stop trying.
-    const join = async () => {
+    const requestJoin = async () => {
       try {
         const joined = await api<{presence_id?: unknown; heartbeat_seconds?: unknown}>(`${base}/presence`, "POST");
         if (typeof joined?.presence_id !== "string" || !/^[0-9a-f-]{36}$/.test(joined.presence_id)) {
@@ -122,6 +132,10 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
         return !(error instanceof APIError && error.status >= 400 && error.status < 500);
       }
     };
+    // An expired heartbeat and an explicit takeover can race to replace the same presence.
+    let joining: Promise<boolean> | undefined;
+    const join = () => joining ??= requestJoin().finally(() => { joining = undefined; });
+    rejoin.current = join;
     const renewArticle = async () => {
       const state = liveRef.current, id = selfRef.current;
       if (!state.exclusive || !allowed.current || !id) return;
@@ -140,7 +154,7 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
         try {
           await api(`${base}/presence/${id}`, "PUT", {focus: focus.current ?? null});
         } catch (error) {
-          if (error instanceof APIError && error.status === 404) {
+          if (!stopped && selfRef.current === id && error instanceof APIError && error.status === 404) {
             selfRef.current = undefined;
             if (!await join()) return;
           }
@@ -165,6 +179,7 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
     window.addEventListener("pageshow", show);
     return () => {
       stopped = true;
+      rejoin.current = undefined;
       window.clearTimeout(timer);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
@@ -220,9 +235,11 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
   useEffect(() => {
     if (!base || !joined || typeof EventSource === "undefined") return;
     const source = new EventSource(`/api/v1${base}/live`);
-    let failures = 0;
+    let first = true;
     source.addEventListener("presence", event => {
-      failures = 0;
+      // Each connection starts with a snapshot and omits saves before that snapshot.
+      if (first) handlers.current.onChanged();
+      first = false;
       setAvailable(true);
       const next = JSON.parse((event as MessageEvent<string>).data) as typeof live;
       const id = selfRef.current;
@@ -241,13 +258,14 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
       setLive(next);
     });
     source.addEventListener("saved", event => handlers.current.onSaved(JSON.parse((event as MessageEvent<string>).data) as SavedEvent));
-    source.addEventListener("changed", event => handlers.current.onChanged((JSON.parse((event as MessageEvent<string>).data) as {version: number}).version));
+    source.addEventListener("changed", () => handlers.current.onChanged());
     source.addEventListener("closed", () => {
       source.close();
       setAvailable(false);
     });
     source.onerror = () => {
-      if (++failures >= 3) setAvailable(false);
+      first = true;
+      setAvailable(false);
     };
     return () => source.close();
   }, [base, joined]);
@@ -272,12 +290,12 @@ export function useEditingPresence({contentID, userID, canLock, root, onSaved, o
       takeOver: async (path: string) => {
         const taken = await takeRef.current(path, true);
         // Show the place as this tab's at once; the stream confirms it within a poll.
-        if (taken) setLive(previous => ({...previous, locks: previous.locks.map(lock => lock.path === path && self
+        if (taken === "taken") setLive(previous => ({...previous, locks: previous.locks.map(lock => lock.path === path && self
           ? {...lock, presence_id: self, actor_id: userID ?? lock.actor_id, taken_from: lock.presence_id} : lock)}));
         return taken;
       },
-      exclusiveHolder: holder,
-      holdsArticle: live.exclusive && article?.presence_id === self,
+      exclusiveHolder: available ? holder : undefined,
+      holdsArticle: available && live.exclusive && !!article && article.presence_id === self,
     };
   }, [live, self, userID, available]);
 }

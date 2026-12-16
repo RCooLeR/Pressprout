@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/google/uuid"
 )
 
 func TestPostsPageContract(t *testing.T) {
@@ -118,12 +118,16 @@ func TestPostsPageContract(t *testing.T) {
 		t.Fatal("saved page size not scoped to this host")
 	}
 	must(store.VerifyReadingSettings(ctx))
+	_, err = store.SetSiteSEOSettings(ctx, site, 0, content.SiteSEO{Types: map[string]content.TypeSEO{
+		"page": {Robots: content.TypeRobots{NoSnippet: true}},
+	}})
+	must(err)
 	result, err := store.ReadPostsPage(ctx, site, host, selectedPath, nil)
 	must(err)
 	if result.Page.ContentID != page || result.PostsPerPage != 1 || result.Items == nil || len(result.Items) != 0 || result.SiteProfile != brand {
 		t.Fatalf("empty posts page was not live: %+v", result)
 	}
-	if result.SEO.Title != "Localized news" || result.SEO.Description != "Own description" {
+	if !result.SEOSettings.RobotsFor("page").NoSnippet || result.SEO.Title != "Localized news" || result.SEO.Description != "Own description" {
 		t.Fatalf("assigned archive lost its Page's SEO metadata: %+v", result.SEO)
 	}
 	traces := diagnostics.NewStore(1, 0)

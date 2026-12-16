@@ -15,10 +15,12 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
   const {locale} = useDeskLanguage();
   const sorted = [...types].sort((a, b) => a.label.localeCompare(b.label, locale));
   const [typeID, setTypeID] = useState(sorted[0]?.type_id ?? "");
+  const typeLabel = (type: ContentType) => sorted.some(other => other !== type && other.label === type.label)
+    ? `${type.label} (${type.namespace ? `${type.namespace}.${type.key}` : type.type_id})` : type.label;
   const selected = sorted.find(type => type.type_id === typeID) ?? sorted[0];
   const [wxrStatus, setWXRStatus] = useState("all");
   const [wxrType, setWXRType] = useState("");
-  const wxrQuery = new URLSearchParams({status: wxrStatus, ...(wxrType ? {types: wxrType} : {})});
+  const wxrQuery = new URLSearchParams({status: wxrStatus, ...(wxrType ? {type_id: wxrType} : {})});
   return <main id="main" className="ps-main ps-tools-screen ps-export" lang={locale}>
     <ScreenHeader title={t("Export")}>
       <p className="ps-screen-lead">{t("Download parts of this site as files. A complete copy with media and themes is a backup taken on the server.")}</p>
@@ -34,7 +36,8 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
           </select>
           <select className="form-select" aria-label={t("Content types to export")} value={wxrType} onChange={event => setWXRType(event.target.value)}>
             <option value="">{t("All content types")}</option>
-            {[...new Set(sorted.filter(type => type.key !== reusableSectionType).map(type => type.key))].map(key => <option key={key} value={key}>{sorted.find(type => type.key === key)?.label ?? key}</option>)}
+            {sorted.filter(type => type.key !== reusableSectionType).map(type =>
+              <option key={type.type_id} value={type.type_id}>{typeLabel(type)}</option>)}
           </select>
           <a className="rc-button" href={`/api/v1/export/wordpress?${wxrQuery}`} download>{t("Download WXR")}</a>
         </div>}
@@ -42,7 +45,7 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
       <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="types" size={16}/><span>{t("Content type and its fields")}</span></span>} description={t("The type's fields and settings as JSON, to recreate it on another Pressprout site.")}>
         {control => sorted.length === 0 ? <p>{t("No content types")}</p> : <div className="ps-inline-controls">
           <select {...control} className="form-select" aria-label={t("Content type")} value={selected?.type_id ?? ""} onChange={event => setTypeID(event.target.value)}>
-            {sorted.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
+            {sorted.map(type => <option key={type.type_id} value={type.type_id}>{typeLabel(type)}</option>)}
           </select>
           {selected && <a className="rc-button" href={`/api/v1/types/${encodeURIComponent(selected.type_id)}/export`} download>{t("Download type")}</a>}
         </div>}

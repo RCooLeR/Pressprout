@@ -269,6 +269,22 @@ func TestMediaPruneContract(t *testing.T) {
 		t.Fatal("a dry run started a grace period")
 	}
 
+	preview, err := Prune(ctx, dir, store, PruneOptions{Grace: DefaultPruneGrace, Mirror: mirror, Now: now})
+	if err != nil || preview.Recovered != 0 || preview.Local != dry.Local || len(fake.deletes) != 0 {
+		t.Fatalf("ordinary preview %+v, %v", preview, err)
+	}
+	for _, checksum := range []string{live, released, recent, reused, orphan, digest("lost bytes")} {
+		data, err := os.ReadFile(filepath.Join(dir, checksum))
+		if err != nil || digest(string(data)) != checksum {
+			t.Fatalf("preview changed %s: %v", checksum, err)
+		}
+	}
+	only, shared := digest("only"), digest("shared")
+	key := func(id uuid.UUID, checksum string) string { return "pp/" + id.String() + "/" + checksum }
+	fake.objects[key(site, only)] = fakeObject{data: []byte("only"), modified: old}
+	fake.objects[key(site, shared)] = fakeObject{data: []byte("shared"), modified: old}
+	fake.objects[key(otherSite, shared)] = fakeObject{data: []byte("shared"), modified: start.Add(60 * day)}
+
 	applied, err := Prune(ctx, dir, store, PruneOptions{Grace: DefaultPruneGrace, Mirror: mirror, Apply: true, Now: now})
 	if err != nil {
 		t.Fatal(err)
@@ -291,6 +307,23 @@ func TestMediaPruneContract(t *testing.T) {
 	if err != nil || states[orphan].ReleasedAt == nil || !states[orphan].ReleasedAt.Equal(now()) || states[released].ReleasedAt != nil {
 		t.Fatalf("release times after the applied run %+v, %v", states, err)
 	}
+	// Retiring an obsolete version whose bytes another version still uses
+	// must not make those bytes eligible for the local prune.
+	sharedLocal := put("two versions", 90*day)
+	first := register(site, "two versions")
+	clock = start.Add(day)
+	replacement, err := store.RegisterPrivateFileVersion(ctx, site, storage.PrivateFileVersion{FileID: first.FileID,
+		Checksum: sharedLocal, Size: size("two versions"), Name: "replacement.txt", ContentType: "text/plain"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.RetireMediaVersion(ctx, site, first.FileID, replacement.ID, true); !errors.Is(err, storage.ErrMediaInUse) {
+		t.Fatalf("retire newest unattached version: %v", err)
+	}
+	if err := store.RetireMediaVersion(ctx, site, first.FileID, first.ID, true); err != nil {
+		t.Fatal(err)
+	}
+
 	// A month later the orphan's grace period has passed too. The other
 	// site's mirror copy of a live blob started its clock in the first run.
 	later := func() time.Time { return start.Add(62 * day) }
@@ -298,8 +331,15 @@ func TestMediaPruneContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if exists(orphan) || !exists(live) || again.Local.Deleted.Files != 4 {
+	if !exists(sharedLocal) || exists(orphan) || !exists(live) || again.Local.Deleted.Files != 4 {
 		t.Fatalf("second applied run %+v", again.Local)
+	}
+	states, err = store.PrivateBlobStates(ctx, []string{only, shared})
+	if err != nil || states[only].ReleasedAt != nil || states[shared].ReleasedAt == nil || !states[shared].ReleasedAt.Equal(now()) {
+		t.Fatalf("mirror release times %+v, %v", states, err)
+	}
+	if fake.objects[key(site, only)].data != nil || fake.objects[key(site, shared)].data != nil || fake.objects[key(otherSite, shared)].data == nil {
+		t.Fatal("wrong mirror-only copies retained")
 	}
 	if _, kept := fake.objects["pp/"+site.String()+"/"+live]; !kept {
 		t.Fatal("the mirror copy of a live blob was deleted")
@@ -309,5 +349,20 @@ func TestMediaPruneContract(t *testing.T) {
 	}
 	if _, kept := fake.objects["elsewhere/"+site.String()+"/"+orphan]; !kept {
 		t.Fatal("an object outside the mirror prefix was deleted")
+	}
+}
+
+func TestPruneReleasesKeepOtherCopies(t *testing.T) {
+	at := time.Now().UTC()
+	releases := pruneReleases{"retained-first": {}}
+	releases.deleted("retained-first", at)
+	releases.deleted("retained-last", at)
+	releases["retained-last"] = time.Time{}
+	releases.deleted("changed", at)
+	releases.deleted("changed", at.Add(time.Second))
+	releases.deleted("gone", at)
+	releases.deleted("gone", at)
+	if !releases["gone"].Equal(at) || !releases["changed"].IsZero() || !releases["retained-first"].IsZero() || !releases["retained-last"].IsZero() {
+		t.Fatalf("unexpected release candidates: %v", releases)
 	}
 }

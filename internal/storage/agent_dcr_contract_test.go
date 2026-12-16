@@ -82,6 +82,16 @@ func TestAgentSiteApprovalAndDCRContract(t *testing.T) {
 	must(s.DecideAgentRequest(ctx, admin, req.ID, "approved", ""))
 	must(s.FinishAgentRequest(ctx, admin, req.ID, true, `{"purged":true}`))
 
+	must(s.SetAgentDirectPublication(ctx, admin, req.ConnectionID, true))
+	must(s.SetAgentDirectPublication(ctx, admin, req.ConnectionID, false))
+	for _, op := range []string{"updateContentTypeSchema", "purgeCache"} {
+		queued, err := s.CreateAgentRequest(ctx, token, op, uuid.Nil, []byte(`{}`))
+		must(err)
+		if queued.Status != "pending" {
+			t.Fatalf("%s status = %s", op, queued.Status)
+		}
+	}
+
 	// 4. Turning allow_loopback_dcr OFF revokes existing DCR connections.
 	_, err = s.SetAgentSettings(ctx, admin, st.Version, AgentSettings{
 		AllowLoopbackDCR:        false,

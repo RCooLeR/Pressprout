@@ -2,8 +2,12 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -11,12 +15,12 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 const (
@@ -29,15 +33,18 @@ const (
 
 // jobViewRegistry registers a feed module whose scheduled job writes the
 // public projection that its public aggregate block presents.
-func jobViewRegistry(t *testing.T, collector *atomic.Int64) *extension.Registry {
+func jobViewRegistry(t *testing.T, collector *atomic.Int64, version string, schedules ...string) *extension.Registry {
 	t.Helper()
-	m := extension.Manifest{ID: jobViewOwner, Version: "1.0.0", ExtensionAPI: "^1.4.0", Kind: "trusted-go", Dependencies: map[string]string{"core.content": "^1.0.0"},
+	m := extension.Manifest{ID: jobViewOwner, Version: version, ExtensionAPI: "^1.4.0", Kind: "trusted-go", Dependencies: map[string]string{"core.content": "^1.0.0"},
 		Capabilities: []string{extension.ModuleStorage, extension.ModuleManagement, extension.ModulePublicAggregate, extension.JobsEnqueue, extension.JobsSchedule},
 		Migrations:   []string{"001-queues", "002-queue-receipts"},
 		Aggregates:   []extension.AggregateSpec{{ID: jobViewQueues, Version: 1, Table: "queues", Receipts: "queue_receipts"}},
 		Blocks:       []extension.BlockSpec{{ID: jobViewBlock, Version: 1, PublicAggregate: &extension.PublicAggregateTarget{Aggregate: jobViewQueues, Attribute: "queue_id"}}},
 		Jobs:         []extension.JobSpec{{ID: jobViewSync, Queue: "feed", TimeoutSeconds: 60, Aggregates: []string{jobViewQueues}}},
-		Schedules:    []extension.ScheduleSpec{{ID: jobViewSchedule, Job: jobViewSync, IntervalSeconds: 60}}}
+	}
+	for _, key := range schedules {
+		m.Schedules = append(m.Schedules, extension.ScheduleSpec{ID: key, Job: jobViewSync, IntervalSeconds: 60})
+	}
 	raw, _ := json.Marshal(m)
 	files := fstest.MapFS{"module.json": {Data: raw}}
 	for _, family := range []string{"postgres", "mysql"} {
@@ -126,15 +133,58 @@ func TestModuleJobAggregatePublicViewContract(t *testing.T) {
 	defer store.Close()
 	var collector atomic.Int64
 	collector.Store(1)
-	registry := jobViewRegistry(t, &collector)
-	must(store.UseModuleRegistry(registry))
-	must(store.MigrateModuleRegistry(ctx, registry))
-	for _, pkg := range registry.Packages() {
+	const paused = jobViewOwner + ".paused"
+	old := jobViewRegistry(t, &collector, "1.0.0", jobViewOwner+".removed", jobViewOwner+".old", paused)
+	must(store.UseModuleRegistry(old))
+	must(store.MigrateModuleRegistry(ctx, old))
+	for _, pkg := range old.Packages() {
 		if pkg.ID == jobViewOwner {
 			must(store.SetModulePackageEnabled(ctx, pkg, true, []string{"core.content"}, nil))
 		}
 	}
+	workerSite := uuid.New()
+	oldPool := jobs.NewPool(store, workerSite, "old")
+	must(modules.RegisterPoolJobs(ctx, old, store, workerSite, oldPool))
 	site, host, kind, record := uuid.New(), uuid.New(), uuid.New(), jobViewRecord()
+	for _, spec := range old.Schedules() {
+		must(store.UpsertScheduledTask(ctx, storage.ScheduledTask{SiteID: site, ModuleOwner: jobViewOwner, TaskKey: spec.ID, JobType: spec.Job, IntervalSeconds: 60, Enabled: true, NextRunAt: time.Now().Add(-time.Minute)}))
+	}
+	must(store.SetScheduledTaskEnabled(ctx, site, paused, false))
+	registry := jobViewRegistry(t, &collector, "1.1.0", jobViewSchedule, paused)
+	must(store.UseModuleRegistry(registry))
+	must(store.MigrateModuleRegistry(ctx, registry))
+	enqueue := func() storage.BackgroundJob {
+		job, _, err := store.EnqueueJob(ctx, storage.BackgroundJobInput{SiteID: workerSite, Queue: "feed", JobType: jobViewSync, ModuleOwner: jobViewOwner})
+		must(err)
+		return job
+	}
+	newJob := enqueue()
+	must(oldPool.RunOnce(ctx))
+	released, err := store.GetBackgroundJobDetail(ctx, workerSite, newJob.JobID)
+	must(err)
+	if released.Job.State != "ready" || released.Job.Attempts != 0 {
+		t.Fatalf("obsolete worker consumed new job: %s", released.Job.State)
+	}
+	must(store.CancelBackgroundJob(ctx, workerSite, newJob.JobID))
+	current := jobs.NewPool(store, workerSite, "current")
+	for _, pkg := range registry.Packages() {
+		if pkg.ID != jobViewOwner {
+			continue
+		}
+		current.RegisterModule(jobViewSync, "feed", pkg, func(ctx context.Context, _ storage.BackgroundJob) error {
+			if err := store.SetModulePackageEnabled(ctx, pkg, false, nil, nil); err != nil {
+				return err
+			}
+			return store.SetModulePackageEnabled(ctx, pkg, true, []string{"core.content"}, nil)
+		})
+	}
+	interrupted := enqueue()
+	must(current.RunOnce(ctx))
+	held, err := store.GetBackgroundJobDetail(ctx, workerSite, interrupted.JobID)
+	must(err)
+	if held.Job.State != "exhausted" || held.Job.LastErrorCode != "module_activation_changed" {
+		t.Fatalf("activation changed during run: %s %s", held.Job.State, held.Job.LastErrorCode)
+	}
 	actor, err := store.CreateSiteUser(ctx, site, "job-view-editor", "fixture-verifier", storage.UserGrant{Role: "admin"}, true)
 	must(err)
 	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "test", Key: "queue", Label: "Queue"}))
@@ -168,39 +218,37 @@ func TestModuleJobAggregatePublicViewContract(t *testing.T) {
 	}
 
 	pool := jobs.NewPool(store, site, "job-view-test")
-	modules.RegisterPoolJobs(ctx, registry, store, site, pool)
-	runCtx, stop := context.WithCancel(ctx)
-	stopped := make(chan struct{})
-	go func() {
-		defer close(stopped)
-		pool.Run(runCtx)
-	}()
-	defer func() {
-		stop()
-		<-stopped
-	}()
-	// Run the schedule as its dispatcher does and wait for the worker.
+	must(modules.RegisterPoolJobs(ctx, registry, store, site, pool))
+	overview, err := store.QueueOverview(ctx, site)
+	must(err)
+	if len(overview.Schedules) != 4 {
+		t.Fatalf("after upgrade: %+v", overview.Schedules)
+	}
+	for _, task := range overview.Schedules {
+		if task.Enabled != (task.TaskKey == jobViewSchedule) {
+			t.Fatalf("after upgrade: %+v", task)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "worker.dsn")
+	must(os.WriteFile(path, []byte(dsn), 0600))
+	run := func(command string, flags ...string) error {
+		startup, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		args := []string{"pressprout", "--engine", string(engine), "--dsn-file", path, command, "--auto-migrate=false", "--site-id", site.String()}
+		return rootCommand(io.Discard, registry, nil).Run(startup, append(args, flags...))
+	}
 	runSchedule := func() storage.BackgroundJob {
 		t.Helper()
 		job, err := store.TriggerScheduledTaskNow(ctx, site, jobViewSchedule)
 		must(err)
-		deadline := time.Now().Add(30 * time.Second)
-		for time.Now().Before(deadline) {
-			detail, err := store.GetBackgroundJobDetail(ctx, site, job.JobID)
-			must(err)
-			switch detail.Job.State {
-			case "completed":
-				return detail.Job
-			case "ready", "leased":
-				time.Sleep(100 * time.Millisecond)
-				continue
-			}
+		must(run("worker", "--once"))
+		detail, err := store.GetBackgroundJobDetail(ctx, site, job.JobID)
+		must(err)
+		if detail.Job.State != "completed" {
 			t.Fatalf("scheduled job ended %s: %s %s", detail.Job.State, detail.Job.LastErrorCode, detail.Job.LastErrorDetail)
 		}
-		t.Fatal("scheduled job did not complete")
-		return storage.BackgroundJob{}
+		return detail.Job
 	}
-
 	if job := runSchedule(); job.ModuleOwner != jobViewOwner {
 		t.Fatalf("scheduled job owner = %q", job.ModuleOwner)
 	}
@@ -229,4 +277,36 @@ func TestModuleJobAggregatePublicViewContract(t *testing.T) {
 		t.Fatalf("second sync view = %+v", view)
 	}
 	must(store.VerifyModuleAggregates(ctx, registry))
+	driver := "mysql"
+	if engine == storage.PostgreSQL {
+		driver = "pgx"
+	}
+	db, err := sql.Open(driver, dsn)
+	must(err)
+	defer db.Close()
+	// Make every schedule due, including the retired and operator-paused rows.
+	_, err = db.ExecContext(ctx, "UPDATE scheduled_tasks SET next_run_at=CURRENT_TIMESTAMP WHERE module_owner='example.job-view'")
+	must(err)
+	count, err := store.DispatchDueScheduledTasks(ctx, site)
+	must(err)
+	if count != 1 {
+		t.Fatalf("dispatched %d schedules after upgrade", count)
+	}
+	// Force a real upsert failure in both commands before they start serving or claiming.
+	_, err = db.ExecContext(ctx, "ALTER TABLE scheduled_tasks RENAME COLUMN timeout_seconds TO unavailable_timeout")
+	must(err)
+	defer func() {
+		_, err := db.ExecContext(ctx, "ALTER TABLE scheduled_tasks RENAME COLUMN unavailable_timeout TO timeout_seconds")
+		must(err)
+	}()
+	for _, command := range []string{"worker", "serve"} {
+		flags := []string{"--once"}
+		if command == "serve" {
+			flags = []string{"--host-id", host.String(), "--listen", "127.0.0.1:0", "--ops-listen", "127.0.0.1:0"}
+		}
+		err := run(command, flags...)
+		if err == nil || !strings.Contains(err.Error(), "module "+jobViewOwner) || !strings.Contains(err.Error(), "schedule "+jobViewSchedule) {
+			t.Errorf("%s registration failure = %v", command, err)
+		}
+	}
 }

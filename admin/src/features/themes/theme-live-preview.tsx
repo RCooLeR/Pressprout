@@ -2,6 +2,7 @@
 // link pinned to its draft revision and this release. The public site keeps its current theme.
 // The desk's own CSP blocks frames, so the preview opens in a new tab.
 import {useEffect, useId, useState} from "react";
+import {usePreviewLinks} from "../../use-preview-links";
 import type {Article} from "../../api";
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -18,7 +19,7 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
   const [articles, setArticles] = useState<Article[]>();
   const [problem, setProblem] = useState("");
   const [creating, setCreating] = useState("");
-  const [link, setLink] = useState<{title: string; url: string}>();
+  const [[link], setLinks] = usePreviewLinks<{title: string; url: string; expires_at: string}>();
   const [linkProblem, setLinkProblem] = useState("");
 
   useEffect(() => {
@@ -35,11 +36,11 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
   async function preview(article: Article) {
     const controller = new AbortController();
     setCreating(article.content_id);
-    setLink(undefined);
+    setLinks([]);
     setLinkProblem("");
     try {
       const result = await createPreviewLink(article, release, controller.signal);
-      setLink({title: article.title, url: result.url});
+      setLinks([{title: article.title, ...result}]);
     } catch (error) {
       setLinkProblem(errorText(error));
     } finally {

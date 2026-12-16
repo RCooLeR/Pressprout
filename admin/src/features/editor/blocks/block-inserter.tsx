@@ -7,8 +7,11 @@ import {blockEditorMessages} from "./block-editor-messages";
 import type {BlockEditorMessage} from "./block-editor-messages";
 import {matchesSearch} from "./block-model";
 import type {BlockPattern, InserterItem, InsertableBlock} from "./block-model";
-import {patternTitleLimit} from "./saved-patterns";
-import type {SavedPatternSummary, SavedPatternsControl} from "./saved-patterns";
+import {APIError, errorText} from "../../../api";
+import {SectionControl, copySection} from "../../../sections";
+import type {SectionPin} from "../../../sections";
+import {patternTitleLimit, savedPatternsAPI} from "./saved-patterns";
+import type {SavedPattern, SavedPatternDocument, SavedPatternSummary, SavedPatternsControl} from "./saved-patterns";
 import {MenuButton} from "./ui/menu-button";
 
 export type {SavedPatternsControl} from "./saved-patterns";
@@ -33,7 +36,7 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
   position: string;
   onInsert: (key: InsertableBlock) => void;
   onPattern: (pattern: BlockPattern) => void;
-  onSavedPattern: (pattern: SavedPatternSummary) => void;
+  onSavedPattern: (document: SavedPatternDocument) => void;
   onClose: () => void;
 }) {
   const t = useMessages(blockEditorMessages);
@@ -43,8 +46,46 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
   const results = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => { search.current?.focus(); }, []);
-  // Saved patterns load the first time someone looks for patterns.
-  useEffect(() => { if (saved?.state === "idle" && (tab === "patterns" || query.trim())) saved.load(); }, [tab, query, saved]);
+  const load = saved?.load;
+  const showSaved = tab === "patterns" || !!query.trim();
+  useEffect(() => { if (showSaved) load?.(); }, [showSaved, load]);
+  const [replacement, setReplacement] = useState<{pattern: SavedPattern; index: number}>();
+  const [problem, setProblem] = useState("");
+  const checking = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setReplacement(undefined);
+    return () => checking.current?.abort();
+  }, [saved?.locale]);
+  const insertSaved = async (entry: SavedPatternSummary, retry?: SavedPattern) => {
+    if (!saved) return;
+    checking.current?.abort();
+    const controller = new AbortController();
+    checking.current = controller;
+    const {signal} = controller;
+    setProblem("");
+    setReplacement(undefined);
+    try {
+      const pattern = retry ?? await savedPatternsAPI.read(entry.id, signal);
+      // Check exact revisions, including older pins and nested sections. Keep all
+      // replacements in the fetched copy until every block can be inserted.
+      for (const [index, block] of pattern.document.blocks.entries()) {
+        if (block.type !== "core.section") continue;
+        try {
+          await copySection(block.attrs as SectionPin, saved.locale, signal);
+        } catch (error) {
+          if (signal.aborted) return;
+          if (!(error instanceof APIError && [400, 403, 404, 422].includes(error.status))) throw error;
+          setReplacement({pattern, index});
+          return;
+        }
+      }
+      if (!signal.aborted) onSavedPattern(pattern.document);
+    } catch (error) {
+      if (signal.aborted) return;
+      setProblem(errorText(error));
+      saved.load();
+    }
+  };
   // Names (translated and English) and keywords; descriptions would match too loosely.
   const words = (label: BlockEditorMessage, keywords: readonly string[]) => [t(label), label, ...keywords];
   const foundItems = query.trim() ? items.filter(item => matchesSearch(query, words(item.label, item.keywords))) : items;
@@ -81,10 +122,11 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
   const savedSection = (list: readonly SavedPatternSummary[], searching: boolean) => saved && (!searching || list.length > 0) &&
     <section className="ps-inserter-group ps-inserter-saved" aria-labelledby={`${id}-saved`}>
       <h3 id={`${id}-saved`}>{t("My patterns")}</h3>
+      {saved.state === "ready" && <button type="button" className="ps-link-button" onClick={saved.load}>{t("Refresh patterns")}</button>}
       {saved.state === "loading" && <p className="ps-muted" role="status">{t("Loading your patterns…")}</p>}
       {saved.state === "failed" && <p role="alert">{t("Could not load your patterns.")} <button type="button" className="ps-link-button" onClick={saved.load}>{t("Try again")}</button></p>}
       {saved.state === "ready" && !list.length && <p className="ps-muted">{t("No saved patterns yet. Choose “Create pattern…” in a block’s options to save blocks for reuse.")}</p>}
-      {list.map(pattern => <SavedPatternRow key={pattern.id} pattern={pattern} saved={saved} onInsert={() => onSavedPattern(pattern)}/>)}
+      {list.map(pattern => <SavedPatternRow key={pattern.id} pattern={pattern} saved={saved} onInsert={() => void insertSaved(pattern)}/>)}
     </section>;
   const builtIn = (list: readonly BlockPattern[]) => list.length > 0 && <section className="ps-inserter-group" aria-labelledby={`${id}-patterns`}>
     <h3 id={`${id}-patterns`}>{t(saved ? "Built-in patterns" : "Patterns")}</h3>{list.map(patternButton)}
@@ -106,7 +148,7 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
             event.preventDefault();
             if (!query.trim()) return;
             if (foundItems[0]) onInsert(foundItems[0].key);
-            else if (foundSaved[0]) onSavedPattern(foundSaved[0]);
+            else if (foundSaved[0]) void insertSaved(foundSaved[0]);
             else if (foundPatterns[0]) onPattern(foundPatterns[0]);
           }
         }}/>
@@ -125,6 +167,16 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
     </div>}
     <div ref={results} id={`${id}-panel`} className="ps-inserter-results" role={query.trim() ? undefined : "tabpanel"}
       aria-labelledby={query.trim() ? undefined : `${id}-tab-${tab}`} onKeyDown={move}>
+      {problem && <p role="alert">{problem}</p>}
+      {replacement && saved && <div className="ps-inserter-group">
+        <p role="alert">{t("Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.",
+          {number: replacement.index + 1, title: replacement.pattern.title})}</p>
+        <SectionControl locale={saved.locale} disabled={false} link={pin => {
+          replacement.pattern.document.blocks[replacement.index].attrs = pin;
+          void insertSaved(replacement.pattern, replacement.pattern);
+        }}/>
+        <button type="button" onClick={() => setReplacement(undefined)}>{t("Cancel")}</button>
+      </div>}
       {query.trim() ? <>
         {foundItems.length > 0 && <>{blockList(foundItems)}</>}
         {savedSection(foundSaved, true)}

@@ -24,18 +24,36 @@ test("a key holds chosen capabilities in their fixed order, optionally narrowed 
   assert.deepEqual(keyPolicy({...form,capabilities:["content","settings"]}).capabilities,["content","settings"]);
 });
 
+test("MCP counts the full lifetime while HTTP allows longer keys", async () => {
+  const {editKey,localDateTime,mcpLifetime,validKeyForm}=await model();
+  const now=Date.now(), instant=days=>new Date(now+days*86400000).toISOString();
+  const form={...editKey(),name:"Writer",capabilities:["content"],expires:localDateTime(instant(30))};
+  assert.equal(mcpLifetime(form,now),"within");
+  form.expires=localDateTime(instant(60));
+  assert.equal(mcpLifetime(form,now),"long");
+  assert.equal(validKeyForm(form,90,now),true);
+  const existing=editKey({name:"Writer",created_at:instant(-10),policy:{capabilities:["content"],expires_at:instant(21)}});
+  assert.equal(mcpLifetime(existing,now),"long");
+  existing.expires=localDateTime(instant(20));
+  assert.equal(mcpLifetime(existing,now),"within");
+  existing.original.created_at=instant(-31);
+  assert.equal(mcpLifetime(existing,now),"closed");
+});
+
 test("key reductions keep exact expiry and cannot widen capabilities or the language", async () => {
   const {editKey,keyPolicy,validKeyForm} = await model();
   const now=Date.now(), expiry=new Date(now+7*86400000).toISOString();
   const key={name:"Author",policy:{capabilities:["content","seo"],locale:"uk",expires_at:expiry}};
   const form=editKey(key);
   assert.equal(keyPolicy(form).expires_at,expiry);
+  assert.equal(validKeyForm(form,90,now),false);
+  assert.equal(validKeyForm({...form,capabilities:["seo","content"]},90,now),false);
   assert.equal(validKeyForm({...form,capabilities:["seo"]},90,now),true);
   for (const changes of [{locale:""},{locale:"en"},{capabilities:["content","seo","publish"]}]) assert.equal(validKeyForm({...form,...changes},90,now),false);
   assert.equal(validKeyForm({...form,expires:""},90,now),false);
   assert.equal(validKeyForm({...form,expires:"2026-02-31T12:00"},90,now),false);
-  assert.equal(validKeyForm({...form,name:"😀".repeat(80)},90,now),true);
-  assert.equal(validKeyForm({...form,name:"😀".repeat(81)},90,now),false);
+  assert.equal(validKeyForm({...form,capabilities:["content"],name:"😀".repeat(80)},90,now),true);
+  assert.equal(validKeyForm({...form,capabilities:["content"],name:"😀".repeat(81)},90,now),false);
   const siteWide=editKey({...key,policy:{capabilities:["content","settings"],expires_at:expiry}});
   assert.equal(validKeyForm({...siteWide,locale:"uk"},90,now),false);
   assert.equal(validKeyForm({...siteWide,capabilities:["content"],locale:"uk"},90,now),true);

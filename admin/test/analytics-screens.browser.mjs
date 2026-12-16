@@ -63,6 +63,24 @@ test("Analytics overview: totals, the range in the address, top lists and the ch
   }
 });
 
+test("Analytics hides incomplete comparisons and recovers from malformed dates", {timeout: 90_000}, async () => {
+  const {browser, page, requests, errors} = await openDesk();
+  try {
+    await page.goto(origin + "/admin/analytics?from=2026-13-01&to=" + today());
+    await page.getByText(/^\+100% against /).waitFor();
+    assert.ok(requests.includes(`GET /api/v1/analytics/overview?from=${daysAgo(29)}&to=${today()}`));
+    await page.goto(origin + `/admin/analytics?from=${daysAgo(399)}&to=${today()}`);
+    await page.getByRole("heading", {name: "Top articles"}).waitFor();
+    assert.equal(await page.getByText(/compared with|% against|No views in the period before/).count(), 0);
+    await page.goto(origin + `/admin/analytics/articles/${id(1)}?from=${daysAgo(729)}&to=${today()}`);
+    await page.getByText("Busiest day").waitFor();
+    assert.equal(await page.getByText("Period before").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Listing views: labelled rows, term kinds and the CSV link", {timeout: 90_000}, async () => {
   const {browser, page, requests, errors} = await openDesk();
   try {
@@ -151,7 +169,11 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     await notice.waitFor();
     assert.equal(await page.getByText("--not-found-monitor", {exact: false}).count(), 0, "the notice names no server flag");
     assert.equal(await page.getByRole("link", {name: "Turn it on in Analytics settings."}).getAttribute("href"), "/admin/analytics/settings");
-    await page.getByRole("cell", {name: "/wp-login.php"}).waitFor();
+    await page.getByRole("cell", {name: "/old/guide"}).waitFor();
+    const botPath = page.getByRole("cell", {name: "/wp-login.php"});
+    assert.equal(await botPath.count(), 0);
+    await page.getByRole("checkbox", {name: /Hide common bot probes/}).uncheck();
+    await botPath.waitFor();
     assert.equal(await page.getByRole("link", {name: "Open Tools › 404 report"}).getAttribute("href"), "/admin/tools/404");
     assert.deepEqual(errors, []);
   } finally {

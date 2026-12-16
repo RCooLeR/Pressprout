@@ -12,14 +12,14 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | **MySQL** | 8.4 LTS | MySQL 8.4, 9.x | `github.com/go-sql-driver/mysql` |
 | **MariaDB** | 11.4 LTS | MariaDB 11.4, 12.3+ | `github.com/go-sql-driver/mysql` |
 
-### Core Schema Versioning (`367`)
+### Core Schema Versioning (`372`)
 - Embedded SQL migrations live under `internal/storage/migrations/{postgres,mysql,mariadb}/`; the required version is `coreSchemaVersion` in `internal/storage/migrate.go`.
 - **Squashed baseline**: `000317_baseline.up.sql` establishes the foundation schema.
-- **Incremental migrations (`000318` → `000367`)**: Each change is paired (`.up.sql` / `.down.sql`) across all three engines.
+- **Incremental migrations (`000318` → `000372`)**: Each change is paired (`.up.sql` / `.down.sql`) across all three engines.
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000367`)
+### Recent Schema Evolution (`000318` – `000372`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -39,6 +39,10 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `362`–`363` | SVG renditions | `media_type` (`image/jpeg` or `image/svg+xml`) on `public_featured_media` and `public_inline_media`; downgrades refuse while SVG renditions remain ([SVG renditions](../storage.md#svg-renditions)) |
 | `364`–`365` | Public video | `public_video_media` (permission to play an original MP4, with its size and length) and `video_companions` (poster and subtitle files of a video); downgrades refuse while rows remain ([Public video](../storage.md#public-video)) |
 | `366`–`367` | Public downloads | Optional version IDs for public download audit entries and the selected package file. Existing packages stay private. [Storage and downgrade rules](../storage.md#public-download-links) |
+| `368`–`369` | Original publication dates | Retain a public date on the content item and backfill published editions and known first releases for native posts. |
+| `370` | Download history | Archive a package version without deleting the binding referenced by previous grants. Restore archived versions before downgrading. |
+| `371` | Review reassignment | Changing the reviewer increments the review version so stale decisions cannot be submitted. Reassigned reviews can prevent downgrade. |
+| `372` | Redirect audit details | Optional host, source path and previous and new status codes for redirect changes |
 
 ---
 

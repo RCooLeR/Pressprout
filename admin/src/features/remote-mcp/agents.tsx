@@ -110,6 +110,7 @@ export function AgentsScreen({session}: {session: Session}) {
   const capability = useCapabilityLabel();
   const date = useDate();
   const manager = can(session, "users");
+  const manageApproval = manager && !session.locale && can(session, "publish");
   const [all, setAll] = useState(false);
   const [items, setItems] = useState<AgentConnection[]>([]);
   const [next, setNext] = useState<string>();
@@ -158,19 +159,23 @@ export function AgentsScreen({session}: {session: Session}) {
         {key: "agent", header: t("Agent"), primary: true, render: item => <>
           <strong><bdi>{item.client_name}</bdi></strong>
           <div className="ps-muted"><small><bdi>{item.client_id}</bdi></small></div>
-          {item.direct_publication && <span className="ps-badge">{t("Publishes without approval")}</span>}
+          {item.direct_publication && <span className="ps-badge">{t("Changes without approval")}</span>}
         </>},
         ...(all ? [{key: "account", header: t("Account"), render: (item: AgentConnection) => <bdi>{item.account || "—"}</bdi>}] : []),
-        {key: "access", header: t("Access"), render: item => item.scopes.map(capability).join(", ") || "—"},
+        {key: "access", header: t("Access"), render: item => <>
+          {item.scopes.map(capability).join(", ") || "—"}
+          {item.status === "active" && (manageApproval || item.direct_publication) &&
+            <div className="ps-muted"><small>{t("Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.")}</small></div>}
+        </>},
         {key: "status", header: t("Status"), render: item => <span className={item.status === "active" ? "ps-badge" : "ps-badge is-pending"}>{statusLabel(item)}</span>},
         {key: "connected", header: t("Connected"), render: item => date(item.approved_at)},
         {key: "ends", header: t("Ends"), render: item => date(item.expires_at)},
         {key: "last", header: t("Last used"), render: item => date(item.last_used_at)},
         {key: "actions", header: t("Actions"), render: item => (item.status === "active" || item.status === "pending") ? <div className="ps-users-actions">
           <button type="button" className="rc-button" disabled={busy} onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/revoke`, "POST", {})}>{t("Revoke")}</button>
-          {manager && item.status === "active" && <button type="button" className="rc-button" disabled={busy}
+          {manageApproval && item.status === "active" && <button type="button" className="rc-button" disabled={busy}
             onClick={() => void act(`/agents/connections/${encodeURIComponent(item.id)}/direct-publication`, "PUT", {direct: !item.direct_publication})}>
-            {item.direct_publication ? t("Require approval for publishing") : t("Allow publishing without approval")}
+            {item.direct_publication ? t("Require approval for changes") : t("Allow changes without approval")}
           </button>}
         </div> : "—"},
       ]}/>

@@ -28,8 +28,15 @@ type ImageSitemapEntry struct {
 // route lookups even when the database chooses to scan the whole host.
 // A scalar gallery lookup keeps MariaDB from materializing approved gallery
 // memberships across all revisions for every keyset read.
-const imageSitemapPublications = ` FROM published_items p` + activePublicationJoins +
-	` WHERE ` + indexablePublication + ` AND p.noimageindex=FALSE AND CASE WHEN (
+func (s *Store) imageSitemapPublications() string {
+	// Read the current type policy in the same snapshot as revision flags.
+	excluded := `JSON_UNQUOTE(JSON_EXTRACT(seo.definition, CONCAT('$.types.', JSON_QUOTE(CONVERT(t.api_key USING utf8mb4)), '.robots.noimageindex')))`
+	if s.engine == PostgreSQL {
+		excluded = `seo.definition->'types'->(t.api_key::text)->'robots'->>'noimageindex'`
+	}
+	return ` FROM published_items p` + activePublicationJoins +
+		` LEFT JOIN site_seo_settings seo ON seo.site_id=p.site_id` +
+		` WHERE ` + indexablePublication + ` AND p.noimageindex=FALSE AND COALESCE(` + excluded + `,'false') <> 'true' AND CASE WHEN (
 		EXISTS (SELECT 1 FROM public_featured_media f WHERE ` + featuredRenditionMembership + `)
 		OR EXISTS (SELECT 1 FROM revision_inline_images im ` + inlineRenditionApproval + ` WHERE ` + inlineRenditionMembership + `)
 		OR (SELECT 1 FROM revision_gallery_images g ` + galleryRenditionApproval + `
@@ -37,12 +44,15 @@ const imageSitemapPublications = ` FROM published_items p` + activePublicationJo
 			JOIN schema_gallery_fields active ON active.field_id=g.field_id
 			WHERE ` + galleryRenditionMembership + ` AND ` + retainedGallerySchema + ` AND ` + activeGallerySchema + ` LIMIT 1) IS NOT NULL
 	) THEN EXISTS (SELECT 1 FROM routes r WHERE ` + canonicalRouteMembership + `) ELSE FALSE END`
+}
 
-const imageSitemapAnchorQuery = `SELECT content_id FROM (
+func (s *Store) imageSitemapAnchorQuery() string {
+	return `SELECT content_id FROM (
 		SELECT content_id, ROW_NUMBER() OVER (ORDER BY content_id) AS run_position FROM (
-			SELECT p.content_id` + imageSitemapPublications + ` ORDER BY p.content_id LIMIT ?
+			SELECT p.content_id` + s.imageSitemapPublications() + ` ORDER BY p.content_id LIMIT ?
 		) AS eligible
 	) AS numbered WHERE MOD(run_position-1,?)=0 ORDER BY content_id LIMIT ?`
+}
 
 // ImageSitemapAnchors returns one keyset boundary per 64 image-bearing articles.
 // An extra boundary lets the caller detect sitemap index overflow.
@@ -50,7 +60,7 @@ func (s *Store) ImageSitemapAnchors(ctx context.Context, siteID, hostID uuid.UUI
 	if siteID == uuid.Nil || hostID == uuid.Nil {
 		return nil, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(imageSitemapAnchorQuery), s.id(siteID), s.id(hostID),
+	rows, err := s.db.QueryContext(ctx, s.bind(s.imageSitemapAnchorQuery()), s.id(siteID), s.id(hostID),
 		MaxSitemapShards*imageSitemapShardSize+1, imageSitemapShardSize, MaxSitemapShards+1)
 	if err != nil {
 		return nil, err
@@ -83,9 +93,6 @@ var imageSitemapRenditionPaths = [...]func(uuid.UUID, uuid.UUID, string) string{
 	content.FeaturedImagePath, content.InlineImagePath, content.GalleryImagePath,
 }
 
-const imageSitemapEntryHead = `WITH eligible AS (SELECT p.content_id,p.canonical_path,p.site_id,p.type_id,p.revision` +
-	imageSitemapPublications + ` AND p.content_id>=?`
-
 // Limit articles before joining their image members. One statement keeps
 // eligibility and approval reads on the same database snapshot. Distinct
 // URLs are ranked so only the protocol's image cap crosses the connection.
@@ -105,7 +112,8 @@ func (s *Store) ImageSitemapEntries(ctx context.Context, siteID, hostID, start, 
 	if siteID == uuid.Nil || hostID == uuid.Nil || (end != uuid.Nil && bytes.Compare(start[:], end[:]) >= 0) {
 		return nil, ErrInvalid
 	}
-	query := imageSitemapEntryHead
+	query := `WITH eligible AS (SELECT p.content_id,p.canonical_path,p.site_id,p.type_id,p.revision` +
+		s.imageSitemapPublications() + ` AND p.content_id>=?`
 	args := []any{s.id(siteID), s.id(hostID), s.id(start)}
 	if end != uuid.Nil {
 		query += ` AND p.content_id<?`

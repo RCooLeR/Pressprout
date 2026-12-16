@@ -86,6 +86,7 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
     if (!subject || invalid.length || !Object.keys(changes).length || mutation.current) return;
     const controller = new AbortController();
     mutation.current = controller;
+    state.cancel();
     setSaving(true);
     setSaveProblem("");
     try {
@@ -163,15 +164,15 @@ export function CustomizeScreen({context}: {context: DeskScreenContext}) {
           <h3 id="ps-customize-saved">{t("Saved customization")}</h3>
           <code>{saved.version}</code>
           <span className={live ? "ps-theme-chip" : "ps-theme-chip is-quiet"}>{t(live ? "Active" : "Not active")}</span>
-          <p className="ps-theme-muted">{t("Preview the saved release with a real article, then review its activation.")}</p>
+          <p className="ps-theme-muted">{t(dirty ? "Save or discard changes before activating a release." : "Preview the saved release with a real article, then review its activation.")}</p>
           <div className="ps-site-design-saved-actions">
-            <button type="button" className="rc-button" disabled={disabled || live || !state.selection}
+            <button type="button" className="rc-button" disabled={disabled || dirty || live || !state.selection}
               onClick={() => state.review({action: "activate", release: saved})}>{t("Review activation of the customization")}</button>
           </div>
           {session.can_preview && <ThemeLivePreview key={saved.digest} release={saved}/>}
         </section>}
         {state.approval && <ThemeReview approval={state.approval} name={t("Customized {name}", {name: baseName})} busy={state.busy}
-          onApply={() => void state.apply()} onCancel={state.cancel}/>}
+          disableApply={dirty} onApply={() => void state.apply()} onCancel={state.cancel}/>}
       </section>
     </div>}
   </main>;

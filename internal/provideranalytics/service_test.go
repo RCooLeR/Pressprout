@@ -7,15 +7,19 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSecretBoxRoundTripAndBinding(t *testing.T) {
@@ -77,10 +81,24 @@ func TestGoogleServiceAccountJWTAndReports(t *testing.T) {
 	})
 	mux.HandleFunc("POST /ga4/properties/123456:batchRunReports", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Requests []any `json:"requests"`
+			Requests []map[string]any `json:"requests"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		if len(body.Requests) == 5 {
+			if _, limited := body.Requests[2]["limit"]; limited {
+				t.Error("channel rankings require all default channel groups")
+			}
+			var extra []any
+			for i := 1; i <= 6; i++ {
+				extra = append(extra, map[string]any{
+					"dimensionValues": []any{map[string]string{"value": "Other " + strconv.Itoa(i)}},
+					"metricValues":    []any{map[string]string{"value": strconv.Itoa(50 - i*5)}, map[string]string{"value": "10"}, map[string]string{"value": "0"}},
+				})
+			}
+			extra = append(extra, map[string]any{
+				"dimensionValues": []any{map[string]string{"value": "Email"}},
+				"metricValues":    []any{map[string]string{"value": "5"}, map[string]string{"value": "1300"}, map[string]string{"value": "45"}},
+			})
 			today := time.Now().UTC().AddDate(0, 0, -1).Format("20060102")
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"reports": []any{
@@ -97,10 +115,10 @@ func TestGoogleServiceAccountJWTAndReports(t *testing.T) {
 					map[string]any{"rows": []any{
 						map[string]any{"dimensionValues": []any{map[string]string{"value": today}, map[string]string{"value": "date_range_0"}}, "metricValues": []any{map[string]string{"value": "120"}, map[string]string{"value": "340"}}},
 					}},
-					map[string]any{"rows": []any{
+					map[string]any{"rows": append([]any{
 						map[string]any{"dimensionValues": []any{map[string]string{"value": "Organic Search"}}, "metricValues": []any{map[string]string{"value": "700"}, map[string]string{"value": "500"}, map[string]string{"value": "30"}}},
 						map[string]any{"dimensionValues": []any{map[string]string{"value": "Direct"}}, "metricValues": []any{map[string]string{"value": "500"}, map[string]string{"value": "320"}, map[string]string{"value": "15"}}},
-					}},
+					}, extra...)},
 					map[string]any{"rows": []any{
 						map[string]any{"dimensionValues": []any{map[string]string{"value": "United States"}}, "metricValues": []any{map[string]string{"value": "800"}}},
 					}},
@@ -189,6 +207,10 @@ func TestGoogleServiceAccountJWTAndReports(t *testing.T) {
 	}
 	if ga4.Visitors.Current != 1200 || ga4.TopTrafficSource == nil || ga4.TopTrafficSource.Label != "Organic Search" || len(ga4.VisitorGroups) != 2 {
 		t.Fatalf("unexpected GA4 report: %+v", ga4)
+	}
+
+	if len(ga4.Channels) != 8 || ga4.TopTrafficSource.Share != 50 || ga4.TopConvertingSource == nil || ga4.TopConvertingSource.Label != "Email" || ga4.TopConvertingSource.Share != 50 || ga4.MostEngagedSource == nil || ga4.MostEngagedSource.Label != "Email" {
+		t.Fatal("channel shares or highlights excluded the ninth channel")
 	}
 
 	gsc, err := svc.FetchSearchConsoleReport(context.Background(), tok, "https://pressprout.org/", 28)
@@ -322,5 +344,95 @@ func TestProviderKeyFirstStartAndInvalidFile(t *testing.T) {
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != "malformed" {
 		t.Fatal("changed a malformed key file")
+	}
+}
+
+func TestGoogleDashboardContract(t *testing.T) {
+	engine, dsn := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN")
+	if engine == "" || dsn == "" || os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" {
+		t.Skip("requires a disposable storage contract database")
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := t.Context()
+	must(storage.Migrate(ctx, engine, dsn))
+	store, err := storage.Open(ctx, engine, dsn)
+	must(err)
+	defer store.Close()
+	site := uuid.New()
+	_, err = store.SetMeasurementSetting(ctx, site, 0, true, "G-TEST123")
+	must(err)
+	box, err := NewSecretBox(nil, t.TempDir())
+	must(err)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("grant_type") == "refresh_token" {
+			http.Error(w, "private refresh failure", 400)
+			return
+		}
+		_, _ = w.Write([]byte(`{"access_token":"new","refresh_token":"replacement","expires_in":3600}`))
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{}`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	svc := NewService(store, box).WithEndpoints(Endpoints{
+		GoogleTokenURL: srv.URL + "/token", GoogleUserInfoURL: srv.URL + "/userinfo",
+		GA4DataBase: srv.URL + "/ga4", SearchConsoleBase: srv.URL + "/search", PageSpeedBase: srv.URL + "/speed",
+	})
+	dashboard := func() GoogleDashboard {
+		t.Helper()
+		d, err := svc.GoogleDashboard(ctx, site, "", 28, false)
+		must(err)
+		return d
+	}
+	if dashboard().AuthFailed {
+		t.Fatal("unconfigured account should show setup")
+	}
+	sealed, err := box.SealJSON(site, ProviderGoogle, GoogleSecrets{
+		OAuthClientSecret: "example", OAuthRefreshToken: "old", OAuthAccessToken: "expired", OAuthTokenExpiry: time.Now().Add(-time.Hour),
+	})
+	must(err)
+	const target = "https://example.org/home"
+	config, err := json.Marshal(GoogleConfig{OAuthClientID: "client", GA4PropertyID: "123", SearchConsoleSite: "https://example.org/", PageSpeedEnabled: true, PageSpeedURL: target})
+	must(err)
+	conn, err := store.SaveAnalyticsProviderConnection(ctx, site, 0, storage.AnalyticsProviderConnection{Provider: ProviderGoogle, Enabled: true, ConfigJSON: config, SecretsEnc: sealed})
+	must(err)
+	d := dashboard()
+	payload, err := json.Marshal(d)
+	must(err)
+	if !d.AuthFailed || strings.Contains(string(payload), "private refresh failure") || d.PageSpeed == nil || d.PageSpeed.Mobile == nil || d.PageSpeed.Mobile.Error != "" {
+		t.Fatal("expected sanitized authentication failure with independent PageSpeed")
+	}
+	_, err = svc.RunPageSpeed(ctx, site, "https://example.org/article")
+	must(err)
+	_, err = svc.SaveConnection(ctx, site, ProviderGoogle, conn.Version, SaveProviderInput{Config: map[string]any{"ga4_property_id": "456"}})
+	must(err)
+	_, err = svc.CompleteGoogleOAuth(ctx, site, "code", "https://example.org/callback")
+	must(err)
+	d = dashboard()
+	if d.AuthFailed || d.GA4 == nil || d.GA4.PropertyID != "456" || d.GA4.Error != "" || d.SearchConsole == nil || d.SearchConsole.Error != "" || d.PageSpeed == nil || d.PageSpeed.URL != target {
+		t.Fatal("expected restored reports and original PageSpeed target")
+	}
+	_, err = store.ReadAnalyticsProviderCache(ctx, site, ProviderGoogle, "pagespeed_mobile", "default")
+	must(err)
+	must(store.DeleteAnalyticsProviderConnection(ctx, site, ProviderGoogle))
+	if _, err = store.ReadAnalyticsProviderCache(ctx, site, ProviderGoogle, "pagespeed_mobile", "default"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("cache after disconnect: %v", err)
+	}
+	if view := dashboard().Connection; view.Connected || len(view.LinkedServices) != 1 || view.LinkedServices[0].TagID != "G-TEST123" {
+		t.Fatal("disconnect must preserve the site tag")
+	}
+	_, err = svc.SaveConnection(ctx, site, ProviderGoogle, 0, SaveProviderInput{Config: map[string]any{"oauth_client_id": "next"}, Secrets: map[string]string{"oauth_client_secret": "example"}})
+	must(err)
+	next, err := svc.CompleteGoogleOAuth(ctx, site, "code", "https://example.org/callback")
+	must(err)
+	if !next.Connected {
+		t.Fatal("new owner could not connect")
 	}
 }

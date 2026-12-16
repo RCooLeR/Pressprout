@@ -89,7 +89,13 @@ func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request,
 	if !ok {
 		return
 	}
-	result, err := a.store.AuthorizeCampaign(r.Context(), scope(p), a.hostID, p.UserID, id)
+	var consent struct {
+		Replace map[uuid.UUID]int64 `json:"replace_generations"`
+	}
+	if r.ContentLength != 0 && !decode(w, r, &consent, 4096) {
+		return
+	}
+	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p), a.hostID, p.UserID, id, consent.Replace)
 	if err != nil {
 		failure(w, err)
 		return

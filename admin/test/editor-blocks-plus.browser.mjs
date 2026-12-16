@@ -23,7 +23,7 @@ async function deskBundle() {
   return bundle;
 }
 
-async function desk() {
+async function desk(sectionCopy) {
   const {javascript, css} = await deskBundle();
   const post = {type_id:id(1), key:"post", label:"Post", namespace:"core"};
   const book = {type_id:id(2), key:"book", label:"Book", namespace:"library", settings:{plural_label:"Books", editor:"block", supports:["editor", "categories"]}};
@@ -44,6 +44,11 @@ async function desk() {
         {id:id(304), type:"core.list", version:1, attrs:{ordered:false, items:[{id:id(305), content:run("Water daily")}, {id:id(306), content:run("Feed weekly")}]}},
       ]}},
   };
+  if (sectionCopy) {
+    const body = articles[blockID].body;
+    body.blocks.push({id:id(307), type:"core.section", version:1, attrs:{section_id:id(805), revision:1}});
+    body.design = {[id(302)]:{anchor:"spacing", padding:{top:"l"}, text:{size:"xl"}}, [id(307)]:{anchor:"nested"}};
+  }
   const state = {writes:[], errors:[], patterns:[], patternRequests:[], preferences:{version:0, preferences:{}}};
   const media = (number, name) => ({file_id:id(500 + number), version_id:id(600 + number), name, bytes:48211, detected_type:"image/jpeg", editorial:true,
     featured_rendition:true, inline_rendition:true});
@@ -61,11 +66,21 @@ async function desk() {
       if (method === "PUT") state.preferences = {version:state.preferences.version + 1, preferences:request.postDataJSON()};
       return reply(state.preferences);
     }
-    if (path === "/api/v1/types") return reply({items:[post, book]});
+    if (path === "/api/v1/types") return reply({items:[post, book, {type_id:id(3), key:"reusable-section", label:"Section", namespace:"core"}]});
+    if (path === "/api/v1/sections") return reply({items:[{content_id:id(805), title:"Unfinished", revision:2, approved:false,
+      latest_approved:{title:"Approved copy", revision:1}}]});
+    if (path.startsWith("/api/v1/sections/")) {
+      const locale = url.searchParams.get("locale");
+      if (locale === "en" && path === `/api/v1/sections/${id(805)}/revisions/1/copy`) return reply({body:sectionCopy ?? {blocks:[]}});
+      if (locale === "fr" && path === `/api/v1/sections/${id(801)}/revisions/1/copy`) return reply({body:{blocks:[]}});
+      return reply({title:"Unavailable"}, 404);
+    }
     for (const type of [post, book]) {
       if (path === `/api/v1/types/${type.type_id}`) return reply({version:1, definition:{...type, fields:[]}});
       if (path === `/api/v1/types/${type.type_id}/settings`) return reply({type_id:type.type_id, version:type.settings ? 1 : 0, settings:type.settings ?? {}});
     }
+    if (sectionCopy && path === "/api/v1/layouts") return reply({layouts:[], design:{font_sizes:["m","xl"], spacing:["m","l"],
+      blocks:{supports:["padding","text","anchor"]}}});
     if (path === "/api/v1/content") return reply({items:Object.values(articles), total:2, page:1});
     const article = /^\/api\/v1\/content\/([^/]+)$/.exec(path);
     if (article && articles[article[1]]) {
@@ -116,6 +131,52 @@ async function desk() {
 }
 
 const button = (page, name, within = page) => within.getByRole("button", {name, exact:true});
+
+for (const action of ["Detach section", "Copy section blocks"]) test(`${action} preserves block design and duplicating keeps only unique anchors`, async () => {
+  // The server expands nested sections and remaps their IDs before responding.
+  const section = {blocks:[
+    {id:id(401), type:"core.heading", version:1, attrs:{level:2, text:"Nested heading"}},
+    {id:id(402), type:"core.list", version:1, attrs:{ordered:false, items:[{id:id(403), content:run("Sow indoors")}]}}
+  ], list_blocks:[id(402)], design:{[id(401)]:{anchor:"nested", text:{size:"xl"}}, [id(402)]:{anchor:"spacing", padding:{top:"m"}}}};
+  const {browser, page, state, blockID} = await desk(section);
+  try {
+    const save = async () => {
+      const saved = page.waitForResponse(response => response.request().method() === "PUT" && response.url().endsWith(blockID));
+      await button(page, "Save draft", page.getByRole("region", {name:"Publish", exact:true})).click();
+      await saved;
+      return state.writes.at(-1).body;
+    };
+    await page.goto(`${origin}/admin/articles/${blockID}`);
+    if (action === "Copy section blocks") {
+      await button(page, "Choose reusable section").click();
+      await page.getByLabel("Saved section", {exact:true}).selectOption({label:"Approved copy · Revision 1 · Approved"});
+    }
+    await button(page, action).click();
+    await page.locator(`[data-block-id="${id(401)}"]`).first().waitFor();
+    await page.getByRole("group", {name:"Block 2: Heading", exact:true}).locator("textarea").click();
+    await button(page, "Options", page.getByRole("toolbar", {name:"Block tools", exact:true})).click();
+    await page.getByRole("menuitem", {name:"Duplicate", exact:true}).click();
+    const body = await save(), copyID = body.blocks[2].id;
+    assert.deepEqual(body.list_blocks, [id(304), id(402)]);
+    assert.deepEqual(body.design, {
+      [id(302)]:{anchor:"spacing", padding:{top:"l"}, text:{size:"xl"}},
+      [copyID]:{padding:{top:"l"}, text:{size:"xl"}},
+      [id(401)]:section.design[id(401)], [id(402)]:{padding:{top:"m"}}
+    });
+    await page.reload();
+    await page.getByRole("group", {name:"Block 3: Heading", exact:true}).locator("textarea").click();
+    const inspector = page.locator(".ps-block-inspector");
+    await inspector.getByRole("tab", {name:"Design", exact:true}).click();
+    const padding = inspector.getByLabel("Padding top", {exact:true});
+    assert.equal(await padding.inputValue(), "l");
+    await padding.selectOption("m");
+    const edited = await save();
+    assert.deepEqual(edited.design, {...body.design, [copyID]:{padding:{top:"m"}, text:{size:"xl"}}});
+    assert.deepEqual(state.errors, []);
+  } finally {
+    await browser.close();
+  }
+});
 
 test("the classic editor inserts images at the caret and edits, replaces and removes them without leaving the classic editor", {timeout:180_000}, async () => {
   const {browser, page, state, classicID} = await desk();
@@ -277,6 +338,62 @@ test("document undo and redo, dragging on the canvas and in the list view, and t
     assert.deepEqual(body.blocks.slice(0, 4).map(block => block.id), [id(301), id(302), id(303), id(304)]);
     assert.deepEqual(body.list_blocks, [id(304)]);
     assert.equal(body.blocks[4].type, "core.heading");
+    assert.deepEqual(state.errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("saved patterns: refresh across tabs and replace unavailable pins before insertion", {timeout:180_000}, async () => {
+  const {browser, page, state, blockID} = await desk();
+  try {
+    await page.goto(`${origin}/admin/articles/${blockID}`);
+    const other = await page.context().newPage();
+    await other.goto(`${origin}/admin/articles/${id(10)}`);
+    const inserter = page.getByRole("dialog", {name:"Add block", exact:true});
+    const open = async () => {
+      await button(page, "Add block at the end").click();
+      await inserter.getByRole("tab", {name:"Patterns", exact:true}).click();
+    };
+    await open();
+    await inserter.getByText(/^No saved patterns yet/).waitFor();
+    await button(page, "Close the inserter").click();
+    for (const [title, section] of [["French",801], ["Retired",802], ["Available",805]]) {
+      const document = {format:"pressprout.blocks", version:1, blocks:[
+        {id:id(810), type:"core.paragraph", version:1, attrs:{text:"Before pin"}},
+        {id:id(811), type:"core.section", version:1, attrs:{section_id:id(section), revision:1}},
+      ]};
+      await other.evaluate(body => fetch("/api/v1/block-patterns", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).then(r => r.json()), {title, document});
+    }
+    await open();
+    const blocks = page.locator(".ps-block-canvas > .ps-block");
+    for (const title of ["French", "Retired"]) {
+      await button(page, title, inserter).click();
+      await inserter.getByText(new RegExp(`Block 2 in “${title}”`)).waitFor();
+      assert.equal(await blocks.count(), 4);
+      assert.equal(state.writes.length, 0);
+      if (title === "French") await button(page, "Cancel", inserter).click();
+    }
+    await button(page, "Choose reusable section", inserter).click();
+    const choices = inserter.getByLabel("Saved section", {exact:true});
+    await choices.selectOption({label:"Approved copy · Revision 1 · Approved"});
+    assert.match(await choices.innerText(), /Unfinished · Revision 2/);
+    await button(page, "Link to saved revision", inserter).click();
+    await inserter.waitFor({state:"detached"});
+    await open();
+    await other.evaluate(path => fetch(path, {method:"DELETE", headers:{"If-Match":'"1"'}}).then(r => r.status), `/api/v1/block-patterns/${id(701)}`);
+    await button(page, "Refresh patterns", inserter).click();
+    await button(page, "French", inserter).waitFor({state:"detached"});
+    await other.evaluate(path => fetch(path, {method:"DELETE", headers:{"If-Match":'"1"'}}).then(r => r.status), `/api/v1/block-patterns/${id(702)}`);
+    await button(page, "Retired", inserter).click();
+    await button(page, "Retired", inserter).waitFor({state:"detached"});
+    await button(page, "Available", inserter).click();
+    await inserter.waitFor({state:"detached"});
+    assert.equal(await blocks.count(), 8);
+    const saved = page.waitForResponse(response => response.request().method() === "PUT" && response.url().endsWith(blockID));
+    await button(page, "Save draft", page.getByRole("region", {name:"Publish", exact:true})).click();
+    await saved;
+    for (const index of [5,7]) assert.deepEqual(state.writes.at(-1).body.blocks[index].attrs, {section_id:id(805), revision:1});
     assert.deepEqual(state.errors, []);
   } finally {
     await browser.close();

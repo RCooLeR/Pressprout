@@ -23,6 +23,17 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func TestRoleWriteRestriction(t *testing.T) {
+	for err, kind := range map[error]string{storage.ErrForbidden: "forbidden", storage.ErrRoleRestricted: "role-restricted"} {
+		reply := httptest.NewRecorder()
+		roleWriteFailure(reply, err)
+		var body struct{ Type string }
+		if reply.Code != 403 || json.Unmarshal(reply.Body.Bytes(), &body) != nil || body.Type != "urn:pressprout:problem:"+kind {
+			t.Fatalf("%v: %d %s", err, reply.Code, reply.Body)
+		}
+	}
+}
+
 func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	ctx, s := t.Context(), editorialAITestStore(t)
 	must := func(err error) {

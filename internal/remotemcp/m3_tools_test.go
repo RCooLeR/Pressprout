@@ -135,6 +135,34 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	}
 }
 
+func TestApprovedDesignReceipt(t *testing.T) {
+	repo, err := themes.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Server{Site: uuid.New(), Themes: repo}
+	design := themes.DefaultVisualDesign()
+	design.Parts = &themes.VisualParts{HeaderCopy: map[string]string{"en": strings.Repeat("a", 190), "fr": strings.Repeat("b", 190), "de": strings.Repeat("c", 190)}}
+	raw, err := json.Marshal(map[string]any{"design": design})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok, outcome := s.RunAgentRequest(t.Context(), storage.OperationAuthority{}, storage.AgentRequest{Operation: "saveSiteDesign", Arguments: raw})
+	if !ok || len(outcome) > 512 {
+		t.Fatalf("invalid receipt: %s", outcome)
+	}
+	var receipt struct {
+		Release themes.Reference `json:"release"`
+	}
+	if err := json.Unmarshal([]byte(outcome), &receipt); err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := repo.VisualDesign(s.Site, receipt.Release)
+	if err != nil || candidate.Parts == nil || candidate.Parts.HeaderCopy["fr"] != design.Parts.HeaderCopy["fr"] {
+		t.Fatalf("candidate unavailable or changed: %v", err)
+	}
+}
+
 func TestSiteApprovalOperationsValidation(t *testing.T) {
 	for _, op := range []string{"purgeCache", "saveSiteDesign", "createContentType", "updateContentTypeSchema"} {
 		if !storage.AgentNeedsApproval(op) || !storage.AgentSiteApprovalOperation(op) {

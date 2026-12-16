@@ -44,6 +44,9 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 	if garden.Description != "Planting and\nseasonal work" || garden.ParentID != uuid.Nil {
 		t.Fatalf("new category returned %+v", garden)
 	}
+	if archive, err := store.PublicTaxonomyPage(ctx, ArchiveQuery{SiteID: contractSite, HostID: contractHost, Locale: garden.Locale, Limit: 10}, garden.Kind, garden.Slug); err != nil || archive.Term.Description != garden.Description {
+		t.Fatalf("public description = %q, %v", archive.Term.Description, err)
+	}
 	seeds := register(TaxonomyTermInput{Kind: "category", Locale: "en", Label: "Seeds", Slug: "h-seeds", ParentID: ptr(garden.ID)})
 	tomatoes := register(TaxonomyTermInput{Kind: "category", Locale: "en", Label: "Tomatoes", Slug: "h-tomatoes", ParentID: ptr(seeds.ID)})
 	tag := register(TaxonomyTermInput{Kind: "tag", Locale: "en", Label: "Heirloom", Slug: "h-heirloom"})
@@ -225,6 +228,15 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 		ContentID: unpublished.ContentID, EditorID: contractActor, Revision: unpublished.Revision, ExpectedVersion: pending.Version})
 	if err != nil || len(restored.TermIDs) != 0 || len(restored.DroppedTermIDs) != 1 || restored.DroppedTermIDs[0] != seeds.ID {
 		t.Fatalf("restoring a revision with a deleted term returned %+v, %v", restored, err)
+	}
+	restoredLive, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+		ContentID: published.ContentID, EditorID: contractActor, Revision: published.Revision, ExpectedVersion: live.Version})
+	if err != nil || restoredLive.Revision != live.DraftRevision+1 || len(restoredLive.DroppedTermIDs) != 1 || restoredLive.DroppedTermIDs[0] != seeds.ID || len(restoredLive.TermIDs) != 1 || restoredLive.TermIDs[0] != tag.ID {
+		t.Fatalf("restore did not report the omitted category: %+v %v", restoredLive, err)
+	}
+	status, err := store.ContentStatus(ctx, contractSite, published.ContentID)
+	if err != nil || status.PublishedRevision == nil || *status.PublishedRevision != *live.PublishedRevision {
+		t.Fatalf("restore changed the publication: %+v %v", status, err)
 	}
 	// An unused term without revisions disappears entirely with its last
 	// localization.

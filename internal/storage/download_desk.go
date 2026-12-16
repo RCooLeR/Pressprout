@@ -62,6 +62,7 @@ type DownloadPackageVersion struct {
 	ContentType string    `json:"detected_type"`
 	Checksum    string    `json:"sha256"`
 	UploadedAt  time.Time `json:"uploaded_at"`
+	Archivable  bool      `json:"archivable,omitempty"`
 	Grants      int64     `json:"grants_issued"`
 	Transfers   int64     `json:"transfers"`
 	// Notes is the version's changelog, shown to recipients on the terms page;
@@ -152,13 +153,16 @@ type DownloadDailyStatistics struct {
 	Days      []DownloadDay `json:"days"`
 }
 
+// Admission spends a limited grant before bytes are written, even if the result is never recorded.
+const downloadAdmissionEvent = `a.event_name='get' AND a.status_code IN (200,206)`
+
 // A completed transfer is a GET answered with the file or a part of it whose
 // response writer recorded its bytes, the full and partial responses of the report.
-const downloadTransferEvent = `a.event_name='get' AND a.status_code IN (200,206) AND a.bytes_written IS NOT NULL`
+const downloadTransferEvent = downloadAdmissionEvent + ` AND a.bytes_written IS NOT NULL`
 
 const downloadPackageColumns = `p.package_id,p.label,p.grant_quota,p.download_limit,p.account_download_limit,p.grants_issued,p.revoked,p.expires_at,
-	p.content_id,p.terms_required,pw.verifier IS NOT NULL,p.public_version_id,
-	(SELECT COUNT(*) FROM download_package_files f WHERE f.site_id=p.site_id AND f.package_id=p.package_id),
+	p.content_id,p.terms_required,pw.verifier IS NOT NULL,p.public_version_id,NOT ` + downloadPublicationCurrent + `,
+	(SELECT COUNT(*) FROM download_package_files f WHERE NOT f.archived AND f.site_id=p.site_id AND f.package_id=p.package_id),
 	(SELECT COUNT(*) FROM download_audit a WHERE a.site_id=p.site_id AND a.package_id=p.package_id AND ` + downloadTransferEvent + `)`
 
 // uuidV7Time returns the creation instant a time-ordered (version 7) ID carries.
@@ -179,7 +183,7 @@ func (s *Store) scanDownloadPackage(row interface{ Scan(...any) error }, extra .
 	var item DownloadPackageSummary
 	var content uuid.NullUUID
 	err := row.Scan(append([]any{&item.PackageID, &item.Label, &item.GrantQuota, &item.DownloadLimit, &item.AccountDownloadLimit,
-		&item.GrantsIssued, &item.Revoked, &item.ExpiresAt, &content, &item.TermsRequired, &item.PasswordProtected, &item.PublicVersionID,
+		&item.GrantsIssued, &item.Revoked, &item.ExpiresAt, &content, &item.TermsRequired, &item.PasswordProtected, &item.PublicVersionID, &item.PublicationUnavailable,
 		&item.VersionCount, &item.Transfers}, extra...)...)
 	if err != nil {
 		return DownloadPackageSummary{}, err
@@ -300,8 +304,10 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 		return DownloadPackageDetail{}, err
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT f.version_id,v.file_id,v.display_name,v.byte_length,v.detected_type,v.checksum,v.created_at,
-		f.notes,f.notes_revision FROM download_package_files f JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
-		WHERE f.site_id=? AND f.package_id=? ORDER BY v.created_at DESC,f.version_id DESC`), s.id(site), s.id(packageID))
+		f.notes,f.notes_revision,NOT EXISTS (SELECT 1 FROM download_grants g WHERE g.site_id=f.site_id AND g.package_id=f.package_id
+			AND g.version_id=f.version_id AND NOT g.revoked AND g.expires_at>`+s.databaseClock()+`)
+		FROM download_package_files f JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
+		WHERE NOT f.archived AND f.site_id=? AND f.package_id=? ORDER BY v.created_at DESC,f.version_id DESC`), s.id(site), s.id(packageID))
 	if err != nil {
 		return DownloadPackageDetail{}, err
 	}
@@ -310,11 +316,12 @@ func (s *Store) DownloadPackage(ctx context.Context, site, packageID uuid.UUID) 
 	for rows.Next() {
 		var file DownloadPackageVersion
 		if err := rows.Scan(&file.VersionID, &file.FileID, &file.Name, &file.Size, &file.ContentType, &file.Checksum, &file.UploadedAt,
-			&file.Notes, &file.NotesRevision); err != nil {
+			&file.Notes, &file.NotesRevision, &file.Archivable); err != nil {
 			return DownloadPackageDetail{}, err
 		}
 		file.UploadedAt = file.UploadedAt.UTC()
 		file.Grants, file.Transfers = grants[file.VersionID], transfers[file.VersionID]
+		file.Archivable = file.Archivable && file.Grants > 0
 		detail.Versions = append(detail.Versions, file)
 	}
 	return detail, rows.Err()
@@ -371,7 +378,7 @@ func (s *Store) AddDownloadPackageFile(ctx context.Context, site, packageID, ver
 			return err
 		}
 		var bound, files int64
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(CASE WHEN version_id=? THEN 1 END),COUNT(*)
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(CASE WHEN version_id=? AND NOT archived THEN 1 END),COUNT(CASE WHEN NOT archived THEN 1 END)
 			FROM download_package_files WHERE site_id=? AND package_id=?`), s.id(versionID), s.id(site), s.id(packageID)).Scan(&bound, &files); err != nil {
 			return err
 		}
@@ -380,6 +387,14 @@ func (s *Store) AddDownloadPackageFile(ctx context.Context, site, packageID, ver
 		}
 		if files >= MaxDownloadPackageFiles {
 			return ErrDownloadPackageFull
+		}
+		result, err := tx.ExecContext(ctx, s.bind(`UPDATE download_package_files SET archived=false
+			WHERE site_id=? AND package_id=? AND version_id=? AND archived`), s.id(site), s.id(packageID), s.id(versionID))
+		if err != nil {
+			return err
+		}
+		if restored, err := result.RowsAffected(); err != nil || restored > 0 {
+			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO download_package_files(site_id,package_id,version_id) VALUES (?,?,?)`),
 			s.id(site), s.id(packageID), s.id(versionID))

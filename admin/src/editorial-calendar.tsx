@@ -127,6 +127,8 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
   // Filter values and day grouping use civil dates in the selected zone.
   // Switching the interface language changes only the presentation.
   const zonedTime = (instant: string) => timeFormat.format(new Date(instant));
+  const last = result.items.at(-1);
+  const incompleteFrom = result.next && last && civilDate(new Date(last.due_at), dayFormat);
   const dayHeading = new Intl.DateTimeFormat(locale, {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"});
   const dayName = new Intl.DateTimeFormat(locale, {dateStyle: "full", timeZone: "UTC"});
   const period = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeZone: "UTC"});
@@ -169,7 +171,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       const items = groups.get(date) ?? [];
       return <section key={date} className={`ps-calendar-day${date === today ? " is-today" : ""}`} aria-label={dayName.format(civilInstant(date))}>
       <h2><time dateTime={date}>{dayHeading.format(civilInstant(date))}</time></h2>
-      {!items.length && <p className="ps-muted ps-calendar-empty">{t("Nothing scheduled")}</p>}
+      {incompleteFrom && date >= incompleteFrom ? <p className="ps-muted">{t("Load more schedules to see the rest of this day.")}</p> : !items.length && <p className="ps-muted ps-calendar-empty">{t("Nothing scheduled")}</p>}
       {items.length > 0 && <ul className="ps-list">{items.map(item => <li key={item.schedule_id}>
         <time dateTime={item.due_at}>{zonedTime(item.due_at)}</time>{" · "}
         <button type="button" lang={item.title ? item.locale : locale} className="ps-quiet" onClick={() => onOpen(item.content_id)}>{item.title || t("Untitled article")}</button>

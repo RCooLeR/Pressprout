@@ -18,6 +18,8 @@ import (
 // changing it leaves stored values alone. Format and the range bounds are the
 // exceptions: the server also checks new values against them.
 type FieldPresentation struct {
+	// Hidden omits an optional field from the editor without removing its values.
+	Hidden bool `json:"hidden,omitempty"`
 	// Control picks the editing control: select, radio, button_group or
 	// checkboxes for choices; checkbox or switch for true/false; range for
 	// numbers; message for a field that only shows text to editors.
@@ -66,6 +68,9 @@ func presentationText(value string, limit int) bool {
 // same in every client.
 func (p FieldPresentation) validate(f FieldDefinition) error {
 	invalid := func(what string) error { return fmt.Errorf("%w: invalid field presentation: %s", ErrInvalid, what) }
+	if p.Hidden && (f.Required || f.MinRows > 0 || f.Kind == "container" || f.ParentID != uuid.Nil || f.EditorDefault != "" || f.ConditionalDefaults != "") {
+		return invalid("only optional top-level values without defaults can be hidden")
+	}
 	for _, text := range []struct {
 		value string
 		limit int

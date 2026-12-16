@@ -1,5 +1,6 @@
 import {defineMessages} from "./desk-language-packs";
 export const aiWritingMessages = defineMessages("ai-writing-messages", [
+  "Fix the body HTML or revert your code changes before adding text to the body.",
   "Compose with AI",
   "The local model receives your brief and the article language. Pressprout uses the form ID and content type to match its reply to this draft. Your current inputs are not shared.",
   "Composition brief",

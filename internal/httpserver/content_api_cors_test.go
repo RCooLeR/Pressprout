@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestContentAPIOriginConfiguration(t *testing.T) {
@@ -18,7 +18,7 @@ func TestContentAPIOriginConfiguration(t *testing.T) {
 			t.Fatalf("accepted invalid origin configuration %q", origins)
 		}
 	}
-	origins, err := contentAPIOrigins([]string{"https://FRONTEND.example:443", "https://frontend.example", "http://127.0.0.1:3000", "http://[::1]:3000"})
+	origins, err := ContentAPIOrigins([]string{"https://FRONTEND.example:443", "https://frontend.example", "http://127.0.0.1:3000", "http://[::1]:3000"})
 	if err != nil || len(origins) != 3 {
 		t.Fatalf("canonical origins: %v %v", origins, err)
 	}

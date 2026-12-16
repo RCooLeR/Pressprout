@@ -13,7 +13,7 @@ const endpoint = "/media/image-generations";
 const states = ["queued", "submitting", "running", "cancel_requested", "completed", "failed", "cancelled", "uncertain"] as const;
 type GenerationState = typeof states[number];
 interface GenerationJob {
-  id:string; state:GenerationState; model:string; created_at:string; updated_at:string; version_id?:string; code?:string;
+  id:string; state:GenerationState; model:string; created_at:string; updated_at:string; version_id?:string; code?:string; provider_mismatch?:boolean;
 }
 interface GenerationAttempt {id:string; brief?:string;}
 const uuid = /^(?!00000000-0000-0000-0000-000000000000$)[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -30,6 +30,15 @@ function readJob(value:unknown): GenerationJob {
     throw new Error("The server returned an invalid image-generation receipt. Check the request status before submitting again.");
   }
   return job as GenerationJob;
+}
+
+async function imagePage(signal:AbortSignal, before?:string) {
+  const result = await api<{items:unknown[];next?:string}>(`${endpoint}?limit=20${before ? "&before="+before : ""}`,"GET",undefined,undefined,signal);
+  if (!Array.isArray(result?.items) || result.items.length > 20 ||
+      (result.next !== undefined && (typeof result.next !== "string" || !uuid.test(result.next) || result.next === before))) {
+    throw new Error("Could not read recent image requests.");
+  }
+  return {items:result.items.map(readJob),next:result.next};
 }
 
 function rejectedCreation(error:unknown): error is APIError {
@@ -76,6 +85,10 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
   const [brief, setBrief] = useState("");
   const [attempt, setAttempt] = useState<GenerationAttempt>();
   const [jobs, setJobs] = useState<GenerationJob[]>([]);
+  const [cursor, setCursor] = useState<string>();
+  const [paging, setPaging] = useState(false);
+  const [pageFailed, setPageFailed] = useState(false);
+  const pageRequest = useRef<AbortController | undefined>(undefined);
   const [job, setJob] = useState<GenerationJob>();
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -121,7 +134,8 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
   const fresh = (operation:ReturnType<typeof begin>) => sequence.current === operation.sequence && !operation.controller.signal.aborted;
   const signal = (operation:ReturnType<typeof begin>) => AbortSignal.any([operation.controller.signal,AbortSignal.timeout(10_000)]);
   const receive = (next:GenerationJob) => {
-    setJobs(previous => [next,...previous.filter(item => item.id !== next.id)].slice(0,20));
+    setJobs(previous => previous.some(item => item.id === next.id)
+      ? previous.map(item => item.id === next.id ? next : item) : [next,...previous]);
     currentJob.current = next;
     setJob(next);
     setMissing(false);
@@ -160,11 +174,11 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
       try {
         let recent:GenerationJob[] = [];
         if (!approvedRequestID) {
-          const result = await api<{items:unknown[]}>(endpoint,"GET",undefined,undefined,signal(operation));
+          const result = await imagePage(signal(operation));
           if (!fresh(operation)) return;
-          if (!Array.isArray(result?.items) || result.items.length > 100) throw new Error("Could not read recent image requests.");
-          recent = result.items.map(readJob);
-          setJobs(recent.slice(0,20));
+          recent = result.items;
+          setJobs(recent);
+          setCursor(result.next);
         }
         if (recovered) {
           const known = recent.find(item => item.id === recovered);
@@ -194,6 +208,7 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
       finally {if (fresh(operation)) setLoading(false);}
     })();
     return () => {
+      pageRequest.current?.abort();
       sequence.current++;
       io.current?.controller.abort();
     };
@@ -235,9 +250,32 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
   }, [job?.id, active(job), stopped, forbidden, pollCycle]);
   useEffect(() => setPreview(false),[job?.id,job?.version_id]);
 
+  const loadOlder = async () => {
+    if (!cursor || forbidden || pageRequest.current) return;
+    const controller = new AbortController();
+    pageRequest.current = controller;
+    setPaging(true);
+    setPageFailed(false);
+    try {
+      const result = await imagePage(AbortSignal.any([controller.signal,AbortSignal.timeout(10_000)]),cursor);
+      if (controller.signal.aborted) return;
+      setJobs(previous => {
+        const known = new Set(previous.map(item=>item.id));
+        return [...previous,...result.items.filter(item=>!known.has(item.id))];
+      });
+      setCursor(result.next);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof APIError && [401,403].includes(error.status)) failure(error);
+      else setPageFailed(true);
+    } finally {
+      pageRequest.current = undefined;
+      if (!controller.signal.aborted) setPaging(false);
+    }
+  };
   const create = async () => {
     const text=attempt?.brief ?? brief.trim();
-    if (pending.current || loading || forbidden || uncertain || job || blockedCreation || !text || new TextEncoder().encode(text).length > 4096 || (attempt && !missing)) return;
+    if (pending.current || loading || forbidden || job || blockedCreation || !text || new TextEncoder().encode(text).length > 4096 || (attempt && !missing)) return;
     const nextAttempt={id:attempt?.id ?? newID(),brief:text};
     setAttempt(nextAttempt);
     remember(nextAttempt.id);
@@ -346,17 +384,17 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
     {problem && <p role="alert">{typeof problem === "string" ? (isAIImageMessage(problem) ? t(problem) : <span lang="en">{problem}</span>) :
       <><span lang="en">{problem.creationDetail}</span> {t("No image request was created. You can edit the brief.")}</>}</p>}
     {notice && <p role="status">{t(notice)}</p>}
-    {uncertain && job?.state !== "uncertain" && <p role="status">{t("Inspect and resolve or explicitly abandon uncertain image requests before starting another.")}</p>}
+    {uncertain && job?.state !== "uncertain" && <p role="status">{t("Some image requests have uncertain outcomes. Check their status before repeating a brief.")}</p>}
     {!approvedRequestID && <><label>{t("Image brief")}<textarea aria-label={t("Image brief")} lang={articleWorkflow?.locale} value={attempt?.brief ?? brief} maxLength={4096} disabled={busy || forbidden || !!job || attempt?.brief !== undefined}
       onChange={event=>setBrief(event.target.value)}/></label>
     {tooLong && <p role="alert">{t("Use at most 4096 UTF-8 bytes in the image brief.")}</p>}
     {!job && !attempt && !forbidden && articleWorkflow?.requestOptions}
-    {!job && <button type="button" disabled={busy || loading || forbidden || uncertain || blockedCreation || tooLong || !(attempt?.brief ?? brief.trim()) || (!!attempt && !missing)}
+    {!job && <button type="button" disabled={busy || loading || forbidden || blockedCreation || tooLong || !(attempt?.brief ?? brief.trim()) || (!!attempt && !missing)}
       onClick={()=>void create()}>{t(attempt ? "Retry same image request" : "Generate private image")}</button>}</>}
     {attempt && <p>{t("Request ID")} <code>{attempt.id}</code></p>}
     {(job || attempt) && <div className="ps-actions">
       <button type="button" disabled={busy || loading || forbidden} onClick={()=>void refresh()}>{t("Refresh image request")}</button>
-      {!approvedRequestID && <button type="button" disabled={busy || loading || forbidden || uncertain || (!job && !!attempt && !missing)} onClick={()=> {
+      {!approvedRequestID && <button type="button" disabled={busy || loading || forbidden || (!job && !!attempt && !missing)} onClick={()=> {
         begin();
         remember();
         setAttempt(undefined);
@@ -373,8 +411,9 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
     {job && <section aria-label={t("Selected image request")}>
       <h3>{t(labels[job.state])}</h3>
       <p>{t("Model:")} {job.model} · {t("Request")} <code>{job.id}</code></p>
+      {job.provider_mismatch && <p role="status">{t("This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.")}</p>}
       {job.code && <p>{t("Result code:")} <code>{job.code}</code></p>}
-      {job.state === "uncertain" && <p role="status">{t("Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.")}</p>}
+      {job.state === "uncertain" && <p role="status">{t("Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.")}</p>}
       {(active(job) || job.state === "uncertain") && <button type="button" disabled={busy || forbidden || job.state === "cancel_requested"}
         onClick={()=>void cancel()}>{t(job.state === "uncertain" ? "Abandon uncertain request" : "Cancel image request")}</button>}
       {job.state === "completed" && job.version_id && <>
@@ -396,6 +435,8 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
           receive(item);
         }}>{t("Inspect request")}</button>
       </li>)}</ul>
+      {pageFailed && <p role="alert">{t("Could not read recent image requests.")}</p>}
+      {cursor && <button type="button" disabled={paging || forbidden} onClick={()=>void loadOlder()}>{t("Load older image requests")}</button>}
     </section>}
   </div>;
 }

@@ -29,7 +29,8 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     const page = await browser.newPage({locale:"en-US", viewport:{width:1280, height:900}});
     page.setDefaultTimeout(6_000);
     page.on("pageerror", error => errors.push(error.message));
-    page.on("dialog", dialog => void dialog.accept());
+    let discard = true;
+    page.on("dialog", dialog => void (discard ? dialog.accept() : dialog.dismiss()));
     const jpeg = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
     await page.route(origin + "/**", async route => {
       const request = route.request();
@@ -62,9 +63,14 @@ test("media library filters, uploads, edits attachment details and deletes in bu
         return reply(version, 201);
       }
       const versions = /^\/api\/v1\/media\/files\/([^/]+)\/versions$/.exec(path);
+      if (versions?.[1] === id(108) && request.method() === "POST") {
+        const replacement = file(31, "new.pdf", "application/pdf", {file_id:id(108), created_at:"2026-12-04T10:00:00Z"});
+        library.unshift(replacement);
+        return reply({version_id:id(31), file_id:id(108), name:"new.pdf", bytes:4096, detected_type:"application/pdf"}, 201);
+      }
       if (versions?.[1] === id(108)) return reply(url.searchParams.get("before") === id(8)
-        ? {items:[file(5, "older.pdf", "application/pdf", {file_id:id(108)})]}
-        : {items:library.filter(item => item.file_id === id(108)), next:id(8)});
+        ? {items:[file(5, "older.pdf", "application/pdf", {file_id:id(108), attached:true, used_by_package:true})]}
+        : {items:library.filter(item => item.file_id === id(108)).map(item => ({...item, attached:false, editorial:item.version_id === id(8)})), next:id(8)});
       if (versions) return reply({items:library.filter(item => item.file_id === versions[1])});
       const remove = /^\/api\/v1\/media\/files\/([^/]+)$/.exec(path);
       if (remove && request.method() === "DELETE") {
@@ -88,7 +94,7 @@ test("media library filters, uploads, edits attachment details and deletes in bu
       if (/\/description$/.test(path)) return reply({description:"", revision:0});
       if (/\/rights$/.test(path)) return reply({version_id:id(9), file_id:id(109), name:"reading-room.png", territory:url.searchParams.get("territory"),
         creator:"", credit:"", license:"", source:"", use_scope:"", rights_revision:0});
-      if (path === "/api/v1/media/rights/expiring") return reply({items:[{version_id:id(9), file_id:id(109), name:"reading-room.png", territory:"GLOBAL",
+      if (path === "/api/v1/media/rights/expiring") return reply({items:[{version_id:id(9), file_id:id(109), name:"reading-room.png", territory:"UA",
         expires_at:"2026-12-01T00:00:00Z"}]});
       return reply({items:[]});
     });
@@ -149,8 +155,20 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     await dialog.getByText("image/png", {exact:true}).waitFor();
     await dialog.getByLabel("Alternative text", {exact:true}).fill("The reading room on the ground floor");
     await dialog.getByLabel("Caption", {exact:true}).fill("The east wing.");
+    await dialog.getByLabel("Version description").fill("Unsaved description");
+    discard = false;
+    await dialog.getByRole("combobox", {name:"Language"}).selectOption("uk");
+    assert.equal(await dialog.getByRole("combobox", {name:"Language"}).inputValue(), "en");
+    await dialog.getByRole("link", {name:"Rights"}).click();
+    assert.equal(await dialog.getByLabel("Caption", {exact:true}).inputValue(), "The east wing.");
+    discard = true;
     await dialog.getByRole("button", {name:"Save alt text and caption", exact:true}).click();
     await dialog.getByRole("status").filter({hasText:"Saved for English (en)."}).waitFor();
+    discard = false;
+    await dialog.getByRole("link", {name:"Rights"}).click();
+    assert.equal(await dialog.getByLabel("Version description").inputValue(), "Unsaved description");
+    await dialog.getByLabel("Version description").fill("");
+    discard = true;
     assert.deepEqual(texts.get(`${id(9)}:en`), {alt:"The reading room on the ground floor", caption:"The east wing.", revision:1});
     await dialog.getByRole("combobox", {name:"Language"}).selectOption("uk");
     await page.waitForFunction(() => document.querySelector(".ps-media-texts textarea")?.value === "");
@@ -208,6 +226,34 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     await page.getByRole("button", {name:"Open rights", exact:true}).click();
     await page.waitForURL(new RegExp(`/admin/media\\?item=${id(109)}&version=${id(9)}&tab=rights`));
     await page.getByRole("dialog", {name:"Attachment details"}).getByRole("heading", {name:"Rights for reading-room.png"}).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("territory"), "UA");
+    await page.reload();
+    await dialog.getByText("New rights terms · UA").waitFor();
+    const credit = dialog.getByLabel("Credit", {exact:true});
+    await credit.fill("Regional credit");
+    discard = false;
+    await dialog.getByLabel("Rights territory").fill("US");
+    await dialog.getByRole("button", {name:"Load territory"}).click();
+    assert.equal(await credit.inputValue(), "Regional credit");
+    discard = true;
+    await dialog.getByRole("button", {name:"Save rights"}).click();
+    await dialog.getByText("Rights terms saved.").waitFor();
+    assert.deepEqual(requests.filter(entry => entry.startsWith("PUT ") && entry.includes("/rights?")), [`PUT /api/v1/media/versions/${id(9)}/rights?territory=UA`]);
+
+    await page.goto(origin + `/admin/media?type=image&item=${id(108)}`);
+    await dialog.getByText("Used by an article, a download package or a video").waitFor();
+    await dialog.getByRole("link", {name:"Usage"}).click();
+    await dialog.locator("p").filter({hasText:"older.pdf"}).filter({hasText:"Download package"}).waitFor();
+    await page.goto(origin + `/admin/media?item=${id(108)}&version=${id(5)}&tab=versions`);
+    await dialog.getByText(/newest version .*plot-map.pdf/).waitFor();
+    await dialog.getByLabel("Replacement file", {exact:true}).setInputFiles({name:"new.pdf", mimeType:"application/pdf", buffer:Buffer.from("file")});
+    await dialog.getByText("new.pdf", {exact:true}).first().waitFor();
+    await dialog.getByText("Operator only", {exact:true}).waitFor();
+    await dialog.getByText(/December 4, 2026/).waitFor();
+    await dialog.getByRole("link", {name:/Versions/}).click();
+    await dialog.locator("li").filter({hasText:"new.pdf"}).filter({hasText:"Newest"}).waitFor();
+    await page.getByRole("button", {name:"Close dialog"}).click();
+    await tile("new.pdf").waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

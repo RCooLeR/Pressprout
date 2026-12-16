@@ -15,9 +15,13 @@ import (
 
 // A lease is an internal worker reservation. Until a submission has begun it
 // appears as queued, including after a worker dies and its lease expires.
-func imageJobView(job storage.ImageJob) storage.ImageJob {
+func (a *API) imageJobView(job storage.ImageJob) storage.ImageJob {
 	if job.State == "leased" {
 		job.State = "queued"
+	}
+	switch job.State {
+	case "queued", "submitting", "running", "cancel_requested":
+		job.ProviderMismatch = !a.imageGeneration.MatchesProvider(job)
 	}
 	return job
 }
@@ -47,7 +51,7 @@ func (a *API) listImageGenerations(w http.ResponseWriter, r *http.Request, p acc
 		page["next"] = items[limit-1].ID
 	}
 	for i := range items {
-		items[i] = imageJobView(items[i])
+		items[i] = a.imageJobView(items[i])
 	}
 	if items == nil {
 		items = []storage.ImageJob{}
@@ -76,16 +80,16 @@ func (a *API) createImageGeneration(w http.ResponseWriter, r *http.Request, p ac
 		imageJobFailure(w, err)
 		return
 	}
-	sendImageJobReceipt(w, job, created)
+	a.sendImageJobReceipt(w, job, created)
 }
 
-func sendImageJobReceipt(w http.ResponseWriter, job storage.ImageJob, created bool) {
+func (a *API) sendImageJobReceipt(w http.ResponseWriter, job storage.ImageJob, created bool) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusAccepted
 	}
 	w.Header().Set("Location", "/api/v1/media/image-generations/"+job.ID.String())
-	writeJSON(w, status, imageJobView(job))
+	writeJSON(w, status, a.imageJobView(job))
 }
 
 func imageGenerationDisabled(w http.ResponseWriter) {
@@ -105,7 +109,7 @@ func (a *API) imageGenerationStatus(w http.ResponseWriter, r *http.Request, p ac
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, imageJobView(job))
+	writeJSON(w, http.StatusOK, a.imageJobView(job))
 }
 
 func (a *API) cancelImageGeneration(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -124,11 +128,13 @@ func (a *API) cancelImageGeneration(w http.ResponseWriter, r *http.Request, p ac
 	if a.imageGeneration != nil {
 		a.imageGeneration.Notify()
 	}
-	writeJSON(w, http.StatusOK, imageJobView(job))
+	writeJSON(w, http.StatusOK, a.imageJobView(job))
 }
 
 func imageJobFailure(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, storage.ErrImageGenerationDisabled):
+		imageGenerationDisabled(w)
 	case errors.Is(err, storage.ErrImageJobQuota):
 		now := time.Now().UTC()
 		midnight := now.Truncate(24 * time.Hour).Add(24 * time.Hour)

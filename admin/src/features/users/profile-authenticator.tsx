@@ -72,6 +72,7 @@ export function ProfileAuthenticator({mayLeave, onDirty, onBusy, close}: {
           </>}
           {status?.available && status.enabled && <>
             <p><StatusBadge on>{t("On")}</StatusBadge> {t("A code from your authenticator app is required after your password.")}</p>
+            <p>{t("Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.")}</p>
             <details className="ps-users-danger-zone">
               <summary>{t("Turn off the authenticator")}</summary>
               <form onSubmit={event => void turnOff(event)} noValidate>

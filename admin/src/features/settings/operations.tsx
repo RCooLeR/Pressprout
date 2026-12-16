@@ -91,6 +91,10 @@ export function OperationsSettings({session, onDirty, onBusy}: {
 
   const save = async () => {
     if (!data || !draft || busy || conflict) return;
+    if (Array.from((draft.maintenance_message ?? "").trim()).length > 500) {
+      setNotice({tone: "error", text: t("The maintenance message cannot exceed 500 characters.")});
+      return;
+    }
     setBusy(true);
     onBusy(true);
     setNotice(undefined);
@@ -214,7 +218,7 @@ export function OperationsSettings({session, onDirty, onBusy}: {
 
       <PostBox title={t("Maintenance mode")}>
         <FormTable>
-          <FormTableRow label={t("Maintenance mode")} description={t("Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.")} group>
+          <FormTableRow label={t("Maintenance mode")} description={t("Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.")} group>
             {() => <label style={{display: "inline-flex", alignItems: "center", gap: "0.5rem"}}>
               <input type="checkbox" className="form-check-input" checked={Boolean(draft.maintenance_mode)} disabled={busy}
                 onChange={e => update({maintenance_mode: e.target.checked})}/>
@@ -222,7 +226,7 @@ export function OperationsSettings({session, onDirty, onBusy}: {
             </label>}
           </FormTableRow>
           <FormTableRow label={t("Maintenance message")} description={t("Optional message shown on the 503 maintenance page (up to 500 characters).")}>
-            {control => <textarea {...control} className="form-control" rows={3} maxLength={500} value={draft.maintenance_message ?? ""} disabled={busy}
+            {control => <textarea {...control} className="form-control" rows={3} value={draft.maintenance_message ?? ""} disabled={busy}
               onChange={e => update({maintenance_message: e.target.value})}/>}
           </FormTableRow>
         </FormTable>

@@ -15,18 +15,23 @@ export type RoleDraft =
   | {mode: "new"; label: string; name: string; nameEdited: boolean; capabilities: string[]}
   | {mode: "edit"; role: CustomRole; label: string; capabilities: string[]};
 
-const scopes = {"site-wide": "Whole site only", locale: "One language required", any: "Any language or article"} as const;
+const scopes = {"site-wide": "Whole site only", locale: "One language required", any: "All languages or one language"} as const;
 
 // The capability × role matrix. Built-in roles are fixed; a custom role's column turns into
 // checkboxes and a label field while it is edited, and a new role gets a column of its own.
-export function RoleMatrix({capabilities, columns, draft, busy, count, roleLabel, capabilityLabel, onDraft, onEdit, onDelete}: {
-  capabilities: readonly string[]; columns: readonly RoleColumn[]; draft: RoleDraft | null; busy: boolean;
+export function RoleMatrix({heldCapabilities, capabilities, columns, draft, busy, count, roleLabel, capabilityLabel, onDraft, onEdit, onDelete}: {
+  heldCapabilities?: readonly string[]; capabilities: readonly string[]; columns: readonly RoleColumn[]; draft: RoleDraft | null; busy: boolean;
   count: (role: string) => number; roleLabel: (id: string) => string; capabilityLabel: (capability: string) => string;
   onDraft: (draft: RoleDraft) => void; onEdit: (role: CustomRole) => void; onDelete: (role: CustomRole) => void;
 }) {
   const t = useMessages(usersMessages);
   const ti = useMessages(identityMessages);
   const {locale} = useDeskLanguage();
+  const allowed = (capability: string) => !heldCapabilities || heldCapabilities.includes(capability);
+  const restrictedRole = (role: CustomRole) => !role.capabilities.every(allowed);
+  const hasRestrictions = columns.some(column => column.custom && restrictedRole(column.custom)) ||
+    (draft && capabilities.some(capability => !allowed(capability)));
+  const restriction = ti("You can only manage roles with capabilities you have.");
   const editing = (column: RoleColumn) => draft?.mode === "edit" && draft.role.id === column.id;
   const shown: (RoleColumn & {draft?: boolean})[] = [...columns.map(column => editing(column) ? {...column, draft: true} : column),
     ...(draft?.mode === "new" ? [{id: "", capabilities: draft.capabilities, scope: "any" as const, draft: true}] : [])];
@@ -50,13 +55,16 @@ export function RoleMatrix({capabilities, columns, draft, busy, count, roleLabel
     </div>;
     const role = column.custom;
     const held = count(column.id);
+    const restricted = role && restrictedRole(role);
     return <>
       <span className="ps-users-matrix-role">{roleLabel(column.id)}{role && <span className="ps-users-tag">{t("custom")}</span>}</span>
       <a href={deskHref("users", {role: column.id})}>{held ? deskPlural(locale, userLinks, held) : t("No users")}</a>
       {role && <span className="ps-users-role-actions">
-        <button type="button" className="rc-button" disabled={busy || !!draft} aria-label={ti("Edit the role {role}", {role: role.label})}
+        <button type="button" className="rc-button" disabled={busy || !!draft || restricted} title={restricted ? restriction : undefined}
+          aria-label={ti("Edit the role {role}", {role: role.label})}
           onClick={() => onEdit(role)}>{ti("Edit")}</button>
-        <button type="button" className="rc-button" disabled={busy || !!draft} aria-label={ti("Delete the role {role}", {role: role.label})}
+        <button type="button" className="rc-button" disabled={busy || !!draft || restricted} title={restricted ? restriction : undefined}
+          aria-label={ti("Delete the role {role}", {role: role.label})}
           onClick={() => onDelete(role)}>{ti("Delete")}</button>
       </span>}
     </>;
@@ -64,11 +72,12 @@ export function RoleMatrix({capabilities, columns, draft, busy, count, roleLabel
   const cell = (column: typeof shown[number], capability: string) => {
     if (!column.draft || !draft) return <CapabilityMark allowed={column.capabilities.includes(capability)} yes={t("Yes")} no={t("No")}/>;
     const checked = draft.capabilities.includes(capability);
-    return <input type="checkbox" className="form-check-input" checked={checked} disabled={busy}
+    return <input type="checkbox" className="form-check-input" checked={checked} disabled={busy || !allowed(capability)} title={allowed(capability) ? undefined : restriction}
       aria-label={ti("{capability} for {role}", {capability: capabilityLabel(capability), role: draftLabel})}
       onChange={event => onDraft({...draft, capabilities: toggleCapability(draft.capabilities, capability, event.target.checked)})}/>;
   };
   return <div className="ps-users-matrix-box">
+    {hasRestrictions && <p className="ps-muted">{restriction}</p>}
     <table className="ps-users-matrix">
       <caption className="visually-hidden">{t("Capabilities by role")}</caption>
       <thead><tr>

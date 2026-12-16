@@ -67,9 +67,10 @@ func TestAccountIdentityContract(t *testing.T) {
 		want(err, ErrInvalid)
 		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"content.preview"})
 		want(err, ErrInvalid)
-		created, err := store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", []string{"seo"})
+		original := []string{"seo", "agents", "admin_bar", "debug_bar"}
+		created, err := store.CreateManagedSiteRole(ctx, site, admin, role, "Reviewer", original)
 		want(err, nil)
-		if created.Version != 1 || !slices.Equal(created.Capabilities, []string{"seo"}) {
+		if created.Version != 1 || !slices.Equal(created.Capabilities, original) {
 			t.Fatalf("created role: %+v", created)
 		}
 		_, err = store.CreateManagedSiteRole(ctx, site, admin, role, "Again", nil)
@@ -78,7 +79,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		holder, err := store.CreateSiteUser(ctx, site, "holder", "verifier", UserGrant{Role: role}, false)
 		want(err, nil)
 		want(store.CreateUserSession(ctx, site, holder, 1, [32]byte{31}, expiry), nil)
-		renamed, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", []string{"seo"}, 1)
+		renamed, signedOut, err := store.UpdateManagedSiteRole(ctx, site, admin, role, "Proofreader", original, 1)
 		want(err, nil)
 		if renamed.Version != 2 || signedOut != 0 || !live([32]byte{31}) {
 			t.Fatalf("label change: %+v signed out %d, session live %v", renamed, signedOut, live([32]byte{31}))
@@ -122,7 +123,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		}
 		var widenedDetails RoleAuditDetails
 		want(json.Unmarshal(entries[1].Details, &widenedDetails), nil)
-		if widenedDetails.SignedOut != 1 || !slices.Equal(widenedDetails.PreviousCapabilities, []string{"seo"}) {
+		if widenedDetails.SignedOut != 1 || !slices.Equal(widenedDetails.PreviousCapabilities, original) {
 			t.Fatalf("capability change details: %+v", widenedDetails)
 		}
 		var renamedDetails RoleAuditDetails
@@ -310,6 +311,23 @@ func TestAccountIdentityContract(t *testing.T) {
 		_, err = store.RequestRecoveryEmailChange(ctx, site, holder, 1, "second@example.org", first, makeMail)
 		want(err, ErrConflict)
 
+		canceled := sha256.Sum256([]byte("canceled link"))
+		_, err = store.RequestRecoveryEmailChange(ctx, site, holder, 1, "canceled@example.org", canceled, makeMail)
+		want(err, nil)
+		want(store.RemoveRecoveryEmail(ctx, site, holder, 1, true), nil)
+		want(store.RemoveRecoveryEmail(ctx, site, holder, 1, true), ErrConflict)
+		want(store.ConfirmRecoveryEmail(ctx, site, canceled), ErrNotFound)
+		reset := sha256.Sum256([]byte("reset after cancellation"))
+		want(store.RequestPasswordReset(ctx, site, "recovering", reset, func(email string) (MailIntent, error) {
+			if email != "second@example.org" {
+				t.Fatalf("reset sent to %q", email)
+			}
+			return recoveryTestMail(site, "after-cancel")(email)
+		}), nil)
+		if valid, err := store.PasswordResetValid(ctx, site, reset); err != nil || !valid {
+			t.Fatalf("reset after cancellation = %v, %v", valid, err)
+		}
+
 		// A credential change cancels a pending address.
 		third := sha256.Sum256([]byte("third link"))
 		_, err = store.RequestRecoveryEmailChange(ctx, site, holder, 1, "third@example.org", third, makeMail)
@@ -323,9 +341,9 @@ func TestAccountIdentityContract(t *testing.T) {
 		}
 		want(store.VerifyPasswordRecovery(ctx), nil)
 
-		want(store.RemoveRecoveryEmail(ctx, site, holder, 1), ErrNotFound)
-		want(store.RemoveRecoveryEmail(ctx, site, holder, 2), nil)
-		want(store.RemoveRecoveryEmail(ctx, site, holder, 2), ErrConflict)
+		want(store.RemoveRecoveryEmail(ctx, site, holder, 1, false), ErrNotFound)
+		want(store.RemoveRecoveryEmail(ctx, site, holder, 2, false), nil)
+		want(store.RemoveRecoveryEmail(ctx, site, holder, 2, false), ErrConflict)
 
 		// Erasure removes a pending address with the rest of the account.
 		fourth := sha256.Sum256([]byte("fourth link"))
@@ -347,7 +365,7 @@ func TestAccountIdentityContract(t *testing.T) {
 			}
 		}
 		if !slices.Equal(actions, []string{AuditRecoveryEmailRequested, AuditRecoveryEmailRemoved, AuditRecoveryEmailRequested,
-			AuditRecoveryEmailConfirmed, AuditRecoveryEmailRequested, AuditRecoveryEmailRequested}) {
+			AuditRecoveryEmailRequested, AuditRecoveryEmailConfirmed, AuditRecoveryEmailRequested, AuditRecoveryEmailRequested}) {
 			t.Fatalf("recovery audit actions: %v", actions)
 		}
 	})

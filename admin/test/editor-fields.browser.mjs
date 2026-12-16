@@ -100,11 +100,11 @@ test("field groups render as boxes by position, with instructions, a body-less s
   const state = {
     writes:[], schemaWrites:[], preferenceWrites:[], thumbnails:[], previews:[], media:[],
     preferences:{version:0, preferences:{}},
-    schema:{version:3, definition:{...book, site_id:id(9), fields, groups}},
+    schema:{version:3, definition:{...book, site_id:id(9), fields:fields.map(f => f.key === "subtitle" ? {...f, presentation:{hidden:true}} : f), groups}},
     article:{content_id:contentID, type_id:book.type_id, type_key:"book", locale:"en", title:"The Seed Atlas", slug:"the-seed-atlas",
       version:5, draft_revision:5, generation:1, visibility:"public", schema_version:3, term_ids:[], featured_image_version_id:null,
       body:{format:"pressprout.blocks", version:1, blocks:[{id:id(301), type:"core.paragraph", version:1, attrs:{text:"Old body text."}}]},
-      values:[value(401, 11, {text_value:"9780000000001"}), value(402, 13, {text_value:"Check the cover"}),
+      values:[value(405, 12, {text_value:"Retained"}), value(401, 11, {text_value:"9780000000001"}), value(402, 13, {text_value:"Check the cover"}),
         value(403, 14, {kind:"date", date_value:""}), value(404, 15, {text_value:"Matte"})]},
   };
   await desk(); // Build before the first navigation, which would otherwise wait for it.
@@ -172,6 +172,8 @@ test("field groups render as boxes by position, with instructions, a body-less s
     assert.equal(state.writes.length, 1);
     assert.deepEqual(state.writes[0].body, {format:"pressprout.blocks", version:1, blocks:[]});
     const written = Object.fromEntries(state.writes[0].values.map(entry => [entry.field_id, entry.text_value ?? entry.date_value]));
+    assert.equal(await details.getByLabel("Subtitle", {exact:true}).count(), 0);
+    assert.equal(written[id(12)], "Retained");
     assert.equal(written[id(13)], "Cover approved");
     assert.equal(written[id(14)], "2026-11-28");
     await page.getByText("Draft saved.", {exact:true}).waitFor();
@@ -183,8 +185,10 @@ test("field groups render as boxes by position, with instructions, a body-less s
     await waitUntil(page, () => !!state.preferences.preferences.boxes?.[book.type_id]?.collapsed?.includes("fields:notes"));
     assert.deepEqual(state.preferences.preferences.boxes[book.type_id].order, ["categories", "featured", "fields:notes", "document", "language"]);
     assert.ok(state.preferences.preferences.boxes[book.type_id].opened.includes("fields:extra"));
+    delete state.schema.definition.fields.find(f => f.key === "subtitle").presentation;
     await page.reload();
     await page.getByRole("textbox", {name:"Title", exact:true}).waitFor();
+    assert.equal(await details.getByLabel("Subtitle", {exact:true}).inputValue(), "Retained");
     assert.deepEqual((await sidebarOrder()).slice(1, 4), ["Categories", "Featured image", "Editorial notes"]);
     assert.equal(await box("Editorial notes").locator(".rc-postbox-body").isHidden(), true);
     assert.equal(await box("Extras").locator(".rc-postbox-body").isHidden(), false, "the opened group stays open");

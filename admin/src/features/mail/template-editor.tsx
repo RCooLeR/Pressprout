@@ -43,6 +43,7 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
   const [draft, setDraft] = useState<TemplateText>();
   const [problems, setProblems] = useState<TemplateProblem[]>([]);
   const [feedback, setFeedback] = useState<Feedback>();
+  const [conflict, setConflict] = useState(false);
   const [pending, setPending] = useState(false);
   const [preview, setPreview] = useState<TemplatePreview>();
   const [part, setPart] = useState<"html" | "text">("html");
@@ -122,8 +123,23 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
     setFeedback(undefined);
     try { await action(); } finally { setPending(false); }
   };
+  const refreshConflict = async () => {
+    try {
+      const latest = await templateView(notification, locale);
+      setLoaded({attempt, view: latest});
+      setConflict(true);
+    } catch (error) {
+      setFeedback({tone: "error", message: "Could not load the template.", detail: errorText(error)});
+    }
+  };
+  const discard = () => {
+    setDraft({subject: view.subject, body: view.body});
+    setProblems([]);
+    setConflict(false);
+  };
   const save = (event: FormEvent) => {
     event.preventDefault();
+    if (conflict) return;
     void run(async () => {
       try {
         const saved = await saveTemplate(notification, locale, draft, view.version);
@@ -136,8 +152,7 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
           setProblems(refused);
           setFeedback({tone: "error", message: "The template cannot be saved. Correct the marked problems."});
         } else if (isStale(error)) {
-          setFeedback({tone: "warning", message: "This template changed elsewhere. The editor now shows the saved version; apply your changes again."});
-          setAttempt(value => value + 1);
+          await refreshConflict();
         } else {
           setFeedback({tone: "error", message: "Could not save the template.", detail: errorText(error)});
         }
@@ -153,8 +168,7 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
       setFeedback({tone: "success", message: "The built-in text applies again."});
     } catch (error) {
       if (isStale(error)) {
-        setFeedback({tone: "warning", message: "This template changed elsewhere. The editor now shows the saved version; apply your changes again."});
-        setAttempt(value => value + 1);
+        await refreshConflict();
       } else setFeedback({tone: "error", message: "Could not reset the template.", detail: errorText(error)});
     }
   });
@@ -193,6 +207,15 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
     </form>
     {feedback && <Notice tone={feedback.tone} dismissLabel={labels.dismiss} onDismiss={() => setFeedback(undefined)}>
       {t(feedback.message)}{feedback.detail && <> <span lang="en">{feedback.detail}</span></>}
+    </Notice>}
+    {conflict && <Notice tone="warning">
+      <p>{t("This template changed elsewhere. Compare your draft with the saved text below.")}</p>
+      <strong lang={locale}>{view.subject}</strong>
+      <pre className="ps-mail-preview-text" lang={locale}>{view.body}</pre>
+      <div className="ps-mail-actions">
+        <button type="button" className="rc-button" disabled={pending} onClick={() => setConflict(false)}>{t("Reapply draft")}</button>
+        <button type="button" className="rc-button" disabled={pending} onClick={discard}>{t("Discard changes")}</button>
+      </div>
     </Notice>}
     <form className="ps-mail-columns" onSubmit={save} aria-label={t("Template")}>
       <div className="ps-mail-main">
@@ -237,10 +260,10 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
             {view.updated_at && <><dt>{t("Changed")}</dt><dd><DateTime value={view.updated_at} locale={deskLocale} style="short"/></dd></>}
           </dl>
           <div className="ps-mail-actions">
-            <button type="submit" className="rc-button rc-button-primary" disabled={pending || !dirty}>{t("Save template")}</button>
-            {dirty && <button type="button" className="rc-button" disabled={pending} onClick={() => { setDraft({subject: view.subject, body: view.body}); setProblems([]); }}>{t("Discard changes")}</button>}
+            <button type="submit" className="rc-button rc-button-primary" disabled={pending || conflict || !dirty}>{t("Save template")}</button>
+            {dirty && !conflict && <button type="button" className="rc-button" disabled={pending} onClick={discard}>{t("Discard changes")}</button>}
           </div>
-          {view.source === "site" && <ConfirmButton label={t("Reset to built-in default")} disabled={pending}
+          {view.source === "site" && !conflict && <ConfirmButton label={t("Reset to built-in default")} disabled={pending}
             question={t("Remove the site's text for {language}? New messages use the built-in text again.", {language: languageName(locale, deskLocale)})}
             confirmLabel={t("Reset")} cancelLabel={t("Cancel")} onConfirm={reset}/>}
         </PostBox>

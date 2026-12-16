@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "บันทึกความยินยอม",
+    "Loading…": "การโหลด...",
+    "Previous page": "หน้าแรก",
+    "Next page": "หน้าถัดไป",
+    "Page {page} · {count} records": "หน้า {page} · {count} รายการ",
+    "Settings saved. Consent controls are still active.": "บันทึกการตั้งค่าแล้ว ส่วนควบคุมความยินยอมยังทำงานอยู่",
+    "Settings saved. Could not verify whether consent controls are off.": "บันทึกการตั้งค่าแล้ว ตรวจสอบไม่ได้ว่าปิดส่วนควบคุมความยินยอมแล้วหรือยัง",
+    "Retry disabling consent": "ลองปิดการขอความยินยอมอีกครั้ง"
   },
   "features/article-history/messages": {
     "Read revision history": "อ่านประวัติการแก้ไข",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "ที่อยู่ไม่สามารถยืนยันได้ ลองอีกครั้งหลังจากนั้น",
     "Password saved. Sign in with your username and new password.": "บันทึกรหัสผ่านแล้ว ลงชื่อเข้าใช้ด้วยชื่อผู้ใช้และรหัสผ่านใหม่ของคุณ",
     "Choose your password": "เลือกรหัสผ่านของคุณ",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "ลิงก์คำเชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว โปรดขอให้ผู้ดูแลไซต์เชิญคุณอีกครั้ง",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "ยินดีต้อนรับ! เลือกรหัสผ่านสำหรับบัญชีที่คุณได้รับเชิญ แล้วลงชื่อเข้าใช้ด้วยชื่อผู้ใช้จากอีเมล",
     "Saving…": "กำลังบันทึก…",
     "Save password": "บันทึกรหัสผ่าน",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "รหัสกู้คืน Pressprout",
     "Use a recovery code": "ใช้รหัสกู้คืน",
     "Use your authenticator app": "ใช้แอปยืนยันตัวตนของคุณ",
-    "Recovery code": "รหัสกู้คืน"
+    "Recovery code": "รหัสกู้คืน",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "คีย์ตั้งค่านี้หมดอายุแล้ว โปรดเริ่มตั้งค่าใหม่และแทนที่รายการเดิมในแอปยืนยันตัวตน",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "ลิงก์เชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว ใช้ชื่อผู้ใช้ของคุณเพื่อขอรีเซ็ตรหัสผ่านในหน้าเข้าสู่ระบบ หรือขอให้ผู้ดูแลเว็บไซต์ส่งลิงก์รีเซ็ตรหัสผ่านให้"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "แปลง WordPress ACF ภาษา",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "การเรียกเก็บข้อมูลการกู้คืนไม่สามารถใช้ได้ เก็บหน้านี้เปิดในขณะที่ผลการร้องขอไม่รู้จัก",
     "Loading approved image request…": "การโหลดใบสมัครภาพที่ได้รับการอนุมัติ ...",
     "Loading recent image requests…": "การโหลดภาพล่าสุดคําขอ ...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "ตรวจสอบและแก้ไขหรือยกเลิกคําขอภาพที่ไม่แน่นอนก่อนที่จะเริ่มคําขอภาพใหม่",
     "Image brief": "ภาพสั้น ๆ",
     "Use at most 4096 UTF-8 bytes in the image brief.": "ใช้ได้สูงสุด 4096 บิต UTF-8 ในภาพสั้น ๆ",
     "Retry same image request": "Retry ความต้องการภาพเดียวกัน",
@@ -317,7 +325,6 @@
     "Model:": "แบบจําลอง :",
     "Request": "คําขอ",
     "Result code:": "รหัสผลลัพธ์:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "ซัพพลายเออร์เสร็จสมบูรณ์ไม่ทราบ อัพเดทคําขอนี้หรือยกเลิกการร้องขอก่อนที่จะเริ่มคําขออื่น การยกเลิกไม่ได้พิสูจน์ว่าผู้ให้บริการหยุดหรือไม่มีค่าใช้จ่ายที่เกิดขึ้น",
     "Abandon uncertain request": "ปิดคําขอที่ไม่แน่นอน",
     "Cancel image request": "การยกเลิกการร้องขอภาพ",
     "The generated version is private.": "รุ่นที่สร้างขึ้นเป็นส่วนตัว",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "การเพิ่มภาพนี้จะเกินขีด จํากัด ร่างกาย 2 MiB ร่างกายสั้น ๆ ก่อน",
     "There is no proposed image to add.": "ไม่มีภาพที่เสนอเพื่อเพิ่ม",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "รูปภาพที่ปรากฏเปลี่ยนในขณะที่ข้อเสนอนี้ได้รับการตรวจสอบ ตัวเลือกปัจจุบันของคุณจะถูกเก็บรักษา",
-    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ"
+    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "คำขอสร้างภาพบางรายการยังไม่ทราบผล โปรดตรวจสอบสถานะก่อนส่งคำอธิบายภาพซ้ำ",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "ยังไม่ทราบว่าผู้ให้บริการดำเนินการเสร็จหรือยัง โปรดตรวจสอบคำขอนี้ก่อนส่งคำอธิบายภาพซ้ำ การละทิ้งคำขอไม่ได้ยืนยันว่าผู้ให้บริการหยุดดำเนินการแล้วหรือไม่มีค่าใช้จ่ายเกิดขึ้น",
+    "Load older image requests": "โหลดคำขอสร้างภาพก่อนหน้า",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "ตัวประมวลผลงานนี้ใช้ผู้ให้บริการหรือสูตรอื่น ให้ตัวประมวลผลงานที่ใช้การตั้งค่าเดิมทำงานต่อไปจนกว่างานจะเสร็จหรือได้รับการยืนยันการยกเลิก"
   },
   "ai-phrase-review": {
     "Check exact phrases": "ตรวจสอบคําพูดที่ถูกต้อง",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "ข้อเสนอแนะที่หลากหลายต้องรักษาพื้นที่ขอบเขตเดิมและไม่สามารถเพิ่มช่วงเวลา",
     "This field changed. Keep your edits or request new suggestions after saving.": "พื้นที่นี้เปลี่ยนไป บันทึกการแก้ไขหรือขอคําแนะนําใหม่หลังจากบันทึก",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "ปกป้องพื้นที่ขอบเขตและเส้นโครงสร้างที่ไม่มีการเปลี่ยนแปลง",
-    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ"
+    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "แก้ไข HTML ของเนื้อหาหรือย้อนการแก้ไขโค้ดก่อนเพิ่มข้อความในเนื้อหา"
   },
   "article-messages": {
     "Language": "ภาษา",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "คัดลอกการกู้คืนนี้ไม่สามารถใช้ได้อีกต่อไป",
     "This account cannot recover edits for this locale.": "บัญชีนี้ไม่สามารถกู้คืนการแก้ไขสําหรับพื้นที่นี้ได้",
     "The content type for this recovery copy is unavailable.": "ประเภทเนื้อหาสําหรับสําเนาการกู้คืนนี้ไม่สามารถใช้ได้",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "รหัสผ่านได้รับการอัปเดตและโครงการเปลี่ยน ตรวจสอบโครงการปัจจุบันก่อนที่จะประหยัดอีกครั้ง"
+    "The password was updated and the draft changed. Review the current draft before saving again.": "รหัสผ่านได้รับการอัปเดตและโครงการเปลี่ยน ตรวจสอบโครงการปัจจุบันก่อนที่จะประหยัดอีกครั้ง",
+    "Review source article ↗": "ตรวจสอบบทความต้นทาง ↗",
+    "Use this source revision": "ใช้ฉบับแก้ไขต้นทางนี้",
+    "Revoke preview link": "เพิกถอนลิงก์ดูตัวอย่าง",
+    "Cancel": "ยกเลิก",
+    "Revision {revision} is scheduled for publication at {time}.": "กำหนดเผยแพร่ฉบับแก้ไข {revision} เวลา {time}",
+    "Withdraw and cancel scheduled publication": "ถอนบทความและยกเลิกกำหนดเผยแพร่",
+    "Withdraw and keep scheduled publication": "ถอนบทความและคงกำหนดเผยแพร่ไว้",
+    "The restored draft omits terms no longer available in this language.": "ฉบับร่างที่กู้คืนจะไม่รวมคำที่ไม่มีให้ใช้ในภาษานี้แล้ว",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "ไม่พบฉบับแก้ไขเดิม การแก้ไขของคุณยังบันทึกไว้ในเบราว์เซอร์นี้ แต่ไม่สามารถผสานโดยอัตโนมัติได้"
   },
   "article-module-actions": {
     "Module actions": "โมดูลการกระทํา",
@@ -643,7 +664,8 @@
     "Desktop": "Desktop ที่อยู่",
     "Mobile": "มือถือ",
     "{count} / {limit} characters": "{count} / {limit} ตัวอักษร",
-    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้"
+    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้",
+    "Suggested snippet from article text": "ข้อความตัวอย่างที่แนะนำจากบทความ"
   },
   "block-messages": {
     "Add media": "เพิ่มสื่อ",
@@ -1136,7 +1158,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "ติดตามนี้ไม่สามารถใช้ได้ในกรณีนี้อีกต่อไป อัปเดตเพื่อดูตัวอย่างปัจจุบัน",
     "Retry trace": "ลําดับติดตาม",
     "Loading request traces…": "Loading Request Traces...",
-    "Sampling is disabled. Set {variable} when starting the server.": "ตัวอย่างไม่สามารถใช้งานได้ ตั้ง {variable} เมื่อเริ่มต้นเซิร์ฟเวอร์",
     "No sampled requests on this instance yet.": "ไม่มีการสอบถามตัวอย่างในกรณีนี้",
     "Request diagnostics": "การร้องขอการวินิจฉัย",
     "Publication events from the site's database, and request traces sampled by this server instance.": "การเผยแพร่เหตุการณ์จากฐานข้อมูลของไซต์และติดตามคําขอที่ตัวอย่างโดยตัวอย่างเซิร์ฟเวอร์นี้",
@@ -1169,7 +1190,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "ตัวอย่างปิด",
+    "HTML caching is disabled on this instance.": "ปิดการแคช HTML ในอินสแตนซ์นี้อยู่"
   },
   "diagnostics": {
     "Module action": "โมดูลการกระทํา",
@@ -1240,7 +1263,8 @@
     "Discussion policy saved.": "การสนทนานโยบายที่บันทึกไว้",
     "Discussion policy changed. Check the current setting and save again.": "นโยบายการสนทนาเปลี่ยนไป ตรวจสอบการตั้งค่าปัจจุบันและบันทึกอีกครั้ง",
     "Discussion status updated.": "สถานะการสนทนาอัปเดต",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "ความคิดเห็นนี้เปลี่ยนขณะที่คุณกําลังตรวจสอบ ตรวจสอบสถานะปัจจุบันก่อนที่จะลองอีกครั้ง"
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "ความคิดเห็นนี้เปลี่ยนขณะที่คุณกําลังตรวจสอบ ตรวจสอบสถานะปัจจุบันก่อนที่จะลองอีกครั้ง",
+    "Pending comments": "ความคิดเห็นที่รออนุมัติ"
   },
   "download-limits": {
     "Grant quota": "อนุญาตให้มีส่วนร่วม",
@@ -1318,7 +1342,12 @@
     "Withdraw": "การถอน",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "เลือกเวลาในอนาคตสําหรับแต่ละการกระทําและเลือกเหตุการณ์เมื่อเวลาท้องถิ่นซ้ํา",
     "Due at ({timezone})": "สองคน ( {timezone} )",
-    "Campaign authorized": "แคมเปญที่ได้รับอนุญาต"
+    "Campaign authorized": "แคมเปญที่ได้รับอนุญาต",
+    "Pending action to replace": "การดำเนินการที่รออยู่ซึ่งจะแทนที่",
+    "Replace the pending actions shown above": "แทนที่การดำเนินการที่รออยู่ข้างต้น",
+    "End at (optional)": "ปลายที่ (ตัวเลือก)",
+    "End time occurrence": "เวลาสิ้นสุดเหตุการณ์",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "เลือกเวลาสิ้นสุดที่ถูกต้องหลังจากเผยแพร่ หากเวลาท้องถิ่นซ้ําแล้วเลือกการเกิดขึ้น"
   },
   "editorial-review": {
     "Decision recorded": "การตัดสินใจที่บันทึก",
@@ -1374,7 +1403,12 @@
     "Comment added.": "วิธีการเพิ่ม",
     "Review requested.": "การตรวจสอบที่ต้องการ",
     "Review decision saved.": "การตรวจสอบการตัดสินใจบันทึก",
-    "The preview server returned an invalid URL.": "เซิร์ฟเวอร์การแสดงผลล่วงหน้ากลับ URL ที่ไม่ถูกต้อง"
+    "The preview server returned an invalid URL.": "เซิร์ฟเวอร์การแสดงผลล่วงหน้ากลับ URL ที่ไม่ถูกต้อง",
+    "Decision recorded by {username}": "{username} บันทึกผลการตัดสินใจแล้ว",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "เมื่อคุณขอให้ตรวจทานแล้ว ฉบับแก้ไขนี้และทุกฉบับถัดไปของบทความนี้ต้องได้รับอนุมัติจากบุคคลอื่นก่อนเผยแพร่",
+    "No independent publisher is available for this language.": "ไม่มีผู้เผยแพร่อิสระสำหรับภาษานี้",
+    "Update reviewer": "อัปเดตผู้ตรวจทาน",
+    "Reviewer updated.": "อัปเดตผู้ตรวจทานแล้ว"
   },
   "editorial-tools": {
     "Loading editorial tools…": "เครื่องมือการเขียนงานโหลด",
@@ -1447,7 +1481,8 @@
     "The cover image changed in your working draft.": "ภาพครอบคลุมเปลี่ยนในโครงการทํางานของคุณ",
     "The proposed image is unavailable as a cover.": "ภาพที่เสนอไม่ได้ใช้เป็นฝาครอบ",
     "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ",
-    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้"
+    "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้",
+    "Discard proposal and replace external access token": "ทิ้งข้อเสนอและเปลี่ยนโทเค็นการเข้าถึงจากภายนอก"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1712,7 +1747,14 @@
     "Body, fields and categories change in Edit.": "ร่างกายและฟิลด์และหมวดหมู่เปลี่ยนแปลงใน Edit",
     "Choose a valid future time in your local time zone.": "เลือกเวลาในอนาคตที่ถูกต้องในโซนเวลาท้องถิ่นของคุณ",
     "Choose which occurrence of this local time to schedule.": "เลือกการเกิดขึ้นของเวลาท้องถิ่นนี้ที่จะวางแผน",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "เพิ่มแท็กในฉบับร่าง",
+    "Remove tag from drafts": "นำแท็กออกจากฉบับร่าง",
+    "Select articles in one language to edit tags.": "เลือกบทความในภาษาเดียวกันเพื่อแก้ไขแท็ก",
+    "No matching articles in Trash.": "ไม่พบบทความที่ตรงกันในถังขยะ",
+    "Manage the pending schedule in Edit.": "จัดการกำหนดการที่รออยู่ในเมนูแก้ไข",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "ข้ามแล้ว โปรดจัดการกำหนดการที่รออยู่ในเมนูแก้ไขก่อนตั้งบทความนี้เป็นส่วนตัว",
+    "Draft revision {revision} saved. Could not change the status.": "บันทึกฉบับร่างของฉบับแก้ไข {revision} แล้ว เปลี่ยนสถานะไม่ได้"
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",
@@ -1727,7 +1769,7 @@
     "Article deleted permanently.": "บทความถูกลบออกอย่างถาวร",
     "{count} articles deleted permanently.": "{count} บทความถูกลบออกอย่างถาวร",
     "Menu items removed: {count}.": "รายการเมนูถูกลบ: {count}",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "บทความอื่น ๆ ยังคงแทรกส่วนนี้หรือพนักงานจะส่งกิจกรรมของมัน ลองอีกครั้งหลังจากนั้น"
+    "A retained revision still embeds this section, or a worker is delivering its events.": "ยังมีฉบับแก้ไขที่เก็บไว้ซึ่งฝังส่วนนี้อยู่ หรือตัวประมวลผลงานกำลังส่งเหตุการณ์ของส่วนนี้"
   },
   "features/downloads/downloads-messages": {
     "Public URL": "URL สาธารณะ",
@@ -2008,14 +2050,18 @@
     "Copy": "คัดลอก",
     "Token copied.": "คัดลอก",
     "Could not copy. Select the token and copy it by hand.": "ไม่สามารถคัดลอก เลือก token และคัดลอกด้วยมือ",
-    "Download URL": "ดาวน์โหลด URL",
-    "Terms URL": "คําอธิบาย URL",
     "Done": "เสร็จสิ้น",
     "Download changed": "ดาวน์โหลดเปลี่ยน",
     "Version removed": "เวอร์ชันถูกลบ",
     "{count} downloads revoked.": {
       "other": "เพิกถอนการดาวน์โหลดแล้ว {count} รายการ"
-    }
+    },
+    "Direct download URL": "URL ดาวน์โหลดโดยตรง",
+    "Browser link": "ลิงก์สำหรับเบราว์เซอร์",
+    "Account ID": "ID บัญชี",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "บทความที่ลิงก์ไว้เปลี่ยนแปลงหรือไม่เป็นสาธารณะแล้ว สร้างรายการดาวน์โหลดใหม่สำหรับฉบับแก้ไขที่เผยแพร่อยู่ แล้วแทนที่ลิงก์และสิทธิ์เดิม",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "เก็บ {name} เข้าคลังไหม ระบบจะยังเก็บประวัติการให้สิทธิ์ บันทึก และการดาวน์โหลดไว้ เพิ่มเวอร์ชันนี้อีกครั้งเพื่อกู้คืน",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "ส่งลิงก์สำหรับเบราว์เซอร์ให้ผู้รับและส่งโทเค็นแยกต่างหาก URL โดยตรงต้องใช้การยืนยันตัวตน"
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "ผู้เขียน",
@@ -2177,7 +2223,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "ลบ “ {title} ” บทความที่ใช้มันเก็บบล็อกของพวกเขา",
     "Save": "บันทึก",
     "Product reference": "การอ้างอิงสินค้า",
-    "Select an approved product offer.": "เลือกข้อเสนอสินค้าที่อนุมัติแล้ว"
+    "Select an approved product offer.": "เลือกข้อเสนอสินค้าที่อนุมัติแล้ว",
+    "Refresh patterns": "รีเฟรชรูปแบบ",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "บล็อก {number} ใน “{title}” ลิงก์ไปยังส่วนที่ใช้ที่นี่ไม่ได้ เลือกส่วนทดแทนเพื่อแทรกรูปแบบ"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2206,7 +2254,13 @@
     "Add media": "เพิ่มสื่อ",
     "Insert into article": "ใส่ในบทความ",
     "This content type has no body text. Use the title and its fields.": "ประเภทเนื้อหานี้ไม่มีข้อความร่างกาย ใช้ชื่อและฟิลด์ของมัน",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "บทความนี้ยังคงมีข้อความร่างกายจากก่อนหน้านี้ การบันทึกจะลบร่างกาย; การแก้ไขก่อนหน้านี้จะรักษามัน"
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "บทความนี้ยังคงมีข้อความร่างกายจากก่อนหน้านี้ การบันทึกจะลบร่างกาย; การแก้ไขก่อนหน้านี้จะรักษามัน",
+    "Restore from Trash": "กู้คืนจากถังขยะ",
+    "Choose a language": "เลือกภาษา",
+    "Could not load translations.": "ไม่สามารถโหลดการแปล",
+    "Make revision {revision} public": "ตั้งฉบับแก้ไข {revision} เป็นสาธารณะ",
+    "Make revision {revision} private": "ตั้งฉบับแก้ไข {revision} เป็นส่วนตัว",
+    "Publish draft revision {revision}": "เผยแพร่ฉบับร่างของฉบับแก้ไข {revision}"
   },
   "features/editor/fields/design": {
     "Content": "เนื้อหา",
@@ -2324,7 +2378,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} กำลังแก้ไขบทความนี้ การแก้ไขหยุดชั่วคราวจนกว่าจะออกไปหรือคุณรับช่วงต่อ",
     "You are editing this article. Others can read it until you leave.": "คุณกำลังแก้ไขบทความนี้ ผู้อื่นอ่านได้จนกว่าคุณจะออก",
     "Live updates are unavailable. Saving still checks for newer revisions.": "ไม่สามารถอัปเดตแบบสดได้ การบันทึกยังคงตรวจสอบรุ่นแก้ไขที่ใหม่กว่า",
-    "Dismiss": "ปิด"
+    "Dismiss": "ปิด",
+    "Your editing session expired. Try taking over again.": "เซสชันการแก้ไขของคุณหมดอายุแล้ว ลองรับช่วงแก้ไขอีกครั้ง",
+    "This account cannot edit this article.": "บัญชีนี้แก้ไขบทความนี้ไม่ได้",
+    "Could not take over. Try again.": "รับช่วงแก้ไขไม่ได้ โปรดลองอีกครั้ง"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "การตรวจสอบ SEO",
@@ -2569,7 +2626,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "เลือกตัวแปรเพื่อใส่ลงในคอร์เซอร์ ไม่สามารถบันทึกตัวแปรที่ไม่รู้จักได้",
     "Template saved. New messages use it right away.": "โบสถ์บันทึก ข้อความใหม่ใช้มันทันที",
     "The template cannot be saved. Correct the marked problems.": "โบสถ์ไม่สามารถบันทึกได้ แก้ไขปัญหาที่ระบุไว้",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "โบสถ์นี้เปลี่ยนไปที่อื่น ๆ แก้ไขตอนนี้แสดงเวอร์ชันที่บันทึกไว้; ใช้การเปลี่ยนแปลงของคุณอีกครั้ง",
     "Could not save the template.": "ไม่สามารถบันทึกพระเจ้าได้",
     "The built-in text applies again.": "หมายเลขในตัวใช้อีกครั้ง",
     "Could not reset the template.": "ไม่สามารถรีเซ็ตโครงสร้าง template",
@@ -2789,7 +2845,11 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "มีการแก้ไขเทมเพลตนี้จากที่อื่น เปรียบเทียบฉบับร่างของคุณกับข้อความที่บันทึกไว้ด้านล่าง",
+    "Reapply draft": "ใช้ฉบับร่างอีกครั้ง",
+    "Keep only one route for {sender}.": "เก็บเส้นทางสำหรับ {sender} ไว้เพียงเส้นทางเดียว",
+    "The message content has expired and cannot be resent.": "เนื้อหาข้อความหมดอายุแล้วและส่งซ้ำไม่ได้"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "เวอร์ชันนี้ไม่พร้อมใช้งาน",
@@ -2928,7 +2988,6 @@
     "Newest": "ใหม่",
     "Show this version": "แสดงรุ่นนี้",
     "Upload a new version": "อัพโหลดเวอร์ชันใหม่",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "เวอร์ชันใหม่จะรักษาสถานที่ของไฟล์นี้ในห้องสมุดและเริ่มต้นด้วยข้อความอัลตร้าอักษรคําอธิบายและสิทธิ์ของรุ่นนี้ซึ่งคุณสามารถแก้ไขได้ บทความจะรักษาเวอร์ชันที่พวกเขาใช้แล้วจนกว่าการแก้ไขจะแทนที่มัน",
     "Drop a file to upload": "ดาวน์โหลดไฟล์เพื่ออัปโหลด",
     "Select a file": "เลือกไฟล์",
     "Replacement file": "ไฟล์ทดแทน",
@@ -2962,7 +3021,15 @@
     "Library defaults · {language}": "แสดงผลการใช้งานของห้องสมุด · {language}",
     "The library alt text and caption could not be loaded.": "อัลต์ข้อความและชื่ออักษรของห้องสมุดไม่สามารถโหลดได้",
     "The article keeps its own copy; edit it there.": "บทความจะเก็บสําเนาของตัวเอง; แก้ไขมันที่นั่น",
-    "Select a file to see its details.": "เลือกไฟล์เพื่อดูรายละเอียด"
+    "Select a file to see its details.": "เลือกไฟล์เพื่อดูรายละเอียด",
+    "Article revision": "ฉบับแก้ไขบทความ",
+    "Video poster or subtitles": "ภาพปกหรือคำบรรยายวิดีโอ",
+    "Some selected files are no longer available. Review your selection and try again.": "ไฟล์บางไฟล์ที่เลือกใช้ไม่ได้แล้ว ตรวจสอบรายการที่เลือกแล้วลองอีกครั้ง",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "รูปภาพ SEO ต้องเป็น JPEG, PNG, GIF หรือ WebP ใช้ SVG ไม่ได้",
+    "Approve inline image": "อนุมัติรูปภาพในบรรทัด",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "ผู้เข้าชมจะไม่เห็นภาพปกนี้ เมื่ออนุมัติแล้ว รูปภาพจะพร้อมใช้ทั่วทั้งเว็บไซต์ทันที แม้จะบันทึกคำบรรยายไม่สำเร็จ",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "ผู้แก้ไขคนอื่นเปลี่ยนภาพปกหรือคำบรรยายแล้ว คัดลอกการแก้ไขของคุณก่อนโหลดใหม่",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "เวอร์ชันใหม่จะคงตำแหน่งของไฟล์นี้ในคลังและคัดลอกข้อความแสดงแทน คำบรรยาย คำอธิบาย และสิทธิ์จากเวอร์ชันล่าสุด ({source}) ซึ่งคุณแก้ไขได้ในภายหลัง บทความจะยังใช้เวอร์ชันเดิมจนกว่าผู้แก้ไขจะเปลี่ยน"
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3166,7 +3233,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "ไม่มีเมนูในภาษานี้มีคีย์ “ {key} ”, ดังนั้นสถานที่นี้ไม่แสดงเมนู",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "หยุดจากหัวข้อก่อนหน้านี้ ลบหรือเก็บไว้สําหรับธีมที่แสดงตําแหน่งนี้",
     "Save changes": "บันทึกการเปลี่ยนแปลง",
-    "Primary menu": "เมนูหลัก"
+    "Primary menu": "เมนูหลัก",
+    "Selected locations will change when you save this menu with items.": "ตำแหน่งที่เลือกจะเปลี่ยนเมื่อบันทึกเมนูนี้พร้อมรายการ",
+    "Add an item before assigning this menu to a display location.": "เพิ่มรายการก่อนกำหนดตำแหน่งแสดงเมนูนี้",
+    "The menu was saved, but its display locations could not be updated.": "บันทึกเมนูแล้ว แต่อัปเดตตำแหน่งแสดงเมนูไม่ได้",
+    "Retry display locations": "ลองอัปเดตตำแหน่งแสดงเมนูอีกครั้ง"
   },
   "features/overview/overview-messages": {
     "Overview": "ภาพรวม",
@@ -3394,7 +3465,15 @@
     "This page is already the root of a site section.": "หน้านี้เป็นรากของส่วนของเว็บไซต์อยู่แล้ว",
     "The site section could not be saved.": "บันทึกส่วนของเว็บไซต์ไม่ได้",
     "Reload": "โหลดใหม่",
-    "Open the page tree": "เปิดแผนผังหน้า"
+    "Open the page tree": "เปิดแผนผังหน้า",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "หน้านี้เป็นหน้ารากของส่วนเว็บไซต์ ผู้ดูแลเว็บไซต์เปิดใช้ฟีเจอร์ส่วนเว็บไซต์อีกครั้งเพื่อจัดการหน้านี้ได้",
+    "The tree changed. Review the updated tree and try again.": "โครงสร้างเปลี่ยนไปแล้ว ตรวจสอบโครงสร้างล่าสุดแล้วลองอีกครั้ง",
+    "The page tree is full.": "โครงสร้างหน้าเต็มแล้ว",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "เพิ่มแล้ว {completed} จาก {total} หน้า เพิ่ม “{title}” ไม่ได้ {cause}",
+    "Spaces left in the tree: {remaining}": "ที่ว่างในโครงสร้าง: {remaining}",
+    "Select fewer pages to fit the tree.": "เลือกหน้าให้น้อยลงเพื่อให้พอดีกับโครงสร้าง",
+    "Menu language": "เมนูภาษา",
+    "Pages without a menu in their language show no navigation links.": "หน้าที่ไม่มีเมนูในภาษาของตนจะไม่แสดงลิงก์นำทาง"
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3773,7 +3852,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "ปิดการลงชื่อเข้าใช้ครั้งเดียวอยู่",
+    "Settings › Modules": "การตั้งค่า › โมดูล",
+    "Checking sign-in providers…": "กำลังตรวจสอบผู้ให้บริการเข้าสู่ระบบ…",
+    "Could not check sign-in providers.": "ตรวจสอบผู้ให้บริการเข้าสู่ระบบไม่ได้"
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "ค้นหาชื่อ",
@@ -4038,7 +4121,13 @@
     "Keep my edits": "เก็บ Edits ของฉัน",
     "Use saved details": "ใช้รายละเอียดที่บันทึกไว้",
     "Your network access is no longer available.": "การเข้าถึงเครือข่ายของคุณไม่สามารถใช้ได้อีกต่อไป",
-    "Discard your unsaved directory edits?": "ลบการแก้ไขไดเรกทอรีที่ไม่ได้บันทึกของคุณ"
+    "Discard your unsaved directory edits?": "ลบการแก้ไขไดเรกทอรีที่ไม่ได้บันทึกของคุณ",
+    "Cancel reservation for {name}": "ยกเลิกการจองสำหรับ {name}",
+    "Unregister {name}": "ยกเลิกการลงทะเบียน {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "ยกเลิกการจองสำหรับ {name} แล้วคืนคีย์และที่อยู่ให้ใช้ได้อีกครั้งไหม",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "นำ {name} ออกจากสารบบไหม การติดตั้งและเส้นทางที่นำไปใช้งานแล้วจะยังคงเดิม",
+    "Directory entry removed.": "นำรายการออกจากสารบบแล้ว",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "นำรายการนี้ออกไม่ได้ รีเฟรชรายชื่อเว็บไซต์เพื่อตรวจสอบการเปลี่ยนแปลง เมื่อเริ่มจัดเตรียมระบบแล้วจะยกเลิกการจองไม่ได้"
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "พารามิเนต",
@@ -4147,7 +4236,9 @@
     "Use saved settings": "ใช้การตั้งค่าที่บันทึกไว้",
     "Could not save reading settings. Check that each chosen page is still public.": "ไม่สามารถบันทึกการตั้งค่าอ่านได้ ตรวจสอบให้แน่ใจว่าแต่ละหน้าที่เลือกยังคงเป็นสาธารณะ",
     "The default language is served at /. Every other language is served at /<code>/.": "ภาษาเริ่มต้นจะถูกให้บริการที่ / ภาษาอื่น ๆ ทั้งหมดจะให้บริการที่ /<code>/.",
-    "Served at {path}": "บริการที่ {path}"
+    "Served at {path}": "บริการที่ {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "เลือกหน้าแรกและหน้าบทความให้ต่างกัน หรือยกเลิกการเลือกหน้าบทความ",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "มีการแก้ไขภาษานี้จากที่อื่น หากเก็บการแก้ไขของคุณไว้ ระบบจะเก็บภาษานี้ไว้ด้วย ลบอีกครั้งเพื่อยืนยันการลบ"
   },
   "features/settings/search-messages": {
     "Search settings": "การตั้งค่าการค้นหา",
@@ -4169,7 +4260,8 @@
     "Ready": "พร้อม",
     "Not ready": "ยังไม่พร้อม",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "การเปลี่ยนแปลงมีผลกับทุกเซิร์ฟเวอร์ ผู้ดูแลเซิร์ฟเวอร์จัดการข้อมูลรับรองการเชื่อมต่อและโมเดลที่ติดตั้ง",
-    "Desired mode: {mode}": "โหมดที่ต้องการ: {mode}"
+    "Desired mode: {mode}": "โหมดที่ต้องการ: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "บางภาษารองรับการค้นหาแบบจัดอันดับ ภาษาอื่นใช้การค้นหาด้วยคำสำคัญ"
   },
   "features/settings/settings-messages": {
     "General": "กองทัพ",
@@ -4558,7 +4650,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "การนำเข้าล่าสุด",
+    "Older imports": "การนำเข้าก่อนหน้า",
+    "Details omitted from the report: {count}": "จำนวนรายละเอียดที่ละไว้ในรายงาน: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "มีการแก้ไขกฎนี้จากที่อื่น เลือกแก้ไขในรายการที่รีเฟรชแล้ว ตรวจสอบค่าล่าสุด แล้วใช้การเปลี่ยนแปลงของคุณอีกครั้ง",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "ยังไม่ทราบผลการสำรองข้อมูล {bundle} รีเฟรชโฟลเดอร์และตรวจสอบชุดข้อมูลสำรองก่อนลองอีกครั้ง"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "การแท็กโซนิก",
@@ -4668,7 +4765,10 @@
     "Could not load the terms.": "ไม่สามารถโหลดเงื่อนไข",
     "Could not load the site languages.": "ไม่สามารถโหลดภาษาของเว็บไซต์",
     "Unknown taxonomy": "การแท็กโซนิกที่ไม่รู้จัก",
-    "This address names no taxonomy.": "ที่อยู่นี้ไม่ได้มีชื่อ taxonomy"
+    "This address names no taxonomy.": "ที่อยู่นี้ไม่ได้มีชื่อ taxonomy",
+    "Current parent": "รายการแม่ปัจจุบัน",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "ระบบจะลบฟิลด์กำหนดเองที่บันทึกไว้และการเปลี่ยนเส้นทางจากที่อยู่คลังเดิมในภาษานี้",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "หมวดหมู่ย่อยจะเลื่อนขึ้นหนึ่งระดับเมื่อลบคำแปลสุดท้ายของหมวดหมู่แม่เท่านั้น"
   },
   "features/themes/themes-messages": {
     "Themes": "ธีม",
@@ -4908,7 +5008,9 @@
     "Enter a colour as #rrggbb.": "ใส่สีเป็น #rrggbb",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "ป้อนตัวเลขที่มี px, rem, em, ch, ex, vw, vh หรือ %",
     "Enter font families separated by commas; quote names with spaces.": "ป้อนครอบครัวตัวอักษรที่แยกออกด้วยคัมมัส ชื่ออ้างอิงด้วยช่องว่าง",
-    "Choose one of the options.": "เลือกหนึ่งในตัวเลือก"
+    "Choose one of the options.": "เลือกหนึ่งในตัวเลือก",
+    "Review restore to default": "ตรวจสอบการคืนค่าเริ่มต้น",
+    "Save or discard changes before activating a release.": "บันทึกหรือทิ้งการเปลี่ยนแปลงก่อนเปิดใช้งานรุ่นเผยแพร่"
   },
   "features/types/types-messages": {
     "All types": "ชนิดทั้งหมด",
@@ -5354,7 +5456,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "ออกแบบฟิลด์บังคับก่อนสร้างประเภท ฟิลด์ที่เพิ่มภายหลังต้องเป็นฟิลด์ที่ไม่บังคับ",
+    "Type created. Settings were not saved.": "สร้างประเภทแล้ว บันทึกการตั้งค่าไม่สำเร็จ",
+    "Retry settings": "ลองบันทึกการตั้งค่าอีกครั้ง",
+    "Schema update to version {version} is pending ({phase}).": "รออัปเดตสคีมาเป็นเวอร์ชัน {version} ({phase})",
+    "Resume": "ดำเนินการต่อ",
+    "Hide from editor": "ซ่อนจากตัวแก้ไข",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "ธีมและ API ยังใช้ค่าเหล่านี้ได้ ซ่อนได้เฉพาะฟิลด์ที่ไม่บังคับซึ่งไม่มีค่าเริ่มต้นและไม่มีกฎที่ขึ้นกับฟิลด์นั้น",
+    "New fields on a registered type must be optional.": "ฟิลด์ใหม่ในประเภทที่ลงทะเบียนแล้วต้องเป็นฟิลด์ที่ไม่บังคับ",
+    "A saved optional field can become required only with conditional logic.": "ฟิลด์ที่ไม่บังคับซึ่งบันทึกแล้วจะเปลี่ยนเป็นฟิลด์บังคับได้ด้วยตรรกะแบบมีเงื่อนไขเท่านั้น"
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",
@@ -5467,7 +5578,14 @@
     "Sent {username} a password reset link": "ส่งลิงก์รีเซ็ตรหัสผ่านให้ {username} แล้ว",
     "{username} made new recovery codes": "{username} สร้างรหัสกู้คืนใหม่",
     "{username} signed in with a recovery code": "{username} ลงชื่อเข้าใช้ด้วยรหัสกู้คืน",
-    "Unused recovery codes left: {count}": "รหัสกู้คืนที่ยังไม่ได้ใช้ที่เหลืออยู่: {count}"
+    "Unused recovery codes left: {count}": "รหัสกู้คืนที่ยังไม่ได้ใช้ที่เหลืออยู่: {count}",
+    "You can only manage roles with capabilities you have.": "คุณจัดการได้เฉพาะบทบาทที่มีสิทธิ์อยู่ในขอบเขตสิทธิ์ของคุณ",
+    "Transferred article {article} from {previous} to {username}": "โอนบทความ {article} จาก {previous} ให้ {username} แล้ว",
+    "Save or undo your grant changes before resetting the authenticator.": "บันทึกหรือย้อนการเปลี่ยนแปลงสิทธิ์ก่อนรีเซ็ตแอปยืนยันตัวตน",
+    "Cancel pending change": "ยกเลิกการเปลี่ยนแปลงที่รออยู่",
+    "Pending change canceled.": "ยกเลิกการเปลี่ยนแปลงที่รออยู่แล้ว",
+    "There is no pending change. Reload the page.": "ไม่มีการเปลี่ยนแปลงที่รออยู่ โปรดโหลดหน้าใหม่",
+    "Linked, provider unavailable": "เชื่อมโยงแล้ว ผู้ให้บริการไม่พร้อมใช้งาน"
   },
   "features/users/notification-messages": {
     "Notifications": "การแจ้งเตือน",
@@ -5625,7 +5743,6 @@
     "Scope": "วัตถุประสงค์",
     "Whole site only": "เว็บไซต์ทั้งหมดเท่านั้น",
     "One language required": "ภาษาที่ต้องการ",
-    "Any language or article": "ภาษาหรือบทความใด ๆ",
     "Read drafts": "อ่านโครงการ",
     "Publish": "เผยแพร่",
     "Moderate discussion": "การสนทนาที่ moderate",
@@ -5702,7 +5819,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "เพิ่มผู้ใช้แล้ว อีเมลคำเชิญกำลังถูกส่ง ลิงก์ใช้ได้ 72 ชั่วโมง",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "ส่งลิงก์รีเซ็ตรหัสผ่านไปยังที่อยู่กู้คืนของบัญชีนี้ ลิงก์ใช้ได้ครั้งเดียวภายใน 30 นาที",
     "Reset link sent.": "ส่งลิงก์รีเซ็ตแล้ว",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "ลิงก์ที่ส่งภายใน 30 นาทีที่ผ่านมายังใช้ได้อยู่ โปรดขอให้เขาตรวจสอบอีเมล",
     "This account has no recovery address. Ask its holder to add one on their profile.": "บัญชีนี้ไม่มีที่อยู่กู้คืน โปรดขอให้เจ้าของบัญชีเพิ่มในโปรไฟล์",
     "This server does not send account mail. Set a new password with pressprout user recover.": "เซิร์ฟเวอร์นี้ไม่ส่งอีเมลเกี่ยวกับบัญชี ตั้งรหัสผ่านใหม่ด้วย pressprout user recover",
     "Could not send the reset link.": "ส่งลิงก์รีเซ็ตไม่ได้",
@@ -5743,7 +5859,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "ทุกภาษาหรือภาษาเดียว",
+    "An invitation or password reset link still works. Ask them to check their mail.": "ลิงก์เชิญหรือลิงก์รีเซ็ตรหัสผ่านยังใช้ได้ โปรดแจ้งให้ผู้ใช้ตรวจสอบอีเมล",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "ทำอุปกรณ์หายใช่ไหม ขอให้ผู้ดูแลระบบคนอื่นรีเซ็ตแอปยืนยันตัวตนของคุณในเมนูผู้ใช้ ผู้ดูแลเซิร์ฟเวอร์ยังเรียกใช้ pressprout user authenticator-reset ได้หลังจากตรวจสอบตัวตนของคุณแล้ว",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "ออกจากระบบในที่อื่นทั้งหมดไม่ได้ เลือก “ออกจากระบบในที่อื่นทั้งหมด” เพื่อลองอีกครั้ง"
   },
   "field-default": {
     "Enter valid text without null characters.": "ใส่ข้อความที่ถูกต้องโดยไม่มีตัวอักษร null",
@@ -5852,7 +5972,9 @@
     "{label}, saved draft": "{label} , บันทึกการออกแบบ",
     "Revision {revision} · {title} · {date} · {actor}": "การแก้ไข {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent} ในนามของ {editor}",
-    "{agent}, on behalf of a removed account": "{agent} ในนามของบัญชีที่ถูกลบ"
+    "{agent}, on behalf of a removed account": "{agent} ในนามของบัญชีที่ถูกลบ",
+    "Assigned term IDs": "ID ของคำที่กำหนดไว้",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "กู้คืนฉบับแก้ไข {revision} ไม่ได้ เนื่องจากส่วนที่ใช้ซ้ำได้ถูกลบถาวรแล้ว"
   },
   "image-picker-messages": {
     "Preview image": "ภาพถ่ายภาพ",
@@ -5991,7 +6113,9 @@
     "Inspect source revision {rev}": "ตรวจสอบแหล่งข้อมูลการตรวจสอบ {rev}",
     "Retry source revision": "Retry แก้ไขแหล่งที่มา",
     "Source blocks and fields": "บล็อกแหล่งที่มาและสนาม",
-    "Acknowledge this source revision": "ยอมรับการแก้ไขแหล่งที่มานี้"
+    "Acknowledge this source revision": "ยอมรับการแก้ไขแหล่งที่มานี้",
+    "The source edition is in the trash.": "ฉบับต้นทางอยู่ในถังขยะ",
+    "You do not have access to the source edition.": "คุณไม่มีสิทธิ์เข้าถึงฉบับต้นทาง"
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "เปรียบเทียบ overlapping edits",
@@ -6096,7 +6220,8 @@
     "Inline image": "รูปภาพภายใน",
     "Gallery image": "แกลเลอรี่ภาพ",
     "Publish": "เผยแพร่",
-    "Withdraw": "การถอน"
+    "Withdraw": "การถอน",
+    "Earlier revisions": "ฉบับแก้ไขก่อนหน้า"
   },
   "rich-editor-messages": {
     "Paragraph text": "ข้อความ",
@@ -6152,12 +6277,15 @@
     "Visual": "ภาพรวม",
     "HTML source": "HTML แหล่งที่มา",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "HTML นี้มีเนื้อหาที่โปรแกรมแก้ไขภาพไม่สามารถเก็บรักษาได้ แก้ไขแหล่งที่มา HTML เพื่อใช้โปรแกรมแก้ไขภาพ",
-    "Try a smaller edit or switch to HTML source.": "ลองแก้ไขขนาดเล็กหรือเปลี่ยนไปยัง HTML แหล่งที่มา"
+    "Try a smaller edit or switch to HTML source.": "ลองแก้ไขขนาดเล็กหรือเปลี่ยนไปยัง HTML แหล่งที่มา",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "ระบบนำลิงก์บางส่วนที่วางออกเนื่องจากไม่รองรับปลายทางหรือแอตทริบิวต์"
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML จะเกิน {size} KiB",
     "The field would exceed {count} content nodes.": "ภาคจะเกิน {count} ปุ่มเนื้อหา",
-    "The formatting would exceed {depth} levels of HTML nesting.": "การจัดรูปแบบจะเกิน {depth} ระดับของ HTML นก."
+    "The formatting would exceed {depth} levels of HTML nesting.": "การจัดรูปแบบจะเกิน {depth} ระดับของ HTML นก.",
+    "The article would exceed {count} blocks.": "บทความจะมีมากกว่า {count} บล็อก",
+    "The article would exceed {count} list items.": "บทความจะมีรายการในลิสต์เกิน {count} รายการ"
   },
   "schedule-messages": {
     "Publish": "เผยแพร่",
@@ -6228,7 +6356,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "ไม่มีตารางในวันที่เหล่านี้ เปลี่ยนวันที่หรือตัวกรองหรือเปิดบทความเพื่อวางแผน",
     "Untitled article": "บทความที่ไม่มีชื่อ",
     "Ends": "ระยะเวลา",
-    "Load more schedules": "โหลดอีกนโยบาย"
+    "Load more schedules": "โหลดอีกนโยบาย",
+    "Load more schedules to see the rest of this day.": "โหลดกำหนดการเพิ่มเติมเพื่อดูช่วงที่เหลือของวันนี้"
   },
   "schema-messages": {
     "text": "หมายเลขรุ่น",
@@ -6499,7 +6628,6 @@
     "Signed proposal received.": "ข้อเสนอที่ได้รับการลงนาม",
     "Source revocation accepted. The local edition is retained.": "การยกเลิกแหล่งที่มาได้รับการยอมรับ การพิมพ์ท้องถิ่นจะถูกเก็บรักษา",
     "Edition detached. The local edition is retained.": "การพิมพ์แยกออก การพิมพ์ท้องถิ่นจะถูกเก็บรักษา",
-    "Detach this edition from future signed proposals?": "กําจัดรุ่นนี้จากข้อเสนอที่ลงนามในอนาคตหรือไม่",
     "Source changed": "แหล่งที่เปลี่ยน",
     "Local changed": "การเปลี่ยนแปลงท้องถิ่น",
     "Active": "การกระทํา",
@@ -6513,7 +6641,11 @@
     "Revocation": "การยกเลิก",
     "Unchanged": "ไม่เปลี่ยนแปลง",
     "Same content": "เนื้อหาเดียวกัน",
-    "Conflict": "การขัดแย้ง"
+    "Conflict": "การขัดแย้ง",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "ยกเลิกการเชื่อมโยงฉบับนี้ไหม หากต้องการเชื่อมโยงอีกครั้ง ต้องมีข้อมูลอัปเดตที่ใหม่กว่าพร้อมลายเซ็นจากแหล่งเดิมและต้องขอความยินยอมใหม่",
+    "Local excerpt": "ข้อความคัดย่อในระบบ",
+    "Incoming excerpt": "ข้อความคัดย่อที่ได้รับ",
+    "Renew subscription": "ต่ออายุการสมัครรับข้อมูล"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "แท็กแยกต่างหากด้วยคัมมัส",
@@ -6870,7 +7002,13 @@
     "Your current account has no capability to give a key.": "บัญชีปัจจุบันของคุณไม่มีความสามารถที่จะให้กับคีย์ได้",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "การอ่านและดูตัวอย่างฉบับร่างมาพร้อมกับเนื้อหา SEO หรือการเผยแพร่ เมื่อระบุภาษา จะมีผลเฉพาะเนื้อหา SEO การเผยแพร่ การสนทนา และแบบฟอร์ม",
     "Choose at least one permission.": "เลือกสิทธิ์อย่างน้อยหนึ่งรายการ",
-    "Leave it empty to use every language your account can.": "เว้นว่างไว้เพื่อใช้ทุกภาษาที่บัญชีของคุณใช้ได้"
+    "Leave it empty to use every language your account can.": "เว้นว่างไว้เพื่อใช้ทุกภาษาที่บัญชีของคุณใช้ได้",
+    "Clear this permission to use a language.": "ยกเลิกการเลือกสิทธิ์นี้เพื่อใช้ภาษา",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP กำหนดให้คีย์หมดอายุภายใน 30 วันนับจากวันที่สร้าง การหมุนเวียนคีย์จะคงวันที่เดิมไว้",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "วันหมดอายุนี้ใช้ได้กับ HTTP เท่านั้น สำหรับ MCP ให้ลดอายุการใช้งานเหลือไม่เกิน 30 วันนับจากวันที่สร้าง",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "ครบกำหนด 30 วันของ MCP แล้ว โปรดสร้างคีย์ใหม่สำหรับ MCP",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "จำนวนคีย์ถึงขีดจำกัดแล้ว เพิกถอนคีย์ที่ไม่ได้ใช้เพื่อให้มีที่ว่างสำหรับคีย์ที่ใช้งาน หากจำนวนคีย์ที่เก็บไว้เต็มแล้ว ให้รอจนกว่าประวัติคีย์จะหมดอายุ",
+    "This key is inactive. Revoke it and create a replacement.": "คีย์นี้ไม่ได้ใช้งานอยู่ โปรดเพิกถอนแล้วสร้างคีย์ทดแทน"
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "เชื่อมโยงกับฉบับภาษาอื่นที่มีอยู่",
@@ -6916,9 +7054,6 @@
     "Expired": "หมดอายุ",
     "Revoked": "เพิกถอนแล้ว",
     "Revoke": "เพิกถอน",
-    "Publishes without approval": "เผยแพร่โดยไม่ต้องอนุมัติ",
-    "Allow publishing without approval": "อนุญาตให้เผยแพร่โดยไม่ต้องอนุมัติ",
-    "Require approval for publishing": "ต้องได้รับอนุมัติก่อนเผยแพร่",
     "No agent is connected.": "ไม่มีเอเจนต์ที่เชื่อมต่อ",
     "Next page": "หน้าต่อไป",
     "Requested": "ขอเมื่อ",
@@ -6978,7 +7113,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "การเปลี่ยนแปลงโดยไม่ต้องขออนุมัติ",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "ภายในขอบเขตสิทธิ์ที่มีอยู่ เอเจนต์นี้ข้ามขั้นตอนอนุมัติได้เมื่อเผยแพร่ ยกเลิกการเผยแพร่ ตั้งเวลา ยกเลิกกำหนดการ ย้ายบทความไปถังขยะ สร้างประเภทเนื้อหา อัปเดตสคีมา บันทึกงานออกแบบ และล้างแคช",
+    "Allow changes without approval": "อนุญาตให้เปลี่ยนแปลงโดยไม่ต้องขออนุมัติ",
+    "Require approval for changes": "กำหนดให้ขออนุมัติการเปลี่ยนแปลง"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7105,10 +7244,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "ผู้เข้าชมจะเห็นประกาศปิดปรับปรุง (HTTP 503) เจ้าหน้าที่ยังแก้ไขใน Desk ได้ เจ้าหน้าที่ที่เข้าสู่ระบบแล้วจะข้ามประกาศได้ก็ต่อเมื่อ Desk และเว็บไซต์สาธารณะใช้ชื่อโฮสต์เดียวกัน",
+    "The maintenance message cannot exceed 500 characters.": "ข้อความแจ้งปิดปรับปรุงต้องไม่เกิน 500 อักขระ"
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7234,7 +7374,6 @@
   },
   "audit#screen": {
     "Load more": "โหลดเพิ่มเติม",
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7253,7 +7392,14 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated"
+    "SEO focus updated": "SEO focus updated",
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "การลบถาวรจะแทนที่รายการก่อนหน้าของบทความนั้นด้วยบันทึกการลบเพียงรายการเดียว",
+    "Permanently deleted": "ลบถาวรแล้ว",
+    "Redirect set": "ตั้งค่าการเปลี่ยนเส้นทางแล้ว",
+    "Redirect removed": "ลบการเปลี่ยนเส้นทางแล้ว",
+    "Host ID": "ID บุคคลทั่วไป",
+    "Deleted revisions": "ฉบับแก้ไขที่ลบแล้ว",
+    "Deleted audit entries": "รายการตรวจสอบที่ลบแล้ว"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7291,7 +7437,14 @@
     "Event": "กิจกรรม",
     "Duration": "ระยะเวลา",
     "Outcome": "ผลลัพธ์",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "แก้ไข",
+    "Edit webhook": "แก้ไขเว็บฮุก",
+    "Save changes": "บันทึกการเปลี่ยนแปลง",
+    "Webhook updated.": "อัปเดตเว็บฮุกแล้ว",
+    "Leave blank to keep the current signing secret.": "เว้นว่างไว้เพื่อคงคีย์ลับที่ใช้ลงนามในปัจจุบัน",
+    "Enable the webhook before sending a test.": "เปิดใช้งานเว็บฮุกก่อนส่งคำขอทดสอบ",
+    "Delivery reference": "รหัสอ้างอิงการส่ง"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7325,7 +7478,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "ยังไม่ได้ตั้งค่า ตั้งค่า --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) แล้วรีสตาร์ต ขณะที่เปิดการป้องกันอยู่ แบบฟอร์มจะปฏิเสธการส่งทุกครั้งจนกว่าจะตั้งค่า",
     "This is Google's test key: every check passes. Use it only for local development.": "นี่คือคีย์ทดสอบของ Google: การตรวจสอบทุกครั้งจะผ่าน ใช้สำหรับการพัฒนาในเครื่องเท่านั้น",
     "Save spam protection": "บันทึกการป้องกันสแปม",
-    "Spam protection saved.": "บันทึกการป้องกันสแปมแล้ว"
+    "Spam protection saved.": "บันทึกการป้องกันสแปมแล้ว",
+    "Retry": "ลองอีกครั้ง",
+    "Loading fields...": "กำลังโหลดฟิลด์...",
+    "This type has no writable form fields.": "ประเภทนี้ไม่มีฟิลด์แบบฟอร์มที่กรอกข้อมูลได้",
+    "Notification action": "การดำเนินการแจ้งเตือน",
+    "Keep current action": "คงการดำเนินการปัจจุบันไว้",
+    "Use email addresses": "ใช้ที่อยู่อีเมล",
+    "Turn off notifications": "ปิดการแจ้งเตือน",
+    "Disable": "Disable",
+    "Form disabled.": "ปิดใช้งานแบบฟอร์มแล้ว",
+    "Load more": "โหลดเพิ่มเติม"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7441,7 +7604,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7566,6 +7728,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} ของจำนวนผู้ใช้ที่ใช้งานอยู่เมื่อรวมทุกช่องทาง",
+    "Google authentication failed.": "ยืนยันตัวตนกับ Google ไม่สำเร็จ",
+    "Reconnect Google": "เชื่อมต่อ Google อีกครั้ง",
+    "Disconnect Google": "ยกเลิกการเชื่อมต่อ Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "ยกเลิกการเชื่อมต่อ Google และลบข้อมูลรับรองที่บันทึกไว้และรายงานในแคชไหม แท็กการวัดผลบนเว็บไซต์นี้จะยังคงอยู่",
+    "Google disconnected.": "ยกเลิกการเชื่อมต่อ Google แล้ว"
   }
 }

@@ -5,12 +5,18 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"github.com/google/uuid"
+)
+
+var (
+	ErrAgentInboxFull    = fmt.Errorf("%w: agent approval inbox full", ErrConflict)
+	ErrAgentDraftChanged = fmt.Errorf("%w: agent draft revision changed", ErrConflict)
 )
 
 const (
@@ -115,7 +121,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			// The person approving sees the current draft: an agent may only ask to
 			// publish or schedule exactly that revision.
 			if revision, ok := requestedRevision(operation, arguments); ok && revision != status.DraftRevision {
-				return ErrConflict
+				return ErrAgentDraftChanged
 			}
 			locale = status.Locale
 		}
@@ -125,7 +131,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			return err
 		}
 		if connection >= agentRequestConnectionLimit || total >= agentRequestSiteLimit {
-			return ErrConflict
+			return ErrAgentInboxFull
 		}
 		id := uuid.New()
 		expires := now.Add(AgentRequestLifetime)

@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Αρχείο συγκαταθέσεων",
+    "Loading…": "Φορτώνοντας...",
+    "Previous page": "Προηγούμενη σελίδα",
+    "Next page": "Επόμενη σελίδα",
+    "Page {page} · {count} records": "Σελίδα {page} · {count} εγγραφές",
+    "Settings saved. Consent controls are still active.": "Οι ρυθμίσεις αποθηκεύτηκαν. Τα στοιχεία ελέγχου συγκατάθεσης παραμένουν ενεργά.",
+    "Settings saved. Could not verify whether consent controls are off.": "Οι ρυθμίσεις αποθηκεύτηκαν. Δεν ήταν δυνατή η επαλήθευση της απενεργοποίησης των στοιχείων ελέγχου συγκατάθεσης.",
+    "Retry disabling consent": "Νέα προσπάθεια απενεργοποίησης της συγκατάθεσης"
   },
   "features/article-history/messages": {
     "Read revision history": "Ανάγνωση ιστορικού αναθεωρήσεων",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "Η διεύθυνση δεν μπορούσε να επιβεβαιωθεί. Δοκιμάστε ξανά αργότερα.",
     "Password saved. Sign in with your username and new password.": "Ο κωδικός πρόσβασης αποθηκεύτηκε. Συνδεθείτε με το όνομα χρήστη και τον νέο κωδικό σας.",
     "Choose your password": "Επιλέξτε τον κωδικό πρόσβασής σας",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Αυτός ο σύνδεσμος πρόσκλησης δεν είναι έγκυρος ή έχει λήξει. Ζητήστε από τον διαχειριστή του ιστότοπου να σας προσκαλέσει ξανά.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Καλώς ήρθατε! Επιλέξτε τον κωδικό πρόσβασης για τον λογαριασμό στον οποίο σας προσκάλεσαν και συνδεθείτε με το όνομα χρήστη από το email.",
     "Saving…": "Αποθήκευση…",
     "Save password": "Αποθήκευση κωδικού πρόσβασης",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Κωδικοί ανάκτησης Pressprout",
     "Use a recovery code": "Χρήση κωδικού ανάκτησης",
     "Use your authenticator app": "Χρήση της εφαρμογής ελέγχου ταυτότητας",
-    "Recovery code": "Κωδικός ανάκτησης"
+    "Recovery code": "Κωδικός ανάκτησης",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Αυτό το κλειδί ρύθμισης έληξε. Ξεκινήστε ξανά τη ρύθμιση και αντικαταστήστε την παλιά καταχώριση στην εφαρμογή ελέγχου ταυτότητας.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Αυτός ο σύνδεσμος πρόσκλησης δεν είναι έγκυρος ή έχει λήξει. Ζητήστε επαναφορά κωδικού με το όνομα χρήστη σας στη σελίδα σύνδεσης ή ζητήστε από τον διαχειριστή του ιστοτόπου να σας στείλει σύνδεσμο επαναφοράς."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Μετατροπή WordPress ACF κείμενο",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Η αποθήκευση ανακύκλωσης δεν είναι διαθέσιμη. Κρατήστε αυτή τη σελίδα ανοιχτή, ενώ το αποτέλεσμα του αιτήματος είναι άγνωστο.",
     "Loading approved image request…": "Φωτογραφία: Εγκρίθηκε η αίτηση για την...",
     "Loading recent image requests…": "Φωτογραφίες πρόσφατων αιτημάτων...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Ελέγξτε και επιλύστε ή εγκαταλείψτε ρητά αβέβαιες αιτήσεις εικόνας πριν ξεκινήσετε μια άλλη.",
     "Image brief": "Εικόνα Σύντομη",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Χρησιμοποιήστε μέχρι 4096 bytes UTF-8 στην εικόνα σύντομη.",
     "Retry same image request": "Επαναφορά της ίδιας αίτησης εικόνας",
@@ -317,7 +325,6 @@
     "Model:": "Το μοντέλο:",
     "Request": "Αίτηση",
     "Result code:": "Κωδικός Αποτέλεσης :",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Η ολοκλήρωση του παρόχου είναι άγνωστη. Ανανεώστε αυτό το αίτημα ή να το εγκαταλείψετε ρητά πριν ξεκινήσετε ένα άλλο. Η εγκατάλειψη δεν αποδεικνύει ότι ο πάροχος σταμάτησε ή ότι δεν πραγματοποιήθηκε κόστος.",
     "Abandon uncertain request": "Απαλλαγή από αβέβαιη αίτηση",
     "Cancel image request": "Ακύρωση αιτήματος εικόνας",
     "The generated version is private.": "Η δημιουργημένη έκδοση είναι ιδιωτική.",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Η προσθήκη αυτής της εικόνας θα υπερβαίνει το όριο σώματος 2 MiB. Μειώστε πρώτα το σώμα.",
     "There is no proposed image to add.": "Δεν υπάρχει προτεινόμενη εικόνα για να προσθέσετε.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Η εικόνα που παρουσιάστηκε άλλαξε ενώ αυτή η πρόταση επανεξετάζεται. Η τρέχουσα επιλογή σας διατηρείται.",
-    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί."
+    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Η έκβαση ορισμένων αιτημάτων εικόνας είναι αβέβαιη. Ελέγξτε την κατάστασή τους πριν υποβάλετε ξανά τις ίδιες οδηγίες.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Δεν είναι γνωστό αν ο πάροχος ολοκλήρωσε την εργασία. Ελέγξτε αυτό το αίτημα πριν υποβάλετε ξανά τις οδηγίες. Η εγκατάλειψη του αιτήματος δεν εγγυάται ότι ο πάροχος σταμάτησε ή ότι δεν υπήρξε χρέωση.",
+    "Load older image requests": "Φόρτωση παλαιότερων αιτημάτων εικόνας",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Αυτή η διεργασία χρησιμοποιεί διαφορετικό πάροχο ή συνταγή. Διατηρήστε σε λειτουργία μια διεργασία με τις αρχικές ρυθμίσεις μέχρι να ολοκληρωθούν οι εργασίες της ή να επιβεβαιωθεί η ακύρωσή τους."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Ελέγξτε τις ακριβείς φράσεις",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Οι προτάσεις πλούσιου κειμένου πρέπει να διατηρούν τα αρχικά όρια και δεν μπορούν να προσθέσουν διαλείμματα γραμμών.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Αυτό το πεδίο άλλαξε. Κρατήστε τις επεξεργασίες σας ή ζητήστε νέες προτάσεις μετά την αποθήκευση.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Κρατήστε τα περιθώρια όριο πλούσιου κειμένου και διακοπές γραμμών δομής αμετάβλητες.",
-    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί."
+    "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Διορθώστε τον κώδικα HTML του κυρίως κειμένου ή αναιρέστε τις αλλαγές στον κώδικα πριν προσθέσετε κείμενο."
   },
   "article-messages": {
     "Language": "Γλώσσα",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "Αυτό το αντίγραφο ανάκτησης δεν είναι πλέον διαθέσιμο.",
     "This account cannot recover edits for this locale.": "Αυτός ο λογαριασμός δεν μπορεί να ανακτήσει επεξεργασίες για αυτό το site.",
     "The content type for this recovery copy is unavailable.": "Ο τύπος περιεχομένου για αυτό το αντίγραφο ανάκτησης δεν είναι διαθέσιμος.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Ο κωδικός πρόσβασης ενημερώθηκε και το σχέδιο άλλαξε. Αναθεωρήστε το τρέχον σχέδιο πριν αποθηκεύσετε ξανά."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Ο κωδικός πρόσβασης ενημερώθηκε και το σχέδιο άλλαξε. Αναθεωρήστε το τρέχον σχέδιο πριν αποθηκεύσετε ξανά.",
+    "Review source article ↗": "Έλεγχος αρχικού άρθρου ↗",
+    "Use this source revision": "Χρήση αυτής της αναθεώρησης του αρχικού άρθρου",
+    "Revoke preview link": "Ανάκληση συνδέσμου προεπισκόπησης",
+    "Cancel": "Ακύρωση",
+    "Revision {revision} is scheduled for publication at {time}.": "Η αναθεώρηση {revision} έχει προγραμματιστεί για δημοσίευση στις {time}.",
+    "Withdraw and cancel scheduled publication": "Απόσυρση και ακύρωση της προγραμματισμένης δημοσίευσης",
+    "Withdraw and keep scheduled publication": "Απόσυρση και διατήρηση της προγραμματισμένης δημοσίευσης",
+    "The restored draft omits terms no longer available in this language.": "Το προσχέδιο που επαναφέρατε δεν περιλαμβάνει όρους που δεν είναι πλέον διαθέσιμοι σε αυτή τη γλώσσα.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Η αρχική αναθεώρηση δεν είναι διαθέσιμη. Οι αλλαγές σας παραμένουν αποθηκευμένες σε αυτό το πρόγραμμα περιήγησης, αλλά δεν μπορούν να συγχωνευτούν αυτόματα."
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",
@@ -643,7 +664,8 @@
     "Desktop": "Δισκογραφία",
     "Mobile": "κινητήρα",
     "{count} / {limit} characters": "{count} / {limit} χαρακτήρες",
-    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία."
+    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία.",
+    "Suggested snippet from article text": "Προτεινόμενο απόσπασμα από το κείμενο του άρθρου"
   },
   "block-messages": {
     "Add media": "Προσθήκη πολυμέσων",
@@ -1141,7 +1163,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Αυτό το ίχνος δεν είναι πλέον διαθέσιμο σε αυτή την περίπτωση. Ανανεώστε για να δείτε τα τρέχοντα δείγματα.",
     "Retry trace": "Ρέθυμνο ίχνος",
     "Loading request traces…": "Αίτηση για τα ίχνη...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Το δείγμα είναι αναπηρικό. {variable} όταν ξεκινάει ο διακομιστής.",
     "No sampled requests on this instance yet.": "Δεν υπάρχουν ακόμη δειγματοληπτικά αιτήματα σε αυτή την περίπτωση.",
     "Request diagnostics": "Ζητήστε διάγνωση",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Εκδηλώσεις δημοσίευσης από τη βάση δεδομένων της τοποθεσίας και ίχνη αιτήσεων που δειγματοληφθούν από αυτήν την περίπτωση διακομιστή.",
@@ -1174,7 +1195,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Το δείγμα έχει κλείσει.",
+    "HTML caching is disabled on this instance.": "Η προσωρινή αποθήκευση HTML είναι απενεργοποιημένη σε αυτή την εγκατάσταση."
   },
   "diagnostics": {
     "Module action": "ΕΝΟΤΗΤΑ ΔΡΑΣΗΣ",
@@ -1245,7 +1268,8 @@
     "Discussion policy saved.": "Η πολιτική συζήτησης σώθηκε.",
     "Discussion policy changed. Check the current setting and save again.": "Η πολιτική συζήτησης άλλαξε. Ελέγξτε την τρέχουσα ρύθμιση και αποθηκεύστε ξανά.",
     "Discussion status updated.": "Επικαιροποιήθηκε η κατάσταση συζήτησης.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Αυτό το σχόλιο άλλαξε ενώ το αναθεωρούσατε. Ελέγξτε την τρέχουσα κατάσταση πριν προσπαθήσετε ξανά."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Αυτό το σχόλιο άλλαξε ενώ το αναθεωρούσατε. Ελέγξτε την τρέχουσα κατάσταση πριν προσπαθήσετε ξανά.",
+    "Pending comments": "Σχόλια σε εκκρεμότητα"
   },
   "download-limits": {
     "Grant quota": "Χορηγούμενες ποσοστώσεις",
@@ -1323,7 +1347,12 @@
     "Withdraw": "αποχώρηση",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Επιλέξτε μια μελλοντική ώρα για κάθε ενέργεια και επιλέξτε το συμβάν όταν επαναλαμβάνεται μια τοπική ώρα.",
     "Due at ({timezone})": "Δύο φορές ({timezone})",
-    "Campaign authorized": "Επιτρεπόμενη εκστρατεία"
+    "Campaign authorized": "Επιτρεπόμενη εκστρατεία",
+    "Pending action to replace": "Εκκρεμής ενέργεια προς αντικατάσταση",
+    "Replace the pending actions shown above": "Αντικατάσταση των παραπάνω εκκρεμών ενεργειών",
+    "End at (optional)": "Τελειώστε στο (προαιρετικό)",
+    "End time occurrence": "Τελικός χρόνος συμβάντος",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Επιλέξτε μια έγκυρη ημερομηνία λήξης μετά τη δημοσίευση. Εάν η τοπική ώρα επαναλαμβάνεται, επιλέξτε την εμφάνισή της."
   },
   "editorial-review": {
     "Decision recorded": "Αποφάσεις καταγεγραμμένες",
@@ -1379,7 +1408,12 @@
     "Comment added.": "Πώς να προσθέσετε",
     "Review requested.": "Αναθεώρηση που ζητήθηκε.",
     "Review decision saved.": "Αποφασίστηκε η διάσωση.",
-    "The preview server returned an invalid URL.": "Ο προεπισκόπηση server επέστρεψε ένα άκυρο URL ."
+    "The preview server returned an invalid URL.": "Ο προεπισκόπηση server επέστρεψε ένα άκυρο URL .",
+    "Decision recorded by {username}": "Η απόφαση καταγράφηκε από τον χρήστη {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Μόλις ζητήσετε έλεγχο, αυτή και κάθε μελλοντική αναθεώρηση του άρθρου θα χρειάζονται ανεξάρτητη έγκριση πριν από τη δημοσίευση.",
+    "No independent publisher is available for this language.": "Δεν υπάρχει διαθέσιμος ανεξάρτητος εκδότης για αυτή τη γλώσσα.",
+    "Update reviewer": "Ενημέρωση ελεγκτή",
+    "Reviewer updated.": "Ο ελεγκτής ενημερώθηκε."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Φορτώνοντας τα εργαλεία της εκδοτικής...",
@@ -1452,7 +1486,8 @@
     "The cover image changed in your working draft.": "Η εικόνα του καλύμματος έχει αλλάξει στο σχέδιο εργασίας σας.",
     "The proposed image is unavailable as a cover.": "Η προτεινόμενη εικόνα δεν είναι διαθέσιμη ως εξώφυλλο.",
     "The request could not be completed.": "Το αίτημα δεν μπορούσε να ολοκληρωθεί.",
-    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία."
+    "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία.",
+    "Discard proposal and replace external access token": "Απόρριψη πρότασης και αντικατάσταση διακριτικού εξωτερικής πρόσβασης"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1717,7 +1752,14 @@
     "Body, fields and categories change in Edit.": "Το σώμα, τα πεδία και οι κατηγορίες αλλάζουν στο Edit.",
     "Choose a valid future time in your local time zone.": "Επιλέξτε μια έγκυρη μελλοντική ώρα στην τοπική ζώνη ώρας σας.",
     "Choose which occurrence of this local time to schedule.": "Επιλέξτε ποια εκδήλωση αυτής της τοπικής ώρας να προγραμματίσετε.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Προσθήκη ετικέτας στα προσχέδια",
+    "Remove tag from drafts": "Αφαίρεση ετικέτας από τα προσχέδια",
+    "Select articles in one language to edit tags.": "Επιλέξτε άρθρα μίας μόνο γλώσσας για να επεξεργαστείτε τις ετικέτες.",
+    "No matching articles in Trash.": "Δεν βρέθηκαν αντίστοιχα άρθρα στον κάδο απορριμμάτων.",
+    "Manage the pending schedule in Edit.": "Διαχειριστείτε τον εκκρεμή προγραμματισμό από την «Επεξεργασία».",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Το άρθρο παραλείφθηκε. Διαχειριστείτε τον εκκρεμή προγραμματισμό από την «Επεξεργασία» πριν ορίσετε το άρθρο ως ιδιωτικό.",
+    "Draft revision {revision} saved. Could not change the status.": "Η αναθεώρηση {revision} του προσχεδίου αποθηκεύτηκε. Η αλλαγή κατάστασης απέτυχε."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -1732,7 +1774,7 @@
     "Article deleted permanently.": "Το άρθρο διαγράφεται μόνιμα.",
     "{count} articles deleted permanently.": "{count} Τα άρθρα διαγράφονται μόνιμα.",
     "Menu items removed: {count}.": "Αφαίρεση στοιχείων μενού: {count} .",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Άλλα άρθρα εξακολουθούν να ενσωματώνουν αυτή την ενότητα, ή ένας εργαζόμενος παραδίδει τις εκδηλώσεις του. Δοκιμάστε ξανά αργότερα."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Μια αποθηκευμένη αναθεώρηση εξακολουθεί να ενσωματώνει αυτή την ενότητα ή μια διεργασία παραδίδει τα συμβάντα της."
   },
   "features/downloads/downloads-messages": {
     "Public URL": "Δημόσια διεύθυνση URL",
@@ -2013,15 +2055,19 @@
     "Copy": "Αντιγραφή",
     "Token copied.": "Τοποθετείται αντίγραφο .",
     "Could not copy. Select the token and copy it by hand.": "Δεν μπορούσε να αντιγράψει. Επιλέξτε το token και αντιγράψτε το με το χέρι.",
-    "Download URL": "Κατεβάστε URL",
-    "Terms URL": "ΑΡΧΙΚΗ URL",
     "Done": "Τέλος",
     "Download changed": "Download Αλλαγή",
     "Version removed": "Αφαιρέθηκε η έκδοση",
     "{count} downloads revoked.": {
       "one": "{count} λήψη ανακλήθηκε.",
       "other": "{count} λήψεις ανακλήθηκαν."
-    }
+    },
+    "Direct download URL": "URL άμεσης λήψης",
+    "Browser link": "Σύνδεσμος για το πρόγραμμα περιήγησης",
+    "Account ID": "Αναγνωριστικό λογαριασμού",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Το συνδεδεμένο άρθρο άλλαξε ή δεν είναι πλέον δημόσιο. Δημιουργήστε νέα λήψη για την τρέχουσα δημόσια αναθεώρηση και αντικαταστήστε τους παλιούς συνδέσμους και τις παλιές άδειες πρόσβασης.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Να αρχειοθετηθεί το {name}; Οι προηγούμενες άδειες πρόσβασης, οι σημειώσεις και οι λήψεις παραμένουν στο αρχείο. Για επαναφορά, προσθέστε ξανά την έκδοση.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Στείλτε στον παραλήπτη τον σύνδεσμο για το πρόγραμμα περιήγησης και κοινοποιήστε το διακριτικό χωριστά. Το άμεσο URL απαιτεί έλεγχο ταυτότητας."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Εκδότης",
@@ -2183,7 +2229,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "«Καταργήστε το {title}» Τα άρθρα που το χρησιμοποιούσαν κρατούν τα μπλοκ τους.",
     "Save": "Αποθήκευση",
     "Product reference": "Αναφορά προϊόντος",
-    "Select an approved product offer.": "Επιλέξτε μια εγκεκριμένη προσφορά προϊόντος."
+    "Select an approved product offer.": "Επιλέξτε μια εγκεκριμένη προσφορά προϊόντος.",
+    "Refresh patterns": "Ανανέωση μοτίβων",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Το μπλοκ {number} στο «{title}» παραπέμπει σε ενότητα που δεν είναι διαθέσιμη εδώ. Επιλέξτε άλλη ενότητα για να εισαγάγετε το μοτίβο."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2212,7 +2260,13 @@
     "Add media": "Προσθήκη πολυμέσων",
     "Insert into article": "Εισαγωγή στο άρθρο",
     "This content type has no body text. Use the title and its fields.": "Αυτός ο τύπος περιεχομένου δεν έχει κείμενο σώματος. Χρησιμοποιήστε τον τίτλο και τα πεδία του.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Αυτό το άρθρο έχει ακόμα κείμενο σώμα από πριν. Η αποθήκευση του αφαιρεί το σώμα. προηγούμενες αναθεωρήσεις το κρατούν."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Αυτό το άρθρο έχει ακόμα κείμενο σώμα από πριν. Η αποθήκευση του αφαιρεί το σώμα. προηγούμενες αναθεωρήσεις το κρατούν.",
+    "Restore from Trash": "Επαναφορά από τον κάδο απορριμμάτων",
+    "Choose a language": "Επιλογή γλώσσας",
+    "Could not load translations.": "Δεν μπορώ να φορτώσω μεταφράσεις.",
+    "Make revision {revision} public": "Ορισμός της αναθεώρησης {revision} ως δημόσιας",
+    "Make revision {revision} private": "Ορισμός της αναθεώρησης {revision} ως ιδιωτικής",
+    "Publish draft revision {revision}": "Δημοσίευση της αναθεώρησης {revision} του προσχεδίου"
   },
   "features/editor/fields/design": {
     "Content": "Περιεχόμενο",
@@ -2330,7 +2384,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "Ο/Η {name} επεξεργάζεται αυτό το άρθρο. Η επεξεργασία είναι σε παύση μέχρι να αποχωρήσει ή να αναλάβετε εσείς.",
     "You are editing this article. Others can read it until you leave.": "Επεξεργάζεστε αυτό το άρθρο. Οι άλλοι μπορούν να το διαβάσουν μέχρι να αποχωρήσετε.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Οι ζωντανές ενημερώσεις δεν είναι διαθέσιμες. Η αποθήκευση ελέγχει ακόμη για νεότερες αναθεωρήσεις.",
-    "Dismiss": "Απόρριψη"
+    "Dismiss": "Απόρριψη",
+    "Your editing session expired. Try taking over again.": "Η περίοδος επεξεργασίας σας έληξε. Δοκιμάστε ξανά να αναλάβετε την επεξεργασία.",
+    "This account cannot edit this article.": "Αυτός ο λογαριασμός δεν μπορεί να επεξεργαστεί το άρθρο.",
+    "Could not take over. Try again.": "Η ανάληψη της επεξεργασίας απέτυχε. Δοκιμάστε ξανά."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO έλεγχος",
@@ -2575,7 +2632,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Επιλέξτε μια μεταβλητή για να την εισαγάγετε στον δρομέα. Οι άγνωστες μεταβλητές δεν μπορούν να αποθηκευτούν.",
     "Template saved. New messages use it right away.": "Ο ναός σώθηκε. Τα νέα μηνύματα το χρησιμοποιούν αμέσως.",
     "The template cannot be saved. Correct the marked problems.": "Ο ναός δεν μπορεί να σωθεί. Διορθώστε τα επισημασμένα προβλήματα.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Αυτός ο ναός άλλαξε αλλού. Ο επεξεργαστής εμφανίζει τώρα την αποθηκευμένη έκδοση, εφαρμόστε ξανά τις αλλαγές σας.",
     "Could not save the template.": "Δεν μπορούσαν να σώσουν το ναό.",
     "The built-in text applies again.": "Το ενσωματωμένο κείμενο εφαρμόζεται και πάλι.",
     "Could not reset the template.": "Δεν μπορούσα να επαναφέρω το ναό.",
@@ -2795,7 +2851,11 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Αυτό το πρότυπο άλλαξε αλλού. Συγκρίνετε το προσχέδιό σας με το αποθηκευμένο κείμενο παρακάτω.",
+    "Reapply draft": "Εκ νέου εφαρμογή προσχεδίου",
+    "Keep only one route for {sender}.": "Διατηρήστε μόνο μία διαδρομή για τον αποστολέα {sender}.",
+    "The message content has expired and cannot be resent.": "Το περιεχόμενο του μηνύματος έληξε και δεν μπορεί να σταλεί ξανά."
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Αυτή η έκδοση δεν είναι διαθέσιμη.",
@@ -2934,7 +2994,6 @@
     "Newest": "ΝΕΟΙ",
     "Show this version": "Δείξτε αυτή την έκδοση",
     "Upload a new version": "Ανεβάστε μια νέα έκδοση",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Μια νέα έκδοση διατηρεί τη θέση αυτού του αρχείου στη βιβλιοθήκη και ξεκινά με το alt κείμενο, τις επιγραφές, την περιγραφή και τα δικαιώματα αυτής της έκδοσης, τα οποία μπορείτε στη συνέχεια να επεξεργαστείτε. Τα άρθρα διατηρούν την έκδοση που χρησιμοποιούν ήδη μέχρι να αντικατασταθεί από έναν επεξεργαστή.",
     "Drop a file to upload": "Αφήστε ένα αρχείο για να ανεβάσετε",
     "Select a file": "Επιλέξτε ένα αρχείο",
     "Replacement file": "Αντικατάσταση αρχείου",
@@ -2968,7 +3027,15 @@
     "Library defaults · {language}": "Βιβλιοθήκη {language}",
     "The library alt text and caption could not be loaded.": "Το κείμενο και οι επιγραφές της βιβλιοθήκης δεν μπορούσαν να φορτωθούν.",
     "The article keeps its own copy; edit it there.": "Το άρθρο κρατά το δικό του αντίγραφο. επεξεργαστείτε το εκεί.",
-    "Select a file to see its details.": "Επιλέξτε ένα αρχείο για να δείτε τις λεπτομέρειες του."
+    "Select a file to see its details.": "Επιλέξτε ένα αρχείο για να δείτε τις λεπτομέρειες του.",
+    "Article revision": "Αναθεώρηση άρθρου",
+    "Video poster or subtitles": "Εικόνα εξωφύλλου βίντεο ή υπότιτλοι",
+    "Some selected files are no longer available. Review your selection and try again.": "Ορισμένα επιλεγμένα αρχεία δεν είναι πλέον διαθέσιμα. Ελέγξτε την επιλογή σας και δοκιμάστε ξανά.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "Οι εικόνες SEO πρέπει να είναι σε μορφή JPEG, PNG, GIF ή WebP. Η μορφή SVG δεν είναι διαθέσιμη.",
+    "Approve inline image": "Έγκριση ενσωματωμένης εικόνας",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Αυτή η εικόνα εξωφύλλου δεν εμφανίζεται στους επισκέπτες. Με την έγκριση, η εικόνα γίνεται αμέσως διαθέσιμη σε όλο τον ιστότοπο, ακόμη και αν αποτύχει η αποθήκευση των υποτίτλων.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Άλλος συντάκτης άλλαξε την εικόνα εξωφύλλου ή τους υπότιτλους. Αντιγράψτε τις αλλαγές σας πριν φορτώσετε ξανά τη σελίδα.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Η νέα έκδοση διατηρεί τη θέση του αρχείου στη βιβλιοθήκη και αντιγράφει το εναλλακτικό κείμενο, τις λεζάντες, την περιγραφή και τα δικαιώματα από την πιο πρόσφατη έκδοση ({source}). Μπορείτε έπειτα να επεξεργαστείτε αυτά τα στοιχεία. Τα άρθρα διατηρούν την έκδοση που ήδη χρησιμοποιούν μέχρι να την αντικαταστήσει ένας συντάκτης."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3172,7 +3239,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Κανένα μενού σε αυτή τη γλώσσα δεν έχει το κλειδί «{key}», οπότε αυτή η θέση δεν εμφανίζει κανένα μενού.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Αποσπάσματα από ένα προηγούμενο θέμα. Διαγράψτε το, ή διατηρήστε το για ένα θέμα που εμφανίζει αυτή τη θέση.",
     "Save changes": "Αποθήκευση αλλαγών",
-    "Primary menu": "Κύριο μενού"
+    "Primary menu": "Κύριο μενού",
+    "Selected locations will change when you save this menu with items.": "Οι επιλεγμένες θέσεις θα αλλάξουν όταν αποθηκεύσετε αυτό το μενού με στοιχεία.",
+    "Add an item before assigning this menu to a display location.": "Προσθέστε ένα στοιχείο πριν αντιστοιχίσετε το μενού σε θέση εμφάνισης.",
+    "The menu was saved, but its display locations could not be updated.": "Το μενού αποθηκεύτηκε, αλλά δεν ήταν δυνατή η ενημέρωση των θέσεων εμφάνισής του.",
+    "Retry display locations": "Νέα προσπάθεια ενημέρωσης θέσεων εμφάνισης"
   },
   "features/overview/overview-messages": {
     "Overview": "Επισκόπηση",
@@ -3400,7 +3471,15 @@
     "This page is already the root of a site section.": "Αυτή η σελίδα είναι ήδη η ρίζα μιας ενότητας ιστότοπου.",
     "The site section could not be saved.": "Δεν ήταν δυνατή η αποθήκευση της ενότητας ιστότοπου.",
     "Reload": "Επαναφόρτωση",
-    "Open the page tree": "Άνοιγμα του δέντρου σελίδων"
+    "Open the page tree": "Άνοιγμα του δέντρου σελίδων",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Αυτή η σελίδα είναι η ρίζα μιας ενότητας του ιστοτόπου. Για τη διαχείρισή της, ένας διαχειριστής του ιστοτόπου μπορεί να ενεργοποιήσει ξανά τις «Ενότητες ιστοτόπου».",
+    "The tree changed. Review the updated tree and try again.": "Το δέντρο άλλαξε. Ελέγξτε το ενημερωμένο δέντρο και δοκιμάστε ξανά.",
+    "The page tree is full.": "Το δέντρο σελίδων είναι πλήρες.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Προστέθηκαν {completed} από {total} σελίδες. Δεν ήταν δυνατή η προσθήκη της σελίδας «{title}». {cause}",
+    "Spaces left in the tree: {remaining}": "Διαθέσιμες θέσεις στο δέντρο: {remaining}",
+    "Select fewer pages to fit the tree.": "Επιλέξτε λιγότερες σελίδες για να χωρέσουν στο δέντρο.",
+    "Menu language": "Μηνιαίο γλώσσα",
+    "Pages without a menu in their language show no navigation links.": "Οι σελίδες χωρίς μενού στη γλώσσα τους δεν εμφανίζουν συνδέσμους πλοήγησης."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3783,7 +3862,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Η ενιαία σύνδεση είναι απενεργοποιημένη.",
+    "Settings › Modules": "Ρυθμίσεις › Μονάδες",
+    "Checking sign-in providers…": "Έλεγχος παρόχων σύνδεσης…",
+    "Could not check sign-in providers.": "Δεν ήταν δυνατός ο έλεγχος των παρόχων σύνδεσης."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Αναζήτηση τίτλου",
@@ -4048,7 +4131,13 @@
     "Keep my edits": "Κρατήστε τα edits μου",
     "Use saved details": "Χρησιμοποιήστε αποθηκευμένες λεπτομέρειες",
     "Your network access is no longer available.": "Η πρόσβαση στο δίκτυο σας δεν είναι πλέον διαθέσιμη.",
-    "Discard your unsaved directory edits?": "Απορρίψτε τα μη αποθηκευμένα σας εκδόσεις καταλόγου;"
+    "Discard your unsaved directory edits?": "Απορρίψτε τα μη αποθηκευμένα σας εκδόσεις καταλόγου;",
+    "Cancel reservation for {name}": "Ακύρωση κράτησης για {name}",
+    "Unregister {name}": "Κατάργηση εγγραφής για {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Να ακυρωθεί η κράτηση για {name} και να αποδεσμευτούν το κλειδί και οι διευθύνσεις της;",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Να αφαιρεθεί το {name} από τον κατάλογο; Η εγκατάσταση και οι διαδρομές που έχουν τεθεί σε λειτουργία θα παραμείνουν ανέπαφες.",
+    "Directory entry removed.": "Η καταχώριση αφαιρέθηκε από τον κατάλογο.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Δεν ήταν δυνατή η κατάργηση αυτής της καταχώρισης. Ανανεώστε τη λίστα ιστοτόπων για να ελέγξετε αν υπάρχουν αλλαγές. Οι κρατήσεις δεν μπορούν να ακυρωθούν αφού ξεκινήσει η παροχή πόρων."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Περμαλίνκ",
@@ -4157,7 +4246,9 @@
     "Use saved settings": "Χρησιμοποιήστε αποθηκευμένες ρυθμίσεις",
     "Could not save reading settings. Check that each chosen page is still public.": "Δεν μπορώ να αποθηκεύσω τις ρυθμίσεις ανάγνωσης. Βεβαιωθείτε ότι κάθε επιλεγμένη σελίδα είναι ακόμα δημόσια.",
     "The default language is served at /. Every other language is served at /<code>/.": "Η προεπιλεγμένη γλώσσα εξυπηρετείται στο /. Όλες οι άλλες γλώσσες εξυπηρετούνται με /<code>/.",
-    "Served at {path}": "ΣΕ {path} ΕΠΙΧΕΙΡΗΣΕΙΣ"
+    "Served at {path}": "ΣΕ {path} ΕΠΙΧΕΙΡΗΣΕΙΣ",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Επιλέξτε διαφορετικές σελίδες για την αρχική σελίδα και τη σελίδα αναρτήσεων ή καταργήστε την επιλογή της σελίδας αναρτήσεων.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Αυτή η γλώσσα άλλαξε αλλού. Αν διατηρήσετε τις αλλαγές σας, η γλώσσα θα παραμείνει. Αφαιρέστε την ξανά για να επιβεβαιώσετε τη διαγραφή."
   },
   "features/settings/search-messages": {
     "Search settings": "Ρυθμίσεις αναζήτησης",
@@ -4179,7 +4270,8 @@
     "Ready": "Έτοιμο",
     "Not ready": "Μη έτοιμο",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Οι αλλαγές ισχύουν σε όλους τους διακομιστές. Τα διαπιστευτήρια σύνδεσης και τα εγκατεστημένα μοντέλα διαχειρίζονται από τον χειριστή του διακομιστή.",
-    "Desired mode: {mode}": "Επιθυμητή λειτουργία: {mode}"
+    "Desired mode: {mode}": "Επιθυμητή λειτουργία: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "Η αναζήτηση με κατάταξη αποτελεσμάτων είναι διαθέσιμη σε ορισμένες γλώσσες. Στις υπόλοιπες γίνεται αναζήτηση με λέξεις-κλειδιά."
   },
   "features/settings/settings-messages": {
     "General": "στρατηγός",
@@ -4568,7 +4660,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Πρόσφατες εισαγωγές",
+    "Older imports": "Παλαιότερες εισαγωγές",
+    "Details omitted from the report: {count}": "Λεπτομέρειες που παραλείφθηκαν από την αναφορά: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Αυτός ο κανόνας άλλαξε αλλού. Επιλέξτε «Επεξεργασία» στην ανανεωμένη λίστα, ελέγξτε τις τελευταίες τιμές και εφαρμόστε ξανά τις αλλαγές σας.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Η έκβαση της δημιουργίας του αντιγράφου ασφαλείας {bundle} είναι άγνωστη. Ανανεώστε τον φάκελο και ελέγξτε το πακέτο πριν δοκιμάσετε ξανά."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Ταξινόμηση",
@@ -4678,7 +4775,10 @@
     "Could not load the terms.": "Δεν μπορούσα να φορτώσω τους όρους.",
     "Could not load the site languages.": "Δεν μπορώ να φορτώσω τις γλώσσες του ιστότοπου.",
     "Unknown taxonomy": "ΑΓΝΩΣΤΗ ΤΑΞΟΝΟΜΙΑ",
-    "This address names no taxonomy.": "Η διεύθυνση αυτή δεν ονομάζεται ταξινόμηση."
+    "This address names no taxonomy.": "Η διεύθυνση αυτή δεν ονομάζεται ταξινόμηση.",
+    "Current parent": "Τρέχουσα γονική κατηγορία",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Τα αποθηκευμένα προσαρμοσμένα πεδία και οι ανακατευθύνσεις από παλαιότερες διευθύνσεις αρχείου σε αυτή τη γλώσσα θα διαγραφούν.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Οι υποκατηγορίες ανεβαίνουν ένα επίπεδο μόνο όταν διαγραφεί η τελευταία μετάφραση της γονικής κατηγορίας."
   },
   "features/themes/themes-messages": {
     "Themes": "Θέματα",
@@ -4918,7 +5018,9 @@
     "Enter a colour as #rrggbb.": "Εισάγετε ένα χρώμα ως #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Εισάγετε έναν αριθμό με px, rem, em, ch, ex, vw, vh ή %.",
     "Enter font families separated by commas; quote names with spaces.": "Εισάγετε οικογένειες γραμματοσειρών χωρισμένες από κόμμες. αναφέρετε ονόματα με διαστήματα.",
-    "Choose one of the options.": "Επιλέξτε μία από τις επιλογές."
+    "Choose one of the options.": "Επιλέξτε μία από τις επιλογές.",
+    "Review restore to default": "Έλεγχος επαναφοράς στην προεπιλογή",
+    "Save or discard changes before activating a release.": "Αποθηκεύστε ή απορρίψτε τις αλλαγές πριν ενεργοποιήσετε μια έκδοση."
   },
   "features/types/types-messages": {
     "All types": "Όλοι οι τύποι",
@@ -5364,7 +5466,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Σχεδιάστε τα υποχρεωτικά πεδία πριν δημιουργήσετε τον τύπο. Τα πεδία που προστίθενται αργότερα πρέπει να είναι προαιρετικά.",
+    "Type created. Settings were not saved.": "Ο τύπος δημιουργήθηκε. Οι ρυθμίσεις δεν αποθηκεύτηκαν.",
+    "Retry settings": "Νέα προσπάθεια αποθήκευσης ρυθμίσεων",
+    "Schema update to version {version} is pending ({phase}).": "Εκκρεμεί ενημέρωση του σχήματος στην έκδοση {version} ({phase}).",
+    "Resume": "Συνέχιση",
+    "Hide from editor": "Απόκρυψη από το πρόγραμμα επεξεργασίας",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Οι τιμές παραμένουν διαθέσιμες στα θέματα και στο API. Μπορούν να αποκρυφτούν μόνο προαιρετικά πεδία χωρίς προεπιλεγμένες τιμές ή κανόνες που εξαρτώνται από αυτά.",
+    "New fields on a registered type must be optional.": "Τα νέα πεδία ενός καταχωρισμένου τύπου πρέπει να είναι προαιρετικά.",
+    "A saved optional field can become required only with conditional logic.": "Ένα αποθηκευμένο προαιρετικό πεδίο μπορεί να γίνει υποχρεωτικό μόνο με λογική υπό όρους."
   },
   "features/users/identity-messages": {
     "Add role": "Προσθέστε ρόλο",
@@ -5479,7 +5590,14 @@
     "Sent {username} a password reset link": "Στάλθηκε στον χρήστη {username} σύνδεσμος επαναφοράς κωδικού πρόσβασης",
     "{username} made new recovery codes": "Ο χρήστης {username} δημιούργησε νέους κωδικούς ανάκτησης",
     "{username} signed in with a recovery code": "Ο χρήστης {username} συνδέθηκε με κωδικό ανάκτησης",
-    "Unused recovery codes left: {count}": "Αχρησιμοποίητοι κωδικοί ανάκτησης που απομένουν: {count}"
+    "Unused recovery codes left: {count}": "Αχρησιμοποίητοι κωδικοί ανάκτησης που απομένουν: {count}",
+    "You can only manage roles with capabilities you have.": "Μπορείτε να διαχειρίζεστε μόνο ρόλους με δικαιώματα που διαθέτετε και εσείς.",
+    "Transferred article {article} from {previous} to {username}": "Το άρθρο {article} μεταβιβάστηκε από τον χρήστη {previous} στον χρήστη {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Αποθηκεύστε ή αναιρέστε τις αλλαγές στις άδειες πρόσβασης πριν επαναφέρετε την εφαρμογή ελέγχου ταυτότητας.",
+    "Cancel pending change": "Ακύρωση εκκρεμούς αλλαγής",
+    "Pending change canceled.": "Η εκκρεμής αλλαγή ακυρώθηκε.",
+    "There is no pending change. Reload the page.": "Δεν υπάρχει εκκρεμής αλλαγή. Φορτώστε ξανά τη σελίδα.",
+    "Linked, provider unavailable": "Συνδεδεμένο, μη διαθέσιμος πάροχος"
   },
   "features/users/notification-messages": {
     "Notifications": "Ειδοποιήσεις",
@@ -5637,7 +5755,6 @@
     "Scope": "ΣΚΟΠΙ",
     "Whole site only": "Μόνο ολόκληρη η ιστοσελίδα",
     "One language required": "Μια γλώσσα που απαιτείται",
-    "Any language or article": "Οποιαδήποτε γλώσσα ή άρθρο",
     "Read drafts": "Διαβάστε σχέδια",
     "Publish": "Δημοσίευση",
     "Moderate discussion": "Μικρή συζήτηση",
@@ -5717,7 +5834,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Ο χρήστης προστέθηκε. Το email πρόσκλησης είναι καθ' οδόν· ο σύνδεσμός του λειτουργεί για 72 ώρες.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Στείλτε σύνδεσμο επαναφοράς κωδικού πρόσβασης στη διεύθυνση ανάκτησης αυτού του λογαριασμού. Ο σύνδεσμος λειτουργεί μία φορά, για 30 λεπτά.",
     "Reset link sent.": "Ο σύνδεσμος επαναφοράς στάλθηκε.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Ένας σύνδεσμος που στάλθηκε τα τελευταία 30 λεπτά εξακολουθεί να λειτουργεί. Ζητήστε από τον χρήστη να ελέγξει το email του.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Αυτός ο λογαριασμός δεν έχει διεύθυνση ανάκτησης. Ζητήστε από τον κάτοχό του να προσθέσει μία στο προφίλ του.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Αυτός ο διακομιστής δεν στέλνει email λογαριασμών. Ορίστε νέο κωδικό πρόσβασης με την εντολή pressprout user recover.",
     "Could not send the reset link.": "Δεν ήταν δυνατή η αποστολή του συνδέσμου επαναφοράς.",
@@ -5758,7 +5874,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Όλες οι γλώσσες ή μία γλώσσα",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Ένας σύνδεσμος πρόσκλησης ή επαναφοράς κωδικού εξακολουθεί να ισχύει. Ζητήστε από τον χρήστη να ελέγξει την αλληλογραφία του.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Χάσατε τη συσκευή σας; Ζητήστε από άλλον διαχειριστή να επαναφέρει την εφαρμογή ελέγχου ταυτότητας από την ενότητα «Χρήστες». Ένας χειριστής του διακομιστή μπορεί επίσης να εκτελέσει την εντολή pressprout user authenticator-reset αφού επαληθεύσει την ταυτότητά σας.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Δεν ήταν δυνατή η αποσύνδεση από όλες τις άλλες συσκευές. Επιλέξτε «Αποσύνδεση από όλες τις άλλες συσκευές» για να δοκιμάσετε ξανά."
   },
   "field-default": {
     "Enter valid text without null characters.": "Εισάγετε έγκυρο κείμενο χωρίς μηδενικούς χαρακτήρες.",
@@ -5867,7 +5987,9 @@
     "{label}, saved draft": "{label}, διατηρημένο σχέδιο",
     "Revision {revision} · {title} · {date} · {actor}": "Αναθεώρηση {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, εκ μέρους του {editor}",
-    "{agent}, on behalf of a removed account": "{agent}, εκ μέρους διαγραμμένου λογαριασμού"
+    "{agent}, on behalf of a removed account": "{agent}, εκ μέρους διαγραμμένου λογαριασμού",
+    "Assigned term IDs": "Αναγνωριστικά αντιστοιχισμένων όρων",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Δεν είναι δυνατή η επαναφορά της αναθεώρησης {revision} επειδή μια επαναχρησιμοποιήσιμη ενότητα διαγράφηκε οριστικά."
   },
   "image-picker-messages": {
     "Preview image": "Προηγούμενο Εικόνα",
@@ -6006,7 +6128,9 @@
     "Inspect source revision {rev}": "Αναθεώρηση πηγής {rev}",
     "Retry source revision": "Αναθεώρηση της πηγής",
     "Source blocks and fields": "Πηγή μπλοκ και πεδία",
-    "Acknowledge this source revision": "Αναγνωρίστε αυτή την αναθεώρηση πηγής"
+    "Acknowledge this source revision": "Αναγνωρίστε αυτή την αναθεώρηση πηγής",
+    "The source edition is in the trash.": "Η αρχική έκδοση βρίσκεται στον κάδο απορριμμάτων.",
+    "You do not have access to the source edition.": "Δεν έχετε πρόσβαση στην αρχική έκδοση."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Συγκρίνετε τις επεκτατικές εκδόσεις",
@@ -6111,7 +6235,8 @@
     "Inline image": "Εικόνα Inline",
     "Gallery image": "Γκαλερί εικόνας",
     "Publish": "Δημοσίευση",
-    "Withdraw": "αποχώρηση"
+    "Withdraw": "αποχώρηση",
+    "Earlier revisions": "Παλαιότερες αναθεωρήσεις"
   },
   "rich-editor-messages": {
     "Paragraph text": "ΚΕΙΜΕΝΟ ΠΑΡΑΓΡΑΦΟ",
@@ -6167,12 +6292,15 @@
     "Visual": "οπτική",
     "HTML source": "HTML Πηγή",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Αυτό το HTML έχει περιεχόμενο που ο οπτικός επεξεργαστής δεν μπορεί να διατηρήσει. Επεξεργαστείτε την πηγή HTML για να χρησιμοποιήσετε τον οπτικό επεξεργαστή.",
-    "Try a smaller edit or switch to HTML source.": "Δοκιμάστε μια μικρότερη επεξεργασία ή να μεταβείτε σε πηγή HTML ."
+    "Try a smaller edit or switch to HTML source.": "Δοκιμάστε μια μικρότερη επεξεργασία ή να μεταβείτε σε πηγή HTML .",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Ορισμένοι σύνδεσμοι που επικολλήσατε αφαιρέθηκαν επειδή δεν υποστηρίζονται οι προορισμοί ή τα χαρακτηριστικά τους."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "Το HTML θα ξεπερνούσε τα {size} KiB.",
     "The field would exceed {count} content nodes.": "Το πεδίο θα υπερβαίνει τους {count} κόμβους περιεχομένου.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Η μορφοποίηση θα ξεπερνούσε τα {depth} επίπεδα των HTML φωλιών."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Η μορφοποίηση θα ξεπερνούσε τα {depth} επίπεδα των HTML φωλιών.",
+    "The article would exceed {count} blocks.": "Το άρθρο θα υπερέβαινε το όριο των {count} μπλοκ.",
+    "The article would exceed {count} list items.": "Το άρθρο θα υπερέβαινε το όριο των {count} στοιχείων λίστας."
   },
   "schedule-messages": {
     "Publish": "Δημοσίευση",
@@ -6243,7 +6371,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Δεν υπάρχουν χρονοδιαγράμματα σε αυτές τις ημερομηνίες. Αλλάξτε τις ημερομηνίες ή τα φίλτρα ή ανοίξτε ένα άρθρο για να το προγραμματίσετε.",
     "Untitled article": "Ανεπιθύμητο άρθρο",
     "Ends": "Τελειώνει",
-    "Load more schedules": "Φορτώστε περισσότερα προγράμματα"
+    "Load more schedules": "Φορτώστε περισσότερα προγράμματα",
+    "Load more schedules to see the rest of this day.": "Φορτώστε περισσότερες προγραμματισμένες ενέργειες για να δείτε το υπόλοιπο της ημέρας."
   },
   "schema-messages": {
     "text": "κείμενο",
@@ -6514,7 +6643,6 @@
     "Signed proposal received.": "Υπογεγραμμένη πρόταση που ελήφθη.",
     "Source revocation accepted. The local edition is retained.": "Η ανάκληση της πηγής έγινε δεκτή. Η τοπική έκδοση διατηρείται.",
     "Edition detached. The local edition is retained.": "Η έκδοση αποσυνδέεται. Η τοπική έκδοση διατηρείται.",
-    "Detach this edition from future signed proposals?": "Αποσυνδέετε αυτή την έκδοση από τις μελλοντικές υπογεγραμμένες προτάσεις;",
     "Source changed": "Αλλαγή πηγής",
     "Local changed": "Τοπική αλλαγή",
     "Active": "Ενεργός",
@@ -6528,7 +6656,11 @@
     "Revocation": "ΑΝΑΚΟΙΝΩΣΗ",
     "Unchanged": "Αμετάβλητη",
     "Same content": "Το ίδιο περιεχόμενο",
-    "Conflict": "Συγκρούσεις"
+    "Conflict": "Συγκρούσεις",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Να αποσυνδεθεί αυτή η έκδοση; Για επανασύνδεση απαιτούνται νεότερη υπογεγραμμένη ενημέρωση από την ίδια πηγή και νέα συγκατάθεση.",
+    "Local excerpt": "Τοπικό απόσπασμα",
+    "Incoming excerpt": "Εισερχόμενο απόσπασμα",
+    "Renew subscription": "Ανανέωση συνδρομής"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Ξεχωριστές ημέρες με κομάρες.",
@@ -6886,7 +7018,13 @@
     "Your current account has no capability to give a key.": "Ο τρέχων λογαριασμός σας δεν έχει δυνατότητα να δώσει σε κλειδί.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Η ανάγνωση και η προεπισκόπηση προχείρων συνοδεύουν το περιεχόμενο, το SEO ή τη δημοσίευση. Με γλώσσα ισχύουν μόνο περιεχόμενο, SEO, δημοσίευση, συζήτηση και φόρμες.",
     "Choose at least one permission.": "Επιλέξτε τουλάχιστον ένα δικαίωμα.",
-    "Leave it empty to use every language your account can.": "Αφήστε το κενό για να χρησιμοποιηθεί κάθε γλώσσα που επιτρέπει ο λογαριασμός σας."
+    "Leave it empty to use every language your account can.": "Αφήστε το κενό για να χρησιμοποιηθεί κάθε γλώσσα που επιτρέπει ο λογαριασμός σας.",
+    "Clear this permission to use a language.": "Καταργήστε αυτή την άδεια για να χρησιμοποιήσετε μια γλώσσα.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "Για το MCP απαιτείται λήξη εντός 30 ημερών από τη δημιουργία. Η ανανέωση του κλειδιού διατηρεί τις αρχικές ημερομηνίες.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Αυτή η ημερομηνία λήξης ισχύει μόνο για HTTP. Για το MCP, περιορίστε τη διάρκεια ισχύος σε 30 ημέρες ή λιγότερες από τη δημιουργία.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "Η προθεσμία των 30 ημερών για το MCP έληξε. Δημιουργήστε νέο κλειδί για το MCP.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Συμπληρώθηκε το όριο κλειδιών. Ανακαλέστε κλειδιά που δεν χρησιμοποιείτε για να ελευθερώσετε θέσεις ενεργών κλειδιών. Αν συμπληρώθηκε το όριο διατηρούμενων κλειδιών, περιμένετε να λήξει το ιστορικό κλειδιών.",
+    "This key is inactive. Revoke it and create a replacement.": "Αυτό το κλειδί είναι ανενεργό. Ανακαλέστε το και δημιουργήστε νέο."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Σύνδεση με υπάρχουσα γλωσσική έκδοση",
@@ -6932,9 +7070,6 @@
     "Expired": "Έληξε",
     "Revoked": "Ανακλήθηκε",
     "Revoke": "Ανάκληση",
-    "Publishes without approval": "Δημοσιεύει χωρίς έγκριση",
-    "Allow publishing without approval": "Να επιτρέπεται η δημοσίευση χωρίς έγκριση",
-    "Require approval for publishing": "Να απαιτείται έγκριση για δημοσίευση",
     "No agent is connected.": "Δεν είναι συνδεδεμένος κανένας πράκτορας.",
     "Next page": "Επόμενη σελίδα",
     "Requested": "Ζητήθηκε",
@@ -6994,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Αλλαγές χωρίς έγκριση",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Στο πλαίσιο των υφιστάμενων αδειών του, αυτός ο πράκτορας μπορεί χωρίς έγκριση να δημοσιεύει και να αποσύρει άρθρα, να προγραμματίζει και να ακυρώνει δημοσιεύσεις, να μετακινεί άρθρα στον κάδο απορριμμάτων, να δημιουργεί τύπους περιεχομένου, να ενημερώνει σχήματα, να αποθηκεύει σχέδια και να εκκαθαρίζει τις προσωρινές μνήμες.",
+    "Allow changes without approval": "Να επιτρέπονται αλλαγές χωρίς έγκριση",
+    "Require approval for changes": "Να απαιτείται έγκριση για αλλαγές"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7121,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Οι επισκέπτες βλέπουν ειδοποίηση συντήρησης (HTTP 503). Το προσωπικό μπορεί να συνεχίσει την επεξεργασία στο Desk. Τα συνδεδεμένα μέλη του προσωπικού μπορούν να παρακάμψουν την ειδοποίηση μόνο όταν το Desk και ο δημόσιος ιστότοπος έχουν το ίδιο όνομα κεντρικού υπολογιστή.",
+    "The maintenance message cannot exceed 500 characters.": "Το μήνυμα συντήρησης δεν μπορεί να υπερβαίνει τους 500 χαρακτήρες."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7250,7 +7390,6 @@
   },
   "audit#screen": {
     "Load more": "Φόρτωση περισσότερων",
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7269,7 +7408,14 @@
     "Restored": "Restored",
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
-    "SEO focus updated": "SEO focus updated"
+    "SEO focus updated": "SEO focus updated",
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Η οριστική διαγραφή αντικαθιστά τις προηγούμενες καταχωρίσεις του άρθρου με μία μόνο εγγραφή διαγραφής.",
+    "Permanently deleted": "Διαγράφηκε οριστικά",
+    "Redirect set": "Η ανακατεύθυνση ορίστηκε",
+    "Redirect removed": "Η ανακατεύθυνση καταργήθηκε",
+    "Host ID": "Οικογένεια ID",
+    "Deleted revisions": "Διαγραμμένες αναθεωρήσεις",
+    "Deleted audit entries": "Διαγραμμένες καταχωρίσεις ελέγχου"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7307,7 +7453,14 @@
     "Event": "Εκδήλωση",
     "Duration": "Διάρκεια",
     "Outcome": "Αποτέλεσμα",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Επεξεργασία",
+    "Edit webhook": "Επεξεργασία webhook",
+    "Save changes": "Αποθήκευση αλλαγών",
+    "Webhook updated.": "Το webhook ενημερώθηκε.",
+    "Leave blank to keep the current signing secret.": "Αφήστε το πεδίο κενό για να διατηρήσετε το τρέχον μυστικό υπογραφής.",
+    "Enable the webhook before sending a test.": "Ενεργοποιήστε το webhook πριν στείλετε δοκιμαστικό αίτημα.",
+    "Delivery reference": "Κωδικός αναφοράς παράδοσης"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7341,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Δεν έχει ρυθμιστεί. Ορίστε το --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) και κάντε επανεκκίνηση. Όσο η προστασία είναι ενεργή, οι φόρμες απορρίπτουν κάθε υποβολή μέχρι να οριστεί.",
     "This is Google's test key: every check passes. Use it only for local development.": "Αυτό είναι το δοκιμαστικό κλειδί της Google: κάθε έλεγχος περνά. Χρησιμοποιήστε το μόνο για τοπική ανάπτυξη.",
     "Save spam protection": "Αποθήκευση προστασίας από ανεπιθύμητα",
-    "Spam protection saved.": "Η προστασία από ανεπιθύμητα αποθηκεύτηκε."
+    "Spam protection saved.": "Η προστασία από ανεπιθύμητα αποθηκεύτηκε.",
+    "Retry": "Νέα προσπάθεια",
+    "Loading fields...": "Φόρτωση πεδίων...",
+    "This type has no writable form fields.": "Αυτός ο τύπος δεν έχει επεξεργάσιμα πεδία φόρμας.",
+    "Notification action": "Ενέργεια ειδοποίησης",
+    "Keep current action": "Διατήρηση τρέχουσας ενέργειας",
+    "Use email addresses": "Χρήση διευθύνσεων ηλεκτρονικού ταχυδρομείου",
+    "Turn off notifications": "Απενεργοποίηση ειδοποιήσεων",
+    "Disable": "Disable",
+    "Form disabled.": "Η φόρμα απενεργοποιήθηκε.",
+    "Load more": "Φόρτωση περισσότερων"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7457,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7582,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} του αθροίσματος των ενεργών χρηστών όλων των καναλιών",
+    "Google authentication failed.": "Ο έλεγχος ταυτότητας μέσω Google απέτυχε.",
+    "Reconnect Google": "Επανασύνδεση με το Google",
+    "Disconnect Google": "Αποσύνδεση από το Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Να γίνει αποσύνδεση από το Google και κατάργηση των αποθηκευμένων διαπιστευτηρίων και των αναφορών από την προσωρινή μνήμη; Οι ετικέτες μέτρησης θα παραμείνουν στον ιστότοπο.",
+    "Google disconnected.": "Η σύνδεση με το Google διακόπηκε."
   }
 }

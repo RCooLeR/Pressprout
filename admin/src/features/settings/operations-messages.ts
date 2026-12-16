@@ -33,9 +33,10 @@ export const operationsMessages = defineMessages("features/settings/operations-m
   "Mount --backup-dir (PRESSPROUT_BACKUP_DIR) to enable backup bundles.",
   "Allow downloading backup bundles (.tar.gz) from the desk",
   "Maintenance mode",
-  "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
+  "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.",
   "Enable maintenance mode for anonymous visitors",
   "Maintenance message",
+  "The maintenance message cannot exceed 500 characters.",
   "Optional message shown on the 503 maintenance page (up to 500 characters).",
   "Save operational settings",
 ]);

@@ -60,8 +60,13 @@ type representation struct {
 	contentID      uuid.UUID // the article, for the site's statistics
 }
 
+type htmlCacheKey struct {
+	storage.PublicRenderGate
+	fallback string
+}
+
 type cacheEntry struct {
-	key   storage.PublicRenderGate
+	key   htmlCacheKey
 	value representation
 	bytes int
 	// A revision with dynamic dependencies can retain this decision, never
@@ -78,9 +83,9 @@ type renderFlight struct {
 
 type htmlCache struct {
 	mu          sync.Mutex
-	entries     map[storage.PublicRenderGate]*list.Element
+	entries     map[htmlCacheKey]*list.Element
 	lru         list.List
-	flights     map[storage.PublicRenderGate]*renderFlight
+	flights     map[htmlCacheKey]*renderFlight
 	bytes       int
 	maxEntries  int
 	maxBytes    int
@@ -95,7 +100,7 @@ type htmlCache struct {
 
 func newHTMLCache(maxEntries, maxBytes, maxEntry int) *htmlCache {
 	return &htmlCache{
-		entries: make(map[storage.PublicRenderGate]*list.Element), flights: make(map[storage.PublicRenderGate]*renderFlight),
+		entries: make(map[htmlCacheKey]*list.Element), flights: make(map[htmlCacheKey]*renderFlight),
 		maxEntries: maxEntries, maxBytes: maxBytes, maxEntry: maxEntry, renderSlots: make(chan struct{}, 8),
 	}
 }
@@ -113,7 +118,7 @@ func (c *htmlCache) release() { <-c.renderSlots }
 
 // resolve runs a single render for a missed key. It holds no locks or SQL
 // transactions while waiting. A disconnected leader cannot cancel followers.
-func (c *htmlCache) resolve(ctx context.Context, key storage.PublicRenderGate, load func(context.Context) (representation, error)) (representation, string, error) {
+func (c *htmlCache) resolve(ctx context.Context, key htmlCacheKey, load func(context.Context) (representation, error)) (representation, string, error) {
 	c.mu.Lock()
 	if entry := c.entries[key]; entry != nil {
 		c.lru.MoveToFront(entry)
@@ -154,7 +159,7 @@ func (c *htmlCache) resolve(ctx context.Context, key storage.PublicRenderGate, l
 	}
 }
 
-func (c *htmlCache) load(ctx context.Context, key storage.PublicRenderGate, flight *renderFlight, load func(context.Context) (representation, error)) {
+func (c *htmlCache) load(ctx context.Context, key htmlCacheKey, flight *renderFlight, load func(context.Context) (representation, error)) {
 	ctx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
 	defer cancel()
 	// Rendering runs outside net/http's recovery boundary. Always wake any
@@ -173,7 +178,7 @@ func (c *htmlCache) load(ctx context.Context, key storage.PublicRenderGate, flig
 	flight.value, flight.err = load(ctx)
 }
 
-func (c *htmlCache) finish(key storage.PublicRenderGate, flight *renderFlight) {
+func (c *htmlCache) finish(key htmlCacheKey, flight *renderFlight) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if flight.err == nil {
@@ -187,10 +192,10 @@ func (c *htmlCache) finish(key storage.PublicRenderGate, flight *renderFlight) {
 
 // insert runs under the cache lock. Eviction recovers memory only, since a
 // request must read the current SQL gate before it can reach any entry.
-func (c *htmlCache) insert(key storage.PublicRenderGate, value representation, bypass bool) bool {
+func (c *htmlCache) insert(key htmlCacheKey, value representation, bypass bool) bool {
 	// Count the retained buffer allocation, strings, and map/list overhead.
 	const entryOverhead = 1024
-	size := cap(value.body) + len(key.Item.Title) + len(key.Item.Path) + len(key.Item.Locale) +
+	size := cap(value.body) + len(key.fallback) + len(key.Item.Title) + len(key.Item.Path) + len(key.Item.Locale) +
 		len(key.TypeKey) + len(key.Theme.ID) + len(key.Theme.Version) + len(key.Theme.Digest) +
 		len(value.language) + len(value.etag) + len(value.template) + len(value.templateSource) + entryOverhead
 	if size > c.maxEntry || size > c.maxBytes {
@@ -243,7 +248,7 @@ func (c *htmlCache) clear() int {
 	}
 	c.mu.Lock()
 	n := c.lru.Len()
-	c.entries = make(map[storage.PublicRenderGate]*list.Element)
+	c.entries = make(map[htmlCacheKey]*list.Element)
 	c.lru.Init()
 	c.bytes = 0
 	c.mu.Unlock()

@@ -23,7 +23,9 @@ const wordpressExportPage = 100
 // WordPressExportQuery selects the articles of a site for a WXR export.
 type WordPressExportQuery struct {
 	SiteID uuid.UUID
-	// TypeKeys limits the export to types with these keys (any namespace); empty exports all.
+	// TypeID limits the export to a single content type when nonzero.
+	TypeID uuid.UUID
+	// TypeKeys optionally narrows the export by key across namespaces.
 	TypeKeys []string
 	// Status is one of the WordPressExport statuses; empty means all.
 	Status string
@@ -100,6 +102,10 @@ func (s *Store) wordpressExportWhere(q WordPressExportQuery) (string, []any, err
 	}
 	where := ` WHERE i.site_id=? AND i.trashed=FALSE AND i.draft_revision>0 AND i.type_id<>?`
 	args := []any{s.id(q.SiteID), s.id(SectionTypeID(q.SiteID))}
+	if q.TypeID != uuid.Nil {
+		where += ` AND i.type_id=?`
+		args = append(args, s.id(q.TypeID))
+	}
 	if len(q.TypeKeys) > 0 {
 		for _, key := range q.TypeKeys {
 			if key == "" || len(key) > 64 || !portableText(key) {
