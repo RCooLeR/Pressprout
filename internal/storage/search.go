@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"iter"
 	"maps"
 	"slices"
@@ -20,6 +21,10 @@ import (
 const MaxSearchQueryBytes = 256
 
 const maxSearchWords = 8
+const maxSearchPairs = 24
+
+// ErrSearchPairs identifies text whose overlapping pairs exceed the query budget.
+var ErrSearchPairs = fmt.Errorf("%w: too many search pairs", ErrInvalid)
 
 var searchApostrophes = strings.NewReplacer("’", "'", "ʼ", "'")
 
@@ -138,12 +143,19 @@ func querySearchTerms(text string) ([]string, error) {
 		return nil, nil
 	}
 	var words []string
+	pairs := 0
 	for word := range searchWords(text, false) {
 		if len(word) > MaxSearchQueryBytes {
 			return nil, ErrInvalid
 		}
 		if !slices.Contains(words, word) {
-			if len(words) == maxSearchWords {
+			first, size := utf8.DecodeRuneInString(word)
+			if unsegmentedLetter(first) && size < len(word) {
+				if pairs == maxSearchPairs {
+					return nil, ErrSearchPairs
+				}
+				pairs++
+			} else if len(words)-pairs == maxSearchWords {
 				return nil, ErrInvalid
 			}
 			words = append(words, word)

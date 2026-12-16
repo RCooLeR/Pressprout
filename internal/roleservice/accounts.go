@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const MaxAccountCountRoles = 1024
@@ -20,6 +20,7 @@ var ErrAccountCountTooLarge = errors.New("account count role limit exceeded")
 type Account struct {
 	UserID        uuid.UUID `json:"user_id"`
 	Username      string    `json:"username"`
+	DisplayName   string    `json:"display_name,omitempty"`
 	Role          string    `json:"role"`
 	Locale        string    `json:"locale,omitempty"`
 	Version       int64     `json:"version"`
@@ -45,12 +46,15 @@ type AccountResult struct {
 	Release storage.OperationRelease
 }
 type AccountQuery struct {
-	After, Prefix, Role string
-	Limit               int
+	After, Prefix, Role, Search string
+	Limit                       int
 }
 
-func accountView(u storage.ManagedSiteUser) Account {
-	return Account{UserID: u.UserID, Username: u.Username, Role: u.Role, Locale: u.Locale, Version: u.Version, Authenticator: u.Authenticator, LinkedSignIn: u.LinkedSignIn}
+func accountView(u storage.ManagedSiteUser, strict bool) Account {
+	if strict {
+		u.DisplayName = ""
+	}
+	return Account{DisplayName: u.DisplayName, UserID: u.UserID, Username: u.Username, Role: u.Role, Locale: u.Locale, Version: u.Version, Authenticator: u.Authenticator, LinkedSignIn: u.LinkedSignIn}
 }
 func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 	invalid := func(category, detail string) (AccountQuery, error) {
@@ -71,7 +75,7 @@ func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 		return invalid("query", "Invalid user management query parameters.")
 	}
 	for k, v := range values {
-		allow := op != "getManagedUser" && k == "limit" || op == "listManagedUsers" && (k == "after" || k == "prefix" || k == "role")
+		allow := op != "getManagedUser" && k == "limit" || op == "listManagedUsers" && (k == "after" || k == "prefix" || k == "role" || !strict && k == "q")
 		if !allow || len(v) != 1 || v[0] == "" {
 			return invalid("query", "Invalid user management query parameters.")
 		}
@@ -84,6 +88,10 @@ func ParseAccountQuery(op, raw string, strict bool) (AccountQuery, error) {
 		out.Limit = n
 	}
 	out.After, out.Prefix, out.Role = values.Get("after"), values.Get("prefix"), values.Get("role")
+	out.Search = values.Get("q")
+	if !storage.ValidStaffName(out.Search) {
+		return invalid("search", "Use up to 128 characters without control characters.")
+	}
 	if values.Has("after") && (!access.ValidUsername(out.After) || out.After != strings.ToLower(out.After)) {
 		return invalid("cursor", "Invalid username cursor.")
 	}
@@ -122,7 +130,7 @@ func ReadAccounts(ctx context.Context, store *storage.Store, a storage.Operation
 	result := AccountResult{Release: proof}
 	switch op {
 	case "listManagedUsers":
-		users, err := store.QueryManagedSiteUsers(ctx, a.SiteID, actor, storage.ManagedUserQuery{After: query.After, Prefix: query.Prefix, Role: query.Role}, query.Limit+1)
+		users, err := store.QueryManagedSiteUsers(ctx, a.SiteID, actor, storage.ManagedUserQuery{After: query.After, Prefix: query.Prefix, Role: query.Role, Search: query.Search}, query.Limit+1)
 		if err != nil {
 			return fail(err)
 		}
@@ -133,7 +141,7 @@ func ReadAccounts(ctx context.Context, store *storage.Store, a storage.Operation
 			users = users[:query.Limit]
 		}
 		for _, u := range users {
-			page.Items = append(page.Items, accountView(u))
+			page.Items = append(page.Items, accountView(u, strict))
 			result.targets = append(result.targets, u.UserID)
 		}
 		result.Data = page
@@ -155,7 +163,7 @@ func ReadAccounts(ctx context.Context, store *storage.Store, a storage.Operation
 		if err != nil {
 			return fail(err)
 		}
-		result.Data = accountView(u)
+		result.Data = accountView(u, strict)
 		result.Version = u.Version
 		result.targets = []uuid.UUID{u.UserID}
 	}

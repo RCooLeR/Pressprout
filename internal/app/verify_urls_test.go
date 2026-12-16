@@ -1,12 +1,18 @@
 package app
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestVerifyURLBaseline(t *testing.T) {
@@ -89,5 +95,32 @@ func TestVerifyURLBaseline(t *testing.T) {
 		validateURLBaseline([]urlExpectation{{ID: "wrong", Path: "/a", WithGrant: true, Status: 200}}, true) == nil ||
 		validateURLBaseline([]urlExpectation{{ID: "missing", Path: download, WithGrant: true, Status: 200}}, false) == nil {
 		t.Fatal("accepted duplicate identity or invalid grant scope")
+	}
+}
+
+func TestVerifyURLReportsPartialRecording(t *testing.T) {
+	first, second := uuid.New(), uuid.New()
+	entries := []urlExpectation{{ID: "first", ContentID: first}, {ID: "second", ContentID: second}}
+	checks := []urlObservation{{ID: "first", Mismatches: []string{"status"}}, {ID: "second"}}
+	var recording urlQualityRecording
+	reconcile := func(_ context.Context, check storage.QualityCheck) (storage.QualityCheckResult, error) {
+		if check.ContentID == second {
+			return storage.QualityCheckResult{}, storage.ErrConflict
+		}
+		return storage.QualityCheckResult{}, nil
+	}
+	err := recording.record(t.Context(), reconcile, uuid.New(), uuid.New(), uuid.New(), "review", nil, entries, checks)
+	var out bytes.Buffer
+	if err = writeURLReport(&out, checks, 1, &recording, err); !errors.Is(err, storage.ErrConflict) {
+		t.Fatalf("lost recording error: %v", err)
+	}
+	var report struct {
+		Checks    []urlObservation
+		Failed    int
+		Recording urlQualityRecording
+	}
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil || len(report.Checks) != 2 || report.Failed != 1 ||
+		report.Recording.CompletedBatches != 1 || report.Recording.StoppedAt != second {
+		t.Fatalf("partial receipt: %s (%v)", out.String(), err)
 	}
 }

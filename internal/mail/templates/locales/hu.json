@@ -31,9 +31,13 @@
     "subject": "Ellenőrzést kértek: {{title}}",
     "body": "{{requester}} a(z) „{{title}}” ({{locale}}) ellenőrzését kérte.\n\nNyissa meg a piszkozatot a szerkesztőfelületen:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Az ellenőrzés eredménye: {{title}}",
+    "body": "Az ellenőrzés eredménye: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Közzétéve: {{title}}",
-    "body": "{{publisher}} közzétette a(z) „{{title}}” ({{locale}}) című cikkét itt: {{path}}.\n\nNyissa meg a szerkesztőfelületen:\n{{article_link}}"
+    "body": "{{publisher}} közzétette a(z) „{{title}}” ({{locale}}) című cikket itt: {{path}}.\n\nNyissa meg a szerkesztőfelületen:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Új Pressprout-fiók: {{username}}",

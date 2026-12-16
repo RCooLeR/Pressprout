@@ -181,8 +181,9 @@ test("connected agents show their access and revoke, and only managers with site
 
 test("the approval inbox shows the exact arguments, approves and sends a rejection reason", async () => {
   const {browser, page, errors} = await openDesk({session});
+  const prefix = "/uk/" + "garden/".repeat(24);
   const request = {id: id(40), account: "olena", client_name: "Claude", operation: "publish", content_id: id(1), locale: "uk", title: "Компост за шість тижнів",
-    arguments: {content_id: id(1), revision: 11}, status: "pending", created_at: "2030-01-01T09:00:00Z", expires_at: "2030-01-02T09:00:00Z", can_decide: true};
+    arguments: {content_id: id(1), revision: 11, path:prefix + "spring"}, status: "pending", created_at: "2030-01-01T09:00:00Z", expires_at: "2030-01-02T09:00:00Z", can_decide: true};
   const lists = [], writes = [];
   let direct = false;
   let decision = {status: "failed", outcome: "revision_changed"};
@@ -190,7 +191,7 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
   try {
     await page.route(origin + "/api/v1/agents/requests?**", route => {
       lists.push(new URL(route.request().url()).searchParams.toString());
-      return route.fulfill({json: {items: [request, {...request, id: id(41), operation: "trashArticle", title: "Seed swap draft", status: "unconfirmed", can_decide: false}]}});
+      return route.fulfill({json: {items: [request, {...request, id:id(42), arguments:{path:prefix + "summer"}, title:"Summer", can_decide:false}, {...request, id: id(41), operation: "trashArticle", arguments:{note:prefix}, title: "Seed swap draft", status: "unconfirmed", can_decide: false}]}});
     });
     await page.route(origin + "/api/v1/agents/requests/*/*", route => {
       writes.push({path: new URL(route.request().url()).pathname, body: route.request().postDataJSON()});
@@ -201,16 +202,28 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
     await page.getByRole("heading", {name: "Move to trash: Seed swap draft", exact: true}).waitFor();
     await page.getByText("Result unconfirmed", {exact: true}).waitFor();
     await page.getByText("Claude, on behalf of olena", {exact: true}).first().waitFor();
+    await page.setViewportSize({width:375, height:720});
+    for (const suffix of ["spring", "summer"]) {
+      const path = page.getByText(prefix + suffix, {exact:true});
+      await path.waitFor();
+      assert.equal(await path.evaluate(element => element.getBoundingClientRect().right <= innerWidth), true);
+    }
+    await page.getByText("Show full value").press("Enter");
+    await page.getByText(prefix, {exact:true}).waitFor();
     const args = page.locator(".ps-agent-request-arguments").first();
     assert.equal(await args.getByText("Revision", {exact: true}).count(), 1);
     assert.equal(await args.getByText("content_id", {exact: true}).count(), 0);
     assert.equal(await page.getByRole("button", {name: "Approve", exact: true}).count(), 1);
     await Promise.all([reloaded(), page.getByRole("button", {name: "Approve", exact: true}).click()]);
     await page.getByRole("alert").filter({hasText: "Failed: revision_changed"}).waitFor();
+    decision = {status:"unconfirmed"};
+    await Promise.all([reloaded(), page.getByRole("button", {name:"Approve", exact:true}).click()]);
+    await page.getByRole("alert").filter({hasText:"Check the article before retrying."}).waitFor();
     decision = {status: "rejected"};
     await page.getByPlaceholder("Reason for rejecting (optional)").fill("Wait for the photos");
     await Promise.all([reloaded(), page.getByRole("button", {name: "Reject", exact: true}).click()]);
     assert.deepEqual(writes, [
+      {path: `/api/v1/agents/requests/${request.id}/approve`, body: {}},
       {path: `/api/v1/agents/requests/${request.id}/approve`, body: {}},
       {path: `/api/v1/agents/requests/${request.id}/reject`, body: {reason: "Wait for the photos"}},
     ]);

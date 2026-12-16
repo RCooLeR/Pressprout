@@ -23,6 +23,8 @@
   "discussion.submit": "Wyślij do moderacji",
   "discussion.pending": "Dziękujemy. Twój komentarz oczekuje na moderację.",
   "discussion.restart": "Wróć do dyskusji",
+  "discussion.parent-unavailable": "Komentarz, na który odpowiadasz, jest niedostępny. Poniżej możesz wysłać szkic jako osobny komentarz.",
+  "discussion.duplicate": "Ten komentarz już do nas dotarł. Nie musisz go ponownie wysyłać.",
   "discussion.conflict": "To zgłoszenie jest sprzeczne z wcześniejszym. Wróć do dyskusji, aby zacząć od nowa.",
   "discussion.invalid": "Sprawdź nazwę i komentarz lub wróć do dyskusji, aby wybrać dostępny komentarz do odpowiedzi.",
   "discussion.rate-limit": "Wysłano zbyt wiele komentarzy. Spróbuj ponownie później.",

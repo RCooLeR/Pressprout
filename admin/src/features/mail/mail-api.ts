@@ -3,6 +3,8 @@ import {api, APIError} from "../../api";
 // The mail endpoints of the desk: the redacted log, templates per notification and locale, the
 // transport health report and test messages to the signed-in operator's own address.
 
+export const mailWorkerStaleAfter = 3 * 60_000;
+
 export type MailState = "queued" | "leased" | "accepted" | "failed" | "unknown";
 export type Resolution = "accepted" | "failed" | "resend";
 export const mailStates: readonly MailState[] = ["queued", "leased", "accepted", "failed", "unknown"];
@@ -59,7 +61,7 @@ export interface MailRoutes {
   version: number; document?: RoutesDocument; updated_at?: string; updated_by?: string;
   managed_secrets?: boolean; secrets_dir?: string; secret_keys?: string[];
 }
-export interface MailSecretMeta {key: string; path: string; exists: boolean; updated_at?: string;}
+export interface MailSecretMeta {base_version?: number; routes_version?: number; key: string; path: string; exists: boolean; updated_at?: string;}
 export interface MailProbeRequest {
   transport: string; address?: string; mode?: string; username?: string; password_file?: string;
   allow_local_plaintext?: boolean; token_file?: string; region?: string; domain?: string;

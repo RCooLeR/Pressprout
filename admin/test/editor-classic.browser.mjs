@@ -250,7 +250,10 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
         await page.keyboard.type("New ");
         assert.equal(await classic.locator(".rich-editor-link").count(), 0);
         await button("Link", classic).click();
+        await button("Code", classic.locator(".ps-classic-tabs")).click();
+        await button("Visual", classic.locator(".ps-classic-tabs")).click();
         await button("Undo", classic).click();
+        assert.equal(await editor.locator("p").first().textContent(), "Same");
         assert.equal(await classic.locator(".rich-editor-link").count(), 0);
         await button("Redo", classic).click();
       } else {
@@ -262,6 +265,15 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       assert.equal(article.body.design[id(301)].anchor,"first");
       assert.deepEqual(await editor.locator("p").allTextContents(), ["New Same","Same"]);
     }
+    article.body = {format:"pressprout.blocks", version:1, design:{[id(301)]:{anchor:"pricing"}},
+      blocks:[{id:id(301), type:"core.heading",version:1,attrs:{level:2,text:"Prices"}}]};
+    await page.reload();
+    await button("Code", classic.locator(".ps-classic-tabs")).click();
+    await classic.getByLabel("Body HTML").fill("<p>Introduction</p><h2>New prices</h2>");
+    await saveAndReload();
+    assert.equal(article.body.blocks[1].id,id(301));
+    assert.notEqual(article.body.blocks[0].id,id(301));
+    assert.equal(article.body.design[id(301)].anchor,"pricing");
     const paste = async html => {
       await editor.press("Control+a");
       await editor.evaluate((element,html)=>{

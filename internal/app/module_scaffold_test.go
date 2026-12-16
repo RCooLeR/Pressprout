@@ -3,12 +3,35 @@ package app
 import (
 	"bytes"
 	"context"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
+
+func TestModuleScaffoldPackageNames(t *testing.T) {
+	for name, want := range map[string]string{"import": "module_import", "range": "module_range", "daily-digest": "daily_digest"} {
+		t.Run(name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), name)
+			cmd := moduleScaffoldCommand(&bytes.Buffer{})
+			if err := cmd.Run(t.Context(), []string{"scaffold", "--id", "acme." + name, "--output", dir}); err != nil {
+				t.Fatal(err)
+			}
+			f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, "module.go"), nil, parser.AllErrors)
+			if err != nil || f.Name.Name != want {
+				t.Fatalf("expected valid Go package %s: %v", want, err)
+			}
+			b, err := os.ReadFile(filepath.Join(dir, "README.md"))
+			if err != nil || !strings.Contains(string(b), want+".Register(builder)") {
+				t.Fatalf("expected %s.Register: %v", want, err)
+			}
+		})
+	}
+}
 
 func TestModuleScaffoldProducesValidManifest(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "acme-sync")

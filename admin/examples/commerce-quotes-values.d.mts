@@ -32,3 +32,5 @@ export function immutableQuote(value: unknown, recordID: string): ImmutableQuote
 export function quoteAmount(amount: string, exponent: number): string;
 
 export function validatePricingLines(value: unknown): void;
+export function currentLine<T extends {product_id:string; variant_id:string}>(value:unknown, line:T):
+  T & {unavailable:boolean; sku?:string; minor?:string; unit?:string};

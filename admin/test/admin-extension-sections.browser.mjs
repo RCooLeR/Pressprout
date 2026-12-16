@@ -113,3 +113,24 @@ test("a disabled package keeps its section out of the menu and its view shows th
   assert.ok((await items("Tools")).includes("Probe tool"));
   assert.deepEqual(errors, []);
 });
+
+test("a bookmarked extension retries the installed catalog in place", {timeout: 60_000}, async t => {
+  const {origin, page, errors, section} = await desk(t, {active: ["example.stats"]});
+  let release;
+  const paused = new Promise(resolve => { release = resolve; });
+  let attempts = 0;
+  await page.route(origin + "/api/v1/modules/admin", async route => {
+    if (++attempts > 1) return route.fallback();
+    await paused;
+    return route.fulfill({status: 503, json: {title: "Unavailable"}});
+  });
+  await page.goto(origin + "/admin/extensions/example/stats/summary");
+  await page.getByText("Loading installed extensions…").waitFor();
+  release();
+  await page.getByText("Could not load installed extensions.").waitFor();
+  await page.getByRole("button", {name: "Refresh extension availability"}).click();
+  await section("Technical statistics").waitFor();
+  await page.getByText("Body of example.stats.summary").waitFor();
+  assert.equal(attempts, 2);
+  assert.deepEqual(errors, []);
+});

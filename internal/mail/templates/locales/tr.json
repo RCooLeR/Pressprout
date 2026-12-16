@@ -31,9 +31,13 @@
     "subject": "İnceleme istendi: {{title}}",
     "body": "{{requester}}, “{{title}}” ({{locale}}) için inceleme istedi.\n\nTaslağı yayın panelinde açın:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "İnceleme sonucu: {{title}}",
+    "body": "İnceleme sonucu: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Yayımlandı: {{title}}",
-    "body": "{{publisher}}, “{{title}}” ({{locale}}) başlıklı makalenizi {{path}} adresinde yayımladı.\n\nYayın panelinde açın:\n{{article_link}}"
+    "body": "{{publisher}}, “{{title}}” ({{locale}}) başlıklı makaleyi {{path}} adresinde yayımladı.\n\nYayın panelinde açın:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Yeni Pressprout hesabı: {{username}}",

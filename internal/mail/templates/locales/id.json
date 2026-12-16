@@ -31,9 +31,13 @@
     "subject": "Peninjauan diminta: {{title}}",
     "body": "{{requester}} meminta peninjauan untuk “{{title}}” ({{locale}}).\n\nBuka draf di panel redaksi:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Hasil peninjauan: {{title}}",
+    "body": "Hasil peninjauan: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Diterbitkan: {{title}}",
-    "body": "{{publisher}} menerbitkan artikel Anda “{{title}}” ({{locale}}) di {{path}}.\n\nBuka di panel redaksi:\n{{article_link}}"
+    "body": "{{publisher}} menerbitkan artikel “{{title}}” ({{locale}}) di {{path}}.\n\nBuka di panel redaksi:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Akun Pressprout baru: {{username}}",

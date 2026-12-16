@@ -347,6 +347,18 @@ func TestProviderKeyFirstStartAndInvalidFile(t *testing.T) {
 	}
 }
 
+func TestLiveRangeKey(t *testing.T) {
+	c := storage.AnalyticsProviderConnection{Version: 1}
+	key := liveRangeKey(c, 28, "A", "host")
+	if len(key) > 64 || key == liveRangeKey(c, 28, "B", "host") || key == liveRangeKey(c, 28, "A", "different") || key == liveRangeKey(c, 7, "A", "host") {
+		t.Fatal("report cache identities overlap")
+	}
+	c.Version++
+	if key == liveRangeKey(c, 28, "A", "host") {
+		t.Fatal("report cache reused after property change")
+	}
+}
+
 func TestGoogleDashboardContract(t *testing.T) {
 	engine, dsn := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN")
 	if engine == "" || dsn == "" || os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" {
@@ -390,6 +402,18 @@ func TestGoogleDashboardContract(t *testing.T) {
 		d, err := svc.GoogleDashboard(ctx, site, "", 28, false)
 		must(err)
 		return d
+	}
+	host := uuid.New()
+	for i := range 2 {
+		refs := []storage.AnalyticsReferrerCount{{Host: "google.com", Views: 1}}
+		for n := range 200 - i {
+			refs = append(refs, storage.AnalyticsReferrerCount{Host: "news" + strconv.Itoa(n) + ".example.com", Views: 2})
+		}
+		views := int64(401 - 2*i)
+		must(store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{At: time.Now().UTC().AddDate(0, 0, -28*i), Totals: storage.AnalyticsTotals{Views: views, ReferredViews: views}, Referrers: refs}))
+	}
+	if stats := dashboard().FirstParty; stats.ReferredViews != 1 || stats.PreviousViews != 1 || len(stats.MatchedHosts) != 1 {
+		t.Fatalf("ranked referrals: %+v", stats)
 	}
 	if dashboard().AuthFailed {
 		t.Fatal("unconfigured account should show setup")

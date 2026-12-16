@@ -126,6 +126,7 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   // New field group
   "Each content type has a field group of its own. Open it from the list or the type's settings.",
   "Field group title",
+  "Both editors changed the title. Keeping your edits replaces “{title}”.",
   "Lowercase letters, digits and hyphens, starting with a letter. It names the group in the API and cannot change.",
   "Create field group",
   "Enter a key of lowercase letters, digits and hyphens.",
@@ -352,6 +353,9 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "{name} moved to position {position} of {count}.",
   "No sub-fields yet.",
   "Add field",
+  "Author credits",
+  "Enter one name per line in display order. These public credits are independent of the article owner.",
+  "Add author credits",
   "Layouts of {label}",
   "Add a layout for each kind of module.",
   "Drawing",

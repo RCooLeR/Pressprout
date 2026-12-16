@@ -23,6 +23,8 @@
   "discussion.submit": "Onay için gönder",
   "discussion.pending": "Teşekkürler. Yorumunuz onay bekliyor.",
   "discussion.restart": "Tartışmaya dön",
+  "discussion.parent-unavailable": "Yanıtladığınız yoruma ulaşılamıyor. Taslağınızı aşağıdan ayrı bir yorum olarak gönderebilirsiniz.",
+  "discussion.duplicate": "Bu yorumu zaten aldık. Tekrar göndermenize gerek yok.",
   "discussion.conflict": "Bu gönderim önceki bir gönderimle çakışıyor. Yeniden başlamak için tartışmaya dönün.",
   "discussion.invalid": "Görünen adınızı ve yorumunuzu kontrol edin veya yanıtlanabilecek bir yorum seçmek için tartışmaya dönün.",
   "discussion.rate-limit": "Çok fazla yorum gönderildi. Daha sonra tekrar deneyin.",

@@ -1,6 +1,6 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {FormTable, FormTableRow, ScreenHeader} from "@rcooler/react-admin";
-import type {ContentType} from "../../api";
+import {api, type ContentType} from "../../api";
 import {DeskIcon} from "../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
@@ -20,7 +20,19 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
   const selected = sorted.find(type => type.type_id === typeID) ?? sorted[0];
   const [wxrStatus, setWXRStatus] = useState("all");
   const [wxrType, setWXRType] = useState("");
-  const wxrQuery = new URLSearchParams({status: wxrStatus, ...(wxrType ? {type_id: wxrType} : {})});
+  const wxrQuery = new URLSearchParams({status: wxrStatus, ...(wxrType ? {type_id: wxrType} : {})}).toString();
+  const [preview, setPreview] = useState<{query: string; articles: number; field_rows: number; missing_images: number; flattened: number}>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const request = new AbortController();
+    setFailed(false);
+    setPreview(undefined);
+    api<{articles: number; field_rows: number; missing_images: number; flattened: number}>(`/export/wordpress?${wxrQuery}&preview=1`, "GET", undefined, undefined, request.signal)
+      .then(counts => { if (!request.signal.aborted) setPreview({...counts, query: wxrQuery}); },
+        () => { if (!request.signal.aborted) setFailed(true); });
+    return () => request.abort();
+  }, [wxrQuery, retry]);
   return <main id="main" className="ps-main ps-tools-screen ps-export" lang={locale}>
     <ScreenHeader title={t("Export")}>
       <p className="ps-screen-lead">{t("Download parts of this site as files. A complete copy with media and themes is a backup taken on the server.")}</p>
@@ -32,14 +44,20 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
           <select className="form-select" aria-label={t("Which articles")} value={wxrStatus} onChange={event => setWXRStatus(event.target.value)}>
             <option value="all">{t("Published and drafts")}</option>
             <option value="publish">{t("Published only")}</option>
-            <option value="draft">{t("Never published drafts")}</option>
+            <option value="draft">{t("Currently unpublished")}</option>
           </select>
           <select className="form-select" aria-label={t("Content types to export")} value={wxrType} onChange={event => setWXRType(event.target.value)}>
             <option value="">{t("All content types")}</option>
             {sorted.filter(type => type.key !== reusableSectionType).map(type =>
               <option key={type.type_id} value={type.type_id}>{typeLabel(type)}</option>)}
           </select>
-          <a className="rc-button" href={`/api/v1/export/wordpress?${wxrQuery}`} download>{t("Download WXR")}</a>
+          <p>{t("Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.")}</p>
+          {failed ? <button className="rc-button" type="button" onClick={() => setRetry(value => value + 1)}>{t("Retry export preview")}</button> :
+            preview?.query === wxrQuery ? <>
+              <p role="status">{t("Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.",
+                {articles: preview.articles, positions: preview.flattened, fields: preview.field_rows, images: preview.missing_images})}</p>
+              <a className="rc-button" href={`/api/v1/export/wordpress?${wxrQuery}`} download>{t("Download WXR")}</a>
+            </> : <p role="status">{t("Preparing export preview…")}</p>}
         </div>}
       </FormTableRow>
       <FormTableRow label={<span className="ps-inline-icon-heading"><DeskIcon name="types" size={16}/><span>{t("Content type and its fields")}</span></span>} description={t("The type's fields and settings as JSON, to recreate it on another Pressprout site.")}>

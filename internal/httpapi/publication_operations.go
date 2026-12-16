@@ -45,34 +45,22 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 		}
 	}
 	ctx, capture := a.beginPublicationTrace(r)
-	result, err := a.store.WritePublicationOperation(ctx, authority, op, input)
+	service := editorialservice.Service{Store: a.store}
+	result, err := service.WritePublication(ctx, authority, op, current, input)
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		publicationUnknown(w)
 		return
 	}
 	if err != nil {
-		// Fence even error metadata: route, review and stale-version details
-		// describe the protected article and its current policy.
-		if fenceErr := a.store.FencePublicationRelease(ctx, current); fenceErr != nil {
-			editorialAuthorityFailure(w, fenceErr)
-			return
-		}
-		latest, checkErr := a.store.PreparePublicationOperation(ctx, authority, op, id)
-		if checkErr == nil {
-			checkErr = a.store.FencePublicationRelease(ctx, latest)
-		}
-		if checkErr != nil {
-			editorialAuthorityFailure(w, checkErr)
-			return
-		}
-		if errors.Is(err, storage.ErrConflict) && latest.Status.Version != current.Status.Version {
-			condition(w, r, latest.Status.Version)
+		var stale *editorialservice.StalePublication
+		if errors.As(err, &stale) {
+			condition(w, r, stale.Version)
 			return
 		}
 		editorialAuthorityFailure(w, err)
 		return
 	}
-	body, err := (editorialservice.Service{Store: a.store}).EncodePublicationAndFence(ctx, result)
+	body, err := service.EncodePublicationAndFence(ctx, result)
 	if err != nil {
 		publicationUnknown(w)
 		return

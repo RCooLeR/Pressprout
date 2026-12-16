@@ -31,9 +31,13 @@
     "subject": "Relecture demandée : {{title}}",
     "body": "{{requester}} a demandé une relecture de « {{title}} » ({{locale}}).\n\nOuvrez le brouillon dans l'espace de rédaction :\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Résultat de la relecture: {{title}}",
+    "body": "Résultat de la relecture: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publié : {{title}}",
-    "body": "{{publisher}} a publié votre article « {{title}} » ({{locale}}) à l'adresse {{path}}.\n\nOuvrez-le dans l'espace de rédaction :\n{{article_link}}"
+    "body": "{{publisher}} a publié l’article « {{title}} » ({{locale}}) à l'adresse {{path}}.\n\nOuvrez-le dans l'espace de rédaction :\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Nouveau compte Pressprout : {{username}}",

@@ -36,6 +36,8 @@ export interface MediaPickerProps {
   /** Restrict image picks to originals that produce JPEG renditions. */
   rasterOnly?: boolean;
   multiple?: boolean;
+  limit?: number;
+  reviewExcess?: boolean;
   /** The article's content language: picks carry the library alt text and caption in it. */
   locale?: string;
   /** Versions that cannot be picked here, such as images already in the gallery. */
@@ -49,7 +51,7 @@ export interface MediaPickerProps {
 interface SelectionPage {items: MediaVersion[]; next?: string}
 type PickerTab = "library" | "upload";
 
-export function MediaPicker({session, title, confirmLabel, kind = "image", multiple = false, rasterOnly = false, locale, disabledIDs, initialSelection,
+export function MediaPicker({session, title, confirmLabel, kind = "image", multiple = false, limit, reviewExcess, rasterOnly = false, locale, disabledIDs, initialSelection,
   onSelect, onClose}: MediaPickerProps) {
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
@@ -70,6 +72,18 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const [texts, setTexts] = useState<{alt: string; caption: string} | "loading" | "failed">();
   const [confirming, setConfirming] = useState(false);
   const request = useRef<AbortController | null>(null);
+
+  const confirmation = useRef<AbortController | null>(null);
+  const [missingDefaults, setMissingDefaults] = useState(false);
+  useEffect(() => () => confirmation.current?.abort(), []);
+  const close = () => {
+    confirmation.current?.abort();
+    onClose();
+  };
+  const add = (previous: string[], id: string, manual = false) => {
+    if (previous.includes(id) || disabledIDs?.has(id) || (limit !== undefined && previous.length >= limit && !(manual && reviewExcess))) return previous;
+    return multiple ? [...previous, id] : [id];
+  };
 
   async function load(prefix: string, before?: string) {
     request.current?.abort();
@@ -114,7 +128,10 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
       if (kind === "image" && !isImage(version)) return;
       setItems(previous => [version, ...previous.filter(item => item.version_id !== version.version_id)]);
       cache.current.set(version.version_id, version);
-      if (supported(version)) setSelected(previous => multiple ? [...previous, version.version_id] : [version.version_id]);
+      if (supported(version) && !confirmation.current) {
+        setMissingDefaults(false);
+        setSelected(previous => add(previous, version.version_id));
+      }
       setFocused(version.version_id);
       setTab("library");
     },
@@ -124,62 +141,80 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const toggle = (item: MediaVersion) => {
     cache.current.set(item.version_id, item);
     setFocused(item.version_id);
+    setMissingDefaults(false);
     setSelected(previous => previous.includes(item.version_id)
       ? previous.filter(value => value !== item.version_id)
-      : multiple ? [...previous, item.version_id] : [item.version_id]);
+      : add(previous, item.version_id, true));
   };
 
-  async function confirm() {
-    if (!selected.length || confirming) return;
+  async function confirm(allowMissing = false) {
+    if (!selected.length || confirmation.current || (limit !== undefined && selected.length > limit)) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    confirmation.current = controller;
     setConfirming(true);
+    setMissingDefaults(false);
     setWithdrawn(false);
     setProblem("");
-    // Hidden picks may have been retracted since their search results disappeared.
-    const available = new Map(items.map(item => [item.version_id, item]));
-    const hidden = selected.filter(id => !available.has(id));
     try {
+      // Recheck hidden picks in case their availability changed between searches.
+      const available = new Map(items.map(item => [item.version_id, item]));
+      const hidden = selected.filter(id => !available.has(id));
       for (let i = 0; i < hidden.length; i += 100) {
-        for (const item of await readVersions(hidden.slice(i, i + 100))) {
+        const versions = await readVersions(hidden.slice(i, i + 100), signal);
+        if (signal.aborted) return;
+        for (const item of versions) {
           if (kind === "image" && !isImage(item)) continue;
           if (kind === "video" && (!isVideo(item) || !item.public_video)) continue;
           available.set(item.version_id, item);
         }
       }
-    } catch (error) {
-      setProblem(errorText(error));
-      setConfirming(false);
-      return;
-    }
-    const picks = selected.map(id => available.get(id)).filter((item): item is MediaVersion => !!item && supported(item));
-    if (picks.length !== selected.length) {
-      setSelected(picks.map(item => item.version_id));
-      setFocused(picks[0]?.version_id ?? "");
-      setWithdrawn(true);
-      setConfirming(false);
-      return;
-    }
-    const result: MediaPick[] = await Promise.all(picks.map(async version => {
-      if (!locale) return {version};
-      try {
-        const saved = await readTexts(version.version_id, locale);
-        return {version, texts: {locale: saved.locale, alt: saved.alt, caption: saved.caption}};
-      } catch {
-        return {version};
+      const picks = selected.map(id => available.get(id)).filter((item): item is MediaVersion => !!item && supported(item));
+      if (picks.length !== selected.length) {
+        setSelected(picks.map(item => item.version_id));
+        setFocused(picks[0]?.version_id ?? "");
+        setWithdrawn(true);
+        return;
       }
-    }));
-    setConfirming(false);
-    onSelect(result);
+      const result: MediaPick[] = await Promise.all(picks.map(async version => {
+        if (!locale) return {version};
+        try {
+          const saved = await readTexts(version.version_id, locale, signal);
+          return {version, texts: {locale: saved.locale, alt: saved.alt, caption: saved.caption}};
+        } catch {
+          return {version};
+        }
+      }));
+      if (signal.aborted) return;
+      if (locale && !allowMissing && result.some(pick => !pick.texts)) {
+        setMissingDefaults(true);
+        return;
+      }
+      onSelect(result);
+    } catch (error) {
+      if (!signal.aborted) setProblem(errorText(error));
+    } finally {
+      confirmation.current = null;
+      if (!signal.aborted) setConfirming(false);
+    }
   }
 
   const languageName = (tag: string) => {
     try { return new Intl.DisplayNames([deskLocale], {type: "language"}).of(tag) ?? tag; } catch { return tag; }
   };
+  const excess = limit !== undefined && selected.length > limit;
   const selectedSet = new Set(selected);
-  return <Modal title={title} closeLabel={t("Close dialog")} onClose={onClose} className="ps-media-picker" footer={<>
-    <span role="status">{t("{count} selected", {count: selected.length})}</span>
+  return <Modal title={title} closeLabel={t("Close dialog")} onClose={close} className="ps-media-picker" footer={<>
+    <span role="status">{limit === undefined ? t("{count} selected", {count: selected.length})
+      : t("{count} of {limit} selected", {count: selected.length, limit})}</span>
+    {excess && <span role="alert">{t("Deselect extra files before continuing.")}</span>}
+    {missingDefaults && <>
+      <span role="alert">{t("The library alt text and caption could not be loaded.")}</span>
+      <button type="button" className="rc-button" onClick={() => void confirm(true)}>{t("Continue without unavailable defaults")}</button>
+    </>}
     <span className="ps-media-grow"/>
-    <button type="button" className="rc-button" onClick={onClose}>{t("Cancel")}</button>
-    <button type="button" className="rc-button rc-button-primary" disabled={!selected.length || confirming} onClick={() => void confirm()}>
+    <button type="button" className="rc-button" onClick={close}>{t("Cancel")}</button>
+    <button type="button" className="rc-button rc-button-primary" disabled={!selected.length || confirming || excess} onClick={() => void confirm()}>
       {confirmLabel ?? t("Select")}</button>
   </>}>
     <div lang={deskLocale} className="ps-media-picker-body">
@@ -207,7 +242,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
           {problem && <p className="ps-notice" role="alert">{t("Could not load the media library.")} <span lang="en">{problem}</span></p>}
           {items.length > 0 && <TileGrid label={t("Media items")} items={items} itemKey={item => item.version_id} itemLabel={item => item.name}
             renderTile={item => <MediaThumbnail item={item as LibraryItem} withPreview={can(session, "media")} showName={false}/>} showName
-            selected={selectedSet} onOpen={toggle} disabled={item => confirming || !supported(item) || (!!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id))}
+            selected={selectedSet} onOpen={toggle} disabled={item => confirming || !supported(item) || (!selectedSet.has(item.version_id) && (!!disabledIDs?.has(item.version_id) || (!reviewExcess && limit !== undefined && selected.length >= limit)))}
             current={focused}/>}
           {!loading && !problem && items.length === 0 && <p className="ps-media-empty">{submitted
             ? t("No media files match these filters.") : kind === "video" ? t("Upload an MP4 in Media and allow public playback to list it here.")

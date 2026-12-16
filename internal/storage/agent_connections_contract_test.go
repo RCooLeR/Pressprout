@@ -347,7 +347,10 @@ func TestAgentRequestContract(t *testing.T) {
 	must(s.DecideAgentRequest(ctx, admin, claimed.ID, "approved", ""))
 	inFlight, err := s.AgentRequestForConnection(ctx, token, claimed.ID)
 	must(err)
-	if inFlight.Status != "unconfirmed" {
+	if err := s.DecideAgentRequest(ctx, admin, claimed.ID, "approved", ""); !errors.Is(err, ErrConflict) {
+		t.Fatalf("unconfirmed publication could run twice: %v", err)
+	}
+	if inFlight.Status != "unconfirmed" || inFlight.Outcome != PublicationUnconfirmed {
 		t.Fatalf("missing outcome reported as %q", inFlight.Status)
 	}
 	must(s.FinishAgentRequest(ctx, admin, claimed.ID, true, ""))

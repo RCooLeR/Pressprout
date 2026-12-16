@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"slices"
@@ -124,6 +125,35 @@ type ModuleUpgradeStep struct {
 	ID     string `json:"id"`
 	Digest string `json:"digest"`
 	Resume bool   `json:"resume"`
+}
+
+// CheckUpgradeModules rejects incompatible builds before core SQL can move
+// the database beyond the previous binary. Registration still checks under lock.
+func (s *Store) CheckUpgradeModules(ctx context.Context, registry *extension.Registry) error {
+	if registry == nil {
+		return ErrInvalid
+	}
+	version, _, count, err := readCoreJournal(ctx, s.db)
+	if missingMigrationJournal(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("inspect core journal before upgrade: %w", err)
+	}
+	// Let the core migrator handle new databases and invalid journal states.
+	if count != 1 || version < coreBaselineVersion || version > coreSchemaVersion {
+		return nil
+	}
+	installed, err := s.InstalledModuleStates(ctx)
+	if err != nil {
+		return fmt.Errorf("inspect installed modules before upgrade: %w", err)
+	}
+	for _, module := range planModulePackages(installed, registry) {
+		if module.Status == "blocked" {
+			return fmt.Errorf("%w: module %s blocks upgrade (%s)", ErrConflict, module.ID, module.Reason)
+		}
+	}
+	return nil
 }
 
 // InspectModuleUpgrade uses SELECT/catalog reads only. Unlike registration it

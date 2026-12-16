@@ -26,7 +26,7 @@ import (
 const SubtitlesMediaType = "text/vtt"
 
 const (
-	// MaxVideoSubtitles bounds the subtitle languages of one video.
+	// MaxVideoSubtitles bounds the WebVTT tracks of one video.
 	MaxVideoSubtitles = 32
 	// MaxVideoLabel is the length of a subtitle label in characters.
 	MaxVideoLabel = 100
@@ -96,6 +96,7 @@ type VideoSubtitles struct {
 	VersionID uuid.UUID `json:"version_id"`
 	Locale    string    `json:"locale"`
 	Label     string    `json:"label"`
+	Kind      string    `json:"kind,omitempty"`
 }
 
 // VideoCompanions are the poster image and the subtitles of one video version.
@@ -113,24 +114,36 @@ func (c VideoCompanions) SelectionRevision() string {
 	return fmt.Sprintf("%x", sha256.Sum256(raw))
 }
 
+func compareVideoTracks(a, b VideoSubtitles) int {
+	if a.Locale == b.Locale {
+		return strings.Compare(a.Kind, b.Kind)
+	}
+	return strings.Compare(a.Locale, b.Locale)
+}
+
 // Normalized returns the companions in their stored form, or ErrInvalid.
 func (c VideoCompanions) Normalized() (VideoCompanions, error) {
 	if c.PosterVersionID != nil && *c.PosterVersionID == uuid.Nil || len(c.Subtitles) > MaxVideoSubtitles {
 		return VideoCompanions{}, ErrInvalid
 	}
 	out := VideoCompanions{Revision: c.Revision, PosterVersionID: c.PosterVersionID, Subtitles: make([]VideoSubtitles, 0, len(c.Subtitles))}
-	locales := make(map[string]bool, len(c.Subtitles))
+	type trackKey struct{ locale, kind string }
+	seen := make(map[trackKey]bool, len(c.Subtitles))
 	for _, track := range c.Subtitles {
 		locale, err := normalizeLocale(track.Locale)
 		label := strings.TrimSpace(track.Label)
-		if err != nil || track.VersionID == uuid.Nil || locales[locale] || label == "" || !portableText(label) ||
+		if track.Kind == "" {
+			track.Kind = "subtitles"
+		}
+		key := trackKey{locale, track.Kind}
+		if err != nil || track.VersionID == uuid.Nil || seen[key] || track.Kind != "subtitles" && track.Kind != "captions" || label == "" || !portableText(label) ||
 			utf8.RuneCountInString(label) > MaxVideoLabel || strings.ContainsFunc(label, unicode.IsControl) {
 			return VideoCompanions{}, ErrInvalid
 		}
-		locales[locale] = true
-		out.Subtitles = append(out.Subtitles, VideoSubtitles{VersionID: track.VersionID, Locale: locale, Label: label})
+		seen[key] = true
+		out.Subtitles = append(out.Subtitles, VideoSubtitles{VersionID: track.VersionID, Locale: locale, Label: label, Kind: track.Kind})
 	}
-	slices.SortFunc(out.Subtitles, func(a, b VideoSubtitles) int { return strings.Compare(a.Locale, b.Locale) })
+	slices.SortFunc(out.Subtitles, compareVideoTracks)
 	return out, nil
 }
 
@@ -172,11 +185,12 @@ func (s *Store) videoCompanions(ctx context.Context, q revisionReader, site, ver
 		if kind == "poster" {
 			companions.PosterVersionID = &track.VersionID
 		} else {
+			track.Kind = kind
 			companions.Subtitles = append(companions.Subtitles, track)
 		}
 	}
 	// Database collations can differ from the ordering used by Normalized.
-	slices.SortFunc(companions.Subtitles, func(a, b VideoSubtitles) int { return strings.Compare(a.Locale, b.Locale) })
+	slices.SortFunc(companions.Subtitles, compareVideoTracks)
 	companions.Revision = companions.SelectionRevision()
 	return companions, rows.Err()
 }
@@ -221,7 +235,7 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 			}
 		}
 		for _, track := range companions.Subtitles {
-			if err := insert("subtitles", track.Locale, track.Label, track.VersionID); err != nil {
+			if err := insert(track.Kind, track.Locale, track.Label, track.VersionID); err != nil {
 				return err
 			}
 		}
@@ -354,8 +368,8 @@ func (s *Store) themeVideos(ctx context.Context, tx *sql.Tx, item PublishedItem,
 			switch {
 			case kind == "poster" && posterType != "":
 				video.PosterURL = content.VideoPosterPath(item.ContentID, id, companion.UUID, posterType)
-			case kind == "subtitles":
-				track := content.VideoSubtitles{URL: content.VideoSubtitlesPath(item.ContentID, id, companion.UUID), Locale: locale, Label: label}
+			case kind == "subtitles" || kind == "captions":
+				track := content.VideoSubtitles{Kind: kind, URL: content.VideoSubtitlesPath(item.ContentID, id, companion.UUID), Locale: locale, Label: label}
 				// The language of the page comes first in the player's menu.
 				if locale == item.Locale {
 					video.Subtitles = slices.Insert(video.Subtitles, 0, track)
@@ -414,7 +428,7 @@ func (s *Store) PublishedVideoSubtitles(ctx context.Context, site, host, article
 		file = PrivateFileVersion{ID: subtitles}
 		return tx.QueryRowContext(ctx, s.bind(`SELECT v.checksum,v.byte_length,v.detected_type FROM private_file_versions v
 			WHERE v.site_id=? AND v.version_id=? AND EXISTS (SELECT 1 FROM video_companions c WHERE c.site_id=v.site_id
-				AND c.video_version_id=? AND c.kind='subtitles' AND c.version_id=v.version_id)`), s.id(site), s.id(subtitles), s.id(video)).
+				AND c.video_version_id=? AND c.kind IN ('subtitles','captions') AND c.version_id=v.version_id)`), s.id(site), s.id(subtitles), s.id(video)).
 			Scan(&file.Checksum, &file.Size, &file.ContentType)
 	})
 	if err != nil {

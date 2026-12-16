@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -146,9 +147,9 @@ func (b *mariaBuild) activate(ctx context.Context) error {
 	// A successful empty build is ready. A future model or restore epoch
 	// must complete its own build before seeking candidates.
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO `+b.index.active+` (site_id,host_id,epoch,locale,profile)
-		SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM `+b.index.active+` WHERE `+mariaScopeFilter+`)
-	`, append(args, args...)...); err != nil {
+		INSERT INTO `+b.index.active+` (site_id,host_id,epoch,locale,profile,completed_us)
+ VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE completed_us=VALUES(completed_us)
+ `, append(args, time.Now().UnixMicro())...); err != nil {
 		return indexError(ctx, "could not record MariaDB semantic index activation")
 	}
 	if err := tx.Commit(); err != nil {

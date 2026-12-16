@@ -10,6 +10,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
@@ -85,10 +87,15 @@ func (h *publicHandler) serveAttachedArchive(ctx context.Context, w http.Respons
 		&attachedArchivePage{page: page, theme: theme, binding: binding})
 }
 
-func (h *publicHandler) presentAttachedArchive(archive *rendering.ArchivePage, page storage.PublicPage) error {
+func (h *publicHandler) presentAttachedArchive(ctx context.Context, archive *rendering.ArchivePage, page storage.PublicPage) error {
 	override := content.ReadSEO(page.Body)
 	override.NoIndex = override.NoIndex || page.NoIndex || archive.NoIndex
-	override = page.SEOSettings.ApplyTypeRobots(page.TypeKey, override)
+	override = seo.Resolve(seo.Page{Title: page.Title, TypeKey: page.TypeKey, SiteTitle: page.SiteTitle, Settings: page.SEOSettings, Override: override})
+	preferred, err := h.canonicalOverride(ctx, override.CanonicalContentID)
+	if err != nil {
+		return err
+	}
+	archive.SEOCanonical, archive.Sharing = preferred, &override
 	archive.Title = page.Title
 	archive.SEOTitle, archive.Description = override.Title, override.Description
 	archive.NoIndex = override.NoIndex
@@ -99,7 +106,7 @@ func (h *publicHandler) presentAttachedArchive(archive *rendering.ArchivePage, p
 	for _, alternate := range page.Alternates {
 		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
 			archive.Translations = append(archive.Translations, rendering.ArchiveTranslation{
-				Locale: alternate.Locale, Label: page.Title, URL: link.String(),
+				Locale: alternate.Locale, Label: display.Self.Name(language.Make(alternate.Locale)), URL: link.String(),
 			})
 		}
 	}

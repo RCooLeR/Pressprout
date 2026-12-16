@@ -251,3 +251,58 @@ test("bulk tags update selected drafts and report stale rows", {timeout:90_000},
     assert.deepEqual(state.requests.filter(line => !line.startsWith("GET ")), Array(2).fill(`PUT /api/v1/content/${id(1)}`));
   } finally { await browser.close(); }
 });
+
+test("bulk Draft checks the listed schedules and mixed restore keeps failures after dismissal", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://draft.localhost";
+  const added = article(1, "New launch");
+  const replaced = article(2, "Moved launch", {state:"scheduled"});
+  const stale = {...article(3, "Old notice"), trashed:true};
+  const state = {requests:[], session:librarySession(), articles:[added, replaced, stale, {...article(4, "Old story"), trashed:true}]};
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(5000);
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    const list = page.locator(".ps-content-list");
+    const select = title => list.getByRole("row").filter({hasText:title}).getByRole("checkbox").check();
+    const apply = async action => {
+      await list.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption(action);
+      await list.getByRole("button", {name:"Apply", exact:true}).first().click();
+    };
+    const draft = async () => {
+      await apply("edit");
+      const bulk = page.getByRole("form", {name:"Bulk edit"});
+      await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("draft");
+      await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    };
+    await page.goto(origin + "/admin/");
+    await select(added.title);
+    await select(replaced.title);
+    // A colleague schedules both unchanged revisions after the list loads.
+    Object.assign(added, {scheduled_at:replaced.scheduled_at, schedule_action:"publish", schedule_generation:1});
+    replaced.schedule_generation++;
+    await draft();
+    const failures = list.getByRole("alert");
+    await failures.filter({hasText:added.title}).filter({hasText:replaced.title}).waitFor();
+    assert.equal(await failures.getByText(/Reload the list/).count(), 2);
+    assert.equal(await list.getByText(/articles? updated\./).count(), 0);
+    assert.deepEqual([added.schedule_generation, replaced.schedule_generation], [1, 4]);
+    await page.reload();
+    await select(added.title);
+    await select(replaced.title);
+    await draft();
+    await list.getByText("2 articles updated.").waitFor();
+    assert.deepEqual([added.scheduled_at, replaced.scheduled_at], [undefined, undefined]);
+
+    await page.goto(origin + "/admin/trash");
+    await select(stale.title);
+    await select("Old story");
+    stale.version++;
+    await apply("restore");
+    const success = list.getByRole("status").filter({hasText:"Article restored as an unpublished draft."});
+    await success.getByRole("button", {name:/Dismiss/}).click();
+    await success.waitFor({state:"hidden"});
+    await failures.filter({hasText:stale.title}).filter({hasText:"Reload the list and try again."}).waitFor();
+  } finally { await browser.close(); }
+});

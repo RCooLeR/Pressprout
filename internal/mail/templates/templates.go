@@ -32,7 +32,9 @@ const (
 	NewDeviceSignIn = "account.new_device_sign_in"
 	// ReviewRequested asks a reviewer to look at a draft.
 	ReviewRequested = "review.requested"
-	// ContentPublished tells an article's owner that someone else published it.
+	// ReviewDecided directs a requester to the decision on their revision.
+	ReviewDecided = "review.decided"
+	// ContentPublished tells the owner and followers that an article went live.
 	ContentPublished = "content.published"
 	// SiteUserCreated, SiteRoleChanged and SiteAuthenticatorReset go to the
 	// site's administration address.
@@ -165,7 +167,16 @@ var catalog = []Notification{
 		english: Text{"Review requested: {{title}}", "{{requester}} asked for a review of \"{{title}}\" ({{locale}}).\n\nOpen the draft in the desk:\n{{review_link}}"},
 	},
 	{
-		Key: ContentPublished, legacy: ContentPublished + ".v1", Audience: AudienceAccount, Optional: true,
+		Key: ReviewDecided, legacy: ReviewDecided + ".v1", Audience: AudienceAccount, Optional: true,
+		Variables: []Variable{
+			{Name: "title", Sample: "Seed library opens on Saturday"},
+			{Name: "revision", Sample: "4"},
+			{Name: "review_link", Sample: "https://desk.example.org/admin/articles/019ac000-0000-7000-8000-00000000a0a0?review=4"},
+		},
+		english: Text{"Review decision for {{title}}", "Review decision for {{title}} · #{{revision}}\n\n{{review_link}}"},
+	},
+	{
+		Key: ContentPublished, legacy: ContentPublished + ".v2", Audience: AudienceAccount, Optional: true,
 		Variables: []Variable{
 			{Name: "publisher", Sample: "managing-editor"},
 			{Name: "title", Sample: "Seed library opens on Saturday"},
@@ -173,7 +184,7 @@ var catalog = []Notification{
 			{Name: "path", Sample: "/en/news/seed-library"},
 			{Name: "article_link", Sample: "https://desk.example.org/admin/articles/019ac000-0000-7000-8000-00000000a0a0"},
 		},
-		english: Text{"Published: {{title}}", "{{publisher}} published your article \"{{title}}\" ({{locale}}) at {{path}}.\n\nOpen it in the desk:\n{{article_link}}"},
+		english: Text{"Published: {{title}}", "{{publisher}} published the article \"{{title}}\" ({{locale}}) at {{path}}.\n\nOpen it in the desk:\n{{article_link}}"},
 	},
 	{
 		Key: SiteUserCreated, legacy: SiteUserCreated + ".v1", Audience: AudienceSite,

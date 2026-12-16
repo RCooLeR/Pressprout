@@ -3,11 +3,14 @@ package storage
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
 func TestGeneralSettingsOperatorEligibility(t *testing.T) {
@@ -296,4 +299,71 @@ func TestGeneralSettingsPreservesSessionEmailContract(t *testing.T) {
 		t.Fatal("machine authority selected full session mutation")
 	}
 	must(s.VerifyPersonalKeys(ctx))
+}
+
+func TestPendingAdminEmailContract(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	admin := analyticsOperationSession(t, s, contractSite, "email-change-admin", UserGrant{Role: "admin"}, true)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	draft := DefaultSiteGeneralSettings()
+	draft.AdminEmail = "old@example.org"
+	saved, err := s.SaveSiteGeneral(ctx, contractSite, 0, draft)
+	must(err)
+	_, err = s.SaveMailSettings(ctx, contractSite, admin.ActorID, 0, MailSettings{NotificationSender: "sender@example.org", Locale: "en"})
+	must(err)
+	write := func(action, code string) {
+		t.Helper()
+		result, err := s.ChangeSessionGeneralSettings(ctx, OperationAuthority(admin), saved.Version, draft, AdminEmailChange{Action: action, Code: code})
+		must(err)
+		if result.Conflict || result.Settings.Version != saved.Version+1 {
+			t.Fatal("pending changes must advance the General settings revision")
+		}
+		saved = result.Settings
+		draft = saved
+	}
+	checkNotice := func(ref, recipient string) {
+		t.Helper()
+		must(s.runWrite(ctx, func(tx *sql.Tx) error {
+			return s.notifySiteTx(ctx, tx, contractSite, notice{key: templates.SiteUserCreated, ref: ref,
+				values: map[string]string{"username": "example", "role": "editor", "actor": "operator"}})
+		}))
+		var count int
+		must(s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM mail_intents WHERE site_id=? AND recipient=? AND initiating_action=?"),
+			s.id(contractSite), recipient, templates.SiteUserCreated).Scan(&count))
+		if count != 1 {
+			t.Fatal("notice did not reach the expected mailbox")
+		}
+	}
+	draft.AdminEmail = "new@example.org"
+	write("", "")
+	if saved.AdminEmail != "old@example.org" || saved.PendingAdminEmail != "new@example.org" {
+		t.Fatal("pending address replaced the active one")
+	}
+	checkNotice("before", "old@example.org")
+	var body string
+	must(s.db.QueryRowContext(ctx, s.bind("SELECT message_body FROM mail_intents WHERE site_id=? AND initiating_action=?"),
+		s.id(contractSite), "admin-email-confirmation").Scan(&body))
+	code := body[strings.LastIndex(body, "\n")+1:]
+	write("resend", "")
+	if _, err := s.ChangeSessionGeneralSettings(ctx, OperationAuthority(admin), saved.Version, draft, AdminEmailChange{Action: "confirm", Code: code}); err != ErrInvalid {
+		t.Fatal("a superseded code was accepted")
+	}
+	write("cancel", "")
+	if saved.PendingAdminEmail != "" || saved.AdminEmail != "old@example.org" {
+		t.Fatal("cancel should clear only the pending address")
+	}
+	draft.AdminEmail = "confirmed@example.org"
+	write("", "")
+	must(s.db.QueryRowContext(ctx, s.bind("SELECT message_body FROM mail_intents WHERE site_id=? AND recipient=?"),
+		s.id(contractSite), "confirmed@example.org").Scan(&body))
+	write("confirm", body[strings.LastIndex(body, "\n")+1:])
+	if saved.PendingAdminEmail != "" || saved.AdminEmail != "confirmed@example.org" {
+		t.Fatal("confirmation did not activate the new address")
+	}
+	checkNotice("after", "confirmed@example.org")
 }

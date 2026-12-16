@@ -66,6 +66,7 @@ export interface SiteSectionList {
 }
 
 export interface SiteSectionInput {
+  expected_tree_version: number;
   key?: string;
   root_group_id?: string;
   layout: string;

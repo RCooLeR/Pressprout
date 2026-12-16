@@ -161,6 +161,8 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		Items: make([]rendering.DiscussionItem, 0, len(thread.Comments))}
 	if thread.Open && h.submitter != nil {
 		switch {
+		case status == http.StatusConflict && problem == "discussion.duplicate":
+			// No retry or restart is needed for an already received comment.
 		case status == http.StatusConflict:
 			page.Restart = discussionPath(id)
 		case retry != nil:

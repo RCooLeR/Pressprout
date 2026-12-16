@@ -60,7 +60,7 @@ function PreviewTrack({track, file}: {track: VideoSubtitles; file?: File}) {
     setURL(local);
     return () => URL.revokeObjectURL(local);
   }, [file]);
-  return <track kind="subtitles" srcLang={track.locale} label={track.label} src={file ? url : previewURL(track.version_id)}/>;
+  return <track kind={track.kind ?? "subtitles"} srcLang={track.locale} label={track.label} src={file ? url : previewURL(track.version_id)}/>;
 }
 
 function DetailsPreview({item, label, preview}: {item: LibraryItem; label: string; preview?: VideoPreview}) {

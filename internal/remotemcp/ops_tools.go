@@ -629,6 +629,8 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			InputSchema: objectSchema(map[string]any{
 				"before": map[string]any{"type": "string", "description": "The next cursor from the preceding page."},
 				"action": map[string]any{"type": "string"},
+				"start":  map[string]any{"type": "string", "description": "Inclusive site date YYYY-MM-DD."},
+				"end":    map[string]any{"type": "string", "description": "Exclusive site date YYYY-MM-DD."},
 				"limit":  map[string]any{"type": "integer", "minimum": 1, "maximum": 500},
 			}),
 			Annotations: readonly,
@@ -636,6 +638,8 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			in, ok := decodeTool[struct {
 				Before string `json:"before"`
 				Action string `json:"action"`
+				Start  string `json:"start"`
+				End    string `json:"end"`
 				Limit  int    `json:"limit"`
 			}](req.Params.Arguments, 1024)
 			if !ok && len(req.Params.Arguments) != 0 {
@@ -651,7 +655,11 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 			if err != nil || (!live.SiteWide("settings") && !live.SiteWide("users")) {
 				return toolFailure("Audit log access requires a site-wide settings or users grant."), nil
 			}
-			page, err := s.Store.AuditEntriesPage(ctx, s.Site, in.Action, in.Before, in.Limit)
+			filter, err := s.Store.AuditPeriod(ctx, s.Site, in.Action, in.Start, in.End)
+			if err != nil {
+				return toolFailure("Invalid audit period."), nil
+			}
+			page, err := s.Store.AuditEntriesPage(ctx, s.Site, filter, in.Before, in.Limit)
 			if err != nil {
 				return toolFailure("Could not load audit log."), nil
 			}

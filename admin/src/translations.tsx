@@ -19,9 +19,9 @@ const messages = defineMessages("translations", [
 
 interface Edition {edition_id: string; created_at: string; schema_version: number;}
 
-export function Translations({article, editableAcrossLocales, canCreate, disabled, open, create, adopted}: {
+export function Translations({article, editableAcrossLocales, canCreate, disabled, open, create, adopt}: {
   article: Article; editableAcrossLocales: boolean; canCreate: boolean; disabled: boolean;
-  open: (id: string) => void; create: () => void; adopted: (value: Article) => void;
+  open: (id: string) => void; create: () => void; adopt: (editionID: string) => void;
 }) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
@@ -57,12 +57,6 @@ export function Translations({article, editableAcrossLocales, canCreate, disable
     } catch (e) { setError(errorText(e)); }
     finally { setLoading(false); }
   }
-  async function adopt() {
-    setLoading(true); setError("");
-    try { adopted(await api<Article>(base+"/shared-editions", "POST", {edition_id:choice}, article.version)); }
-    catch (e) { setError(errorText(e)); }
-    finally { setLoading(false); }
-  }
   return <details onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary>{t("Translations")}</summary>
     {error && <p role="alert" className="ps-notice">{t("Could not load translations.")} <span lang="en">{error}</span></p>}
@@ -78,7 +72,7 @@ export function Translations({article, editableAcrossLocales, canCreate, disable
         <option value="">{t("Select an edition")}</option>{editions.filter(e=>e.edition_id!==article.shared_edition_id).map(e=>
           <option key={e.edition_id} value={e.edition_id}>{formatDeskDateTime(e.created_at, locale)} · {e.edition_id.slice(0,8)}</option>)}
       </select></label>
-      <button type="button" disabled={!choice || disabled || loading} onClick={()=>void adopt()}>{t("Adopt in this draft")}</button>
+      <button type="button" disabled={!choice || disabled || loading} onClick={()=>adopt(choice)}>{t("Adopt in this draft")}</button>
     </div>}
   </details>;
 }

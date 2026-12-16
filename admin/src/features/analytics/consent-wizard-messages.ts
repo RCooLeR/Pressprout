@@ -25,6 +25,8 @@ export const consentWizardMessages = defineMessages("features/analytics/consent-
   "Connected",
   "Enabled",
   "Paused",
+  "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.",
+  "Can load before a choice",
   "Loads only after consent",
   "Placeholder until consent",
   "Server API — no visitor script",

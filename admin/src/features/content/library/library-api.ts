@@ -20,6 +20,7 @@ export interface LibraryItem extends ArticleSummary {
   modified_at?: string;
   published_at?: string;
   scheduled_at?: string;
+  schedule_generation?: number;
   schedule_action?: "publish" | "replace" | "withdraw" | string;
   categories?: LibraryTerm[];
   translations?: LibraryTranslation[];

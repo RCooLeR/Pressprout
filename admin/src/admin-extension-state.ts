@@ -114,6 +114,8 @@ export class ExtensionProblem extends Error {
       | "forbidden"
       | "module-changed"
       | "conflict"
+      | "rejected"
+      | "public-view-too-large"
       | "timeout"
       | "aborted"
       | "invalid"

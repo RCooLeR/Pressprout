@@ -93,6 +93,37 @@ func (s *Store) EditorialCampaign(ctx context.Context, scope EditorialScope, cam
 	if err != nil {
 		return EditorialCampaign{}, err
 	}
+	if result.AuthorizedAt != nil {
+		for i := range result.Members {
+			member := &result.Members[i]
+			p, err := s.campaignSchedule(ctx, tx, scope.SiteID, member.ContentID)
+			if err != nil {
+				return EditorialCampaign{}, err
+			}
+			member.Outcome = "superseded"
+			for _, receipt := range result.Receipt {
+				if receipt.ContentID != member.ContentID || receipt.ScheduleID != p.ID {
+					continue
+				}
+				// A launch with an end arms one withdrawal. Canceling also
+				// increments generation without replacing the schedule.
+				generation := receipt.Generation
+				if member.EndAt != nil && p.WindowStartedAt != nil && p.DueAt.Equal(*member.EndAt) {
+					generation++
+				}
+				if p.State == "canceled" {
+					generation++
+				}
+				if generation == p.Generation {
+					member.Outcome, member.FailureReason = p.State, p.FailureReason
+					if p.State == "pending" && p.WindowStartedAt != nil {
+						member.Outcome = "active"
+					}
+				}
+				break
+			}
+		}
+	}
 	return result, tx.Commit()
 }
 
@@ -139,21 +170,28 @@ func (s *Store) readCampaign(ctx context.Context, tx *sql.Tx, scope EditorialSco
 	return out, s.campaignPending(ctx, tx, scope.SiteID, out.Members)
 }
 
+func (s *Store) campaignSchedule(ctx context.Context, tx *sql.Tx, site, content uuid.UUID) (PublicationSchedule, error) {
+	p, err := readSchedule(tx.QueryRowContext(ctx, s.bind("SELECT "+scheduleColumns+
+		" FROM publication_schedules WHERE site_id=? AND content_id=?"), s.id(site), s.id(content)))
+	if errors.Is(err, ErrNotFound) {
+		return PublicationSchedule{}, nil
+	}
+	return p, err
+}
+
 // Authorization rechecks the displayed generation under the schedule lock.
 func (s *Store) campaignPending(ctx context.Context, tx *sql.Tx, site uuid.UUID, members []CampaignMember) error {
 	for i, member := range members {
-		if member.ExpectedGeneration == 0 {
-			continue
-		}
-		p, err := readSchedule(tx.QueryRowContext(ctx, s.bind("SELECT "+scheduleColumns+
-			" FROM publication_schedules WHERE site_id=? AND content_id=? AND state='pending'"), s.id(site), s.id(member.ContentID)))
-		if errors.Is(err, ErrNotFound) {
-			continue
-		}
+		p, err := s.campaignSchedule(ctx, tx, site, member.ContentID)
 		if err != nil {
 			return err
 		}
-		members[i].Pending = &p
+		if p.Generation != member.ExpectedGeneration {
+			members[i].ChangedGeneration = &p.Generation
+		}
+		if p.State == "pending" {
+			members[i].Pending = &p
+		}
 	}
 	return nil
 }

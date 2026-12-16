@@ -108,7 +108,7 @@ func Prune(ctx context.Context, dir string, store *storage.Store, options PruneO
 	// A release time is shared across all sites and both stores.
 	releases := make(pruneReleases)
 	if options.Mirror != nil {
-		scope, err := pruneMirror(ctx, root, store, options.Mirror, report.Cutoff, started, options.Apply, releases)
+		scope, err := pruneMirror(ctx, store, options.Mirror, report.Cutoff, started, options.Apply, releases)
 		report.Mirror = &scope
 		if err != nil {
 			return report, err
@@ -325,7 +325,7 @@ func hashFile(ctx context.Context, root *os.Root, name string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, cutoff, started time.Time, apply bool, releases pruneReleases) (PruneScope, error) {
+func pruneMirror(ctx context.Context, store *storage.Store, mirror *S3Mirror, cutoff, started time.Time, apply bool, releases pruneReleases) (PruneScope, error) {
 	var scope PruneScope
 	token := ""
 	for {
@@ -335,7 +335,7 @@ func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirro
 		}
 		for start := 0; start < len(objects); start += storage.MaxPrivateBlobBatch {
 			batch := objects[start:min(start+storage.MaxPrivateBlobBatch, len(objects))]
-			if err := pruneMirrorBatch(ctx, root, store, mirror, batch, cutoff, started, apply, releases, &scope); err != nil {
+			if err := pruneMirrorBatch(ctx, store, mirror, batch, cutoff, started, apply, releases, &scope); err != nil {
 				return scope, err
 			}
 		}
@@ -346,7 +346,7 @@ func pruneMirror(ctx context.Context, root *os.Root, store *storage.Store, mirro
 	}
 }
 
-func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, mirror *S3Mirror, batch []mirrorObject, cutoff, started time.Time, apply bool, releases pruneReleases, scope *PruneScope) error {
+func pruneMirrorBatch(ctx context.Context, store *storage.Store, mirror *S3Mirror, batch []mirrorObject, cutoff, started time.Time, apply bool, releases pruneReleases, scope *PruneScope) error {
 	checksums := make([]string, 0, len(batch))
 	for _, object := range batch {
 		checksums = append(checksums, object.Checksum)
@@ -373,26 +373,19 @@ func pruneMirrorBatch(ctx context.Context, root *os.Root, store *storage.Store, 
 		case !apply:
 			scope.Deleted.add(object.Size)
 		default:
-			if err := mirror.deleteObject(ctx, object.Site, object.Checksum); err != nil {
-				return err
+			deleted, err := store.PruneMirrorCopy(ctx, object.Site, object.Checksum, *state.ReleasedAt, func() error {
+				return mirror.deleteObject(ctx, object.Site, object.Checksum)
+			})
+			if deleted {
+				scope.Deleted.add(object.Size)
+				releases.deleted(object.Checksum, *state.ReleasedAt)
+			} else {
+				scope.Skipped.add(object.Size)
+				releases[object.Checksum] = time.Time{}
 			}
-			// An import that found this copy already present may have
-			// registered its version just now: put the copy back.
-			used, err := store.SiteBlobReferenced(ctx, object.Site, object.Checksum)
 			if err != nil {
 				return err
 			}
-			if used {
-				scope.Skipped.add(object.Size)
-				releases[object.Checksum] = time.Time{}
-				version := storage.PrivateFileVersion{Checksum: object.Checksum, Size: object.Size}
-				if err := mirror.upload(ctx, root, object.Site, version); err != nil {
-					return fmt.Errorf("restore the mirror copy of %s for site %s: %w", object.Checksum, object.Site, err)
-				}
-				continue
-			}
-			scope.Deleted.add(object.Size)
-			releases.deleted(object.Checksum, *state.ReleasedAt)
 			continue
 		}
 		if apply {

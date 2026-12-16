@@ -61,7 +61,7 @@ func TestNetworkProvisionContract(t *testing.T) {
 	pending := a.entry
 	if pending != b.entry || pending.SiteID == uuid.Nil || pending.HostID == uuid.Nil || pending.SiteID == pending.HostID ||
 		pending.SiteID.Version() != 7 || pending.HostID.Version() != 7 ||
-		pending.ProvisionKey != key || pending.ProvisionState != provisionPending || pending.Version != 1 || pending.PublicOrigin != public {
+		pending.ProvisionKey != key || !pending.CanCancel || pending.ProvisionState != provisionPending || pending.Version != 1 || pending.PublicOrigin != public {
 		t.Fatalf("concurrent retries did not share one canonical receipt: %+v %+v", a.entry, b.entry)
 	}
 	_, err = store.PrepareNetworkSite(ctx, site, token, key, name+" changed", public, desk)
@@ -124,7 +124,7 @@ func TestNetworkProvisionContract(t *testing.T) {
 	must(store.EnableNetworkDirectory(ctx, site, operator))
 	ready, err := store.CompleteNetworkProvision(ctx, site, key, pending.SiteID, pending.HostID, destination)
 	must(err)
-	if ready.ProvisionState != provisionReady || ready.Version != 2 {
+	if ready.ProvisionState != provisionInstalled || ready.CanCancel || ready.Version != 2 {
 		t.Fatalf("provision completion returned %+v", ready)
 	}
 	replayed, err := store.CompleteNetworkProvision(ctx, site, key, pending.SiteID, pending.HostID, destination)
@@ -134,10 +134,15 @@ func TestNetworkProvisionContract(t *testing.T) {
 	}
 	_, err = store.BindNetworkProvision(ctx, site, key, pending.SiteID, wrong)
 	expect(err, ErrConflict)
+	ready, err = store.ActivateNetworkSite(ctx, site, token, ready.SiteID, ready.HostID, ready.Version)
+	must(err)
+	if ready.ProvisionState != provisionReady || ready.Version != 3 {
+		t.Fatalf("activation: %+v", ready)
+	}
 	ready.DisplayName = "Completed publication"
 	updated, err := store.UpdateNetworkSite(ctx, site, token, ready.Version, ready)
 	must(err)
-	if updated.ProvisionKey != key || updated.ProvisionState != provisionReady || updated.Version != 3 {
+	if updated.ProvisionKey != key || updated.ProvisionState != provisionReady || updated.Version != 4 {
 		t.Fatalf("directory edit lost a completed plan: %+v", updated)
 	}
 	items, err := store.NetworkSites(ctx, site, token, uuid.Nil, 10)

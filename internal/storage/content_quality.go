@@ -32,6 +32,8 @@ type QualityCheck struct {
 	// resolve only these identities, including when it found no mismatch.
 	ObservedURLs []string
 	ClearedLinks []string
+	// Non-nil only when the document provides every occurrence identity.
+	UncheckedOccurrences map[string]bool
 }
 
 type QualityCheckResult struct {
@@ -115,7 +117,7 @@ func qualityCandidates(in QualityCheck) (map[string]map[string]QualityCandidate,
 		}
 		rules[rule] = make(map[string]QualityCandidate)
 	}
-	if len(in.ClearedLinks) > 0 {
+	if len(in.ClearedLinks) > 0 || in.UncheckedOccurrences != nil {
 		if len(observed) != 0 || rules["broken_local_link"] != nil {
 			return nil, ErrInvalid
 		}
@@ -254,7 +256,7 @@ type qualityPrior struct {
 
 func (s *Store) priorQualityFindings(ctx context.Context, tx *sql.Tx, in QualityCheck, rule string, observed []string) (map[string]qualityPrior, error) {
 	previous := make(map[string]qualityPrior)
-	includeOpen := slices.Contains(in.CompleteRules, rule) && rule != "url_baseline"
+	includeOpen := slices.Contains(in.CompleteRules, rule) && rule != "url_baseline" || rule == "broken_local_link" && in.UncheckedOccurrences != nil
 	for includeOpen || len(observed) != 0 {
 		args := []any{s.id(in.SiteID), s.id(in.ContentID), rule}
 		var predicates []string
@@ -282,6 +284,9 @@ func (s *Store) priorQualityFindings(ctx context.Context, tx *sql.Tx, in Quality
 			if err := rows.Scan(&row.id, &row.occurrence, &row.state, &row.path, &row.revision); err != nil {
 				rows.Close()
 				return nil, err
+			}
+			if rule == "broken_local_link" && in.UncheckedOccurrences[row.occurrence] {
+				continue
 			}
 			previous[row.occurrence] = row
 		}

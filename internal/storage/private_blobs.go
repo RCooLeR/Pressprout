@@ -159,6 +159,32 @@ func (s *Store) SiteBlobReferenced(ctx context.Context, site uuid.UUID, checksum
 	return used, err
 }
 
+// PruneMirrorCopy serializes the last eligibility check and object deletion
+// against mirrored imports. A changed or missing release clock cancels deletion.
+func (s *Store) PruneMirrorCopy(ctx context.Context, site uuid.UUID, checksum string, releasedAt time.Time, remove func() error) (bool, error) {
+	var deleted bool
+	err := s.writeOnce(ctx, func(tx *sql.Tx) error {
+		var observed time.Time
+		err := tx.QueryRowContext(ctx, s.bind("SELECT released_at FROM private_blob_releases WHERE checksum=? FOR UPDATE"), checksum).Scan(&observed)
+		if err == sql.ErrNoRows || err == nil && !observed.Equal(releasedAt) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		var used bool
+		if err := tx.QueryRowContext(ctx, s.bind("SELECT EXISTS (SELECT 1 FROM private_file_versions WHERE site_id=? AND checksum=?)"), s.id(site), checksum).Scan(&used); err != nil || used {
+			return err
+		}
+		if err := remove(); err != nil {
+			return err
+		}
+		deleted = true
+		return nil
+	})
+	return deleted, err
+}
+
 // ObservePrivateBlobs starts the grace period of unreferenced checksums that
 // have no release time yet (left by an interrupted import, or released before
 // release times were kept). A checksum with a release time keeps it.

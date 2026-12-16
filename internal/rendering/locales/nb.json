@@ -23,6 +23,8 @@
   "discussion.submit": "Send til godkjenning",
   "discussion.pending": "Takk. Kommentaren din venter på godkjenning.",
   "discussion.restart": "Tilbake til diskusjonen",
+  "discussion.parent-unavailable": "Kommentaren du svarer på, er ikke tilgjengelig. Du kan sende utkastet som en egen kommentar nedenfor.",
+  "discussion.duplicate": "Vi har allerede mottatt denne kommentaren. Du trenger ikke å sende den på nytt.",
   "discussion.conflict": "Denne innsendingen er i konflikt med en tidligere. Gå tilbake til diskusjonen for å begynne på nytt.",
   "discussion.invalid": "Kontroller navnet og kommentaren din, eller gå tilbake til diskusjonen for å velge en tilgjengelig kommentar å svare på.",
   "discussion.rate-limit": "For mange kommentarer er sendt inn. Prøv igjen senere.",

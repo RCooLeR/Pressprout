@@ -30,7 +30,7 @@ Enter the topic and release when creating the first article. Create the other la
 
 Create a separate article group for a new software release. Correcting documentation for the same release creates ordinary draft revisions. These fields are metadata: the schema does not impose uniqueness on the release/topic pair or verify a Git tag.
 
-Configure the type's archive, permalink template and article layout through normal type and theme settings. Use native ordered menus for documentation navigation. The `filterable` flags declare metadata; generic public filtering by release/topic and sorting by `display_order` are not implemented yet. Cross-release topic discovery and release-scoped search also require generic query support. Language links use the article's native language group within one release.
+Configure the type's archive, permalink template and article layout through normal type and theme settings. Use native ordered menus for documentation navigation. Use the [ordinary public API filters](../../../docs/public-content-api.md#filter-ordinary-content-types) with `filter.topic_id` to find published versions for a topic. Render a version switcher linking their individual URLs. Add `filter.software_release` to select a release or scope a keyword search. Supply integer `display_order` values for `sort=display_order`. Language links use the article's native language group within one release.
 
 ## Import content with the existing tools
 

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {api, errorText} from "../../api";
+import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
@@ -15,6 +15,7 @@ const webhooksMessages = defineMessages("webhooks#screen", [
   "Edit webhook",
   "Save changes",
   "Webhook updated.",
+  "This webhook changed. Refresh the list and choose Edit again.",
   "Leave blank to keep the current signing secret.",
   "Enable the webhook before sending a test.",
   "Delivery reference",
@@ -67,6 +68,7 @@ export function WebhooksScreen() {
   const [hooks, setHooks] = useState<Webhook[]>([]);
   const [supported, setSupported] = useState<string[]>(["content.published", "content.unpublished", "form.submitted", "comment.created"]);
   const [editingId, setEditingId] = useState("");
+  const [revision, setRevision] = useState("");
   const editing = hooks.find(h => h.webhook_id === editingId);
   const form = useRef<HTMLFormElement>(null);
   const [name, setName] = useState("");
@@ -104,6 +106,7 @@ export function WebhooksScreen() {
 
   const edit = (hook?: Webhook) => {
     setEditingId(hook?.webhook_id ?? "");
+    setRevision(hook?.updated_at ?? "");
     setName(hook?.name ?? "");
     setTargetURL(hook?.target_url ?? "");
     setSecret("");
@@ -123,13 +126,13 @@ export function WebhooksScreen() {
     setError(""); setNotice("");
     try {
       const body = {name, target_url: targetURL, events, secret: secret || undefined, enabled: editing?.enabled ?? true};
-      if (editing) await api(`/webhooks/${encodeURIComponent(editing.webhook_id)}`, "PUT", body);
+      if (editing) await api(`/webhooks/${encodeURIComponent(editing.webhook_id)}`, "PUT", {...body, expected_updated_at: revision});
       else await api("/webhooks", "POST", body);
       edit();
       setNotice(editing ? t("Webhook updated.") : t("Webhook created."));
       await load();
     } catch (err) {
-      setError(errorText(err));
+      setError(err instanceof APIError && err.status === 409 ? t("This webhook changed. Refresh the list and choose Edit again.") : errorText(err));
     } finally {
       setSaving(false);
     }
@@ -140,8 +143,8 @@ export function WebhooksScreen() {
     setBusyId(h.webhook_id);
     setError(""); setNotice("");
     try {
-      await api(`/webhooks/${encodeURIComponent(h.webhook_id)}`, "PUT", {
-        name: h.name, target_url: h.target_url, events: h.events, enabled: !h.enabled,
+      await api(`/webhooks/${encodeURIComponent(h.webhook_id)}/enabled`, "PUT", {
+        enabled: !h.enabled,
       });
       await load();
     } catch (err) { setError(errorText(err)); }

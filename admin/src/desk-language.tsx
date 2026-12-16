@@ -1,4 +1,4 @@
-import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useReducer, useState} from "react";
+import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useReducer, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {catalogTranslation, defineMessages, deskLocaleReady, deskLocales, fillDeskMessage, languageName, loadDeskLocale, pickDeskLocale, sourceLocale} from "./desk-language-packs";
 import type {DeskLocale} from "./desk-language-packs";
@@ -10,6 +10,9 @@ const languageMessages = defineMessages("desk-language", [
   "Pressprout Admin",
   "Interface language",
   "Browser default",
+  "Loading {language}…",
+  "Could not load {language}.",
+  "Retry",
 ]);
 
 function browserLocale(): DeskLocale {
@@ -35,6 +38,9 @@ export function initialDeskLocale(): DeskLocale {
 type DeskLanguage = {
   locale: DeskLocale;
   preference: DeskLocale | null;
+  loading?: DeskLocale;
+  failed?: DeskLocale;
+  retry?: () => void;
   setLocale: (locale: DeskLocale | null) => void;
 };
 
@@ -45,17 +51,20 @@ export function DeskLanguageProvider({children}: {children: ReactNode}) {
   const [detected, setDetected] = useState(browserLocale);
   const [shown, setShown] = useState<DeskLocale>(sourceLocale);
   const [, loaded] = useReducer((count: number) => count + 1, 0);
+  const [failure, setFailure] = useState<DeskLocale>();
+  const [attempt, retry] = useReducer((count: number) => count + 1, 0);
   const wanted = preference ?? detected;
   const ready = deskLocaleReady(wanted);
   // Keep the last complete language on screen while another one's catalogs load.
   const locale = ready ? wanted : shown;
 
   useEffect(() => {
+    setFailure(undefined);
     if (ready) { setShown(wanted); return; }
     let live = true;
-    loadDeskLocale(wanted).then(() => { if (live) loaded(); }, () => { /* Stay in the language on screen. */ });
+    loadDeskLocale(wanted).then(() => { if (live) loaded(); }, () => { if (live) setFailure(wanted); });
     return () => { live = false; };
-  }, [wanted, ready]);
+  }, [wanted, ready, attempt]);
 
   useLayoutEffect(() => {
     document.documentElement.lang = locale;
@@ -86,7 +95,8 @@ export function DeskLanguageProvider({children}: {children: ReactNode}) {
       else localStorage.removeItem(preferenceKey);
     } catch { /* The current tab still honors the selection. */ }
   };
-  return <LanguageContext.Provider value={{locale, preference, setLocale}}>{children}</LanguageContext.Provider>;
+  const failed = !ready && failure === wanted ? wanted : undefined;
+  return <LanguageContext.Provider value={{locale, preference, setLocale, failed, retry, loading: !ready && !failed ? wanted : undefined}}>{children}</LanguageContext.Provider>;
 }
 
 export function useDeskLanguage() { return useContext(LanguageContext); }
@@ -125,16 +135,22 @@ export function useMessages<C extends MessageCatalog>(catalog: C) {
 }
 
 export function DeskLanguageSelect() {
-  const {preference, setLocale} = useDeskLanguage();
+  const {locale, preference, setLocale, failed, retry, loading} = useDeskLanguage();
+  const choice = useRef<HTMLSelectElement>(null);
   const t = useMessages(languageMessages);
   const id = useId();
   return <div className="ps-desk-language" data-desk-language-control>
     <label htmlFor={id}>{t("Interface language")}</label>
-    <select id={id} value={preference ?? "auto"} onChange={event => {
+    <select ref={choice} id={id} value={failed ? locale : preference ?? "auto"} onChange={event => {
       setLocale(pickDeskLocale([event.currentTarget.value]) ?? null);
     }}>
       <option value="auto">{t("Browser default")}</option>
       {deskLocales.map(language=><option key={language} value={language} lang={language}>{languageName(language)}</option>)}
     </select>
+    {loading && <span role="status">{t("Loading {language}…", {language: languageName(loading)})}</span>}
+    {failed && <span role="alert">
+      {t("Could not load {language}.", {language: languageName(failed)})}{" "}
+      <button type="button" className="rc-button" onClick={() => { choice.current?.focus(); retry?.(); }}>{t("Retry")}</button>
+    </span>}
   </div>;
 }

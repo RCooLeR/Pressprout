@@ -2,6 +2,7 @@ package semantic
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -16,9 +17,13 @@ type ProfileInfo struct {
 	Dimensions int    `json:"dimensions"`
 }
 
+type buildHistory interface {
+	lastBuild(context.Context, Scope) (int64, error)
+}
 type LocaleIndexStatus struct {
-	Locale string `json:"locale"`
-	Ready  bool   `json:"ready"`
+	LastSuccessfulBuild time.Time `json:"last_successful_build,omitzero"`
+	Locale              string    `json:"locale"`
+	Ready               bool      `json:"ready"`
 }
 
 type SettingsStatus struct {
@@ -71,7 +76,14 @@ func (s *Search) SettingsStatus(ctx context.Context, site, host uuid.UUID) (Sett
 			status.Reason = "index_unavailable"
 			ready = false
 		}
-		status.Indexes = append(status.Indexes, LocaleIndexStatus{Locale: locale, Ready: ready})
+		entry := LocaleIndexStatus{Locale: locale, Ready: ready}
+		// A reader may still be using an older index until the next writer prepares it.
+		if history, ok := s.index.(buildHistory); ready && ok {
+			if stamp, err := history.lastBuild(ctx, s.scope(site, host, locale)); err == nil && stamp > 0 {
+				entry.LastSuccessfulBuild = time.UnixMicro(stamp).UTC()
+			}
+		}
+		status.Indexes = append(status.Indexes, entry)
 		if ready {
 			readyCount++
 		}

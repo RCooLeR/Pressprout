@@ -208,6 +208,17 @@ test("operator image generation preserves request keys and requires separate pri
     await page.reload();await opened();
     const rows=page.getByRole("button",{name:/Inspect image request/});
     assert.equal(await rows.count(),20);
+    const unsent = "  Keep this draft\nwith spacing.  ";
+    const beforeInspect = posts().length;
+    const brief = page.getByLabel("Image brief");
+    await brief.fill(unsent);
+    for(const number of [119,118]) {
+      await button("Inspect image request "+id(number)).click();
+      assert.equal(await brief.inputValue(),"");
+    }
+    await newRequest();
+    assert.equal(await brief.inputValue(),unsent);
+    assert.equal(posts().length,beforeInspect);
     await button("Inspect image request "+id(120)).click();
     statusSteps.set(id(120),["running"]);
     await button("Load older image requests").click();

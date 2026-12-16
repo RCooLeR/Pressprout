@@ -129,26 +129,36 @@ type localizedSyndicationReader interface {
 	WalkPublicFeedWithProfile(context.Context, uuid.UUID, uuid.UUID, string, func(storage.SiteProfile) error, func(string, storage.FeedEntry) error) error
 }
 
+type archiveFeedReader interface {
+	WalkArchiveFeed(context.Context, uuid.UUID, uuid.UUID, string, string, string, func(storage.FeedMetadata) error, func(string, storage.FeedEntry) error) error
+}
+
 type feedEntries struct {
+	scope     string
 	origin    url.URL
 	locale    string
 	atom      bool
 	atomSelf  string
 	wordPress *wordPressFeed
 	event     *wordPressEventFeed
-	walk      func(func(string, storage.SiteProfile) error, func(string, storage.FeedEntry) error) error
+	walk      func(func(string, storage.FeedMetadata) error, func(string, storage.FeedEntry) error) error
 }
 
 func (s feedEntries) legacy() bool { return s.wordPress != nil || s.event != nil }
 
 // writeHeader runs once inside the reader's snapshot, even for a new site
 // with no publications. Subscription identity comes from the URL or import.
-func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, profile storage.SiteProfile) error {
+func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, meta storage.FeedMetadata) error {
+	profile := meta.Profile
 	title := profile.SiteTitle
 	if title == "" {
 		title = articleArchiveTitle(s.locale)
 	}
-	archive := collectionURL(s.origin, s.locale, "archive")
+	archive := collectionURL(s.origin, s.locale, "archive"+s.scope)
+	if s.scope != "" {
+		namespace, key, _ := strings.Cut(strings.TrimPrefix(s.scope, "/"), "/")
+		title += " · " + publicTypeLabel(s.locale, namespace, key, meta.TypeLabel)
+	}
 	if s.wordPress != nil {
 		archive = s.wordPress.home.String()
 	}
@@ -162,7 +172,7 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, profile st
 	}
 	fields := make([]field, 0, 7)
 	if s.atom {
-		self := collectionURL(s.origin, s.locale, "feed.atom")
+		self := collectionURL(s.origin, s.locale, "feed.atom"+s.scope)
 		if !s.legacy() {
 			fields = append(fields, field{"id", self})
 			if s.atomSelf != "" {
@@ -177,7 +187,11 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, profile st
 		if profile.Tagline != "" {
 			fields = append(fields, field{"subtitle", profile.Tagline})
 		}
-		fields = append(fields, field{"author", atomAuthor{"Pressprout"}},
+		publisher := profile.SiteTitle
+		if publisher == "" {
+			publisher = "Editorial team"
+		}
+		fields = append(fields, field{"author", atomAuthor{publisher}}, field{"generator", "Pressprout"},
 			field{"link", atomLink{Rel: "self", Href: self}}, field{"link", atomLink{Rel: "alternate", Href: archive}})
 		if s.legacy() {
 			fields = append(fields, field{"id", capturedID})
@@ -205,8 +219,9 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, profile st
 // so its newest update can be calculated in the same pass.
 func (s feedEntries) MarshalXML(enc *xml.Encoder, _ xml.StartElement) error {
 	var updated time.Time
-	begin := func(id string, profile storage.SiteProfile) error {
-		return s.writeHeader(enc, id, profile)
+	begin := func(id string, meta storage.FeedMetadata) error {
+		updated = meta.ChangedAt
+		return s.writeHeader(enc, id, meta)
 	}
 	err := s.walk(begin, func(mode string, row storage.FeedEntry) error {
 		link, ok := seo.AbsoluteURL(s.origin, row.Path)
@@ -267,7 +282,7 @@ func (s feedEntries) MarshalXML(enc *xml.Encoder, _ xml.StartElement) error {
 	if updated.IsZero() {
 		updated = time.Unix(0, 0)
 	}
-	return enc.EncodeElement(updated.UTC().Format(time.RFC3339), xml.StartElement{Name: xml.Name{Local: "updated"}})
+	return enc.EncodeElement(updated.UTC().Format(time.RFC3339Nano), xml.StartElement{Name: xml.Name{Local: "updated"}})
 }
 
 func feedHTML(text string) string {

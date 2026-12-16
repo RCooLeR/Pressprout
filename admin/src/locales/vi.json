@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "Trang {page} · {count} bản ghi",
     "Settings saved. Consent controls are still active.": "Đã lưu cài đặt. Các tùy chọn quản lý sự đồng ý vẫn đang bật.",
     "Settings saved. Could not verify whether consent controls are off.": "Đã lưu cài đặt. Không thể xác minh các tùy chọn quản lý sự đồng ý đã tắt hay chưa.",
-    "Retry disabling consent": "Thử tắt tính năng xin phép lần nữa"
+    "Retry disabling consent": "Thử tắt tính năng xin phép lần nữa",
+    "Receipt ID": "nhận ID",
+    "View policy": "Xem chính sách",
+    "Policy unavailable": "Chính sách không khả dụng"
   },
   "features/article-history/messages": {
     "Read revision history": "Đọc lịch sử phiên bản",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "Dùng ứng dụng xác thực của bạn",
     "Recovery code": "Mã khôi phục",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Khóa thiết lập này đã hết hạn. Hãy thiết lập lại từ đầu và thay thế mục cũ trong ứng dụng xác thực.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Liên kết mời này không hợp lệ hoặc đã hết hạn. Hãy dùng tên người dùng để yêu cầu đặt lại mật khẩu trên trang đăng nhập hoặc nhờ quản trị viên trang web gửi liên kết đặt lại mật khẩu."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Liên kết mời này không hợp lệ hoặc đã hết hạn. Hãy dùng tên người dùng để yêu cầu đặt lại mật khẩu trên trang đăng nhập hoặc nhờ quản trị viên trang web gửi liên kết đặt lại mật khẩu.",
+    "Loading sign-in options…": "Đang tải tùy chọn đăng nhập…",
+    "Could not load sign-in options.": "Không thể tải tùy chọn đăng nhập.",
+    "Opening organization sign-in…": "Đang mở trang đăng nhập của tổ chức…",
+    "Opening {provider}…": "Đang mở {provider}…",
+    "Retry": "Thử lại"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Chuyển đổi WordPress ACF văn bản",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Khu vực này đã thay đổi. Giữ các chỉnh sửa của bạn hoặc yêu cầu đề xuất mới sau khi lưu.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Giữ không gian biên giới văn bản phong phú và các đường viền cấu trúc không thay đổi.",
     "The request could not be completed.": "Yêu cầu không thể hoàn thành.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Hãy sửa HTML của phần nội dung hoặc hoàn tác các thay đổi mã trước khi thêm văn bản vào phần nội dung."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Hãy sửa HTML của phần nội dung hoặc hoàn tác các thay đổi mã trước khi thêm văn bản vào phần nội dung.",
+    "Stop": "Stop stop"
   },
   "article-messages": {
     "Language": "Ngôn ngữ",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "Gỡ bài và hủy lịch xuất bản",
     "Withdraw and keep scheduled publication": "Gỡ bài và giữ lịch xuất bản",
     "The restored draft omits terms no longer available in this language.": "Bản nháp đã khôi phục bỏ qua các thuật ngữ không còn trong ngôn ngữ này.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Bản sửa đổi gốc không khả dụng. Các chỉnh sửa của bạn vẫn được lưu trong trình duyệt này nhưng không thể tự động hợp nhất."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Bản sửa đổi gốc không khả dụng. Các chỉnh sửa của bạn vẫn được lưu trong trình duyệt này nhưng không thể tự động hợp nhất.",
+    "Publication notifications": "Thông báo xuất bản",
+    "Follow this article": "Theo dõi bài viết này",
+    "Enable Publications in your profile to receive email about articles you follow.": "Bật mục Xuất bản trong hồ sơ để nhận email về các bài viết bạn theo dõi.",
+    "Manage preview links": "Quản lý liên kết xem trước",
+    "Loading preview links…": "Đang tải liên kết xem trước…",
+    "No active preview links for this article in this session.": "Không có liên kết xem trước nào đang hoạt động cho bài viết này trong phiên này.",
+    "Revision {revision} · expires {time}": "Bản sửa đổi {revision} · hết hạn lúc {time}",
+    "Row {id}": "Hàng {id}",
+    "After publishing privately, set a publication password to give readers access.": "Sau khi xuất bản ở chế độ riêng tư, hãy đặt mật khẩu cho bài để người đọc truy cập.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Các phần của đề xuất bên ngoài còn cần xem xét: {parts}. Nếu lưu ngay, bạn sẽ không thể sử dụng các thay đổi này nữa. Tiếp tục lưu hoặc hủy để quay lại xem xét.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Chỉ có thể gửi các trường được dịch. Hãy kiểm tra dữ liệu JSON của trường tùy chỉnh",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Chỉ các trường được dịch mới hiển thị ở đây. Bạn có thể sửa các trường sao chép sau khi tạo. Trường dùng chung sử dụng bản nguồn. Các trường bị loại trừ sẽ được bỏ qua."
   },
   "article-module-actions": {
     "Module actions": "Module hành động",
@@ -650,7 +671,9 @@
     "New publication password": "Mật khẩu xuất bản mới",
     "Change password": "Thay đổi password",
     "Set password": "- Thiết lập password",
-    "Remove password": "Gỡ mật khẩu"
+    "Remove password": "Gỡ mật khẩu",
+    "The published edition changed.": "Bản đã xuất bản đã thay đổi.",
+    "Refresh publication details": "Làm mới chi tiết xuất bản"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "di động",
     "{count} / {limit} characters": "{count} / {limit} ký tự",
     "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này.",
-    "Suggested snippet from article text": "Đoạn trích đề xuất từ nội dung bài viết"
+    "Suggested snippet from article text": "Đoạn trích đề xuất từ nội dung bài viết",
+    "Canonical page": "Trang chính tắc",
+    "Use this page": "Dùng trang này"
   },
   "block-messages": {
     "Add media": "Thêm nội dung đa phương tiện",
@@ -766,7 +791,9 @@
     "Body HTML": "Thân hình HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Điều này HTML không thể được bảo tồn như nội dung bản địa. Tiếp tục chỉnh sửa mã hoặc đảo ngược những thay đổi mã này.",
     "Revert code changes": "Lật lại code thay đổi",
-    "Words: {count}": "Số lượng: {count}"
+    "Words: {count}": "Số lượng: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Mã không hiển thị điểm neo của khối hoặc cài đặt thiết kế. Hãy kiểm tra chúng trong trình sửa khối sau khi sắp xếp lại nội dung.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Một số điểm neo có thể thuộc nhiều khối. Hãy kiểm tra vị trí trong trình sửa khối trước khi lưu."
   },
   "classic-images": {
     "Image: {name}": "Hình ảnh: {name}",
@@ -912,7 +939,9 @@
     "Kept local · {path}": "Lời bài hát: {path}",
     "Detach edition": "Tác phẩm Detach Edition",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Bản nháp cục bộ",
+    "Incoming text": "Văn bản đến"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Chạy để kiểm tra tự động",
@@ -1085,7 +1114,10 @@
   "desk-language": {
     "Pressprout Admin": "Quản trị Pressprout",
     "Interface language": "Ngôn ngữ giao diện",
-    "Browser default": "Ngôn ngữ trình duyệt"
+    "Browser default": "Ngôn ngữ trình duyệt",
+    "Loading {language}…": "Đang tải {language}…",
+    "Could not load {language}.": "Không thể tải {language}.",
+    "Retry": "Thử lại"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Chuyển sang Dark Theme",
@@ -1110,7 +1142,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Tìm kiếm các bài viết...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Dùng tối đa tám từ khác nhau và 256 byte để tìm bài viết.",
+    "Could not search articles.": "Không tìm kiếm được các bài viết",
+    "Retry article search": "Thử tìm bài viết lại",
+    "View all matching articles": "Xem tất cả bài viết phù hợp"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module Block render calls: {count}",
@@ -1176,7 +1213,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1192,7 +1228,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling đã tắt.",
-    "HTML caching is disabled on this instance.": "Tính năng lưu HTML vào bộ nhớ đệm đã tắt trên phiên bản triển khai này."
+    "HTML caching is disabled on this instance.": "Tính năng lưu HTML vào bộ nhớ đệm đã tắt trên phiên bản triển khai này.",
+    "Clear all instance logs": "Xóa toàn bộ nhật ký của phiên bản đang chạy",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Xóa toàn bộ nhật ký của phiên bản đang chạy? Các mục bị bộ lọc ẩn và các mục cũ ngoài chế độ xem này cũng sẽ bị xóa."
   },
   "diagnostics": {
     "Module action": "Module hành động",
@@ -1264,7 +1302,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Chính sách thảo luận thay đổi. Kiểm tra cài đặt hiện tại và lưu lại.",
     "Discussion status updated.": "Tình trạng thảo luận cập nhật.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Bình luận này đã thay đổi trong khi bạn đang xem xét nó. Kiểm tra trạng thái hiện tại trước khi thử lại.",
-    "Pending comments": "Bình luận chờ duyệt"
+    "Pending comments": "Bình luận chờ duyệt",
+    "Open discussion for {title}": "Mở thảo luận cho {title}"
   },
   "download-limits": {
     "Grant quota": "Limite cho phép",
@@ -1347,7 +1386,11 @@
     "Replace the pending actions shown above": "Thay thế các thao tác đang chờ ở trên",
     "End at (optional)": "Kết thúc tại (tùy chọn)",
     "End time occurrence": "Thời gian kết thúc sự kiện",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Chọn thời gian kết thúc hợp lệ sau khi xuất bản. Nếu thời gian địa phương lặp đi lặp lại, hãy chọn sự xuất hiện của nó."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Chọn thời gian kết thúc hợp lệ sau khi xuất bản. Nếu thời gian địa phương lặp đi lặp lại, hãy chọn sự xuất hiện của nó.",
+    "Schedule changed. Review this action before proposing a copy.": "Lịch đã thay đổi. Hãy xem lại thao tác này trước khi đề xuất bản sao.",
+    "Propose refreshed copy": "Đề xuất bản sao đã cập nhật",
+    "Superseded": "Thay thế",
+    "Published, awaiting withdrawal": "Đã xuất bản, đang chờ gỡ"
   },
   "editorial-review": {
     "Decision recorded": "Quyết định ghi nhận",
@@ -1408,7 +1451,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Sau khi bạn yêu cầu xét duyệt, bản sửa đổi này và mọi bản sửa đổi tiếp theo của bài viết đều cần được người khác phê duyệt trước khi xuất bản.",
     "No independent publisher is available for this language.": "Không có người xuất bản độc lập nào cho ngôn ngữ này.",
     "Update reviewer": "Cập nhật người xét duyệt",
-    "Reviewer updated.": "Đã cập nhật người xét duyệt."
+    "Reviewer updated.": "Đã cập nhật người xét duyệt.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Bản nháp hiện tại khác với bản hiển thị ở đây. Hãy tải lại trước khi xem xét.",
+    "Reload draft": "Tải lại bản nháp"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Loading Editorial Tools (Công cụ biên tập)",
@@ -1482,7 +1527,8 @@
     "The proposed image is unavailable as a cover.": "Hình ảnh được đề xuất không có sẵn dưới dạng bìa.",
     "The request could not be completed.": "Yêu cầu không thể hoàn thành.",
     "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này.",
-    "Discard proposal and replace external access token": "Bỏ đề xuất và thay mã truy cập bên ngoài"
+    "Discard proposal and replace external access token": "Bỏ đề xuất và thay mã truy cập bên ngoài",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Hãy sửa HTML của phần nội dung hoặc hoàn tác các thay đổi mã trước khi thêm văn bản vào phần nội dung."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1635,7 +1681,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Lượt xem bài viết và lượt tìm kiếm trên trang được đếm khi module Phân tích đang bật. Tắt module trong Cài đặt › Module sẽ giữ lại số liệu đã đếm.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Đã hết thời hạn lưu cụm từ tìm kiếm cho giai đoạn này.",
+    "Search terms cover {from} to {to}.": "Cụm từ tìm kiếm được thống kê từ {from} đến {to}.",
+    "404 counts cover {from} to {to}.": "Số lỗi 404 được thống kê từ {from} đến {to}.",
+    "All listed paths are hidden by the bot filter.": "Bộ lọc bot đang ẩn tất cả đường dẫn trong danh sách.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Danh sách xếp hạng tối đa 100 đường dẫn. Tệp CSV trong Công cụ bao gồm tất cả đường dẫn còn được lưu.",
+    "404 history has expired for this period.": "Đã hết thời hạn lưu lịch sử lỗi 404 cho giai đoạn này."
   },
   "features/content/library/library-messages": {
     "All": "Tất cả",
@@ -1664,14 +1716,10 @@
     "All languages": "Tất cả ngôn ngữ",
     "Filter by category": "Filter theo Category",
     "All categories": "Tất cả Category",
-    "Filter by author": "Filter bởi Author",
-    "All authors": "Tất cả tác giả",
     "Filter by date": "Filter theo ngày",
     "All dates": "Tất cả ngày",
     "Filter": "Bộ lọc",
-    "Unknown author": "Tác giả không rõ",
     "Title": "Tiêu đề",
-    "Author": "Tác giả",
     "Type": "Loại",
     "Categories": "CategoryNhững",
     "Languages": "Các ngôn ngữ",
@@ -1754,7 +1802,18 @@
     "No matching articles in Trash.": "Không có bài viết phù hợp trong Thùng rác.",
     "Manage the pending schedule in Edit.": "Quản lý lịch đang chờ trong mục Chỉnh sửa.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Đã bỏ qua. Hãy xử lý lịch đang chờ trong mục Chỉnh sửa trước khi đặt bài viết này ở chế độ riêng tư.",
-    "Draft revision {revision} saved. Could not change the status.": "Đã lưu bản nháp của bản sửa đổi {revision}. Không thể đổi trạng thái."
+    "Draft revision {revision} saved. Could not change the status.": "Đã lưu bản nháp của bản sửa đổi {revision}. Không thể đổi trạng thái.",
+    "Filter by owner": "Lọc theo chủ sở hữu",
+    "All owners": "Tất cả chủ sở hữu",
+    "Unknown owner": "Không rõ chủ sở hữu",
+    "Owner": "Chủ sở hữu",
+    "Transfer ownership": "Chuyển quyền sở hữu",
+    "New owner": "Chủ sở hữu mới",
+    "Transfer {count} selected to {owner}": "Chuyển {count} mục đã chọn cho {owner}",
+    "Show more users": "Hiện thêm người dùng",
+    "Complete the pending review before changing the owner.": "Hoàn tất việc xét duyệt đang chờ trước khi thay đổi chủ sở hữu.",
+    "This account already owns the article.": "Tài khoản này đã sở hữu bài viết.",
+    "Check that the new owner can edit content in this language.": "Kiểm tra xem chủ sở hữu mới có thể chỉnh sửa nội dung bằng ngôn ngữ này không."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -2225,7 +2284,11 @@
     "Product reference": "Tham chiếu sản phẩm",
     "Select an approved product offer.": "Chọn một ưu đãi sản phẩm đã duyệt.",
     "Refresh patterns": "Làm mới mẫu khối",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Khối {number} trong “{title}” liên kết đến một phần không có ở đây. Chọn phần thay thế để chèn mẫu khối."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Khối {number} trong “{title}” liên kết đến một phần không có ở đây. Chọn phần thay thế để chèn mẫu khối.",
+    "Detach section": "Bộ phận Detach",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Cần {needed} mục danh sách để chuyển đổi. Số mục còn có thể thêm: {remaining}.",
+    "Current name: {title}": "Tên hiện tại: {title}",
+    "Overwrite current name": "Ghi đè tên hiện tại"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2381,7 +2444,9 @@
     "Dismiss": "Đóng",
     "Your editing session expired. Try taking over again.": "Phiên chỉnh sửa của bạn đã hết hạn. Hãy thử tiếp quản lại.",
     "This account cannot edit this article.": "Tài khoản này không thể chỉnh sửa bài viết này.",
-    "Could not take over. Try again.": "Không thể tiếp quản. Hãy thử lại."
+    "Could not take over. Try again.": "Không thể tiếp quản. Hãy thử lại.",
+    "Could not refresh the draft. Newer edits may be missing.": "Không thể làm mới bản nháp. Một số chỉnh sửa mới có thể bị thiếu.",
+    "Retry live update": "Thử cập nhật trực tiếp lại"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO kiểm tra",
@@ -2849,7 +2914,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Mẫu này đã được chỉnh sửa ở nơi khác. Hãy so sánh bản nháp của bạn với văn bản đã lưu bên dưới.",
     "Reapply draft": "Áp dụng lại bản nháp",
     "Keep only one route for {sender}.": "Chỉ giữ một tuyến cho {sender}.",
-    "The message content has expired and cannot be resent.": "Nội dung tin nhắn đã hết hạn và không thể gửi lại."
+    "The message content has expired and cannot be resent.": "Nội dung tin nhắn đã hết hạn và không thể gửi lại.",
+    "Review decision": "Quyết định xem xét",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Gửi cho người yêu cầu xét duyệt khi người duyệt phê duyệt bản sửa đổi hoặc yêu cầu chỉnh sửa.",
+    "Reviewed revision number": "Số bản sửa đổi đã duyệt"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Phiên bản này không khả dụng.",
@@ -2977,7 +3045,6 @@
     "Remove {name}": "Gỡ {name}",
     "Save poster and subtitles": "Lưu ảnh bìa và phụ đề",
     "Poster and subtitles saved.": "Đã lưu ảnh bìa và phụ đề.",
-    "Use each language only once.": "Chỉ dùng mỗi ngôn ngữ một lần.",
     "Version retracted from editors.": "Phiên bản rút từ các biên tập viên.",
     "Public featured image prepared.": "Hình ảnh công cộng đã được chuẩn bị.",
     "Public featured image revoked.": "Hình ảnh công khai bị thu hồi.",
@@ -3029,7 +3096,14 @@
     "Approve inline image": "Phê duyệt ảnh trong dòng",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Khách truy cập không nhìn thấy ảnh bìa này. Sau khi được phê duyệt, ảnh sẽ có ngay trên toàn trang web, kể cả khi lưu phụ đề thất bại.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Một biên tập viên khác đã thay đổi ảnh bìa hoặc phụ đề. Sao chép các thay đổi của bạn trước khi tải lại.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Phiên bản mới giữ nguyên vị trí của tệp trong thư viện và sao chép văn bản thay thế, chú thích, mô tả và quyền từ phiên bản mới nhất ({source}). Sau đó bạn có thể chỉnh sửa các thông tin này. Các bài viết tiếp tục dùng phiên bản hiện tại cho đến khi biên tập viên thay thế."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Phiên bản mới giữ nguyên vị trí của tệp trong thư viện và sao chép văn bản thay thế, chú thích, mô tả và quyền từ phiên bản mới nhất ({source}). Sau đó bạn có thể chỉnh sửa các thông tin này. Các bài viết tiếp tục dùng phiên bản hiện tại cho đến khi biên tập viên thay thế.",
+    "{count} of {limit} selected": "Đã chọn {count} trên {limit}",
+    "Deselect extra files before continuing.": "Bỏ chọn các tệp vượt quá giới hạn trước khi tiếp tục.",
+    "Continue without unavailable defaults": "Tiếp tục mà không dùng các giá trị mặc định không khả dụng",
+    "Track type": "Loại rãnh",
+    "Captions": "Phụ đề cho người khiếm thính",
+    "Tracks remaining: {count}": "Số rãnh còn lại: {count}",
+    "Use each language only once per track type.": "Mỗi ngôn ngữ chỉ được dùng một lần cho mỗi loại rãnh."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3237,7 +3311,8 @@
     "Selected locations will change when you save this menu with items.": "Các vị trí đã chọn sẽ thay đổi khi bạn lưu trình đơn này cùng các mục.",
     "Add an item before assigning this menu to a display location.": "Thêm một mục trước khi gán trình đơn này cho vị trí hiển thị.",
     "The menu was saved, but its display locations could not be updated.": "Đã lưu trình đơn nhưng không thể cập nhật các vị trí hiển thị.",
-    "Retry display locations": "Thử cập nhật lại vị trí hiển thị"
+    "Retry display locations": "Thử cập nhật lại vị trí hiển thị",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Nếu chưa gán, vị trí này vẫn hiển thị menu có cùng khóa. Chọn menu thay thế trong Quản lý vị trí."
   },
   "features/overview/overview-messages": {
     "Overview": "Tổng quan",
@@ -3324,8 +3399,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Không có thư mục sao lưu được thiết lập cho bàn làm việc.",
     "The backup folder cannot be read.": "Thư mục backup không thể đọc được.",
-    "No complete backup of this site yet.": "Hiện chưa có bản sao lưu đầy đủ của trang web này.",
-    "Latest complete backup: {date}": "Đã có: {date}",
     "No mail worker has reported recently.": "Không có nhân viên bưu điện nào báo cáo gần đây.",
     "The mail workers have no transport configured.": "Nhân viên bưu điện không có giao thông vận tải được cấu hình.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Kết quả chưa biết: {unknown} · Không thành công: {failed}",
@@ -3349,7 +3422,11 @@
     "Top articles": "Top Articles Các bài viết",
     "No views in the last 7 days.": "Không có lượt xem trong 7 ngày qua",
     "View all statistics": "Xem tất cả statistics",
-    "Could not load the statistics.": "Không thể tải các số liệu thống kê."
+    "Could not load the statistics.": "Không thể tải các số liệu thống kê.",
+    "Overdue publications": "Bài quá hạn xuất bản",
+    "Still pending since {date}": "Vẫn đang chờ từ {date}",
+    "No backup manifest for this site yet.": "Chưa có tệp kê khai bản sao lưu cho trang này.",
+    "Latest backup manifest: {date}": "Tệp kê khai bản sao lưu mới nhất: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Cây trang",
@@ -3473,7 +3550,9 @@
     "Spaces left in the tree: {remaining}": "Số chỗ còn lại trong cây: {remaining}",
     "Select fewer pages to fit the tree.": "Chọn ít trang hơn để vừa với cây.",
     "Menu language": "Menu ngôn ngữ",
-    "Pages without a menu in their language show no navigation links.": "Các trang không có trình đơn cùng ngôn ngữ sẽ không hiển thị liên kết điều hướng."
+    "Pages without a menu in their language show no navigation links.": "Các trang không có trình đơn cùng ngôn ngữ sẽ không hiển thị liên kết điều hướng.",
+    "Position {position}.": "Vị trí {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Cây trang đã thay đổi. Hãy xem lại cài đặt kế thừa đã cập nhật trước khi lưu lại."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3918,7 +3997,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Được kế thừa"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4127,7 +4207,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Hủy đặt trước cho {name} và giải phóng khóa cùng các địa chỉ tương ứng?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Xóa {name} khỏi danh bạ? Bản cài đặt và các tuyến đã triển khai sẽ được giữ nguyên.",
     "Directory entry removed.": "Đã xóa mục khỏi danh bạ.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Không thể xóa mục này. Làm mới danh sách trang web để kiểm tra thay đổi. Không thể hủy đặt trước sau khi bắt đầu cấp phát."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Không thể xóa mục này. Làm mới danh sách trang web để kiểm tra thay đổi. Không thể hủy đặt trước sau khi bắt đầu cấp phát.",
+    "Installed, awaiting routing": "Đã cài đặt, đang chờ định tuyến",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Triển khai đường dẫn cho cả hai địa chỉ bằng bảng ánh xạ máy chủ hoặc bộ định tuyến bên ngoài. Kiểm tra trang công khai và việc đăng nhập vào trang quản trị trước khi kích hoạt.",
+    "Activate {name}": "Đánh giá {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Bạn đã kiểm tra cả trang công khai và việc đăng nhập trang quản trị của {name} chưa?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Không thể kích hoạt trang này. Làm mới danh sách trang và kiểm tra các địa chỉ.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Tiếp tục thiết lập bằng cơ sở dữ liệu ban đầu. Yêu cầu đặt chỗ này đã được liên kết.",
+    "The reservation changed. Review its updated status.": "Thông tin đặt chỗ đã thay đổi. Hãy xem lại trạng thái mới nhất."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "liên tục link",
@@ -4261,7 +4348,8 @@
     "Not ready": "Chưa sẵn sàng",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Thay đổi áp dụng trên mọi máy chủ. Thông tin xác thực kết nối và mô hình đã cài đặt do người vận hành máy chủ quản lý.",
     "Desired mode: {mode}": "Chế độ mong muốn: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Một số ngôn ngữ hỗ trợ tìm kiếm có xếp hạng. Các ngôn ngữ khác dùng tìm kiếm theo từ khóa."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Một số ngôn ngữ hỗ trợ tìm kiếm có xếp hạng. Các ngôn ngữ khác dùng tìm kiếm theo từ khóa.",
+    "Last successful build": "Lần tạo chỉ mục thành công gần nhất"
   },
   "features/settings/settings-messages": {
     "General": "tướng",
@@ -4315,7 +4403,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Bình luận mới chờ trong bộ lọc chờ của hộp thảo luận của bài viết cho đến khi ai đó phê duyệt chúng.",
     "Comments per group: {client} · across the site: {site}": "Bình luận theo nhóm: {client} · Trên trang web: {site}",
     "Administration email address": "Địa chỉ email quản trị",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Hiển thị cho các nhà khai thác như là liên hệ của trang web. Pressprout không gửi thư cho nó; mỗi thông báo đặt tên người nhận riêng của nó.",
     "Enter one address such as owner@example.com, or leave it empty.": "Nhập một địa chỉ như owner@example.com, hoặc để trống.",
     "Timezone": "Thời gian",
     "Universal time is {time}.": "Thời gian phổ quát là {time}",
@@ -4331,7 +4418,18 @@
     "Custom {format}": "Đồ chơi {format}",
     "Preview:": "Preview của:",
     "Use at least one format letter, on one line, up to 64 characters.": "Sử dụng ít nhất một chữ cái định dạng, trên một dòng, lên đến 64 ký tự.",
-    "Latest saved date and time settings": "Cài đặt ngày và thời gian được lưu gần đây nhất"
+    "Latest saved date and time settings": "Cài đặt ngày và thời gian được lưu gần đây nhất",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Đã lưu cài đặt email và ngày tháng. Chưa lưu tiêu đề và khẩu hiệu của trang.",
+    "Removed language: {language}": "Ngôn ngữ đã xóa: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Ngôn ngữ này đã bị xóa. Sao chép nội dung bạn cần trước khi hủy các chỉnh sửa này.",
+    "Discard edits for {language}": "Hủy chỉnh sửa cho {language}",
+    "Pending administration email": "Email quản trị chờ xác nhận",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Nhập mã gửi đến {email} trong vòng 24 giờ. Địa chỉ hiện tại vẫn hoạt động cho đến khi bạn xác nhận.",
+    "Confirmation code": "Mã xác nhận",
+    "Confirm address": "Xác nhận địa chỉ",
+    "Resend code": "Gửi lại mã",
+    "Cancel address change": "Hủy thay đổi địa chỉ",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Thông báo của trang được gửi đến địa chỉ này. Khi bật thông báo, bạn phải xác nhận địa chỉ mới trước khi địa chỉ đó có thể nhận thông báo."
   },
   "features/settings/modules-messages": {
     "Modules": "Module",
@@ -4533,7 +4631,6 @@
     "Which articles": "Những bài viết nào",
     "Published and drafts": "Published and Drafts (Tin tức và dự thảo)",
     "Published only": "Chỉ xuất bản",
-    "Never published drafts": "Không bao giờ xuất bản dự thảo",
     "All content types": "Tất cả content types",
     "Content types to export": "Các loại nội dung để xuất khẩu",
     "Download WXR": "Tải về WXR",
@@ -4541,8 +4638,6 @@
     "The backups folder could not be read.": "Thư mục Backup không thể đọc được.",
     "Loading backups…": "Loading backup...",
     "Could not load the backup status.": "Không thể tải trạng thái backup.",
-    "Latest complete backup of this site: {date} ({relative}).": "Bản sao lưu đầy đủ mới nhất của trang web này: {date} ( {relative} ).",
-    "No complete backup of this site is in the backups folder.": "Không có bản sao lưu đầy đủ của trang web này trong thư mục sao lưu.",
     "Bundles in the backups folder": "Bundles trong Backups folder",
     "Bundle": "Bản sao",
     "Created at": "Được tạo ra tại",
@@ -4550,7 +4645,6 @@
     "Modules": "Module",
     "Inventory": "phát minh",
     "State": "Nhà nước",
-    "Complete": "hoàn chỉnh",
     "Another site": "Website khác",
     "No manifest": "Không biểu hiện",
     "Unreadable manifest": "Manifesto không thể đọc",
@@ -4655,7 +4749,25 @@
     "Older imports": "Các lần nhập trước",
     "Details omitted from the report: {count}": "Số chi tiết bị lược bỏ khỏi báo cáo: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Quy tắc này đã được sửa ở nơi khác. Chọn Chỉnh sửa trong danh sách đã làm mới, kiểm tra các giá trị mới nhất rồi áp dụng lại thay đổi của bạn.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Chưa rõ kết quả sao lưu {bundle}. Làm mới thư mục và kiểm tra gói sao lưu trước khi thử lại."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Chưa rõ kết quả sao lưu {bundle}. Làm mới thư mục và kiểm tra gói sao lưu trước khi thử lại.",
+    "Currently unpublished": "Hiện chưa xuất bản",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Chỉ bao gồm hình ảnh công khai trong dòng. Giữ trang nguồn hoạt động khi nhập tệp đính kèm. Dùng gói nội dung để chuyển trường giữa các trang Pressprout.",
+    "Retry export preview": "Thử xem trước bản xuất lại",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Bài viết: {articles}. Vị trí trang bị mất: {positions}. Hàng trường bị bỏ qua: {fields}. Hình ảnh trong dòng bị bỏ qua: {images}.",
+    "Preparing export preview…": "Đang chuẩn bị bản xem trước dữ liệu xuất…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Tệp kê khai bản sao lưu mới nhất của trang này: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "Thư mục sao lưu không có tệp kê khai bản sao lưu nào cho trang này.",
+    "Manifest only": "Chỉ tệp kê khai",
+    "Verify files": "Xác minh tệp",
+    "Checking backup {name}…": "Đang kiểm tra bản sao lưu {name}…",
+    "Inventory and files verified for {name}.": "Đã xác minh danh mục và tệp của {name}.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Không thể xác minh {name}. Giữ các bản sao lưu cũ cho đến khi bạn kiểm tra tệp.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Đổi tên thư mục này trên máy chủ thành tên như Before-upgrade rồi làm mới.",
+    "This redirect already exists. Use Change status to edit it.": "Chuyển hướng này đã tồn tại. Dùng Đổi trạng thái để chỉnh sửa.",
+    "This address is already in use. Choose a different source path.": "Địa chỉ này đang được sử dụng. Chọn đường dẫn nguồn khác.",
+    "All listed paths are hidden by the bot filter.": "Bộ lọc bot đang ẩn tất cả đường dẫn trong danh sách.",
+    "Next 100 paths": "100 đường dẫn tiếp theo",
+    "Previous 100 paths": "100 đường dẫn trước"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomy",
@@ -4768,7 +4880,12 @@
     "This address names no taxonomy.": "Địa chỉ này không có tên taxonomy.",
     "Current parent": "Mục cha hiện tại",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Các trường tùy chỉnh đã lưu và các chuyển hướng từ địa chỉ lưu trữ trước đây trong ngôn ngữ này sẽ bị xóa.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Các danh mục con chỉ được chuyển lên một cấp khi bản dịch cuối cùng của danh mục cha bị xóa."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Các danh mục con chỉ được chuyển lên một cấp khi bản dịch cuối cùng của danh mục cha bị xóa.",
+    "Tags merged.": "Đã hợp nhất thẻ.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Hợp nhất “{source}” vào “{target}” trong ngôn ngữ {language}? Bài viết: {articles}. Lịch: {schedules}. Liên kết menu: {links}. Thẻ nguồn và các địa chỉ lưu trữ của thẻ sẽ bị xóa.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Không thể hợp nhất thẻ. Kiểm tra các thẻ hiện tại và cách sử dụng trước khi thử lại.",
+    "Merge into": "Hợp nhất vào",
+    "Merge tags": "Hợp nhất thẻ"
   },
   "features/themes/themes-messages": {
     "Themes": "Chủ đề",
@@ -5010,7 +5127,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Nhập các gia đình phông chữ được tách ra bằng các ô; trích dẫn tên với khoảng trống.",
     "Choose one of the options.": "Chọn một trong các tùy chọn.",
     "Review restore to default": "Xem lại việc khôi phục mặc định",
-    "Save or discard changes before activating a release.": "Lưu hoặc bỏ thay đổi trước khi kích hoạt bản phát hành."
+    "Save or discard changes before activating a release.": "Lưu hoặc bỏ thay đổi trước khi kích hoạt bản phát hành.",
+    "View release {version}": "Xem bản phát hành {version}",
+    "Reinstall this exact release to roll back.": "Cài đặt lại đúng bản phát hành này để khôi phục phiên bản."
   },
   "features/types/types-messages": {
     "All types": "Tất cả loại",
@@ -5465,7 +5584,11 @@
     "Hide from editor": "Ẩn khỏi trình chỉnh sửa",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Giao diện và API vẫn có thể dùng các giá trị này. Chỉ có thể ẩn trường không bắt buộc khi trường đó không có giá trị mặc định và không có quy tắc nào phụ thuộc vào nó.",
     "New fields on a registered type must be optional.": "Các trường mới của loại đã đăng ký phải là trường không bắt buộc.",
-    "A saved optional field can become required only with conditional logic.": "Chỉ có thể đặt trường không bắt buộc đã lưu thành bắt buộc bằng logic có điều kiện."
+    "A saved optional field can become required only with conditional logic.": "Chỉ có thể đặt trường không bắt buộc đã lưu thành bắt buộc bằng logic có điều kiện.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Cả hai biên tập viên đều đã đổi tiêu đề. Nếu giữ chỉnh sửa của bạn, “{title}” sẽ bị thay thế.",
+    "Author credits": "Ghi công tác giả",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Nhập mỗi tên trên một dòng theo thứ tự hiển thị. Thông tin ghi công công khai này độc lập với chủ sở hữu bài viết.",
+    "Add author credits": "Thêm ghi công tác giả"
   },
   "features/users/identity-messages": {
     "Add role": "Thêm vai trò",
@@ -5605,7 +5728,6 @@
     "Review requests": "Yêu cầu xem xét",
     "When someone asks you, or everyone who may publish, to review a draft.": "Khi ai đó yêu cầu bạn, hoặc bất cứ ai có thể xuất bản, để xem xét một dự thảo.",
     "Publications": "Publications Các",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Khi ai đó khác xuất bản bài viết của bạn, hoặc một ấn phẩm đã lên lịch sẽ được phát trực tiếp.",
     "Save notifications": "Save Thông báo",
     "Notifications saved.": "Thông báo được lưu",
     "Check your current password and try again.": "Kiểm tra mật khẩu hiện tại của bạn và thử lại.",
@@ -5613,7 +5735,10 @@
     "Your notifications changed in another window. Reload the page.": "Thông báo của bạn đã thay đổi trong một cửa sổ khác. Tải lại trang.",
     "Too many attempts. Wait a while and try again.": "Quá nhiều nỗ lực Chờ một chút rồi thử lại.",
     "Could not save your notifications.": "Không thể lưu thông báo của bạn.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Các thông báo bảo mật về địa chỉ khôi phục và bộ xác thực của bạn luôn đi đến địa chỉ khôi phục của bạn."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Các thông báo bảo mật về địa chỉ khôi phục và bộ xác thực của bạn luôn đi đến địa chỉ khôi phục của bạn.",
+    "Review decisions": "Kết quả xét duyệt",
+    "When a reviewer approves your revision or requests changes.": "Khi người duyệt phê duyệt bản sửa đổi của bạn hoặc yêu cầu chỉnh sửa.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Khi người khác xuất bản bài viết bạn sở hữu hoặc theo dõi, hoặc khi bài được xuất bản theo lịch."
   },
   "features/users/users-messages": {
     "Users": "Người dùng",
@@ -5863,7 +5988,13 @@
     "All languages or one language": "Tất cả ngôn ngữ hoặc một ngôn ngữ",
     "An invitation or password reset link still works. Ask them to check their mail.": "Liên kết mời hoặc đặt lại mật khẩu vẫn còn hiệu lực. Hãy nhờ người dùng kiểm tra email.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Bạn bị mất thiết bị? Hãy nhờ quản trị viên khác đặt lại trình xác thực của bạn trong mục Người dùng. Người vận hành máy chủ cũng có thể chạy pressprout user authenticator-reset sau khi xác minh danh tính của bạn.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Không thể đăng xuất khỏi tất cả các phiên khác. Chọn “Đăng xuất khỏi tất cả các phiên khác” để thử lại."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Không thể đăng xuất khỏi tất cả các phiên khác. Chọn “Đăng xuất khỏi tất cả các phiên khác” để thử lại.",
+    "Use up to 128 characters without control characters.": "Dùng tối đa 128 ký tự và không dùng ký tự điều khiển.",
+    "View owned articles": "Xem bài viết thuộc sở hữu",
+    "Staff display name": "Tên hiển thị của nhân viên",
+    "Leave blank to use your username in the staff directory.": "Để trống để dùng tên người dùng của bạn trong danh bạ nhân viên.",
+    "Save display name": "Lưu tên hiển thị",
+    "Display name saved.": "Đã lưu tên hiển thị."
   },
   "field-default": {
     "Enter valid text without null characters.": "Nhập văn bản hợp lệ mà không có ký tự null.",
@@ -5974,7 +6105,15 @@
     "{agent}, on behalf of {editor}": "{agent}, thay mặt {editor}",
     "{agent}, on behalf of a removed account": "{agent}, thay mặt một tài khoản đã bị xóa",
     "Assigned term IDs": "ID thuật ngữ đã gán",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Không thể khôi phục bản sửa đổi {revision} vì một phần có thể tái sử dụng đã bị xóa vĩnh viễn."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Không thể khôi phục bản sửa đổi {revision} vì một phần có thể tái sử dụng đã bị xóa vĩnh viễn.",
+    "Selected historical shared edition": "Bản dùng chung trước đây đã chọn",
+    "Comparison historical shared edition": "Bản dùng chung trước đây để so sánh",
+    "Saved draft shared edition": "Bản dùng chung của bản nháp đã lưu",
+    "The shared editions differ.": "Các bản dùng chung khác nhau.",
+    "Text changes from the selected revision": "Thay đổi văn bản từ bản sửa đổi đã chọn",
+    "Block {number}": "Khối {number}",
+    "Removed": "Đã xóa",
+    "Added": "Đã thêm"
   },
   "image-picker-messages": {
     "Preview image": "Preview hình ảnh",
@@ -6357,7 +6496,10 @@
     "Untitled article": "Bài viết không tiêu đề",
     "Ends": "Kết thúc",
     "Load more schedules": "Load More Lịch trình",
-    "Load more schedules to see the rest of this day.": "Tải thêm lịch để xem phần còn lại của ngày này."
+    "Load more schedules to see the rest of this day.": "Tải thêm lịch để xem phần còn lại của ngày này.",
+    "Change time": "Đổi thời gian",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Chỉ thời gian đã lên lịch thay đổi. Thao tác, bản sửa đổi, đường dẫn, chế độ hiển thị và thời gian kết thúc đã lưu vẫn giữ nguyên.",
+    "Withdrawal if publication succeeds": "Gỡ bài nếu xuất bản thành công"
   },
   "schema-messages": {
     "text": "Text của",
@@ -6645,7 +6787,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Tách ấn bản này? Để kết nối lại, cần một bản cập nhật mới hơn có chữ ký từ cùng nguồn và sự đồng ý mới.",
     "Local excerpt": "Đoạn trích cục bộ",
     "Incoming excerpt": "Đoạn trích nhận được",
-    "Renew subscription": "Gia hạn đăng ký"
+    "Renew subscription": "Gia hạn đăng ký",
+    "The proposal changed. Review generation {generation} before continuing.": "Đề xuất đã thay đổi. Hãy xem lại thế hệ {generation} trước khi tiếp tục."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Tách riêng với commas.",
@@ -6874,7 +7017,9 @@
     "Refresh extension availability": "Làm mới trạng thái khả dụng của tiện ích",
     "The operation did not complete. Review your preserved draft before trying again.": "Thao tác chưa hoàn tất. Hãy xem lại bản nháp được giữ lại trước khi thử lại.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Thao tác đã hết thời gian chờ. Bản nháp đã được giữ lại. Hãy thử lại khi sẵn sàng.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Bản ghi này đã thay đổi. Bản nháp đã được giữ lại. Hãy xem lại trước khi thử lại."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Bản ghi này đã thay đổi. Bản nháp đã được giữ lại. Hãy xem lại trước khi thử lại.",
+    "Loading installed extensions…": "Đang tải tiện ích mở rộng đã cài đặt…",
+    "Could not load installed extensions.": "Không thể tải các tiện ích mở rộng đã cài đặt."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Mức sẵn sàng cho trình thu thập",
@@ -7008,7 +7153,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Hạn dùng này chỉ phù hợp với HTTP. Đối với MCP, hãy rút ngắn thời hạn xuống tối đa 30 ngày kể từ khi tạo.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Đã hết thời hạn 30 ngày của MCP. Hãy tạo khóa mới cho MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Đã đạt giới hạn số khóa. Thu hồi khóa không dùng để có chỗ cho khóa đang hoạt động. Nếu đã đạt giới hạn lưu trữ, hãy chờ lịch sử khóa hết hạn.",
-    "This key is inactive. Revoke it and create a replacement.": "Khóa này không hoạt động. Hãy thu hồi và tạo khóa thay thế."
+    "This key is inactive. Revoke it and create a replacement.": "Khóa này không hoạt động. Hãy thu hồi và tạo khóa thay thế.",
+    "Use {language}": "Dùng {language}",
+    "Enter a language tag such as en-US.": "Nhập thẻ ngôn ngữ như en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Liên kết với bản ngôn ngữ hiện có",
@@ -7117,7 +7264,9 @@
     "Changes without approval": "Thay đổi không cần phê duyệt",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Trong phạm vi quyền hiện có, tác nhân này có thể bỏ qua bước phê duyệt khi xuất bản, hủy xuất bản, lên lịch, hủy lịch, chuyển bài viết vào Thùng rác, tạo loại nội dung, cập nhật lược đồ, lưu thiết kế và xóa bộ nhớ đệm.",
     "Allow changes without approval": "Cho phép thay đổi không cần phê duyệt",
-    "Require approval for changes": "Yêu cầu phê duyệt thay đổi"
+    "Require approval for changes": "Yêu cầu phê duyệt thay đổi",
+    "Publication may have changed. Check the article before retrying.": "Bài đã xuất bản có thể đã thay đổi. Kiểm tra bài viết trước khi thử lại.",
+    "Show full value": "Hiện toàn bộ giá trị"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7300,13 +7449,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Chế độ nâng cao có thể tải thẻ Google và Microsoft trước khi khách truy cập lựa chọn. Quyền lưu trữ tuân theo tín hiệu đồng ý đã cấu hình.",
+    "Can load before a choice": "Có thể tải trước khi lựa chọn"
   },
   "queue#screen": {
     "Load more": "Tải thêm",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7370,7 +7520,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Kết quả",
-    "Duration": "Thời gian"
+    "Duration": "Thời gian",
+    "Retry failed jobs in {queue}": "Thử lại các tác vụ thất bại trong {queue}",
+    "Retried {retried} · Skipped {skipped}": "Đã thử lại {retried} · Đã bỏ qua {skipped}",
+    "Delayed": "Trì hoãn",
+    "Available at": "Khả dụng lúc",
+    "Previous page": "Trang trước",
+    "Next page": "Trang sau",
+    "Ready or delayed": "Sẵn sàng hoặc trì hoãn"
   },
   "audit#screen": {
     "Load more": "Tải thêm",
@@ -7399,7 +7556,12 @@
     "Redirect removed": "Đã xóa chuyển hướng",
     "Host ID": "Khách sạn ID",
     "Deleted revisions": "Bản sửa đổi đã xóa",
-    "Deleted audit entries": "Mục nhật ký kiểm tra đã xóa"
+    "Deleted audit entries": "Mục nhật ký kiểm tra đã xóa",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Xem yêu cầu và quyết định của tác nhân trong hộp thư phê duyệt. Quá trình dọn dẹp có thể xóa yêu cầu sau bảy ngày kể từ khi có quyết định.",
+    "Custom action": "Thao tác tùy chỉnh",
+    "Exact action": "Tên thao tác chính xác",
+    "From site date": "Từ ngày theo giờ trang web",
+    "Before site date": "Trước ngày theo giờ trang web"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7444,7 +7606,8 @@
     "Webhook updated.": "Đã cập nhật webhook.",
     "Leave blank to keep the current signing secret.": "Để trống để giữ khóa bí mật ký hiện tại.",
     "Enable the webhook before sending a test.": "Bật webhook trước khi gửi thử.",
-    "Delivery reference": "Mã tham chiếu lần gửi"
+    "Delivery reference": "Mã tham chiếu lần gửi",
+    "This webhook changed. Refresh the list and choose Edit again.": "Webhook này đã thay đổi. Làm mới danh sách và chọn lại Chỉnh sửa."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7488,7 +7651,8 @@
     "Turn off notifications": "Tắt thông báo",
     "Disable": "Disable",
     "Form disabled.": "Đã tắt biểu mẫu.",
-    "Load more": "Tải thêm"
+    "Load more": "Tải thêm",
+    "Delete the form “{title}”?": "Xóa biểu mẫu “{title}”?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7734,6 +7898,8 @@
     "Reconnect Google": "Kết nối lại với Google",
     "Disconnect Google": "Ngắt kết nối Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Ngắt kết nối Google và xóa thông tin xác thực đã lưu cùng các báo cáo trong bộ nhớ đệm? Các thẻ đo lường trên trang web này vẫn được giữ nguyên.",
-    "Google disconnected.": "Đã ngắt kết nối Google."
+    "Google disconnected.": "Đã ngắt kết nối Google.",
+    "Showing the previous report for {days} days.": "Đang hiển thị báo cáo trước đó cho {days} ngày.",
+    "Referral counts are unavailable.": "Không có số liệu về lượt giới thiệu."
   }
 }

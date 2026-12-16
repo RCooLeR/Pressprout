@@ -163,7 +163,7 @@
     height: auto;
   }
 
-  .ps-login .ps-social-button[data-provider="apple"] span {
+  .ps-login .ps-social-button[data-provider="apple"] img + span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -183,7 +183,7 @@
       display: none;
     }
 
-    .ps-login .ps-social-button[data-provider="apple"] span {
+    .ps-login .ps-social-button[data-provider="apple"] img + span {
       position: static;
       width: auto;
       height: auto;

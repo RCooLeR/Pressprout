@@ -23,6 +23,8 @@
   "discussion.submit": "Zur Moderation einreichen",
   "discussion.pending": "Danke. Dein Kommentar wartet auf Freigabe.",
   "discussion.restart": "Zurück zur Diskussion",
+  "discussion.parent-unavailable": "Der Kommentar, auf den Sie antworten, ist nicht verfügbar. Sie können Ihren Entwurf unten als eigenen Kommentar senden.",
+  "discussion.duplicate": "Wir haben diesen Kommentar bereits erhalten. Sie brauchen ihn nicht erneut zu senden.",
   "discussion.conflict": "Diese Übermittlung steht im Konflikt mit einer früheren. Kehre zur Diskussion zurück, um neu zu beginnen.",
   "discussion.invalid": "Prüfe deinen Anzeigenamen und Kommentar oder kehre zur Diskussion zurück, um einen verfügbaren Kommentar zum Antworten auszuwählen.",
   "discussion.rate-limit": "Es wurden zu viele Kommentare eingereicht. Versuche es später erneut.",

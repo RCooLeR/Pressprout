@@ -13,7 +13,7 @@ test("article review, findings and policy keep populated actions together at eve
     stdin:{resolveDir:root,loader:"tsx",contents:`import React from 'react';import {createRoot} from 'react-dom/client';
       import {ArticleReviews} from './src/editorial-review';import {ArticleQuality} from './src/content-quality';
       import {QualityPolicy} from './src/quality-policy';
-      const editable=!location.search.includes('readonly');const article={content_id:'article',draft_revision:3,version:5};
+      const editable=!location.search.includes('readonly');const article={content_id:'article',draft_revision:3,version:5,body:{blocks:[{type:"core.list",id:"list",attrs:{items:[{id:"row-b",content:[{type:"text",text:"Second label"}]},{id:"row-a",content:[{type:"text",text:"First label"}]}]}}]}};
       createRoot(document.getElementById('root')).render(<main className="ps-article-editor">
         <ArticleReviews article={article} session={{capabilities:[...(editable ? ["content"] : [])]}} blocked={false} initiallyOpen={true} onStale={async()=>{}}/>
         <ArticleQuality article={article} canEdit={editable} blocked={false} initiallyOpen={true}/>
@@ -49,13 +49,16 @@ test("article review, findings and policy keep populated actions together at eve
       if(path.endsWith("/quality/policy") && request.method()==="GET" && sourceState!=="visible")
         return route.fulfill({json:{version:4,translation_stale:true,source_hidden:sourceState==="hidden",source_unavailable:sourceState==="retired"}});
       if(path.endsWith("/quality/policy"))return route.fulfill({json:{version:2,review_due_at:"2027-12-09T08:30:45.123456Z",translation_stale:true,source_content_id:"source",source_revision:2,current_source_revision:3}});
-      if(path.endsWith("/quality"))return route.fulfill({json:{items:url.searchParams.get("state")==="resolved"?[]:[{id:"finding",content_id:"article",rule:"missing_alt",path:"body.image",occurrence:"image",state:"open",version:8,checked_revision:2,current_revision:3,assignee_id:assignee,assignee_username:assignee,can_assign:!readonly}]}});
+      if(path.endsWith("/quality"))return route.fulfill({json:{items:url.searchParams.get("state")==="resolved"?[]:[{id:"finding",content_id:"article",rule:"missing_alt",path:"body.image",occurrence:"image",state:"open",version:8,checked_revision:2,current_revision:3,assignee_id:assignee,assignee_username:assignee,can_assign:!readonly},...["row-a","row-b"].map(id=>({id,content_id:"article",rule:"broken_local_link",path:"/same",occurrence:id+"/hash",state:"open",version:1,checked_revision:3,current_revision:3,can_assign:false}))]}});
       return route.fulfill({json:{items:[]}});
     });
     await page.goto(origin);
     await page.getByText("Inspect revision 3",{exact:true}).click();
     await page.getByText("Review comments",{exact:true}).click();
     await page.getByText("Change assignment",{exact:true}).click();
+    const repeated = page.locator(".ps-finding-list li").filter({hasText:"/same"});
+    await repeated.nth(0).getByText("First label").waitFor();
+    await repeated.nth(1).getByText("Second label").waitFor();
     await page.getByText("Review date and translation source",{exact:true}).click();
     await page.getByRole("button",{name:"Inspect source revision 3",exact:true}).click();
     await page.getByText("Source blocks and fields",{exact:true}).click();
@@ -168,6 +171,15 @@ test("review drafts survive interrupted live history and assignments use the rev
     await page.getByText("Review comments",{exact:true}).click();
     const field=page.getByLabel("Comment on this revision");
     await field.fill("Unsent feedback");
+    await page.getByText("Editorial review",{exact:true}).click();
+    await page.getByText("Editorial review",{exact:true}).click();
+    assert.equal(await field.inputValue(),"Unsent feedback");
+    Object.assign(review,{revision:4,current_revision:4,can_decide:true});
+    await page.getByText("Refresh review history").click();
+    await page.getByText("Reload draft",{exact:true}).waitFor();
+    assert.equal(await page.getByText("Approve revision 4",{exact:true}).count(),0);
+    assert.equal(await page.getByText("Request review",{exact:true}).count(),0);
+    Object.assign(review,{revision:3,can_decide:false});
     interrupted=true;
     review.current_revision=4;
     await editor.evaluate(()=>localStorage.setItem("revision","4"));
@@ -221,6 +233,9 @@ test("signed syndication drops a stale update preview when another session deliv
       if (request.method() === "GET") return route.fulfill({json: {subscription}});
       const input = request.postDataJSON();
       writes.push(input);
+      if (input.operation === "preview" && input.expected_version !== subscription.version) {
+        return route.fulfill({status:412, json:{title:"Preview again."}});
+      }
       if (input.operation === "detach") {
         Object.assign(subscription, {version: 5, state: "detached", proposal_state: "accepted"});
         return route.fulfill({json: {subscription}});
@@ -240,6 +255,14 @@ test("signed syndication drops a stale update preview when another session deliv
     await preview.click();
     await page.getByText("Local headline").waitFor();
     await page.getByText("Incoming headline").waitFor();
+    await page.getByLabel("Choice for title").selectOption("local");
+    Object.assign(subscription, {version: 3, latest_generation: 3});
+    await preview.click();
+    await page.getByText(/Review generation 3 before continuing/).waitFor();
+    await preview.click();
+    await page.getByText("Incoming headline").waitFor();
+    assert.equal(writes.at(-1).expected_version,3);
+    assert.deepEqual(writes.at(-1).choices,{});
     await page.getByLabel("Choice for title").selectOption("local");
     await preview.click();
     await page.getByRole("button", {name: "Accept into draft", disabled: false}).waitFor();
@@ -269,4 +292,43 @@ test("signed syndication drops a stale update preview when another session deliv
   } finally {
     await browser.close();
   }
+});
+
+test("history isolates text edits and identifies historical shared editions", async()=>{
+  const root=fileURLToPath(new URL("../",import.meta.url));
+  const {outputFiles}=await build({absWorkingDir:root,stdin:{resolveDir:root,loader:"tsx",contents:`
+    import {createRoot} from "react-dom/client";
+    import {History} from "./src/history";
+    createRoot(document.getElementById("root")).render(<History article={window.article} layoutName={()=>""} />);
+  `},bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
+  const origin="http://revisions.localhost";
+  const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page=await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const blocks=Array.from({length:100},(_,i)=>({id:String(i),version:1,type:"core.paragraph",attrs:{text:"Unchanged."}}));
+    const article={content_id:"article",draft_revision:2,shared_edition_id:"new-edition",body:{blocks}};
+    blocks[90].attrs.text="Due May 25.";
+    const original={...structuredClone(article),revision:1,shared_edition_id:"old-edition",created_at:"2026-10-01T00:00:00Z"};
+    original.body.blocks[3].attrs.text+=" Removed sentence.";
+    original.body.blocks[90].attrs.text="Due May 22.";
+    await page.route(origin+"/**",route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(path==="/")return route.fulfill({contentType:"text/html",body:'<div id="root"></div><script>window.article='+JSON.stringify(article)+'</script><script type="module" src="/bundle.js"></script>'});
+      if(path==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
+      return route.fulfill({json:path.endsWith("/1")?original:{items:[original]}});
+    });
+    await page.goto(origin);
+    await page.getByLabel("Compare with saved draft").selectOption("1");
+    await page.getByText("The shared editions differ.").waitFor();
+    await page.getByText("old-edition").waitFor();
+    await page.getByText("new-edition").waitFor();
+    const changes=page.locator("summary").filter({hasText:/^Block /});
+    assert.deepEqual(await changes.allTextContents(),["Block 4","Block 91"]);
+    await changes.first().press("Enter");
+    await changes.last().press("Enter");
+    await page.getByText("Removed sentence.",{exact:true}).waitFor();
+    assert.equal(await page.locator("ins").innerText(),"25");
+    assert.equal(await page.locator("del").last().innerText(),"22");
+  } finally {await browser.close();}
 });

@@ -135,6 +135,21 @@ func TestContentQualityContract(t *testing.T) {
 		t.Fatalf("partial repair changed an unchecked link: %+v, %+v", result, remaining)
 	}
 	check.ClearedLinks = nil
+	check.Findings = []QualityCandidate{definite}
+	_, err = store.ReconcileContentQuality(ctx, check)
+	must(err)
+	check.Findings = nil
+	check.UncheckedOccurrences = map[string]bool{link.Occurrence: true}
+	for _, want := range []int{1, 0} {
+		result, err = store.ReconcileContentQuality(ctx, check)
+		must(err)
+		remaining, err = store.ContentQualityFindings(ctx, QualityQuery{SiteID: site, ActorID: editor, Rule: link.Rule, State: "open", Limit: 2})
+		must(err)
+		if result.Resolved != want || len(remaining) != 1 || remaining[0].ID != assigned.ID || remaining[0].Version != assigned.Version {
+			t.Fatalf("removed link or retained assignment: %+v, %+v", result, remaining)
+		}
+	}
+	check.UncheckedOccurrences = nil
 	check.CompleteRules = []string{link.Rule}
 	result, err = store.ReconcileContentQuality(ctx, check)
 	must(err)

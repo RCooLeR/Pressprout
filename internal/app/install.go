@@ -52,6 +52,7 @@ func siteCommand(output io.Writer) *cli.Command {
 			},
 			{
 				Name: "show", Usage: "Show the first-site installation receipt",
+				Flags: []cli.Flag{&cli.BoolFlag{Name: "receipt-only", Usage: "Report whether a first-site receipt exists without checking schema readiness"}},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					if c.NArg() != 0 {
 						return errors.New("site show takes no positional arguments")
@@ -66,6 +67,14 @@ func siteCommand(output io.Writer) *cli.Command {
 					}
 					defer store.Close()
 					receipt, err := store.InstalledSite(ctx)
+					if c.Bool("receipt-only") {
+						if err != nil && !errors.Is(err, storage.ErrNotFound) {
+							return err
+						}
+						return json.NewEncoder(output).Encode(struct {
+							Installed bool `json:"installed"`
+						}{err == nil})
+					}
 					if errors.Is(err, storage.ErrNotFound) {
 						return errors.New("no first-site installation receipt found")
 					}
@@ -158,6 +167,9 @@ func installFirstSite(ctx context.Context, c *cli.Command, username, verifier st
 // Both the first-site installer and the network installer use the same schema,
 // module checks and transaction that creates the initial administrator.
 func prepareSiteSchema(ctx context.Context, store *storage.Store, engine storage.Engine, dsn string, registry *extension.Registry) error {
+	if err := store.CheckUpgradeModules(ctx, registry); err != nil {
+		return err
+	}
 	if err := storage.MigrateAtStartup(ctx, engine, dsn); err != nil {
 		return err
 	}

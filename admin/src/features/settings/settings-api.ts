@@ -16,7 +16,7 @@ export interface DiscussionPolicy {version: JSONInteger; client_limit: number; s
 export interface EditingSettings {version: JSONInteger; exclusive_editing: boolean}
 /** The General settings: the site's time zone, date and time formats, week start and administration email. */
 export interface GeneralReceipt {
-  version: JSONInteger; time_zone: string; date_format: string; time_format: string; week_start: number; admin_email: string;
+  version: JSONInteger; time_zone: string; date_format: string; time_format: string; week_start: number; admin_email: string; pending_admin_email?: string;
 }
 
 export const readingPath = "/site/reading";

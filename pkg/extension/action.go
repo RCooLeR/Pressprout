@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/google/uuid"
 )
 
 var (
@@ -98,6 +98,9 @@ func runBoundedHook[T any](ctx context.Context, slots chan struct{}, failure err
 		if ctx.Err() == nil {
 			if data, err := call(ctx); err == nil {
 				outcome = hookResult[T]{data: data}
+			} else if failure == ErrManagementFailed && err == ErrPublicAggregateTooLarge {
+				// Only the known size limit can cross this boundary. Keep module errors private.
+				outcome.err = ErrPublicAggregateTooLarge
 			}
 		}
 	}()

@@ -87,9 +87,12 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_recovery_confirmations WHERE site_id=? AND user_id=?`), site, user); err != nil {
 			return err
 		}
-		// The notification address and the remembered browsers are personal data.
-		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_preferences WHERE site_id=? AND user_id=? AND preference_key=?`),
-			site, user, NotificationPreferencesKey); err != nil {
+		// Forget personal notification choices and remembered browsers.
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM publication_subscriptions WHERE site_id=? AND user_id=?`), site, user); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_preferences WHERE site_id=? AND user_id=? AND preference_key IN (?,?)`),
+			site, user, NotificationPreferencesKey, staffNameKey); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_devices WHERE site_id=? AND user_id=?`), site, user); err != nil {

@@ -34,7 +34,12 @@ func renderVideo(video article.BlockVideo) template.HTML {
 		if !strings.HasPrefix(track.URL, article.VideoPrefix) {
 			continue
 		}
-		out.WriteString(`<track kind="subtitles"`)
+		out.WriteString("<track")
+		if track.Kind == "captions" {
+			attribute("kind", "captions")
+		} else {
+			attribute("kind", "subtitles")
+		}
 		attribute("src", track.URL)
 		attribute("srclang", track.Locale)
 		attribute("label", track.Label)

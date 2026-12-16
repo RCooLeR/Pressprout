@@ -2,6 +2,7 @@ import {Tabs} from "@rcooler/react-ui";
 import {useId, useMemo, useState} from "react";
 import type {ReactNode} from "react";
 import {writeJSON, type Session} from "./api";
+import {DestinationSearch} from "./features/settings/destination-search";
 import {applyPattern} from "./features/seo/seo-api";
 import {readBlockDocument} from "./blocks";
 import {blockMessages} from "./block-messages";
@@ -19,6 +20,8 @@ const messages = defineMessages("article-seo", [
   "General",
   "Social",
   "Advanced",
+  "Canonical page",
+  "Use this page",
   "Search preview",
   "Suggested snippet from article text",
   "Social preview",
@@ -120,6 +123,7 @@ export function useSEOBox({draft, defaults, typeKey, articleID, path, origin, di
   const [view, setView] = useState<View>("General");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const meterID = useId();
+  const [canonicalChoice, setCanonicalChoice] = useState<{id: string; label: string}>();
   const {doc} = useMemo(() => readBlockDocument(draft.body), [draft.body]);
   const content = useMemo(() => focusDocument(draft.body), [draft.body]);
   const hasMetadata = doc?.format === "pressprout.blocks" && doc.version === 1 && Array.isArray(doc.blocks);
@@ -230,6 +234,17 @@ export function useSEOBox({draft, defaults, typeKey, articleID, path, origin, di
         {group === "General" && analysisSection}
       </div>)}
       <div data-seo-view="Advanced" className="ps-seo-view" hidden={view !== "Advanced"}>
+        <fieldset disabled={disabled || readOnlySEO}>
+          <legend>{t("Canonical page")}</legend>
+          {string(metadata.canonical_content_id) && <p>
+            <code>{canonicalChoice?.id === metadata.canonical_content_id ? canonicalChoice?.label : string(metadata.canonical_content_id)}</code>{" "}
+            <button className="rc-button" type="button" onClick={() => set("canonical_content_id", "")}>{t("Use this page")}</button>
+          </p>}
+          {view === "Advanced" && !readOnlySEO && <DestinationSearch label={t("Canonical page")} onSelect={item => {
+            setCanonicalChoice({id: item.content_id, label: item.path || item.title});
+            set("canonical_content_id", item.content_id === articleID ? "" : item.content_id);
+          }}/>}
+        </fieldset>
         {directives.map(([key,label]) => <label className="ps-checkbox" key={key}><input form={form} type="checkbox"
           disabled={disabled} checked={metadata[key] === true} onChange={event => set(key,event.currentTarget.checked)}/> {t(label)}</label>)}
         <div className="ps-snippet-fields ps-seo-advanced-fields">{numberFields.map(([key,label]) =>

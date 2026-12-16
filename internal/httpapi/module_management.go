@@ -122,6 +122,8 @@ func moduleManagementFailure(w http.ResponseWriter, err error) {
 		problem(w, http.StatusForbidden, "forbidden", "An active unrestricted operator is required.")
 	case errors.Is(err, storage.ErrAggregatePurged):
 		problem(w, http.StatusGone, "gone", "This aggregate identity was purged.")
+	case errors.Is(err, extension.ErrPublicAggregateTooLarge):
+		problem(w, http.StatusUnprocessableEntity, "public-view-too-large", "The public view exceeds the size limit. Reduce its content before publishing.")
 	case errors.Is(err, extension.ErrManagementFailed):
 		problem(w, http.StatusUnprocessableEntity, "module-computation", "The module could not compute this management change.")
 	default:

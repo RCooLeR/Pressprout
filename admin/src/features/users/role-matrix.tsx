@@ -40,7 +40,7 @@ export function RoleMatrix({heldCapabilities, capabilities, columns, draft, busy
     if (column.draft && draft) return <div className="ps-users-role-fields">
       <label>
         <span className="visually-hidden">{ti("Role name")}</span>
-        <input className="form-control form-control-sm" value={draft.label} maxLength={128} disabled={busy} placeholder={ti("Role name")}
+        <input autoFocus className="form-control form-control-sm" value={draft.label} maxLength={128} disabled={busy} placeholder={ti("Role name")}
           onChange={event => {
             const label = event.target.value;
             onDraft(draft.mode === "new" && !draft.nameEdited ? {...draft, label, name: roleNameFromLabel(label)} : {...draft, label});

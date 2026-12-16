@@ -3,6 +3,7 @@ import {FormActions, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText, can} from "../../api";
 import type {ContentType, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {applyPattern} from "./seo-api";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {defineMessages} from "../../desk-language-packs";
 
@@ -20,6 +21,7 @@ const screenMessages = defineMessages("features/seo/seo-drafts#screen", [
   "Applied locally to {count} selected drafts. Review the changes before saving.",
   "{saved} saved · {failed} failed",
   "Untitled draft",
+  "Inherited",
   "No override",
   "Select",
   "Open draft",
@@ -121,7 +123,8 @@ function LengthBadge({value, max}: {value: string; max?: number}) {
   </span>;
 }
 
-function DraftCard({row, selected, onSelect, onUpdate, onOpen}: {
+function DraftCard({row, defaults, selected, onSelect, onUpdate, onOpen}: {
+  defaults?: Session["seo_preview"];
   row: Row; selected: boolean; onSelect: (value: boolean) => void;
   onUpdate: (row: Row) => void; onOpen: (id: string) => void;
 }) {
@@ -132,6 +135,10 @@ function DraftCard({row, selected, onSelect, onUpdate, onOpen}: {
   const title = base.title || t("Untitled draft");
   const searchTitle = String(changes.title ?? currentValue(base, "title") ?? "");
   const searchDescription = String(changes.description ?? currentValue(base, "description") ?? "");
+  const type = defaults?.types[base.type_key];
+  const defaultTitle = applyPattern(type?.title_pattern || defaults?.title_pattern || "", title,
+    defaults?.site_titles[base.locale], defaults?.title_separator);
+  const defaultDescription = type?.description || defaults?.description;
   const isNoIndex = Boolean(changes.noindex ?? currentValue(base, "noindex"));
   const isNoFollow = Boolean(changes.nofollow ?? currentValue(base, "nofollow"));
   const dirty = hasChanges(row);
@@ -199,8 +206,10 @@ function DraftCard({row, selected, onSelect, onUpdate, onOpen}: {
 
     {showSerp && <div className="ps-seo-serp-preview" aria-label={t("Search engine snippet preview")}>
       <span className="ps-seo-serp-url">{window.location.origin}/{base.locale}/…</span>
-      <strong className="ps-seo-serp-title">{searchTitle || title}</strong>
-      <p className="ps-seo-serp-desc">{searchDescription || t("No custom meta description set — search engines will generate a snippet from the article content.")}</p>
+      <strong className="ps-seo-serp-title">{searchTitle || defaultTitle}</strong>
+      {!searchTitle && defaultTitle !== title && <small>{t("Inherited")}</small>}
+      <p className="ps-seo-serp-desc">{searchDescription || defaultDescription || t("No custom meta description set — search engines will generate a snippet from the article content.")}</p>
+      {!searchDescription && defaultDescription && <small>{t("Inherited")}</small>}
     </div>}
 
     <div className="ps-seo-draft-grid">
@@ -457,7 +466,7 @@ export function SEODrafts({types, session, onOpen, onDirty, onBusy}: {
     </PostBox>}
 
     {rows.length > 0 && <div className="ps-seo-draft-list">
-      {rows.map(row => <DraftCard key={row.base.content_id} row={row} selected={!!selection[row.base.content_id]}
+      {rows.map(row => <DraftCard defaults={session.seo_preview} key={row.base.content_id} row={row} selected={!!selection[row.base.content_id]}
         onSelect={value => setSelection(previous => ({...previous, [row.base.content_id]: value}))}
         onUpdate={update} onOpen={onOpen}/>)}
     </div>}

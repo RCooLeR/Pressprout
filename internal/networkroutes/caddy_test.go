@@ -33,6 +33,28 @@ func backendBytes(deployments ...string) []byte {
 	return []byte(`{"sites":[` + strings.Join(deployments, ",") + `]}`)
 }
 
+func TestCaddyfileInstalledSiteCanWaitForRouting(t *testing.T) {
+	var sites []storage.NetworkSite
+	var mappings []string
+	for i := range 6 {
+		origin := fmt.Sprintf("https://site%d.example.org", i)
+		entry := storage.NetworkSite{SiteID: uuid.New(), HostID: uuid.New(), PublicOrigin: origin, DeskOrigin: origin, ProvisionState: "ready"}
+		sites = append(sites, entry)
+		mappings = append(mappings, backendJSON(entry.SiteID, fmt.Sprintf("127.0.0.1:%d", 8100+i)))
+	}
+	sites[5].ProvisionState = "installed"
+	for _, count := range []int{5, 6} {
+		got, err := Caddyfile(sites, backendBytes(mappings[:count]...))
+		if err != nil || strings.Count(string(got), "reverse_proxy") != count {
+			t.Fatalf("routing %d sites: %s, %v", count, got, err)
+		}
+	}
+	sites[5].ProvisionState = "ready"
+	if _, err := Caddyfile(sites, backendBytes(mappings[:5]...)); err == nil {
+		t.Fatal("activated site lost its backend")
+	}
+}
+
 func TestCaddyfileUsesOnlyCanonicalOriginsAndLocallySuppliedBackends(t *testing.T) {
 	pending := storage.NetworkSite{SiteID: uuid.New(), HostID: uuid.New(), ProvisionState: "pending",
 		PublicOrigin: "https://pending.example.com", DeskOrigin: "https://pending-desk.example.com"}

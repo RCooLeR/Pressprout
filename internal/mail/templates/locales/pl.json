@@ -31,9 +31,13 @@
     "subject": "Potwierdź adres odzyskiwania konta w Pressprout",
     "body": "Ktoś chce używać tego adresu do odzyskiwania konta w Pressprout. Otwórz ten link w ciągu {{expires_hours}} godz., aby go potwierdzić.\n\n{{confirm_link}}\n\nJeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość. Adres nie zostanie użyty."
   },
+  "review.decided": {
+    "subject": "Wynik recenzji: {{title}}",
+    "body": "Wynik recenzji: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Opublikowano: {{title}}",
-    "body": "{{publisher}} opublikował(a) Twój artykuł „{{title}}” ({{locale}}) pod adresem {{path}}.\n\nOtwórz go w panelu:\n{{article_link}}"
+    "body": "{{publisher}} opublikował(a) artykuł „{{title}}” ({{locale}}) pod adresem {{path}}.\n\nOtwórz go w panelu:\n{{article_link}}"
   },
   "mail.test": {
     "prefix": "[Test]",

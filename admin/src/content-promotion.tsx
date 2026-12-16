@@ -18,6 +18,8 @@ const screenMessages = defineMessages("content-promotion#screen", [
   "Changes for {title}",
   "Destination revision {revision}",
   "Source changed",
+  "Local draft",
+  "Incoming text",
   "Local changed",
   "Content packages",
   "Move selected article revisions between installations. Review destination changes before applying drafts.",
@@ -63,7 +65,7 @@ interface Selection {content_id: string; revision: string; base_revision: string
 interface Entry {content_id: string; revision: number; type_key: string; locale: string; document: {title: string};}
 interface Artifact extends PackageSource {format: string; version: number; entries: Entry[];}
 interface Target {source_content_id: string; type_id: string; content_id?: string; locale: string; path?: string; choices?: Record<string, string>; mappings?: TransferMappings; translation_source?: TranslationSource;}
-interface Change {path: string; source_changed: boolean; local_changed: boolean; resolution: string;}
+interface Change {path: string; source_changed: boolean; local_changed: boolean; resolution: string; incoming_excerpt?: string; local_excerpt?: string;}
 interface PlanItem {
   source_content_id: string; content_id: string; action: string; current_revision?: number;
   changes?: Change[]; conflicts?: string[]; local_override_paths?: string[];
@@ -266,6 +268,10 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
               {item.conflicts?.map(conflict => <ContentPromotionConflict key={conflict} code={conflict}/>)}
               {item.changes?.map(change => <div className="ps-package-change" key={change.path}>
                 <p>{change.path} · {[change.source_changed && t("Source changed"), change.local_changed && t("Local changed"), change.resolution].filter(Boolean).join(" · ")}</p>
+                {(change.local_excerpt || change.incoming_excerpt) && <dl>
+                  <dt>{t("Local draft")}</dt><dd dir="auto">{change.local_excerpt || "—"}</dd>
+                  <dt>{t("Incoming text")}</dt><dd dir="auto">{change.incoming_excerpt || "—"}</dd>
+                </dl>}
                 {change.source_changed && <label>{t("Choice for {path}", {path: change.path})}<select value={target.choices?.[change.path] ?? ""} onChange={event => {
                     const choices = {...target.choices};
                     if (event.target.value) choices[change.path] = event.target.value;

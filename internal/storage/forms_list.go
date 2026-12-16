@@ -89,22 +89,55 @@ func (s *Store) ListSiteForms(ctx context.Context, siteID uuid.UUID, after strin
 
 var ErrFormHasSubmissions = errors.New("forms with retained submissions cannot be deleted")
 
-// DeletePublicForm deletes one public form definition by key.
-func (s *Store) DeletePublicForm(ctx context.Context, siteID uuid.UUID, key string) error {
-	if siteID == uuid.Nil || !formKeyPattern.MatchString(key) {
+// DisablePublicForm preserves the pinned schema even if its fields are no longer selectable.
+func (s *Store) DisablePublicForm(ctx context.Context, site uuid.UUID, key string, expected int64) (SiteFormSummary, error) {
+	var saved SiteFormSummary
+	if site == uuid.Nil || !formKeyPattern.MatchString(key) || expected < 1 {
+		return saved, ErrInvalid
+	}
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		row, err := s.formRow(ctx, tx, site, key, true)
+		if err != nil {
+			return err
+		}
+		if row.version != expected {
+			return ErrConflict
+		}
+		row.def.Enabled = false
+		raw, err := json.Marshal(row.def)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE public_forms SET version=version+1,definition=? WHERE site_id=? AND form_key=?"), string(raw), s.id(site), key)
+		saved = SiteFormSummary{Key: key, Version: expected + 1, Definition: row.def}
+		return err
+	})
+	return saved, err
+}
+
+// DeletePublicForm retains only the revision needed to reject stale requests.
+func (s *Store) DeletePublicForm(ctx context.Context, siteID uuid.UUID, key string, expected int64) error {
+	if siteID == uuid.Nil || !formKeyPattern.MatchString(key) || expected < 1 {
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		// Serialize with SubmitForm before checking retained receipts.
-		if _, err := s.formRow(ctx, tx, siteID, key, true); err != nil {
+		row, err := s.formRow(ctx, tx, siteID, key, true)
+		if err != nil {
 			return err
 		}
+		if row.version != expected {
+			return ErrConflict
+		}
 		var exists int
-		err := tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM form_submissions WHERE site_id=? AND form_key=? LIMIT 1"), s.id(siteID), key).Scan(&exists)
+		err = tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM form_submissions WHERE site_id=? AND form_key=? LIMIT 1"), s.id(siteID), key).Scan(&exists)
 		if err == nil {
 			return ErrFormHasSubmissions
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, s.bind("INSERT INTO deleted_form_versions(site_id,form_key,version) VALUES (?,?,?)"), s.id(siteID), key, row.version); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, s.bind(`DELETE FROM public_forms WHERE site_id=? AND form_key=?`),

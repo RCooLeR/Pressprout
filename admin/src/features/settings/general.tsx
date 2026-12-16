@@ -39,7 +39,9 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
   const time = useVersionedForm<GeneralReceipt, GeneralDraft>({request: generalRequest, toDraft: toGeneralDraft, fingerprint: generalFingerprint,
     onDirty: setTimeDirty, onBusy: setTimeBusy, isConflict: isVersionConflict});
   const {saved, draft, latest} = form;
-  const valid = !!draft && Object.values(draft).every(profile => profileFields.every(field => fieldValid(profile[field.key], field.limit))) &&
+  const [code, setCode] = useState("");
+  const removed = Object.keys(draft ?? {}).filter(language => !saved?.locales.some(entry => entry.locale === language));
+  const valid = !removed.length && !!draft && Object.values(draft).every(profile => profileFields.every(field => fieldValid(profile[field.key], field.limit))) &&
     !!time.draft && generalValid(time.draft);
   const origin = safeOrigin(session.public_origin);
   const pending = form.pending || time.pending;
@@ -59,17 +61,30 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
         tagline: profileChange(current[entry.locale]?.tagline, entry.tagline)})),
     }));
   };
+  const changeEmail = async (action: "confirm" | "resend" | "cancel") => {
+    clearOutcomes();
+    if (await time.save(current => ({...generalBody(current), admin_email_action:action,
+      admin_email_code:action === "confirm" ? code.trim() : undefined}))) setCode("");
+  };
   const keepMine = () => form.keepMine((current, previous, newest) => {
     const before = toDraft(previous), after = toDraft(newest);
-    return Object.fromEntries(Object.entries(after).map(([language, profile]) => [language, Object.fromEntries(profileFields.map(field => {
+    const merged: Draft = Object.fromEntries(Object.entries(after).map(([language, profile]) => [language, Object.fromEntries(profileFields.map(field => {
       const mine = current[language]?.[field.key];
       return [field.key, mine !== undefined && mine !== (before[language]?.[field.key] ?? "") ? mine : profile[field.key]];
     })) as Profile]));
+    for (const [language, profile] of Object.entries(current)) {
+      if (!after[language] && profileFields.some(field => profile[field.key] !== before[language]?.[field.key])) {
+        merged[language] = profile;
+      }
+    }
+    return merged;
   });
 
   return <main id="main" className="ps-main ps-settings-screen" lang={locale}>
     <ScreenHeader title={t("General settings")}>
       {savedNow && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={clearOutcomes}>{t("Settings saved.")}</Notice>}
+      {time.outcome?.saved && (form.conflict || (form.outcome && !form.outcome.saved)) &&
+        <Notice tone="success">{t("Email and date settings saved. Site titles and taglines were not saved.")}</Notice>}
       {failed && !failed.saved && <Notice tone="error">{t("Could not save these settings.")} <span lang="en">{errorText(failed.error)}</span></Notice>}
       {(form.loadFailed || time.loadFailed) && <Notice tone="error">
         <p>{t("Could not load these settings.")}</p>
@@ -82,7 +97,27 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
       </Notice>}
     </ScreenHeader>
     {(!draft || !time.draft) && !form.loadFailed && !time.loadFailed && <p role="status">{t("Loading settings…")}</p>}
-    {draft && saved && time.draft && <form onSubmit={event => { event.preventDefault(); if (valid && dirty) void save(); }}>
+    {draft && removed.map(language => <PostBox key={language} title={t("Removed language: {language}", {language})}>
+      <p role="alert">{t("This language was removed. Copy any text you need before discarding these edits.")}</p>
+      {profileFields.map(field => <p key={field.key}>{t(field.label)} <bdi lang={language}>{draft[language][field.key]}</bdi></p>)}
+      <button type="button" className="rc-button" onClick={() => form.setDraft(previous => {
+        const next = {...previous};
+        delete next[language];
+        return next;
+      })}>{t("Discard edits for {language}", {language})}</button>
+    </PostBox>)}
+    {time.saved?.pending_admin_email && <PostBox title={t("Pending administration email")}>
+      <p role="status">{t("Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.", {email:time.saved.pending_admin_email})}</p>
+      <fieldset disabled={pending || time.dirty || time.conflict}>
+        <label>{t("Confirmation code")} <input value={code} autoComplete="off" onChange={event => setCode(event.target.value)}/></label>
+        <div className="ps-actions">
+          <button type="button" className="rc-button" disabled={!code.trim()} onClick={() => void changeEmail("confirm")}>{t("Confirm address")}</button>
+          <button type="button" className="rc-button" onClick={() => void changeEmail("resend")}>{t("Resend code")}</button>
+          <button type="button" className="rc-button" onClick={() => void changeEmail("cancel")}>{t("Cancel address change")}</button>
+        </div>
+      </fieldset>
+    </PostBox>}
+    {draft && saved && time.draft && <form onSubmit={event => { event.preventDefault(); if (valid && dirty && !pending && !form.conflict && !time.conflict) void save(); }}>
       <FormTable>
         {origin && <FormTableRow label={t("Site address")} description={t("The public address readers use. The server sets it at start-up with --public-origin.")}>
           {() => <a href={origin} target="_blank" rel="noreferrer"><bdi>{origin}</bdi></a>}

@@ -274,6 +274,9 @@ func (r *Registry) RunManagement(ctx context.Context, id string, in ManagementIn
 	in.Current.PublicData = bytes.Clone(in.Current.PublicData)
 	return runBoundedHook(ctx, r.slots, ErrManagementFailed, func(ctx context.Context) (AggregateChange, error) {
 		change, err := h.run(ctx, in)
+		if err == ErrPublicAggregateTooLarge {
+			return AggregateChange{}, err
+		}
 		if err != nil {
 			return AggregateChange{}, ErrManagementFailed
 		}

@@ -14,6 +14,7 @@ const screenMessages = defineMessages("syndication#screen", [
   "Subscription",
   "Accepted generation",
   "Latest proposal",
+  "The proposal changed. Review generation {generation} before continuing.",
   "Preview proposal",
   "Decline proposal",
   "Accept revocation",
@@ -93,7 +94,9 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [mappings, setMappings] = useState<TransferMappings>();
   const [problem, setProblem] = useState("");
-  const [notice, setNotice] = useState("");
+  type Feedback = Parameters<typeof t>;
+  const [validation, setValidation] = useState<Feedback>();
+  const [notice, setNotice] = useState<Feedback>();
   const [busy, setBusy] = useState(false);
   const endpoint = `/content/${id}/syndication`;
 
@@ -103,11 +106,23 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   const resetReview = () => {
     setPlan(undefined); setChoices({}); setMappings(undefined);
   };
-  const run = async (work: () => Promise<void>) => {
-    setProblem(""); setNotice(""); setBusy(true);
+  const run = async (work: () => Promise<unknown>) => {
+    setProblem(""); setNotice(undefined); setValidation(undefined); setBusy(true);
     try { await work(); }
     catch (error) {
-      if (error instanceof APIError && error.status === 412) resetReview();
+      if (error instanceof APIError && error.status === 412) {
+        resetReview();
+        try {
+          const latest = await load();
+          if (latest?.proposal_state === "pending") {
+            setNotice(["The proposal changed. Review generation {generation} before continuing.", {generation:String(latest.latest_generation)}]);
+            return;
+          }
+        } catch (refreshError) {
+          setProblem(errorText(refreshError));
+          return;
+        }
+      }
       setProblem(errorText(error));
     } finally { setBusy(false); }
   };
@@ -123,17 +138,18 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
       setKey("");
     }
     setSubscription(next);
+    return next;
   };
   const open = async (file?: File) => {
     setUpdate(undefined); resetReview();
     if (!file) return;
-    if (file.size > updateLimit) throw new Error(t("The signed proposal is too large."));
+    if (file.size > updateLimit) return setValidation(["The signed proposal is too large."]);
     const value = parseJSON(await file.text()) as SignedUpdate | null;
     if (value?.format !== "pressprout.syndication" || value.version !== 1 ||
       typeof value.key_id !== "string" || typeof value.source_site_id !== "string" ||
       typeof value.source_content_id !== "string" || typeof value.source_locale !== "string" ||
       !["update", "revocation"].includes(value.kind)) {
-      throw new Error(t("Choose a version 1 Pressprout signed proposal."));
+      return setValidation(["Choose a version 1 Pressprout signed proposal."]);
     }
     setUpdate(value);
   };
@@ -155,10 +171,10 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
     }
     if (result.draft) {
       await onChanged();
-      setNotice(t("Draft revision {revision} is ready for local review.", {revision: result.draft.revision}));
-    } else if (operation === "receive") setNotice(t("Signed proposal received."));
-    else if (operation === "accept") setNotice(t("Source revocation accepted. The local edition is retained."));
-    else if (operation === "detach") setNotice(t("Edition detached. The local edition is retained."));
+      setNotice(["Draft revision {revision} is ready for local review.", {revision: result.draft.revision}]);
+    } else if (operation === "receive") setNotice(["Signed proposal received."]);
+    else if (operation === "accept") setNotice(["Source revocation accepted. The local edition is retained."]);
+    else if (operation === "detach") setNotice(["Edition detached. The local edition is retained."]);
     setPlan(operation.startsWith("preview") ? result.plan : undefined);
   };
   const blocked = disabled || busy || !canEdit;
@@ -166,8 +182,9 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
 
   return <details onToggle={event => { if (event.currentTarget.open) void run(load); }}>
     <summary>{t("Signed syndication")}</summary>
-    {problem && <p role="alert">{problem}</p>}
-    {notice && <p role="status">{notice}</p>}
+    {problem && <p role="alert" lang="en">{problem}</p>}
+    {validation && <p role="alert">{t(...validation)}</p>}
+    {notice && <p role="status">{t(...notice)}</p>}
     {subscription === null && <p>{t("No signed subscription.")}</p>}
     {subscription && <>
       <dl>

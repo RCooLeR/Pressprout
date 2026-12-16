@@ -48,7 +48,7 @@ func TestAttachedTypedArchiveFilters(t *testing.T) {
 	cursor := encodeArchiveCursor(rows[archivePageSize-1])
 	theme, err := rendering.LoadLocalizedTheme(map[string]string{
 		"layout-pets.html": "ordinary page",
-		"archive-pet.html": `{{.Head}}{{with .Archive}}<h1>{{.Title}}</h1>{{.Intro}}<form action="{{.BaseURL}}">{{index .ChoiceFilters "species"}}</form>{{if .Next}}<a href="{{.Next}}">Older</a>{{end}}{{range .Items}}<img src="{{.FeaturedImageURL}}" width="{{.FeaturedImageWidth}}">{{with index .Fields "species"}}{{.Value}}{{end}} {{.Title}}{{else}}Empty archive{{end}}{{end}}`,
+		"archive-pet.html": `{{.Head}}{{with .Archive}}<h1>{{.Title}}</h1>{{range .Translations}}<bdi lang="{{.Locale}}">{{.Label}}</bdi>{{end}}{{.Intro}}<form action="{{.BaseURL}}">{{index .ChoiceFilters "species"}}</form>{{if .Next}}<a href="{{.Next}}">Older</a>{{end}}{{range .Items}}<img src="{{.FeaturedImageURL}}" width="{{.FeaturedImageWidth}}">{{with index .Fields "species"}}{{.Value}}{{end}} {{.Title}}{{else}}Empty archive{{end}}{{end}}`,
 	}, nil, nil, "", nil, rendering.ThemeOptions{
 		Layouts:      map[string]string{"pets": "Animals"},
 		ArchivePages: map[string]rendering.ArchivePageBinding{"pets": {Namespace: "shelter", Type: "pet", IndexFilter: "species"}},
@@ -129,7 +129,7 @@ func TestAttachedTypedArchiveFilters(t *testing.T) {
 					}
 					for _, fragment := range []string{
 						`rel="canonical" href="` + origin + path + tc.canonical + `"`,
-						`<title>Animals for adoption</title>`, `<h1>Adopt an animal</h1>`, `Find your companion`,
+						`<title>Animals for adoption</title>`, `<h1>Adopt an animal</h1>`, `Find your companion`, `<bdi lang="uk">українська</bdi>`, `<bdi lang="en">English</bdi>`,
 						`hreflang="uk" href="` + origin + `/tvaryny"`, `action="` + origin + path + `"`,
 					} {
 						if !strings.Contains(body, fragment) {

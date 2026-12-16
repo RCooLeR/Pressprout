@@ -8,6 +8,9 @@ import (
 	"github.com/google/uuid"
 )
 
+var ErrTransferPendingReview = fmt.Errorf("%w: current draft has a pending review", ErrConflict)
+var ErrAlreadyOwner = fmt.Errorf("%w: already the owner", ErrConflict)
+
 type TransferOwnerInput struct {
 	PublicationChange
 	OwnerID uuid.UUID `json:"owner_id"`
@@ -38,7 +41,7 @@ func (s *Store) TransferOwner(ctx context.Context, in TransferOwnerInput) error 
 			return err
 		}
 		if previous == in.OwnerID {
-			return fmt.Errorf("%w: already the owner", ErrConflict)
+			return ErrAlreadyOwner
 		}
 		// Review submission and decisions lock this same article. Changing the
 		// excluded owner during a pending review could let them approve it.
@@ -49,7 +52,7 @@ func (s *Store) TransferOwner(ctx context.Context, in TransferOwnerInput) error 
 			return err
 		}
 		if pending != 0 {
-			return fmt.Errorf("%w: current draft has a pending review", ErrConflict)
+			return ErrTransferPendingReview
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE content_items SET owner_id=?,concurrency_version=concurrency_version+1
             WHERE site_id=? AND content_id=?`), s.id(in.OwnerID), s.id(in.SiteID), s.id(in.ContentID)); err != nil {

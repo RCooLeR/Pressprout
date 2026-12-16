@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	provisionPending = "pending"
-	provisionReady   = "ready"
+	provisionPending   = "pending"
+	provisionInstalled = "installed"
+	provisionReady     = "ready"
 )
 
 var networkProvisionKey = regexp.MustCompile(`^[a-z][a-z0-9-]{0,47}$`)
@@ -26,7 +27,7 @@ func (s *Store) PrepareNetworkSite(ctx context.Context, primarySite uuid.UUID, d
 		return NetworkSite{}, ErrInvalid
 	}
 	entry, err := (NetworkSite{DisplayName: name, PublicOrigin: publicOrigin,
-		DeskOrigin: deskOrigin, Version: 1, ProvisionKey: key, ProvisionState: provisionPending}).normalizedDetails()
+		DeskOrigin: deskOrigin, Version: 1, ProvisionKey: key, ProvisionState: provisionPending, CanCancel: true}).normalizedDetails()
 	if err != nil {
 		return NetworkSite{}, err
 	}
@@ -99,6 +100,7 @@ func (s *Store) BindNetworkProvision(ctx context.Context, primarySite uuid.UUID,
 		if entry.SiteID != siteID {
 			return ErrConflict
 		}
+		entry.CanCancel = false
 		if bytes.Equal(fingerprint, destination[:]) {
 			return nil
 		}
@@ -124,13 +126,13 @@ func (s *Store) CompleteNetworkProvision(ctx context.Context, primarySite uuid.U
 		if entry.SiteID != siteID || entry.HostID != hostID || !bytes.Equal(fingerprint, destination[:]) {
 			return ErrConflict
 		}
-		if entry.ProvisionState == provisionReady {
+		if entry.ProvisionState != provisionPending {
 			return nil
 		}
 		if entry.Version == math.MaxInt64 {
 			return ErrConflict
 		}
-		if _, err := tx.ExecContext(ctx, s.bind("UPDATE network_provisions SET completed=TRUE WHERE primary_site_id=? AND provision_key=?"),
+		if _, err := tx.ExecContext(ctx, s.bind("UPDATE network_provisions SET completed=TRUE,awaiting_routing=TRUE WHERE primary_site_id=? AND provision_key=?"),
 			s.id(primarySite), key); err != nil {
 			return err
 		}
@@ -139,9 +141,38 @@ func (s *Store) CompleteNetworkProvision(ctx context.Context, primarySite uuid.U
 			return err
 		}
 		entry.Version++
+		entry.ProvisionState = provisionInstalled
+		return nil
+	})
+}
+
+// ActivateNetworkSite records the operator's confirmation that both routes work.
+func (s *Store) ActivateNetworkSite(ctx context.Context, primarySite uuid.UUID, digest [32]byte, siteID, hostID uuid.UUID, expected int64) (NetworkSite, error) {
+	var entry NetworkSite
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, err := s.lockNetworkOperator(ctx, tx, primarySite, digest); err != nil {
+			return err
+		}
+		args := []any{s.id(primarySite), s.id(siteID)}
+		var err error
+		entry, err = scanNetworkSite(tx.QueryRowContext(ctx, s.bind(networkSitesSelect+" WHERE e.primary_site_id=? AND e.site_id=?"), args...))
+		if err != nil {
+			return err
+		}
+		if entry.ProvisionState != provisionInstalled || entry.HostID != hostID || entry.Version != expected || expected == math.MaxInt64 {
+			return ErrConflict
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("UPDATE network_provisions SET awaiting_routing=FALSE WHERE primary_site_id=? AND site_id=?"), args...); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("UPDATE network_sites SET version=version+1 WHERE primary_site_id=? AND site_id=?"), args...); err != nil {
+			return err
+		}
+		entry.Version++
 		entry.ProvisionState = provisionReady
 		return nil
 	})
+	return entry, err
 }
 
 func (s *Store) withNetworkProvision(ctx context.Context, primarySite uuid.UUID, key string, mutate func(*sql.Tx, *NetworkSite, []byte) error) (NetworkSite, error) {
@@ -168,7 +199,7 @@ func (s *Store) withNetworkProvision(ctx context.Context, primarySite uuid.UUID,
 			s.id(primarySite), key).Scan(&fingerprint); err != nil {
 			return err
 		}
-		if !validProvisionFingerprint(fingerprint, entry.ProvisionState == provisionReady) {
+		if !validProvisionFingerprint(fingerprint, entry.ProvisionState != provisionPending) {
 			return fmt.Errorf("stored network provision %q has an invalid destination fingerprint", key)
 		}
 		if mutate == nil {

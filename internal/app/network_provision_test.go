@@ -147,7 +147,7 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 	for range workers {
 		must(<-failures)
 		receipt := <-results
-		if receipt.SiteID != plan.SiteID || receipt.HostID != plan.HostID || receipt.ProvisionState != "ready" {
+		if receipt.SiteID != plan.SiteID || receipt.HostID != plan.HostID || receipt.ProvisionState != "installed" {
 			t.Fatalf("concurrent provisioning did not return the assigned site: %+v", receipt)
 		}
 		if committed != (storage.NetworkSite{}) && receipt != committed {
@@ -197,7 +197,7 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 	}
 	ready, err := provision(recovery.ProvisionKey, alternateFile, "replacement-owner", replacementFile)
 	must(err)
-	if ready.ProvisionState != "ready" || ready.SiteID != interrupted.SiteID || ready.HostID != interrupted.HostID {
+	if ready.ProvisionState != "installed" || ready.SiteID != interrupted.SiteID || ready.HostID != interrupted.HostID {
 		t.Fatalf("retry did not recover the committed destination: %+v", ready)
 	}
 	_, err = access.New(alternateStore).SignIn(ctx, interrupted.SiteID, "recovered-owner", password)
@@ -206,6 +206,10 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 		t.Fatalf("other installed destination unexpectedly accepted the reservation: %v", err)
 	}
 
+	primaryHTTP.do(t, operatorCookie, http.MethodPost, "/api/v1/network/sites/"+ready.SiteID.String()+"/activate", map[string]uuid.UUID{"host_id": ready.HostID}, ready.Version, http.StatusOK, &ready)
+	if ready.ProvisionState != "ready" || ready.Version != 3 {
+		t.Fatalf("activation failed: %+v", ready)
+	}
 	primaryHTTP.do(t, operatorCookie, http.MethodDelete, "/api/v1/network/sites/"+ready.SiteID.String(), map[string]uuid.UUID{"host_id": ready.HostID}, ready.Version, http.StatusNoContent, nil)
 	primaryHTTP.do(t, operatorCookie, http.MethodPost, "/api/v1/network/provisions", map[string]string{
 		"key": "duplicate-desk", "display_name": "Rejected", "public_origin": plan.DeskOrigin + ":8443", "desk_origin": "https://newdesk.example",
@@ -219,6 +223,15 @@ func TestNetworkProvisionCLIContract(t *testing.T) {
 		t.Fatalf("unexpected remaining targets: %+v", selected)
 	}
 	_, err = networkroutes.Caddyfile(snapshot, []byte(`{"sites":[{"site_id":"`+plan.SiteID.String()+`","upstream":"127.0.0.1:9000"}]}`))
+	must(err)
+	if _, err := networkroutes.Caddyfile(snapshot, []byte(`{"sites":[]}`)); err != nil {
+		t.Fatalf("installed site must allow deferred routing: %v", err)
+	}
+	primaryHTTP.do(t, operatorCookie, http.MethodPost, "/api/v1/network/sites/"+retry.SiteID.String()+"/activate", map[string]uuid.UUID{"host_id": retry.HostID}, retry.Version, http.StatusOK, &retry)
+	if retry.ProvisionState != "ready" {
+		t.Fatalf("expected ready destination: %+v", retry)
+	}
+	snapshot, err = primary.NetworkDirectorySnapshot(ctx, home.SiteID)
 	must(err)
 	if _, err := networkroutes.Caddyfile(snapshot, []byte(`{"sites":[]}`)); err == nil {
 		t.Fatal("missing backend accepted")

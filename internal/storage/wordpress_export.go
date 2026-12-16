@@ -59,6 +59,7 @@ type WordPressExportItem struct {
 	Sticky                  bool
 	FeaturedImage           *WordPressExportImage
 	InlineImages            map[uuid.UUID]WordPressExportImage
+	HasPagePosition         bool
 	Terms                   []WordPressExportTerm
 }
 
@@ -157,6 +158,7 @@ func (s *Store) wordpressExportPage(ctx context.Context, where string, args []an
 	defer tx.Rollback()
 	query := `SELECT i.content_id,i.type_id,i.translation_group_id,t.namespace,t.api_key,i.locale,COALESCE(u.username,''),
 		a.revision,a.title,a.slug,a.body,a.created_at,
+        EXISTS (SELECT 1 FROM page_tree tree WHERE tree.site_id=i.site_id AND tree.translation_group_id=i.translation_group_id AND (tree.parent_group_id IS NOT NULL OR tree.ordinal<>0)),
 		p.content_id IS NOT NULL,COALESCE(p.canonical_path,''),COALESCE(p.visibility,''),COALESCE(p.published_at,a.created_at),
 		COALESCE(p.updated_at,p.published_at,a.created_at),COALESCE(p.sticky,FALSE),cover.version_id,COALESCE(cover.width,0),COALESCE(cover.height,0),COALESCE(cover.media_type,'')` +
 		wordpressExportFrom + where + ` AND i.content_id>? ORDER BY i.content_id LIMIT ?`
@@ -171,7 +173,7 @@ func (s *Store) wordpressExportPage(ctx context.Context, where string, args []an
 		var width, height int
 		var mediaType string
 		if err := rows.Scan(&item.ContentID, &item.TypeID, &item.TranslationGroupID, &item.Namespace, &item.TypeKey, &item.Locale, &item.Author,
-			&item.Revision, &item.Title, &item.Slug, &item.Body, &item.CreatedAt,
+			&item.Revision, &item.Title, &item.Slug, &item.Body, &item.CreatedAt, &item.HasPagePosition,
 			&item.Published, &item.Path, &item.Visibility, &item.PublishedAt, &item.ModifiedAt, &item.Sticky, &cover, &width, &height, &mediaType); err != nil {
 			rows.Close()
 			return nil, err
@@ -200,7 +202,7 @@ func (s *Store) wordpressExportPage(ctx context.Context, where string, args []an
 		}
 		items[i].InlineImages = make(map[uuid.UUID]WordPressExportImage, len(renditions))
 		for version, rendition := range renditions {
-			items[i].InlineImages[version] = WordPressExportImage{VersionID: version, Width: rendition.Width, Height: rendition.Height}
+			items[i].InlineImages[version] = WordPressExportImage{VersionID: version, Width: rendition.Width, Height: rendition.Height, MediaType: rendition.MediaType}
 		}
 	}
 	return items, tx.Commit()

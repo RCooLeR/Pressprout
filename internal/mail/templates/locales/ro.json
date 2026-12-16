@@ -31,9 +31,13 @@
     "subject": "Revizuire solicitată: {{title}}",
     "body": "{{requester}} a solicitat o revizuire pentru „{{title}}” ({{locale}}).\n\nDeschideți ciorna în panoul editorial:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Rezultatul revizuirii: {{title}}",
+    "body": "Rezultatul revizuirii: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publicat: {{title}}",
-    "body": "{{publisher}} a publicat articolul dvs. „{{title}}” ({{locale}}) la {{path}}.\n\nDeschideți-l în panoul editorial:\n{{article_link}}"
+    "body": "{{publisher}} a publicat articolul „{{title}}” ({{locale}}) la {{path}}.\n\nDeschideți-l în panoul editorial:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Cont Pressprout nou: {{username}}",

@@ -323,15 +323,17 @@ func (a *API) approveAgentRequest(w http.ResponseWriter, r *http.Request, p acce
 		agentFailure(w, err)
 		return
 	}
-	succeeded, outcome := a.remoteMCP.RunAgentRequest(r.Context(), storage.OperationAuthority(authority), request)
-	status := "approved"
-	if !succeeded {
-		status = "failed"
+	status, outcome := a.remoteMCP.RunAgentRequest(r.Context(), storage.OperationAuthority(authority), request)
+	// Leave the claim without a receipt. Polling and the inbox will show
+	// the same unconfirmed outcome and a second approval cannot run it.
+	if status == "unconfirmed" {
+		writeJSON(w, 200, map[string]any{"status": status, "outcome": outcome})
+		return
 	}
 	// Record the result even when the approving browser has disconnected.
 	finish, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 	defer cancel()
-	if err := a.store.FinishAgentRequest(finish, authority, id, succeeded, outcome); err != nil {
+	if err := a.store.FinishAgentRequest(finish, authority, id, status == "approved", outcome); err != nil {
 		agentFailure(w, err)
 		return
 	}

@@ -1221,6 +1221,23 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestRoutingHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSettingsToolsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestDisabledWebhookStorageContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestDiagnosticReadsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestGeneralSettingsOperationsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestPublicationOperationsHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestTaxonomyDeleteHTTPMCPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestWebhookSubscriptionRetryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentLibraryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestContentOverviewContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestGeneralSettingsConcurrentFirstSaveContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestGeneralSettingsOperationsContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestGeneralSettingsPreservesSessionEmailContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestNavigationLocationOperationsContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPendingAdminEmailContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPublicFieldContentContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPublicFilteredSearchContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestPublicationUnknownCommitContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTagMergeSchedulesContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestTaxonomyDeletePartialAndRevocation -Required
                     if (-not $isPostgres) {
                         Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
                     }

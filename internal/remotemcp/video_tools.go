@@ -83,7 +83,7 @@ func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
 	server.AddTool(&mcp.Tool{
 		Name: "set_video_companions",
 		Description: "Replace the poster image and the subtitle files shown with an MP4 media version, wherever it plays. " +
-			"The poster must be an image with an approved inline rendition (set_inline_rendition); subtitles are uploaded WebVTT files, one per language.",
+			"The poster must be an image with an approved inline rendition (set_inline_rendition); subtitles are uploaded WebVTT files, one per language and track kind.",
 		InputSchema: objectSchema(map[string]any{
 			"version_id":        id,
 			"revision":          map[string]any{"type": "string", "description": "Revision from get_video_companions to prevent overwriting another change."},
@@ -91,6 +91,7 @@ func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
 			"subtitles": map[string]any{"type": "array", "maxItems": storage.MaxVideoSubtitles, "description": "The complete list; an empty list removes all subtitles.",
 				"items": objectSchema(map[string]any{
 					"version_id": id,
+					"kind":       map[string]any{"type": "string", "enum": []string{"subtitles", "captions"}, "default": "subtitles"},
 					"locale":     map[string]any{"type": "string", "maxLength": 35, "description": "BCP 47 language of the text, for example uk."},
 					"label":      map[string]any{"type": "string", "maxLength": storage.MaxVideoLabel, "description": "Name in the player's menu."},
 				}, "version_id", "locale", "label")},
@@ -131,7 +132,7 @@ func videoToolFailure(err error) *mcp.CallToolResult {
 	case errors.Is(err, storage.ErrNotFound):
 		return toolFailure("Media version not found.")
 	case errors.Is(err, storage.ErrInvalid):
-		return toolFailure("The version must be an MP4, with one subtitle file and a label of at most 100 characters per valid language.")
+		return toolFailure("The version must be an MP4, with one subtitle file and a label of at most 100 characters per language and track kind.")
 	}
 	return toolFailure("Could not update the video.")
 }

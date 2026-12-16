@@ -111,7 +111,7 @@ export async function openOverview({viewport = {width:1280, height:900}} = {}) {
       workers:[{worker_id:id(40), started_at:"2026-10-01T08:00:00Z", reported_at:"2026-10-01T11:59:00Z", transport:{configuration:"smtp", connections:[], sender_routes:0, recovery_key:false, failure_alerts:false}}]}});
     if (path === "/api/v1/users/counts") return route.fulfill({json:{total:6, roles:[{role:"admin", count:1}, {role:"editor", count:5}]}});
     if (path === "/api/v1/media/files/months") return route.fulfill({json:{items:[{month:"2026-10", files:3}, {month:"2026-09", files:5}]}});
-    if (path === "/api/v1/site/health") return route.fulfill({json:{database:{engine:"postgres", server_version:"17.2"}, schema:{version:229, required:229, dirty:false}}});
+    if (path === "/api/v1/site/health") return route.fulfill({json:{overdue_publication:state.overdue, database:{engine:"postgres", server_version:"17.2"}, schema:{version:229, required:229, dirty:false}}});
     if (path === "/api/v1/backups") return route.fulfill({json:{configured:true, available:true, omitted:0, truncated:false,
       items:[{name:"site.ppbackup", state:"complete", created_at:"2026-09-30T02:00:00Z", modified_at:"2026-09-30T02:05:00Z", this_site:true, modules:0}]}});
     if (path === "/api/v1/themes/selection") return route.fulfill({json:{generation:3, active:{id:"garden", version:"1.4.0", digest:"sha256-x"}, previous:null}});

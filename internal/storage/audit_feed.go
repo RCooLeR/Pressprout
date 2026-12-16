@@ -33,18 +33,51 @@ type AuditFeedEntry struct {
 	CreatedAt             time.Time      `json:"created_at"`
 }
 
+type AuditFilter struct {
+	Action     string
+	Start, End time.Time
+}
+
+func (s *Store) AuditPeriod(ctx context.Context, siteID uuid.UUID, action, start, end string) (AuditFilter, error) {
+	f := AuditFilter{Action: action}
+	if start == "" && end == "" {
+		return f, nil
+	}
+	loc, err := s.SiteLocation(ctx, siteID)
+	if err != nil {
+		return f, err
+	}
+	for _, bound := range []struct {
+		value  string
+		target *time.Time
+	}{{start, &f.Start}, {end, &f.End}} {
+		if bound.value == "" {
+			continue
+		}
+		d, err := time.ParseInLocation(time.DateOnly, bound.value, loc)
+		if err != nil || d.Year() < 1 {
+			return f, ErrInvalid
+		}
+		*bound.target = d.UTC()
+	}
+	if !f.Start.IsZero() && !f.End.IsZero() && !f.Start.Before(f.End) {
+		return f, ErrInvalid
+	}
+	return f, nil
+}
+
 // ListAuditEntries returns newest-first site audit records with optional action filtering.
 func (s *Store) ListAuditEntries(ctx context.Context, siteID uuid.UUID, action string, limit int) ([]AuditFeedEntry, error) {
-	page, err := s.AuditEntriesPage(ctx, siteID, action, "", limit)
+	page, err := s.AuditEntriesPage(ctx, siteID, AuditFilter{Action: action}, "", limit)
 	return page.Items, err
 }
 
-func (s *Store) AuditEntriesPage(ctx context.Context, siteID uuid.UUID, action, before string, limit int) (HistoryPage[AuditFeedEntry], error) {
+func (s *Store) AuditEntriesPage(ctx context.Context, siteID uuid.UUID, filter AuditFilter, before string, limit int) (HistoryPage[AuditFeedEntry], error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
 	page := HistoryPage[AuditFeedEntry]{Items: []AuditFeedEntry{}}
-	err := s.visitAuditEntries(ctx, siteID, action, before, limit+1, func(e AuditFeedEntry) error {
+	err := s.visitAuditEntries(ctx, siteID, filter, before, limit+1, func(e AuditFeedEntry) error {
 		page.Items = append(page.Items, e)
 		return nil
 	})
@@ -57,15 +90,15 @@ func (s *Store) AuditEntriesPage(ctx context.Context, siteID uuid.UUID, action, 
 }
 
 // VisitAuditEntries streams one snapshot to the CSV export regardless of the desk page size.
-func (s *Store) VisitAuditEntries(ctx context.Context, siteID uuid.UUID, action string, visit func(AuditFeedEntry) error) error {
-	return s.visitAuditEntries(ctx, siteID, action, "", 0, visit)
+func (s *Store) VisitAuditEntries(ctx context.Context, siteID uuid.UUID, filter AuditFilter, visit func(AuditFeedEntry) error) error {
+	return s.visitAuditEntries(ctx, siteID, filter, "", 0, visit)
 }
 
-func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, action, before string, limit int, visit func(AuditFeedEntry) error) error {
+func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, filter AuditFilter, before string, limit int, visit func(AuditFeedEntry) error) error {
 	if siteID == uuid.Nil {
 		return ErrInvalid
 	}
-	action = strings.TrimSpace(action)
+	action := strings.TrimSpace(filter.Action)
 	// Each purge is unique per site and content ID. Use that ID as the
 	// deletion event's stable cursor key, without recreating erased entries.
 	query := `SELECT a.audit_id,a.content_id,a.actor_id,COALESCE(u.username,''),a.action,a.revision,a.publication_generation,a.created_at,
@@ -83,6 +116,14 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, action,
 	if action != "" && action != "all" {
 		query += ` AND a.action=?`
 		args = append(args, action)
+	}
+	if !filter.Start.IsZero() {
+		query += " AND a.created_at>=?"
+		args = append(args, filter.Start)
+	}
+	if !filter.End.IsZero() {
+		query += " AND a.created_at<?"
+		args = append(args, filter.End)
 	}
 	if before != "" {
 		at, id, err := parseHistoryCursor(before)

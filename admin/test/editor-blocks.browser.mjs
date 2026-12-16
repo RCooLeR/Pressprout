@@ -89,6 +89,50 @@ async function desk({live = false} = {}) {
   return {browser, context, page, state, post, book, contentID, library};
 }
 
+test("article media confirmation retries metadata and cancels a pending replacement", {timeout:60_000}, async () => {
+  const {browser, page, state, contentID, library} = await desk();
+  const button = (name, within = page) => within.getByRole("button", {name, exact:true});
+  let resume;
+  const held = new Promise(resolve => {resume = resolve;});
+  try {
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+    await button("Add media", page.getByRole("toolbar", {name:"Document tools"})).click();
+    const picker = page.getByRole("dialog", {name:"Add media"});
+    await button(library[0].name, picker).click();
+    await picker.getByText("Spring sowing", {exact:true}).waitFor();
+    const endpoint = item => origin + "/api/v1/media/versions/" + item.version_id + "/texts**";
+    await page.route(endpoint(library[0]), route => route.fulfill({status:503, json:{title:"Unavailable"}}), {times:1});
+    await button("Insert into article", picker).click();
+    await button("Continue without unavailable defaults", picker).waitFor();
+    await button("Insert into article", picker).click();
+    await picker.waitFor({state:"detached"});
+    const replace = page.getByRole("dialog", {name:"Replace image", exact:true});
+    const open = button(`Replace image: ${library[0].name}`);
+    await open.click();
+    await button(library[1].name, replace).click();
+    await replace.getByText("Two true leaves", {exact:true}).waitFor();
+    await page.route(endpoint(library[1]), async route => {
+      await held;
+      await route.fulfill({json:{locale:"en", alt:"New", caption:"Changed"}});
+    }, {times:1});
+    const pending = page.waitForRequest(endpoint(library[1]));
+    await button("Use this image", replace).click();
+    await pending;
+    await page.keyboard.press("Escape");
+    await replace.waitFor({state:"detached"});
+    await open.click();
+    await replace.waitFor();
+    resume();
+    await replace.getByText("Spring sowing", {exact:true}).waitFor();
+    await button("Cancel", replace).click();
+    await button("Save draft", page.getByRole("region", {name:"Publish", exact:true})).click();
+    await page.getByText("Draft saved.", {exact:true}).waitFor();
+    assert.deepEqual(state.writes[0].body.blocks.filter(block => block.type === "core.image").map(block => block.attrs), [
+      {version_id:library[0].version_id, alt:"Seed packet front", caption:"Spring sowing"},
+    ]);
+  } finally { resume(); await browser.close(); }
+});
+
 test("article media insertion keeps captioned picks across disjoint searches", {timeout:60_000}, async () => {
   const {browser, page, state, contentID, library} = await desk();
   try {

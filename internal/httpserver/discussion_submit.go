@@ -89,11 +89,20 @@ func (h *discussionHandler) submitDiscussion(w http.ResponseWriter, r *http.Requ
 		publicError(w, r, result.Status)
 		return
 	}
-	if result.Restart {
+	if result.Status == http.StatusConflict {
 		h.readDiscussion(w, r, contentID, result.Status, result.ProblemKey, nil)
 		return
 	}
 	retry := discussionFormForRequest(contentID, sub.ParentID, sub.RequestID)
+	if result.ProblemKey == "discussion.parent-unavailable" {
+		var err error
+		retry, err = discussionForm(contentID, uuid.Nil)
+		if err != nil {
+			publicError(w, r, http.StatusServiceUnavailable)
+			return
+		}
+		retry.NewComment = true
+	}
 	retry.AuthorName, retry.Body = sub.AuthorName, sub.Body
 	// Keep the original request identity and values after an uncertain result.
 	h.readDiscussion(w, r, contentID, result.Status, result.ProblemKey, retry)

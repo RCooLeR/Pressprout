@@ -13,7 +13,9 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     platform: "browser", format: "esm", write: false, jsx: "automatic",
   });
   const css = await readFile(new URL("../dist/admin.css", import.meta.url));
-  const session = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", capabilities:["content","seo"]};
+  const session = {username: "editor", role: "editor", site_id: "site", user_id: "editor-id", capabilities:["content","seo"],
+    seo_preview: {site_titles: {en: "Edition"}, title_pattern: "{title} {sep} {site}", title_separator: "-",
+      description: "Site copy", types: {article: {description: "Article copy"}}}};
   let identity = session;
   const draft = (content_id, title, seo, editable = true) => ({
     content_id, title, type_key: "article", locale: "en", version: 1, draft_revision: 1, seo, editable,
@@ -70,10 +72,17 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     await openMenuEntry(page, "SEO drafts");
     const row = name => page.getByRole("article", {name});
     const title = name => row(name).getByRole("textbox", {name: "Search title"});
-    const save = page.getByRole("button", {name: "Save changed drafts"});
+    const save = page.getByRole("button", {name: "Save changed drafts"}).first();
     const report = text => page.getByRole("status").filter({hasText: text});
     const field = page.getByRole("combobox", {name: "SEO field"});
     await row("Alpha").waitFor();
+    await row("Beta").getByRole("button", {name: "SERP preview"}).click();
+    await title("Beta").fill("");
+    const snippet = row("Beta").locator(".ps-seo-serp-preview");
+    await snippet.getByText("Beta - Edition", {exact: true}).waitFor();
+    await snippet.getByText("Article copy", {exact: true}).waitFor();
+    assert.equal(await snippet.getByText("Inherited").count(), 2);
+    await title("Beta").fill("Old beta");
     assert.equal(await row("Gamma").getByRole("checkbox", {name: "Select Gamma"}).isDisabled(), true);
     await row("Alpha").getByRole("checkbox", {name: "Select Alpha"}).check();
     await row("Beta").getByRole("checkbox", {name: "Select Beta"}).check();
@@ -85,8 +94,8 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     await row("Beta").getByText("Social metadata and crawler directives").click();
     await row("Beta").getByRole("checkbox", {name: "No index"}).check();
 
-    page.once("dialog", dialog => dialog.dismiss());
     await page.getByRole("button", {name: "Load drafts", exact: true}).click();
+    await page.getByRole("button", {name: "Keep editing", exact: true}).click();
     assert.equal(searches.length, 1);
     await page.getByRole("button", {name: "Load more drafts"}).click();
     await row("Delta").waitFor();
@@ -104,7 +113,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
       {id: "d", tag: '"1"', changes: {title: "Third proposal"}},
     ]);
     assert.equal(await title("Beta").isDisabled(), true);
-    assert.equal(await save.isDisabled(), true);
+    assert.equal(await save.count(), 0);
     const comparison = row("Beta").getByRole("table");
     for (const value of ["Old beta", "Other editor", "Shared title"]) await comparison.getByText(value, {exact: true}).waitFor();
     await row("Beta").getByRole("button", {name: "Keep proposed changes for review"}).click();

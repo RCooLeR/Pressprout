@@ -58,6 +58,7 @@ type searchRequest struct {
 	hybrid        bool
 	allLanguages  bool
 	subjectCursor bool
+	textError     error
 }
 
 // Legacy cursors contain only base64url characters. A distinct search-only
@@ -85,9 +86,7 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 			return query, false
 		}
 		query.text = value
-		if storage.ValidateSearchQuery(value) != nil {
-			return query, false
-		}
+		query.textError = storage.ValidateSearchQuery(value)
 	}
 	for key, entries := range values {
 		if len(entries) != 1 {
@@ -124,7 +123,7 @@ func parseSearchQuery(raw string) (searchRequest, bool) {
 			return query, false
 		}
 	}
-	return query, query.after == nil || !query.hybrid && !query.allLanguages && strings.TrimSpace(query.text) != ""
+	return query, query.textError == nil && (query.after == nil || !query.hybrid && !query.allLanguages && strings.TrimSpace(query.text) != "")
 }
 
 func searchLabels(locale string) rendering.SearchPage {
@@ -205,16 +204,6 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 	}
 	query, ok := parseSearchQuery(r.URL.RawQuery)
 	page.Query = query.text
-	if !ok || r.URL.ForceQuery {
-		page.ErrorLabel = searchInputError(locale)
-		if len(query.text) > storage.MaxSearchQueryBytes {
-			page.ErrorLabel = publicText(locale, "Shorten your search to 256 bytes or fewer.")
-			runes := []rune(query.text)
-			page.Query = string(runes[:min(len(runes), storage.MaxSearchQueryBytes)])
-		}
-		h.writeSearch(ctx, w, r, page, http.StatusBadRequest)
-		return true
-	}
 	page.AllLanguages = query.allLanguages
 	languages, languageReader := h.search.(languageSearchReader)
 	if languageReader {
@@ -228,19 +217,31 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 			page.AllLanguagesLabel = publicText(locale, "Include other site languages")
 		}
 	}
+	page.Hybrid = query.hybrid && page.HybridAvailable
+	if query.limit != DefaultSearchPageSize {
+		page.Limit = query.limit
+	}
+	if !ok || r.URL.ForceQuery {
+		page.ErrorLabel = searchInputError(locale)
+		if query.textError == storage.ErrSearchPairs {
+			page.ErrorLabel = publicText(locale, "Try a shorter phrase with fewer character pairs.")
+		} else if len(query.text) > storage.MaxSearchQueryBytes {
+			page.ErrorLabel = publicText(locale, "Shorten your search to 256 bytes or fewer.")
+			runes := []rune(query.text)
+			page.Query = string(runes[:min(len(runes), storage.MaxSearchQueryBytes)])
+		}
+		h.writeSearch(ctx, w, r, page, http.StatusBadRequest)
+		return true
+	}
 	if query.allLanguages && !languageReader {
 		publicError(w, r, http.StatusBadRequest)
 		return true
 	}
 	page.Submitted = strings.TrimSpace(query.text) != ""
-	page.Hybrid = query.hybrid && page.HybridAvailable
 	// Bookmarked ranked URLs remain usable on hosts that disable the optional
 	// service. Use the ordinary word-search cursor for subsequent pages.
 	if page.Submitted && query.hybrid && !page.HybridAvailable {
 		page.HybridFallback = searchFallbackLabel(locale)
-	}
-	if (page.HybridAvailable || query.allLanguages) && query.limit != DefaultSearchPageSize {
-		page.Limit = query.limit
 	}
 	if page.Submitted && page.Hybrid {
 		page.KeywordURL = searchResultsURL(page.Action, query.text, query.limit, "", false)

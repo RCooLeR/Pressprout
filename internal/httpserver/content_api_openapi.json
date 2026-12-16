@@ -383,7 +383,7 @@
               }
             },
             "409": {
-              "description": "Conflicting request identity or duplicate canonical payload. restart:true; deliberately start a new response.",
+              "description": "A request ID reused with different values requires a fresh response (restart true). Identical text already received under another ID needs no resubmission (restart false).",
               "content": {
                 "application/vnd.pressprout.discussion+json": {
                   "schema": {
@@ -398,8 +398,7 @@
                         "type": "string"
                       },
                       "restart": {
-                        "type": "boolean",
-                        "const": true
+                        "type": "boolean"
                       }
                     }
                   }
@@ -4813,6 +4812,7 @@
                 "label"
               ],
               "properties": {
+                "kind": {"type":"string","enum":["subtitles","captions"],"default":"subtitles"},
                 "url": {
                   "type": "string",
                   "format": "uri"

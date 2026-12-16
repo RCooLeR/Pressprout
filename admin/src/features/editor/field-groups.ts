@@ -26,27 +26,37 @@ export const fieldGroupBoxID = (group: Pick<FieldGroup, "key">) => `fields:${gro
 const root = "00000000-0000-0000-0000-000000000000";
 const parentOf = (field: Field) => field.parent_id ?? root;
 
+function fieldRoots(fields: readonly Field[]) {
+  const byID = new Map(fields.map(field => [field.id, field]));
+  return (field: Field) => {
+    let current = field;
+    for (let steps = 0; parentOf(current) !== root && steps < fields.length; steps++) {
+      const parent = byID.get(parentOf(current));
+      if (!parent) break;
+      current = parent;
+    }
+    return current;
+  };
+}
+
+/** Translation creation accepts only independently translated trees. */
+export function translatedFields(fields: Field[]) {
+  const rootOf = fieldRoots(fields);
+  return fields.filter(field => (rootOf(field).translation_policy || "translated") === "translated");
+}
+
 /** The groups that have fields, ordered by position, then order, then the schema's order. */
 export function fieldGroups(fields: readonly Field[], groups?: readonly SchemaFieldGroup[]): FieldGroup[] {
   if (!groups?.length) {
     return fields.length ? [{key: defaultFieldGroupKey, position: "normal", collapsed: false, seamless: false, labelsLeft: false, fields: [...fields]}] : [];
   }
-  const byID = new Map(fields.map(field => [field.id, field]));
+  const rootOf = fieldRoots(fields);
   const known = new Set(groups.map(group => group.key));
   // A top-level field without a group, or naming a group that is gone, belongs to the first group.
   const topGroup = (field: Field) => field.group && known.has(field.group) ? field.group : groups[0].key;
-  const groupOf = (field: Field) => {
-    let current = field;
-    for (let steps = 0; parentOf(current) !== root && steps < 64; steps++) {
-      const parent = byID.get(parentOf(current));
-      if (!parent) break;
-      current = parent;
-    }
-    return topGroup(current);
-  };
   const members = new Map<string, Field[]>();
   for (const field of fields) {
-    const key = groupOf(field);
+    const key = topGroup(rootOf(field));
     members.set(key, [...(members.get(key) ?? []), field]);
   }
   const positions: FieldGroupPosition[] = ["after_title", "normal", "side"];

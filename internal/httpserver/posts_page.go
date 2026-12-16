@@ -77,11 +77,16 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
-	override := result.SEOSettings.ApplyTypeRobots("page", result.SEO)
+	override := seo.Resolve(seo.Page{Title: result.Page.Title, TypeKey: "page", SiteTitle: result.SiteTitle, Settings: result.SEOSettings, Override: result.SEO})
+	preferred, err := h.canonicalOverride(ctx, override.CanonicalContentID)
+	if err != nil {
+		publicReadError(w, r, err)
+		return
+	}
 	override.NoIndex = override.NoIndex || result.NoIndex
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: result.Page.Locale, Title: result.Page.Title, CanonicalURL: canonical.String(),
-		SEOTitle: result.SEO.Title, Description: result.SEO.Description,
+		SEOTitle: override.Title, Description: override.Description, Sharing: &override, SEOCanonical: preferred,
 		SiteTitle: result.SiteTitle, Tagline: result.Tagline, SiteURL: siteURL(h.origin),
 		Namespace: "core", TypeKey: "post", NoIndex: override.NoIndex, Robots: seo.PublicRobots(override),
 		NextLabel: publicText(result.Page.Locale, "Older posts"), EmptyLabel: publicText(result.Page.Locale, "No published posts yet."),

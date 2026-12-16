@@ -144,7 +144,7 @@ export function canWriteClassicDocument(document:JSONContent):boolean {
 }
 
 // Reuse untouched native blocks verbatim, including their IDs and original text spelling.
-export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocument, makeID:()=>string, transaction?:Transaction):{blocks:Block[]; listIDs:string[]}|undefined {
+export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocument, makeID:()=>string, transaction?:Transaction):{blocks:Block[]; listIDs:string[]; ambiguousIDs?:string[]}|undefined {
   const nodes = next.content as JSONContent[], reserved = new Map<number,Entry>(), used = new Set<Entry>();
   // Native rich text may span several editor paragraphs. Track each block's first node.
   const starts = new Map<number,Entry>();
@@ -200,14 +200,33 @@ export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocu
     }
   }
   const available = original.entries.filter(entry=>!used.has(entry));
+  const ambiguousIDs:string[] = [];
+  if (!transaction) {
+    // Code has no position map. Match by kind before assigning identities
+    // so an inserted paragraph cannot take a renamed heading's anchor.
+    const kind = (node:JSONContent) => node.type === "orderedList" ? "bulletList" : node.type;
+    const positions = new Map<string | undefined,number[]>();
+    nodes.forEach((node,index)=>{
+      if (occupied.has(index)) return;
+      const key = kind(node);
+      const slots = positions.get(key) ?? [];
+      slots.push(index);
+      positions.set(key,slots);
+    });
+    for (const [key,slots] of positions) {
+      const prior = available.filter(entry=>kind(entry.nodes[0])===key);
+      if (slots.length !== 1 || prior.length !== 1) ambiguousIDs.push(...prior.map(entry=>String(entry.block.id)));
+      slots.forEach((index,i)=>{ if (prior[i]) edited.set(index,prior[i]); });
+    }
+  }
   const blocks:Block[] = [];
   for (let index=0;index<nodes.length;index++) {
     const unchanged = reserved.get(index);
     if (unchanged) {blocks.push(unchanged.block);index+=unchanged.nodes.length-1;continue;}
-    const block = writeNode(nodes[index],(edited.get(index) ?? available.shift())?.block,makeID);
+    const block = writeNode(nodes[index],(edited.get(index) ?? (transaction ? available.shift() : undefined))?.block,makeID);
     if (!block) return;
     blocks.push(block);
   }
   const listIDs = blocks.filter(block=>block.type === "core.list").map(block=>String(block.id));
-  if (readClassicDocument(blocks,listIDs)) return {blocks,listIDs};
+  if (readClassicDocument(blocks,listIDs)) return {blocks,listIDs,...(ambiguousIDs.length ? {ambiguousIDs} : {})};
 }

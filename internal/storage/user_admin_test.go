@@ -34,7 +34,26 @@ func TestManagedSiteUserContract(t *testing.T) {
 	admin := create(site, "operator", "admin", true)
 	secondAdmin := create(site, "second-operator", "admin", false)
 	editor := create(site, "editor_test", "editor", false)
-	_ = create(site, "editor-other", "editor", false)
+	otherEditor := create(site, "editor-other", "editor", false)
+	for _, id := range []uuid.UUID{editor, otherEditor} {
+		_, err := store.SaveStaffDisplayName(ctx, site, id, 0, "Олена Петренко")
+		must(err)
+	}
+	find := func(q, after string, want uuid.UUID) {
+		t.Helper()
+		found, err := store.QueryManagedSiteUsers(ctx, site, admin, ManagedUserQuery{Search: q, After: after}, 1)
+		must(err)
+		if want == uuid.Nil && len(found) == 0 {
+			return
+		}
+		if len(found) != 1 || found[0].UserID != want || found[0].DisplayName != "Олена Петренко" {
+			t.Fatalf("search %q: %+v", q, found)
+		}
+	}
+	find("петренко", "", otherEditor)
+	find("Петренко", "editor-other", editor)
+	find("_test", "", editor)
+	find("absent", "", uuid.Nil)
 	foreign := create(otherSite, "editor_test", "admin", true)
 	seeded, err := store.SiteUserCredential(ctx, site, "editor_test")
 	must(err)

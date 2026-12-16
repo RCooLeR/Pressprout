@@ -173,7 +173,7 @@ func TestVideoPublicationContract(t *testing.T) {
 	if current.Revision == "" || current.Revision == initial.Revision {
 		t.Fatal("revision did not change")
 	}
-	if want := fmt.Sprintf(`{"revision":"%s","poster_version_id":"%s","subtitles":[{"version_id":"%s","locale":"uk","label":"Українська"}]}`, current.Revision, poster.ID, captions.ID); strings.TrimSpace(saved) != want {
+	if want := fmt.Sprintf(`{"revision":"%s","poster_version_id":"%s","subtitles":[{"version_id":"%s","locale":"uk","label":"Українська","kind":"subtitles"}]}`, current.Revision, poster.ID, captions.ID); strings.TrimSpace(saved) != want {
 		t.Fatalf("companions %s, want %s", saved, want)
 	}
 	must(store.SetMediaEditorial(ctx, site, film.ID, true))

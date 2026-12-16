@@ -41,6 +41,7 @@ export function AnalyticsSearches({location}: {location: DeskLocation}) {
     </ScreenHeader>
     <RangeBar path="analytics/searches" range={range} extra={emptyFirst ? {sort: "empty"} : undefined}/>
     {data && <p className="ps-an-period">{t("{searches} searches, {empty} without results.", {searches: format.count(data.searches), empty: format.count(data.empty_searches)})}</p>}
+    {data && data.from < data.search_from && data.to >= data.search_from && <p>{t("Search terms cover {from} to {to}.", {from: data.search_from, to: data.to})}</p>}
     <ListTable label={t("Site searches")} rows={data?.items ?? []} rowKey={item => item.locale + "\u0000" + item.term} rowLabel={item => item.term}
       columns={columns} className="ps-an-list"
       views={{label: t("Order the search terms"), views: [
@@ -48,7 +49,7 @@ export function AnalyticsSearches({location}: {location: DeskLocation}) {
         {key: "empty", label: t("Without results first"), current: emptyFirst, href: deskHref("analytics/searches", {...linked, sort: "empty"})},
       ]}}
       loading={report.pending} labels={{...labels.listTable, loading: t("Loading statistics…")}}
-      empty={t("No search term reached {count} searches in this period.", {count: data?.threshold ?? 3})}
+      empty={data && data.to < data.search_from ? t("Search terms have expired for this period.") : t("No search term reached {count} searches in this period.", {count: data?.threshold ?? 3})}
       problem={report.error !== undefined ? <ReportProblem error={report.error} retry={report.retry} what={t("Could not load the statistics.")}/> : undefined}
       pagination={{page, pageCount: Math.max(1, Math.ceil((data?.total ?? 0) / perPage)), total: data?.total, labels: labels.paginationLabels,
         disabled: report.pending, hrefFor: target => deskHref("analytics/searches", {...linked, ...(emptyFirst ? {sort: "empty"} : {}), ...(target > 1 ? {paged: String(target)} : {})})}}/>

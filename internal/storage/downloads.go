@@ -89,6 +89,12 @@ func downloadDigest(digest string) bool {
 
 // RegisterPrivateFileVersion creates metadata only after the blob is complete.
 func (s *Store) RegisterPrivateFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion) (PrivateFileVersion, error) {
+	return s.RegisterMirroredFileVersion(ctx, siteID, file, nil)
+}
+
+// RegisterMirroredFileVersion holds the checksum's release row through verification
+// and registration. Pruning takes the same lock before its final reference check.
+func (s *Store) RegisterMirroredFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion, verify func() error) (PrivateFileVersion, error) {
 	if !validPrivateFileVersion(siteID, file) {
 		return PrivateFileVersion{}, ErrInvalid
 	}
@@ -101,7 +107,26 @@ func (s *Store) RegisterPrivateFileVersion(ctx context.Context, siteID uuid.UUID
 	if file.ID, err = s.newID(); err != nil {
 		return PrivateFileVersion{}, err
 	}
-	if err = s.insertPrivateFileVersion(ctx, siteID, file); err != nil {
+	if verify == nil {
+		err = s.insertPrivateFileVersion(ctx, siteID, file)
+	} else {
+		err = s.runWrite(ctx, func(tx *sql.Tx) error {
+			query := "INSERT INTO private_blob_releases(checksum,released_at) VALUES (?,?)"
+			if s.engine == PostgreSQL {
+				query += " ON CONFLICT (checksum) DO UPDATE SET released_at=private_blob_releases.released_at"
+			} else {
+				query += " ON DUPLICATE KEY UPDATE released_at=released_at"
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(query), file.Checksum, s.now().UTC()); err != nil {
+				return err
+			}
+			if err := verify(); err != nil {
+				return err
+			}
+			return s.insertFileVersion(ctx, tx, siteID, file)
+		})
+	}
+	if err != nil {
 		return PrivateFileVersion{}, err
 	}
 	return file, nil
@@ -113,7 +138,13 @@ func validPrivateFileVersion(siteID uuid.UUID, file PrivateFileVersion) bool {
 }
 
 func (s *Store) insertPrivateFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion) error {
-	_, err := s.db.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
+	return s.insertFileVersion(ctx, s.db, siteID, file)
+}
+
+func (s *Store) insertFileVersion(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, siteID uuid.UUID, file PrivateFileVersion) error {
+	_, err := db.ExecContext(ctx, s.bind(`INSERT INTO private_file_versions
 		(site_id,version_id,file_id,checksum,byte_length,detected_type,display_name,created_at) VALUES (?,?,?,?,?,?,?,?)`),
 		s.id(siteID), s.id(file.ID), s.id(file.FileID), file.Checksum, file.Size, file.ContentType, file.Name, s.now().UTC())
 	return err

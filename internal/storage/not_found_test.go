@@ -123,7 +123,7 @@ func TestNotFoundReportContract(t *testing.T) {
 			store.id(site), SiteDay(midnight, time.UTC)).Scan(&futureDays); err != nil || futureDays != 0 {
 			t.Fatalf("created %d future day buckets: %v", futureDays, err)
 		}
-		now = clamped.AddDate(0, 0, notFoundRetentionDays)
+		now = clamped.AddDate(0, 0, NotFoundRetentionDays)
 		if got := report(t, site, host, 10); len(got) != 0 {
 			t.Fatalf("clamped rows extended the retention window: %+v", got)
 		}
@@ -160,6 +160,10 @@ func TestNotFoundReportContract(t *testing.T) {
 		if err := store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM not_found_hits WHERE site_id=? AND host_id=?"),
 			store.id(site), store.id(host)).Scan(&count); err != nil || count != 2*notFoundDailyPaths {
 			t.Fatalf("stored %d rows at capacity (%v)", count, err)
+		}
+		next, err := store.NotFoundReportPage(ctx, site, host, 1, 100)
+		if err != nil || len(next) != 1 || next[0].Path != "/candidate-0098" {
+			t.Fatalf("rank 101: %+v, %v", next, err)
 		}
 		rows := report(t, site, host, notFoundReportLimit+1)
 		if len(rows) != notFoundReportLimit || rows[0].Path != "/hot" || rows[0].Hits != 86 || !rows[0].LastSeen.Equal(now) ||

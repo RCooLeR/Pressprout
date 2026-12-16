@@ -41,6 +41,7 @@ type DiscussionItem struct {
 
 // DiscussionForm contains the controls and stable request ID for one submission.
 type DiscussionForm struct {
+	NewComment                                            bool
 	Action, Locale, RequestID, ParentID, AuthorName, Body string
 	AuthorNameLimit, BodyLimit                            int
 }

@@ -50,8 +50,8 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
           detail={t("{count} from other sites", {count: format.count(data.totals.referred_views)})}/>
         <StatTile label={t("Site searches")} value={format.count(data.totals.searches)}
           detail={t("{count} without results", {count: format.count(data.totals.empty_searches)})}/>
-        <StatTile label={t("404 errors")} value={format.count(data.totals.not_found)}
-          detail={<a href={deskHref("analytics/not-found")}>{data.not_found_monitor ? t("Open the 404 report") : t("The 404 monitor is off")}</a>}/>
+        <StatTile label={t("404 errors")} value={data.to < data.retention.not_found_from ? "—" : format.count(data.totals.not_found)}
+          detail={<>{data.from < data.retention.not_found_from && <span>{data.to < data.retention.not_found_from ? t("404 history has expired for this period.") : t("404 counts cover {from} to {to}.", {from: data.retention.not_found_from, to: data.to})} </span>}<a href={deskHref("analytics/not-found")}>{data.not_found_monitor ? t("Open the 404 report") : t("The 404 monitor is off")}</a></>}/>
       </div>
       <PostBox title={t("Views per day")} className="ps-an-box">
         <BarChart days={format.days(data.days, day => [day.views, day.listing_views])}
@@ -95,7 +95,8 @@ export function AnalyticsOverview({session, location}: {session: Session; locati
           <p className="ps-an-more"><a href={deskHref("analytics/referrers", linked)}>{t("All referrers")}</a></p>
         </PostBox>
         <PostBox title={t("Searches")} className="ps-an-box">
-          {data.top_searches.length ? <table className="ps-an-table">
+          {data.from < data.retention.search_from && data.to >= data.retention.search_from && <p>{t("Search terms cover {from} to {to}.", {from: data.retention.search_from, to: data.to})}</p>}
+          {data.to < data.retention.search_from ? <p>{t("Search terms have expired for this period.")}</p> : data.top_searches.length ? <table className="ps-an-table">
             <thead><tr><th scope="col">{t("Search term")}</th><th scope="col" className="ps-an-number">{t("Searches")}</th>
               <th scope="col" className="ps-an-number">{t("No results")}</th></tr></thead>
             <tbody>{data.top_searches.map(item => <tr key={item.locale + "\u0000" + item.term}>

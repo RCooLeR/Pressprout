@@ -98,9 +98,6 @@ function InsertionReview({article, session, body, disabled, pendingBodySource, a
       return;
     }
     const operation = begin();
-    setReview(undefined);
-    setSelected([]);
-    setDismissed([]);
     try {
       const response = await api<unknown>(`/content/${article.content_id}/ai-insertions`, "POST",
         {brief:brief.trim(), writing_guide_version:writingGuide.version}, article.version, signal(operation, 130_000));
@@ -108,6 +105,8 @@ function InsertionReview({article, session, body, disabled, pendingBodySource, a
         throw new Error("The saved article changed. Request a new insertion proposal.");
       }
       setReview({proposal: readInsertionProposal(response, article.draft_revision), boundary});
+      setSelected([]);
+      setDismissed([]);
     } catch (error) {
       if (!operation.controller.signal.aborted && !writingGuide.handleProposalError(error)) setProblem(writingError(error));
     } finally {
@@ -155,7 +154,8 @@ function InsertionReview({article, session, body, disabled, pendingBodySource, a
     }
   };
 
-  return <div>
+  const stop = () => { request.current?.abort(); pending.current = false; setBusy(false); };
+  return <div onKeyDown={event => { if (busy && event.key === "Escape") { event.stopPropagation(); stop(); } }}>
     <p>{t("The local model receives your brief and the saved article language.")}</p>
     <label>{t("Insertion point")}<select aria-label={t("Insertion point")} value={position} disabled={disabled || busy || !prepared.value}
       onChange={event => {
@@ -180,6 +180,7 @@ function InsertionReview({article, session, body, disabled, pendingBodySource, a
     {prepared.error && <p role="status"><WritingProblem problem={prepared.error}/></p>}
     <button type="button" disabled={disabled || busy || !brief.trim() || tooLong || !position || !prepared.value}
       onClick={() => void propose()}>{t("Share brief and propose inserted text")}</button>
+    {busy && <button type="button" onClick={stop}>{t("Stop")}</button>}
     {problem && <p role="alert"><WritingProblem problem={problem}/></p>}
     {message && <p role="status">{t(message)}</p>}
     {review && <section aria-label={t("Review insertion proposal")}>

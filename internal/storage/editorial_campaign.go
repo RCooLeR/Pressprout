@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -62,8 +63,38 @@ type CampaignSummary struct {
 	AuthorizedAt *time.Time `json:"authorized_at,omitempty"`
 }
 
+type CampaignPathConflict struct {
+	First, Second, Path string
+}
+
+func (e *CampaignPathConflict) Error() string {
+	return fmt.Sprintf("“%s” and “%s” overlap at %s. Choose a different publication path or time.", e.First, e.Second, e.Path)
+}
+
+func (e *CampaignPathConflict) Unwrap() error { return ErrConflict }
+
+func checkCampaignPaths(members []CampaignMember) error {
+	for i, first := range members {
+		if first.Action == "withdraw" || first.Visibility != "public" {
+			continue
+		}
+		for _, second := range members[i+1:] {
+			if second.Action == "withdraw" || second.Visibility != "public" || first.Path != second.Path {
+				continue
+			}
+			if (first.EndAt == nil || first.EndAt.After(second.DueAt)) && (second.EndAt == nil || second.EndAt.After(first.DueAt)) {
+				return &CampaignPathConflict{first.Title, second.Title, first.Path}
+			}
+		}
+	}
+	return nil
+}
+
 type CampaignMember struct {
-	Pending *PublicationSchedule `json:"pending_schedule,omitempty"`
+	ChangedGeneration *int64               `json:"changed_generation,omitempty"`
+	Outcome           string               `json:"outcome,omitempty"`
+	FailureReason     string               `json:"failure_reason,omitempty"`
+	Pending           *PublicationSchedule `json:"pending_schedule,omitempty"`
 	CampaignAction
 	Locale string `json:"locale"`
 	Title  string `json:"title"`
@@ -134,6 +165,9 @@ func (s *Store) ProposeCampaign(ctx context.Context, site, host, actor uuid.UUID
 				return err
 			}
 			result.Members = append(result.Members, member)
+		}
+		if err := checkCampaignPaths(result.Members); err != nil {
+			return err
 		}
 		return s.campaignPending(ctx, tx, site, result.Members)
 	})
@@ -248,6 +282,9 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 		if result.AuthorizedAt != nil {
 			out = result
 			return nil
+		}
+		if err := checkCampaignPaths(result.Members); err != nil {
+			return err
 		}
 		for i, member := range result.Members {
 			if prior[i].State == "pending" && replace[member.ContentID] != prior[i].Generation {

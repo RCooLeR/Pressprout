@@ -126,6 +126,20 @@ const overflows = page => page.evaluate(() => document.documentElement.scrollWid
 const launch = () => chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
 const last = (calls, path, method) => calls.filter(call => call.path === path && call.method === method).at(-1);
 
+test("Moved Desk can save the current notification origin without editing", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser);
+    Object.assign(state.settings, {version:1, notification_sender:"notify@example.org", desk_origin:"https://old.example.org"});
+    await page.goto(origin + "/admin/tools/mail/notifications");
+    await page.getByText("Save to use this desk.", {exact:false}).waitFor();
+    await page.getByRole("button", {name:"Save notification settings"}).click();
+    await page.getByText("Notification settings saved.").waitFor();
+    assert.equal(state.settings.desk_origin, origin);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("Mail notifications, address search, resend and the site's routes", {timeout:120_000}, async () => {
   const browser = await launch();
   try {
@@ -243,9 +257,13 @@ test("Profile notifications: a new address takes the password, switches save", {
   const browser = await launch();
   try {
     const {page, calls, errors} = await openDesk(browser);
-    await page.goto(origin + "/admin/profile");
+    await page.goto(origin + "/admin/profile#profile-notifications");
     const section = page.getByRole("region", {name:"Notifications", exact:true});
     await section.getByText("Empty: notifications go to your recovery address.", {exact:true}).waitFor();
+    const language = section.getByLabel("Language", {exact:true});
+    assert.equal(await language.inputValue(), "en");
+    await language.selectOption("uk");
+    assert.equal(await section.getByRole("button", {name:"Save notifications", exact:true}).isEnabled(), true);
     await section.getByLabel("Notification address", {exact:true}).fill("news@example.org");
     const save = section.getByRole("button", {name:"Save notifications", exact:true});
     assert.equal(await save.isDisabled(), true);

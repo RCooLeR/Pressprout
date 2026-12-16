@@ -95,7 +95,12 @@
     "Use your authenticator app": "Upotrijebi aplikaciju za autentifikaciju",
     "Recovery code": "Kod za oporavak",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Ovaj je ključ za postavljanje istekao. Ponovno pokrenite postavljanje i zamijenite stari unos u aplikaciji za autentifikaciju.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Poveznica iz pozivnice nije valjana ili je istekla. Na stranici za prijavu unesite korisničko ime i zatražite ponovno postavljanje lozinke ili zamolite administratora web-mjesta da vam pošalje poveznicu za ponovno postavljanje lozinke."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Poveznica iz pozivnice nije valjana ili je istekla. Na stranici za prijavu unesite korisničko ime i zatražite ponovno postavljanje lozinke ili zamolite administratora web-mjesta da vam pošalje poveznicu za ponovno postavljanje lozinke.",
+    "Loading sign-in options…": "Učitavanje mogućnosti prijave…",
+    "Could not load sign-in options.": "Učitavanje mogućnosti prijave nije uspjelo.",
+    "Opening organization sign-in…": "Otvaranje prijave putem organizacije…",
+    "Opening {provider}…": "Otvaranje usluge {provider}…",
+    "Retry": "Pokušaj ponovno"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertirati WordPress ACF tekst",
@@ -414,7 +419,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Ovo polje se promijenilo. Održavajte svoje izmjene ili zatražite nove prijedloge nakon čuvanja.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Održavajte granice bogatih tekstova i strukturne linije bez promjena.",
     "The request could not be completed.": "Zahtjev nije mogao biti dovršen.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Ispravite HTML glavnog sadržaja ili poništite promjene koda prije dodavanja teksta u glavni sadržaj."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Ispravite HTML glavnog sadržaja ili poništite promjene koda prije dodavanja teksta u glavni sadržaj.",
+    "Stop": "Zastavi"
   },
   "article-messages": {
     "Language": "Jezik",
@@ -544,7 +550,19 @@
     "Withdraw and cancel scheduled publication": "Povuci i otkaži zakazanu objavu",
     "Withdraw and keep scheduled publication": "Povuci i zadrži zakazanu objavu",
     "The restored draft omits terms no longer available in this language.": "Obnovljeni nacrt ne sadrži pojmove koji više nisu dostupni na ovom jeziku.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Izvorna revizija nije dostupna. Vaše su izmjene i dalje spremljene u ovom pregledniku, ali ih nije moguće automatski spojiti."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Izvorna revizija nije dostupna. Vaše su izmjene i dalje spremljene u ovom pregledniku, ali ih nije moguće automatski spojiti.",
+    "Publication notifications": "Obavijesti o objavi",
+    "Follow this article": "Prati ovaj članak",
+    "Enable Publications in your profile to receive email about articles you follow.": "U profilu uključite „Objave” da biste primali e-poruke o člancima koje pratite.",
+    "Manage preview links": "Upravljaj poveznicama za pretpregled",
+    "Loading preview links…": "Učitavanje poveznica za pretpregled…",
+    "No active preview links for this article in this session.": "U ovoj sesiji nema aktivnih poveznica za pretpregled ovog članka.",
+    "Revision {revision} · expires {time}": "Revizija {revision} · istječe {time}",
+    "Row {id}": "Redak {id}",
+    "After publishing privately, set a publication password to give readers access.": "Nakon privatne objave postavite lozinku objave kako biste čitateljima omogućili pristup.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Iz vanjskog prijedloga još treba pregledati: {parts}. Nakon spremanja te promjene više neće biti dostupne. Ipak spremite ili odustanite za povratak na pregled.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Možete poslati samo polja koja se prevode. Provjerite JSON zapis prilagođenih polja",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Ovdje se prikazuju samo polja koja se prevode. Kopirana polja možete uređivati nakon izrade. Dijeljena polja koriste izvorno izdanje. Izuzeta polja se preskaču."
   },
   "article-module-actions": {
     "Module actions": "Modularne akcije",
@@ -577,7 +595,9 @@
     "New publication password": "Nova publikacijska lozinka",
     "Change password": "Promijenite lozinku",
     "Set password": "Pronađite lozinku",
-    "Remove password": "Ukloni lozinku"
+    "Remove password": "Ukloni lozinku",
+    "The published edition changed.": "Objavljeno izdanje je promijenjeno.",
+    "Refresh publication details": "Osvježi pojedinosti objave"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -592,7 +612,9 @@
     "Mobile": "Mobilni",
     "{count} / {limit} characters": "{count} / {limit} znakova",
     "Only accounts with the SEO capability change these fields.": "Ova polja mijenjaju samo računi s mogućnošću SEO.",
-    "Suggested snippet from article text": "Predloženi isječak iz teksta članka"
+    "Suggested snippet from article text": "Predloženi isječak iz teksta članka",
+    "Canonical page": "Kanonska stranica",
+    "Use this page": "Upotrijebi ovu stranicu"
   },
   "block-messages": {
     "Add media": "Dodaj medij",
@@ -693,7 +715,9 @@
     "Body HTML": "Tijelo HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Ovaj HTML ne može se sačuvati kao izvorni sadržaj. Nastavite uređivati kod ili vratiti te promjene kodova.",
     "Revert code changes": "Promjene kodova",
-    "Words: {count}": "Broj riječi: {count}"
+    "Words: {count}": "Broj riječi: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Kod ne prikazuje sidra blokova ni postavke dizajna. Nakon promjene redoslijeda sadržaja provjerite ih u uređivaču blokova.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Neka sidra mogu pripadati više blokova. Prije spremanja provjerite njihov položaj u uređivaču blokova."
   },
   "classic-images": {
     "Image: {name}": "Fotografija: {name}",
@@ -841,7 +865,9 @@
     "Kept local · {path}": "Sljedeći članakPobjeda {path}",
     "Detach edition": "Detach izdanje",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Lokalna skica",
+    "Incoming text": "Dolazni tekst"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Prilog za automatsku provjeru",
@@ -1022,7 +1048,10 @@
   "desk-language": {
     "Pressprout Admin": "Administracija Pressprouta",
     "Interface language": "Jezik sučelja",
-    "Browser default": "Jezik preglednika"
+    "Browser default": "Jezik preglednika",
+    "Loading {language}…": "Učitavanje jezika: {language}…",
+    "Could not load {language}.": "Nije moguće učitati jezik: {language}.",
+    "Retry": "Pokušaj ponovno"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Prebacivanje na tamnu temu",
@@ -1047,7 +1076,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Tražeći članke...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Za pretraživanje članaka upotrijebite najviše osam različitih riječi i 256 bajtova.",
+    "Could not search articles.": "Ne mogu tražiti članke.",
+    "Retry article search": "Ponovi pretraživanje članaka",
+    "View all matching articles": "Prikaži sve pronađene članke"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulski blok prikazuje pozive: {count} .",
@@ -1113,7 +1147,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1129,7 +1162,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling je isključen.",
-    "HTML caching is disabled on this instance.": "Predmemoriranje HTML-a isključeno je za ovu instancu."
+    "HTML caching is disabled on this instance.": "Predmemoriranje HTML-a isključeno je za ovu instancu.",
+    "Clear all instance logs": "Očisti sve zapisnike instance",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Očistiti sve zapisnike instance? Uklonit će se i zapisi skriveni filtrima te stariji zapisi izvan ovog prikaza."
   },
   "diagnostics": {
     "Module action": "Modul djelovanja",
@@ -1201,7 +1236,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Promijenila se politika rasprave. Provjerite sadašnje postavke i ponovno sačuvajte.",
     "Discussion status updated.": "Status razgovora je ažuriran.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Ovaj komentar se promijenio dok ste ga pregledali. Provjerite trenutni status prije nego što pokušate ponovno.",
-    "Pending comments": "Komentari na čekanju"
+    "Pending comments": "Komentari na čekanju",
+    "Open discussion for {title}": "Otvori raspravu o „{title}”"
   },
   "download-limits": {
     "Grant quota": "Kvota za grant",
@@ -1284,7 +1320,11 @@
     "Replace the pending actions shown above": "Zamijeni gore navedene radnje na čekanju",
     "End at (optional)": "Završite na (opcionalno)",
     "End time occurrence": "Kraj vremena događanja",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Odaberite važeće vrijeme završetka nakon objave. Ako se lokalno vrijeme ponavlja, odaberite njegovo pojavljivanje."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Odaberite važeće vrijeme završetka nakon objave. Ako se lokalno vrijeme ponavlja, odaberite njegovo pojavljivanje.",
+    "Schedule changed. Review this action before proposing a copy.": "Raspored je promijenjen. Pregledajte ovu radnju prije nego što predložite kopiju.",
+    "Propose refreshed copy": "Predloži osvježenu kopiju",
+    "Superseded": "Nadomjestak",
+    "Published, awaiting withdrawal": "Objavljeno, čeka povlačenje"
   },
   "editorial-review": {
     "Decision recorded": "Odluka je zabilježena",
@@ -1345,7 +1385,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Nakon što zatražite pregled, za ovu i sve buduće revizije članka bit će potrebno neovisno odobrenje prije objave.",
     "No independent publisher is available for this language.": "Za ovaj jezik nema dostupnog neovisnog izdavača.",
     "Update reviewer": "Ažuriraj recenzenta",
-    "Reviewer updated.": "Recenzent je ažuriran."
+    "Reviewer updated.": "Recenzent je ažuriran.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Trenutačna se skica razlikuje od prikazane. Ponovno je učitajte prije pregleda.",
+    "Reload draft": "Ponovno učitaj skicu"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Ugradnja uredničkih alata...",
@@ -1419,7 +1461,8 @@
     "The proposed image is unavailable as a cover.": "Predložena slika nije dostupna kao poklopac.",
     "The request could not be completed.": "Zahtjev nije mogao biti dovršen.",
     "Only accounts with the SEO capability change these fields.": "Ova polja mijenjaju samo računi s mogućnošću SEO.",
-    "Discard proposal and replace external access token": "Odbaci prijedlog i zamijeni token za vanjski pristup"
+    "Discard proposal and replace external access token": "Odbaci prijedlog i zamijeni token za vanjski pristup",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Ispravite HTML glavnog sadržaja ili poništite promjene koda prije dodavanja teksta u glavni sadržaj."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1572,7 +1615,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Pregledi članaka i pretraživanja web-mjesta broje se dok je modul Analitika uključen. Ako ga isključite u Postavke › Moduli, već izbrojena statistika ostaje.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Istekao je rok čuvanja pojmova pretraživanja za ovo razdoblje.",
+    "Search terms cover {from} to {to}.": "Pojmovi pretraživanja obuhvaćaju razdoblje od {from} do {to}.",
+    "404 counts cover {from} to {to}.": "Broj pogrešaka 404 odnosi se na razdoblje od {from} do {to}.",
+    "All listed paths are hidden by the bot filter.": "Filtar botova skriva sve putanje s popisa.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Poredak obuhvaća najviše 100 putanja. CSV datoteka u Alatima sadrži sve zadržane putanje.",
+    "404 history has expired for this period.": "Istekao je rok čuvanja povijesti pogrešaka 404 za ovo razdoblje."
   },
   "features/content/library/library-messages": {
     "All": "Svi",
@@ -1601,14 +1650,10 @@
     "All languages": "Svi jezici",
     "Filter by category": "Filtriranje po kategorijama",
     "All categories": "Sve kategorije",
-    "Filter by author": "Filtriranje po autoru",
-    "All authors": "Svi autori",
     "Filter by date": "Filtriranje po datumu",
     "All dates": "Svi datumi",
     "Filter": "Filteri",
-    "Unknown author": "Nepoznati autor",
     "Title": "Naslov",
-    "Author": "autorica",
     "Type": "Vrsta",
     "Categories": "Kategorija",
     "Languages": "Jezici",
@@ -1691,7 +1736,18 @@
     "No matching articles in Trash.": "U smeću nema odgovarajućih članaka.",
     "Manage the pending schedule in Edit.": "Zakazanom objavom upravljajte u odjeljku „Uredi”.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Preskočeno. Prije nego što članak učinite privatnim, uredite zakazanu objavu u odjeljku „Uredi”.",
-    "Draft revision {revision} saved. Could not change the status.": "Revizija nacrta {revision} je spremljena. Promjena statusa nije uspjela."
+    "Draft revision {revision} saved. Could not change the status.": "Revizija nacrta {revision} je spremljena. Promjena statusa nije uspjela.",
+    "Filter by owner": "Filtriraj prema vlasniku",
+    "All owners": "Svi vlasnici",
+    "Unknown owner": "Nepoznat vlasnik",
+    "Owner": "Vlasnik",
+    "Transfer ownership": "Prenesi vlasništvo",
+    "New owner": "Novi vlasnik",
+    "Transfer {count} selected to {owner}": "Prenesi odabrano ({count}) korisniku {owner}",
+    "Show more users": "Prikaži više korisnika",
+    "Complete the pending review before changing the owner.": "Dovršite pregled na čekanju prije promjene vlasnika.",
+    "This account already owns the article.": "Ovaj račun već je vlasnik članka.",
+    "Check that the new owner can edit content in this language.": "Provjerite može li novi vlasnik uređivati sadržaj na ovom jeziku."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -2164,7 +2220,11 @@
     "Product reference": "Referenca proizvoda",
     "Select an approved product offer.": "Odaberite odobrenu ponudu proizvoda.",
     "Refresh patterns": "Osvježi uzorke",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} u uzorku „{title}” upućuje na odjeljak koji ovdje nije dostupan. Odaberite zamjenu za umetanje uzorka."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} u uzorku „{title}” upućuje na odjeljak koji ovdje nije dostupan. Odaberite zamjenu za umetanje uzorka.",
+    "Detach section": "Odjeljci za odvajanje",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Broj stavki popisa potrebnih za pretvorbu: {needed}. Preostali kapacitet: {remaining}.",
+    "Current name: {title}": "Trenutačni naziv: {title}",
+    "Overwrite current name": "Zamijeni trenutačni naziv"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2320,7 +2380,9 @@
     "Dismiss": "Odbaci",
     "Your editing session expired. Try taking over again.": "Sesija uređivanja je istekla. Pokušajte ponovno preuzeti kontrolu.",
     "This account cannot edit this article.": "Ovaj račun nema pravo uređivati ovaj članak.",
-    "Could not take over. Try again.": "Preuzimanje kontrole nije uspjelo. Pokušajte ponovno."
+    "Could not take over. Try again.": "Preuzimanje kontrole nije uspjelo. Pokušajte ponovno.",
+    "Could not refresh the draft. Newer edits may be missing.": "Osvježavanje skice nije uspjelo. Novije izmjene možda nedostaju.",
+    "Retry live update": "Ponovi ažuriranje uživo"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO provjera",
@@ -2788,7 +2850,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Predložak je izmijenjen drugdje. Usporedite svoj nacrt sa spremljenim tekstom u nastavku.",
     "Reapply draft": "Ponovno primijeni nacrt",
     "Keep only one route for {sender}.": "Zadržite samo jednu rutu za {sender}.",
-    "The message content has expired and cannot be resent.": "Istekao je rok čuvanja sadržaja poruke pa je nije moguće ponovno poslati."
+    "The message content has expired and cannot be resent.": "Istekao je rok čuvanja sadržaja poruke pa je nije moguće ponovno poslati.",
+    "Review decision": "Revizija odluke",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Šalje se osobi koja je zatražila pregled kada recenzent odobri reviziju ili zatraži izmjene.",
+    "Reviewed revision number": "Broj pregledane revizije"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Ova verzija nije dostupna.",
@@ -2916,7 +2981,6 @@
     "Remove {name}": "Ukloni {name}",
     "Save poster and subtitles": "Spremi naslovnu sliku i titlove",
     "Poster and subtitles saved.": "Naslovna slika i titlovi su spremljeni.",
-    "Use each language only once.": "Svaki jezik upotrijebite samo jednom.",
     "Version retracted from editors.": "Tekst je povučen iz uredničkih djela.",
     "Public featured image prepared.": "Javna izložba s pripremljenim slikama.",
     "Public featured image revoked.": "Javno predstavljena slika je opozvana.",
@@ -2968,7 +3032,14 @@
     "Approve inline image": "Odobri sliku u tekstu",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Ova je naslovna slika skrivena od posjetitelja. Odobrenjem slika odmah postaje dostupna na cijelom web-mjestu, čak i ako spremanje titlova ne uspije.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Drugi je urednik promijenio naslovnu sliku ili titlove. Kopirajte svoje izmjene prije ponovnog učitavanja.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nova verzija zadržava mjesto datoteke u zbirci i kopira alternativni tekst, natpise, opis i prava iz najnovije verzije ({source}). Te podatke potom možete urediti. Članci zadržavaju verziju koju već koriste dok je urednik ne zamijeni."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nova verzija zadržava mjesto datoteke u zbirci i kopira alternativni tekst, natpise, opis i prava iz najnovije verzije ({source}). Te podatke potom možete urediti. Članci zadržavaju verziju koju već koriste dok je urednik ne zamijeni.",
+    "{count} of {limit} selected": "Odabrano {count} od {limit}",
+    "Deselect extra files before continuing.": "Prije nastavka poništite odabir suvišnih datoteka.",
+    "Continue without unavailable defaults": "Nastavi bez nedostupnih zadanih vrijednosti",
+    "Track type": "Vrsta zapisa",
+    "Captions": "Titlovi za osobe oštećena sluha",
+    "Tracks remaining: {count}": "Preostalo zapisa: {count}",
+    "Use each language only once per track type.": "Za svaku vrstu zapisa upotrijebite svaki jezik samo jednom."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3176,7 +3247,8 @@
     "Selected locations will change when you save this menu with items.": "Odabrana mjesta prikaza promijenit će se kada spremite ovaj izbornik sa stavkama.",
     "Add an item before assigning this menu to a display location.": "Dodajte stavku prije dodjele izbornika mjestu prikaza.",
     "The menu was saved, but its display locations could not be updated.": "Izbornik je spremljen, ali ažuriranje mjesta prikaza nije uspjelo.",
-    "Retry display locations": "Ponovno ažuriraj mjesta prikaza"
+    "Retry display locations": "Ponovno ažuriraj mjesta prikaza",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Ako izbornik nije dodijeljen, na ovom se mjestu i dalje prikazuje izbornik s istim ključem. Zamjenu odaberite u odjeljku „Upravljanje lokacijama”."
   },
   "features/overview/overview-messages": {
     "Overview": "Pregled",
@@ -3263,8 +3335,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Nema rezervne mape postavljena za stol.",
     "The backup folder cannot be read.": "Backup folder se ne može čitati.",
-    "No complete backup of this site yet.": "Još uvijek nema potpune backup stranice.",
-    "Latest complete backup: {date}": "Najnovija potpuna sigurnosna kopija: {date}",
     "No mail worker has reported recently.": "Posljednje vrijeme nije bilo službenih obavijesti.",
     "The mail workers have no transport configured.": "Radnici pošte nemaju konfiguriran transport.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Nepoznati rezultat: {unknown} · Neuspješno: {failed}",
@@ -3288,7 +3358,11 @@
     "Top articles": "Top članci",
     "No views in the last 7 days.": "Nema pregleda u posljednjih 7 dana",
     "View all statistics": "Pogledajte sve statistike",
-    "Could not load the statistics.": "Ne mogu se prijaviti statistike."
+    "Could not load the statistics.": "Ne mogu se prijaviti statistike.",
+    "Overdue publications": "Zakašnjele objave",
+    "Still pending since {date}": "Još čeka od {date}",
+    "No backup manifest for this site yet.": "Za ovu web-stranicu još nema manifesta sigurnosne kopije.",
+    "Latest backup manifest: {date}": "Najnoviji manifest sigurnosne kopije: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Stablo stranica",
@@ -3412,7 +3486,9 @@
     "Spaces left in the tree: {remaining}": "Preostala mjesta u stablu: {remaining}",
     "Select fewer pages to fit the tree.": "Odaberite manje stranica kako bi stale u stablo.",
     "Menu language": "Jezici Menu",
-    "Pages without a menu in their language show no navigation links.": "Stranice bez izbornika na svojem jeziku ne prikazuju navigacijske poveznice."
+    "Pages without a menu in their language show no navigation links.": "Stranice bez izbornika na svojem jeziku ne prikazuju navigacijske poveznice.",
+    "Position {position}.": "Položaj {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Stablo stranica je promijenjeno. Pregledajte ažurirane naslijeđene postavke prije ponovnog spremanja."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3865,7 +3941,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Naslijeđeno"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4074,7 +4151,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Otkazati rezervaciju za {name} i osloboditi njezin ključ i adrese?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Ukloniti {name} iz imenika? Instalacija i implementirane rute ostat će nepromijenjene.",
     "Directory entry removed.": "Unos je uklonjen iz imenika.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Uklanjanje unosa nije uspjelo. Osvježite popis web-mjesta kako biste provjerili promjene. Rezervacije se ne mogu otkazati nakon početka dodjele resursa."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Uklanjanje unosa nije uspjelo. Osvježite popis web-mjesta kako biste provjerili promjene. Rezervacije se ne mogu otkazati nakon početka dodjele resursa.",
+    "Installed, awaiting routing": "Instalirano, čeka usmjeravanje",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Postavite rute za obje adrese pomoću mape pozadinskih poslužitelja ili vanjskog usmjerivača. Prije aktivacije provjerite javnu stranicu i prijavu u administraciju.",
+    "Activate {name}": "Aktivno {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Jeste li provjerili javnu stranicu i prijavu u administraciju za {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Aktivacija web-stranice nije uspjela. Osvježite popis web-stranica i provjerite adrese.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Nastavite pripremu s izvornom bazom podataka. Rezervacija je već povezana.",
+    "The reservation changed. Review its updated status.": "Rezervacija se promijenila. Provjerite njezin ažurirani status."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinci",
@@ -4208,7 +4292,8 @@
     "Not ready": "Nije spreman",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Promjene vrijede na svim poslužiteljima. Pristupnim podacima i instaliranim modelima upravlja operator poslužitelja.",
     "Desired mode: {mode}": "Željeni način: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Za neke je jezike dostupno pretraživanje s rangiranjem rezultata. Za ostale se koristi pretraživanje po ključnim riječima."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Za neke je jezike dostupno pretraživanje s rangiranjem rezultata. Za ostale se koristi pretraživanje po ključnim riječima.",
+    "Last successful build": "Posljednja uspješna izgradnja"
   },
   "features/settings/settings-messages": {
     "General": "Generalni",
@@ -4262,7 +4347,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Novi komentari čekaju u filtru za nastavak u polju za raspravu članka dok ih netko ne odobri.",
     "Comments per group: {client} · across the site: {site}": "Komentari po skupini: {client} · preko stranice: {site}",
     "Administration email address": "Administrativna e-mail adresa",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Prikazano operatorima kao kontakt stranice. Pressprout mu ne šalje poštu; svaka obavijest imenuje svoje primatelje.",
     "Enter one address such as owner@example.com, or leave it empty.": "Unesite jednu adresu, na primjer owner@example.com, ili je ostavite prazno.",
     "Timezone": "Vrijeme",
     "Universal time is {time}.": "U svijetu je to {time} godina.",
@@ -4278,7 +4362,18 @@
     "Custom {format}": "Knjiga {format}",
     "Preview:": "Pregled predviđa:",
     "Use at least one format letter, on one line, up to 64 characters.": "Koristite barem jedno oblikovno pismo, na jednoj liniji, do 64 znakova.",
-    "Latest saved date and time settings": "Najnovije pohranjene postavke datuma i vremena"
+    "Latest saved date and time settings": "Najnovije pohranjene postavke datuma i vremena",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Postavke e-pošte i datuma su spremljene. Naslovi i slogani web-stranice nisu spremljeni.",
+    "Removed language: {language}": "Uklonjeni jezik: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Ovaj je jezik uklonjen. Kopirajte potreban tekst prije odbacivanja izmjena.",
+    "Discard edits for {language}": "Odbaci izmjene za jezik {language}",
+    "Pending administration email": "Adresa e-pošte administratora koja čeka potvrdu",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Unesite kod poslan na {email} u roku od 24 sata. Trenutačna adresa ostaje aktivna do potvrde.",
+    "Confirmation code": "Potvrdni kod",
+    "Confirm address": "Potvrdi adresu",
+    "Resend code": "Ponovno pošalji kod",
+    "Cancel address change": "Odustani od promjene adrese",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Obavijesti web-stranice šalju se na ovu adresu. Kad su obavijesti uključene, nova adresa mora se potvrditi prije primanja obavijesti."
   },
   "features/settings/modules-messages": {
     "Modules": "Moduli",
@@ -4480,7 +4575,6 @@
     "Which articles": "Koji članci",
     "Published and drafts": "Objavljeni i nacrtani",
     "Published only": "Objavljeno samo",
-    "Never published drafts": "Nikada ne objavljeni nacrt",
     "All content types": "Svi sadržaji vrste",
     "Content types to export": "Vrste sadržaja za izvoz",
     "Download WXR": "Preuzimanje WXR",
@@ -4488,8 +4582,6 @@
     "The backups folder could not be read.": "Backup folder nije mogao biti pročitan.",
     "Loading backups…": "Ugradnja backup...",
     "Could not load the backup status.": "Ne može se preuzeti status sigurnosne kopije.",
-    "Latest complete backup of this site: {date} ({relative}).": "Najnovija potpuna backup ove stranice: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Nema potpune sigurnosne kopije ove stranice u mapi sigurnosnih kopija.",
     "Bundles in the backups folder": "Sljedeći članakBundles u backup folderu",
     "Bundle": "Kopija",
     "Created at": "Stvorena u",
@@ -4497,7 +4589,6 @@
     "Modules": "Modulovi",
     "Inventory": "inventarija",
     "State": "Država",
-    "Complete": "Kompletan",
     "Another site": "Još jedna web stranica",
     "No manifest": "Nema manifestacije",
     "Unreadable manifest": "Neobičan manifest",
@@ -4602,7 +4693,25 @@
     "Older imports": "Stariji uvozi",
     "Details omitted from the report: {count}": "Izostavljene pojedinosti u izvješću: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Ovo je pravilo izmijenjeno drugdje. U osvježenom popisu odaberite „Uredi”, pregledajte najnovije vrijednosti i ponovno primijenite svoje izmjene.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Ishod izrade sigurnosne kopije {bundle} nije poznat. Osvježite mapu i provjerite paket prije ponovnog pokušaja."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Ishod izrade sigurnosne kopije {bundle} nije poznat. Osvježite mapu i provjerite paket prije ponovnog pokušaja.",
+    "Currently unpublished": "Trenutačno nije objavljeno",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Uključene su samo javne slike umetnute u tekst. Izvorna web-stranica mora ostati dostupna pri uvozu privitaka. Za prijenos polja između web-stranica Pressprout koristite pakete sadržaja.",
+    "Retry export preview": "Ponovi pretpregled izvoza",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Članci: {articles}. Izgubljeni položaji stranica: {positions}. Preskočeni retci polja: {fields}. Preskočene umetnute slike: {images}.",
+    "Preparing export preview…": "Priprema pretpregleda izvoza…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Najnoviji manifest sigurnosne kopije ove web-stranice: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "U mapi sigurnosnih kopija nema manifesta za ovu web-stranicu.",
+    "Manifest only": "Samo manifest",
+    "Verify files": "Provjeri datoteke",
+    "Checking backup {name}…": "Provjera sigurnosne kopije {name}…",
+    "Inventory and files verified for {name}.": "Popis i datoteke sigurnosne kopije {name} su provjereni.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Provjera kopije {name} nije uspjela. Zadržite starije sigurnosne kopije dok ne provjerite datoteke.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Preimenujte ovu mapu na poslužitelju, primjerice u Before-upgrade, a zatim osvježite prikaz.",
+    "This redirect already exists. Use Change status to edit it.": "Ovo preusmjeravanje već postoji. Za uređivanje odaberite „Promijeni status”.",
+    "This address is already in use. Choose a different source path.": "Ova se adresa već koristi. Odaberite drugu izvornu putanju.",
+    "All listed paths are hidden by the bot filter.": "Filtar botova skriva sve putanje s popisa.",
+    "Next 100 paths": "Sljedećih 100 putanja",
+    "Previous 100 paths": "Prethodnih 100 putanja"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "taksonomiju",
@@ -4715,7 +4824,12 @@
     "This address names no taxonomy.": "Ova adresa ne naziva taksonomije.",
     "Current parent": "Trenutačna nadređena stavka",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Spremljena prilagođena polja i preusmjeravanja s prijašnjih adresa arhive na ovom jeziku bit će izbrisani.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Podređene kategorije prelaze jednu razinu više tek nakon brisanja posljednjeg prijevoda nadređene kategorije."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Podređene kategorije prelaze jednu razinu više tek nakon brisanja posljednjeg prijevoda nadređene kategorije.",
+    "Tags merged.": "Oznake su spojene.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Spojiti „{source}” s oznakom „{target}” za jezik {language}? Članci: {articles}. Rasporedi: {schedules}. Poveznice u izborniku: {links}. Uklonit će se izvorna oznaka i adrese njezine arhive.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Spajanje oznaka nije uspjelo. Prije ponovnog pokušaja pregledajte trenutačne oznake i njihovu upotrebu.",
+    "Merge into": "Spoji s",
+    "Merge tags": "Spoji oznake"
   },
   "features/themes/themes-messages": {
     "Themes": "Temelj",
@@ -4957,7 +5071,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Unesite obitelji fontova odvojene komama; citirati imena s prostorima.",
     "Choose one of the options.": "Odaberite jednu od opcija.",
     "Review restore to default": "Pregledaj vraćanje zadanih vrijednosti",
-    "Save or discard changes before activating a release.": "Spremite ili odbacite izmjene prije aktivacije izdanja."
+    "Save or discard changes before activating a release.": "Spremite ili odbacite izmjene prije aktivacije izdanja.",
+    "View release {version}": "Prikaži izdanje {version}",
+    "Reinstall this exact release to roll back.": "Za povratak na ovu verziju ponovno instalirajte upravo ovo izdanje."
   },
   "features/types/types-messages": {
     "All types": "Svi tipovi",
@@ -5412,7 +5528,11 @@
     "Hide from editor": "Sakrij u uređivaču",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Vrijednosti ostaju dostupne temama i API-ju. Moguće je sakriti samo neobvezna polja bez zadanih vrijednosti i ovisnih pravila.",
     "New fields on a registered type must be optional.": "Nova polja registrirane vrste moraju biti neobvezna.",
-    "A saved optional field can become required only with conditional logic.": "Spremljeno neobvezno polje može postati obvezno samo primjenom uvjetne logike."
+    "A saved optional field can become required only with conditional logic.": "Spremljeno neobvezno polje može postati obvezno samo primjenom uvjetne logike.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Oba su urednika promijenila naslov. Zadržite li svoje izmjene, zamijenit ćete „{title}”.",
+    "Author credits": "Podaci o autorima",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Unesite po jedno ime u svaki redak redoslijedom prikaza. Ovaj javni popis autora ne ovisi o vlasniku članka.",
+    "Add author credits": "Dodaj podatke o autorima"
   },
   "features/users/identity-messages": {
     "Add role": "Dodaj ulogu",
@@ -5556,7 +5676,6 @@
     "Review requests": "Pregled zahtjeva",
     "When someone asks you, or everyone who may publish, to review a draft.": "Kada vas netko ili svatko tko može objaviti zatraži da pregledate nacrt.",
     "Publications": "publikacije",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Kada netko drugi objavljuje vaš članak, ili planirano izdanje ide uživo.",
     "Save notifications": "Savjeti za notifikaciju",
     "Notifications saved.": "Obavijesti su spasene.",
     "Check your current password and try again.": "Provjerite svoju trenutnu lozinku i pokušajte ponovno.",
@@ -5564,7 +5683,10 @@
     "Your notifications changed in another window. Reload the page.": "Obavijesti su se promijenile u drugom prozoru. Ponovno učitajte stranicu.",
     "Too many attempts. Wait a while and try again.": "Previše pokušaja Pričekajte malo i pokušajte ponovno.",
     "Could not save your notifications.": "Ne mogu sačuvati vaše obavijesti.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Sigurnosne obavijesti o vašoj adresi oporavka i autentikaciji uvijek idu na vašu adresu oporavka."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Sigurnosne obavijesti o vašoj adresi oporavka i autentikaciji uvijek idu na vašu adresu oporavka.",
+    "Review decisions": "Odluke recenzenata",
+    "When a reviewer approves your revision or requests changes.": "Kad recenzent odobri vašu reviziju ili zatraži izmjene.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Kad netko drugi objavi članak koji posjedujete ili pratite ili kad članak bude objavljen prema rasporedu."
   },
   "features/users/users-messages": {
     "Users": "Korisnici",
@@ -5820,7 +5942,13 @@
     "All languages or one language": "Svi jezici ili jedan jezik",
     "An invitation or password reset link still works. Ask them to check their mail.": "Poveznica za pozivnicu ili ponovno postavljanje lozinke još vrijedi. Zamolite korisnika da provjeri e-poštu.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Izgubili ste uređaj? Zamolite drugog administratora da ponovno postavi vaš autentifikator u odjeljku „Korisnici”. Nakon provjere vašeg identiteta poslužiteljski operater može i pokrenuti naredbu pressprout user authenticator-reset.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Odjava iz svih drugih sesija nije uspjela. Odaberite „Odjavi se iz svih drugih sesija” za ponovni pokušaj."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Odjava iz svih drugih sesija nije uspjela. Odaberite „Odjavi se iz svih drugih sesija” za ponovni pokušaj.",
+    "Use up to 128 characters without control characters.": "Upotrijebite do 128 znakova bez kontrolnih znakova.",
+    "View owned articles": "Prikaži članke ovog vlasnika",
+    "Staff display name": "Ime za prikaz u timu",
+    "Leave blank to use your username in the staff directory.": "Ostavite prazno da biste u imeniku osoblja koristili svoje korisničko ime.",
+    "Save display name": "Spremi ime za prikaz",
+    "Display name saved.": "Ime za prikaz je spremljeno."
   },
   "field-default": {
     "Enter valid text without null characters.": "Upišite valjan tekst bez null znakova.",
@@ -5931,7 +6059,15 @@
     "{agent}, on behalf of {editor}": "{agent}, u ime korisnika {editor}",
     "{agent}, on behalf of a removed account": "{agent}, u ime uklonjenog računa",
     "Assigned term IDs": "ID-jevi dodijeljenih pojmova",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Reviziju {revision} nije moguće vratiti jer je odjeljak za višekratnu upotrebu trajno izbrisan."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Reviziju {revision} nije moguće vratiti jer je odjeljak za višekratnu upotrebu trajno izbrisan.",
+    "Selected historical shared edition": "Odabrano povijesno dijeljeno izdanje",
+    "Comparison historical shared edition": "Povijesno dijeljeno izdanje za usporedbu",
+    "Saved draft shared edition": "Dijeljeno izdanje spremljene skice",
+    "The shared editions differ.": "Dijeljena izdanja se razlikuju.",
+    "Text changes from the selected revision": "Izmjene teksta iz odabrane revizije",
+    "Block {number}": "Blok {number}",
+    "Removed": "Uklonjeno",
+    "Added": "Dodano"
   },
   "image-picker-messages": {
     "Preview image": "Preview slika",
@@ -6314,7 +6450,10 @@
     "Untitled article": "Nepoznati članak",
     "Ends": "Završava",
     "Load more schedules": "Više rasporeda",
-    "Load more schedules to see the rest of this day.": "Učitajte još zakazanih objava kako biste vidjeli ostatak rasporeda za taj dan."
+    "Load more schedules to see the rest of this day.": "Učitajte još zakazanih objava kako biste vidjeli ostatak rasporeda za taj dan.",
+    "Change time": "Promijeni vrijeme",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Mijenja se samo zakazano vrijeme. Spremljena radnja, revizija, putanja, vidljivost i vrijeme završetka ostaju isti.",
+    "Withdrawal if publication succeeds": "Povlačenje nakon uspješne objave"
   },
   "schema-messages": {
     "text": "Tekstovi",
@@ -6602,7 +6741,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Odvojiti ovo izdanje? Za ponovno povezivanje potrebno je novije potpisano ažuriranje iz istog izvora i ponovna privola.",
     "Local excerpt": "Lokalni izvadak",
     "Incoming excerpt": "Dolazni izvadak",
-    "Renew subscription": "Obnovi pretplatu"
+    "Renew subscription": "Obnovi pretplatu",
+    "The proposal changed. Review generation {generation} before continuing.": "Prijedlog se promijenio. Prije nastavka pregledajte generaciju {generation}."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Odvojene žice s komama.",
@@ -6833,7 +6973,9 @@
     "Refresh extension availability": "Osvježi dostupnost proširenja",
     "The operation did not complete. Review your preserved draft before trying again.": "Radnja nije dovršena. Pregledajte sačuvanu skicu prije ponovnog pokušaja.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Vrijeme za radnju je isteklo. Vaša je skica sačuvana. Pokušajte ponovno kada budete spremni.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Ovaj se zapis promijenio. Vaša je skica sačuvana. Pregledajte je prije ponovnog pokušaja."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Ovaj se zapis promijenio. Vaša je skica sačuvana. Pregledajte je prije ponovnog pokušaja.",
+    "Loading installed extensions…": "Učitavanje instaliranih proširenja…",
+    "Could not load installed extensions.": "Učitavanje instaliranih proširenja nije uspjelo."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Spremnost za pretraživače",
@@ -6967,7 +7109,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Ovaj rok valjanosti vrijedi samo za HTTP. Za MCP ga skratite na 30 dana ili manje od izrade.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Istekao je rok od 30 dana za MCP. Izradite novi ključ za MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Dosegnuto je ograničenje broja ključeva. Opozovite nekorištene ključeve kako biste oslobodili mjesta za aktivne. Ako je dosegnuto ograničenje spremljenih ključeva, pričekajte da istekne rok čuvanja povijesti ključeva.",
-    "This key is inactive. Revoke it and create a replacement.": "Ovaj je ključ neaktivan. Opozovite ga i izradite novi."
+    "This key is inactive. Revoke it and create a replacement.": "Ovaj je ključ neaktivan. Opozovite ga i izradite novi.",
+    "Use {language}": "Upotrijebi {language}",
+    "Enter a language tag such as en-US.": "Unesite jezičnu oznaku, primjerice en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Poveži s postojećim jezičnim izdanjem",
@@ -7053,7 +7197,10 @@
     "Page {page} · {count} records": "Stranica {page} · Broj zapisa: {count}",
     "Settings saved. Consent controls are still active.": "Postavke su spremljene. Kontrole privole i dalje su aktivne.",
     "Settings saved. Could not verify whether consent controls are off.": "Postavke su spremljene. Nije moguće provjeriti jesu li kontrole privole isključene.",
-    "Retry disabling consent": "Pokušaj ponovno isključiti traženje privole"
+    "Retry disabling consent": "Pokušaj ponovno isključiti traženje privole",
+    "Receipt ID": "Prijava ID",
+    "View policy": "Prikaži pravila",
+    "Policy unavailable": "Pravila nisu dostupna"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Povezani agenti",
@@ -7149,7 +7296,9 @@
     "Changes without approval": "Izmjene bez odobrenja",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "U okviru postojećih dozvola ovaj agent može bez odobrenja objavljivati članke, povlačiti ih, zakazivati i otkazivati objave, premještati članke u smeće, izrađivati vrste sadržaja, ažurirati sheme, spremati dizajne i čistiti predmemorije.",
     "Allow changes without approval": "Dopusti izmjene bez odobrenja",
-    "Require approval for changes": "Zahtijevaj odobrenje izmjena"
+    "Require approval for changes": "Zahtijevaj odobrenje izmjena",
+    "Publication may have changed. Check the article before retrying.": "Objava se možda promijenila. Provjerite članak prije ponovnog pokušaja.",
+    "Show full value": "Prikaži cijelu vrijednost"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7332,13 +7481,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Napredni način rada može učitati oznake Googlea i Microsofta prije nego što posjetitelji odaberu. Dopuštenja za pohranu ovise o postavljenim signalima privole.",
+    "Can load before a choice": "Može se učitati prije odabira"
   },
   "queue#screen": {
     "Load more": "Učitaj još",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7402,7 +7552,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Rezultat",
-    "Duration": "Trajanje"
+    "Duration": "Trajanje",
+    "Retry failed jobs in {queue}": "Ponovi neuspjele zadatke u redu {queue}",
+    "Retried {retried} · Skipped {skipped}": "Ponovljeno: {retried} · Preskočeno: {skipped}",
+    "Delayed": "Odgođeno",
+    "Available at": "Dostupno od",
+    "Previous page": "Prethodna stranica",
+    "Next page": "Sljedeća stranica",
+    "Ready or delayed": "Spremni ili odgođeni"
   },
   "audit#screen": {
     "Load more": "Učitaj još",
@@ -7431,7 +7588,12 @@
     "Redirect removed": "Preusmjeravanje je uklonjeno",
     "Host ID": "ID domaćina",
     "Deleted revisions": "Izbrisane revizije",
-    "Deleted audit entries": "Izbrisani zapisi revizijskog dnevnika"
+    "Deleted audit entries": "Izbrisani zapisi revizijskog dnevnika",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Zahtjeve agenata i odluke potražite u pretincu za odobrenja. Čišćenjem se riješeni zahtjevi mogu ukloniti nakon sedam dana.",
+    "Custom action": "Prilagođena radnja",
+    "Exact action": "Točna radnja",
+    "From site date": "Od datuma web-stranice",
+    "Before site date": "Prije datuma web-stranice"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7476,7 +7638,8 @@
     "Webhook updated.": "Webhook je ažuriran.",
     "Leave blank to keep the current signing secret.": "Ostavite prazno kako biste zadržali trenutačni tajni ključ za potpisivanje.",
     "Enable the webhook before sending a test.": "Omogućite webhook prije probnog slanja.",
-    "Delivery reference": "Referenca dostave"
+    "Delivery reference": "Referenca dostave",
+    "This webhook changed. Refresh the list and choose Edit again.": "Ovaj se webhook promijenio. Osvježite popis i ponovno odaberite „Uredi”."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7520,7 +7683,8 @@
     "Turn off notifications": "Isključi obavijesti",
     "Disable": "Disable",
     "Form disabled.": "Obrazac je onemogućen.",
-    "Load more": "Učitaj više"
+    "Load more": "Učitaj više",
+    "Delete the form “{title}”?": "Izbrisati obrazac „{title}”?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7766,6 +7930,8 @@
     "Reconnect Google": "Ponovno poveži Google",
     "Disconnect Google": "Prekini vezu s Googleom",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Prekinuti vezu s Googleom i ukloniti spremljene vjerodajnice i izvješća iz predmemorije? Oznake za mjerenje ostat će na ovom web-mjestu.",
-    "Google disconnected.": "Veza s Googleom je prekinuta."
+    "Google disconnected.": "Veza s Googleom je prekinuta.",
+    "Showing the previous report for {days} days.": "Prikazuje se prethodno izvješće za {days} dana.",
+    "Referral counts are unavailable.": "Broj posjeta putem preporuka nije dostupan."
   }
 }

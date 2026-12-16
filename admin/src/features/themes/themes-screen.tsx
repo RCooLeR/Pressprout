@@ -52,16 +52,22 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
   const {releases, problem: catalogProblem, retry: retryCatalog} = useInstalledReleases();
   const [search, setSearch] = useState("");
   const entries = useMemo(() => releases && selection ? groupThemes(releases, selection) : [], [releases, selection]);
-  const themeDetails = useThemeDetails(useMemo(() => entries.map(entry => entry.current), [entries]));
+  const openID = tab === "installed" ? location.query.get("theme") ?? "" : "";
+  const openIndex = entries.findIndex(entry => entry.id === openID);
+  const open = openIndex >= 0 ? entries[openIndex] : undefined;
+  const candidate = open?.releases.find(release => release.digest === location.query.get("release")) ?? open?.current;
+  const themeDetails = useThemeDetails(useMemo(() => {
+    const wanted = entries.map(entry => entry.current);
+    if (candidate && !wanted.includes(candidate)) wanted.push(candidate);
+    return wanted;
+  }, [entries, candidate]));
   const themeName = useThemeName();
   const nameOf = (entry: ThemeEntry) => themeName(entry, themeDetails.details(entry.current));
   const filtered = entries.filter(entry => {
     const details = themeDetails.details(entry.current);
     return matchesSearch(search, nameOf(entry), entry.id, details?.author, details?.description);
   });
-  const openID = tab === "installed" ? location.query.get("theme") ?? "" : "";
-  const openIndex = entries.findIndex(entry => entry.id === openID);
-  const open = openIndex >= 0 ? entries[openIndex] : undefined;
+  const missingPrevious = releases && selection?.previous && !installedIn(releases)(selection.previous) ? selection.previous : undefined;
   const disabled = state.busy || !selection;
   const detailsHref = (entry: ThemeEntry) => deskHref(themesPath, {theme: entry.id});
   const closeDetails = () => navigate(deskHref(themesPath), {replace: true});
@@ -74,6 +80,14 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
   const review = approval && <ThemeReview approval={approval} busy={state.busy}
     name={approval.release ? releaseName(approval.release) : undefined} onApply={() => void state.apply()} onCancel={state.cancel}/>;
   const loading = (!selection && !state.readProblem) || (!releases && !catalogProblem);
+
+  const outcome = <>
+    {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
+      onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}>
+      <p>{t(state.notice)}</p>
+    </Notice>}
+    {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
+  </>;
 
   return <main className="ps-main ps-themes" id="main" aria-busy={loading}>
     <ScreenHeader title={t("Themes")} actions={<>
@@ -88,11 +102,7 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
         {key: "history", label: t("Activation history"), href: deskHref(historyPath), current: tab === "history"},
       ]}/>}
     </ScreenHeader>
-    {state.notice && <Notice tone={state.notice.startsWith("The theme selection changed") ? "warning" : "success"}
-      onDismiss={state.dismissNotice} dismissLabel={labels.dismiss}>
-      <p>{t(state.notice)}</p>
-    </Notice>}
-    {state.writeProblem && <Notice tone="error"><p>{t("Could not update the theme selection.")} <span lang="en">{state.writeProblem}</span></p></Notice>}
+    {!open && outcome}
     {state.readProblem && <Notice tone="error">
       <p>{t("Could not load the theme selection.")} <span lang="en">{state.readProblem}</span></p>
       <button type="button" className="rc-button" onClick={state.refresh}>{t("Retry")}</button>
@@ -105,8 +115,9 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
       <span>{t("Active theme:")} <strong>{selection.active ? `${releaseName(selection.active) ?? selection.active.id} ${selection.active.version}` : t("Default theme")}</strong></span>
       {state.canRollback && <span>{t("Previous theme:")} <strong>{selection.previous ?
         `${releaseName(selection.previous) ?? selection.previous.id} ${selection.previous.version}` : t("Default theme")}</strong></span>}
-      {state.canRollback && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "rollback"}
+      {state.canRollback && <button type="button" className="rc-button" disabled={disabled || !!missingPrevious} aria-pressed={approval?.action === "rollback"}
         onClick={rollback}>{t("Review rollback")}</button>}
+      {missingPrevious && <span>{t("Reinstall this exact release to roll back.")} <code>{missingPrevious.id}@{missingPrevious.version} · {missingPrevious.digest}</code></span>}
       {selection.active && <button type="button" className="rc-button" disabled={disabled} aria-pressed={approval?.action === "restore-default"}
         onClick={() => state.review({action: "restore-default", release: null})}>{t("Review restore to default")}</button>}
       <button type="button" className="rc-button" disabled={disabled} onClick={() => { state.dismissNotice(); state.refresh(); }}>
@@ -122,9 +133,13 @@ export function ThemesScreen({context}: {context: DeskScreenContext}) {
     {!tab && <Notice tone="error">
       <p>{t("This address names no theme screen.")} <a href={deskHref(themesPath)}>{t("Installed themes")}</a></p>
     </Notice>}
-    {open && <ThemeDetailsDialog key={open.id} entry={open} details={themeDetails.details(open.current)}
-      problem={themeDetails.problem(open.current)} onRetry={() => themeDetails.retry(open.current)} selection={selection}
-      disabled={disabled} onActivate={activate} onClose={closeDetails} review={review}
+    {open && candidate && <ThemeDetailsDialog key={open.id} entry={{...open, current:candidate}} details={themeDetails.details(candidate)}
+      onChoose={release => {
+        state.cancel();
+        navigate(deskHref(themesPath, {theme: open.id, release: release.digest}), {replace:true});
+      }}
+      problem={themeDetails.problem(candidate)} onRetry={() => themeDetails.retry(candidate)} selection={selection}
+      disabled={disabled} onActivate={activate} onClose={closeDetails} review={<>{outcome}{review}</>}
       onStep={entries.length > 1 ? delta => navigate(detailsHref(entries[(openIndex + delta + entries.length) % entries.length]), {replace: true}) : undefined}
       canPreview={Boolean(session.can_preview)} designHref={designHref}
       parentHref={id => entries.some(entry => entry.id === id) ? deskHref(themesPath, {theme: id}) : undefined}/>}

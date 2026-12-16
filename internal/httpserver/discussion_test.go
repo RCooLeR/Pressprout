@@ -229,6 +229,21 @@ func TestPublicDiscussionSubmission(t *testing.T) {
 		!strings.Contains(limited.Body.String(), tokens[0][1]) || !strings.Contains(limited.Body.String(), "&lt;em&gt;Pending private text&lt;/em&gt;") {
 		t.Fatalf("rate limited POST = %d %v %s", limited.Code, limited.Header(), limited.Body.String())
 	}
+	writeError = storage.ErrDiscussionParentUnavailable
+	before := len(submissions)
+	unavailable := post(origin+path, origin, contentType, values.Encode())
+	html := unavailable.Body.String()
+	if unavailable.Code != 422 || len(submissions) != before+1 || strings.Contains(html, tokens[0][1]) ||
+		!strings.Contains(html, `name="parent_id" value=""`) || !strings.Contains(html, "Private name") ||
+		!strings.Contains(html, "&lt;em&gt;Pending private text&lt;/em&gt;") || !strings.Contains(html, "окремий коментар") ||
+		!tokenPattern.MatchString(html) {
+		t.Fatalf("missing separate draft: %d %s", unavailable.Code, html)
+	}
+	writeError = storage.ErrDiscussionDuplicate
+	duplicate := post(origin+path, origin, contentType, values.Encode())
+	if duplicate.Code != 409 || !strings.Contains(duplicate.Body.String(), "вже отримали") || strings.Contains(duplicate.Body.String(), "Pending private") {
+		t.Fatalf("duplicate notice: %d %s", duplicate.Code, duplicate.Body.String())
+	}
 	writeError = storage.ErrConflict
 	conflict := post(origin+path, origin, contentType, values.Encode())
 	if conflict.Code != http.StatusConflict || strings.Contains(conflict.Body.String(), tokens[0][1]) || strings.Contains(conflict.Body.String(), "Pending private") {

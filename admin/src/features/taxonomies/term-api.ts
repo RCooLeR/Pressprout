@@ -96,6 +96,7 @@ export function addTranslation(termID: string, input: {locale: string; label: st
 
 /** What deleting one localization of a term changes, for the confirmation. */
 export interface TermUsage {
+  revision?: string;
   /** Articles in the language whose current draft or live revision has the term. */
   articles: number;
   /** Of those, articles whose live revision has it: the public article changes. */
@@ -114,8 +115,11 @@ export function loadTermUsage(termID: string, locale: string, signal?: AbortSign
 }
 
 /** Deletes one localization like WordPress: the articles and menus that use it lose it. */
-export async function deleteTerm(termID: string, locale: string): Promise<TermDeletion> {
-  const result = await api<Partial<TermDeletion> | null>(`${endpoint}/${encodeURIComponent(termID)}?${new URLSearchParams({locale})}`, "DELETE");
+export async function deleteTerm(termID: string, locale: string, expected: TermLocalization, merge?: {target: Term; revision: string}): Promise<TermDeletion> {
+  const expected_state = {label: expected.label, slug: expected.slug, description: expected.description ?? "", parent_id: expected.parent_id || rootParent};
+  const merge_into = merge && {term_id: merge.target.term_id, usage_revision: merge.revision,
+    expected_state: {label: merge.target.label, slug: merge.target.slug, description: merge.target.description ?? "", parent_id: rootParent}};
+  const result = await api<Partial<TermDeletion> | null>(`${endpoint}/${encodeURIComponent(termID)}?${new URLSearchParams({locale})}`, "DELETE", {expected_state, merge_into});
   return {articles: result?.articles ?? 0, published: result?.published ?? 0, menu_items: result?.menu_items ?? 0, menus: result?.menus ?? 0, schedules: result?.schedules ?? 0};
 }
 

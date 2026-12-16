@@ -1,3 +1,4 @@
+import type {MailSecretMeta} from "./mail-api";
 import {useEffect, useId, useState} from "react";
 import {FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox} from "@rcooler/react-admin";
 import {errorText} from "../../api";
@@ -41,12 +42,18 @@ function problemText(problem: RoutesProblem): {message: Message; values?: Record
 /** Whether all recently reporting workers that read the site's routes loaded this version. */
 function workerState(routes: MailRoutes | undefined, workers: WorkerReport[]): {tone: "ok" | "warn" | "bad" | "neutral"; message: Message; values?: Record<string, string>} {
   const site = workers.filter(worker => worker.transport?.configuration === "site" && Date.now() - new Date(worker.reported_at).getTime() <= 3 * 60_000);
-  if (!routes || routes.version === 0) return {tone: "neutral", message: "No routes are saved. Workers without their own settings deliver nothing."};
   if (site.length === 0) return {tone: "warn", message: "No recent worker is using the site's routes."};
   const failed = site.find(worker => worker.transport?.problem)?.transport;
   if (failed?.problem) return failed.attempted_generation
     ? {tone: "bad", message: "The worker could not load version {version}: {problem}", values: {version: String(failed.attempted_generation), problem: failed.problem}}
     : {tone: "bad", message: "The worker could not load the site's mail routes, so queued mail waits: {problem}", values: {problem: failed.problem}};
+  if (!routes?.version) {
+    if (site.every(worker => worker.transport?.builtin_fallback_active)) return {tone: "ok", message: "Automatic delivery to recipient mail servers"};
+    if (site.some(worker => worker.transport?.builtin_fallback_active || worker.transport?.generation)) {
+      return {tone: "warn", message: "Running workers report different mail configurations. Give every mail worker the same settings."};
+    }
+    return {tone: "neutral", message: "No routes are saved. Workers without their own settings deliver nothing."};
+  }
   if (site.some(worker => (worker.transport?.generation ?? 0) !== routes.version)) return {tone: "warn", message: "Workers load version {version} within a few seconds.", values: {version: String(routes.version)}};
   return {tone: "ok", message: "Workers deliver with version {version}.", values: {version: String(routes.version)}};
 }
@@ -95,6 +102,17 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
   const workerAuth = (key: string) => {
     const report = workers.find(worker => worker.transport?.configuration === "site")?.transport;
     return report?.connections.find(c => c.key === key)?.authentication;
+  };
+  const secretSaved = (meta: MailSecretMeta) => {
+    setLoaded(previous => {
+      if (!previous?.routes) return previous;
+      const {version, secret_keys = []} = previous.routes;
+      const keys = secret_keys.filter(key => key !== meta.key);
+      if (meta.exists) keys.push(meta.key);
+      return {...previous, routes: {...previous.routes, secret_keys: keys,
+        version: meta.base_version === version && meta.routes_version ? meta.routes_version : version}};
+    });
+    onSaved();
   };
   const finish = async (document: ReturnType<typeof documentFromDraft> | null) => {
     setPending(true);
@@ -201,10 +219,10 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
         {key: "sender", header: t("Sender override"), render: c => c.fromAddress ? <code lang="en">{c.fromAddress}</code> : t("None")},
       ]}/>
     {wizardOpen ? <MailSetupWizard existingKeys={keys} managedSecrets={routes.managed_secrets} secretsDir={routes.secrets_dir} secretKeys={routes.secret_keys}
-      onApply={applyWizardConnection} onCancel={() => setWizardOpen(false)} onSecretSaved={onSaved}/>
+      onApply={applyWizardConnection} onCancel={() => setWizardOpen(false)} onSecretSaved={secretSaved}/>
       : editing ? <ConnectionForm key={editing.index} connection={editing.connection} keys={keys.filter((_, i) => i !== editing.index)}
       fallback={draft.fallback} defaultKey={draft.defaultKey} managedSecrets={routes.managed_secrets} secretsDir={routes.secrets_dir} secretKeys={routes.secret_keys}
-      onSave={saveConnection} onCancel={() => setEditing(undefined)} onSecretSaved={onSaved}/> :
+      onSave={saveConnection} onCancel={() => setEditing(undefined)} onSecretSaved={secretSaved}/> :
       <div className="ps-mail-actions">
         <button type="button" className="ps-primary btn btn-primary" disabled={pending} onClick={() => setWizardOpen(true)}>{t("Setup wizard")}</button>
         <button type="button" className="rc-button" disabled={pending} onClick={() => setEditing({index: -1, connection: emptyConnection(draft.connections.length ? "" : "primary")})}>{t("Add connection")}</button>
@@ -255,7 +273,7 @@ export function RoutesEditor({workers, onDirty, onBusy, onSaved}: {
 function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets, secretsDir, secretKeys, onSave, onCancel, onSecretSaved}: {
   connection: ConnectionDraft; keys: string[]; fallback: string; defaultKey: string;
   managedSecrets?: boolean; secretsDir?: string; secretKeys?: string[];
-  onSave: (connection: ConnectionDraft) => void; onCancel: () => void; onSecretSaved?: () => void;
+  onSave: (connection: ConnectionDraft) => void; onCancel: () => void; onSecretSaved?: (meta: MailSecretMeta) => void;
 }) {
   const t = useMessages(mailMessages);
   const id = useId();

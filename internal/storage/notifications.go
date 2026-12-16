@@ -42,6 +42,13 @@ type AccountNotifications struct {
 // names one. Built-in texts exist in English for every notification.
 const defaultNotificationLocale = "en"
 
+func (p AccountNotifications) DeliveryLocale() string {
+	if p.Locale == "" {
+		return defaultNotificationLocale
+	}
+	return p.Locale
+}
+
 func validNotificationLocale(locale string) bool {
 	return templates.ValidLocale(locale)
 }
@@ -178,10 +185,7 @@ func (s *Store) notifyAccountTx(ctx context.Context, tx *sql.Tx, site, user uuid
 	if to == "" {
 		to = recovery.String
 	}
-	locale := prefs.Locale
-	if locale == "" {
-		locale = defaultNotificationLocale
-	}
+	locale := prefs.DeliveryLocale()
 	n.ref += ":" + user.String()
 	return s.queueNoticeTx(ctx, tx, site, settings, to, locale, n)
 }
@@ -210,10 +214,7 @@ func (s *Store) notifyAddressTx(ctx context.Context, tx *sql.Tx, site, user uuid
 	if err != nil {
 		return err
 	}
-	locale := prefs.Locale
-	if locale == "" {
-		locale = defaultNotificationLocale
-	}
+	locale := prefs.DeliveryLocale()
 	return s.queueNoticeTx(ctx, tx, site, settings, to, locale, n)
 }
 
@@ -350,6 +351,17 @@ func (s *Store) notifyRecoveryEmailChangedTx(ctx context.Context, tx *sql.Tx, si
 		ref: user.String() + ":" + now.Format(time.RFC3339Nano), values: map[string]string{"username": username}})
 }
 
+func (s *Store) notifyReviewDecidedTx(ctx context.Context, tx *sql.Tx, review EditorialReview) error {
+	settings, err := s.mailSettingsTx(ctx, tx, review.SiteID)
+	if err != nil || settings.NotificationSender == "" {
+		return err
+	}
+	revision := fmt.Sprint(review.Revision)
+	link := deskLink(settings, "articles/"+review.ContentID.String()+"?review="+revision+"#review-"+revision)
+	return s.notifyAccountTx(ctx, tx, review.SiteID, review.RequesterID, notice{key: templates.ReviewDecided,
+		ref: review.ID.String(), values: map[string]string{"title": review.Title, "revision": revision, "review_link": link}})
+}
+
 // notifyReviewRequestedTx asks the chosen reviewer, or every eligible
 // reviewer when none was chosen (at most maxReviewNotices), to review a draft.
 func (s *Store) notifyReviewRequestedTx(ctx context.Context, tx *sql.Tx, review EditorialReview, reviewer uuid.UUID) error {
@@ -394,15 +406,55 @@ func (s *Store) notifyReviewRequestedTx(ctx context.Context, tx *sql.Tx, review 
 	return nil
 }
 
-// notifyPublishedTx tells an article's owner that someone else published it,
-// or, for a scheduled publication (always), that it went live.
+func (s *Store) PublicationSubscription(ctx context.Context, site, article, user uuid.UUID) (bool, error) {
+	var following bool
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM publication_subscriptions
+        WHERE site_id=? AND content_id=? AND user_id=?)`), s.id(site), s.id(article), s.id(user)).Scan(&following)
+	return following, err
+}
+
+func (s *Store) SetPublicationSubscription(ctx context.Context, site, article, user uuid.UUID, following bool) error {
+	query := "DELETE FROM publication_subscriptions WHERE site_id=? AND content_id=? AND user_id=?"
+	if following {
+		query = "INSERT INTO publication_subscriptions (site_id,content_id,user_id) VALUES (?,?,?)"
+		if s.engine == PostgreSQL {
+			query += " ON CONFLICT DO NOTHING"
+		} else {
+			query += " ON DUPLICATE KEY UPDATE user_id=user_id"
+		}
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(article), s.id(user))
+		return err
+	})
+}
+
+// Notify the owner and current draft readers who follow this article.
+// Scheduled publication also notifies the person who scheduled it if eligible.
 func (s *Store) notifyPublishedTx(ctx context.Context, tx *sql.Tx, item PublishedItem, actor uuid.UUID, always bool) error {
-	var owner uuid.NullUUID
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT owner_id FROM content_items WHERE site_id=? AND content_id=?`),
-		s.id(item.SiteID), s.id(item.ContentID)).Scan(&owner); err != nil {
+	site, article := s.id(item.SiteID), s.id(item.ContentID)
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT owner_id FROM content_items WHERE site_id=? AND content_id=?
+        UNION SELECT u.user_id FROM publication_subscriptions f JOIN site_users u ON u.site_id=f.site_id AND u.user_id=f.user_id`+siteRoleJoin+`
+        WHERE f.site_id=? AND f.content_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
+        AND (u.locale='' OR u.locale=?) AND `+readsDraftsSQL), site, article, site, article, item.Locale)
+	if err != nil {
 		return err
 	}
-	if !owner.Valid || owner.UUID == uuid.Nil || (owner.UUID == actor && !always) {
+	var recipients []uuid.UUID
+	for rows.Next() {
+		var id uuid.NullUUID
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		if id.Valid && id.UUID != uuid.Nil && (always || id.UUID != actor) {
+			recipients = append(recipients, id.UUID)
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	if len(recipients) == 0 {
 		return nil
 	}
 	settings, err := s.mailSettingsTx(ctx, tx, item.SiteID)
@@ -413,8 +465,14 @@ func (s *Store) notifyPublishedTx(ctx context.Context, tx *sql.Tx, item Publishe
 	if err != nil {
 		return err
 	}
-	return s.notifyAccountTx(ctx, tx, item.SiteID, owner.UUID, notice{key: templates.ContentPublished,
+	n := notice{key: templates.ContentPublished,
 		ref: fmt.Sprintf("%s:%d", item.ContentID, item.Generation),
 		values: map[string]string{"publisher": publisher, "title": item.Title, "locale": item.Locale, "path": item.Path,
-			"article_link": deskLink(settings, "articles/"+item.ContentID.String())}})
+			"article_link": deskLink(settings, "articles/"+item.ContentID.String())}}
+	for _, id := range recipients {
+		if err := s.notifyAccountTx(ctx, tx, item.SiteID, id, n); err != nil {
+			return err
+		}
+	}
+	return nil
 }

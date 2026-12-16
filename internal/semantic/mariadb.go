@@ -102,6 +102,9 @@ func (i *MariaDBIndex) Prepare(ctx context.Context) error {
 	) ENGINE=InnoDB`); err != nil {
 		return indexError(ctx, "could not prepare the MariaDB semantic index activation records")
 	}
+	if _, err := conn.ExecContext(ctx, "ALTER TABLE "+i.active+" ADD COLUMN IF NOT EXISTS completed_us BIGINT"); err != nil {
+		return indexError(ctx, "could not prepare MariaDB semantic build history")
+	}
 	query := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (%s,
 		content_id BINARY(16) NOT NULL, revision BIGINT NOT NULL, generation BIGINT NOT NULL,
 		ordinal INT NOT NULL, embedding VECTOR(%d) NOT NULL,
@@ -159,6 +162,12 @@ func (i *MariaDBIndex) lockedSession(ctx context.Context, purpose string) (*sql.
 			return conn, closeSession, nil
 		}
 	}
+}
+
+func (i *MariaDBIndex) lastBuild(ctx context.Context, scope Scope) (int64, error) {
+	var stamp int64
+	err := i.queries.QueryRowContext(ctx, "SELECT COALESCE(completed_us,0) FROM "+i.active+" WHERE "+mariaScopeFilter, mariaScopeArgs(scope)...).Scan(&stamp)
+	return stamp, err
 }
 
 func (i *MariaDBIndex) Ready(ctx context.Context, scope Scope) (bool, error) {

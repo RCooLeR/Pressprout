@@ -17,7 +17,8 @@ type Problem = "" | "check" | "email" | "stale" | "rate";
 export const switchTexts: Record<string, {title: Message; description: Message}> = {
   "account.new_device_sign_in": {title: "Sign-in from a new browser", description: "When your account signs in from a browser it had not used before."},
   "review.requested": {title: "Review requests", description: "When someone asks you, or everyone who may publish, to review a draft."},
-  "content.published": {title: "Publications", description: "When someone else publishes your article, or a scheduled publication goes live."},
+  "review.decided": {title: "Review decisions", description: "When a reviewer approves your revision or requests changes."},
+  "content.published": {title: "Publications", description: "When someone else publishes an article you own or follow, or it goes live on schedule."},
 };
 
 /** Whether saving needs the password: a new, different address does; clearing it does not. */
@@ -57,7 +58,7 @@ export function ProfileNotifications({onDirty, onBusy, close}: {
   const show = (value: AccountNotifications) => {
     setStatus(value);
     setEmail(value.email ?? "");
-    setLanguage(value.locale ?? locale);
+    setLanguage(value.locale ?? "en");
     setSwitches(value.notifications);
   };
   useEffect(() => {
@@ -68,7 +69,7 @@ export function ProfileNotifications({onDirty, onBusy, close}: {
     // The language follows the desk only until the account saved its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const dirty = Boolean(status && (email.trim() !== (status.email ?? "") || language !== (status.locale ?? locale) ||
+  const dirty = Boolean(status && (email.trim() !== (status.email ?? "") || language !== (status.locale ?? "en") ||
     JSON.stringify(switches) !== JSON.stringify(status.notifications) || password));
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => { onBusy(saving); }, [saving, onBusy]);

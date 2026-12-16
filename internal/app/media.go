@@ -11,6 +11,14 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 )
 
+func writePruneReport(output io.Writer, report downloads.PruneReport, pruneErr error) error {
+	err := json.NewEncoder(output).Encode(struct {
+		downloads.PruneReport
+		Complete bool `json:"complete"`
+	}{report, pruneErr == nil})
+	return errors.Join(pruneErr, err)
+}
+
 func mediaCommand(output io.Writer) *cli.Command {
 	return &cli.Command{Name: "media", Usage: "Maintain the private media and file store", Commands: []*cli.Command{{
 		Name:  "retire-version",
@@ -75,10 +83,7 @@ func mediaCommand(output io.Writer) *cli.Command {
 			}
 			defer store.Close()
 			report, err := downloads.Prune(ctx, dir, store, downloads.PruneOptions{Grace: c.Duration("grace"), Apply: c.Bool("apply"), Mirror: mirror})
-			if err != nil {
-				return err
-			}
-			return json.NewEncoder(output).Encode(report)
+			return writePruneReport(output, report, err)
 		},
 	}}}
 }

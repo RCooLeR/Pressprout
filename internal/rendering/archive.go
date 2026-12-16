@@ -59,6 +59,8 @@ type ArchivePage struct {
 	ChoiceFilters                                                                           map[string]string
 	Intro                                                                                   template.HTML
 	Robots                                                                                  string
+	Sharing                                                                                 *article.SEO
+	SEOCanonical                                                                            string
 	SEOTitle                                                                                string
 	SiteTitle, Tagline, SiteURL, Description                                                string
 	SearchURL, SearchLabel                                                                  string
@@ -90,7 +92,15 @@ type ArchiveTranslation struct {
 // Archive entries can use the same .Head contract as article templates. The
 // shared template escapes editorial labels and URLs before insertion into HTML.
 var archiveHead = template.Must(template.New("archive-head").Parse(`<title>{{with .Archive}}{{if .SEOTitle}}{{.SEOTitle}}{{else}}{{.Title}}{{end}}{{else}}{{.Content.Title}}{{end}}</title>
-{{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
+{{$canonical := .CanonicalURL}}{{with .Archive}}{{if .SEOCanonical}}{{$canonical = .SEOCanonical}}{{end}}{{end}}
+{{if $canonical}}<link rel="canonical" href="{{$canonical}}">{{end}}
+{{with .Archive}}{{with .Sharing}}<meta property="og:type" content="website">
+<meta property="og:url" content="{{$canonical}}">
+<meta property="og:title" content="{{.SocialTitle}}">
+{{if .SocialDescription}}<meta property="og:description" content="{{.SocialDescription}}">{{end}}
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{.TwitterTitle}}">
+{{if .TwitterDescription}}<meta name="twitter:description" content="{{.TwitterDescription}}">{{end}}{{end}}{{end}}
 {{with .Archive}}{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}{{if .Robots}}<meta name="robots" content="{{.Robots}}">{{else if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}{{range .SiteMeta}}<meta name="{{.Name}}" content="{{.Content}}">
 {{end}}{{range .Translations}}<link rel="alternate" hreflang="{{.Locale}}" href="{{.URL}}">
 {{end}}{{if .RSS}}<link rel="alternate" type="application/rss+xml" href="{{.RSS}}" title="{{.Title}}">{{end}}

@@ -31,9 +31,13 @@
     "subject": "검토 요청: {{title}}",
     "body": "{{requester}} 님이 “{{title}}” ({{locale}})의 검토를 요청했습니다.\n\n편집 패널에서 초안 열기:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "검토 결과: {{title}}",
+    "body": "검토 결과: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "게시됨: {{title}}",
-    "body": "{{publisher}} 님이 회원님의 글 “{{title}}” ({{locale}})을 {{path}}에 게시했습니다.\n\n편집 패널에서 열기:\n{{article_link}}"
+    "body": "{{publisher}} 님이 글 “{{title}}” ({{locale}})을 {{path}}에 게시했습니다.\n\n편집 패널에서 열기:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "새 Pressprout 계정: {{username}}",

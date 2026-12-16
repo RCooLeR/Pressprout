@@ -34,7 +34,7 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, operati
 	}
 	result := Result{Release: proof}
 	if operation == "getSiteHealth" {
-		result.Data, err = s.Store.DatabaseHealth(ctx)
+		result.Data, err = s.Store.DatabaseHealth(ctx, a.SiteID)
 		if err != nil {
 			return fail(err)
 		}

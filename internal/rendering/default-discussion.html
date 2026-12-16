@@ -32,7 +32,11 @@
     {{if .Discussion.Submitted}}<p role="status">{{t .Locale "discussion.pending"}}</p>{{end}}
     {{with .Discussion.Problem}}<p role="alert">{{.}}</p>{{end}}
     {{with .Discussion.Restart}}<p><a href="{{.}}">{{t $.Locale "discussion.restart"}}</a></p>{{end}}
-    {{with .Discussion.RetryForm}}{{template "discussion-form" .}}{{end}}
+    {{with .Discussion.RetryForm}}
+      {{if .NewComment}}<details><summary>{{t .Locale "discussion.leave-comment"}}</summary>
+        {{template "discussion-form" .}}</details>
+      {{else}}{{template "discussion-form" .}}{{end}}
+    {{end}}
     {{if not .Discussion.Open}}<p>{{t .Locale "discussion.closed"}}</p>{{end}}
     {{if .Discussion.Items}}
     <ol>

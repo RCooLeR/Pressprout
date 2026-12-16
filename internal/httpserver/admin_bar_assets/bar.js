@@ -121,16 +121,30 @@
       }
     }
 
-    async probeAnonymous() {
-      if (!sameOrigin || !ctx.page?.content_id) return;
+    async probeAnonymous(trace) {
+      if (!ctx.page?.content_id || this.probing) return;
+      const report = (text) => {
+        this.anonProbe = text;
+        const status = this.shadowRoot.querySelector("[data-probe-result]");
+        if (status) status.textContent = text;
+      };
+      this.probing = true;
+      report(trace ? "Tracing uncached render…" : "Checking anonymous cache…");
       try {
-        this.anonProbe = { loading: true };
-        this.render();
-        this.anonProbe = await apiFetch(`/content/${encodeURIComponent(ctx.page.content_id)}/diagnostics`, { method: "POST" });
-        this.render();
+        if (trace) {
+          const result = await apiFetch(`/content/${encodeURIComponent(ctx.page.content_id)}/diagnostics`, { method: "POST" });
+          report(`Uncached render: ${result.cache} · ${fmtDur(result.duration_us || 0)} · ${result.sql_calls || 0} SQL`);
+        } else {
+          const url = new URL(location.origin);
+          url.pathname = ctx.page.path;
+          const response = await fetch(url, {method: "HEAD", credentials: "omit", mode: "same-origin", redirect: "error", cache: "no-store"});
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          report(`Cache-Status: ${response.headers.get("Cache-Status") || "unknown"}`);
+        }
       } catch (e) {
-        this.anonProbe = { error: e.message };
-        this.render();
+        report(`${trace ? "Trace" : "Cache check"} failed: ${e.message}`);
+      } finally {
+        this.probing = false;
       }
     }
 
@@ -288,8 +302,12 @@
         debugHTML = this.renderDrawer(dbg, page, totalWarns, totalErrs);
       }
 
+      const focused = this.shadowRoot.activeElement?.dataset.act;
       this.shadowRoot.innerHTML = `<style>${styles}</style>${barHTML}${this.toast ? `<div class="toast">${esc(this.toast)}</div>` : ""}${debugHTML}`;
       this.bindEvents();
+      if (focused === "probe-anon" || focused === "trace-render") {
+        this.shadowRoot.querySelector(`[data-act="${focused}"]`)?.focus({preventScroll: true});
+      }
     }
 
     renderDrawer(dbg, page, totalWarns, totalErrs) {
@@ -323,9 +341,9 @@
           <div class="action-row">
             <a class="action-btn" href="${adminBase}/tools/diagnostics">Open Full Inspector in Desk</a>
             ${page.content_id ? `<button class="action-btn" data-act="probe-anon">Probe Anonymous Cache</button>` : ""}
+            ${page.content_id && sameOrigin ? `<button class="action-btn" data-act="trace-render">Trace uncached render</button>` : ""}
             ${ctx.capabilities?.cache_purge ? `<button class="action-btn" data-act="purge">Purge Site Cache</button>` : ""}
           </div>
-          ${this.anonProbe ? `<div class="card"><div class="card-label">Anonymous Cache Probe</div><div class="card-val">${this.anonProbe.loading ? "Probing…" : this.anonProbe.error ? esc(this.anonProbe.error) : `${esc(this.anonProbe.cache)} · ${fmtDur(this.anonProbe.duration_us || 0)} · ${this.anonProbe.sql_calls || 0} SQL`}</div></div>` : ""}
         `;
       } else if (this.debugTab === "sql") {
         const ops = t?.operations || [];
@@ -351,6 +369,7 @@
           </div>
           <div class="action-row">
             ${page.content_id ? `<button class="action-btn" data-act="probe-anon">Probe Anonymous Cache</button>` : ""}
+            ${page.content_id && sameOrigin ? `<button class="action-btn" data-act="trace-render">Trace uncached render</button>` : ""}
             ${ctx.capabilities?.cache_purge ? `<button class="action-btn" data-act="purge">Purge Site Cache</button>` : ""}
           </div>
         `;
@@ -398,6 +417,10 @@
             </tr>`).join("") : `<tr><td colspan="5">No warnings or errors recorded on this instance.</td></tr>`}
           </tbody></table>
         `;
+      }
+
+      if (page.content_id && ctx.debug_enabled && ["overview", "cache"].includes(this.debugTab)) {
+        body += `<div role="status" data-probe-result>${esc(this.anonProbe)}</div>`;
       }
 
       const tabs = [
@@ -469,8 +492,8 @@
             this.loadDebugData();
           } else if (act === "purge") {
             this.purgeCache();
-          } else if (act === "probe-anon") {
-            this.probeAnonymous();
+          } else if (act === "probe-anon" || act === "trace-render") {
+            this.probeAnonymous(act === "trace-render");
           }
         });
       });
