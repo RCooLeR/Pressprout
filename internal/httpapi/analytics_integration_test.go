@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/provideranalytics"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -59,6 +61,54 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		t.Helper()
 		must(json.Unmarshal(reply.Body.Bytes(), value))
 	}
+
+	t.Run("PageSpeed request limits", func(t *testing.T) {
+		const path = "/api/v1/analytics/integrations/google/pagespeed"
+		var calls atomic.Int32
+		provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			_, _ = w.Write([]byte(`{}`))
+		}))
+		defer provider.Close()
+		previous := api.providerAnalytics
+		defer func() { api.providerAnalytics = previous }()
+		api.providerAnalytics = provideranalytics.NewService(store, nil).WithEndpoints(provideranalytics.Endpoints{PageSpeedBase: provider.URL})
+		for _, tc := range []struct {
+			body string
+			want string
+		}{{"{}", origin.String()}, {`{"url":"https://example.org/article"}`, "https://example.org/article"}} {
+			reply := request("POST", path, analyst, "", json.RawMessage(tc.body), 200)
+			var report provideranalytics.PageSpeedReport
+			decodeBody(reply, &report)
+			if report.URL != tc.want {
+				t.Fatalf("PageSpeed target = %q, want %q", report.URL, tc.want)
+			}
+		}
+		for _, tc := range []struct {
+			body   string
+			status int
+		}{
+			{`{"url":"https://example.org/` + strings.Repeat("a", 8192) + `"}`, 413},
+			{`{"url":"https://example.org","url":""}`, 400},
+			{`{}{}`, 400},
+			{`{"extra":true}`, 400},
+			{`{"url":`, 400},
+		} {
+			r := httptest.NewRequest("POST", origin.String()+path, strings.NewReader(tc.body))
+			r.ContentLength = -1
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Origin", origin.String())
+			r.AddCookie(&http.Cookie{Name: api.cookie, Value: analyst})
+			w := httptest.NewRecorder()
+			api.ServeHTTP(w, r)
+			if w.Code != tc.status {
+				t.Errorf("PageSpeed POST = %d, want %d", w.Code, tc.status)
+			}
+		}
+		if calls.Load() != 4 {
+			t.Errorf("provider calls = %d, want two strategies per valid request", calls.Load())
+		}
+	})
 
 	published, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
 		Locale: "en", Slug: "seed-guide", Title: "Seed guide", Body: json.RawMessage(`[]`)})

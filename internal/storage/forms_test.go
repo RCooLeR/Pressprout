@@ -184,13 +184,24 @@ func TestPublicFormContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, err := s.ListSiteForms(ctx, site, "")
+	scope := EditorialScope{SiteID: site}
+	first, err := s.ListSiteForms(ctx, scope, "")
 	if err != nil || len(first.Items) != 200 || first.NextCursor != "unused-198" {
 		t.Fatalf("first page: %d, %q, %v", len(first.Items), first.NextCursor, err)
 	}
-	last, err := s.ListSiteForms(ctx, site, first.NextCursor)
+	last, err := s.ListSiteForms(ctx, scope, first.NextCursor)
 	if err != nil || len(last.Items) != 1 || last.Items[0].Key != def.Key || last.NextCursor != "" {
 		t.Fatalf("last page: %+v, %v", last, err)
+	}
+	// A page of other locales must neither hide a match nor produce a cursor.
+	foreign := def
+	foreign.Key, foreign.Locale = "z-survey", "fr"
+	if _, err := s.SaveForm(ctx, site, 0, foreign); err != nil {
+		t.Fatal(err)
+	}
+	scoped, err := s.ListSiteForms(ctx, EditorialScope{SiteID: site, Locale: "fr"}, "")
+	if err != nil || len(scoped.Items) != 1 || scoped.Items[0].Key != foreign.Key || scoped.NextCursor != "" {
+		t.Fatalf("scoped page: %d, %q, %v", len(scoped.Items), scoped.NextCursor, err)
 	}
 	item := last.Items[0]
 	item.Definition.Title = "Last edited"

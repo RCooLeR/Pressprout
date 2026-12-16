@@ -69,6 +69,7 @@ type QualityFinding struct {
 type QualityQuery struct {
 	SiteID, ActorID, ContentID, After uuid.UUID
 	State, Rule, Locale               string
+	CredentialLocale                  string // A credential can be narrower than the actor's site grant.
 	AssignedToMe                      bool
 	Limit                             int
 }
@@ -412,6 +413,12 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 			return nil, err
 		}
 		in.Locale = locale
+	}
+	if in.CredentialLocale != "" {
+		if in.Locale != "" && in.Locale != in.CredentialLocale {
+			return nil, ErrQualityForbidden
+		}
+		in.Locale = in.CredentialLocale
 	}
 	var result []QualityFinding
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {

@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	kitsendgrid "github.com/RCooLeR/kit/sendgrid"
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestSendGridRoutesAndBoundary(t *testing.T) {
 	document := []byte(`{"version":1,"default":"primary","connections":{"primary":{"transport":"sendgrid","region":"eu","token_file":"/secret","from_address":"override@example.test"}}}`)
-	routes, err := buildRoutes(document, routeSource{}, nil)
+	routes, err := buildRoutes(document, routeSource{dir: "."}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestSendGridRoutesAndBoundary(t *testing.T) {
 
 func TestSendGridInvalidRoutes(t *testing.T) {
 	for _, doc := range []string{`{"version":1,"default":"x","connections":{"x":{"transport":"sendgrid"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"sendgrid","region":"other","token_file":"/secret"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"sendgrid","region":"us","domain":"bad","token_file":"/secret"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"sendgrid","region":"us","message_stream":"bad","token_file":"/secret"}}}`} {
-		if err := ValidateRoutesDocument([]byte(doc)); err == nil {
+		if _, err := buildRoutes([]byte(doc), routeSource{dir: "."}, nil); err == nil {
 			t.Fatal("invalid route accepted")
 		}
 	}

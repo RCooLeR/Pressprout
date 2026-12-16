@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type routesSnapshotFixture struct {
@@ -49,7 +49,7 @@ func TestSiteRoutesReloadCredentialsAndRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture := &routesSnapshotFixture{snapshot: storage.MailRoutesSnapshot{Version: 1, Generation: 1, Document: document}}
-	worker := &SiteRoutes{store: fixture, siteID: uuid.New()}
+	worker := &SiteRoutes{store: fixture, siteID: uuid.New(), secretsDir: filepath.Dir(path)}
 	if changed, err := worker.Refresh(t.Context()); err != nil || !changed {
 		t.Fatalf("first load: %v %v", changed, err)
 	}

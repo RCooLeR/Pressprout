@@ -57,13 +57,23 @@ type SiteFormsPage struct {
 	NextCursor string            `json:"next_cursor,omitempty"`
 }
 
-func (s *Store) ListSiteForms(ctx context.Context, siteID uuid.UUID, after string) (SiteFormsPage, error) {
+// ListSiteForms applies the credential's locale before the page limit and cursor.
+func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after string) (SiteFormsPage, error) {
 	const limit = 200
-	if siteID == uuid.Nil || after != "" && !formKeyPattern.MatchString(after) {
+	if scope.SiteID == uuid.Nil || after != "" && !formKeyPattern.MatchString(after) {
 		return SiteFormsPage{}, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT form_key,version,definition
-        FROM public_forms WHERE site_id=? AND form_key>? ORDER BY form_key ASC LIMIT ?`), s.id(siteID), after, limit+1)
+	query := "SELECT form_key,version,definition FROM public_forms WHERE site_id=? AND form_key>?"
+	args := []any{s.id(scope.SiteID), after}
+	if scope.Locale != "" {
+		if s.engine == PostgreSQL {
+			query += " AND definition->>'locale'=?"
+		} else {
+			query += " AND JSON_UNQUOTE(JSON_EXTRACT(definition,'$.locale'))=?"
+		}
+		args = append(args, scope.Locale)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY form_key ASC LIMIT ?"), append(args, limit+1)...)
 	if err != nil {
 		return SiteFormsPage{}, err
 	}

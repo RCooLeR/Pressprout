@@ -100,7 +100,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--trace-capacity` | `PRESSPROUT_TRACE_CAPACITY` | `256` | Max sampled traces retained in memory per instance. |
 | `--trace-retention` | `PRESSPROUT_TRACE_RETENTION` | `15m` | Retention window for sampled traces, from 1 to 1,440 whole minutes. |
 | `--mail-from` | `PRESSPROUT_MAIL_FROM` | *(recovery-from)* | Default sender mailbox for test emails from the Desk. |
-| `--mail-secrets-dir` | `PRESSPROUT_MAIL_SECRETS_DIR` | *(none)* | Absolute `0700` directory for Desk-managed write-only mail provider credentials. |
+| `--mail-secrets-dir` | `PRESSPROUT_MAIL_SECRETS_DIR` | *(none)* | Set the same private absolute directory (`0700`) on `serve` and each `worker` for [site-managed mail credential files](../mail-providers.md#routing-rotation-and-operational-checks). |
 | `--postmark-event-username` / `--postmark-event-password-file` | `PRESSPROUT_POSTMARK_EVENT_USERNAME` / `_PASSWORD_FILE` | *(none)* | Basic-auth credentials for incoming Postmark bounce/delivery event webhooks. |
 | `--news-publication-name` | `PRESSPROUT_NEWS_PUBLICATION_NAME` | *(none)* | Enables the Google News sitemap for core Posts under this publication name. |
 | `--content-fallback-locale` / `--search-fallback-locale` | `PRESSPROUT_CONTENT_FALLBACK_LOCALE` / `PRESSPROUT_SEARCH_FALLBACK_LOCALE` | *(none)* | Fallback locale offered for missing translations or empty search results. |

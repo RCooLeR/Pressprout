@@ -235,7 +235,7 @@ func (a *API) saveMailRoutes(w http.ResponseWriter, r *http.Request, p access.Pr
 	}
 	var document []byte
 	if len(in.Document) != 0 && string(in.Document) != "null" {
-		if err := mail.ValidateRoutesDocument(in.Document); err != nil {
+		if err := mail.ValidateRoutesDocument(in.Document, a.mailSecretsDir); err != nil {
 			problem(w, http.StatusUnprocessableEntity, "routes", err.Error())
 			return
 		}

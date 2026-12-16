@@ -3,7 +3,6 @@ package httpapi
 import (
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -261,8 +260,8 @@ func (a *API) googlePageSpeed(w http.ResponseWriter, r *http.Request, p access.P
 	var reqBody struct {
 		URL string `json:"url"`
 	}
-	if r.Body != nil {
-		_ = json.NewDecoder(r.Body).Decode(&reqBody)
+	if r.Body != nil && r.Body != http.NoBody && !decode(w, r, &reqBody, 8<<10) {
+		return
 	}
 	target := strings.TrimSpace(reqBody.URL)
 	if target == "" {
