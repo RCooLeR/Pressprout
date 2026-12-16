@@ -1,0 +1,1 @@
+ALTER TABLE outbound_webhooks MODIFY COLUMN secret_hmac VARCHAR(256) NOT NULL DEFAULT '';

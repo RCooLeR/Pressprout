@@ -60,6 +60,14 @@ Use **Jobs › Load more** to continue back through the filtered history. The co
 ## 4. Outbound Webhooks, Visual Form Builder & Audit Log
 
 ### Outbound Webhooks (`Tools › Webhooks`)
+Before upgrading a site with signed webhooks, give `serve` and all workers the same private
+`PRESSPROUT_WEBHOOK_SECRET_KEY_FILE`. Generate a dedicated random 32-byte key encoded as
+64 hexadecimal digits. Keep a separate secure backup of the key and restore it with the site.
+Schema 380 expands the secret column. Startup with the key encrypts legacy signing secrets
+and verifies previously encrypted values. A wrong key stops startup. Without a key, unsigned
+hooks still work, but signed hooks cannot be created, updated or delivered. Older database
+backups may contain the original signing secrets.
+
 Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord bots, CRMs) to Pressprout lifecycle events (`content.published`, `content.unpublished`, `form.submitted`, `comment.created`, etc.):
 - **HMAC-SHA256 request signing** with per-webhook secret verification headers
 - The `webhooks` queue makes up to five attempts for real events and three for explicit tests, with exponential backoff. Each attempt appears in `outbound_webhook_deliveries`. Deduplicate by `X-Pressprout-Delivery` because a lost acknowledgement can cause a repeat delivery. Retries follow URL corrections and skip disabled hooks or events that the hook no longer subscribes to. Explicit tests bypass the event filter.
@@ -95,6 +103,10 @@ Filter the site's audit entries by action. Use **Load more** for older entries. 
 ## 6. First-Party Analytics & Regional Consent (`analytics` & `consent`)
 
 The Google dashboard reuses a PageSpeed report only for the same address and device. A manual test shows its results in the current view and leaves the configured dashboard cache alone. Refreshing Google credentials preserves the settings version. Changes and disconnects during a refresh take precedence.
+
+Custom Plausible, Matomo and Umami API hosts must use public HTTPS URLs. Enter the final
+base URL, including any installation path, without credentials, a query or a fragment.
+The analytics client connects directly to public addresses and refuses redirects.
 
 - **Privacy-First Built-in Analytics**: Cookie-free daily statistics for site traffic, top articles, listings, referrers, and reader search queries — stored in your own SQL database with zero third-party tracking scripts required.
 - **Built-in Consent & Regional Policy**: Configure a lightweight, accessible consent banner with **regional geolocation rules** (via offline MaxMind/DB-IP GeoIP or trusted reverse-proxy headers), versioned consent policies, proof receipts, and built-in consent-gated vendor integrations (**GA4**, **Google Tag Manager**, **Google Ads**, **Microsoft Clarity**, **UET**, pixels, and embeds).

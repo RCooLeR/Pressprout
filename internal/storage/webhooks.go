@@ -27,6 +27,9 @@ const (
 	webhookSecretEncPref  = "enc:v1:"
 )
 
+// ErrWebhookSecretKey prevents unsigned fallback for a signed subscription.
+var ErrWebhookSecretKey = errors.New("a webhook signing secret requires --webhook-secret-key-file")
+
 // SupportedWebhookEvents lists the canonical event names outbound webhooks can subscribe to.
 var SupportedWebhookEvents = []string{
 	"content.published",
@@ -73,7 +76,7 @@ type OutboundWebhookInput struct {
 
 // SetWebhookSecretKey configures a 32-byte key (derived via SHA-256 if not 32 bytes)
 // used to seal outbound webhook signing secrets with AES-256-GCM before persisting
-// them to SQL. Passing nil disables sealing.
+// them to SQL. Passing nil disables signed webhooks.
 func (s *Store) SetWebhookSecretKey(raw []byte) {
 	if len(raw) == 0 {
 		s.webhookSecretKey.Store(nil)
@@ -94,7 +97,7 @@ func (s *Store) sealWebhookSecret(siteID, webhookID uuid.UUID, plaintext string)
 	}
 	key := s.webhookSecretKey.Load()
 	if key == nil {
-		return plaintext, nil
+		return "", ErrWebhookSecretKey
 	}
 	block, err := aes.NewCipher(key[:])
 	if err != nil {
@@ -114,12 +117,12 @@ func (s *Store) sealWebhookSecret(siteID, webhookID uuid.UUID, plaintext string)
 }
 
 func (s *Store) openWebhookSecret(siteID, webhookID uuid.UUID, stored string) (string, error) {
-	if !strings.HasPrefix(stored, webhookSecretEncPref) {
-		return stored, nil
+	if stored == "" {
+		return "", nil
 	}
 	key := s.webhookSecretKey.Load()
-	if key == nil {
-		return "", errors.New("webhook secret key is required to decrypt stored signing secret")
+	if key == nil || !strings.HasPrefix(stored, webhookSecretEncPref) {
+		return "", ErrWebhookSecretKey
 	}
 	raw, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(stored, webhookSecretEncPref))
 	if err != nil {
@@ -143,6 +146,67 @@ func (s *Store) openWebhookSecret(siteID, webhookID uuid.UUID, stored string) (s
 		return "", err
 	}
 	return string(plain), nil
+}
+
+// PrepareWebhookSecrets verifies the deployment key and seals pre-upgrade
+// values before serving or delivering. Keep one transaction so a wrong key
+// cannot leave some subscriptions encrypted under a different key.
+func (s *Store) PrepareWebhookSecrets(ctx context.Context) error {
+	if s.webhookSecretKey.Load() == nil {
+		return ErrWebhookSecretKey
+	}
+	type record struct {
+		site, hook uuid.UUID
+		value      string
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		const batchSize = 64
+		var after []any
+		for {
+			query := "SELECT site_id,webhook_id,secret_hmac FROM outbound_webhooks WHERE secret_hmac<>''"
+			if after != nil {
+				query += " AND (site_id,webhook_id)>(?,?)"
+			}
+			query += fmt.Sprintf(" ORDER BY site_id,webhook_id LIMIT %d FOR UPDATE", batchSize)
+			rows, err := tx.QueryContext(ctx, s.bind(query), after...)
+			if err != nil {
+				return err
+			}
+			var batch []record
+			for rows.Next() {
+				var r record
+				if err := rows.Scan(&r.site, &r.hook, &r.value); err != nil {
+					rows.Close()
+					return err
+				}
+				batch = append(batch, r)
+			}
+			if err := rows.Err(); err != nil {
+				return err
+			}
+			for _, r := range batch {
+				if strings.HasPrefix(r.value, webhookSecretEncPref) {
+					if _, err := s.openWebhookSecret(r.site, r.hook, r.value); err != nil {
+						return errors.New("cannot decrypt a stored webhook signing secret with the configured key")
+					}
+					continue
+				}
+				sealed, err := s.sealWebhookSecret(r.site, r.hook, r.value)
+				if err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, s.bind("UPDATE outbound_webhooks SET secret_hmac=? WHERE site_id=? AND webhook_id=?"),
+					sealed, s.id(r.site), s.id(r.hook)); err != nil {
+					return err
+				}
+			}
+			if len(batch) < batchSize {
+				return nil
+			}
+			last := batch[len(batch)-1]
+			after = []any{s.id(last.site), s.id(last.hook)}
+		}
+	})
 }
 
 func validateWebhookInput(in OutboundWebhookInput) (OutboundWebhookInput, error) {
@@ -312,6 +376,8 @@ func (s *Store) UpdateWebhook(ctx context.Context, siteID, webhookID uuid.UUID, 
 				return err
 			}
 			secret = sealed
+		} else if _, err := s.openWebhookSecret(siteID, webhookID, existingSecret); err != nil {
+			return err
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE outbound_webhooks SET name=?,target_url=?,events_json=?,secret_hmac=?,enabled=?,updated_at=?
 			WHERE site_id=? AND webhook_id=?`),

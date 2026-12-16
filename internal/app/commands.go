@@ -50,6 +50,7 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 			&cli.StringFlag{Name: "dsn-file", Usage: "File containing the database driver's connection string", Sources: cli.EnvVars("PRESSPROUT_DB_DSN_FILE")},
 			mailSearchKeyFlag(),
 			postmarkEventKeyFlag(),
+			&cli.StringFlag{Name: "webhook-secret-key-file", Usage: "Private 64-hex encryption key for outbound webhook signing secrets", Sources: cli.EnvVars("PRESSPROUT_WEBHOOK_SECRET_KEY_FILE")},
 		},
 		Commands: []*cli.Command{
 			versionCommand(output),
