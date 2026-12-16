@@ -20,6 +20,8 @@ test(
       ),
     );
     assert.deepEqual(manifest.owners, [{ ID: "commerce.catalog", Version: "0.1.0", Digest: "a".repeat(64) }]);
+    assert.ok(manifest.spa_prefixes.includes("remote-mcp"), "direct OAuth consent links must open the Desk");
+    assert.ok(manifest.spa_prefixes.includes("agents"), "direct agent and approval inbox links must open the Desk");
     assert.ok(manifest.spa_prefixes.includes("extensions/commerce/catalog/product-inspector"));
     const tree = JSON.parse(
       node([
