@@ -108,7 +108,7 @@ A stale `If-Match` returns 412 with the current version in `ETag`, and a revisio
 | --- | --- |
 | `GET /.well-known/oauth-protected-resource` | RFC 9728 protected resource metadata pointing to `/mcp` and OAuth authorization server. |
 | `GET /.well-known/oauth-authorization-server` | OAuth 2.1 + S256 PKCE metadata (authorization, token, revocation, optional loopback `/oauth/register`). |
-| `POST /oauth/register` | Opt-in Loopback-only RFC 7591 Dynamic Client Registration (strictly `127.0.0.1` / `[::1]` / `localhost` redirect URIs). |
+| `POST /oauth/register` | Opt-in [loopback registration](../remote-mcp.md#opt-in-loopback-only-dynamic-client-registration). Use a different host from the Desk and complete consent within ten minutes. |
 | `POST /mcp` | Streamable HTTP MCP transport (supports optional `X-Pressprout-MCP-Profile: all\|editorial\|builder\|ops`). |
 
 ### Tool Families (~180+ Tools)
