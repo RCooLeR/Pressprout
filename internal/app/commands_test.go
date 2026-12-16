@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,9 +13,81 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/urfave/cli/v3"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+func TestWebhookDeploymentKeyContract(t *testing.T) {
+	ctx := t.Context()
+	engine, dsn := ManagedTestDatabase(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(storage.Migrate(ctx, engine, dsn))
+	open := func() *storage.Store {
+		store, err := storage.Open(ctx, engine, dsn)
+		must(err)
+		t.Cleanup(func() { store.Close() })
+		return store
+	}
+	server, worker := open(), open()
+	dir := t.TempDir()
+	t.Setenv("PRESSPROUT_PRIVATE_FILES_DIR", dir)
+	t.Setenv("PRESSPROUT_WEBHOOK_SECRET_KEY_FILE", "")
+	start := func(cmd *cli.Command, store *storage.Store) error {
+		cmd.Action = func(ctx context.Context, c *cli.Command) error {
+			return prepareWebhookSecrets(ctx, c, store)
+		}
+		root := rootCommand(io.Discard, nil, nil)
+		root.Commands = []*cli.Command{cmd}
+		return root.Run(ctx, []string{"pressprout", cmd.Name})
+	}
+	ready := make(chan error, 2)
+	go func() { ready <- start(serveCommand(io.Discard), server) }()
+	go func() { ready <- start(workerCommand(io.Discard), worker) }()
+	first, second := <-ready, <-ready
+	must(first)
+	must(second)
+	entries, err := os.ReadDir(dir)
+	must(err)
+	if len(entries) != 1 || entries[0].Name() != webhookKeyName {
+		t.Fatal("expected one persistent webhook key")
+	}
+	info, err := entries[0].Info()
+	must(err)
+	if info.Mode().Perm()&0077 != 0 {
+		t.Fatal("generated webhook key is not private")
+	}
+	site := uuid.New()
+	input := storage.OutboundWebhookInput{Name: "Delivery", TargetURL: "https://example.com/hook", Events: []string{"content.published"}, Secret: uuid.NewString()}
+	hook, err := server.CreateWebhook(ctx, site, input)
+	must(err)
+	for _, reader := range []*storage.Store{worker, open()} {
+		if reader != worker {
+			must(start(workerCommand(io.Discard), reader))
+		}
+		_, secret, err := reader.ReadWebhookWithSecret(ctx, site, hook.WebhookID)
+		must(err)
+		if secret != input.Secret {
+			t.Fatal("worker could not read the original signing secret")
+		}
+	}
+	path := filepath.Join(dir, webhookKeyName)
+	original := filepath.Join(dir, "original.key")
+	must(os.Rename(path, original))
+	if start(workerCommand(io.Discard), open()) == nil {
+		t.Fatal("lost key was silently replaced")
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("unexpected replacement key")
+	}
+	t.Setenv("PRESSPROUT_WEBHOOK_SECRET_KEY_FILE", original)
+	must(start(workerCommand(io.Discard), open()))
+}
 
 func TestLoadWebhookKey(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "webhook-key")
