@@ -52,6 +52,7 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 		wantStatus, code           int
 	}{
 		{"normalized same locale", edit, "en", `{"path":"/%65n/cafe%CC%81/","status":301,"expected_version":7}`, "/en/café", 301, 200},
+		{"create only", edit, "", `{"path":"/old","status":302,"expected_version":7,"create_only":true}`, "/old", 302, 200},
 		{"unprefixed legacy", edit, "", `{"path":"/old","status":302,"expected_version":7}`, "/old", 302, 200},
 		{"scoped deletion", remove, "en", `{"path":"/en/old","expected_version":7}`, "/en/old", 0, 200},
 		{"temporary redirect", edit, "en", `{"path":"/en/old","status":307,"expected_version":7}`, "/en/old", 307, 200},
@@ -71,7 +72,7 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 			w := httptest.NewRecorder()
 			change, ok := readArticleRedirectMutation(w, r, storage.LanguageLayout{}, tc.locale, 7)
 			if ok != (tc.code == http.StatusOK) || w.Code != tc.code ||
-				change.Path != tc.wantPath || change.Status != tc.wantStatus || (ok && change.ExpectedVersion != 7) {
+				change.CreateOnly != (tc.name == "create only") || change.Path != tc.wantPath || change.Status != tc.wantStatus || (ok && change.ExpectedVersion != 7) {
 				t.Fatalf("mutation = %+v, %t, HTTP %d", change, ok, w.Code)
 			}
 			if tc.code == http.StatusPreconditionFailed && w.Header().Get("ETag") != `"7"` {

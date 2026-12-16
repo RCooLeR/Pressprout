@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {ListTable, Notice, PostBox, ScreenHeader, SegmentedControl} from "@rcooler/react-admin";
 import {APIError, can} from "../../api";
 import type {ContentType} from "../../api";
@@ -72,10 +72,19 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
   const sectionsOn = moduleOn(session, "sections");
-  const version = useRef(0);
+  const root = useRef<HTMLElement>(null);
+  const pendingFocus = useRef<{id: string; direction: TreeMove} | undefined>(undefined);
+  useLayoutEffect(() => {
+    const focus = pendingFocus.current;
+    if (!focus || pending || !tree) return;
+    pendingFocus.current = undefined;
+    const row = root.current?.querySelector(`[data-page-tree-node="${CSS.escape(focus.id)}"]`);
+    const control = row?.querySelector<HTMLElement>(`[data-move="${focus.direction}"]`) ??
+      row?.querySelector<HTMLElement>("[data-move]") ?? row?.querySelector<HTMLElement>("button");
+    control?.focus();
+  }, [pending, tree]);
 
   const apply = useCallback((data: PageTreeData) => {
-    version.current = data.version;
     setTree(data);
     setNodes(buildPageTree(data.nodes));
     setSelected(previous => new Set([...previous].filter(id => data.outside.some(node => node.translation_group_id === id))));
@@ -120,16 +129,20 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
       setCursors(next);
       apply(data);
     }
-    catch { setFailed(true); }
+    catch {
+      // Only a successful read can supply matching rows and a revision after a write.
+      setTree(undefined);
+      setFailed(true);
+    }
     if (message) setProblem(message);
   }
 
   async function save(group: string, parent: string | undefined, position: number, done: string) {
+    if (!tree || pending) return;
     setPending(true);
     setProblem(undefined);
     try {
-      const result = await placePage(group, parent, position, version.current);
-      version.current = result.version;
+      await placePage(group, parent, position, tree.version);
       announce(done);
       await reload();
     } catch (error) {
@@ -147,19 +160,22 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     setNodes(next);
     const parentNode = place.parent ? findNode(next, place.parent) : undefined;
     const name = title(node.data);
-    void save(id, place.parent, place.position, parentNode ? t("{title} is now under {parent}.", {title: name, parent: title(parentNode.data)})
-      : t("{title} is now at the top level.", {title: name}));
+    const location = parentNode ? t("{title} is now under {parent}.", {title: name, parent: title(parentNode.data)})
+      : t("{title} is now at the top level.", {title: name});
+    void save(id, place.parent, place.position, location + " " + t("Position {position}.", {position: place.position + 1}));
   }
 
   function move(node: PageNode, direction: TreeMove) {
+    pendingFocus.current = {id: node.id, direction};
     moved(moveNode(nodes, node.id, direction, maxPageTreeDepth), node.id);
   }
 
   async function remove(node: PageNode) {
+    if (!tree || pending) return;
     setPending(true);
     setProblem(undefined);
     try {
-      version.current = (await removePage(node.id, version.current)).version;
+      await removePage(node.id, tree.version);
       announce(t("{title} removed from the tree.", {title: title(node.data)}));
       await reload();
     } catch (error) {
@@ -177,10 +193,11 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     if (!tree || pending || groups.length > remaining) return;
     setPending(true);
     setProblem(undefined);
+    let version = tree.version;
     let completed = 0;
     try {
       for (const group of groups) {
-        version.current = (await placePage(group, undefined, Number.MAX_SAFE_INTEGER, version.current)).version;
+        version = (await placePage(group, undefined, Number.MAX_SAFE_INTEGER, version)).version;
         completed++;
         const data = tree.outside.find(node => node.translation_group_id === group);
         if (data) announce(t("{title} added to the tree.", {title: title(data)}));
@@ -240,7 +257,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     </div>;
   };
 
-  return <main id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
+  return <main ref={root} id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
     <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}
       action={sectionsOn ? {label: t("Site sections"), href: deskHref("pages/sections")} : undefined}>
       {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{typeof problem === "string" ? t(problem)

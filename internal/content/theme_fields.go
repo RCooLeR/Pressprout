@@ -38,7 +38,7 @@ type BlockVideo struct {
 // VideoSubtitles is a WebVTT file in the language of Locale; Label is its name
 // in the player's menu.
 type VideoSubtitles struct {
-	URL, Locale, Label string
+	URL, Locale, Label, Kind string
 }
 
 // VideoPrefix starts the address of every public video, poster and subtitle file.

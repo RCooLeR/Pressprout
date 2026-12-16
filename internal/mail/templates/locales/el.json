@@ -31,9 +31,13 @@
     "subject": "Αίτημα ελέγχου: {{title}}",
     "body": "Ο χρήστης {{requester}} ζήτησε έλεγχο του «{{title}}» ({{locale}}).\n\nΑνοίξτε το προσχέδιο στον πίνακα σύνταξης:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Αποτέλεσμα αξιολόγησης: {{title}}",
+    "body": "Αποτέλεσμα αξιολόγησης: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Δημοσιεύτηκε: {{title}}",
-    "body": "Ο χρήστης {{publisher}} δημοσίευσε το άρθρο σας «{{title}}» ({{locale}}) στη διεύθυνση {{path}}.\n\nΑνοίξτε το στον πίνακα σύνταξης:\n{{article_link}}"
+    "body": "Ο χρήστης {{publisher}} δημοσίευσε το άρθρο «{{title}}» ({{locale}}) στη διεύθυνση {{path}}.\n\nΑνοίξτε το στον πίνακα σύνταξης:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Νέος λογαριασμός Pressprout: {{username}}",

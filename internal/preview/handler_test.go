@@ -60,8 +60,9 @@ func TestFeaturedImageUsesPrivatePreviewGrant(t *testing.T) {
 		return response
 	}
 	response := request(http.MethodGet, link.URL)
+	// Breadcrumbs may link to the public site. Cover images must use the preview path.
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `src="`+imagePath+`"`) ||
-		strings.Contains(response.Body.String(), content.FeaturedImagePrefix) || strings.Contains(response.Body.String(), service.publicOrigin.Host) {
+		strings.Contains(response.Body.String(), content.FeaturedImagePrefix) || strings.Contains(response.Body.String(), `src="`+service.publicOrigin.String()) {
 		t.Fatalf("preview did not render a same-origin cover scoped to the preview: %d", response.Code)
 	}
 	for _, method := range []string{http.MethodGet, http.MethodHead} {

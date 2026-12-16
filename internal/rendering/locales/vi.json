@@ -23,6 +23,8 @@
   "discussion.submit": "Gửi để kiểm duyệt",
   "discussion.pending": "Cảm ơn bạn. Bình luận của bạn đang chờ kiểm duyệt.",
   "discussion.restart": "Quay lại thảo luận",
+  "discussion.parent-unavailable": "Bình luận bạn đang trả lời không còn khả dụng. Bạn có thể gửi bản nháp dưới dạng bình luận riêng bên dưới.",
+  "discussion.duplicate": "Chúng tôi đã nhận được bình luận này. Bạn không cần gửi lại.",
   "discussion.conflict": "Lần gửi này xung đột với lần gửi trước. Hãy quay lại thảo luận để bắt đầu lại.",
   "discussion.invalid": "Kiểm tra tên hiển thị và bình luận, hoặc quay lại thảo luận để chọn bình luận có thể trả lời.",
   "discussion.rate-limit": "Đã gửi quá nhiều bình luận. Vui lòng thử lại sau.",

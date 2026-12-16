@@ -85,7 +85,7 @@ const descriptions: Record<BlockKind, BlockEditorMessage> = {
 };
 
 export const historyLabels: Record<HistoryAction, BlockEditorMessage> = {
-  move: "Move block", insert: "Add block", transform: "Change block type", duplicate: "Duplicate block", remove: "Remove block", pattern: "Add pattern",
+  move: "Move block", detach: "Detach section", insert: "Add block", transform: "Change block type", duplicate: "Duplicate block", remove: "Remove block", pattern: "Add pattern",
 };
 
 type FocusTarget = "wrapper" | "content" | "up" | "down";

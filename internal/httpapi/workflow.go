@@ -35,6 +35,24 @@ func (a *API) issuePreview(w http.ResponseWriter, r *http.Request, p access.Prin
 	writeJSON(w, 201, link)
 }
 
+func (a *API) listPreviews(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if a.preview == nil {
+		failure(w, storage.ErrNotFound)
+		return
+	}
+	state, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	cred, _ := r.Cookie(a.cookie)
+	items, err := a.preview.List(r.Context(), cred.Value, state.ContentID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"items": items})
+}
+
 func (a *API) revokePreview(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if a.preview == nil {
 		failure(w, storage.ErrNotFound)

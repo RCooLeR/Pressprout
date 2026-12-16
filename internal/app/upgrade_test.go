@@ -12,6 +12,21 @@ import (
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 )
 
+func TestOperationalCommandsRejectExtraArguments(t *testing.T) {
+	t.Setenv("PRESSPROUT_DB_DSN_FILE", "")
+	t.Setenv("PRESSPROUT_READINESS_URL", "invalid")
+	for _, command := range []string{"migrate", "check", "healthcheck"} {
+		var out bytes.Buffer
+		err := Run(t.Context(), []string{"pressprout", command, "plan"}, &out)
+		if err == nil || !strings.Contains(err.Error(), "named flags only") || out.Len() != 0 {
+			t.Fatalf("%s should reject positional arguments before reading settings: %v", command, err)
+		}
+		if command == "migrate" && !strings.Contains(err.Error(), "upgrade plan") {
+			t.Fatal("missing preview guidance")
+		}
+	}
+}
+
 func TestUpgradePlanArguments(t *testing.T) {
 	for _, args := range [][]string{
 		{"upgrade", "plan", "unexpected"},

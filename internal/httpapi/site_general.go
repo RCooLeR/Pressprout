@@ -69,15 +69,19 @@ func (a *API) authorityGeneralSettings(w http.ResponseWriter, r *http.Request, a
 	}
 	var input generalSettingsInput
 	var email string
+	var change storage.AdminEmailChange
 	if session {
 		var native struct {
 			generalSettingsInput
 			AdminEmail string `json:"admin_email"`
+			Action     string `json:"admin_email_action"`
+			Code       string `json:"admin_email_code"`
 		}
 		if !decode(w, r, &native, 4<<10) {
 			return
 		}
 		input, email = native.generalSettingsInput, native.AdminEmail
+		change = storage.AdminEmailChange{Action: native.Action, Code: native.Code}
 	} else {
 		// The machine input has no email member: any presence, including null or
 		// an empty string, is an unknown member and is rejected before mutation.
@@ -96,7 +100,11 @@ func (a *API) authorityGeneralSettings(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	if session {
-		result, err := service.WriteSession(ctx, authority, expected, settings)
+		result, err := service.WriteSession(ctx, authority, expected, settings, change)
+		if err == storage.ErrInvalid && change.Action != "" {
+			problem(w, 422, "invalid", "Check the pending email change and confirmation code, or request a new code.")
+			return
+		}
 		if err != nil {
 			editorialAuthorityFailure(w, err)
 			return

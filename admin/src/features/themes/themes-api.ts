@@ -109,6 +109,6 @@ export function findArticles(search: string, signal: AbortSignal) {
 }
 
 export function createPreviewLink(article: Article, release: ThemeRelease, signal: AbortSignal) {
-  return api<{url: string; expires_at: string}>(`/content/${article.content_id}/previews`, "POST",
+  return api<{id: string; url: string; expires_at: string}>(`/content/${article.content_id}/previews`, "POST",
     {revision: article.draft_revision, theme: {id: release.id, version: release.version}}, undefined, signal);
 }

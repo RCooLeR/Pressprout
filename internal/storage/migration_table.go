@@ -1,0 +1,85 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/go-sql-driver/mysql"
+)
+
+// These CREATE statements have one definition per line. SHOW CREATE
+// moves column checks to the end on MySQL and adds dialect-specific names.
+// Compare the full ordered columns and the set of keys and checks.
+func migrationTableApplied(ctx context.Context, db *sql.DB, table, source string) (bool, error) {
+	var name, ddl string
+	err := db.QueryRowContext(ctx, "SHOW CREATE TABLE "+table).Scan(&name, &ddl)
+	var absent *mysql.MySQLError
+	if errors.As(err, &absent) && absent.Number == 1146 {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	want := mysqlTableShape(source)
+	have := mysqlTableShape(ddl)
+	if name != table || want == "" || have != want {
+		return false, fmt.Errorf("unexpected definition of %s", table)
+	}
+	return true, nil
+}
+
+func mysqlTableShape(ddl string) string {
+	_, body, ok := strings.Cut(ddl, "(")
+	if !ok {
+		return ""
+	}
+	body, options, ok := strings.Cut(body, "\n)")
+	options = strings.ToLower(strings.TrimSpace(options))
+	if !ok || !strings.HasPrefix(options, "engine=innodb") {
+		return ""
+	}
+	// MySQL may repeat the table collation on each inherited VARCHAR.
+	// Only remove the redundant annotation when the table declares it.
+	binaryText := strings.Contains(options, "collate=utf8mb4_bin")
+	var columns, constraints []string
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimSuffix(strings.TrimSpace(line), ",")
+		if line == "" {
+			continue
+		}
+		line = lowerSQLSyntax(line)
+		if strings.HasPrefix(line, "index ") {
+			line = "key " + strings.TrimPrefix(line, "index ")
+		}
+		if strings.HasPrefix(line, "constraint ") {
+			_, line, _ = strings.Cut(strings.TrimPrefix(line, "constraint "), " ")
+		}
+		if i := strings.Index(line, "check ("); i >= 0 {
+			check := strings.ReplaceAll(line[i+6:], "_ascii'", "'")
+			constraints = append(constraints, "check "+normalizedCheck(check))
+			line = strings.TrimSpace(line[:i])
+		}
+		if line == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, "primary key "), strings.HasPrefix(line, "foreign key "), strings.HasPrefix(line, "key "):
+			// InnoDB adds the supporting index for the page-tree foreign key.
+			if normalizedSQL(line) != "keytranslation_group_idtranslation_group_id" {
+				constraints = append(constraints, strings.NewReplacer(", ", ",", " (", "(").Replace(strings.Join(strings.Fields(line), " ")))
+			}
+		default:
+			if binaryText {
+				line = strings.Replace(line, " collate utf8mb4_bin ", " ", 1)
+			}
+			line = strings.NewReplacer("bigint(20)", "bigint", "int(11)", "int", " default null", "").Replace(line)
+			columns = append(columns, strings.Join(strings.Fields(line), " "))
+		}
+	}
+	slices.Sort(constraints)
+	return strings.Join(append(columns, constraints...), "\n")
+}

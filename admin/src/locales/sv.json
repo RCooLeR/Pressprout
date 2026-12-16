@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "Sida {page} · {count} poster",
     "Settings saved. Consent controls are still active.": "Inställningarna har sparats. Samtyckesfunktionerna är fortfarande aktiva.",
     "Settings saved. Could not verify whether consent controls are off.": "Inställningarna har sparats. Det gick inte att verifiera om samtyckesfunktionerna är avstängda.",
-    "Retry disabling consent": "Försök stänga av samtycke igen"
+    "Retry disabling consent": "Försök stänga av samtycke igen",
+    "Receipt ID": "Mottagning ID",
+    "View policy": "Visa policy",
+    "Policy unavailable": "Policyn är inte tillgänglig"
   },
   "features/article-history/messages": {
     "Read revision history": "Läs revisionshistorik",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "Använd din autentiseringsapp",
     "Recovery code": "Återställningskod",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Den här konfigurationsnyckeln har gått ut. Starta konfigurationen igen och ersätt den gamla posten i din autentiseringsapp.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Den här inbjudningslänken är ogiltig eller har gått ut. Ange ditt användarnamn på inloggningssidan för att begära en lösenordsåterställning eller be webbplatsens administratör att skicka en återställningslänk."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Den här inbjudningslänken är ogiltig eller har gått ut. Ange ditt användarnamn på inloggningssidan för att begära en lösenordsåterställning eller be webbplatsens administratör att skicka en återställningslänk.",
+    "Loading sign-in options…": "Läser in inloggningsalternativ…",
+    "Could not load sign-in options.": "Det gick inte att läsa in inloggningsalternativen.",
+    "Opening organization sign-in…": "Öppnar organisationens inloggning…",
+    "Opening {provider}…": "Öppnar {provider}…",
+    "Retry": "Försök igen"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konvertera WordPress ACF text",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Det här fältet har förändrats. Behåll dina redigeringar eller begär nya förslag efter att du sparat.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Håll rikttextgränsen utrymmen och struktur linje brytningar oförändrade.",
     "The request could not be completed.": "Ansökan kunde inte slutföras.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Rätta till brödtextens HTML eller ångra dina kodändringar innan du lägger till text i brödtexten."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Rätta till brödtextens HTML eller ångra dina kodändringar innan du lägger till text i brödtexten.",
+    "Stop": "Stanna på"
   },
   "article-messages": {
     "Language": "Språk",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "Dra tillbaka och avbryt schemalagd publicering",
     "Withdraw and keep scheduled publication": "Dra tillbaka och behåll schemalagd publicering",
     "The restored draft omits terms no longer available in this language.": "Det återställda utkastet saknar termer som inte längre är tillgängliga på det här språket.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Den ursprungliga versionen är inte tillgänglig. Dina ändringar finns fortfarande sparade i den här webbläsaren men kan inte sammanfogas automatiskt."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Den ursprungliga versionen är inte tillgänglig. Dina ändringar finns fortfarande sparade i den här webbläsaren men kan inte sammanfogas automatiskt.",
+    "Publication notifications": "Aviseringar om publicering",
+    "Follow this article": "Följ den här artikeln",
+    "Enable Publications in your profile to receive email about articles you follow.": "Aktivera Publiceringar i din profil för att få e-post om artiklar du följer.",
+    "Manage preview links": "Hantera förhandsgranskningslänkar",
+    "Loading preview links…": "Läser in förhandsgranskningslänkar…",
+    "No active preview links for this article in this session.": "Det finns inga aktiva förhandsgranskningslänkar för artikeln i den här sessionen.",
+    "Revision {revision} · expires {time}": "Version {revision} · upphör att gälla {time}",
+    "Row {id}": "Rad {id}",
+    "After publishing privately, set a publication password to give readers access.": "Ange ett lösenord för publikationen efter privat publicering för att ge läsarna åtkomst.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Kvar att granska i det externa förslaget: {parts}. Om du sparar nu går ändringarna förlorade. Spara ändå eller avbryt för att återgå till granskningen.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Endast översatta fält kan skickas in. Kontrollera JSON-posten för det anpassade fältet",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Här visas bara översatta fält. Kopierade fält kan redigeras efter att de skapats. Delade fält använder källutgåvan. Undantagna fält utelämnas."
   },
   "article-module-actions": {
     "Module actions": "Modulåtgärder",
@@ -650,7 +671,9 @@
     "New publication password": "Nytt lösenord för publicering",
     "Change password": "Ändra lösenord",
     "Set password": "Ställ in lösenord",
-    "Remove password": "Ta bort lösenord"
+    "Remove password": "Ta bort lösenord",
+    "The published edition changed.": "Den publicerade utgåvan har ändrats.",
+    "Refresh publication details": "Uppdatera publiceringsuppgifter"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "Mobilen",
     "{count} / {limit} characters": "{count} / {limit} tecken",
     "Only accounts with the SEO capability change these fields.": "Bara konton med SEO-behörigheten ändrar de här fälten.",
-    "Suggested snippet from article text": "Föreslaget utdrag ur artikeltexten"
+    "Suggested snippet from article text": "Föreslaget utdrag ur artikeltexten",
+    "Canonical page": "Kanonisk sida",
+    "Use this page": "Använd den här sidan"
   },
   "block-messages": {
     "Add media": "Lägg till media",
@@ -766,7 +791,9 @@
     "Body HTML": "Kroppsbyggnad HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Detta HTML kan inte bevaras som inhemskt innehåll. Fortsätt att redigera koden eller återställa dessa kodändringar.",
     "Revert code changes": "Återställ kodändringar",
-    "Words: {count}": "Antal inlägg: {count}"
+    "Words: {count}": "Antal inlägg: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Koden visar inte blockankare eller designinställningar. Kontrollera dem i blockredigeraren när du har ordnat om innehållet.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Vissa ankare kan höra till flera block. Kontrollera placeringen i blockredigeraren innan du sparar."
   },
   "classic-images": {
     "Image: {name}": "Bild: {name}",
@@ -913,7 +940,9 @@
     "Kept local · {path}": "Huvudstaden {path}",
     "Detach edition": "Detach utgåva",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Lokalt utkast",
+    "Incoming text": "Inkommande text"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Huvudfunktion för automatisk kontroll",
@@ -1090,7 +1119,10 @@
   "desk-language": {
     "Pressprout Admin": "Pressprout-administration",
     "Interface language": "Gränssnittsspråk",
-    "Browser default": "Webbläsarens språk"
+    "Browser default": "Webbläsarens språk",
+    "Loading {language}…": "Läser in {language}…",
+    "Could not load {language}.": "Det gick inte att läsa in {language}.",
+    "Retry": "Försök igen"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Växla till mörkt tema",
@@ -1115,7 +1147,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Sök efter artiklar...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Använd högst åtta olika ord och 256 byte när du söker efter artiklar.",
+    "Could not search articles.": "Kan inte söka efter artiklar.",
+    "Retry article search": "Försök söka efter artiklar igen",
+    "View all matching articles": "Visa alla matchande artiklar"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul block rendering samtal: {count} .",
@@ -1181,7 +1218,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1197,7 +1233,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling är avstängt.",
-    "HTML caching is disabled on this instance.": "Cachelagring av HTML är avstängd på den här instansen."
+    "HTML caching is disabled on this instance.": "Cachelagring av HTML är avstängd på den här instansen.",
+    "Clear all instance logs": "Rensa alla instansloggar",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Rensa alla instansloggar? Även poster som döljs av filter och äldre poster utanför den här vyn tas bort."
   },
   "diagnostics": {
     "Module action": "Modulåtgärder",
@@ -1269,7 +1307,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Diskussionspolitiken har förändrats. Kontrollera den aktuella inställningen och spara igen.",
     "Discussion status updated.": "Diskussionsstatus uppdaterad .",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Den här kommentaren ändrades medan du granskade den. Kontrollera nuvarande status innan du försöker igen.",
-    "Pending comments": "Väntande kommentarer"
+    "Pending comments": "Väntande kommentarer",
+    "Open discussion for {title}": "Öppna diskussionen om {title}"
   },
   "download-limits": {
     "Grant quota": "Grantkvot",
@@ -1352,7 +1391,11 @@
     "Replace the pending actions shown above": "Ersätt de väntande åtgärderna ovan",
     "End at (optional)": "Slut på (tillval)",
     "End time occurrence": "Sluttid händelse",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Välj en giltig sluttid efter publicering. Om den lokala tiden upprepas väljer du dess förekomst."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Välj en giltig sluttid efter publicering. Om den lokala tiden upprepas väljer du dess förekomst.",
+    "Schedule changed. Review this action before proposing a copy.": "Schemat har ändrats. Granska åtgärden innan du föreslår en kopia.",
+    "Propose refreshed copy": "Föreslå uppdaterad kopia",
+    "Superseded": "Överlämnade",
+    "Published, awaiting withdrawal": "Publicerad, väntar på avpublicering"
   },
   "editorial-review": {
     "Decision recorded": "Beslutet registrerades",
@@ -1413,7 +1456,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "När du begär granskning måste den här och alla framtida versioner av artikeln godkännas av en annan person före publicering.",
     "No independent publisher is available for this language.": "Det finns ingen oberoende publicerare för det här språket.",
     "Update reviewer": "Uppdatera granskare",
-    "Reviewer updated.": "Granskaren har uppdaterats."
+    "Reviewer updated.": "Granskaren har uppdaterats.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Det aktuella utkastet skiljer sig från det som visas här. Läs in det igen före granskning.",
+    "Reload draft": "Läs in utkastet igen"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Ladda redaktionella verktyg ...",
@@ -1487,7 +1532,8 @@
     "The proposed image is unavailable as a cover.": "Den föreslagna bilden är inte tillgänglig som ett omslag.",
     "The request could not be completed.": "Ansökan kunde inte slutföras.",
     "Only accounts with the SEO capability change these fields.": "Bara konton med SEO-behörigheten ändrar de här fälten.",
-    "Discard proposal and replace external access token": "Förkasta förslaget och ersätt extern åtkomsttoken"
+    "Discard proposal and replace external access token": "Förkasta förslaget och ersätt extern åtkomsttoken",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Rätta till brödtextens HTML eller ångra dina kodändringar innan du lägger till text i brödtexten."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1640,7 +1686,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Artikelvisningar och webbplatssökningar räknas medan modulen Analys är på. Om du slår av den under Inställningar › Moduler behålls statistiken som redan har räknats.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Lagringstiden för söktermer från den här perioden har gått ut.",
+    "Search terms cover {from} to {to}.": "Söktermerna omfattar perioden från {from} till {to}.",
+    "404 counts cover {from} to {to}.": "Antalet 404-fel avser perioden från {from} till {to}.",
+    "All listed paths are hidden by the bot filter.": "Botfiltret döljer alla sökvägar i listan.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Listan rangordnar upp till 100 sökvägar. CSV-filen under Verktyg innehåller alla sparade sökvägar.",
+    "404 history has expired for this period.": "Lagringstiden för 404-historiken från den här perioden har gått ut."
   },
   "features/content/library/library-messages": {
     "All": "Alla",
@@ -1669,14 +1721,10 @@
     "All languages": "Alla språk",
     "Filter by category": "Filter efter kategori",
     "All categories": "Alla kategorier",
-    "Filter by author": "Filter författare",
-    "All authors": "Alla författare",
     "Filter by date": "Filter efter datum",
     "All dates": "Alla datum",
     "Filter": "Filtrera",
-    "Unknown author": "Okänd författare",
     "Title": "Titel",
-    "Author": "Författare",
     "Type": "Typ",
     "Categories": "Kategorierna",
     "Languages": "Språk",
@@ -1759,7 +1807,18 @@
     "No matching articles in Trash.": "Inga matchande artiklar i papperskorgen.",
     "Manage the pending schedule in Edit.": "Hantera den väntande schemaläggningen under Redigera.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Hoppades över. Hantera den väntande schemaläggningen under Redigera innan du gör artikeln privat.",
-    "Draft revision {revision} saved. Could not change the status.": "Utkastversion {revision} har sparats. Det gick inte att ändra status."
+    "Draft revision {revision} saved. Could not change the status.": "Utkastversion {revision} har sparats. Det gick inte att ändra status.",
+    "Filter by owner": "Filtrera efter ägare",
+    "All owners": "Alla ägare",
+    "Unknown owner": "Okänd ägare",
+    "Owner": "Ägare",
+    "Transfer ownership": "Överför ägarskap",
+    "New owner": "Ny ägare",
+    "Transfer {count} selected to {owner}": "Överför {count} markerade till {owner}",
+    "Show more users": "Visa fler användare",
+    "Complete the pending review before changing the owner.": "Slutför den väntande granskningen innan du byter ägare.",
+    "This account already owns the article.": "Kontot äger redan artikeln.",
+    "Check that the new owner can edit content in this language.": "Kontrollera att den nya ägaren kan redigera innehåll på det här språket."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Radera permanent",
@@ -2231,7 +2290,11 @@
     "Product reference": "Produktreferens",
     "Select an approved product offer.": "Välj ett godkänt produkterbjudande.",
     "Refresh patterns": "Uppdatera mönster",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Block {number} i ”{title}” länkar till ett avsnitt som inte är tillgängligt här. Välj en ersättning för att infoga mönstret."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Block {number} i ”{title}” länkar till ett avsnitt som inte är tillgängligt här. Välj en ersättning för att infoga mönstret.",
+    "Detach section": "Avskiljningssektion",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Konverteringen kräver {needed} listobjekt. Återstående kapacitet: {remaining}.",
+    "Current name: {title}": "Nuvarande namn: {title}",
+    "Overwrite current name": "Skriv över nuvarande namn"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2387,7 +2450,9 @@
     "Dismiss": "Stäng",
     "Your editing session expired. Try taking over again.": "Din redigeringssession har gått ut. Försök ta över igen.",
     "This account cannot edit this article.": "Det här kontot kan inte redigera artikeln.",
-    "Could not take over. Try again.": "Det gick inte att ta över. Försök igen."
+    "Could not take over. Try again.": "Det gick inte att ta över. Försök igen.",
+    "Could not refresh the draft. Newer edits may be missing.": "Det gick inte att uppdatera utkastet. Nyare ändringar kan saknas.",
+    "Retry live update": "Försök uppdatera i realtid igen"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO kontroller",
@@ -2855,7 +2920,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Den här mallen har ändrats på annat håll. Jämför ditt utkast med den sparade texten nedan.",
     "Reapply draft": "Tillämpa utkastet igen",
     "Keep only one route for {sender}.": "Behåll bara en rutt för {sender}.",
-    "The message content has expired and cannot be resent.": "Meddelandets innehåll har gått ut och kan inte skickas igen."
+    "The message content has expired and cannot be resent.": "Meddelandets innehåll har gått ut och kan inte skickas igen.",
+    "Review decision": "Översyn av beslut",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Skickas till den som begärde granskning när granskaren godkänner versionen eller begär ändringar.",
+    "Reviewed revision number": "Nummer på granskad version"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Den här versionen är inte tillgänglig.",
@@ -2983,7 +3051,6 @@
     "Remove {name}": "Ta bort {name}",
     "Save poster and subtitles": "Spara affischbild och undertexter",
     "Poster and subtitles saved.": "Affischbild och undertexter har sparats.",
-    "Use each language only once.": "Använd varje språk bara en gång.",
     "Version retracted from editors.": "Versioner som tagits tillbaka från redaktörer.",
     "Public featured image prepared.": "Publicerad bild förberedd.",
     "Public featured image revoked.": "Publicerad bild återkallad.",
@@ -3035,7 +3102,14 @@
     "Approve inline image": "Godkänn bild i texten",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Den här videominiatyren är dold för besökare. När du godkänner bilden blir den direkt tillgänglig på hela webbplatsen, även om undertexterna inte kan sparas.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "En annan redaktör har ändrat videominiatyren eller undertexterna. Kopiera dina ändringar innan du läser in sidan igen.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny version behåller filens plats i biblioteket och kopierar alt-text, bildtexter, beskrivning och rättigheter från den senaste versionen ({source}). Du kan sedan redigera uppgifterna. Artiklar behåller den version de använder tills en redaktör ersätter den."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny version behåller filens plats i biblioteket och kopierar alt-text, bildtexter, beskrivning och rättigheter från den senaste versionen ({source}). Du kan sedan redigera uppgifterna. Artiklar behåller den version de använder tills en redaktör ersätter den.",
+    "{count} of {limit} selected": "{count} av {limit} valda",
+    "Deselect extra files before continuing.": "Avmarkera överflödiga filer innan du fortsätter.",
+    "Continue without unavailable defaults": "Fortsätt utan de otillgängliga standardvärdena",
+    "Track type": "Spårtyp",
+    "Captions": "Textning för hörselskadade",
+    "Tracks remaining: {count}": "Återstående spår: {count}",
+    "Use each language only once per track type.": "Använd varje språk endast en gång per spårtyp."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3243,7 +3317,8 @@
     "Selected locations will change when you save this menu with items.": "De valda platserna ändras när du sparar den här menyn med menyalternativ.",
     "Add an item before assigning this menu to a display location.": "Lägg till ett menyalternativ innan du väljer var menyn ska visas.",
     "The menu was saved, but its display locations could not be updated.": "Menyn sparades men det gick inte att uppdatera visningsplatserna.",
-    "Retry display locations": "Försök uppdatera visningsplatserna igen"
+    "Retry display locations": "Försök uppdatera visningsplatserna igen",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Utan tilldelning visar den här platsen fortfarande menyn med samma nyckel. Välj en ersättare under Hantera platser."
   },
   "features/overview/overview-messages": {
     "Overview": "Översikt",
@@ -3330,8 +3405,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Ingen backup-mapp är inställd på skrivbordet.",
     "The backup folder cannot be read.": "Backup-mappen kan inte läsas.",
-    "No complete backup of this site yet.": "Ingen fullständig backup av denna webbplats ännu.",
-    "Latest complete backup: {date}": "Senaste fullständiga backup: {date}",
     "No mail worker has reported recently.": "Ingen mailarbetare har rapporterat nyligen.",
     "The mail workers have no transport configured.": "Postarbetarna har inte konfigurerat transport.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Okänt resultat: {unknown} · Misslyckat: {failed}",
@@ -3355,7 +3428,11 @@
     "Top articles": "Topp artiklar",
     "No views in the last 7 days.": "Inga visningar de senaste 7 dagarna.",
     "View all statistics": "Se alla statistik",
-    "Could not load the statistics.": "Kan inte ladda statistik."
+    "Could not load the statistics.": "Kan inte ladda statistik.",
+    "Overdue publications": "Försenade publiceringar",
+    "Still pending since {date}": "Väntar fortfarande sedan {date}",
+    "No backup manifest for this site yet.": "Det finns ännu inget säkerhetskopieringsmanifest för webbplatsen.",
+    "Latest backup manifest: {date}": "Senaste säkerhetskopieringsmanifest: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Sidträd",
@@ -3479,7 +3556,9 @@
     "Spaces left in the tree: {remaining}": "Lediga platser i trädet: {remaining}",
     "Select fewer pages to fit the tree.": "Välj färre sidor så att de får plats i trädet.",
     "Menu language": "Språk Menu",
-    "Pages without a menu in their language show no navigation links.": "Sidor utan en meny på sitt språk visar inga navigeringslänkar."
+    "Pages without a menu in their language show no navigation links.": "Sidor utan en meny på sitt språk visar inga navigeringslänkar.",
+    "Position {position}.": "Position {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sidträdet har ändrats. Granska de uppdaterade ärvda inställningarna innan du sparar igen."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3928,7 +4007,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Ärvd"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4137,7 +4217,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Avbryta reservationen för {name} och frigöra dess nyckel och adresser?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Ta bort {name} från katalogen? Installationen och de driftsatta rutterna behålls.",
     "Directory entry removed.": "Posten har tagits bort från katalogen.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Det gick inte att ta bort posten. Uppdatera webbplatslistan för att se ändringar. Reservationer kan inte avbrytas när etableringen har påbörjats."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Det gick inte att ta bort posten. Uppdatera webbplatslistan för att se ändringar. Reservationer kan inte avbrytas när etableringen har påbörjats.",
+    "Installed, awaiting routing": "Installerad, väntar på routning",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Driftsätt rutter för båda adresserna med backendens routningstabell eller din externa router. Kontrollera den publika sidan och inloggningen i Desk före aktivering.",
+    "Activate {name}": "Aktivitet {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Har du kontrollerat både den publika sidan och inloggningen i Desk för {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Det gick inte att aktivera webbplatsen. Uppdatera webbplatslistan och kontrollera adresserna.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Återuppta etableringen med den ursprungliga databasen. Reservationen är redan kopplad.",
+    "The reservation changed. Review its updated status.": "Reservationen har ändrats. Granska den uppdaterade statusen."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Ständiga länkar",
@@ -4271,7 +4358,8 @@
     "Not ready": "Inte klart",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Ändringarna gäller på alla servrar. Anslutningsuppgifter och installerade modeller hanteras av serveroperatören.",
     "Desired mode: {mode}": "Önskat läge: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Sökning med rangordnade resultat finns på vissa språk. Övriga språk använder nyckelordssökning."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Sökning med rangordnade resultat finns på vissa språk. Övriga språk använder nyckelordssökning.",
+    "Last successful build": "Senaste lyckade bygge"
   },
   "features/settings/settings-messages": {
     "General": "Generalen",
@@ -4325,7 +4413,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Nya kommentarer väntar i Filter på artikeln i rutan Diskussion tills någon godkänner dem.",
     "Comments per group: {client} · across the site: {site}": "Kommentarer per grupp: {client} · över hela webbplatsen: {site}",
     "Administration email address": "Administration E-postadress",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Visad till operatörer som webbplatsens kontakt. Pressprout skickar inget mail till den; varje anmälan namnger sina egna mottagare.",
     "Enter one address such as owner@example.com, or leave it empty.": "Ange en adress som owner@example.com eller lämna den tom.",
     "Timezone": "Timer",
     "Universal time is {time}.": "Universell tid är {time}.",
@@ -4341,7 +4428,18 @@
     "Custom {format}": "Källor {format}",
     "Preview:": "Förhandsvisning :",
     "Use at least one format letter, on one line, up to 64 characters.": "Använd minst en formats bokstav, på en rad, upp till 64 tecken.",
-    "Latest saved date and time settings": "Senaste sparade datum- och tidssättningar"
+    "Latest saved date and time settings": "Senaste sparade datum- och tidssättningar",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Inställningar för e-post och datum har sparats. Webbplatstitlar och undertitlar sparades inte.",
+    "Removed language: {language}": "Borttaget språk: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Språket har tagits bort. Kopiera den text du behöver innan du förkastar ändringarna.",
+    "Discard edits for {language}": "Förkasta ändringar för {language}",
+    "Pending administration email": "Administratörens e-postadress väntar på bekräftelse",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Ange koden som skickats till {email} inom 24 timmar. Den nuvarande adressen är aktiv tills du bekräftar.",
+    "Confirmation code": "Bekräftelsekod",
+    "Confirm address": "Bekräfta adress",
+    "Resend code": "Skicka koden igen",
+    "Cancel address change": "Avbryt adressändring",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meddelanden från webbplatsen skickas till den här adressen. När aviseringar är aktiverade måste en ny adress bekräftas innan den får meddelanden."
   },
   "features/settings/modules-messages": {
     "Modules": "Moduler",
@@ -4543,7 +4641,6 @@
     "Which articles": "Vilka artiklar",
     "Published and drafts": "Publicerade och utkast",
     "Published only": "Publicerad endast",
-    "Never published drafts": "Aldrig publicerade utkast",
     "All content types": "Alla innehållstyper",
     "Content types to export": "Innehållstyper för export",
     "Download WXR": "Ladda ner WXR",
@@ -4551,8 +4648,6 @@
     "The backups folder could not be read.": "Backup-mappen kunde inte läsas.",
     "Loading backups…": "Ladda backup...",
     "Could not load the backup status.": "Kan inte ladda backup-status.",
-    "Latest complete backup of this site: {date} ({relative}).": "Senaste fullständig säkerhetskopia av denna webbplats: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Ingen fullständig säkerhetskopia av denna webbplats finns i backup-mappen.",
     "Bundles in the backups folder": "Bundles i backup-mappen",
     "Bundle": "Bundla",
     "Created at": "Skapad på",
@@ -4560,7 +4655,6 @@
     "Modules": "Moduler",
     "Inventory": "Inventör",
     "State": "Staten",
-    "Complete": "Komplett",
     "Another site": "En annan webbplats",
     "No manifest": "Inga manifest",
     "Unreadable manifest": "Oförklarligt manifest",
@@ -4665,7 +4759,25 @@
     "Older imports": "Äldre importer",
     "Details omitted from the report: {count}": "Uppgifter som utelämnats i rapporten: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Den här regeln har ändrats på annat håll. Välj Redigera i den uppdaterade listan, granska de senaste värdena och tillämpa dina ändringar igen.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Resultatet av säkerhetskopieringen {bundle} är okänt. Uppdatera mappen och kontrollera paketet innan du försöker igen."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Resultatet av säkerhetskopieringen {bundle} är okänt. Uppdatera mappen och kontrollera paketet innan du försöker igen.",
+    "Currently unpublished": "För närvarande opublicerad",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Endast publika bilder i texten ingår. Håll källwebbplatsen tillgänglig när bilagor importeras. Använd innehållspaket för att överföra fält mellan Pressprout-webbplatser.",
+    "Retry export preview": "Försök förhandsgranska exporten igen",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Artiklar: {articles}. Förlorade sidpositioner: {positions}. Utelämnade fältrader: {fields}. Utelämnade bilder i texten: {images}.",
+    "Preparing export preview…": "Förbereder förhandsgranskning av export…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Senaste säkerhetskopieringsmanifest för webbplatsen: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "Mappen för säkerhetskopior innehåller inget manifest för den här webbplatsen.",
+    "Manifest only": "Endast manifest",
+    "Verify files": "Verifiera filer",
+    "Checking backup {name}…": "Kontrollerar säkerhetskopian {name}…",
+    "Inventory and files verified for {name}.": "Fillista och filer har verifierats för {name}.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Det gick inte att verifiera {name}. Behåll äldre säkerhetskopior tills du har kontrollerat filerna.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Byt namn på mappen på servern till exempelvis Before-upgrade och uppdatera sedan vyn.",
+    "This redirect already exists. Use Change status to edit it.": "Omdirigeringen finns redan. Använd Ändra status för att redigera den.",
+    "This address is already in use. Choose a different source path.": "Adressen används redan. Välj en annan källsökväg.",
+    "All listed paths are hidden by the bot filter.": "Botfiltret döljer alla sökvägar i listan.",
+    "Next 100 paths": "Nästa 100 sökvägar",
+    "Previous 100 paths": "Föregående 100 sökvägar"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -4778,7 +4890,12 @@
     "This address names no taxonomy.": "Denna adress heter ingen taxonomi.",
     "Current parent": "Nuvarande överordnad kategori",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Sparade anpassade fält och omdirigeringar från tidigare arkivadresser på det här språket kommer att raderas.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Underkategorier flyttas upp en nivå först när den sista översättningen av deras överordnade kategori raderas."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Underkategorier flyttas upp en nivå först när den sista översättningen av deras överordnade kategori raderas.",
+    "Tags merged.": "Etiketterna har slagits ihop.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Slå ihop ”{source}” med ”{target}” på {language}? Artiklar: {articles}. Schemaläggningar: {schedules}. Menylänkar: {links}. Källetiketten och dess arkivadresser tas bort.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Det gick inte att slå ihop etiketterna. Granska de aktuella etiketterna och hur de används innan du försöker igen.",
+    "Merge into": "Slå ihop med",
+    "Merge tags": "Slå ihop etiketter"
   },
   "features/themes/themes-messages": {
     "Themes": "ämnen",
@@ -5020,7 +5137,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Ange teckensnitt familjer separerade av kommor; citera namn med utrymmen.",
     "Choose one of the options.": "Välj ett av alternativen.",
     "Review restore to default": "Granska återställning till standardvärdet",
-    "Save or discard changes before activating a release.": "Spara eller förkasta ändringarna innan du aktiverar en utgåva."
+    "Save or discard changes before activating a release.": "Spara eller förkasta ändringarna innan du aktiverar en utgåva.",
+    "View release {version}": "Visa version {version}",
+    "Reinstall this exact release to roll back.": "Installera om exakt den här versionen för att återgå till den."
   },
   "features/types/types-messages": {
     "All types": "Alla typer",
@@ -5475,7 +5594,11 @@
     "Hide from editor": "Dölj i redigeraren",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Värdena är fortfarande tillgängliga för teman och API:et. Endast valfria fält utan standardvärden eller regler som är beroende av dem kan döljas.",
     "New fields on a registered type must be optional.": "Nya fält för en registrerad typ måste vara valfria.",
-    "A saved optional field can become required only with conditional logic.": "Ett sparat valfritt fält kan bara göras obligatoriskt med villkorslogik."
+    "A saved optional field can become required only with conditional logic.": "Ett sparat valfritt fält kan bara göras obligatoriskt med villkorslogik.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Båda redaktörerna ändrade titeln. Om du behåller dina ändringar ersätts ”{title}”.",
+    "Author credits": "Författaruppgifter",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Ange ett namn per rad i visningsordning. De offentliga författaruppgifterna är oberoende av vem som äger artikeln.",
+    "Add author credits": "Lägg till författaruppgifter"
   },
   "features/users/identity-messages": {
     "Add role": "Lägg till roll",
@@ -5617,7 +5740,6 @@
     "Review requests": "Revision av begäran",
     "When someone asks you, or everyone who may publish, to review a draft.": "När någon ber dig, eller alla som kan publicera, att granska ett utkast.",
     "Publications": "Publikationer",
-    "When someone else publishes your article, or a scheduled publication goes live.": "När någon annan publicerar din artikel, eller en schemalagd publikation går live.",
     "Save notifications": "Spara meddelanden",
     "Notifications saved.": "Anmälningar räddade .",
     "Check your current password and try again.": "Kontrollera ditt nuvarande lösenord och försök igen.",
@@ -5625,7 +5747,10 @@
     "Your notifications changed in another window. Reload the page.": "Dina meddelanden ändrades i ett annat fönster. Ladda om sidan.",
     "Too many attempts. Wait a while and try again.": "För många försök. Vänta en stund och försök igen.",
     "Could not save your notifications.": "Kan inte spara dina meddelanden.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Säkerhetsmeddelanden om din återställningsadress och autentiserare går alltid till din återställningsadress."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Säkerhetsmeddelanden om din återställningsadress och autentiserare går alltid till din återställningsadress.",
+    "Review decisions": "Granskningsbeslut",
+    "When a reviewer approves your revision or requests changes.": "När en granskare godkänner din version eller begär ändringar.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "När någon annan publicerar en artikel som du äger eller följer, eller när den publiceras enligt schemat."
   },
   "features/users/users-messages": {
     "Users": "Användare",
@@ -5878,7 +6003,13 @@
     "All languages or one language": "Alla språk eller ett språk",
     "An invitation or password reset link still works. Ask them to check their mail.": "En länk för inbjudan eller lösenordsåterställning fungerar fortfarande. Be användaren kontrollera sin e-post.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Har du tappat bort din enhet? Be en annan administratör återställa din autentiseringsapp under Användare. En serveroperatör kan också köra pressprout user authenticator-reset efter att ha verifierat din identitet.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Det gick inte att logga ut överallt annars. Välj ”Logga ut överallt annars” för att försöka igen."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Det gick inte att logga ut överallt annars. Välj ”Logga ut överallt annars” för att försöka igen.",
+    "Use up to 128 characters without control characters.": "Använd högst 128 tecken utan styrtecken.",
+    "View owned articles": "Visa ägarens artiklar",
+    "Staff display name": "Visningsnamn i personalkatalogen",
+    "Leave blank to use your username in the staff directory.": "Lämna fältet tomt om du vill använda ditt användarnamn i personalkatalogen.",
+    "Save display name": "Spara visningsnamn",
+    "Display name saved.": "Visningsnamnet har sparats."
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv in giltig text utan nulltecken.",
@@ -5989,7 +6120,15 @@
     "{agent}, on behalf of {editor}": "{agent}, på uppdrag av {editor}",
     "{agent}, on behalf of a removed account": "{agent}, på uppdrag av ett borttaget konto",
     "Assigned term IDs": "Tilldelade term-ID:n",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Version {revision} kan inte återställas eftersom ett återanvändbart avsnitt har raderats permanent."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Version {revision} kan inte återställas eftersom ett återanvändbart avsnitt har raderats permanent.",
+    "Selected historical shared edition": "Vald historisk delad utgåva",
+    "Comparison historical shared edition": "Historisk delad utgåva för jämförelse",
+    "Saved draft shared edition": "Det sparade utkastets delade utgåva",
+    "The shared editions differ.": "De delade utgåvorna skiljer sig åt.",
+    "Text changes from the selected revision": "Textändringar från den valda versionen",
+    "Block {number}": "Block {number}",
+    "Removed": "Borttaget",
+    "Added": "Tillagt"
   },
   "image-picker-messages": {
     "Preview image": "Förhandsvisning av bild",
@@ -6372,7 +6511,10 @@
     "Untitled article": "Oavsiktlig artikel",
     "Ends": "Slutar",
     "Load more schedules": "Ladda mer scheman",
-    "Load more schedules to see the rest of this day.": "Läs in fler schemalagda publiceringar för att se resten av dagen."
+    "Load more schedules to see the rest of this day.": "Läs in fler schemalagda publiceringar för att se resten av dagen.",
+    "Change time": "Ändra tid",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Endast den schemalagda tiden ändras. Sparad åtgärd, version, sökväg, synlighet och sluttid förblir oförändrade.",
+    "Withdrawal if publication succeeds": "Avpublicering om publiceringen lyckas"
   },
   "schema-messages": {
     "text": "Text är",
@@ -6660,7 +6802,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Koppla från den här utgåvan? För att återansluta krävs en nyare signerad uppdatering från samma källa och förnyat samtycke.",
     "Local excerpt": "Lokalt utdrag",
     "Incoming excerpt": "Inkommande utdrag",
-    "Renew subscription": "Förnya prenumeration"
+    "Renew subscription": "Förnya prenumeration",
+    "The proposal changed. Review generation {generation} before continuing.": "Förslaget har ändrats. Granska generation {generation} innan du fortsätter."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Separata taggar med kommas.",
@@ -6890,7 +7033,9 @@
     "Refresh extension availability": "Uppdatera tilläggets tillgänglighet",
     "The operation did not complete. Review your preserved draft before trying again.": "Åtgärden slutfördes inte. Granska ditt bevarade utkast innan du försöker igen.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Tidsgränsen för åtgärden överskreds. Ditt utkast bevarades. Försök igen när du är redo.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Den här posten har ändrats. Ditt utkast bevarades. Granska det innan du försöker igen."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Den här posten har ändrats. Ditt utkast bevarades. Granska det innan du försöker igen.",
+    "Loading installed extensions…": "Läser in installerade tillägg…",
+    "Could not load installed extensions.": "Det gick inte att läsa in installerade tillägg."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Beredskap för sökrobotar",
@@ -7024,7 +7169,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Den här utgångstiden fungerar bara med HTTP. För MCP måste du korta giltighetstiden till högst 30 dagar från att nyckeln skapades.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "MCP-perioden på 30 dagar har gått ut. Skapa en ny nyckel för MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Gränsen för antalet nycklar har nåtts. Återkalla oanvända nycklar för att frigöra plats för aktiva nycklar. Om gränsen för sparade nycklar har nåtts måste du vänta tills nyckelhistoriken löper ut.",
-    "This key is inactive. Revoke it and create a replacement.": "Den här nyckeln är inaktiv. Återkalla den och skapa en ny."
+    "This key is inactive. Revoke it and create a replacement.": "Den här nyckeln är inaktiv. Återkalla den och skapa en ny.",
+    "Use {language}": "Använd {language}",
+    "Enter a language tag such as en-US.": "Ange en språktagg som en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Länka till en befintlig språkversion",
@@ -7133,7 +7280,9 @@
     "Changes without approval": "Ändringar utan godkännande",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Inom ramen för sina befintliga behörigheter kan agenten utan godkännande publicera, avpublicera, schemalägga och avbryta schemaläggningar, flytta artiklar till papperskorgen, skapa innehållstyper, uppdatera scheman, spara design och tömma cacheminnen.",
     "Allow changes without approval": "Tillåt ändringar utan godkännande",
-    "Require approval for changes": "Kräv godkännande för ändringar"
+    "Require approval for changes": "Kräv godkännande för ändringar",
+    "Publication may have changed. Check the article before retrying.": "Publiceringen kan ha ändrats. Kontrollera artikeln innan du försöker igen.",
+    "Show full value": "Visa hela värdet"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7316,13 +7465,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Avancerat läge kan läsa in taggar från Google och Microsoft innan besökarna väljer. Lagringsbehörigheterna följer de inställda samtyckessignalerna.",
+    "Can load before a choice": "Kan läsas in före valet"
   },
   "queue#screen": {
     "Load more": "Läs in fler",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7386,7 +7536,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Resultatet",
-    "Duration": "Varaktighet"
+    "Duration": "Varaktighet",
+    "Retry failed jobs in {queue}": "Försök köra misslyckade jobb i {queue} igen",
+    "Retried {retried} · Skipped {skipped}": "Nya försök: {retried} · Överhoppade: {skipped}",
+    "Delayed": "Fördröjd",
+    "Available at": "Tillgänglig från",
+    "Previous page": "Föregående sida",
+    "Next page": "Nästa sida",
+    "Ready or delayed": "Klar eller fördröjd"
   },
   "audit#screen": {
     "Load more": "Läs in fler",
@@ -7415,7 +7572,12 @@
     "Redirect removed": "Omdirigering borttagen",
     "Host ID": "Gäst ID",
     "Deleted revisions": "Raderade versioner",
-    "Deleted audit entries": "Raderade poster i granskningsloggen"
+    "Deleted audit entries": "Raderade poster i granskningsloggen",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Se agentförfrågningar och beslut i inkorgen för godkännanden. Rensning kan ta bort avgjorda förfrågningar efter sju dagar.",
+    "Custom action": "Anpassad åtgärd",
+    "Exact action": "Exakt åtgärd",
+    "From site date": "Från webbplatsens datum",
+    "Before site date": "Före webbplatsens datum"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7460,7 +7622,8 @@
     "Webhook updated.": "Webbhooken har uppdaterats.",
     "Leave blank to keep the current signing secret.": "Lämna fältet tomt för att behålla den nuvarande signeringshemligheten.",
     "Enable the webhook before sending a test.": "Aktivera webbhooken innan du skickar ett test.",
-    "Delivery reference": "Leveransreferens"
+    "Delivery reference": "Leveransreferens",
+    "This webhook changed. Refresh the list and choose Edit again.": "Den här webhooken har ändrats. Uppdatera listan och välj Redigera igen."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7504,7 +7667,8 @@
     "Turn off notifications": "Stäng av aviseringar",
     "Disable": "Disable",
     "Form disabled.": "Formuläret är inaktiverat.",
-    "Load more": "Läs in fler"
+    "Load more": "Läs in fler",
+    "Delete the form “{title}”?": "Ta bort formuläret ”{title}”?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7750,6 +7914,8 @@
     "Reconnect Google": "Anslut Google igen",
     "Disconnect Google": "Koppla från Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Koppla från Google och ta bort sparade inloggningsuppgifter och cachelagrade rapporter? Mättaggarna på webbplatsen finns kvar.",
-    "Google disconnected.": "Google har kopplats från."
+    "Google disconnected.": "Google har kopplats från.",
+    "Showing the previous report for {days} days.": "Visar den tidigare rapporten för {days} dagar.",
+    "Referral counts are unavailable.": "Antalet hänvisningar är inte tillgängligt."
   }
 }

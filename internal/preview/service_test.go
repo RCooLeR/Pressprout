@@ -91,6 +91,14 @@ func (f *previewFixture) PreviewFeaturedRendition(_ context.Context, siteID uuid
 	}, nil
 }
 
+func (f *previewFixture) ListPreviews(_ context.Context, siteID uuid.UUID, session [32]byte, contentID uuid.UUID, now time.Time) ([]storage.PreviewSummary, error) {
+	g := f.grant
+	if g.SiteID == siteID && g.SessionDigest == session && g.ContentID == contentID && g.ExpiresAt.After(now) {
+		return []storage.PreviewSummary{{ID: g.ID, Revision: g.Revision, ExpiresAt: g.ExpiresAt}}, nil
+	}
+	return nil, nil
+}
+
 func (f *previewFixture) RevokePreview(_ context.Context, siteID uuid.UUID, session [32]byte, contentID, id uuid.UUID) error {
 	if f.grant.SiteID == siteID && f.grant.SessionDigest == session && f.grant.ContentID == contentID && f.grant.ID == id {
 		f.grant = storage.PreviewGrant{}
@@ -107,6 +115,13 @@ func (f *previewFixture) PublicNavigation(_ context.Context, site, host uuid.UUI
 		return nil, nil
 	}
 	return f.menu(site, host, locale, key)
+}
+
+func (f *previewFixture) ListPublished(context.Context, storage.ArchiveQuery) ([]storage.PublishedItem, error) {
+	return nil, nil
+}
+func (f *previewFixture) PageTreeContext(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.SiteSectionPlacement, *content.PageTreeView, *content.SiteSectionView, error) {
+	return storage.SiteSectionPlacement{}, &content.PageTreeView{Ancestors: []content.PageTreeLink{{Title: "Guides", URL: "/guides"}}}, nil, nil
 }
 
 func TestPreviewLinkAndPrivateResponse(t *testing.T) {
@@ -136,6 +151,8 @@ func TestPreviewLinkAndPrivateResponse(t *testing.T) {
 	handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
 	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "<h1>&lt;Draft&gt;</h1>") ||
 		!strings.Contains(res.Body.String(), "Preview &amp; &lt;edition&gt;") || !strings.Contains(res.Body.String(), "Pinned tagline") ||
+		!strings.Contains(res.Body.String(), `href="https://public.example.test:8443/guides">Guides</a>`) ||
+		!strings.Contains(res.Body.String(), `aria-current="page">&lt;Draft&gt;</span>`) ||
 		!strings.Contains(res.Body.String(), "Private text") || strings.Contains(res.Body.String(), token) ||
 		res.Header().Get("Cache-Control") != "private, no-store" || res.Header().Get("Referrer-Policy") != "no-referrer" ||
 		!strings.Contains(res.Header().Get("Content-Security-Policy"), "script-src 'none'") ||
@@ -156,6 +173,9 @@ func TestPreviewLinkAndPrivateResponse(t *testing.T) {
 		if res.Code != http.StatusNotFound {
 			t.Errorf("expected invalid route to return 404, got %d", res.Code)
 		}
+	}
+	if items, err := service.List(ctx, session, contentID); err != nil || len(items) != 1 || items[0].ID != link.ID {
+		t.Fatalf("list issued preview: %v", err)
 	}
 	if err := service.Revoke(ctx, session, contentID, link.ID); err != nil {
 		t.Fatal(err)
@@ -370,7 +390,9 @@ func TestAgentPreviewLink(t *testing.T) {
 	}
 	res := httptest.NewRecorder()
 	service.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
-	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "Private text") {
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), `href="https://public.example.test:8443/guides">Guides</a>`) ||
+		!strings.Contains(res.Body.String(), `aria-current="page">&lt;Draft&gt;</span>`) ||
+		!strings.Contains(res.Body.String(), "Private text") {
 		t.Fatalf("agent preview returned %d", res.Code)
 	}
 	// A connection that ends sooner shortens the link.

@@ -14,7 +14,7 @@ Pressprout takes familiar editorial ergonomics and reimagines what a publishing 
 
 | Pillar | Built In Out of the Box |
 | --- | --- |
-| **Single-Binary Go + 3 SQL Engines** | Static `CGO_ENABLED=0` binary embeds the Desk SPA & SQL migrations (schema `355`). Runs identically on **PostgreSQL 17+**, **MySQL 8.4+**, and **MariaDB 11.4+** — no Node.js, PHP, Python, or Redis required in production. |
+| **Single-Binary Go + 3 SQL Engines** | Static `CGO_ENABLED=0` binary embeds the Desk SPA & SQL migrations (see `pressprout version` for the target schema). Runs identically on **PostgreSQL 17+**, **MySQL 8.4+**, and **MariaDB 11.4+** — no Node.js, PHP, Python, or Redis required in production. |
 | **AI-Native & Zero-Config Remote MCP** | Standards-compliant `/mcp` endpoint with OAuth 2.1 + S256 PKCE, **180+ tools**, **8 MCP Resources**, **5 guided Prompts**, `X-Pressprout-MCP-Profile` filtering, opt-in loopback DCR, **9-operation Human Approval Inbox**, Compiled Module MCP Bridge, plus local **Ollama** writing/SEO, **`stable-diffusion.cpp`** illustrations, and **hybrid vector search**. |
 | **Security & Privacy First** | Built-in **Aegrail Gate** application firewall, offline MaxMind/DB-IP **GeoIP**, CIDR IP rules, **TOTP 2FA**, **OIDC SSO**, **16 role capabilities**, custom roles, scoped grants, Argon2id, strict `*_FILE` secret discipline, cookie-free **first-party analytics**, and **regional consent + vendor tags** (GA4, GTM, Ads, Clarity). |
 | **Built-in Developer & Ops Stack** | Staff **Admin Bar**, per-user **In-Page Debug Bar** (SQL queries, N+1 alerts, cache, warnings), **Telescope Request Diagnostics**, **Error & Warning Log**, **Durable SQL Job Queue & Goroutine Workers** (`Tools › Queue`), **Outbound Signed Webhooks**, **Visual Form Builder**, **Audit Log + CSV export**, **Maintenance Mode**, **Consistent Backups**, and Prometheus `/metrics`. |
@@ -76,7 +76,7 @@ Open **`http://localhost:8080/admin/`**, sign in as `owner`, and publish your fi
 ### Architecture & Internals
 - [**Filesystem Layout**](docs/architecture/filesystem-layout.md) — Repo layout + production directories (`--private-files-dir`, `--themes-dir`, `--backup-dir`, `--mail-secrets-dir`, Aegrail Gate, GeoIP, `*_FILE` secrets).
 - [**Code Structure & Request Lifecycle**](docs/architecture/code-structure.md) — Complete Go package map (`cmd/`, `pkg/host`, `pkg/extension` `1.4.0`, 60+ `internal/*` packages), React Desk (`admin/src/features/*`), Mermaid diagrams, and trust boundaries.
-- [**Database Schemas**](docs/architecture/database-schemas.md) — 3-engine compatibility contract, core schema `355`, Mermaid ER diagrams, custom-field indexing, and all 190+ tables grouped by domain.
+- [**Database Schemas**](docs/architecture/database-schemas.md) — 3-engine compatibility contract, core schema and migration history, Mermaid ER diagrams, custom-field indexing, and all 190+ tables grouped by domain.
 
 ### Guides
 - [**Quickstart**](docs/guides/quickstart.md) — Local install, bilingual demo, and single-container Docker deployment.

@@ -2,6 +2,7 @@ package provideranalytics
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -632,7 +633,7 @@ func (s *Service) GenericDashboard(ctx context.Context, siteID uuid.UUID, provid
 		tagDest = view.LinkedServices[0].Destination
 	}
 
-	rangeKey := fmt.Sprintf("%dd", days)
+	rangeKey := liveRangeKey(conn, days, tagID, tagDest)
 	var cached ExternalLiveStats
 	if !forceRefresh && s.readCache(ctx, siteID, provider, "live", rangeKey, &cached) {
 		cached.Cached = true
@@ -686,6 +687,12 @@ func (s *Service) GenericDashboard(ctx context.Context, siteID uuid.UUID, provid
 	return dash, nil
 }
 
+func liveRangeKey(conn storage.AnalyticsProviderConnection, days int, tagID, destination string) string {
+	// The connection version covers explicit overrides. Linked tags can change independently.
+	identity, _ := json.Marshal([]any{conn.Version, conn.UpdatedAt.UTC(), days, tagID, destination})
+	return fmt.Sprintf("%x", sha256.Sum256(identity))
+}
+
 func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provider string, days int) FirstPartyPlatformStats {
 	cat := providerConsentCategory(provider)
 	out := FirstPartyPlatformStats{ConsentCategory: cat}
@@ -703,36 +710,48 @@ func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provide
 			out.ConsentAcceptRate = (float64(out.ConsentAccepted) / float64(summary.Total)) * 100
 		}
 	}
-	loc, _ := s.store.SiteLocation(ctx, siteID)
+	loc, err := s.store.SiteLocation(ctx, siteID)
+	if err != nil {
+		out.ReferralsUnavailable = true
+		return out
+	}
 	today := storage.SiteDay(time.Now().UTC(), loc)
-	curFrom := today - int64(days) + 1
-	prevTo := curFrom - 1
-	prevFrom := prevTo - int64(days) + 1
-	if refs, _, err := s.store.AnalyticsReferrers(ctx, siteID, curFrom, today, 200, 0); err == nil {
-		var total int64
-		for _, r := range refs {
-			if hostMatchesProvider(r.Host, provider) {
-				total += r.Views
-				out.MatchedHosts = append(out.MatchedHosts, BreakdownItem{Label: r.Host, Value: float64(r.Views)})
+	start := today - int64(days) + 1
+	hosts := make(map[string]int64)
+	var current, previous int64
+	err = s.store.VisitAnalyticsReferrerDays(ctx, siteID, start-int64(days), today, func(r storage.AnalyticsReferrerDayRow) error {
+		if hostMatchesProvider(r.Host, provider) {
+			if r.Day >= start {
+				hosts[r.Host] += r.Views
+				current += r.Views
+			} else {
+				previous += r.Views
 			}
 		}
-		out.ReferredViews = total
-		for i := range out.MatchedHosts {
-			if total > 0 {
-				out.MatchedHosts[i].Share = (out.MatchedHosts[i].Value / float64(total)) * 100
-			}
+		return nil
+	})
+	if err != nil {
+		out.ReferralsUnavailable = true
+		return out
+	}
+	out.ReferredViews, out.PreviousViews = current, previous
+	for host, views := range hosts {
+		if views > 0 {
+			out.MatchedHosts = append(out.MatchedHosts, BreakdownItem{Label: host, Value: float64(views), Share: float64(views) * 100 / float64(current)})
 		}
 	}
-	if prevRefs, _, err := s.store.AnalyticsReferrers(ctx, siteID, prevFrom, prevTo, 200, 0); err == nil {
-		for _, r := range prevRefs {
-			if hostMatchesProvider(r.Host, provider) {
-				out.PreviousViews += r.Views
-			}
+	slices.SortFunc(out.MatchedHosts, func(a, b BreakdownItem) int {
+		if a.Value > b.Value {
+			return -1
 		}
-	}
+		if a.Value < b.Value {
+			return 1
+		}
+		return strings.Compare(a.Label, b.Label)
+	})
+	out.MatchedHosts = out.MatchedHosts[:min(200, len(out.MatchedHosts))]
 	return out
 }
-
 func (s *Service) readCache(ctx context.Context, siteID uuid.UUID, provider, reportKey, rangeKey string, out any) bool {
 	entry, err := s.store.ReadAnalyticsProviderCache(ctx, siteID, provider, reportKey, rangeKey)
 	if err != nil || time.Now().UTC().After(entry.ExpiresAt) {

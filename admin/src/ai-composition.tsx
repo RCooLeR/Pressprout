@@ -70,13 +70,13 @@ function CompositionReview({scope, session, draft, disabled, pendingBodySource, 
     if (disabled || pending.current || !brief.trim() || tooLong || !scope.type_id || !scope.locale.trim()) return;
     const operation = begin();
     const originalTitle = live.current.draft.title;
-    accepted.current = false; setProposal(undefined); setSelectedTitle(false); setSelectedBlocks([]);
     try {
       const payload = await api<unknown>("/content/ai-compose", "POST",
         {...scope, brief:brief.trim(), writing_guide_version:writingGuide.version}, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(130_000)]));
       if (!fresh(operation)) throw new Error("The new article form changed. Request a new proposal.");
       setProposal({value:readCompositionProposal(payload, scope), originalTitle});
+      accepted.current = false; setSelectedTitle(false); setSelectedBlocks([]);
     } catch (error) {
       if (!operation.controller.signal.aborted && !writingGuide.handleProposalError(error)) setProblem(writingError(error));
     }
@@ -111,7 +111,8 @@ function CompositionReview({scope, session, draft, disabled, pendingBodySource, 
     } catch (error) { if (!operation.controller.signal.aborted) setProblem(writingError(error)); }
     finally { if (!operation.controller.signal.aborted) {pending.current = false; setBusy(false);} }
   };
-  return <div>
+  const stop = () => { request.current?.abort(); pending.current = false; setBusy(false); };
+  return <div onKeyDown={event => { if (busy && event.key === "Escape") { event.stopPropagation(); stop(); } }}>
     <p>{t("The local model receives your brief and the article language. Pressprout uses the form ID and content type to match its reply to this draft. Your current inputs are not shared.")}</p>
     <label>{t("Composition brief")}<textarea lang={scope.locale || undefined} value={brief} maxLength={4096} disabled={disabled || busy}
       onChange={event => setBrief(event.target.value)}/></label>
@@ -119,6 +120,7 @@ function CompositionReview({scope, session, draft, disabled, pendingBodySource, 
     {writingGuide.control}
     <button type="button" disabled={disabled || busy || !brief.trim() || tooLong || !scope.type_id || !scope.locale.trim()}
       onClick={() => void compose()}>{t(busy ? "Waiting for composition review…" : "Share brief and compose proposal")}</button>
+    {busy && <button type="button" onClick={stop}>{t("Stop")}</button>}
     {problem && <p className="ps-notice" role="alert"><WritingProblem problem={problem}/></p>}
     {message && <p role="status">{t(message)}</p>}
     {proposal && <section aria-label={t("Review composition proposal")}>

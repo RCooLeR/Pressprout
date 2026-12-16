@@ -346,7 +346,7 @@
     "/agents/connections/{id}/revoke": {"post": {"operationId": "revokeAgentConnection", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "End one agent connection: the account's own, or any for a user manager", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/agents/connections/{id}/direct-publication": {"put": {"operationId": "setAgentDirectPublication", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["credential_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Let one agent connection publish, unpublish, schedule and trash without approval, or take that back (user manager)", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["direct"], "properties": {"direct": {"type": "boolean"}}}}}}, "responses": {"204": {"description": "Done."}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/agents/requests": {"get": {"operationId": "agentRequests", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["read"], "preconditions": [], "replay": "read_again", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "List the approval inbox: requests the account may decide, or its own agents' requests", "parameters": [{"name": "before", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending"]}}], "responses": {"200": {"description": "Newest first.", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/AgentRequest"}}, "next": {"type": "string", "format": "uuid"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
-    "/agents/requests/{id}/approve": {"post": {"operationId": "approveAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["publication_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Run a waiting agent request with the approver's own authority and its exact arguments", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"200": {"description": "approved, or failed with the operation's outcome.", "content": {"application/json": {"schema": {"type": "object", "required": ["status", "outcome"], "properties": {"status": {"enum": ["approved", "failed"]}, "outcome": {"type": "string"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
+    "/agents/requests/{id}/approve": {"post": {"operationId": "approveAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["publication_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Run a waiting agent request with the approver's own authority and its exact arguments", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false}}}}, "responses": {"200": {"description": "Approved, failed, or unconfirmed. Check the article before retrying an unconfirmed publication.", "content": {"application/json": {"schema": {"type": "object", "required": ["status", "outcome"], "properties": {"status": {"enum": ["approved", "failed", "unconfirmed"]}, "outcome": {"type": "string"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/agents/requests/{id}/reject": {"post": {"operationId": "rejectAgentRequest", "x-pressprout-operation": {"version": 1, "domain": "connections", "module": "agents", "credential": "cookie_session", "scope": "self", "interaction": "self_account", "effects": ["state_write"], "preconditions": ["admin_origin"], "replay": "no_general_guarantee", "registration": "remote_mcp", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"}, "summary": "Reject a waiting agent request", "parameters": [{"$ref": "#/components/parameters/origin"}, {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "properties": {"reason": {"type": "string", "maxLength": 500}}}}}}, "responses": {"200": {"description": "Rejected.", "content": {"application/json": {"schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "rejected"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}}},
     "/remote-mcp/pending": {
       "get": {"operationId":"remoteMCPPending",
@@ -2410,7 +2410,7 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Choose the menus theme locations show in a locale",
-        "description": "Requires a site-wide operator grant and the exact assignNavigationLocations permission for delegated credentials. There is no If-Match precondition or assignment CAS. Input is at most 32 KiB. Issuing authority and expiry remain locked through the native transaction; theme reference/generation and authority are fenced before output. Unknown commit or withheld post-commit receipt returns outcome-unknown; read before retrying. Sets each named location to a menu saved in this locale, or clears it with an empty menu_key; locations not named keep their menus. Changed locations invalidate the cached pages that show them. The last write wins.",
+        "description": "Requires a site-wide operator grant and the exact assignNavigationLocations permission for delegated credentials. Supply expected_menu_key per location to compare the previous explicit assignment under lock. Empty means unassigned. A matching result is idempotent. Input is at most 32 KiB. Issuing authority and expiry remain locked through the native transaction; theme reference/generation and authority are fenced before output. Unknown commit or withheld post-commit receipt returns outcome-unknown; read before retrying. Sets each named location to a menu saved in this locale, or clears it with an empty menu_key; locations not named keep their menus. Changed locations invalidate the cached pages that show them. Omitting expected_menu_key leaves the write unconditional.",
         "parameters": [
           {"$ref":"#/components/parameters/sessionOrigin"}
         ],
@@ -3153,6 +3153,23 @@
         "description":"The network operator reserves a site. The local network provision command supplies the destination database and initial administrator credentials. Repeat an identical reservation with the same key to retrieve its current state.",
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["key","display_name","public_origin","desk_origin"],"additionalProperties":false,"properties":{"key":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,47}$"},"display_name":{"type":"string","maxLength":120},"public_origin":{"type":"string","format":"uri"},"desk_origin":{"type":"string","format":"uri"}}}}}},
         "responses":{"200":{"$ref":"#/components/responses/NetworkSite"},"409":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
+      }
+    },
+    "/network/sites/{id}/activate": {
+      "post": {
+        "operationId":"activateNetworkSite",
+        "x-pressprout-operation": {
+          "version":1,"domain":"network","module":"network","credential":"cookie_session","scope":"network",
+          "interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version",
+          "registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"
+        },
+        "summary":"Confirm deployment after checking public and Desk addresses",
+        "parameters":[
+          {"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"in":"header","name":"If-Match","required":true,"schema":{"type":"string"}}
+        ],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["host_id"],"additionalProperties":false,"properties":{"host_id":{"type":"string","format":"uuid"}}}}}},
+        "responses":{"200":{"$ref":"#/components/responses/NetworkSite"},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/network/sites/{id}": {
@@ -5168,6 +5185,182 @@
         }
       }
     },
+    "/content/{id}/owner": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/reviewContentID"
+        },
+        {
+          "$ref": "#/components/parameters/origin"
+        },
+        {
+          "$ref": "#/components/parameters/ifMatch"
+        }
+      ],
+      "put": {
+        "operationId": "transferArticleOwner",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "article",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Transfer article ownership without changing revision credits, publication or schedules",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "owner_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "owner_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Owner changed"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/content/{id}/publication-subscription": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/reviewContentID"
+        }
+      ],
+      "get": {
+        "operationId": "getPublicationSubscription",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Get publication notices for this article on the signed-in account",
+        "responses": {
+          "200": {
+            "description": "Publication subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "following"
+                  ],
+                  "properties": {
+                    "following": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setPublicationSubscription",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin"
+          ],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Set publication notices for this article on the signed-in account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "following"
+                ],
+                "properties": {
+                  "following": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Publication subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "following"
+                  ],
+                  "properties": {
+                    "following": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/content/{id}/reviews": {
       "parameters": [{"$ref":"#/components/parameters/reviewContentID"}],
       "get": {
@@ -6086,11 +6279,11 @@
           {"$ref":"#/components/parameters/sessionOrigin"},
           {"name":"locale","in":"query","required":true,"schema":{"type":"string"},"description":"Locale of the localization to delete."}
         ],
-        "requestBody":{"required":false,"description":"Required for delegated requests: full current state of this localization and its shared parent.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_state"],"properties":{"expected_state":{"type":"object","additionalProperties":false,"required":["label","slug","description","parent_id"],"properties":{"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string","format":"uuid"}}}}}}}},
+        "requestBody":{"required":true,"description":"Full displayed state of this localization and its shared parent.","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_state"],"properties":{"expected_state":{"type":"object","additionalProperties":false,"required":["label","slug","description","parent_id"],"properties":{"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string","format":"uuid"}}},"merge_into":{"type":"object","additionalProperties":false,"description":"Optional Desk-only merge into another tag in this locale. Confirm usage before sending.","required":["term_id","expected_state","usage_revision"],"properties":{"term_id":{"type":"string","format":"uuid"},"expected_state":{"type":"object","additionalProperties":false,"required":["label","slug","description","parent_id"],"properties":{"label":{"type":"string"},"slug":{"type":"string"},"description":{"type":"string"},"parent_id":{"type":"string","format":"uuid"}}},"usage_revision":{"type":"string"}}}}}}}},
         "responses": {
           "200":{"description":"Deleted, with what changed","content":{"application/json":{"schema":{"oneOf":[{"$ref":"#/components/schemas/TaxonomyTermDeletion"},{"$ref":"#/components/schemas/TaxonomyOperationDeletion"}]}}}},
           "404":{"$ref":"#/components/responses/Problem"},
-          "409":{"description":"Some articles could not be updated without the term.","content":{"application/problem+json":{"schema":{"allOf":[
+          "409":{"description":"The displayed localization is stale or some articles could not be updated without the term.","content":{"application/problem+json":{"schema":{"allOf":[
             {"$ref":"#/components/schemas/Problem"},
             {"properties":{"articles":{"type":"integer","description":"Articles in the locale whose draft or published revision still has the term."},"menus":{"type":"integer","description":"Menus in the locale that still link to the term."},"changed":{"$ref":"#/components/schemas/TaxonomyTermDeletion"}},"required":["articles","menus","changed"]}
           ]}},"application/json":{"schema":{"$ref":"#/components/schemas/TaxonomyOperationDeletion"}}}},
@@ -9481,6 +9674,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List frequently requested missing paths for the configured public host",
+        "parameters": [{"in":"query","name":"offset","schema":{"type":"integer","minimum":0,"maximum":61440}}],
         "description": "Requires an operator grant. Returns up to 100 paths ranked by hits over 30 calendar days in the site time zone, including today. The report remains available when collection is disabled.",
         "responses": {
           "200": {
@@ -10734,7 +10928,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List backup bundles in the server's local backups folder",
-        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Lists 50 bundles per page. Send next as before to continue. The latest complete backup time for this site covers all pages.",
+        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Lists 50 bundles per page. Send next as before to continue. The latest manifest time for this site covers all pages. Use the verify operation to check inventory and payloads.",
         "parameters": [{"name":"before","in":"query","schema":{"type":"string"}}],
         "responses": {
           "200": {
@@ -10759,6 +10953,7 @@
                     "engine": {"type": "string", "enum": ["postgres", "mysql", "mariadb"]},
                     "this_site": {"type": "boolean"},
                     "modules": {"type": "integer"},
+                    "manageable": {"type":"boolean","description":"A manifest for this site with a supported bundle folder name."},
                     "inventory_bytes": {"type": "integer"}
                   }
                 }}
@@ -10858,6 +11053,19 @@
           "409": {"description": "Unexpected contents outside the backup inventory. Inspect the directory before retrying."},
           "default": {"$ref": "#/components/responses/Problem"}
         }
+      }
+    },
+    "/backups/bundles/{name}/verify": {
+      "post": {
+        "operationId": "verifyBackup",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "backups", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["read"], "preconditions": ["admin_origin"], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "parameters": [{"name":"name","in":"path","required":true,"schema":{"type":"string"}},{"$ref":"#/components/parameters/origin"}],
+        "summary": "Verify the backup inventory and payload checksums without restoring",
+        "responses": {"204":{"description":"Checks passed"},"422":{"description":"Bundle could not be verified"},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/backups/bundles/{name}/archive": {
@@ -11499,10 +11707,13 @@
         "description": "Requires a site-wide operator grant. Published articles use their published revision; drafts that were never published use their latest revision. Bodies are HTML in the built-in theme's block markup; approved featured and inline images of published revisions are exported by their public URLs as attachment items. Locales and translation groups travel as _pressprout_* post meta. The same export is pressprout export wordpress.",
         "parameters": [
           {"name": "types", "in": "query", "schema": {"type": "string"}, "description": "Comma-separated content type keys; every type when absent."},
+          {"name":"type_id","in":"query","schema":{"type":"string","format":"uuid"}},
+          {"name":"preview","in":"query","schema":{"type":"integer","enum":[1]}},
           {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["all", "publish", "draft"], "default": "all"}}
         ],
         "responses": {
-          "200": {"description": "The WXR document as an attachment", "content": {"application/xml": {"schema": {"type": "string"}}}},
+          "200": {"description": "The WXR document as an attachment, or counts when preview=1", "content": {
+            "application/json":{"schema":{"type":"object","required":["articles","flattened","field_rows","missing_images"],"properties":{"articles":{"type":"integer"},"flattened":{"type":"integer"},"field_rows":{"type":"integer"},"missing_images":{"type":"integer"}}}},"application/xml": {"schema": {"type": "string"}}}},
           "400": {"$ref": "#/components/responses/Problem"},
           "default": {"$ref": "#/components/responses/Problem"}
         }
@@ -11786,6 +11997,20 @@
         "responses": {"200": {"description": "Up to 200 items by key and next_cursor when another page exists"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
+    "/forms/{key}/disable": {
+      "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string"}}],
+      "post": {
+        "operationId": "disablePublicForm",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Stop intake while preserving the pinned form definition",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_version"],"properties":{"expected_version":{"type":"integer","minimum":1}}}}}},
+        "responses": {"200": {"description":"Disabled form"}, "default":{"$ref":"#/components/responses/Problem"}}
+      }
+    },
     "/forms/{key}": {
       "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string"}}],
       "put": {
@@ -11815,10 +12040,11 @@
         "operationId": "deletePublicForm",
         "x-pressprout-operation": {
           "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
-          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Delete an unused public form. Forms with retained submissions return 409 and may be disabled instead.",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["expected_version"],"properties":{"expected_version":{"type":"integer","minimum":1}}}}}},
         "responses": {"204": {"description": "Deleted"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11859,7 +12085,7 @@
         },
         "summary": "List recent site editorial and publication audit entries",
         "description": "Newest first. Pass the next cursor as before to read older entries with the same filters.",
-        "parameters": [{"name":"action","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":500}}],
+        "parameters": [{"in":"query","name":"start","description":"Inclusive site date","schema":{"type":"string","format":"date"}},{"in":"query","name":"end","description":"Exclusive site date","schema":{"type":"string","format":"date"}},{"name":"action","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":500}}],
         "responses": {"200": {"description": "Audit entries", "content": {"application/json": {"schema": {"$ref":"#/components/schemas/AuditFeedEntryPage"}}}}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11872,7 +12098,7 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Download all matching site audit entries as CSV",
-        "parameters": [{"in":"query","name":"action","schema":{"type":"string"}}],
+        "parameters": [{"in":"query","name":"start","description":"Inclusive site date","schema":{"type":"string","format":"date"}},{"in":"query","name":"end","description":"Exclusive site date","schema":{"type":"string","format":"date"}},{"in":"query","name":"action","schema":{"type":"string"}}],
         "responses": {"200": {"description": "CSV export"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11904,10 +12130,14 @@
         "operationId": "updateWebhook",
         "x-pressprout-operation": {
           "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
-          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Update an outbound webhook subscription",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["name","target_url","events","enabled","expected_updated_at"],
+          "properties":{"name":{"type":"string"},"target_url":{"type":"string"},"events":{"type":"array","items":{"type":"string"}},"secret":{"type":"string"},"enabled":{"type":"boolean"},"expected_updated_at":{"type":"string","format":"date-time"}}
+        }}}},
         "responses": {"200": {"description": "Updated"}, "default": {"$ref": "#/components/responses/Problem"}}
       },
       "delete": {
@@ -11919,6 +12149,20 @@
         },
         "summary": "Delete an outbound webhook subscription",
         "responses": {"204": {"description": "Deleted"}, "default": {"$ref": "#/components/responses/Problem"}}
+      }
+    },
+    "/webhooks/{id}/enabled": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+      "put": {
+        "operationId": "setWebhookEnabled",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "diagnostics", "credential": "cookie_session", "scope": "site",
+          "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Change webhook delivery status only",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
+        "responses": {"204": {"description":"Status updated"}, "default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/webhooks/{id}/test": {
@@ -11956,6 +12200,8 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Summarize durable queues, active worker heartbeats, and scheduled tasks",
+        "description": "Ready counts runnable jobs. Delayed jobs become eligible at available_at. schedule_count covers all tasks. Pass schedule_next as schedule_after to read the next 100.",
+        "parameters": [{"name":"schedule_after","in":"query","schema":{"type":"string"}}],
         "responses": {"200": {"description": "Queue overview"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -12021,6 +12267,7 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Retry all failed or exhausted background jobs",
+        "description":"Returns retried and skipped counts in the selected queue scope. Skips jobs with changed activation or occupied unique keys.",
         "requestBody": {"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"queue":{"type":"string","description":"Omit or send all to retry across all queues."},"exact_queue":{"type":"boolean","description":"Require a queue and treat all as a literal name."}}}}}},
         "responses": {"200": {"description": "Jobs requeued"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
@@ -12407,6 +12654,7 @@
         "parameters": [
           {"$ref":"#/components/parameters/limit"},
           {"name":"after","in":"query","description":"Exclusive username cursor from the preceding page.","schema":{"type":"string","maxLength":64}},
+          {"name":"q","in":"query","description":"Desk session only. Literal substring in the username or staff display name.","schema":{"type":"string","maxLength":128}},
           {"name":"prefix","in":"query","description":"Literal username prefix.","schema":{"type":"string","maxLength":64}},
           {"name":"role","in":"query","description":"Only accounts whose effective role is this built-in role or custom:<name> role.","schema":{"type":"string","maxLength":47}}
         ],
@@ -13974,6 +14222,174 @@
         }
       }
     },
+    "/session/display-name": {
+      "get": {
+        "operationId": "getStaffDisplayName",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read your optional name in the staff directory",
+        "responses": {
+          "200": {
+            "description": "Current staff name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "display_name"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putStaffDisplayName",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Set your optional name in the staff directory",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expected_version": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "display_name": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "expected_version",
+                  "display_name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current staff name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "display_name"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The password is not correct (password-check)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version (stale)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "email, notification, invalid or expected-version",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/session/notifications": {
       "get": {
         "operationId": "getAccountNotifications",
@@ -13994,7 +14410,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the signed-in account's notification address, language and switches",
-        "description": "notifications lists the notifications an account can turn off (sign-in from a new browser, review requests, publications of the account's articles) with their current state; they are on until turned off. Without a notification address they go to the confirmed recovery address. available is false while the site has no notification sender.",
+        "description": "notifications lists the notifications an account can turn off (sign-in from a new browser, review requests, publications of articles the account owns or follows) with their current state; they are on until turned off. Without a notification address they go to the confirmed recovery address. available is false while the site has no notification sender.",
         "responses": {
           "200": {"description":"Notification choices","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountNotifications"}}}},
           "default": {"$ref":"#/components/responses/Problem"}
@@ -14579,7 +14995,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read one page of scheduled publication intents",
-        "description": "Dates are inclusive civil dates in the selected time zone. Results are ordered by due instant and schedule UUID. Read grants are enforced before pagination.",
+        "description": "Dates are inclusive civil dates in the selected time zone. Pending windows include a projected withdrawal at the end instant until launch. Results are ordered by event instant and schedule UUID. Read grants are enforced before pagination.",
         "parameters": [
           {"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date"}},
           {"name":"through","in":"query","required":true,"schema":{"type":"string","format":"date"},"description":"The inclusive date range contains at most 62 days."},
@@ -15225,6 +15641,7 @@
         "responses": {
           "200": {
             "description": "Read the current editorial draft",
+            "headers": {"ETag":{"description":"Strong quoted article version for If-Match.","schema":{"type":"string"}}},
             "content": {
               "application/json": {
                 "schema": {
@@ -15284,6 +15701,7 @@
         "responses": {
           "200": {
             "description": "Save a complete replacement draft",
+            "headers": {"ETag":{"description":"Strong quoted article version for If-Match.","schema":{"type":"string"}}},
             "content": {
               "application/json": {
                 "schema": {
@@ -15292,6 +15710,12 @@
               }
             }
           },
+          "412": {
+            "description": "The draft changed. Reload and reapply edits to the current version.",
+            "headers": {"ETag":{"description":"Current strong article version.","schema":{"type":"string"}}},
+            "content": {"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}
+          },
+          "428": {"$ref":"#/components/responses/Problem"},
           "default": {
             "$ref": "#/components/responses/Problem"
           }
@@ -15684,13 +16108,15 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Withdraw the publication",
-        "description": "A later launch tied to an older publication generation is stale. Desk sessions can acknowledge a pending first launch and cancel it or explicitly retain it in the same operation.",
+        "description": "A later launch tied to an older publication generation is stale. Desk sessions can acknowledge a pending first launch and cancel it or explicitly retain it in the same operation. The library can instead request Draft with draft_schedule_generation, including for unpublished articles. The operation checks the pending schedule and article version before canceling and withdrawing together.",
         "requestBody": {"content":{"application/json":{"schema":{
-          "type":"object","additionalProperties":false,"required":["expected_generation","cancel_schedule"],
+          "oneOf":[{"type":"object","additionalProperties":false,"required":["draft_schedule_generation"],
+          "properties":{"draft_schedule_generation":{"type":"integer","minimum":0,"description":"Pending generation listed for Draft, or zero if none was pending."}}},
+          {"type":"object","additionalProperties":false,"required":["expected_generation","cancel_schedule"],
           "properties":{
             "expected_generation":{"type":"integer","minimum":1,"description":"Pending schedule generation, independent of the article version."},
             "cancel_schedule":{"type":"boolean","description":"True cancels the launch. False explicitly rebinds the launch to the withdrawal."}
-          }
+          }}]
         }}}},
         "parameters": [
           {
@@ -16364,6 +16790,59 @@
           }
         }
       ],
+      "get": {
+        "operationId": "listPreviews",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "content",
+          "credential": "cookie_session",
+          "scope": "article",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List unexpired previews issued by this session for the article",
+        "responses": {
+          "200": {
+            "description": "Preview metadata without bearer URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "revision", "expires_at"],
+                        "properties": {
+                          "id": {"type": "string", "format": "uuid"},
+                          "revision": {"type": "integer", "format": "int64"},
+                          "flexible_row_id": {"type": "string", "format": "uuid"},
+                          "theme_id": {"type": "string"},
+                          "theme_version": {"type": "string"},
+                          "expires_at": {"type": "string", "format": "date-time"}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
       "post": {
         "operationId": "createPreview",
         "x-pressprout-operation": {
@@ -17304,7 +17783,9 @@
       "SiteSectionInput": {
         "type": "object",
         "additionalProperties": false,
+        "required": ["expected_tree_version"],
         "properties": {
+          "expected_tree_version": {"type":"integer","minimum":1,"description":"Version of the page tree used to preview inheritance. Review refreshed settings on a 409 section-tree-changed response."},
           "key": {
             "$ref": "#/components/schemas/SiteSectionKey"
           },
@@ -17849,6 +18330,7 @@
           "role":{"type":"string"},"locale":{"type":"string"},
           "version":{"type":"integer","format":"int64","minimum":1},
           "authenticator":{"type":"boolean","description":"The account has an authenticator app. Present on account reads, not after grant writes."},
+          "display_name":{"type":"string","maxLength":128,"description":"Optional staff directory name for the Desk session."},
           "linked_sign_in":{"type":"boolean","description":"A provider identity is linked to the account. Present on account reads, not after grant writes."}
         }
       },
@@ -18760,7 +19242,7 @@
         }
       },
       "AccountNotifications": {
-        "type":"object","required":["available","version","recovery_address","notifications"],
+        "type":"object","required":["available","version","locale","recovery_address","notifications"],
         "properties":{
           "available":{"type":"boolean"},"version":{"type":"integer","format":"int64","minimum":0},
           "email":{"type":"string"},"locale":{"type":"string"},
@@ -18891,6 +19373,7 @@
         "type":"object","required":["path","status","expected_version"],"additionalProperties":false,
         "properties":{
           "path":{"type":"string","description":"Local absolute source path, at most 512 UTF-8 bytes after normalization."},
+          "create_only":{"type":"boolean","description":"Reject a different status on an existing alias with 409. Identical assignments are unchanged."},
           "status":{"type":"integer","enum":[301,302,307,308]},
           "expected_version":{"type":"integer","format":"int64","minimum":1}
         }
@@ -18926,6 +19409,7 @@
         "type":"object","additionalProperties":false,"required":["location","menu_key"],
         "properties":{
           "location":{"$ref":"#/components/schemas/NavigationMenuKey"},
+          "expected_menu_key":{"type":"string","maxLength":48,"pattern":"^$|^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
           "menu_key":{"type":"string","maxLength":48,"pattern":"^$|^[a-z][a-z0-9]*(-[a-z0-9]+)*$","description":"A menu saved in the locale; empty clears the assignment."}
         }
       },
@@ -19509,6 +19993,7 @@
           "description": { "type": "string", "maxLength": 512 },
           "social_title": { "type": "string", "maxLength": 256 },
           "social_description": { "type": "string", "maxLength": 512 },
+          "canonical_content_id": { "type": "string", "format": "uuid", "description": "Another indexable publication on this site and host. Its current path becomes the canonical URL. Omit for a self-reference." },
           "twitter_title": { "type": "string", "maxLength": 256 },
           "twitter_description": { "type": "string", "maxLength": 512 },
           "noindex": { "type": "boolean" },
@@ -19883,6 +20368,7 @@
       "TaxonomyTermUsage": {
         "type": "object",
         "properties": {
+          "revision": {"type":"string","description":"Usage revision to confirm for a tag merge."},
           "articles": {"type":"integer","description":"Articles in the locale whose current draft, published or pending scheduled revision has the term; each is inspected during deletion."},
           "published": {"type":"integer","description":"Of those, articles whose live revision has the term."},
           "menus": {"type":"integer"},
@@ -20010,6 +20496,7 @@
         ]
       },
       "Articles": {
+        "not": {"required":["page"]},
         "type": "object",
         "properties": {
           "items": {
@@ -20038,6 +20525,7 @@
             "modified_at": {"type":"string","format":"date-time","description":"When the current draft revision was saved."},
             "published_at": {"type":"string","format":"date-time"},
             "scheduled_at": {"type":"string","format":"date-time","description":"Due instant of a pending schedule."},
+            "schedule_generation": {"type":"integer","minimum":1,"description":"Generation of the pending schedule. Omitted when none is pending."},
             "schedule_action": {"enum":["publish","replace","withdraw"]},
             "categories": {"type":"array","items":{"type":"object","required":["term_id","label"],
               "properties":{"term_id":{"type":"string","format":"uuid"},"label":{"type":"string","description":"In the article's locale."}}}},
@@ -20080,6 +20568,7 @@
         "type": "object",
         "required": ["database","schema"],
         "properties": {
+          "overdue_publication":{"type":"string","format":"date-time","description":"Oldest pending publication more than five minutes overdue."},
           "database": {"type":"object","required":["engine","server_version"],"properties":{
             "engine":{"enum":["postgres","mysql","mariadb"]},
             "server_version":{"type":"string","description":"The leading dotted number the server reports, such as 17.2."}}},
@@ -20352,13 +20841,13 @@
       "AnalyticsTotals": {"type":"object","properties":{"views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0,"description":"Views of home, archive, posts, type and term pages."},"search_views":{"type":"integer","minimum":0,"description":"Referred views from search engines."},"social_views":{"type":"integer","minimum":0,"description":"Referred views from social networks."},"referred_views":{"type":"integer","minimum":0},"direct_views":{"type":"integer","minimum":0},"internal_views":{"type":"integer","minimum":0},"other_referrer_views":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"bot_requests":{"type":"integer","minimum":0}}},
       "AnalyticsArticleViews": {"type":"object","required":["content_id","locale","title","status","views"],"properties":{"content_id":{"type":"string","format":"uuid"},"locale":{"type":"string"},"title":{"type":"string"},"path":{"type":"string"},"status":{"type":"string","enum":["published","unpublished","deleted"]},"type_label":{"type":"string"},"views":{"type":"integer","minimum":0}}},
       "AnalyticsSummary": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
-      "AnalyticsOverview": {"type":"object","properties":{"comparison_available":{"type":"boolean","description":"True when the entire preceding period is within retention. Ignore previous values otherwise."},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
+      "AnalyticsOverview": {"type":"object","properties":{"comparison_available":{"type":"boolean","description":"True when the entire preceding period is within retention. Ignore previous values otherwise."},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found_expired":{"type":"boolean"},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_from":{"type":"string","format":"date"},"search_days":{"type":"integer","minimum":0},"not_found_from":{"type":"string","format":"date"},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
       "AnalyticsListing": {"type":"object","required":["kind","ref","locale","views"],"properties":{"kind":{"type":"string","enum":["home","archive","posts","type","term"]},"ref":{"type":"string","description":"Empty for home and archive; the posts page UUID; namespace/key for a type; the term UUID."},"locale":{"type":"string"},"views":{"type":"integer","minimum":0},"title":{"type":"string"},"group":{"type":"string","enum":["category","tag"],"description":"The term kind, for term listings."}}},
       "AnalyticsListingPage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsListing"}}}},
       "AnalyticsArticlePage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
       "AnalyticsArticle": {"type":"object","properties":{"comparison_available":{"type":"boolean","description":"True when the entire preceding period is within retention. Ignore previous values otherwise."},"content_id":{"type":"string","format":"uuid"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"by_item":{"type":"array","items":{"type":"integer","minimum":0}}}}},"previous_views":{"type":"integer","minimum":0}}},
       "AnalyticsReferrerPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"totals":{"$ref":"#/components/schemas/AnalyticsTotals"},"categories":{"type":"object","properties":{"search":{"type":"integer","minimum":0},"social":{"type":"integer","minimum":0},"direct":{"type":"integer","minimum":0},"other":{"type":"integer","minimum":0}}},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."}}}]},
-      "AnalyticsSearchPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"threshold":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0}}}]},
+      "AnalyticsSearchPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"threshold":{"type":"integer","minimum":0},"search_from":{"type":"string","format":"date"},"search_days":{"type":"integer","minimum":0}}}]},
       "AnalyticsNotFound": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"total":{"type":"integer","minimum":0},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"hits":{"type":"integer","minimum":0}}}},"items":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"hits":{"type":"integer","minimum":0},"last_seen":{"type":"string","format":"date-time"}}}},"can_redirect":{"type":"boolean"}}},
       "ConsentNotice": {"type":"object","additionalProperties":false,"required":["title","description","privacy_url"],"properties":{"title":{"type":"string","maxLength":120,"minLength":1},"description":{"type":"string","maxLength":4000,"minLength":1},"privacy_url":{"type":"string","maxLength":2048,"minLength":1}}},
       "ConsentStorageDeclaration": {"type":"object","additionalProperties":false,"required":["name","type"],"properties":{"name":{"type":"string","maxLength":128},"type":{"type":"string","enum":["cookie","localStorage"]},"domain":{"type":"string","maxLength":253},"path":{"type":"string","maxLength":512}}},
@@ -20384,7 +20873,7 @@
           "effective_mode": {"type": "string", "enum": ["keyword", "hybrid"], "description": "Hybrid when at least one configured language has a ready index. Individual requests may still fall back."},
           "reason": {"type": "string", "enum": ["runtime_unavailable", "profile_unavailable", "keyword_only", "index_unready", "index_unavailable", "index_partial", "index_ready"]},
           "runtime_profile": {"type": "object", "additionalProperties": false, "required": ["id", "model", "dimensions"], "properties": {"id": {"type": "string", "maxLength": 64}, "model": {"type": "string", "maxLength": 64}, "dimensions": {"type": "integer", "minimum": 1, "maximum": 4096}}},
-          "indexes": {"type": "array", "maxItems": 32, "items": {"type": "object", "additionalProperties": false, "required": ["locale", "ready"], "properties": {"locale": {"type": "string", "maxLength": 35}, "ready": {"type": "boolean"}}}}
+          "indexes": {"type": "array", "maxItems": 32, "items": {"type": "object", "additionalProperties": false, "required": ["locale", "ready"], "properties": {"locale": {"type": "string", "maxLength": 35}, "ready": {"type": "boolean"}, "last_successful_build": {"type": "string", "format": "date-time"}}}}
         }
       },
       "GeneralSettingsInput": {
@@ -20421,8 +20910,10 @@
           "admin_email": {
             "type": "string",
             "maxLength": 254,
-            "description": "A bare mailbox, or empty."
-          }
+            "description": "A bare mailbox, or empty. A new mailbox remains pending when a notification sender is configured. For pending actions send the current active address."
+          },
+          "admin_email_action": {"enum": ["resend", "cancel", "confirm"]},
+          "admin_email_code": {"type": "string", "description": "Use the emailed code for confirm within 24 hours."}
         },
         "description": "Desk cookie session input. Omitted administration email is cleared, matching the native General settings contract."
       },
@@ -20502,7 +20993,8 @@
           "date_format": {"type": "string"},
           "time_format": {"type": "string"},
           "week_start": {"type": "integer", "minimum": 0, "maximum": 6},
-          "admin_email": {"type": "string"}
+          "admin_email": {"type": "string"},
+          "pending_admin_email": {"type": "string"}
         }
       },
       "ImportJob": {
@@ -21103,7 +21595,8 @@
             "type":"object","additionalProperties":false,"required":["version_id","locale","label"],
             "properties":{
               "version_id":{"type":"string","format":"uuid","description":"A WebVTT file version."},
-              "locale":{"type":"string","maxLength":35,"description":"BCP 47 language of the text; unique in the list."},
+              "kind":{"type":"string","enum":["subtitles","captions"],"default":"subtitles"},
+              "locale":{"type":"string","maxLength":35,"description":"BCP 47 language of the text, unique per kind."},
               "label":{"type":"string","maxLength":100,"description":"The language's name in the player's menu."}
             }
           }}
@@ -21348,6 +21841,7 @@
           "schedule_id":{"type":"string","format":"uuid"},
           "content_id":{"type":"string","format":"uuid"},
           "title":{"type":"string","description":"Title in the scheduled revision."},
+          "projected":{"type":"boolean","description":"A withdrawal conditional on a successful launch."},
           "locale":{"type":"string"},
           "revision":{"type":"integer","format":"int64","minimum":1},
           "due_at":{"type":"string","format":"date-time"},
@@ -21427,7 +21921,8 @@
         "properties":{
           "site_id":{"type":"string","format":"uuid"},"version":{"type":"integer","format":"int64","minimum":1},
           "provision_key":{"type":"string","description":"Immutable key for a site reserved on this network."},
-          "provision_state":{"enum":["pending","ready"]}
+          "provision_state":{"enum":["pending","installed","ready"]},
+          "can_cancel":{"type":"boolean","description":"Only unbound reservations can be cancelled."}
         },
         "required":["site_id","version"]
       },
@@ -21695,7 +22190,10 @@
             "members":{"type":"array","items":{"allOf":[
               {"$ref":"#/components/schemas/EditorialCampaignAction"},
               {"type":"object","required":["title","locale"],"properties":{
-                "title":{"type":"string"},"locale":{"type":"string"},"pending_schedule":{"$ref":"#/components/schemas/Schedule"}
+                "title":{"type":"string"},"locale":{"type":"string"},"pending_schedule":{"$ref":"#/components/schemas/Schedule"},
+                "changed_generation":{"type":"integer","minimum":0,"description":"Current schedule generation if the proposal is stale."},
+                "outcome":{"enum":["pending","active","completed","failed","canceled","superseded"]},
+                "failure_reason":{"type":"string"}
               }}
             ]}},
             "receipt":{"type":"array","items":{"type":"object","required":["content_id","schedule_id","generation"],"properties":{

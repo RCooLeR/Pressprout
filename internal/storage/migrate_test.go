@@ -108,6 +108,17 @@ func TestMigrateFutureVersionDoesNotWrite(t *testing.T) {
 	}
 }
 
+func TestMigrationTableCollation(t *testing.T) {
+	const ddl = "CREATE TABLE labels (\n label VARCHAR(100) NOT NULL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
+	explicit := strings.Replace(ddl, " NOT NULL", " COLLATE utf8mb4_bin NOT NULL", 1)
+	if mysqlTableShape(ddl) == "" || mysqlTableShape(ddl) != mysqlTableShape(explicit) {
+		t.Fatal("redundant column collation changed the table shape")
+	}
+	if mysqlTableShape(ddl) == mysqlTableShape(strings.Replace(explicit, "utf8mb4_bin", "utf8mb4_general_ci", 1)) {
+		t.Fatal("unexpected column collation was ignored")
+	}
+}
+
 func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	ctx, store, engine, dsn := contractStore(t, false)
 	if engine == PostgreSQL {
@@ -123,9 +134,33 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 		VALUES (1,2,'retained',1,0,0,FALSE)`)
 	exec(`INSERT INTO download_audit (site_id,audit_id,package_id,event_name,range_requested,occurred_at)
 		VALUES (1,3,2,'retained',FALSE,UTC_TIMESTAMP())`)
+	scripts, err := loadCoreUpMigrations(engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Check the 365 CREATE definition before the captions migration extends it.
+	down, err := coreMigrations.ReadFile("migrations/" + string(engine) + "/000376_video_captions.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(down))
+	for _, script := range scripts {
+		switch script.version {
+		case 318, 364, 365, 373, 375, 378, 379:
+			applied, err := migrationAlreadyApplied(ctx, store.db, script)
+			if err != nil || !applied {
+				table := map[uint]string{318: "page_tree", 364: "public_video_media", 365: "video_companions", 373: "deleted_form_versions", 375: "pending_admin_emails", 378: "publication_subscriptions", 379: "feed_changes"}[script.version]
+				var name, definition string
+				if err := store.db.QueryRowContext(ctx, "SHOW CREATE TABLE "+table).Scan(&name, &definition); err != nil {
+					t.Fatal(err)
+				}
+				t.Errorf("committed CREATE step %d was not recognized: %v\nhave %s\nwant %s", script.version, err, mysqlTableShape(definition), mysqlTableShape(script.sql))
+			}
+		}
+	}
 	// Simulate a committed 366 with a stale journal and 367 still pending.
 	exec("ALTER TABLE download_packages DROP COLUMN public_version_id")
-	for _, version := range []int{365, 366, 367, 368, 369, 370, 371} {
+	for version := 365; version < coreSchemaVersion; version++ {
 		exec("UPDATE schema_migrations SET version=?", version)
 		if err := Migrate(ctx, engine, dsn); err != nil {
 			t.Fatal(err)
@@ -140,6 +175,11 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 		if err != nil || retained != 1 {
 			t.Fatalf("retry from %d retained %d rows: %v", version, retained, err)
 		}
+	}
+	exec("ALTER TABLE deleted_form_versions DROP PRIMARY KEY")
+	exec("UPDATE schema_migrations SET version=372")
+	if err := Migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "unexpected definition of deleted_form_versions") {
+		t.Fatalf("accepted missing primary key: %v", err)
 	}
 	exec("UPDATE schema_migrations SET version=371")
 	exec("ALTER TABLE audit_entries MODIFY COLUMN redirect_details VARBINARY(1024) NULL")
@@ -158,6 +198,12 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	}
 	if v, dirty, count, err := readCoreJournal(ctx, store.db); err != nil || v != 366 || dirty || count != 1 {
 		t.Fatalf("drift changed journal: version=%d dirty=%t count=%d err=%v", v, dirty, count, err)
+	}
+	exec("UPDATE schema_migrations SET version=317, dirty=TRUE")
+	for _, migrate := range []func(context.Context, Engine, string) error{Migrate, MigrateAtStartup} {
+		if err := migrate(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "incomplete initial schema") {
+			t.Fatalf("incomplete baseline: %v", err)
+		}
 	}
 }
 

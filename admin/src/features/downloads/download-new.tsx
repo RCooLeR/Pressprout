@@ -110,11 +110,11 @@ export function DownloadNew({session, onDirty, onBusy, close}: {
         <a className="rc-button" href={deskHref("downloads")}>{t("Cancel")}</a>
       </FormActions>
     </form>
-    {picking && <MediaPicker session={session} kind="file" multiple title={t("Files for the download")} confirmLabel={t("Use these files")}
+    {picking && <MediaPicker session={session} kind="file" multiple limit={maxFiles - files.length} reviewExcess title={t("Files for the download")} confirmLabel={t("Use these files")}
       disabledIDs={new Set(files.map(file => file.version_id))}
       onSelect={picks => {
         setPicking(false);
-        setFiles(previous => [...previous, ...picks.map(pick => pick.version).filter(version => !previous.some(file => file.version_id === version.version_id))].slice(0, maxFiles));
+        setFiles(previous => [...previous, ...picks.map(pick => pick.version).filter(version => !previous.some(file => file.version_id === version.version_id))]);
         setLabel(previous => previous || picks[0]?.version.name || "");
       }} onClose={() => setPicking(false)}/>}
   </main>;

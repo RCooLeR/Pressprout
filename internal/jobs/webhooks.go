@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,13 +62,19 @@ func (p *Pool) RegisterWebhooks() {
 		if err != nil {
 			return err
 		}
+		skip := ""
 		if !hook.Enabled {
+			skip = "webhook_disabled"
+		} else if payload.EventName != "webhook.test" && !slices.Contains(hook.Events, payload.EventName) {
+			skip = "event_unsubscribed"
+		}
+		if skip != "" {
 			return p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{
 				WebhookID:   hook.WebhookID,
 				EventName:   payload.EventName,
 				JobID:       job.JobID,
 				Outcome:     "skipped",
-				ErrorDetail: "webhook_disabled",
+				ErrorDetail: skip,
 			})
 		}
 		if _, err := outboundhttp.ValidatePublicURL(hook.TargetURL, true); err != nil {

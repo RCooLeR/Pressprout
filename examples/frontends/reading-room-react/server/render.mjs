@@ -399,6 +399,11 @@ function renderServerPage(model) {
           /* @__PURE__ */ jsx2("h1", { children: params.get("q") ? text.search : text.latest }),
           /* @__PURE__ */ jsxs2("form", { method: "get", role: "search", children: [
             /* @__PURE__ */ jsx2("input", { type: "hidden", name: "locale", value: locale }),
+            params.get("type") && /* @__PURE__ */ jsxs2("label", { children: [
+              /* @__PURE__ */ jsx2("input", { type: "checkbox", name: "type", value: params.get("type"), defaultChecked: true }),
+              " ",
+              params.get("type")
+            ] }),
             /* @__PURE__ */ jsxs2("label", { children: [
               text.search,
               /* @__PURE__ */ jsx2("input", { name: "q", defaultValue: params.get("q") || "", maxLength: 512 })
@@ -410,7 +415,7 @@ function renderServerPage(model) {
             params.get("software_release")
           ] }),
           /* @__PURE__ */ jsx2(Cards, { items: page?.items || [], base }),
-          !page?.items.length && /* @__PURE__ */ jsx2("p", { children: text.empty }),
+          !page?.items.length && !page?.next_cursor && /* @__PURE__ */ jsx2("p", { children: params.get("q") ? text.searchEmpty : text.empty }),
           page?.next_cursor && /* @__PURE__ */ jsx2("a", { href: nextURL(model.query, page.next_cursor), children: text.more })
         ] }) })
       ] })

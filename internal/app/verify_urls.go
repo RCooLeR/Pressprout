@@ -155,27 +155,38 @@ func verifyURLsCommand(output io.Writer) *cli.Command {
 					failed++
 				}
 			}
+			var recording *urlQualityRecording
 			if actor != uuid.Nil {
-				if err := recordURLQuality(ctx, store, site, host, actor, baseline, versions, entries, checks); err != nil {
-					return err
-				}
+				recording = &urlQualityRecording{}
+				err = recording.record(ctx, store.ReconcileContentQuality, site, host, actor, baseline, versions, entries, checks)
 			}
-			if err := json.NewEncoder(output).Encode(struct {
-				Checks []urlObservation `json:"checks"`
-				Failed int              `json:"failed"`
-			}{checks, failed}); err != nil {
-				return err
-			}
-			if failed > 0 {
-				return fmt.Errorf("%d of %d URL checks failed", failed, len(entries))
-			}
-			return nil
+			return writeURLReport(output, checks, failed, recording, err)
 		},
 	}
 }
 
-func recordURLQuality(ctx context.Context, store *storage.Store, site, host, actor uuid.UUID, baseline string,
-	versions map[uuid.UUID]storage.ContentStatus, entries []urlExpectation, checks []urlObservation) error {
+type urlQualityRecording struct {
+	CompletedBatches int       `json:"completed_batches"`
+	StoppedAt        uuid.UUID `json:"stopped_at_content_id,omitzero"`
+}
+
+func writeURLReport(output io.Writer, checks []urlObservation, failed int, recording *urlQualityRecording, recordErr error) error {
+	err := json.NewEncoder(output).Encode(struct {
+		Checks    []urlObservation     `json:"checks"`
+		Failed    int                  `json:"failed"`
+		Recording *urlQualityRecording `json:"recording,omitempty"`
+	}{checks, failed, recording})
+	if recordErr != nil || err != nil {
+		return errors.Join(recordErr, err)
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d URL checks failed", failed, len(checks))
+	}
+	return nil
+}
+
+func (r *urlQualityRecording) record(ctx context.Context, reconcile func(context.Context, storage.QualityCheck) (storage.QualityCheckResult, error),
+	site, host, actor uuid.UUID, baseline string, versions map[uuid.UUID]storage.ContentStatus, entries []urlExpectation, checks []urlObservation) error {
 	groups := make(map[uuid.UUID][]int)
 	var order []uuid.UUID
 	for index, entry := range entries {
@@ -199,9 +210,11 @@ func recordURLQuality(ctx context.Context, store *storage.Store, site, host, act
 					request.Findings = append(request.Findings, storage.QualityCandidate{Rule: "url_baseline", Occurrence: key})
 				}
 			}
-			if _, err := store.ReconcileContentQuality(ctx, request); err != nil {
-				return err
+			if _, err := reconcile(ctx, request); err != nil {
+				r.StoppedAt = id
+				return fmt.Errorf("record URL findings for %s: %w", id, err)
 			}
+			r.CompletedBatches++
 		}
 	}
 	return nil

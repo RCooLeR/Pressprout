@@ -31,9 +31,13 @@
     "subject": "Yêu cầu duyệt: {{title}}",
     "body": "{{requester}} đã yêu cầu duyệt “{{title}}” ({{locale}}).\n\nMở bản nháp trong bàn biên tập:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Kết quả xét duyệt: {{title}}",
+    "body": "Kết quả xét duyệt: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Đã xuất bản: {{title}}",
-    "body": "{{publisher}} đã xuất bản bài viết “{{title}}” ({{locale}}) của bạn tại {{path}}.\n\nMở bài viết trong bàn biên tập:\n{{article_link}}"
+    "body": "{{publisher}} đã xuất bản bài viết “{{title}}” ({{locale}}) tại {{path}}.\n\nMở bài viết trong bàn biên tập:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Tài khoản Pressprout mới: {{username}}",

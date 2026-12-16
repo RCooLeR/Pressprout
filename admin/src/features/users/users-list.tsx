@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {ListTable, Notice, ScreenHeader, ScreenOptions, useListSelection} from "@rcooler/react-admin";
 import type {ListColumn, ListView} from "@rcooler/react-admin";
-import {APIError, errorText} from "../../api";
+import {APIError, readsDrafts, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskPlural} from "../../desk-language-packs";
@@ -34,7 +34,7 @@ function storedHidden(): Set<string> {
 
 interface BulkResult {role: string; changed: number; skippedSelf: boolean; needsLanguage: string[]; kept: string[]; stale: string[]; failed: string;}
 
-// All users: role views with counts, a username search, a bulk role change and row actions, in
+// All users: role views with counts, a staff directory search, a bulk role change and row actions, in
 // the WordPress users list layout. The API pages accounts by username, so the list keeps the
 // cursor of every page it has seen.
 export function UsersList({session, location, onBusy, close}: {
@@ -45,6 +45,7 @@ export function UsersList({session, location, onBusy, close}: {
   const labels = useAdminPatternLabels();
   const role = location.query.get("role") ?? "";
   const search = location.query.get("s") ?? "";
+  const invalidSearch = Array.from(search).length > 128 || /\p{Cc}/u.test(search);
   const [draft, setDraft] = useState(search);
   const [perPage, setPerPage] = useState(storedPerPage);
   const [hidden, setHidden] = useState(storedHidden);
@@ -70,12 +71,19 @@ export function UsersList({session, location, onBusy, close}: {
 
   const load = async (target: number, known: string[]) => {
     read.current?.abort();
+    if (invalidSearch) {
+      setPending(false);
+      setProblem("");
+      setItems([]);
+      setNext("");
+      return;
+    }
     const request = new AbortController();
     read.current = request;
     setPending(true);
     setProblem("");
     try {
-      const result = await listUsers({prefix: search, role, after: known[target - 1] ?? "", limit: perPage}, request.signal);
+      const result = await listUsers({q: search, role, after: known[target - 1] ?? "", limit: perPage}, request.signal);
       if (request.signal.aborted) return;
       setItems(result.items);
       setNext(result.next ?? "");
@@ -131,6 +139,7 @@ export function UsersList({session, location, onBusy, close}: {
   const columns: ListColumn<ManagedUser>[] = [
     {key: "username", header: t("Username"), primary: true, render: user => <>
       <a className="ps-users-name" href={deskHref("users/" + user.user_id)}><strong><bdi>{user.username}</bdi></strong></a>
+      {user.display_name && <span> · <bdi>{user.display_name}</bdi></span>}
       {user.user_id === session.user_id && <span className="ps-users-you"> — {t("you")}</span>}
     </>},
     {key: "role", header: t("Role"), render: user => roleLabel(user.role)},
@@ -183,12 +192,17 @@ export function UsersList({session, location, onBusy, close}: {
         onApply: value => void changeRoles(value)}}
       rowActions={user => [
         {key: "edit", label: t("Edit"), href: deskHref("users/" + user.user_id), ariaLabel: t("Edit {username}", {username: user.username})},
+        ...(readsDrafts(session) ? [
+          {key:"articles", label:t("View owned articles"), href:deskHref("articles", {author:user.user_id})},
+        ] : []),
         ...(user.user_id === session.user_id ? [{key: "profile", label: t("Profile"), href: deskHref("profile")}] : []),
       ]}
       pagination={{page, hasNext: !!next, disabled: busy, labels: labels.paginationLabels, onPage: target => void load(target, cursors)}}
       loading={pending} labels={{...labels.listTable, loading: t("Loading users…")}}
       empty={search ? t("No users match this search.") : t("No users found.")}
-      problem={problem ? <Notice tone="error" inline>
+      problem={invalidSearch ? <Notice tone="error" inline>
+        {t("Use up to 128 characters without control characters.")}
+      </Notice> : problem ? <Notice tone="error" inline>
         <p>{t("Could not load users.")} <span lang="en">{problem}</span></p>
         <button type="button" className="rc-button" onClick={() => setRevision(previous => previous + 1)}>{t("Retry")}</button>
       </Notice> : undefined}/>

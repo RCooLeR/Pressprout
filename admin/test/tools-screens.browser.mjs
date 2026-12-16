@@ -28,7 +28,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
     patterns: [],
     backups: {can_create:true, configured:true, directory:"/backups", available:true, omitted:0, truncated:false, items:[
       {name:"library-2026-11-28", state:"incomplete", modified_at:"2026-11-28T03:00:00Z", this_site:false, modules:0},
-      {name:"library-2026-11-27", state:"complete", created_at:"2026-11-27T02:00:00Z", modified_at:"2026-11-27T02:10:00Z", engine:"postgres", this_site:true, modules:3, inventory_bytes:1_200_000},
+      {name:"library-2026-11-27", manageable:true, state:"complete", created_at:"2026-11-27T02:00:00Z", modified_at:"2026-11-27T02:10:00Z", engine:"postgres", this_site:true, modules:3, inventory_bytes:1_200_000},
     ]},
     busyOnce: true,
     jobPolls: 0,
@@ -43,6 +43,9 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
     const url = new URL(request.url());
     const path = url.pathname;
     const method = request.method();
+    if (path === "/api/v1/export/wordpress" && url.searchParams.get("preview") === "1") {
+      return route.fulfill({json:{articles:3, flattened:1, field_rows:2, missing_images:1}});
+    }
     const reply = (json, status = 200) => route.fulfill({status, json});
     if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<link rel="stylesheet" href="/admin.css"><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
@@ -118,6 +121,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
     }
     if (path === "/api/v1/backups/jobs/lost") return reply({detail:"Backup job not found."}, 404);
     if (path === "/api/v1/backups/jobs/transient") return reply({}, 503);
+    if (path === "/api/v1/backups/bundles/library-2026-11-27/verify") return reply({}, 422);
     if (path === "/api/v1/backups") {
       if (method === "POST") return reply({id:state.backupID, bundle:"recent", state:"running", started_at:new Date().toISOString()}, 202);
       if (!state.backups.configured) return reply(state.backups);
@@ -140,6 +144,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
       const body = request.postDataJSON();
       if (method === "PUT") {
         const existing = state.redirects.find(row => row.path === body.path);
+        if (body.path === "/en/sowing") return reply({title:"In use"}, 409);
+        if (existing && body.create_only && existing.status !== body.status) return reply({type:"urn:pressprout:problem:redirect-exists"}, 409);
         if (existing) existing.status = body.status;
         else state.redirects.push({path:body.path, status:body.status, content_id:article[1], locale:"en", version:body.expected_version + 1, title:"Sowing calendar", target_path:"/en/sowing", public:true});
       } else state.redirects = state.redirects.filter(row => row.path !== body.path);
@@ -158,7 +164,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language}
       state.patterns = state.patterns.filter(rule => rule.source !== body.source);
       return route.fulfill({status:204, body:""});
     }
-    if (path === "/api/v1/reports/not-found") return reply({enabled:true, items:[{path:"/legacy/seed", hits:4, last_seen:"2026-11-28T10:00:00Z"}]});
+    if (path === "/api/v1/reports/not-found") return reply({enabled:true, items:state.probes && url.searchParams.get("offset") !== "100" ? Array.from({length:100}, (_, i) => ({path:`/probe/${i}.php`, hits:9, last_seen:"2026-11-28T10:00:00Z"})) : [{path:"/legacy/seed", hits:4, last_seen:"2026-11-28T10:00:00Z"}]});
     return reply({items:[]});
   });
   const page = await context.newPage();
@@ -267,6 +273,8 @@ test("Export, Backups and the 404 report link to what the site already offers", 
     assert.equal(await page.getByRole("link", {name:"Download CSV"}).getAttribute("href"), "/api/v1/reports/not-found.csv");
     assert.equal(await page.getByRole("link", {name:"Download account data"}).getAttribute("href"), "/api/v1/session/export");
     assert.equal(await page.getByRole("link", {name:"Open content packages"}).getAttribute("href"), "/admin/packages");
+    await page.getByText("Articles: 3. Page positions lost: 1. Field rows omitted: 2. Inline images omitted: 1.").waitFor();
+    await page.getByText(/Only public inline images/).waitFor();
     const wxr = page.getByRole("link", {name:"Download WXR"});
     assert.equal(await wxr.getAttribute("href"), "/api/v1/export/wordpress?status=all");
     await page.getByRole("combobox", {name:"Which articles"}).selectOption({label:"Published only"});
@@ -278,15 +286,24 @@ test("Export, Backups and the 404 report link to what the site already offers", 
     await types.selectOption("");
     assert.equal(await wxr.getAttribute("href"), "/api/v1/export/wordpress?status=publish");
 
+    state.backups.can_download = true;
+    state.backups.items.push({...state.backups.items[1], name:"Before upgrade", manageable:false, created_at:"2026-11-26T02:00:00Z"});
     await openMenuEntry(page, "Backups");
     await page.getByRole("heading", {name:"Backups", exact:true}).waitFor();
-    await page.getByRole("status").filter({hasText:"Latest complete backup of this site:"}).waitFor();
+    await page.getByRole("status").filter({hasText:"Latest backup manifest for this site:"}).waitFor();
     const bundles = page.getByRole("table", {name:"Bundles in the backups folder"});
     await bundles.getByText("No manifest", {exact:true}).waitFor();
     await page.getByRole("button", {name:"Next page"}).first().click();
     await bundles.getByText("library-2026-11-27", {exact:true}).waitFor();
-    await bundles.getByText("PostgreSQL", {exact:true}).waitFor();
-    await bundles.getByText("1.2 MB", {exact:true}).waitFor();
+    await bundles.getByText("PostgreSQL", {exact:true}).first().waitFor();
+    await bundles.getByText("1.2 MB", {exact:true}).first().waitFor();
+    const unmanaged = bundles.getByRole("row").filter({hasText:"Before upgrade"});
+    await unmanaged.getByText(/Rename this folder/).waitFor();
+    assert.equal(await unmanaged.getByRole("link", {name:"Download"}).count(), 0);
+    assert.equal(await unmanaged.getByRole("button", {name:"Delete"}).count(), 0);
+    await bundles.getByRole("button", {name:"Verify files"}).click();
+    await page.getByText(/Could not verify library-2026-11-27/).waitFor();
+    await bundles.getByText("Before upgrade", {exact:true}).waitFor();
     await page.getByText("pressprout backup --output /backups/<new-bundle>", {exact:false}).waitFor();
     const createBackup = page.getByRole("button", {name:"Create backup", exact:true});
     for (const [job, polls] of [["lost", 1], ["transient", 3]]) {
@@ -303,7 +320,10 @@ test("Export, Backups and the 404 report link to what the site already offers", 
     await page.getByRole("status").filter({hasText:"start the server with --backup-dir"}).waitFor();
     assert.equal(await page.getByRole("table", {name:"Bundles in the backups folder"}).count(), 0);
 
+    state.probes = true;
     await openMenuEntry(page, "404 report");
+    await page.getByText("All listed paths are hidden by the bot filter.").waitFor();
+    await page.getByRole("button", {name:"Next 100 paths"}).click();
     const misses = page.getByRole("table", {name:"Missing paths"});
     await misses.getByText("/legacy/seed", {exact:true}).waitFor();
     await page.getByRole("button", {name:"Create redirect for /legacy/seed", exact:true}).click();
@@ -381,8 +401,18 @@ test("Redirects list, add, change and remove article redirects and prefix rules"
     await page.getByRole("status").filter({hasText:"Redirect added."}).waitFor();
     const put = calls.filter(call => call.method === "PUT").at(-1);
     assert.equal(put.path, `/api/v1/content/${id(5)}/redirects`);
-    assert.deepEqual(JSON.parse(put.body), {path:"/calendar-2020", status:302, expected_version:7});
+    assert.deepEqual(JSON.parse(put.body), {path:"/calendar-2020", status:302, expected_version:7, create_only:true});
     assert.equal(await form.getByLabel("From path", {exact:true}).inputValue(), "");
+    await form.getByLabel("From path", {exact:true}).fill("/calendar-2020");
+    await picker.getByLabel("Search articles", {exact:true}).fill("sow");
+    await picker.getByRole("button", {name:"Search", exact:true}).click();
+    await picker.getByRole("button", {name:"Select Sowing calendar (en)", exact:true}).click();
+    await add.click();
+    await page.getByText(/Use Change status to edit it/).waitFor();
+    assert.equal(state.redirects.find(row => row.path === "/calendar-2020").status, 302);
+    await form.getByLabel("From path", {exact:true}).fill("/en/sowing");
+    await add.click();
+    await page.getByText(/Choose a different source path/).waitFor();
 
     await page.getByRole("searchbox", {name:"Search paths"}).fill("");
     await page.getByRole("button", {name:"Search paths", exact:true}).click();
@@ -444,6 +474,15 @@ test("The audit log filters redirect details and permanent deletions for the tab
       for (const detail of details) assert.ok((await rows.innerText()).includes(detail));
       assert.equal(await page.getByRole("link", {name:"Export CSV"}).getAttribute("href"), "/api/v1/audit.csv?action=" + action);
     }
+    await page.getByLabel("Filter by action").selectOption("custom");
+    await page.getByLabel("Exact action").fill("module.changed");
+    await page.getByLabel("From site date").fill("2026-01-01");
+    const query = "action=module.changed&start=2026-01-01&end=2026-01-02";
+    const request = page.waitForRequest(r => r.url().endsWith("/audit?" + query + "&limit=200"));
+    await page.getByLabel("Before site date").fill("2026-01-02");
+    await request;
+    await page.getByText("module.changed", {exact:true}).waitFor();
+    assert.equal(await page.getByRole("link", {name:"Export CSV"}).getAttribute("href"), "/api/v1/audit.csv?" + query);
   } finally {
     await browser.close();
   }
@@ -474,13 +513,27 @@ test("Queue cancellation and retry distinguish the literal all queue", {timeout:
     const {page} = await openDesk(browser);
     const jobs = ["failed", "exhausted"].map((state, i) => ({job_id:id(70+i), queue:"all", job_type:"task."+state, state, attempts:2, max_attempts:2, created_at:new Date().toISOString()}));
     const retries = [];
-    await page.route("**/api/v1/queue/**", route => {
+    let release;
+    const delay = new Promise(resolve => { release = resolve; });
+    let disabled = false;
+    await page.route("**/api/v1/queue/**", async route => {
       const req = route.request();
       const url = new URL(req.url());
-      if (url.pathname.endsWith("/overview")) return route.fulfill({json:{queues:[{queue:"all"}], workers:[], schedules:[]}});
+      if (url.pathname.endsWith("/overview")) {
+        const last = url.searchParams.get("schedule_after") === "task100";
+        return route.fulfill({json:{queues:[{queue:"all",ready:1,delayed:1}], workers:[], schedule_count:101, schedule_next:last ? undefined : "task100",
+          schedules:[{task_key:last ? "task101" : "task001", enabled:!disabled}]}});
+      }
+      if (url.pathname.endsWith("/schedules/task101")) disabled = !req.postDataJSON().enabled;
+      if (url.pathname.endsWith("/"+jobs[0].job_id)) await delay;
+      const job = jobs.find(item => url.pathname.endsWith("/"+item.job_id));
+      if (job) return route.fulfill({json:{job, attempts:[]}});
       if (url.pathname.endsWith("/jobs")) return route.fulfill({json:{items:url.searchParams.get("queue")==="all" && url.searchParams.get("exact_queue")==="true" ? jobs : []}});
       if (url.pathname.endsWith("/"+jobs[1].job_id+"/cancel")) jobs[1].state = "canceled";
-      if (url.pathname.endsWith("/retry-failed")) retries.push(req.postDataJSON());
+      if (url.pathname.endsWith("/retry-failed")) {
+        retries.push(req.postDataJSON());
+        return route.fulfill({json:{retried:0, skipped:1}});
+      }
       return route.fulfill({json:{}});
     });
     await page.goto(origin + "/admin/tools/queue#queue-jobs");
@@ -488,12 +541,27 @@ test("Queue cancellation and retry distinguish the literal all queue", {timeout:
     assert.equal(await filter.inputValue(), "");
     await filter.selectOption("all");
     await page.getByRole("button", {name:"Cancel: task.failed"}).waitFor();
+    await page.getByRole("button", {name:"Details: task.failed"}).click();
+    await page.getByRole("button", {name:"Details: task.exhausted"}).click();
+    const detail = page.getByText("Job details: task.exhausted");
+    await detail.waitFor();
+    const late = page.waitForResponse(res => res.url().endsWith("/"+jobs[0].job_id));
+    release();
+    await late;
+    await detail.waitFor();
     await page.getByRole("button", {name:"Cancel: task.exhausted"}).click();
+    await detail.waitFor({state:"detached"});
     await page.getByRole("button", {name:"Cancel: task.exhausted"}).waitFor({state:"detached"});
     const retry = page.waitForResponse(res => res.url().endsWith("/retry-failed"));
-    await page.getByRole("button", {name:"Retry all failed"}).click();
+    await page.getByText("Overview", {exact:true}).last().click();
+    await page.getByRole("button", {name:"Retry failed jobs in all"}).click();
     await retry;
     assert.deepEqual(retries, [{queue:"all", exact_queue:true}]);
+    await page.getByText("Retried 0 · Skipped 1").waitFor();
+    await page.getByText("Schedules (101)").click();
+    await page.getByRole("button", {name:"Next page"}).click();
+    await page.getByRole("button", {name:"Disable: task101"}).click();
+    await page.getByRole("button", {name:"Enable: task101"}).waitFor();
   } finally {
     await browser.close();
   }

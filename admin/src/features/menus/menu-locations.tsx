@@ -55,7 +55,7 @@ export function MenuLocationsScreen({locale, onDirty, onBusy}: {locale: string; 
     setSaveProblem("");
     setNotice("");
     try {
-      show(await assignLocations(locale, changed.map(row => ({location: row.location, menu_key: choices.get(row.location) ?? ""}))));
+      show(await assignLocations(locale, changed.map(row => ({location: row.location, expected_menu_key: row.menu_key, menu_key: choices.get(row.location) ?? ""}))));
       setNotice(t("Menu locations saved."));
     } catch (error) {
       setSaveProblem(errorText(error));

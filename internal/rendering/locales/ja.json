@@ -23,6 +23,8 @@
   "discussion.submit": "承認を依頼して送信",
   "discussion.pending": "ありがとうございます。コメントは承認待ちです。",
   "discussion.restart": "ディスカッションに戻る",
+  "discussion.parent-unavailable": "返信先のコメントは利用できません。下のフォームから下書きを独立したコメントとして送信できます。",
+  "discussion.duplicate": "このコメントはすでに受け付けています。再送信は不要です。",
   "discussion.conflict": "この送信は以前の送信と競合しています。ディスカッションに戻ってやり直してください。",
   "discussion.invalid": "表示名とコメントを確認するか、ディスカッションに戻って返信可能なコメントを選んでください。",
   "discussion.rate-limit": "コメントの送信が多すぎます。しばらくしてからお試しください。",

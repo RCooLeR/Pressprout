@@ -119,7 +119,7 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
       <div className="ps-inserter-blocks">{inCategory.map(blockButton)}</div>
     </section> : null;
   });
-  const savedSection = (list: readonly SavedPatternSummary[], searching: boolean) => saved && (!searching || list.length > 0) &&
+  const savedSection = (list: readonly SavedPatternSummary[], searching: boolean) => saved && (!searching || list.length > 0 || saved.state !== "ready") &&
     <section className="ps-inserter-group ps-inserter-saved" aria-labelledby={`${id}-saved`}>
       <h3 id={`${id}-saved`}>{t("My patterns")}</h3>
       {saved.state === "ready" && <button type="button" className="ps-link-button" onClick={saved.load}>{t("Refresh patterns")}</button>}
@@ -181,7 +181,7 @@ export function BlockInserter({items, patterns, saved, position, onInsert, onPat
         {foundItems.length > 0 && <>{blockList(foundItems)}</>}
         {savedSection(foundSaved, true)}
         {builtIn(foundPatterns)}
-        {!foundItems.length && !foundPatterns.length && !foundSaved.length && <p className="ps-muted" role="status">{t("No results found.")}</p>}
+        {!foundItems.length && !foundPatterns.length && !foundSaved.length && (!saved || saved.state === "ready") && <p className="ps-muted" role="status">{t("No results found.")}</p>}
       </> : tab === "blocks" ? blockList(items) : <div className="ps-inserter-patterns">{savedSection(foundSaved, false)}{builtIn(patterns)}</div>}
     </div>
   </div>;
@@ -192,6 +192,8 @@ function SavedPatternRow({pattern, saved, onInsert}: {pattern: SavedPatternSumma
   const t = useMessages(blockEditorMessages);
   const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
   const [title, setTitle] = useState(pattern.title);
+  const [base, setBase] = useState(pattern);
+  const changed = base.version !== pattern.version;
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const id = useId();
@@ -205,11 +207,12 @@ function SavedPatternRow({pattern, saved, onInsert}: {pattern: SavedPatternSumma
     // Escape leaves the form, not the inserter.
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); back(); }
   };
-  const rename = async () => {
+  const rename = async (overwrite = false) => {
+    if (changed && !overwrite) return;
     const trimmed = title.trim();
     if (!trimmed || trimmed === pattern.title || busy) { if (trimmed === pattern.title) back(); return; }
     setBusy(true);
-    const failure = await saved.rename(pattern, trimmed);
+    const failure = await saved.rename(overwrite ? pattern : base, trimmed);
     setBusy(false);
     if (failure) setProblem(failure);
     else back();
@@ -226,7 +229,9 @@ function SavedPatternRow({pattern, saved, onInsert}: {pattern: SavedPatternSumma
       <label htmlFor={`${id}-title`}>{t("Pattern name")}</label>
       <input id={`${id}-title`} autoFocus value={title} maxLength={patternTitleLimit} onChange={event => setTitle(event.target.value)}
         onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void rename(); } }}/>
-      <button type="button" className="btn btn-sm btn-primary" disabled={busy || !title.trim()} onClick={() => void rename()}>{t("Save")}</button>
+      {changed && <p role="alert">{t("Current name: {title}", {title:pattern.title})}</p>}
+      <button type="button" className="btn btn-sm btn-primary" disabled={busy || !title.trim() || saved.state !== "ready"}
+        onClick={() => void rename(changed)}>{changed ? t("Overwrite current name") : t("Save")}</button>
       <button type="button" className="btn btn-sm" onClick={back}>{t("Cancel")}</button>
     </div> : mode === "delete" ? <div className="ps-inserter-saved-form" role="group" aria-label={t("Delete pattern")} onKeyDown={keep}>
       <p>{t("Delete “{title}”? Articles that used it keep their blocks.", {title: pattern.title})}</p>
@@ -241,7 +246,7 @@ function SavedPatternRow({pattern, saved, onInsert}: {pattern: SavedPatternSumma
       </button>
       {pattern.can_manage && <MenuButton className="ps-inserter-saved-menu" label={t("Pattern options: {title}", {title: pattern.title})}
         content={<BlockIcon name="more" size={16}/>} align="end" items={[
-          {key: "rename", label: t("Rename"), onSelect: () => { setTitle(pattern.title); setMode("rename"); }},
+          {key: "rename", label: t("Rename"), onSelect: () => { setBase(pattern); setTitle(pattern.title); setMode("rename"); }},
           {key: "delete", label: t("Delete"), danger: true, onSelect: () => setMode("delete")},
         ]}/>}
     </>}

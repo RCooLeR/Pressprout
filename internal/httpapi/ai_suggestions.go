@@ -73,7 +73,9 @@ func (a *API) assistantResult(w http.ResponseWriter, r *http.Request, providerCt
 	if err == nil {
 		return true
 	}
-	if errors.Is(err, context.DeadlineExceeded) {
+	if errors.Is(err, editorialai.ErrUnstructuredSuggestions) {
+		problem(w, http.StatusBadGateway, "assistant_unstructured", "The assistant returned no usable field proposals. Try again.")
+	} else if errors.Is(err, context.DeadlineExceeded) {
 		problem(w, http.StatusGatewayTimeout, "assistant_timeout", "The editorial assistant timed out.")
 	} else {
 		problem(w, http.StatusBadGateway, "assistant_unavailable", "The editorial assistant could not produce a valid suggestion.")

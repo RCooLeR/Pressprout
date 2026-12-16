@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 
@@ -58,6 +59,11 @@ func (a *API) proposeEditorialCampaign(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	result, err := a.store.ProposeCampaign(r.Context(), p.SiteID, a.hostID, p.UserID, proposal)
+	var conflict *storage.CampaignPathConflict
+	if errors.As(err, &conflict) {
+		problem(w, http.StatusConflict, "campaign-path-conflict", conflict.Error())
+		return
+	}
 	if err != nil {
 		failure(w, err)
 		return

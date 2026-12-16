@@ -47,9 +47,17 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	version, err := a.store.SetArticleRedirect(r.Context(), storage.PublicationChange{
+	writeRedirect := a.store.SetArticleRedirect
+	if change.CreateOnly {
+		writeRedirect = a.store.AddArticleRedirect
+	}
+	version, err := writeRedirect(r.Context(), storage.PublicationChange{
 		SiteID: a.siteID, ContentID: state.ContentID, ActorID: p.UserID, ExpectedVersion: change.ExpectedVersion,
 	}, a.hostID, change.Path, change.Status)
+	if errors.Is(err, storage.ErrArticleRedirectExists) {
+		problem(w, 409, "redirect-exists", "Use Change status to edit this redirect.")
+		return
+	}
 	if errors.Is(err, storage.ErrConflict) {
 		current, readErr := a.store.ContentStatus(r.Context(), a.siteID, state.ContentID)
 		if readErr != nil {
@@ -107,6 +115,7 @@ func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout st
 }
 
 type articleRedirectMutation struct {
+	CreateOnly      bool
 	Path            string
 	Status          int
 	ExpectedVersion int64
@@ -118,12 +127,14 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout 
 		ExpectedVersion int64  `json:"expected_version"`
 	}
 	var status int
+	var createOnly bool
 	if r.Method == http.MethodDelete {
 		if !decode(w, r, &input, 8<<10) {
 			return articleRedirectMutation{}, false
 		}
 	} else {
 		var update struct {
+			CreateOnly      bool   `json:"create_only"`
 			Path            string `json:"path"`
 			ExpectedVersion int64  `json:"expected_version"`
 			Status          int    `json:"status"`
@@ -136,6 +147,7 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout 
 			return articleRedirectMutation{}, false
 		}
 		status = update.Status
+		createOnly = update.CreateOnly
 		input.Path, input.ExpectedVersion = update.Path, update.ExpectedVersion
 	}
 	path, err := storage.NormalizeArticleRedirectPath(input.Path)
@@ -155,7 +167,7 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout 
 		staleArticleRedirect(w, version)
 		return articleRedirectMutation{}, false
 	}
-	return articleRedirectMutation{Path: path, Status: status, ExpectedVersion: input.ExpectedVersion}, true
+	return articleRedirectMutation{Path: path, Status: status, CreateOnly: createOnly, ExpectedVersion: input.ExpectedVersion}, true
 }
 
 func articleRedirectPathInLocale(layout storage.LanguageLayout, path, locale string) bool {

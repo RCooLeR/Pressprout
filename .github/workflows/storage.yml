@@ -31,6 +31,16 @@ jobs:
         env:
           AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
         run: sh scripts/ci-private-modules.sh
+      - name: Check public download publication and withdrawal in installed Chrome
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $pattern = '^Installed Desk publishes and withdraws a public download$'
+          ./scripts/test-admin.ps1 -ArtifactDir $env:RUNNER_TEMP -BrowserChannel chrome -TestNamePattern $pattern |
+            Tee-Object -Variable smoke
+          if ($smoke -notcontains 'installed browser cases: 1 passed, 0 failed') {
+            throw 'Expected one installed public download journey to pass.'
+          }
       - run: go vet ./...
       - run: go test -race ./...
   databases:

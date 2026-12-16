@@ -51,15 +51,15 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
   // The linked section is shown by its title; its ID is for the server, not for editors.
-  const [pinnedTitle, setPinnedTitle] = useState<{id: string; title: string}>();
+  const [pinnedTitle, setPinnedTitle] = useState<SectionPin & {title: string}>();
   useEffect(() => {
     if (!pinned?.section_id) return;
     const abort = new AbortController();
-    api<{title?: string}>(`/content/${encodeURIComponent(pinned.section_id)}`, "GET", undefined, undefined, abort.signal).then(result => {
-      if (!abort.signal.aborted) setPinnedTitle({id: pinned.section_id, title: result.title ?? ""});
-    }).catch(() => { if (!abort.signal.aborted) setPinnedTitle({id: pinned.section_id, title: ""}); });
+    api<{title?: string}>(`/content/${encodeURIComponent(pinned.section_id)}/revisions/${pinned.revision}`, "GET", undefined, undefined, abort.signal).then(result => {
+      if (!abort.signal.aborted) setPinnedTitle({...pinned, title: result.title ?? ""});
+    }).catch(() => { if (!abort.signal.aborted) setPinnedTitle({...pinned, title: ""}); });
     return () => abort.abort();
-  }, [pinned?.section_id]);
+  }, [pinned?.section_id, pinned?.revision]);
   useEffect(() => {
     if (!open || !locale.trim()) return;
     const abort = new AbortController();
@@ -89,7 +89,7 @@ export function SectionControl({locale, pinned, disabled, link, copy}: {
   };
   return <>
     {pinned && <p className="ps-section-pin">
-      <strong>{pinnedTitle?.id === pinned.section_id ? pinnedTitle.title || t("Untitled section") : t("Loading reusable section…")}</strong>
+      <strong>{pinnedTitle?.section_id === pinned.section_id && pinnedTitle.revision === pinned.revision ? pinnedTitle.title || t("Untitled section") : t("Loading reusable section…")}</strong>
       {" "}<span className="ps-muted">· {t("Linked revision {revision}", {revision: String(pinned.revision)})}</span>
     </p>}
     <div className="ps-actions">

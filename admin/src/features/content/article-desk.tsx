@@ -156,7 +156,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
         setNotice(undefined);
         setRedirectPath(opening?.id === wanted ? opening.redirectPath : "");
         const from = opening?.id === wanted ? opening.from : previous;
-        setOpenReview(from === "reviews");
+        setOpenReview(from === "reviews" || location.query.has("review"));
         setOpenQuality(from === "quality");
         setTranslationSource(opening?.id === wanted ? opening.source : null);
         setTranslationLocale(opening?.id === wanted ? opening.locale : undefined);

@@ -10,6 +10,7 @@ export interface RecoveryCopy {
   account: string;
   scope: string;
   saved: number;
+  ancestors?: {id: string; saved: number}[];
   version: string;
   revision: string;
   locale: string;

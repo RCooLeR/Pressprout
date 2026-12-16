@@ -2,8 +2,12 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"regexp"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 // DatabaseStatus names the database engine and its server version.
@@ -25,15 +29,16 @@ type CoreSchemaStatus struct {
 
 // DatabaseHealth is the read-only database part of the desk's site health.
 type DatabaseHealth struct {
-	Database DatabaseStatus   `json:"database"`
-	Schema   CoreSchemaStatus `json:"schema"`
+	OverduePublication *time.Time       `json:"overdue_publication,omitempty"`
+	Database           DatabaseStatus   `json:"database"`
+	Schema             CoreSchemaStatus `json:"schema"`
 }
 
 var serverVersionNumber = regexp.MustCompile(`^[0-9]+(\.[0-9]+)*`)
 
 // DatabaseHealth reads the core migration journal and the server version with
 // the runtime credentials, which CheckSchema already uses at startup.
-func (s *Store) DatabaseHealth(ctx context.Context) (DatabaseHealth, error) {
+func (s *Store) DatabaseHealth(ctx context.Context, site uuid.UUID) (DatabaseHealth, error) {
 	health := DatabaseHealth{Database: DatabaseStatus{Engine: s.engine}, Schema: CoreSchemaStatus{Required: coreSchemaVersion}}
 	version, dirty, count, err := readCoreJournal(ctx, s.db)
 	if err != nil {
@@ -52,5 +57,14 @@ func (s *Store) DatabaseHealth(ctx context.Context) (DatabaseHealth, error) {
 		return health, err
 	}
 	health.Database.ServerVersion = serverVersionNumber.FindString(reported)
+	// Allow five minutes for ordinary scheduling and worker pickup.
+	var due time.Time
+	err = s.db.QueryRowContext(ctx, s.bind("SELECT due_at FROM publication_schedules WHERE site_id=? AND state='pending' AND due_at<? ORDER BY due_at LIMIT 1"),
+		s.id(site), s.now().UTC().Add(-5*time.Minute)).Scan(&due)
+	if err == nil {
+		health.OverduePublication = &due
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return health, err
+	}
 	return health, nil
 }

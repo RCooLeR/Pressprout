@@ -14,13 +14,13 @@ import (
 )
 
 const (
-	notFoundRetentionDays = 30
+	NotFoundRetentionDays = 30
 	notFoundDailyPaths    = 2048
 	notFoundBatchSize     = 512
 	notFoundPruneDays     = 16
 	notFoundReportLimit   = 100
 	// Saturating daily counts keep 30-day sums within a signed 64-bit integer.
-	notFoundDailyHits = math.MaxInt64 / notFoundRetentionDays
+	notFoundDailyHits = math.MaxInt64 / NotFoundRetentionDays
 )
 
 // NotFoundHit records a normalized article path, a hit count, and its latest observation time.
@@ -59,7 +59,7 @@ func (s *Store) RecordNotFound(ctx context.Context, siteID, hostID uuid.UUID, hi
 			hit.LastSeen = now
 		}
 		observed := SiteDay(hit.LastSeen, location)
-		if observed <= day-notFoundRetentionDays {
+		if observed <= day-NotFoundRetentionDays {
 			continue
 		}
 		if byDay[observed] == nil {
@@ -187,11 +187,14 @@ func (s *Store) writeNotFoundHits(ctx context.Context, tx *sql.Tx, key []any, hi
 
 // NotFoundReport ranks up to 100 paths in the retained site days by total hits, then by path.
 func (s *Store) NotFoundReport(ctx context.Context, siteID, hostID uuid.UUID, limit int) ([]NotFoundHit, error) {
-	if limit < 1 {
+	return s.NotFoundReportPage(ctx, siteID, hostID, limit, 0)
+}
+func (s *Store) NotFoundReportPage(ctx context.Context, siteID, hostID uuid.UUID, limit, offset int) ([]NotFoundHit, error) {
+	if limit < 1 || offset < 0 || offset > notFoundDailyPaths*NotFoundRetentionDays {
 		return nil, ErrInvalid
 	}
 	hits := make([]NotFoundHit, 0, min(limit, notFoundReportLimit))
-	err := s.visitNotFoundReport(ctx, siteID, hostID, min(limit, notFoundReportLimit), func(hit NotFoundHit) error {
+	err := s.visitNotFoundReport(ctx, siteID, hostID, min(limit, notFoundReportLimit), offset, func(hit NotFoundHit) error {
 		hits = append(hits, hit)
 		return nil
 	})
@@ -204,9 +207,9 @@ func (s *Store) VisitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	if visit == nil {
 		return ErrInvalid
 	}
-	const maxPaths = notFoundRetentionDays * notFoundDailyPaths
+	const maxPaths = NotFoundRetentionDays * notFoundDailyPaths
 	visited := 0
-	return s.visitNotFoundReport(ctx, siteID, hostID, maxPaths+1, func(hit NotFoundHit) error {
+	return s.visitNotFoundReport(ctx, siteID, hostID, maxPaths+1, 0, func(hit NotFoundHit) error {
 		if visited == maxPaths {
 			return errors.New("404 report exceeded its retention capacity")
 		}
@@ -215,7 +218,7 @@ func (s *Store) VisitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	})
 }
 
-func (s *Store) visitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUID, limit int, visit func(NotFoundHit) error) error {
+func (s *Store) visitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUID, limit, offset int, visit func(NotFoundHit) error) error {
 	if siteID == uuid.Nil || hostID == uuid.Nil {
 		return ErrInvalid
 	}
@@ -226,8 +229,8 @@ func (s *Store) visitNotFoundReport(ctx context.Context, siteID, hostID uuid.UUI
 	today := SiteDay(s.now(), location)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT normalized_path,SUM(hits) AS total_hits,MAX(last_seen)
 		FROM not_found_hits WHERE site_id=? AND host_id=? AND utc_day BETWEEN ? AND ?
-		GROUP BY normalized_path ORDER BY total_hits DESC,normalized_path LIMIT ?`),
-		s.id(siteID), s.id(hostID), today-notFoundRetentionDays+1, today, limit)
+		GROUP BY normalized_path ORDER BY total_hits DESC,normalized_path LIMIT ? OFFSET ?`),
+		s.id(siteID), s.id(hostID), today-NotFoundRetentionDays+1, today, limit, offset)
 	if err != nil {
 		return err
 	}
@@ -255,7 +258,7 @@ func (s *Store) PruneNotFound(ctx context.Context, siteID uuid.UUID) (more bool,
 	if err != nil {
 		return false, err
 	}
-	cutoff := SiteDay(s.now(), location) - notFoundRetentionDays
+	cutoff := SiteDay(s.now(), location) - NotFoundRetentionDays
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, s.bind(`SELECT host_id,utc_day FROM not_found_days WHERE site_id=? AND utc_day<=?
 			ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`), s.id(siteID), cutoff, notFoundPruneDays)

@@ -146,8 +146,8 @@ export function DownloadVersions({detail, session, deny, onBusy, onDirty, onChan
       <p>{removing.archivable ? t("Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.", {name: removing.name})
         : t("Remove {name} from “{label}”? No grant names it, so nobody loses access. The file stays in the media library.", {name: removing.name, label: detail.label})}</p>
     </ConfirmDialog>}
-    {picking && <MediaPicker session={session} kind="file" multiple title={t("Add versions to “{label}”", {label: detail.label})}
+    {picking && <MediaPicker session={session} kind="file" multiple limit={maxFiles - detail.versions.length} reviewExcess title={t("Add versions to “{label}”", {label: detail.label})}
       confirmLabel={t("Add to download")} disabledIDs={new Set(detail.versions.map(file => file.version_id))}
-      onSelect={picks => void add(picks.slice(0, maxFiles - detail.versions.length))} onClose={() => setPicking(false)}/>}
+      onSelect={picks => void add(picks)} onClose={() => setPicking(false)}/>}
   </div>;
 }

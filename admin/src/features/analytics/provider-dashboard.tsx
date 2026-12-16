@@ -134,7 +134,7 @@ export function GenericProviderDashboard({
         </div>
         <div className="ps-pd-kpi-card">
           <h3>{t("First-party platform referrals")}</h3>
-          <div className="ps-pd-kpi-big">{formatCompact(data.first_party.referred_views, locale)}</div>
+          <div className="ps-pd-kpi-big">{data.first_party.referrals_unavailable ? t("Referral counts are unavailable.") : formatCompact(data.first_party.referred_views, locale)}</div>
           <p className="ps-muted">{t("Views referred in the last {days} days", {days})}</p>
           <DeltaBadge change={refChange}/>
         </div>

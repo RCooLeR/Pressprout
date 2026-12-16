@@ -41,6 +41,21 @@ const activePublicationJoins = `
 const canonicalPublicationJoins = `
 	JOIN routes r ON ` + canonicalRouteMembership + activePublicationJoins
 
+// PublicCanonicalTarget follows moves while the target is still indexable on this host.
+func (s *Store) PublicCanonicalTarget(ctx context.Context, site, host, id uuid.UUID) (string, error) {
+	return s.canonicalTarget(ctx, s.db, site, host, id)
+}
+
+func (s *Store) canonicalTarget(ctx context.Context, q rowQueryer, site, host, id uuid.UUID) (string, error) {
+	const query = `SELECT p.canonical_path FROM published_items p` + canonicalPublicationJoins + ` WHERE ` + indexablePublication + ` AND p.content_id=?`
+	var path string
+	err := q.QueryRowContext(ctx, s.bind(query), s.id(site), s.id(host), s.id(id)).Scan(&path)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return path, err
+}
+
 const groupPublicationLocales = `SELECT p.locale,p.canonical_path FROM content_items i
 		JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id` + canonicalPublicationJoins +
 	` WHERE ` + indexablePublication + ` AND i.site_id=? AND i.translation_group_id=?`

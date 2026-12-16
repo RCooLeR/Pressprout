@@ -23,6 +23,8 @@
   "discussion.submit": "Enviar para moderação",
   "discussion.pending": "Obrigado. O seu comentário aguarda moderação.",
   "discussion.restart": "Voltar à discussão",
+  "discussion.parent-unavailable": "O comentário a que está a responder não está disponível. Pode enviar o rascunho como comentário separado abaixo.",
+  "discussion.duplicate": "Já recebemos este comentário. Não é necessário enviá-lo novamente.",
   "discussion.conflict": "Este envio está em conflito com um anterior. Volte à discussão para recomeçar.",
   "discussion.invalid": "Verifique o seu nome e comentário ou volte à discussão para escolher um comentário disponível para responder.",
   "discussion.rate-limit": "Foram enviados demasiados comentários. Tente novamente mais tarde.",

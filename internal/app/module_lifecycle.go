@@ -144,6 +144,7 @@ func moduleStateCommands(output io.Writer) []*cli.Command {
 	for _, sub := range []struct{ name, usage string }{
 		{"inventory", "Count owned rows across all sites for a compiled module"},
 		{"export", "Stream a compiled module’s owned rows across all sites including private values as JSON lines with base64 fields"},
+		{"retire", "Release a disabled compiled module’s dependency claims across all sites after purging its data"},
 		{"purge", "Permanently delete a disabled compiled module's owned rows across all sites, retaining schema and history"},
 		{"status", "Show the state of every built-in module and the installed state of compiled modules"},
 		{"enable", "Turn a built-in module on, or enable a migrated compiled module, after checking dependencies"},
@@ -151,13 +152,13 @@ func moduleStateCommands(output io.Writer) []*cli.Command {
 	} {
 		cmd := &cli.Command{Name: sub.name, Usage: sub.usage}
 		switch sub.name {
-		case "inventory", "export", "purge":
+		case "inventory", "export", "purge", "retire":
 			cmd.Flags = []cli.Flag{&cli.StringFlag{Name: "module", Required: true, Usage: "Exact installed compiled module ID in this binary"}}
 		case "enable", "disable":
 			cmd.Flags = []cli.Flag{&cli.StringFlag{Name: "module", Required: true, Usage: "Built-in module ID (such as forms) or exact compiled module ID"}, themesDirFlag()}
 		}
-		if sub.name == "purge" {
-			cmd.Flags = append(cmd.Flags, &cli.StringFlag{Name: "confirm", Required: true, Usage: "Repeat the exact module ID to permanently delete its data"})
+		if sub.name == "purge" || sub.name == "retire" {
+			cmd.Flags = append(cmd.Flags, &cli.StringFlag{Name: "confirm", Required: true, Usage: "Repeat the exact module ID to confirm this operation across all sites"})
 		}
 		cmd.Action = func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() != 0 {
@@ -182,14 +183,18 @@ func moduleStateCommands(output io.Writer) []*cli.Command {
 			}
 			id := c.String("module")
 			switch c.Name {
-			case "inventory", "export", "purge":
+			case "inventory", "export", "purge", "retire":
 				encoder := json.NewEncoder(output)
 				var counts map[string]int64
-				if c.Name == "purge" {
+				if c.Name == "purge" || c.Name == "retire" {
 					if c.String("confirm") != id {
-						return errors.New("purge requires --confirm matching --module")
+						return errors.New(c.Name + " requires --confirm matching --module")
 					}
-					counts, err = store.PurgeModuleData(ctx, registry, id)
+					if c.Name == "retire" {
+						counts, err = store.RetireModule(ctx, registry, id)
+					} else {
+						counts, err = store.PurgeModuleData(ctx, registry, id)
+					}
 				} else {
 					var visit func(storage.ModuleDataRow) error
 					if c.Name == "export" {

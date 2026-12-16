@@ -19,3 +19,12 @@ export interface OfferMetadata {
 }
 export function privateProduct(value: unknown, recordID: string): {product: Product; offer: OfferMetadata; legacy: boolean};
 export function publicSummary(value: unknown): {state: OfferMetadata["state"]; currency?: string; skus: string[]; remaining: number} | undefined;
+export interface ProductSummary {
+  recordId: string;
+  version: string;
+  publicData: unknown;
+  draftSKUs: string[];
+  remaining: number;
+}
+export function browseProducts(client: import("pressprout-admin/sdk").AdminViewProps["client"], aggregate: string,
+  query: string, after?: string): Promise<{items:ProductSummary[]; nextCursor?:string}>;

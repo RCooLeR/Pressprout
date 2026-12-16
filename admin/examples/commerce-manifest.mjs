@@ -18,6 +18,13 @@ export function commerceManifest(backend) {
   const owner = binding?.package;
   if (!owner) throw new Error("Compile commerce.catalog into the host before building its desk.");
   const translations = {
+    "draft-sku": {uk:"SKU чернетки", ar:"رمز SKU للمسودة"},
+    "sku-search": {uk:"Пошук за SKU чернетки", ar:"البحث برمز SKU للمسودة"},
+    "duplicate-sku": {uk:"Укажіть унікальний SKU для кожного варіанта.", ar:"أدخل رمز SKU مختلفًا لكل خيار."},
+    "retry": {uk:"Повторити той самий запит", ar:"إعادة المحاولة بالطلب نفسه"},
+    "rejected": {uk:"Запит відхилено. Перевірте чернетку та повторіть спробу.", ar:"رُفض الطلب. راجع المسودة ثم أعد المحاولة."},
+    "uncertain": {uk:"Результат не підтверджено. Повторіть той самий запит або завантажте товар.", ar:"النتيجة غير مؤكدة. أعد الطلب نفسه أو حمّل المنتج."},
+    "offer-size": {uk:"Пропозиція завелика. Скоротіть SKU або розділіть варіанти між кількома товарами.", ar:"العرض كبير جدًا. اختصر رموز SKU أو وزّع الخيارات على عدة منتجات."},
     "catalog": { uk: "Каталог товарів", ar: "كتالوج المنتجات" },
     "scope": { uk: "Один товар за раз. Пропозиція публікується окремою командою. Статті визначають, де вона з’явиться. Цей інтерфейс не забезпечує глобальну унікальність SKU, облік залишків чи платежі.", ar: "منتج واحد في كل مرة. يتطلب نشر العرض إجراءً صريحًا، وتحدد المقالات مواضع ظهوره. لا توفر هذه الواجهة تفرد رموز SKU على مستوى الكتالوج أو إدارة المخزون أو المدفوعات." },
     "browse": { uk: "Переглянути товари", ar: "استعراض المنتجات" },
@@ -63,6 +70,13 @@ export function commerceManifest(backend) {
   const messages = Object.fromEntries(
     Object.entries({
       catalog: "Commerce catalog",
+      "draft-sku": "Draft SKU",
+      "sku-search": "Find by draft SKU",
+      "duplicate-sku": "Use a different SKU for each variant.",
+      retry: "Retry the same request",
+      rejected: "Request rejected. Review the draft and try again.",
+      uncertain: "Result unconfirmed. Retry the same request or load the product.",
+      "offer-size": "The offer is too large to publish. Shorten SKUs or split the variants across products.",
       scope:
         "One product aggregate at a time. Offer publication is explicit. Native articles control where an offer appears. Global SKU uniqueness, stock and payments are not provided by this view.",
       browse: "Browse products",
@@ -107,6 +121,13 @@ export function commerceManifest(backend) {
     }).map(([key, en]) => [key, { en, ...translations[key] }]),
   );
   const quoteCopy = {
+    "quote-browse-failed": ["Could not browse offers. Try browsing again.", "Не вдалося переглянути пропозиції. Спробуйте ще раз.", "تعذّر استعراض العروض. حاول مجددًا."],
+    "quote-load-failed": ["Could not load the saved record. Check its UUID and try loading again.", "Не вдалося завантажити запис. Перевірте UUID та спробуйте ще раз.", "تعذّر تحميل السجل المحفوظ. تحقق من UUID وحاول مجددًا."],
+    "quote-receipt": ["Saved. Load the current UUID to see the result.", "Збережено. Завантажте поточний UUID для перегляду результату.", "تم الحفظ. حمّل المعرّف الحالي لرؤية النتيجة."],
+    "quote-rejected": ["Request rejected. Review the lines and submit again.", "Запит відхилено. Перевірте позиції та надішліть ще раз.", "رُفض الطلب. راجع البنود وأعد الإرسال."],
+    "quote-refresh": ["Refresh line prices", "Оновити ціни позицій", "تحديث أسعار البنود"],
+    "quote-unavailable": ["Offer unavailable. Refresh or remove this line.", "Пропозиція недоступна. Оновіть або вилучіть позицію.", "العرض غير متاح. حدّث البند أو أزله."],
+    "quote-copy": ["Copy to new quote", "Скопіювати в нову пропозицію", "نسخ إلى عرض سعر جديد"],
     "quote-readable-total": ["Quote total", "Сума пропозиції", "إجمالي عرض السعر"],
     "quote-expired": ["Expired — retained", "Строк дії минув — збережено", "منتهي الصلاحية — محفوظ"],
     "quote-retained": ["Retained price snapshot", "Збережений знімок цін", "لقطة أسعار محفوظة"],
@@ -181,6 +202,7 @@ export function commerceManifest(backend) {
     ],
   };
   const orderCopy = {
+  "order-copy": ["Copy to new order", "Скопіювати в нове замовлення", "نسخ إلى طلب جديد"],
   "order-title": [
     "Prepared orders",
     "Підготовлені замовлення",
@@ -366,6 +388,8 @@ export function commerceManifest(backend) {
     ...Object.fromEntries(Object.entries(quoteCopy).map(([key, copy]) => [key.replace(/^quote-/, "order-"), copy])),
     ...orderCopy,
   }).map(([key, [en, uk, ar]]) => [key, { en, uk, ar }]));
+  const canOrder = (binding.aggregates ?? []).includes(orderAggregate) &&
+    (binding.commands ?? []).some((item) => item.id === createOrderCommand && item.aggregate === orderAggregate);
   const quoteMessages = Object.fromEntries(Object.entries(quoteCopy).map(([key, [en, uk, ar]]) => [key, { en, uk, ar }]));
   return {
     api: "pressprout.admin",
@@ -385,10 +409,23 @@ export function commerceManifest(backend) {
         ? [{
           id: quoteViewID, version: 1,
           title: { en: "Price quotes", uk: "Цінові пропозиції", ar: "عروض الأسعار" },
-          messages: quoteMessages, aggregates: [aggregate, quoteAggregate], commands: [createQuoteCommand],
+          messages: {
+            ...quoteMessages,
+            ...(canOrder ? orderMessages : {}),
+            "quotes-browse": {en:"Browse retained quotes", uk:"Переглянути збережені пропозиції", ar:"استعراض عروض الأسعار المحفوظة"},
+            "quotes-next": {en:"Next quote page", uk:"Наступна сторінка пропозицій", ar:"صفحة العروض التالية"},
+            "quotes-empty": {en:"No retained quotes.", uk:"Немає збережених пропозицій.", ar:"لا توجد عروض أسعار محفوظة."},
+            "quotes-order": {en:"Copy lines to prepared order", uk:"Скопіювати позиції в підготовлене замовлення", ar:"نسخ البنود إلى طلب مُحضّر"},
+            "quotes-source": {en:"Return to original quote", uk:"Повернутися до початкової пропозиції", ar:"العودة إلى عرض السعر الأصلي"},
+            "quotes-subtotal": {en:"Quoted subtotal", uk:"Сума пропозиції", ar:"المجموع الفرعي للعرض"},
+            "quotes-current": {en:"Current offer subtotal", uk:"Сума за поточними цінами", ar:"المجموع الفرعي الحالي"},
+            "quotes-changed": {en:"The subtotal changed. Review before preparing.", uk:"Сума змінилася. Перевірте перед підготовкою.", ar:"تغيّر المجموع. راجعه قبل التحضير."},
+            "quotes-incomplete": {en:"Refresh or remove unavailable lines to compare.", uk:"Оновіть або вилучіть недоступні позиції для порівняння.", ar:"حدّث البنود غير المتاحة أو أزلها للمقارنة."},
+          },
+          aggregates: [aggregate, quoteAggregate, ...(canOrder ? [orderAggregate] : [])],
+          commands: [createQuoteCommand, ...(canOrder ? [createOrderCommand] : [])],
         }]
-        : []), ...((binding.aggregates ?? []).includes(orderAggregate) &&
-          (binding.commands ?? []).some((item) => item.id === createOrderCommand && item.aggregate === orderAggregate)
+        : []), ...(canOrder
         ? [{
           id: orderViewID, version: 1,
           title: { en: "Prepared orders", uk: "Підготовлені замовлення", ar: "الطلبات المُحضّرة" },

@@ -31,9 +31,13 @@
     "subject": "Заявка за преглед: {{title}}",
     "body": "{{requester}} поиска преглед на „{{title}}“ ({{locale}}).\n\nОтворете черновата в редакционния панел:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Решение от прегледа: {{title}}",
+    "body": "Решение от прегледа: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Публикувано: {{title}}",
-    "body": "{{publisher}} публикува статията ви „{{title}}“ ({{locale}}) на {{path}}.\n\nОтворете я в редакционния панел:\n{{article_link}}"
+    "body": "{{publisher}} публикува статията „{{title}}“ ({{locale}}) на {{path}}.\n\nОтворете я в редакционния панел:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Нов профил в Pressprout: {{username}}",

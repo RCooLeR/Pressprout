@@ -7,9 +7,9 @@ import (
 	"context"
 	json "encoding/json/v2"
 	"errors"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
 	"net/url"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 	"time"
 )
@@ -143,7 +143,8 @@ func nonNil[T any](values []T) []T {
 }
 
 type Day struct {
-	Date string `json:"date"`
+	Date            string `json:"date"`
+	NotFoundExpired bool   `json:"not_found_expired,omitempty"`
 	storage.AnalyticsTotals
 	Entrances int64 `json:"entrances"`
 	NotFound  int64 `json:"not_found"`
@@ -154,14 +155,18 @@ type Totals struct {
 	NotFound  int64 `json:"not_found"`
 }
 
-func (s Service) days(ctx context.Context, site uuid.UUID, p period) ([]Day, Totals, error) {
+func (s Service) days(ctx context.Context, site uuid.UUID, p period, today int64) ([]Day, Totals, error) {
 	stored, err := s.Store.AnalyticsDays(ctx, site, p.from, p.to)
 	if err != nil {
 		return nil, Totals{}, err
 	}
-	missing, err := s.Store.AnalyticsNotFoundDays(ctx, site, s.HostID, p.from, p.to)
-	if err != nil {
-		return nil, Totals{}, err
+	cutoff := today - storage.NotFoundRetentionDays + 1
+	var missing map[int64]int64
+	if p.to >= cutoff {
+		missing, err = s.Store.AnalyticsNotFoundDays(ctx, site, s.HostID, max(p.from, cutoff), p.to)
+		if err != nil {
+			return nil, Totals{}, err
+		}
 	}
 	byDay := make(map[int64]storage.AnalyticsTotals, len(stored))
 	for _, entry := range stored {
@@ -170,7 +175,7 @@ func (s Service) days(ctx context.Context, site uuid.UUID, p period) ([]Day, Tot
 	days := make([]Day, 0, p.days())
 	var totals Totals
 	for day := p.from; day <= p.to; day++ {
-		entry := Day{Date: date(day), AnalyticsTotals: byDay[day], NotFound: missing[day]}
+		entry := Day{Date: date(day), AnalyticsTotals: byDay[day], NotFound: missing[day], NotFoundExpired: day < cutoff}
 		entry.Entrances = entry.AnalyticsTotals.Entrances()
 		totals.AnalyticsTotals = totals.Add(entry.AnalyticsTotals)
 		totals.Entrances += entry.Entrances

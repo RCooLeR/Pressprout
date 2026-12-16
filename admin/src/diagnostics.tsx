@@ -73,7 +73,8 @@ const screenMessages = defineMessages("diagnostics#screen", [
   "Warnings only",
   "Search logs",
   "Search logs…",
-  "Clear logs",
+  "Clear all instance logs",
+  "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.",
   "No warnings or errors recorded on this instance.",
   "Anonymous HTML cache",
   "HTML caching is disabled on this instance.",
@@ -403,18 +404,18 @@ function TracePanel({canOpenEvents, sample, onAccessError}: {canOpenEvents: bool
   </details>;
 }
 
-function TraceSamples({canOpenEvents, filter}: {canOpenEvents: boolean; filter: "all" | "slow" | "n1" | "issues"}) {
+function TraceSamples({canOpenEvents, filter, refreshKey}: {refreshKey: number; canOpenEvents: boolean; filter: "all" | "slow" | "n1" | "issues"}) {
   const t = useMessages(screenMessages);
   const [samples, setSamples] = useState<Samples>();
   const [error, setError] = useState("");
   useEffect(() => {
     const request = new AbortController();
     api<Samples>("/diagnostics?view=summary", "GET", undefined, undefined, request.signal).then(
-      data => { if (!request.signal.aborted) setSamples(data); },
+      data => { if (!request.signal.aborted) { setSamples(data); setError(""); } },
       error => { if (!request.signal.aborted) setError(errorText(error)); },
     );
     return () => request.abort();
-  }, []);
+  }, [refreshKey]);
 
   function loseAccess(message: string) {
     setSamples(undefined);
@@ -466,6 +467,7 @@ function LogsPanel({refreshKey, canManage}: {refreshKey: number; canManage: bool
   }, [level, query, refreshKey, reload]);
 
   const clearLogs = async () => {
+    if (!window.confirm(t("Clear all instance logs? This also removes entries hidden by filters and older entries outside this view."))) return;
     try {
       await api("/diagnostics/logs", "DELETE");
       setReload(n => n + 1);
@@ -488,7 +490,7 @@ function LogsPanel({refreshKey, canManage}: {refreshKey: number; canManage: bool
         <label htmlFor="ps-diag-log-query">{t("Search logs")}</label>
         <input id="ps-diag-log-query" type="search" className="form-control" style={{maxWidth: "280px"}} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Search logs…")}/>
       </span>
-      {canManage && <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear logs")}</button>}
+      {canManage && <button type="button" className="rc-button" onClick={() => void clearLogs()}>{t("Clear all instance logs")}</button>}
     </div>
     {error && <Notice tone="error"><p>{error}</p></Notice>}
     {data && data.items.length === 0 && <p className="ps-muted">{t("No warnings or errors recorded on this instance.")}</p>}
@@ -608,7 +610,7 @@ export function Diagnostics({canManage}: {canManage: boolean}) {
           <option value="issues">{t("With errors/warnings")}</option>
         </select>
       </div>
-      <TraceSamples canOpenEvents={canManage} key={refresh} filter={reqFilter}/>
+      <TraceSamples canOpenEvents={canManage} refreshKey={refresh} filter={reqFilter}/>
     </PostBox>}
     {tab === "logs" && <LogsPanel canManage={canManage} refreshKey={refresh}/>}
     {tab === "cache" && <CachePanel canManage={canManage} refreshKey={refresh}/>}

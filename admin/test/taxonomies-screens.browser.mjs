@@ -54,7 +54,7 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
       (styles ? '<link rel="stylesheet" href="/admin.css">' : "") + '<body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
     if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css[0].text});
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
-    const body = method === "POST" ? request.postDataJSON() : undefined;
+    const body = request.postData() ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, query:url.search, body});
     if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
@@ -94,16 +94,22 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
         term.localizations.set(body.locale, {label:body.label, slug:decodeURIComponent(body.slug), description:body.description ?? ""});
         return reply(store.view(term, body.locale), 201);
       }
-      return reply({items:[...term.localizations.keys()].sort().map(locale => store.view(term, locale))});
+      return reply({items:[...term.localizations.keys()].sort().map(locale => {
+        const {description, parent_id, ...summary} = store.view(term, locale);
+        return summary;
+      })});
     }
     if (/\/aliases$/.test(path)) return method === "DELETE" ? route.fulfill({status:204}) :
       reply({items:path.includes(id(1)) && url.searchParams.get("locale") === "en" ? ["growing-old"] : []});
-    const none = {articles:0, published:0, menus:0, menu_items:0, schedules:0};
+    const none = {revision:"receipt", articles:0, published:0, menus:0, menu_items:0, schedules:0};
     const usage = /^\/api\/v1\/taxonomy\/terms\/([^/]+)\/usage$/.exec(path);
     if (usage) return reply(store.terms.get(usage[1])?.usage ?? none);
     const single = /^\/api\/v1\/taxonomy\/terms\/([^/]+)$/.exec(path);
     if (single && method === "DELETE") {
       const term = store.terms.get(single[1]);
+      const displayed = store.view(term, url.searchParams.get("locale"));
+      assert.deepEqual(body.expected_state, {label:displayed.label, slug:displayed.slug, description:displayed.description ?? "",
+        parent_id:displayed.parent_id || "00000000-0000-0000-0000-000000000000"});
       // A term deletion rewrites the articles that use it; one that cannot be rewritten keeps the term.
       if (term.inUse) return reply({type:"urn:pressprout:problem:taxonomy-term-in-use", status:409, title:"In use", articles:2, menus:0,
         changed:{articles:1, published:1, menu_items:0, menus:0}}, 409);
@@ -121,6 +127,30 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
 
 const rowNames = page => page.locator(".ps-terms-list tbody .ps-term-name").allInnerTexts();
 const accept = (page, questions = []) => page.once("dialog", dialog => { questions.push(dialog.message()); return dialog.accept(); });
+
+test("direct category and confirmed tag merge use complete rows", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes} = await openScreens(browser);
+    store.terms.get(id(2)).localizations.get("en").description = "Seed bank";
+    await page.route(/\/taxonomy\/terms\?/, async route => {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await route.fallback();
+    });
+    await page.goto(origin + `/admin/taxonomies/category/${id(2)}?locale=en`);
+    const form = page.getByRole("region", {name:"Edit category",exact:true});
+    assert.equal(await form.getByLabel("Description", {exact:true}).inputValue(),"Seed bank");
+    assert.equal(await form.getByLabel("Parent category", {exact:true}).inputValue(),id(1));
+    store.terms.set(id(11),{term_id:id(11),kind:"tag",localizations:new Map([["en",{label:"Legacy",slug:"legacy",description:""}]]),counts:{}});
+    await page.goto(origin + `/admin/taxonomies/tag/${id(11)}?locale=en`);
+    await page.getByLabel("Merge into").selectOption(id(10));
+    accept(page);
+    await page.getByRole("button",{name:"Merge tags",exact:true}).click();
+    await page.getByText("Tags merged.",{exact:true}).waitFor();
+    assert.equal(writes.at(-1).body.merge_into.usage_revision,"receipt");
+    assert.equal(writes.at(-1).body.merge_into.term_id,id(10));
+  } finally { await browser.close(); }
+});
 
 test("categories: add with parent and translation, search, sort, pages, quick edit and deletion", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});

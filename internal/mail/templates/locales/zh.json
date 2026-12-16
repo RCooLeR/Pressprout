@@ -31,9 +31,13 @@
     "subject": "审核请求：{{title}}",
     "body": "{{requester}} 请求审核《{{title}}》（{{locale}}）。\n\n在编辑面板中打开草稿：\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "审核结果: {{title}}",
+    "body": "审核结果: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "已发布：{{title}}",
-    "body": "{{publisher}} 已将您的文章《{{title}}》（{{locale}}）发布于 {{path}}。\n\n在编辑面板中打开：\n{{article_link}}"
+    "body": "{{publisher}} 已将文章《{{title}}》（{{locale}}）发布于 {{path}}。\n\n在编辑面板中打开：\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "新的 Pressprout 账户：{{username}}",

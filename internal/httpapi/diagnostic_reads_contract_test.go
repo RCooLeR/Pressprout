@@ -287,6 +287,8 @@ func TestDiagnosticReadsHTTPMCPContract(t *testing.T) {
 	}
 	prepared, err = service.Read(ctx, storage.OperationAuthority(authority), "getCrawlerReadiness")
 	must(err)
+	_, err = identity.CreateUser(ctx, site, "remaining-admin", password, access.Admin, "", false)
+	must(err)
 	must(identity.ChangeGrant(ctx, site, "target-protocol", access.Editor, ""))
 	if _, err = service.EncodeAndFence(ctx, prepared); err == nil {
 		t.Fatal("changed operator release")

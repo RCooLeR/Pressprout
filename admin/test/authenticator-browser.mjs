@@ -4,6 +4,7 @@ import {createServer} from "node:http";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {deskSassPlugin} from "../styles.mjs";
 import {chromium} from "playwright";
 
 // Each test builds the desk and drives Chrome; the full browser suite runs three files at once, so
@@ -11,14 +12,22 @@ import {chromium} from "playwright";
 const stepTimeout = 15_000;
 const testTimeout = 120_000;
 
-async function serveDesk() {
+async function buildDesk() {
   const {outputFiles} = await build({
     entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle: true, platform: "browser", format: "esm", jsx: "automatic", write: false,
   });
+  const {outputFiles: styles} = await build({absWorkingDir: fileURLToPath(new URL("../", import.meta.url)),
+    entryPoints: ["styles/desk.scss"], plugins: [deskSassPlugin()], bundle: true, write: false, external: ["/admin/*"]});
+  return {outputFiles, styles};
+}
+
+let assets;
+async function serveDesk() {
+  const {outputFiles, styles} = await (assets ??= buildDesk());
   const server = createServer((request, response) => {
     if (request.url === "/admin/admin.css") {
-      response.writeHead(200, {"Content-Type": "text/css"}).end(readFileSync(new URL("../dist/admin.css", import.meta.url)));
+      response.writeHead(200, {"Content-Type": "text/css"}).end(styles[0].text);
       return;
     }
     if (/^\/admin\/social\/(apple-(en|pl|uk)\.png|google\.png|google-sans-medium\.woff2)$/.test(request.url)) {
@@ -315,6 +324,11 @@ test("the Desk offers only the configured social providers in order and sends th
     await page.getByRole("combobox").selectOption("uk");
     await button("Увійти через Google").waitFor();
     await checkAppleArt("uk");
+    await page.getByRole("combobox").selectOption("de");
+    const german = button("Mit Apple anmelden");
+    await german.waitFor();
+    assert.equal(await german.locator("img").count(), 0);
+    assert.equal(await german.locator("span").evaluate(label => label.offsetWidth > 1), true);
     await page.getByRole("combobox").selectOption("en");
 
     const google = button("Sign in with Google");
@@ -332,5 +346,95 @@ test("the Desk offers only the configured social providers in order and sends th
   } finally {
     await browser?.close();
     await close();
+  }
+});
+
+test("sign-in identifies its host and announces local keyboard submission", {timeout: testTimeout}, async () => {
+  const desk = await serveDesk();
+  let browser;
+  try {
+    browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(stepTimeout);
+    let release;
+    const waiting = new Promise(resolve => { release = resolve; });
+    await page.route(desk.origin + "/api/v1/**", async route => {
+      if (route.request().url().endsWith("/session")) {
+        if (route.request().method() === "POST") await waiting;
+        return route.fulfill({status:401, json:{title:"Sign in with a valid account."}});
+      }
+      return route.fulfill({json:{enabled:false}});
+    });
+    await page.goto(desk.desk);
+    const host = new URL(desk.origin).host;
+    await page.getByText(host, {exact:true}).waitFor();
+    await page.waitForFunction(host => document.title.includes(host), host);
+    const previous = await page.title();
+    await page.getByRole("combobox").selectOption("uk");
+    await page.waitForFunction(previous => document.title !== previous && document.title.includes(location.host), previous);
+    await page.getByRole("combobox").selectOption("en");
+    await page.getByLabel("Username", {exact:true}).fill("editor");
+    const field = page.getByLabel("Password", {exact:true});
+    await field.fill("fixture");
+    await field.press("Enter");
+    const status = page.getByRole("status").filter({hasText:"Signing in…"});
+    await status.waitFor();
+    release();
+    await page.getByRole("alert").waitFor();
+    assert.equal(await status.count(), 0);
+  } finally {
+    await browser?.close();
+    await desk.close();
+  }
+});
+
+test("external choices retry without clearing the form and identify the pending provider", {timeout: testTimeout}, async () => {
+  const desk = await serveDesk();
+  let browser;
+  try {
+    browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(stepTimeout);
+    let release, finish, attempts = 0;
+    const loading = new Promise(resolve => { release = resolve; });
+    const opening = new Promise(resolve => { finish = resolve; });
+    await page.route("**/apple-en.png", route => route.fulfill({status:404}));
+    await page.route("**/api/v1/**", async route => {
+      if (route.request().url().endsWith("/federation")) {
+        if (++attempts > 1) return route.fulfill({json:{enabled:true, social_providers:["apple","github"]}});
+        await loading;
+        return route.fulfill({status:503, json:{}});
+      }
+      if (route.request().url().endsWith("/federation/start")) {
+        await opening;
+        return route.fulfill({status:503, json:{title:"The service is temporarily unavailable."}});
+      }
+      return route.fulfill({status:401, json:{}});
+    });
+    await page.goto(desk.desk);
+    await page.getByText("Loading sign-in options…").waitFor();
+    const name = page.getByLabel("Username");
+    await name.fill("editor");
+    release();
+    await page.getByRole("button", {name:"Retry"}).press("Enter");
+    const apple = page.getByRole("button", {name:"Sign in with Apple"});
+    await apple.waitFor();
+    await apple.locator("img").waitFor({state:"detached"});
+    for (const forcedColors of ["none", "active"]) {
+      await page.emulateMedia({forcedColors});
+      assert.equal(await apple.locator("span").evaluate(label => label.offsetWidth > 1), true);
+    }
+    assert.equal(await name.inputValue(), "editor");
+    const github = page.getByRole("button", {name:"Sign in with GitHub"});
+    await github.press("Enter");
+    await page.getByText("Opening GitHub…").waitFor();
+    await page.getByRole("button", {name:"Sign in", exact:true}).waitFor();
+    finish();
+    await page.getByRole("alert").waitFor();
+    assert.equal(await github.evaluate(button => button === document.activeElement), true);
+    assert.equal(await github.isEnabled(), true);
+  } finally {
+    await browser?.close();
+    await desk.close();
   }
 });

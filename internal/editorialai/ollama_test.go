@@ -3,12 +3,34 @@ package editorialai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 )
+
+func TestOllamaUnstructuredSuggestions(t *testing.T) {
+	for _, content := range []string{"", "A prose rewrite"} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/show" {
+				_, _ = w.Write([]byte(`{"capabilities":["tools"],"model_info":{"general.parameter_count":100}}`))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"done": true, "message": map[string]string{"role": "assistant", "content": content}})
+		}))
+		client, err := NewOllama(server.URL, "model")
+		if err != nil {
+			t.Fatal(err)
+		}
+		changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}})
+		server.Close()
+		if len(changes) != 0 || (content == "" && err != nil) || (content != "" && !errors.Is(err, ErrUnstructuredSuggestions)) {
+			t.Fatalf("unexpected output: %+v, %v", changes, err)
+		}
+	}
+}
 
 func TestOllamaNativeTools(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -130,8 +152,8 @@ func TestOllamaRejectsMalformedAndSanitizesFailures(t *testing.T) {
 			client, _ := NewOllama(server.URL, "model")
 			changes, err := client.Suggest(t.Context(), Input{Locale: "en", Brief: "Improve", Fields: map[string]string{"title": "Old"}})
 			if name == "prose" {
-				if err != nil || len(changes) != 0 {
-					t.Fatalf("prose became a proposal: %v %v", changes, err)
+				if !errors.Is(err, ErrUnstructuredSuggestions) || len(changes) != 0 {
+					t.Fatalf("expected a clear failure without proposals for prose: %v %v", changes, err)
 				}
 				return
 			}

@@ -292,8 +292,39 @@ func checkFieldPolicyIndexRebuild(t *testing.T, ctx context.Context, index Vecto
 	if ready {
 		t.Fatal("latest profile became ready from a body-only build")
 	}
+	stamp := func() int64 {
+		value, err := index.(buildHistory).lastBuild(ctx, current)
+		must(err)
+		if value <= 0 {
+			t.Fatal("missing last successful build")
+		}
+		return value
+	}
+	must(index.Rebuild(ctx, current, func(func(storage.PublishedItem) (bool, error), func(storage.PublishedItem, [][]float32) error) error {
+		return nil
+	}))
+	emptyAt := stamp()
+	if err := index.Rebuild(ctx, current, func(func(storage.PublishedItem) (bool, error), func(storage.PublishedItem, [][]float32) error) error {
+		return context.Canceled
+	}); err == nil || stamp() != emptyAt {
+		t.Fatal("failed build changed completion")
+	}
 	item.FieldPolicyVersion = 2
 	put(current, item)
+	successAt := stamp()
+	if successAt <= emptyAt {
+		t.Fatal("publication did not advance completion")
+	}
+	must(index.Rebuild(ctx, current, func(reuse func(storage.PublishedItem) (bool, error), _ func(storage.PublishedItem, [][]float32) error) error {
+		reused, err := reuse(item)
+		if !reused {
+			t.Fatal("expected unchanged article reuse")
+		}
+		return err
+	}))
+	if stamp() <= successAt {
+		t.Fatal("reuse did not advance completion")
+	}
 	placed, err := index.Nearest(ctx, current, []float32{1, 0}, 1, 2)
 	must(err)
 	if len(placed) != 1 || placed[0].FieldPolicyVersion != 2 {

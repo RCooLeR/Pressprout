@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from "react";
+import {useEffect, useId, useState} from "react";
 import type {FormEvent} from "react";
 import {Notice} from "@rcooler/react-admin";
 import {errorText} from "../../api";
@@ -13,8 +13,9 @@ import type {DownloadDetail, LimitsImpact, LimitsInput} from "./downloads-api";
 import {downloadsMessages} from "./downloads-messages";
 import {FactList} from "./ui/fact-list";
 
-interface Draft {values: Record<PackageLimit, string>; noExpiry: boolean; expiry: string}
+interface Draft {revision: DownloadDetail["revision"]; values: Record<PackageLimit, string>; noExpiry: boolean; expiry: string}
 const fromDetail = (detail: DownloadDetail): Draft => ({
+  revision: detail.revision,
   values: {quota: String(detail.grant_quota), download_limit: String(detail.download_limit ?? 0), account_download_limit: String(detail.account_download_limit ?? 0)},
   noExpiry: !detail.expires_at, expiry: expiryInputValue(detail.expires_at),
 });
@@ -34,21 +35,18 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
   const {locale} = useDeskLanguage();
   const field = useId();
   const stored = fromDetail(detail);
-  const [draft, setDraft] = useState<Draft>(stored);
+  const [edits, setEdits] = useState<Draft>();
+  const draft = edits ?? stored;
+  const edit = (next: Draft) => setEdits(sameDraft(next, stored) ? undefined : next);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [pending, setPending] = useState<{input: LimitsInput; impact: LimitsImpact}>();
-  const baseline = useRef(stored);
   const accountFixed = isZero(detail.account_download_limit);
   const closed = detail.revoked;
 
-  // A reload that changes what the package stores replaces the form only while it holds no edits.
-  useEffect(() => {
-    const next = fromDetail(detail);
-    setDraft(current => sameDraft(current, baseline.current) ? next : current);
-    baseline.current = next;
-  }, [detail]);
+  // Preserve the revision of the first edit when a sibling panel refreshes the package.
   const changed = !sameDraft(draft, stored);
+  useEffect(() => { if (!changed) setEdits(undefined); }, [changed]);
   useEffect(() => { onDirty(changed && !closed); }, [changed, closed, onDirty]);
   useEffect(() => { onBusy(busy); }, [busy, onBusy]);
   useEffect(() => () => { onDirty(false); onBusy(false); }, [onDirty, onBusy]);
@@ -87,14 +85,14 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
     setBusy(true);
     setProblem("");
     try {
-      const result = await saveLimits(detail.package_id, detail.revision, limits);
+      const result = await saveLimits(detail.package_id, draft.revision, limits);
       setPending(undefined);
-      setDraft(fromDetail(result.package));
+      setEdits(undefined);
       onSaved(result.package, [t("Limits saved."), ...impactLines(result.impact).map(lineText)].join(" "));
     } catch (error) {
       setPending(undefined);
       const current = staleState<DownloadDetail>(error);
-      if (current) { setDraft(fromDetail(current)); onStale(current); }
+      if (current) { setEdits(undefined); onStale(current); }
       else fail(error);
     } finally {
       setBusy(false);
@@ -137,7 +135,7 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
         <label htmlFor={`${field}-${key}`}>{tl(packageLimits[key])}</label>
         <input id={`${field}-${key}`} type="text" inputMode="numeric" value={draft.values[key]} disabled={busy} readOnly={readOnly}
           aria-invalid={!!errors[key]} aria-describedby={`${field}-${key}-help`}
-          onChange={event => setDraft(previous => ({...previous, values: {...previous.values, [key]: event.target.value}}))}/>
+          onChange={event => edit({...draft, values: {...draft.values, [key]: event.target.value}})}/>
         <p id={`${field}-${key}-help`} className={errors[key] ? "ps-dl-error" : "ps-dl-help"}>
           {errors[key] ?? (readOnly ? t("The account requirement is fixed when the download is created, so this stays unlimited.")
             : key === "account_download_limit" ? t("At least 1. Shared across the grants of the same account.")
@@ -149,16 +147,16 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
     <div className="ps-dl-field">
       <label htmlFor={`${field}-expiry`}>{t("Expiry (UTC)")}</label>
       <label className="ps-dl-check"><input type="checkbox" checked={draft.noExpiry} disabled={busy}
-        onChange={event => setDraft(previous => ({...previous, noExpiry: event.target.checked}))}/> {t("No expiry")}</label>
+        onChange={event => edit({...draft, noExpiry: event.target.checked})}/> {t("No expiry")}</label>
       <input id={`${field}-expiry`} type="datetime-local" min="2000-01-01T00:00" max="9999-12-30T23:59" value={draft.expiry} disabled={busy || draft.noExpiry}
         aria-invalid={!!expiryError} aria-describedby={`${field}-expiry-help`}
-        onChange={event => setDraft(previous => ({...previous, expiry: event.target.value}))}/>
+        onChange={event => edit({...draft, expiry: event.target.value})}/>
       <p id={`${field}-expiry-help`} className={expiryError ? "ps-dl-error" : "ps-dl-help"}>
         {expiryError ?? t("The download stops at this moment, UTC.")}</p>
     </div>
     <div className="ps-dl-box-actions">
       <button type="submit" className="rc-button rc-button-primary" disabled={busy || invalid || !changed}>{busy && !pending ? t("Saving…") : t("Save limits")}</button>
-      {changed && <button type="button" className="rc-button" disabled={busy} onClick={() => { setDraft(stored); setProblem(""); }}>{t("Reset")}</button>}
+      {changed && <button type="button" className="rc-button" disabled={busy} onClick={() => { setEdits(undefined); setProblem(""); }}>{t("Reset")}</button>}
     </div>
     {pending && <ConfirmDialog title={t("Save these limits?")} confirmLabel={t("Save limits")} cancelLabel={t("Cancel")} busy={busy} busyLabel={t("Saving…")}
       tone="danger" onConfirm={() => void save(pending.input)} onCancel={() => setPending(undefined)}>

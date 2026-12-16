@@ -155,6 +155,9 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		return
 	}
 	var navigation []content.NavigationLink
+	var trail storage.PublicPage
+	trail.Title, trail.Locale, trail.Path, trail.SiteTitle = page.Title, page.Locale, page.Path, page.SiteTitle
+	trail.TypeID, trail.TypeKey, trail.TypeNamespace, trail.TypeLabel = page.TypeID, page.TypeKey, page.TypeNamespace, page.TypeLabel
 	var tree *content.PageTreeView
 	var section *content.SiteSectionView
 	sectionLayout := ""
@@ -172,7 +175,13 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
 			return
 		}
+		trail.PageTree, trail.SiteSection = view, sectionView
 		tree, section, sectionLayout = previewPageTree(s.publicOrigin, view), previewSection(s.publicOrigin, sectionView), placement.Layout
+	}
+	breadcrumbs, err := httpserver.PreviewBreadcrumbs(ctx, s.store, s.siteID, s.hostID, s.publicOrigin, trail)
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+		return
 	}
 	entry := renderer.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, sectionLayout)
 	if key := renderer.NavigationMenu(entry); key != "" {
@@ -284,7 +293,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		Navigation: navigation, FeaturedImageURL: featuredURL, FeaturedImageAlt: featuredAlt, FeaturedImageCaption: featuredCaption, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,
-		PageTree: tree, SiteSection: section, Modules: modules, Categories: categories, Tags: tags,
+		Breadcrumbs: breadcrumbs, PageTree: tree, SiteSection: section, Modules: modules, Categories: categories, Tags: tags,
 	}); err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return

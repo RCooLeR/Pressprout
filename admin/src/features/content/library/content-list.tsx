@@ -14,7 +14,7 @@ import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, trashArticles} from "./library-actions";
+import {conflictMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, trashArticles} from "./library-actions";
 import type {ActionResult, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
@@ -23,6 +23,7 @@ import {libraryMessages, libraryViewMessages} from "./library-messages";
 import type {LibraryMessage} from "./library-messages";
 import {changeLibraryQuery, emptyLibraryQuery, filtersRequest, libraryFiltered, libraryHref, libraryRequest, librarySort, readLibraryQuery} from "./library-query";
 import type {LibraryQuery, LibraryStatus} from "./library-query";
+import {TransferOwner} from "./transfer-owner";
 import {BulkEdit} from "./bulk-edit";
 import {QuickEdit} from "./quick-edit";
 import {PurgeDialog} from "../purge-dialog";
@@ -57,7 +58,7 @@ export interface ContentListProps {
   notice?: ReactNode;
 }
 
-type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "tags" | "quick"; title?: string; savedRevision?: number; menuItems?: number};
+type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "tags" | "transfer" | "quick"; title?: string; savedRevision?: number; menuItems?: number};
 type FilterDraft = Pick<LibraryQuery, "type" | "lang" | "category" | "author" | "month">;
 
 const perPageKey = "pressprout.desk.articles.per-page";
@@ -100,7 +101,7 @@ export function ContentList(props: ContentListProps) {
   const [searchText, setSearchText] = useState(query.s);
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
-  const [bulkEditing, setBulkEditing] = useState<false | "edit" | "add-tag" | "remove-tag">(false);
+  const [bulkEditing, setBulkEditing] = useState<false | "transfer" | "edit" | "add-tag" | "remove-tag">(false);
   const [purging, setPurging] = useState<LibraryItem[]>();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -201,7 +202,7 @@ export function ContentList(props: ContentListProps) {
     if (action === "restore") void run("restore", () => restoreArticles(selectedItems));
     else if (action === "purge") { if (selectedItems.length) setPurging(selectedItems); }
     else if (action === "trash") trashSome(selectedItems);
-    else if (action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
+    else if (action === "transfer" || action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
   };
   const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
   const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target, paths));
@@ -257,14 +258,14 @@ export function ContentList(props: ContentListProps) {
     labelsByLocale[locale] ?? labelsByLocale[query.lang] ?? Object.values(labelsByLocale)[0] ?? "—";
   const monthLabel = (month: string) =>
     new Intl.DateTimeFormat(locale, {month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(`${month}-01T00:00:00Z`));
-  // Author, category and date choices come from active articles, so Trash offers type and language only.
+  // Owner, category and date choices come from active articles, so Trash offers type and language only.
   const filterControls = [
     (types.length > 1 || draft.type) && select("type", t("Filter by type"), t("All types"), types.map(type => [type.key, typeLabels(type).plural])),
     (filters.locales.length > 1 || draft.lang) && select("lang", t("Filter by language"), t("All languages"), filters.locales.map(value => [value, value])),
     !trash && (filters.categories.length > 0 || draft.category) && select("category", t("Filter by category"), t("All categories"),
       filters.categories.map(term => [term.term_id, categoryLabel(term.labels)])),
-    !trash && (filters.authors.length > 1 || draft.author) && select("author", t("Filter by author"), t("All authors"),
-      filters.authors.map(author => [author.user_id, author.username || t("Unknown author")])),
+    !trash && (filters.authors.length > 1 || draft.author) && select("author", t("Filter by owner"), t("All owners"),
+      filters.authors.map(author => [author.user_id, author.username || t("Unknown owner")])),
     !trash && (filters.months.length > 0 || draft.month) && select("month", t("Filter by date"), t("All dates"), filters.months.map(month => [month, monthLabel(month)])),
   ].filter(Boolean);
   const filterBar = filterControls.length ? <div className="ps-list-filters" role="group" aria-label={t("Filter articles")}>
@@ -276,6 +277,7 @@ export function ContentList(props: ContentListProps) {
     [...(can(session, "publish") ? [{value: "restore", label: t("Restore as drafts")}] : []),
       ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
     [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : []),
+      ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
       ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
@@ -292,7 +294,7 @@ export function ContentList(props: ContentListProps) {
       {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
     </div>
   </div>;
-  const failureText = (reason: string) => [conflictMessage, pendingMessage, skippedMessage].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
+  const failureText = (reason: string) => [conflictMessage, pendingMessage, skippedMessage, ...ownershipMessages].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
     const count = current.done.length;
     switch (current.action) {
@@ -322,13 +324,13 @@ export function ContentList(props: ContentListProps) {
           if (checked) next.delete(key); else next.add(key);
           setHidden(next);
         }, items: optionalLibraryColumns.map(key => ({key, checked: !hidden.has(key),
-          label: t(({author: "Author", type: "Type", categories: "Categories", languages: "Languages", date: "Date"} as const)[key])}))}}
+          label: t(({author: "Owner", type: "Type", categories: "Categories", languages: "Languages", date: "Date"} as const)[key])}))}}
         perPage={{label: labels.perPage, legend: labels.pagination, value: perPage, min: 1, max: 100, onApply: value => {
           setPerPage(value);
           if (query.paged > 1) navigate(href({paged: 1}), {replace: true});
         }}}/>}>
       {props.notice}
-      {outcome && outcome.done.length > 0 && <Notice tone="success" onDismiss={() => setOutcome(undefined)} dismissLabel={labels.dismiss}>
+      {outcome && outcome.done.length > 0 && <Notice tone="success" onDismiss={() => setOutcome({...outcome, done: []})} dismissLabel={labels.dismiss}>
         <p>{successText(outcome)}</p>
         {outcome.action === "trash" && can(session, "publish") && <button type="button" className="rc-button" disabled={busy}
           onClick={() => void run("restore", () => restoreArticles(outcome.done))}>{t(outcome.done.length === 1 ? "Restore as draft" : "Restore as drafts")}</button>}
@@ -374,7 +376,9 @@ export function ContentList(props: ContentListProps) {
             {action: "quick", title, done: [item], failed: []});
           setReload(value => value + 1);
         }}/>} : undefined}
-      panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
+      panel={bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}
+        cancel={() => setBulkEditing(false)} transfer={owner => void run("transfer", () => transferOwnership(selectedItems, owner))}/> :
+        bulkEditing && bulkEditing !== "transfer" && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
         onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag"))} items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>

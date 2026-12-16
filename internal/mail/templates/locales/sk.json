@@ -31,9 +31,13 @@
     "subject": "Žiadosť o kontrolu: {{title}}",
     "body": "{{requester}} požiadal(a) o kontrolu „{{title}}“ ({{locale}}).\n\nOtvorte koncept v redakčnom paneli:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Výsledok kontroly: {{title}}",
+    "body": "Výsledok kontroly: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publikované: {{title}}",
-    "body": "{{publisher}} publikoval(a) váš článok „{{title}}“ ({{locale}}) na {{path}}.\n\nOtvorte ho v redakčnom paneli:\n{{article_link}}"
+    "body": "{{publisher}} publikoval(a) článok „{{title}}“ ({{locale}}) na {{path}}.\n\nOtvorte ho v redakčnom paneli:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Nový účet Pressprout: {{username}}",

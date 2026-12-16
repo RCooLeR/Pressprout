@@ -31,6 +31,7 @@ const formBuilderMessages = defineMessages("forms-builder#screen", [
   "Delete",
   "Form saved.",
   "Form deleted.",
+  "Delete the form “{title}”?",
   "Spam protection",
   "Require a Google reCAPTCHA check on public forms",
   "reCAPTCHA site key",
@@ -217,9 +218,8 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const disable = async (form: SiteFormSummary) => {
     setError(""); setNotice("");
     try {
-      const {title, locale, type_id, field_ids} = form.definition;
-      const saved = await api<SiteFormSummary>(`/forms/${encodeURIComponent(form.key)}`, "PUT", {
-        expected_version: form.version, title, locale, type_id, field_ids, enabled: false,
+      const saved = await api<SiteFormSummary>(`/forms/${encodeURIComponent(form.key)}/disable`, "POST", {
+        expected_version: form.version,
       });
       setForms(prev => prev.map(item => item.key === form.key ? saved : item));
       if (key === form.key && version === form.version) {
@@ -230,11 +230,12 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
     } catch (err) { setError(errorText(err)); }
   };
 
-  const remove = async (formKey: string) => {
+  const remove = async (form: SiteFormSummary) => {
+    if (!window.confirm(t("Delete the form “{title}”?", {title: form.definition.title}))) return;
     setError(""); setNotice("");
     try {
-      await api(`/forms/${encodeURIComponent(formKey)}`, "DELETE");
-      if (key === formKey) reset();
+      await api(`/forms/${encodeURIComponent(form.key)}`, "DELETE", {expected_version: form.version});
+      if (key === form.key) reset();
       setNotice(t("Form deleted."));
       await load();
     } catch (err) { setError(errorText(err)); }
@@ -317,7 +318,7 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
               <div style={{display: "flex", gap: "6px"}}>
                 <button type="button" className="rc-button" onClick={() => loadForEdit(f)}>{t("Edit")}</button>
                 {f.definition.enabled && <button type="button" className="rc-button" onClick={() => void disable(f)}>{t("Disable")}</button>}
-                <button type="button" className="rc-button" onClick={() => void remove(f.key)}>{t("Delete")}</button>
+                <button type="button" className="rc-button" onClick={() => void remove(f)}>{t("Delete")}</button>
               </div>
             </td>
           </tr>)}</tbody>

@@ -110,6 +110,9 @@ func (i *Index) Prepare(ctx context.Context) error {
 	)`); err != nil {
 		return indexError(ctx, "could not prepare the semantic index activation records")
 	}
+	if _, err := tx.Exec(ctx, `ALTER TABLE pressprout_semantic.active_scopes ADD COLUMN IF NOT EXISTS completed_us BIGINT`); err != nil {
+		return indexError(ctx, "could not prepare semantic build history")
+	}
 	if _, err := tx.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS pressprout_semantic.passages (
 			site_id uuid NOT NULL, host_id uuid NOT NULL, epoch uuid NOT NULL,
@@ -338,14 +341,20 @@ func (b *indexBuild) activate(ctx context.Context) error {
 	}
 	// A completed empty locale is distinct from a restore or a model switch
 	// whose new profile has never completed a build.
-	if _, err := tx.Exec(ctx, `INSERT INTO pressprout_semantic.active_scopes (site_id,host_id,epoch,locale,profile)
-		VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, args...); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO pressprout_semantic.active_scopes (site_id,host_id,epoch,locale,profile,completed_us)
+ VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (site_id,host_id,epoch,locale,profile) DO UPDATE SET completed_us=EXCLUDED.completed_us`, append(args, time.Now().UnixMicro())...); err != nil {
 		return indexError(ctx, "could not record semantic index activation")
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return indexError(ctx, "could not commit the semantic index")
 	}
 	return nil
+}
+
+func (i *Index) lastBuild(ctx context.Context, scope Scope) (int64, error) {
+	var stamp int64
+	err := i.pool.QueryRow(ctx, `SELECT COALESCE(completed_us,0) FROM pressprout_semantic.active_scopes WHERE `+indexScopeFilter, scope.arguments()...).Scan(&stamp)
+	return stamp, err
 }
 
 // Ready lets a reader skip model inference before the first successful build,

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/google/uuid"
 )
 
 func TestSEOContract(t *testing.T) {
@@ -35,10 +35,18 @@ func TestSEOContract(t *testing.T) {
 		}
 		return draft
 	}
-	add("en", contractHost, "public")
+	en := add("en", contractHost, "public")
 	checkSiteSEODependency(t, ctx, store, engine, dsn)
 	uk := add("uk", contractHost, "public")
-	add("fr", uuid.New(), "public")
+	fr := add("fr", uuid.New(), "public")
+	for _, tc := range []struct {
+		id   uuid.UUID
+		want string
+	}{{en.ContentID, "/en/guide"}, {fr.ContentID, ""}} {
+		if got, err := store.PublicCanonicalTarget(ctx, contractSite, contractHost, tc.id); err != nil || got != tc.want {
+			t.Fatalf("canonical target got %q, %v, want %q", got, err, tc.want)
+		}
+	}
 	add("de", contractHost, "private")
 	add("es", contractHost, "")
 
@@ -71,6 +79,9 @@ func TestSEOContract(t *testing.T) {
 	}
 
 	publishSEOFixture(t, ctx, store, uk.ContentID, contractHost, noindex.Version, noindex.Revision, "/uk/draft", "public")
+	if path, err := store.PublicCanonicalTarget(ctx, contractSite, contractHost, uk.ContentID); err != nil || path != "" {
+		t.Fatalf("noindex target got %q, %v", path, err)
+	}
 	page, err := store.LookupPublicPage(ctx, contractSite, contractHost, "/uk/draft")
 	if err != nil || !page.NoIndex || len(page.Alternates) != 0 {
 		t.Fatalf("published noindex page should still be reachable: %+v, %v", page, err)

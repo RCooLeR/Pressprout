@@ -23,6 +23,8 @@
   "discussion.submit": "Pošalji na odobrenje",
   "discussion.pending": "Hvala. Vaš komentar čeka odobrenje.",
   "discussion.restart": "Povratak na raspravu",
+  "discussion.parent-unavailable": "Komentar na koji odgovarate nije dostupan. U nastavku možete poslati skicu kao zaseban komentar.",
+  "discussion.duplicate": "Ovaj smo komentar već primili. Ne morate ga ponovno slati.",
   "discussion.conflict": "Ovo je slanje u sukobu s prethodnim. Vratite se na raspravu da biste počeli iznova.",
   "discussion.invalid": "Provjerite ime i komentar ili se vratite na raspravu da biste odabrali dostupan komentar za odgovor.",
   "discussion.rate-limit": "Poslano je previše komentara. Pokušajte ponovno kasnije.",

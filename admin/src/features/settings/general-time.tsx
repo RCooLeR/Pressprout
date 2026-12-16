@@ -71,7 +71,7 @@ export function GeneralTimeRows({draft, onChange, disabled, previewLocale}: {
 
   return <>
     <FormTableRow label={t("Administration email address")}
-      description={t("Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.")}
+      description={t("Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.")}
       error={emailValid ? undefined : <span role="status">{t("Enter one address such as owner@example.com, or leave it empty.")}</span>}>
       {control => <input {...control} className="form-control ps-settings-email" type="email" value={draft.admin_email} disabled={disabled}
         autoComplete="off" spellCheck={false} onChange={event => onChange({admin_email: event.target.value})}/>}

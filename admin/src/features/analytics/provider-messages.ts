@@ -7,6 +7,7 @@ export const providerMessages = defineMessages("features/analytics/provider-mess
   "Key metrics", "Traffic", "Content", "Speed", "Connected services",
   "Overview", "Clarity UX", "Bing Search", "API connection",
   "Last 7 days", "Last 28 days", "Last 90 days",
+  "Showing the previous report for {days} days.", "Referral counts are unavailable.",
   "Refresh data", "Refreshing…", "Manage services",
   "Loading dashboard…", "Could not load dashboard.", "Retry",
   "Connected", "Connected with errors", "Not connected", "Cached",

@@ -85,6 +85,12 @@ func (s *Store) linkedNavigationMenus(ctx context.Context, q interface {
 // navigation generation advances. The caller holds the target's lock, so no
 // new link to it can commit meanwhile. It reports the entries removed.
 func (s *Store) removeNavigationTargets(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, menus []navigationMenuRef, match func(NavigationEntry) bool) (int, error) {
+	return s.rewriteNavigationTargets(ctx, tx, site, actor, menus, func(entries []NavigationEntry) ([]NavigationEntry, int) {
+		return withoutNavigationEntries(entries, match)
+	})
+}
+
+func (s *Store) rewriteNavigationTargets(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, menus []navigationMenuRef, rewrite func([]NavigationEntry) ([]NavigationEntry, int)) (int, error) {
 	removed := 0
 	for _, ref := range menus {
 		var version int64
@@ -97,7 +103,7 @@ func (s *Store) removeNavigationTargets(ctx context.Context, tx *sql.Tx, site, a
 		if len(raw) > maxNavigationBytes || json.Unmarshal(raw, &entries) != nil {
 			return removed, fmt.Errorf("%w: stored navigation menu is invalid", ErrInvalid)
 		}
-		kept, n := withoutNavigationEntries(entries, match)
+		kept, n := rewrite(entries)
 		if n == 0 {
 			continue
 		}

@@ -33,7 +33,13 @@ func (s *Store) updateModuleRegistry(ctx context.Context, registry *extension.Re
 	for _, manifest := range registry.Manifests() {
 		graph[manifest.ID] = append([]string{}, slices.Sorted(maps.Keys(manifest.Dependencies))...)
 	}
-	return s.updateModulePackages(ctx, registry.Packages(), graph, register)
+	consumers := map[string][]string{}
+	for _, c := range registry.Consumers() {
+		if owner, ok := registry.ConsumerOwner(c.ID); ok {
+			consumers[owner] = append(consumers[owner], c.ID)
+		}
+	}
+	return s.updateModulePackages(ctx, registry.Packages(), graph, consumers, register)
 }
 
 func moduleDependencyIDs(raw sql.NullString, owner string) ([]string, error) {

@@ -146,7 +146,16 @@ func TestTaxonomyDeleteHTTPMCPContract(t *testing.T) {
 	nativeTerm, err := s.RegisterTaxonomyTerm(ctx, storage.TaxonomyTermInput{SiteID: site, Kind: "tag", Locale: "en", Label: "Native", Slug: "native"})
 	must(err)
 	desk := editorialAIRequest(t, &api, origin)
-	native := desk("DELETE", "/api/v1/taxonomy/terms/"+nativeTerm.ID.String()+"?locale=en", session.Token, "", nil, 200)
+	nativePath := "/api/v1/taxonomy/terms/" + nativeTerm.ID.String() + "?locale=en"
+	snapshot := func(name string) map[string]any {
+		return map[string]any{"expected_state": storage.TaxonomyTermSnapshot{Label: name, Slug: "native"}}
+	}
+	desk("DELETE", nativePath, session.Token, "", map[string]any{}, 422)
+	staleNative := desk("DELETE", nativePath, session.Token, "", snapshot("Old name"), 409)
+	if !strings.Contains(staleNative.Body.String(), `"label":"Native"`) {
+		t.Fatal("stale deletion did not return the current term")
+	}
+	native := desk("DELETE", nativePath, session.Token, "", snapshot("Native"), 200)
 	if !strings.Contains(native.Body.String(), `"articles":0`) || strings.Contains(native.Body.String(), `"status"`) {
 		t.Fatal("Desk response compatibility changed")
 	}

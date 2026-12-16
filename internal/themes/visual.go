@@ -139,6 +139,7 @@ func (r *Repository) InstallVisual(site uuid.UUID, design VisualDesign) (Release
 	css := strings.NewReplacer("@ACCENT@", design.Accent, "@SURFACE@", design.Surface, "@TEXT@", design.Text,
 		"@WIDTH@", width, "@FONT@", font).Replace(visualCSS)
 	single, archive := visualEntries(design.Templates)
+	single = strings.ReplaceAll(single, "@WIDTH@", width)
 	files := map[string][]byte{
 		"templates/single.html":       []byte(single + visualNavigation),
 		"templates/archive.html":      []byte(archive + visualNavigation),

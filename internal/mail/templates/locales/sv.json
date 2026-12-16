@@ -31,9 +31,13 @@
     "subject": "Granskning begärd: {{title}}",
     "body": "{{requester}} har bett om en granskning av ”{{title}}” ({{locale}}).\n\nÖppna utkastet i redaktionspanelen:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Resultat av granskning: {{title}}",
+    "body": "Resultat av granskning: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publicerad: {{title}}",
-    "body": "{{publisher}} har publicerat din artikel ”{{title}}” ({{locale}}) på {{path}}.\n\nÖppna den i redaktionspanelen:\n{{article_link}}"
+    "body": "{{publisher}} har publicerat artikeln ”{{title}}” ({{locale}}) på {{path}}.\n\nÖppna den i redaktionspanelen:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Nytt Pressprout-konto: {{username}}",

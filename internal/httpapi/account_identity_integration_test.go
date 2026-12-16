@@ -22,6 +22,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/mail"
+	"github.com/RCooLeR/Pressprout/internal/roleservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -120,6 +121,14 @@ func TestAccountIdentityHTTPContract(t *testing.T) {
 		create(d, "role-operator", access.Admin, true)
 		create(d, "role-editor", access.Editor, false)
 		operator, editor := signIn(d, "role-operator", ""), signIn(d, "role-editor", "")
+		d.request("PUT", "/api/v1/session/display-name", editor, "", map[string]any{"display_name": "Олена Петренко", "expected_version": 0}, 200)
+		for _, q := range []string{"Петренко", "e-edi"} {
+			var staff roleservice.AccountPage
+			decode(d.request("GET", "/api/v1/users?q="+url.QueryEscape(q), operator, "", nil, 200), &staff)
+			if len(staff.Items) != 1 || staff.Items[0].Username != "role-editor" || staff.Items[0].DisplayName != "Олена Петренко" {
+				t.Fatalf("staff lookup %q: %+v", q, staff)
+			}
+		}
 		body := map[string]any{"id": "custom:reviewer", "label": "Reviewer", "capabilities": []string{"seo"}}
 		d.request("POST", "/api/v1/users/roles", editor, "", body, 403)
 		problemType(d.request("POST", "/api/v1/users/roles", operator, "", map[string]any{"id": "reviewer", "label": "Reviewer", "capabilities": []string{}}, 422), "role-id")

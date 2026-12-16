@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 func registry(t *testing.T) *extension.Registry {
@@ -316,8 +316,8 @@ func TestCatalogRetainedSourceAndPublicPresentationBounds(t *testing.T) {
 	if !bytes.Equal(approved, current.PublicData) || len(current.PrivateData) > extension.MaxAggregateBytes {
 		t.Fatal("large draft displaced or damaged the retained source")
 	}
-	if _, err := r.RunManagement(t.Context(), catalog.PublishOffer, input(current, struct{}{})); err == nil {
-		t.Fatal("approved an offer its native view cannot represent")
+	if _, err := r.RunManagement(t.Context(), catalog.PublishOffer, input(current, struct{}{})); err != extension.ErrPublicAggregateTooLarge {
+		t.Fatalf("missing public view size warning: %v", err)
 	}
 	decoded, err := catalog.RecordFromSnapshot(current)
 	if err != nil || len(decoded.Draft.Variants) != 100 || decoded.Offer.ApprovedSource.Variants[0].SKU != "V0" {
@@ -330,6 +330,15 @@ func TestCatalogRetainedSourceAndPublicPresentationBounds(t *testing.T) {
 	}
 	if _, err := r.RunManagement(t.Context(), catalog.WithdrawOffer, input(current, struct{}{})); err != nil {
 		t.Fatal("a rejected large publication blocked withdrawal")
+	}
+	p.Variants = p.Variants[:3]
+	current = apply(t, r, current, catalog.SaveProduct, p)
+	if !bytes.Equal(approved, current.PublicData) {
+		t.Fatal("correction replaced approved offer before publishing")
+	}
+	current = apply(t, r, current, catalog.PublishOffer, struct{}{})
+	if bytes.Equal(approved, current.PublicData) {
+		t.Fatal("correction was not published")
 	}
 }
 

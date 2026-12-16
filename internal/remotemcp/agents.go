@@ -292,8 +292,8 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 
 // RunAgentRequest runs an approved inbox request with the approving person's
 // own desk authority, so the same rules apply as for their own action. It
-// reports success and a short outcome text.
-func (s *Server) RunAgentRequest(ctx context.Context, authority storage.OperationAuthority, request storage.AgentRequest) (bool, string) {
+// reports the decision status and a short outcome text.
+func (s *Server) RunAgentRequest(ctx context.Context, authority storage.OperationAuthority, request storage.AgentRequest) (string, string) {
 	var result *mcp.CallToolResult
 	var err error
 	switch request.Operation {
@@ -312,10 +312,17 @@ func (s *Server) RunAgentRequest(ctx context.Context, authority storage.Operatio
 	case "updateContentTypeSchema":
 		result, err = s.runUpdateContentTypeSchema(ctx, request.Arguments)
 	default:
-		return false, "unsupported operation"
+		return "failed", "unsupported operation"
+	}
+	return agentOutcome(result, err)
+}
+
+func agentOutcome(result *mcp.CallToolResult, err error) (string, string) {
+	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
+		return "unconfirmed", storage.PublicationUnconfirmed
 	}
 	if err != nil || result == nil {
-		return false, "unavailable"
+		return "failed", "unavailable"
 	}
 	text := ""
 	for _, content := range result.Content {
@@ -324,7 +331,10 @@ func (s *Server) RunAgentRequest(ctx context.Context, authority storage.Operatio
 			break
 		}
 	}
-	return !result.IsError, text
+	if result.IsError {
+		return "failed", text
+	}
+	return "approved", text
 }
 
 func validFileName(name string) bool {

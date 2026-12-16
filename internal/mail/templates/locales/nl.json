@@ -31,9 +31,13 @@
     "subject": "Beoordeling gevraagd: {{title}}",
     "body": "{{requester}} heeft om een beoordeling van ‘{{title}}’ ({{locale}}) gevraagd.\n\nOpen het concept in het redactiepanel:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Resultaat van de beoordeling: {{title}}",
+    "body": "Resultaat van de beoordeling: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Gepubliceerd: {{title}}",
-    "body": "{{publisher}} heeft je artikel ‘{{title}}’ ({{locale}}) gepubliceerd op {{path}}.\n\nOpen het in het redactiepanel:\n{{article_link}}"
+    "body": "{{publisher}} heeft het artikel ‘{{title}}’ ({{locale}}) gepubliceerd op {{path}}.\n\nOpen het in het redactiepanel:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Nieuw Pressprout-account: {{username}}",

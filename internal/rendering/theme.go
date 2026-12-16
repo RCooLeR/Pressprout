@@ -455,6 +455,14 @@ func compile(name, source string, funcs template.FuncMap, partials sharedPartial
 	if err := execute(io.Discard, t, sample); err != nil {
 		return nil, fmt.Errorf("validate article template %q: %w", name, err)
 	}
+	cover := sample
+	cover.Content.FeaturedImageURL = "/sample-cover.jpg"
+	cover.Content.FeaturedImageAlt = "Sample cover"
+	cover.Content.FeaturedImageCaption = "Sample caption"
+	cover.Content.FeaturedImageWidth, cover.Content.FeaturedImageHeight = 1280, 720
+	if err := execute(io.Discard, t, cover); err != nil {
+		return nil, fmt.Errorf("validate article cover in %q: %w", name, err)
+	}
 	if usage != nil && usage.breadcrumbs {
 		sample.Breadcrumbs = []seo.Breadcrumb{{Name: "Archive", URL: "/en"}, {Name: "Sample title"}}
 		if err := execute(io.Discard, t, sample); err != nil {

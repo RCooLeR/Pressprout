@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -74,6 +75,10 @@ func (h *publicHandler) serveArticleFeed(w http.ResponseWriter, r *http.Request,
 }
 
 func (h *publicHandler) serveSyndication(w http.ResponseWriter, r *http.Request, locale, kind, atomSelf string, event *wordPressEventFeed) {
+	h.serveScopedFeed(w, r, locale, kind, atomSelf, event, "")
+}
+
+func (h *publicHandler) serveScopedFeed(w http.ResponseWriter, r *http.Request, locale, kind, atomSelf string, event *wordPressEventFeed, scope string) {
 	// A full-text feed can cover up to 100 revisions. Reserve a slot before
 	// opening a snapshot and leave time in the server's write deadline to send it.
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -85,29 +90,54 @@ func (h *publicHandler) serveSyndication(w http.ResponseWriter, r *http.Request,
 		publicReadError(w, r, ctx.Err())
 		return
 	}
-	entries := feedEntries{origin: h.origin, locale: locale, atom: kind == "feed.atom", atomSelf: atomSelf, event: event}
+	entries := feedEntries{scope: scope, origin: h.origin, locale: locale, atom: kind == "feed.atom", atomSelf: atomSelf, event: event}
 	// A compatibility feed spans languages and reads its captured Atom ID
 	// in the same snapshot as the entries. Native feeds have a locale.
 	if locale == "" && event == nil {
 		entries.wordPress = h.wordPressFeed
 	}
-	entries.walk = func(begin func(string, storage.SiteProfile) error, emit func(string, storage.FeedEntry) error) error {
+	entries.walk = func(begin func(string, storage.FeedMetadata) error, emit func(string, storage.FeedEntry) error) error {
 		if event != nil {
 			return event.reader.WalkWordPressEventFeed(ctx, h.siteID, h.hostID, event.source, !entries.atom, func(id string) error {
-				return begin(id, storage.SiteProfile{})
+				return begin(id, storage.FeedMetadata{})
 			}, emit)
 		}
 		if entries.wordPress != nil {
 			return entries.wordPress.reader.WalkWordPressFeed(ctx, h.siteID, h.hostID, entries.wordPress.source, func(id string) error {
-				return begin(id, storage.SiteProfile{})
+				return begin(id, storage.FeedMetadata{})
 			}, emit)
+		}
+		namespace, key, _ := strings.Cut(strings.TrimPrefix(scope, "/"), "/")
+		if reader, ok := h.collections.(archiveFeedReader); ok {
+			return reader.WalkArchiveFeed(ctx, h.siteID, h.hostID, locale, namespace, key, func(meta storage.FeedMetadata) error {
+				return begin("", meta)
+			}, emit)
+		}
+		if scope != "" {
+			reader, ok := h.collections.(typedCollectionReader)
+			if !ok {
+				return storage.ErrNotFound
+			}
+			label, items, err := reader.ListPublishedType(ctx, storage.ArchiveQuery{SiteID: h.siteID, HostID: h.hostID, Locale: locale, Limit: archivePageSize}, namespace, key)
+			if err != nil {
+				return err
+			}
+			if err := begin("", storage.FeedMetadata{TypeLabel: label}); err != nil {
+				return err
+			}
+			for _, row := range items[:min(len(items), archivePageSize)] {
+				if err := emit(storage.FeedContentLinks, storage.FeedEntry{PublishedItem: row}); err != nil {
+					return err
+				}
+			}
+			return nil
 		}
 		if reader, ok := h.collections.(localizedSyndicationReader); ok {
 			return reader.WalkPublicFeedWithProfile(ctx, h.siteID, h.hostID, locale, func(profile storage.SiteProfile) error {
-				return begin("", profile)
+				return begin("", storage.FeedMetadata{Profile: profile})
 			}, emit)
 		}
-		if err := begin("", storage.SiteProfile{}); err != nil {
+		if err := begin("", storage.FeedMetadata{}); err != nil {
 			return err
 		}
 		if reader, ok := h.collections.(syndicationReader); ok {

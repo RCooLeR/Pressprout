@@ -373,6 +373,24 @@ func TestAnalyticsRetention(t *testing.T) {
 	for ago, count := range map[int]int64{0: 2, 89: 1} {
 		must(store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{At: day(ago), Totals: storage.AnalyticsTotals{Searches: count}, Searches: []storage.AnalyticsSearchCount{{Locale: "en", Term: "retention", Searches: count}}}))
 	}
+	// Advance only the report clock so an expired 404 bucket still exists.
+	must(store.RecordNotFound(ctx, site, host, []storage.NotFoundHit{{Path: "/expired", Hits: 4, LastSeen: day(29)}, {Path: "/retained", Hits: 1, LastSeen: day(27)}}))
+	service.Now = func() time.Time { return day(-2) }
+	q404 := analyticsservice.Query{From: day(87).Format(time.DateOnly), Report: "days"}
+	stats, err := service.Overview(ctx, a, q404)
+	must(err)
+	if stats.Data.Totals.NotFound != 1 || stats.Data.Retention.NotFoundFrom != day(27).Format(time.DateOnly) {
+		t.Fatalf("unexpected 404 coverage %+v", stats.Data.Retention)
+	}
+	export, err := service.ExportCSV(ctx, a, q404)
+	must(err)
+	daily, err := csv.NewReader(export).ReadAll()
+	must(export.Close())
+	must(err)
+	if len(daily) != 91 || daily[59][12] != "" || daily[61][12] != "1" || daily[89][12] != "0" {
+		t.Fatal("unexpected expired or retained 404 CSV values")
+	}
+
 	// Advance the report clock without pruning the stored terms.
 	for _, tc := range []struct {
 		today, to, visible int
@@ -390,6 +408,9 @@ func TestAnalyticsRetention(t *testing.T) {
 		rows, err := csv.NewReader(file).ReadAll()
 		must(file.Close())
 		must(err)
+		if searches.Data.SearchFrom != day(tc.today+89).Format(time.DateOnly) || overview.Data.Retention.SearchFrom != searches.Data.SearchFrom {
+			t.Fatal("incorrect term coverage")
+		}
 		if len(overview.Data.TopSearches) != tc.visible || len(searches.Data.Items) != tc.visible || len(rows) != 1+tc.visible || searches.Data.Searches != tc.total || overview.Data.Totals.Searches != tc.total || searches.Data.HiddenSearches != tc.hidden || overview.Data.HiddenSearches != tc.hidden {
 			t.Fatalf("unexpected search visibility for %+v", tc)
 		}

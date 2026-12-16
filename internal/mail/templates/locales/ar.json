@@ -31,9 +31,13 @@
     "subject": "طلب مراجعة: {{title}}",
     "body": "طلب {{requester}} مراجعة «{{title}}» ({{locale}}).\n\nافتح المسودة في لوحة التحرير:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "قرار المراجعة: {{title}}",
+    "body": "قرار المراجعة: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "تم النشر: {{title}}",
-    "body": "نشر {{publisher}} مقالك «{{title}}» ({{locale}}) في {{path}}.\n\nافتحه في لوحة التحرير:\n{{article_link}}"
+    "body": "نشر {{publisher}} المقال «{{title}}» ({{locale}}) في {{path}}.\n\nافتحه في لوحة التحرير:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "حساب Pressprout جديد: {{username}}",

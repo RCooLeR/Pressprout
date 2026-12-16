@@ -132,10 +132,29 @@ func (s *Store) articleRedirectPublication(ctx context.Context, tx *sql.Tx, site
 	return result, err
 }
 
+type redirectWriteMode int
+
+const (
+	redirectEdit redirectWriteMode = iota
+	redirectAdd
+	redirectImport
+)
+
+// ErrArticleRedirectExists identifies the same article's alias with another status.
+var ErrArticleRedirectExists = fmt.Errorf("%w: redirect status already set", ErrConflict)
+
+// AddArticleRedirect allows deliberate recreation but never changes an existing status.
+func (s *Store) AddArticleRedirect(ctx context.Context, change PublicationChange, host uuid.UUID, path string, status int) (int64, error) {
+	if !ValidArticleRedirectStatus(status) {
+		return 0, ErrInvalid
+	}
+	return s.editArticleRedirect(ctx, change, host, path, status, "", redirectAdd)
+}
+
 // SetArticleRedirect adds or updates an exact source path for the current
 // public article. Status zero removes the alias. No-ops preserve the version.
 func (s *Store) SetArticleRedirect(ctx context.Context, change PublicationChange, host uuid.UUID, rawPath string, status int) (int64, error) {
-	return s.editArticleRedirect(ctx, change, host, rawPath, status, "", false)
+	return s.editArticleRedirect(ctx, change, host, rawPath, status, "", redirectEdit)
 }
 
 // ImportArticleRedirect claims an alias without replacing another redirect.
@@ -151,10 +170,10 @@ func (s *Store) ImportArticleRedirect(ctx context.Context, change PublicationCha
 		}
 		expectedCanonical = normalized
 	}
-	return s.editArticleRedirect(ctx, change, host, path, status, expectedCanonical, true)
+	return s.editArticleRedirect(ctx, change, host, path, status, expectedCanonical, redirectImport)
 }
 
-func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChange, host uuid.UUID, rawPath string, status int, expectedCanonical string, createOnly bool) (int64, error) {
+func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChange, host uuid.UUID, rawPath string, status int, expectedCanonical string, mode redirectWriteMode) (int64, error) {
 	if host == uuid.Nil || (status != 0 && !ValidArticleRedirectStatus(status)) {
 		return 0, ErrInvalid
 	}
@@ -186,8 +205,11 @@ func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChang
 		if err != nil && !missing {
 			return err
 		}
-		if !missing && (kind != "redirect" || owner != change.ContentID || createOnly && status != prior) {
+		if !missing && (kind != "redirect" || owner != change.ContentID) {
 			return ErrConflict
+		}
+		if !missing && mode != redirectEdit && status != prior {
+			return ErrArticleRedirectExists
 		}
 		version = current.version
 		if missing && status == 0 || !missing && status == prior {
@@ -205,7 +227,7 @@ func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChang
 				// Check the recorded removal after claiming the route row.
 				// A publisher on another article may have added and removed
 				// the same source while this import was waiting to insert it.
-				err = s.reconcileRedirectRemoval(ctx, tx, args, createOnly)
+				err = s.reconcileRedirectRemoval(ctx, tx, args, mode == redirectImport)
 			}
 		case status == 0:
 			action = "content.redirect_removed"

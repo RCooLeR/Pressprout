@@ -23,6 +23,8 @@
   "discussion.submit": "Lähetä tarkistettavaksi",
   "discussion.pending": "Kiitos. Kommenttisi odottaa tarkistusta.",
   "discussion.restart": "Takaisin keskusteluun",
+  "discussion.parent-unavailable": "Kommentti, johon vastasit, ei ole saatavilla. Voit lähettää luonnoksesi alla erillisenä kommenttina.",
+  "discussion.duplicate": "Olemme jo saaneet tämän kommentin. Sitä ei tarvitse lähettää uudelleen.",
   "discussion.conflict": "Tämä lähetys on ristiriidassa aiemman kanssa. Palaa keskusteluun aloittaaksesi uudelleen.",
   "discussion.invalid": "Tarkista näyttönimesi ja kommenttisi tai palaa keskusteluun valitsemaan kommentti, johon voi vastata.",
   "discussion.rate-limit": "Kommentteja on lähetetty liikaa. Yritä myöhemmin uudelleen.",

@@ -29,11 +29,11 @@ func (s Service) Summary(ctx context.Context, a storage.OperationAuthority) (Res
 			return Summary{}, err
 		}
 		p := period{today - 6, today}
-		days, totals, err := s.days(ctx, a.SiteID, p)
+		days, totals, err := s.days(ctx, a.SiteID, p, today)
 		if err != nil {
 			return Summary{}, err
 		}
-		_, previous, err := s.days(ctx, a.SiteID, p.previous())
+		_, previous, err := s.days(ctx, a.SiteID, p.previous(), today)
 		if err != nil {
 			return Summary{}, err
 		}
@@ -63,10 +63,12 @@ func categorized(values []storage.AnalyticsReferrerCount) []Referrer {
 }
 
 type Retention struct {
-	Days          int `json:"days"`
-	SearchDays    int `json:"search_days"`
-	NotFoundDays  int `json:"not_found_days"`
-	TermThreshold int `json:"term_threshold"`
+	SearchFrom    string `json:"search_from"`
+	NotFoundFrom  string `json:"not_found_from"`
+	Days          int    `json:"days"`
+	SearchDays    int    `json:"search_days"`
+	NotFoundDays  int    `json:"not_found_days"`
+	TermThreshold int    `json:"term_threshold"`
 }
 type Overview struct {
 	ComparisonAvailable bool                            `json:"comparison_available"`
@@ -97,7 +99,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		if err != nil {
 			return Overview{}, err
 		}
-		days, totals, err := s.days(ctx, a.SiteID, p)
+		days, totals, err := s.days(ctx, a.SiteID, p, today)
 		if err != nil {
 			return Overview{}, err
 		}
@@ -105,7 +107,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		var previous Totals
 		available := before.from >= today-storage.AnalyticsRetentionDays+1
 		if available {
-			_, previous, err = s.days(ctx, a.SiteID, before)
+			_, previous, err = s.days(ctx, a.SiteID, before, today)
 			if err != nil {
 				return Overview{}, err
 			}
@@ -126,7 +128,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		if err != nil {
 			return Overview{}, err
 		}
-		return Overview{available, setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, 30, storage.AnalyticsTermThreshold}}, nil
+		return Overview{available, setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{date(today - storage.AnalyticsSearchRetentionDays + 1), date(today - storage.NotFoundRetentionDays + 1), storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, storage.NotFoundRetentionDays, storage.AnalyticsTermThreshold}}, nil
 	})
 }
 
@@ -296,13 +298,14 @@ func (s Service) searchTerms(ctx context.Context, site uuid.UUID, p period, empt
 
 type Searches struct {
 	Page[storage.AnalyticsSearchCount]
-	HiddenTerms    int   `json:"hidden_terms"`
-	HiddenSearches int64 `json:"hidden_searches"`
-	Searches       int64 `json:"searches"`
-	EmptySearches  int64 `json:"empty_searches"`
-	OtherSearches  int64 `json:"other_searches"`
-	Threshold      int   `json:"threshold"`
-	SearchDays     int   `json:"search_days"`
+	HiddenTerms    int    `json:"hidden_terms"`
+	HiddenSearches int64  `json:"hidden_searches"`
+	Searches       int64  `json:"searches"`
+	EmptySearches  int64  `json:"empty_searches"`
+	OtherSearches  int64  `json:"other_searches"`
+	Threshold      int    `json:"threshold"`
+	SearchDays     int    `json:"search_days"`
+	SearchFrom     string `json:"search_from"`
 }
 
 func (s Service) Searches(ctx context.Context, a storage.OperationAuthority, q Query) (Result[Searches], error) {
@@ -324,7 +327,7 @@ func (s Service) Searches(ctx context.Context, a storage.OperationAuthority, q Q
 		for _, day := range stored {
 			totals = totals.Add(day.AnalyticsTotals)
 		}
-		return Searches{Page[storage.AnalyticsSearchCount]{date(p.from), date(p.to), page, size, report.Total, report.Items}, report.HiddenTerms, report.HiddenSearches, totals.Searches, totals.EmptySearches, totals.OtherSearches, storage.AnalyticsTermThreshold, storage.AnalyticsSearchRetentionDays}, nil
+		return Searches{Page[storage.AnalyticsSearchCount]{date(p.from), date(p.to), page, size, report.Total, report.Items}, report.HiddenTerms, report.HiddenSearches, totals.Searches, totals.EmptySearches, totals.OtherSearches, storage.AnalyticsTermThreshold, storage.AnalyticsSearchRetentionDays, date(today - storage.AnalyticsSearchRetentionDays + 1)}, nil
 	})
 }
 

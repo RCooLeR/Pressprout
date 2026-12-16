@@ -912,8 +912,10 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     await button(page, "Save draft").click();
     await visible(page.getByText("Draft saved.", {exact: true}));
     await page.unroute(contentURL, clearCategory);
-    assert.equal(await page.evaluate(async id =>
-      (await fetch(`/api/v1/taxonomy/terms/${id}?locale=en`, {method:"DELETE"})).ok, category), true);
+    assert.equal(await page.evaluate(async ({id, slug}) =>
+      (await fetch(`/api/v1/taxonomy/terms/${id}?locale=en`, {method:"DELETE", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({expected_state:{label:slug, slug, description:"", parent_id:"00000000-0000-0000-0000-000000000000"}})})).ok,
+      {id:category, slug:`dispatch-category-${slug}`}), true);
     assert.equal((await reader.reload())?.status(), 200);
     await visible(reader.locator(marker));
 
@@ -2728,12 +2730,22 @@ test("editorial review pins discussions and publication approval to the submitte
     const first = region(reviewer, 1);
     await openDetails(first, "Review comments");
     await field(first, "Comment on this revision").fill("Which edition should this mention?");
+    await field(first, "Decision note").fill("Use the corrected edition.");
+    const reviewToggle = reviewer.locator("summary").getByText("Editorial review", {exact:true});
+    await reviewToggle.click();
+    await reviewToggle.click();
+    await Promise.all([
+      reviewer.waitForResponse(response => new URL(response.url()).pathname.endsWith("/reviews") && response.request().method() === "GET"),
+      button(reviewer, "Refresh review history").click(),
+    ]);
+    await openDetails(first, "Review comments");
+    assert.equal(await first.getByRole("textbox", {name:"Comment on this revision", exact:true}).inputValue(), "Which edition should this mention?");
+    assert.equal(await first.getByRole("textbox", {name:"Decision note", exact:true}).inputValue(), "Use the corrected edition.");
     await button(first, "Add comment").click();
     await visible(first.getByText("Which edition should this mention?", {exact:true}));
     await openDetails(region(editor, 1), "Review comments");
     await visible(region(editor, 1).getByText("Which edition should this mention?", {exact:true}));
 
-    await field(first, "Decision note").fill("Use the corrected edition.");
     await button(first, "Request changes").click();
     await visible(first.getByText("Changes requested", {exact:true}));
     await button(editor, "Refresh review history").click();
@@ -2745,6 +2757,11 @@ test("editorial review pins discussions and publication approval to the submitte
     await openDetails(first, "Inspect revision 1");
     await visible(first.getByRole("heading", {name:title, exact:true}));
     await requestReview("Review the corrected draft.");
+    await button(reviewer, "Refresh review history").click();
+    await visible(region(reviewer, 2));
+    if (await button(reviewer, "Reload draft").count()) {
+      assert.equal(await button(region(reviewer, 2), "Approve revision 2").count(), 0);
+    }
     await openQueue(secondTitle, 2);
     await button(region(reviewer, 2), "Approve revision 2").click();
     await visible(region(reviewer, 2).getByText("Approved", {exact:true}));
@@ -2925,7 +2942,6 @@ test("concurrent editors see each other, take over held places, merge saved revi
     const rowNote = (page, index) => field(row(page, index), "Row note");
     for (const [index, text] of ["First row", "Middle row", "Last row"].entries()) {
       await button(local, "Add Entries row").click();
-      await button(row(local, index + 1), "Add Row note").click();
       await rowNote(local, index + 1).fill(text);
     }
     const [created] = await Promise.all([
@@ -2985,6 +3001,12 @@ test("concurrent editors see each other, take over held places, merge saved revi
     // The colleague edits another place before the next save: it merges without a choice.
     const colleagueSlug = "merge-colleague-" + randomUUID();
     await field(colleague, "Slug").fill(colleagueSlug);
+    // One transient read error must not lose the save on a healthy stream.
+    let missed = false;
+    await colleague.route(endpoint, route => {
+      missed = true;
+      return route.fulfill({status:503, json:{title:"Temporarily unavailable"}});
+    }, {times:1});
     await button(local, "Save draft").click();
     await visible(local.getByText("Draft saved.", {exact:true}));
     const after = await (await local.request.get(endpoint)).json();
@@ -2995,6 +3017,7 @@ test("concurrent editors see each other, take over held places, merge saved revi
     assert.deepEqual(after.values.filter(value => value.kind === "text").map(value => value.text_value), ["First local", "Middle saved", "Last saved"]);
 
     await visible(colleague.getByText(/^browser-admin saved revision 3\. Their changes are merged into your draft\.$/));
+    assert.equal(missed, true);
     assert.equal(await headingPreview(colleague, 0).textContent(), "Local middle");
     assert.equal(await field(colleague, "Slug").inputValue(), colleagueSlug);
 
@@ -3555,6 +3578,17 @@ test("publication scheduling distinguishes daylight-saving overlaps and gaps", {
     const bounded = await savedSchedule("pending", normalDue);
     assert.equal(bounded.action, "publish");
     assert.equal(new Date(bounded.end_at).toISOString(), `${normal}T14:15:00.000Z`);
+    await field(page, "Path").fill(path + "-later");
+    await due.fill(`${normal}T09:45`);
+    const [moved] = await Promise.all([
+      page.waitForResponse(response => response.url() === endpoint && response.request().method() === "PUT"),
+      button(form, "Change time").click(),
+    ]);
+    assert.equal(moved.status(), 200);
+    const delayed = await savedSchedule("pending", `${normal}T13:45:00.000Z`);
+    assert.equal(delayed.end_at, bounded.end_at);
+    assert.equal(delayed.visibility, bounded.visibility);
+    assert.equal(delayed.generation, bounded.generation + 1);
     for (const choice of ["keep", "cancel"]) {
       await field(page, "Path").fill(path);
       await button(page, "Publish").click();

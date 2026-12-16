@@ -175,6 +175,94 @@ test("Search settings use Ukrainian, Polish and Arabic labels on a phone", {time
   } finally { await browser.close(); }
 });
 
+for (const english of [false, true]) test(`General settings keep removed language edits with English edits: ${english}`, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state} = await openDesk(browser);
+    state.reading.locales.push({locale:"fr"});
+    await page.goto(origin + "/admin/settings/general");
+    const group = language => page.getByRole("group", {name:"Site profile for " + language});
+    const save = page.getByRole("button", {name:"Save changes"});
+    await group("fr").getByLabel("Tagline").fill("Un jardin en ville");
+    if (english) await group("en").getByLabel("Site title").fill("City garden");
+    state.reading.locales.pop();
+    state.reading.version++;
+    await save.click();
+    await page.getByRole("button", {name:"Review saved settings"}).click();
+    await page.getByRole("button", {name:"Keep my changes"}).click();
+    await page.getByText("Un jardin en ville", {exact:true}).waitFor();
+    assert.equal(await save.isDisabled(), true);
+    await page.getByRole("button", {name:"Discard edits for fr"}).click();
+    assert.equal(await save.isDisabled(), !english);
+    if (english) {
+      await save.click();
+      await page.getByText("Settings saved.", {exact:true}).waitFor();
+      assert.equal(state.reading.locales[0].site_title,"City garden");
+    }
+    assert.equal(state.reading.locales.some(entry => entry.locale === "fr"), false);
+  } finally { await browser.close(); }
+});
+
+test("General settings report a partial save and retry only unsaved profile edits", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state, writes} = await openDesk(browser);
+    await page.goto(origin + "/admin/settings/general");
+    await page.getByLabel("Administration email address", {exact:true}).fill("garden@example.com");
+    await page.getByRole("group", {name:"Site profile for en"}).getByLabel("Site title").fill("Changed");
+    await page.route(origin+"/api/v1/site/reading", route => route.fulfill({status:503,json:{title:"Unavailable"}}), {times:1});
+    const save = page.getByRole("button", {name:"Save changes"});
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Email and date settings saved."}).waitFor();
+    assert.equal(state.general.admin_email, "garden@example.com");
+    await save.click();
+    await page.getByText("Settings saved.", {exact:true}).waitFor();
+    assert.deepEqual(writes.map(write => write.path), ["/api/v1/site/general","/api/v1/site/reading"]);
+  } finally { await browser.close(); }
+});
+
+test("General settings allow pending address resend, cancellation and confirmation", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state} = await openDesk(browser);
+    state.general.admin_email = "current@example.org";
+    const changes = [];
+    await page.route(origin+"/api/v1/site/general", route => {
+      const request = route.request();
+      if (request.method() === "GET") return route.fallback();
+      const {admin_email,admin_email_action,admin_email_code} = request.postDataJSON();
+      changes.push(admin_email_action);
+      if (!admin_email_action) state.general.pending_admin_email = admin_email;
+      if (admin_email_action === "cancel") delete state.general.pending_admin_email;
+      if (admin_email_action === "confirm" && admin_email_code === "fixture") {
+        state.general.admin_email = state.general.pending_admin_email;
+        delete state.general.pending_admin_email;
+      }
+      state.general.version++;
+      return route.fulfill({json:state.general});
+    });
+    await page.goto(origin + "/admin/settings/general");
+    const email = page.getByLabel("Administration email address", {exact:true});
+    const click = name => page.getByRole("button", {name, exact:true}).click();
+    for (const cancel of [true,false]) {
+      await email.fill("pending@example.org");
+      await click("Save changes");
+      await page.getByText(/Enter the code sent to pending/).waitFor();
+      assert.equal(await email.inputValue(), "current@example.org");
+      if (cancel) {
+        await click("Resend code");
+        await click("Cancel address change");
+      } else {
+        await page.getByLabel("Confirmation code").fill("fixture");
+        await click("Confirm address");
+      }
+      await page.getByText(/Enter the code sent to pending/).waitFor({state:"detached"});
+    }
+    assert.equal(await email.inputValue(), "pending@example.org");
+    assert.deepEqual(changes,[undefined,"resend","cancel",undefined,"confirm"]);
+  } finally { await browser.close(); }
+});
+
 test("General settings edit each language's title and tagline and reconcile a conflict", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -439,12 +527,82 @@ test("Form builder loads writable roots and preserves delivery on a title edit",
   } finally { await browser.close(); }
 });
 
+test("Form builder disables a pinned form and confirms deletion at the displayed version", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    const form = {key:"event", version:5, definition:{
+      key:"event", title:"Spring walk", locale:"en", type_id:typeID(90), field_ids:[typeID(12)], enabled:true,
+    }};
+    const writes = [];
+    await page.route(origin + "/api/v1/recaptcha/settings", route => route.fulfill({json:{settings:{enabled:false, site_key:"", version:1}}}));
+    await page.route(origin + "/api/v1/forms", route => route.fulfill({json:{items:writes.length === 2 ? [] : [form]}}));
+    await page.route(origin + "/api/v1/forms/event**", route => {
+      const request = route.request();
+      writes.push([request.method(), new URL(request.url()).pathname, request.postDataJSON()]);
+      return request.method() === "DELETE" ? route.fulfill({status:204}) :
+        route.fulfill({json:{...form, version:6, definition:{...form.definition, enabled:false}}});
+    });
+    await page.goto(origin + "/admin/tools/forms");
+    await page.getByRole("button", {name:"Disable", exact:true}).click();
+    await page.getByText("Form disabled.", {exact:true}).waitFor();
+    const remove = page.getByRole("button", {name:"Delete", exact:true});
+    let prompt;
+    page.once("dialog", dialog => { prompt = dialog.message(); return dialog.dismiss(); });
+    await remove.click();
+    assert.match(prompt, /Spring walk/);
+    assert.deepEqual(writes, [["POST", "/api/v1/forms/event/disable", {expected_version:5}]]);
+    page.once("dialog", dialog => dialog.accept());
+    await remove.click();
+    await page.getByText("Form deleted.", {exact:true}).waitFor();
+    assert.deepEqual(writes[1], ["DELETE", "/api/v1/forms/event", {expected_version:6}]);
+  } finally { await browser.close(); }
+});
+
+test("Debug Bar checks anonymous cache from Cache and keeps trace separate", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage();
+    const ctx = {debug_enabled:true, capabilities:{debug_bar:true, cache_purge:true}, page:{path:"/guide", content_id:typeID(80)}};
+    const requests = [];
+    const statuses = [503, 200, 200, 200];
+    await page.context().addCookies([{name:"desk", value:"active", url:origin}]);
+    await page.route(origin + "/**", async route => {
+      const req = route.request();
+      if (req.method() === "HEAD") {
+        requests.push([req.url(), await req.headerValue("cookie")]);
+        const header = [null, "Pressprout; fwd=uri-miss", "Pressprout; hit", null][requests.length - 1];
+        return route.fulfill({status:statuses.shift(), headers:header ? {"Cache-Status":header} : {}});
+      }
+      if (req.url().includes("/api/v1/")) return route.fulfill({json:{cache:"bypass_debug"}});
+      return route.fulfill({contentType:"text/html", body:`<script id="pressprout-admin-bar-ctx" type="application/json">${JSON.stringify(ctx)}</script><pressprout-admin-bar></pressprout-admin-bar>`});
+    });
+    await page.goto(origin + "/guide?debug=true");
+    await page.addScriptTag({path:root + "../internal/httpserver/admin_bar_assets/bar.js"});
+    const button = name => page.getByRole("button", {name, exact:true});
+    await button("Cache").click();
+    await button("Purge Site Cache").click();
+    await page.getByText(/Cache purged/).waitFor();
+    const probe = button("Probe Anonymous Cache");
+    for (const text of ["HTTP 503", "fwd=uri-miss", "Pressprout; hit", "unknown"]) {
+      await probe.press("Enter");
+      await page.getByRole("status").filter({hasText:text}).waitFor();
+      assert.ok(await probe.evaluate(el => el.matches(":focus")));
+    }
+    assert.deepEqual(requests, Array(4).fill([origin + "/guide", null]));
+    await button("Trace uncached render").click();
+    await page.getByRole("status").filter({hasText:"bypass_debug"}).waitFor();
+    await button("Overview").click();
+    await page.getByRole("status").filter({hasText:"bypass_debug"}).waitFor();
+  } finally { await browser.close(); }
+});
+
 test("Webhook edits preserve disabled status and refresh delivery references", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const {page} = await openDesk(browser);
     const id = typeID(70);
-    const hook = {webhook_id:id, name:"Deploy", target_url:"https://example.com/hook", events:["content.published"], enabled:false, has_secret:true};
+    const hook = {webhook_id:id, updated_at:"2026-01-01T00:00:00Z", name:"Deploy", target_url:"https://example.com/hook", events:["content.published"], enabled:false, has_secret:true};
     const attempts = ["failed", "delivered"].map((outcome, i) => ({
       delivery_id:typeID(71 + i), job_id:typeID(75), event_name:"webhook.test", outcome,
       duration_ms:2, status_code:i ? 200 : 500, created_at:"2026-01-01T00:00:00Z",
@@ -460,7 +618,13 @@ test("Webhook edits preserve disabled status and refresh delivery references", {
         attempts.push({...attempts[1], delivery_id:typeID(73), job_id:typeID(76)});
         return route.fulfill({status:202, json:{}});
       }
+      if (path === `/api/v1/webhooks/${id}/enabled` && request.method() === "PUT") {
+        updates.push(request.postDataJSON());
+        hook.enabled = updates.at(-1).enabled;
+        return route.fulfill({status:204});
+      }
       if (path === `/api/v1/webhooks/${id}` && request.method() === "PUT") {
+        if (request.postDataJSON().expected_updated_at !== hook.updated_at) return route.fulfill({status:409, json:{}});
         updates.push(request.postDataJSON());
         Object.assign(hook, updates.at(-1));
         return route.fulfill({json:hook});
@@ -478,11 +642,19 @@ test("Webhook edits preserve disabled status and refresh delivery references", {
     await page.getByLabel("form.submitted").check();
     await button("Save changes").click();
     await page.getByText("Webhook updated.").waitFor();
-    assert.deepEqual(updates[0], {name:hook.name, target_url:hook.target_url, events:["content.published","form.submitted"], enabled:false});
+    assert.deepEqual(updates[0], {expected_updated_at:hook.updated_at, name:hook.name, target_url:hook.target_url, events:["content.published","form.submitted"], enabled:false});
+    await button("Edit: Deploy").click();
+    hook.updated_at = "2026-01-02T00:00:00Z";
+    hook.target_url = "https://example.org/corrected";
+    hook.events = ["form.submitted"];
     await button("Enable: Deploy").click();
+    await button("Save changes").click();
+    await page.getByText("This webhook changed. Refresh the list and choose Edit again.").waitFor();
     await button("Send test: Deploy").click();
     await page.getByText("Test webhook enqueued.").waitFor();
-    assert.deepEqual(updates[1], {...updates[0], enabled:true});
+    assert.deepEqual(updates[1], {enabled:true});
+    assert.equal(hook.target_url, "https://example.org/corrected");
+    assert.deepEqual(hook.events, ["form.submitted"]);
     await button("Refresh").click();
     await page.getByText(typeID(76), {exact:true}).waitFor();
     assert.equal(await reference.count(), 2);

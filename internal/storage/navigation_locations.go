@@ -20,8 +20,9 @@ const MaxNavigationLocations = 64
 // Themes ask for menus by literal key; a location without an assignment shows
 // the menu whose key equals the location.
 type NavigationLocation struct {
-	Location string `json:"location"`
-	MenuKey  string `json:"menu_key"`
+	Location        string  `json:"location"`
+	MenuKey         string  `json:"menu_key"`
+	ExpectedMenuKey *string `json:"expected_menu_key,omitempty"`
 }
 
 // DeleteNavigationMenu removes a saved menu, its reverse references and its
@@ -117,6 +118,9 @@ func normalizeNavigationLocationChanges(site uuid.UUID, locale string, changes [
 		if !content.ValidNavigationKey(change.Location) || (change.MenuKey != "" && !content.ValidNavigationKey(change.MenuKey)) || seen[change.Location] {
 			return "", nil, ErrInvalid
 		}
+		if prior := change.ExpectedMenuKey; prior != nil && *prior != "" && !content.ValidNavigationKey(*prior) {
+			return "", nil, ErrInvalid
+		}
 		seen[change.Location] = true
 	}
 	// Lock in location order so two writers of overlapping sets cannot deadlock.
@@ -156,6 +160,9 @@ func (s *Store) assignNavigationLocationsTx(ctx context.Context, tx *sql.Tx, sit
 		present := err == nil
 		if present && current == change.MenuKey || !present && change.MenuKey == "" {
 			continue
+		}
+		if change.ExpectedMenuKey != nil && current != *change.ExpectedMenuKey {
+			return nil, ErrConflict
 		}
 		switch {
 		case change.MenuKey == "":

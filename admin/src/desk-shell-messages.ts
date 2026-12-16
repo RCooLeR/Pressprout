@@ -24,5 +24,10 @@ export const deskShellMessages = defineMessages("desk-shell-messages", [
   "Screens & actions",
   "Articles",
   "No matching screens or articles.",
+  "Searching articles…",
+  "Use up to eight distinct words and 256 bytes for article search.",
+  "Could not search articles.",
+  "Retry article search",
+  "View all matching articles",
   "Press ↑↓ to navigate, Enter to open, Esc to close.",
 ]);

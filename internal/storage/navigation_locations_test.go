@@ -93,6 +93,19 @@ func testNavigationNamesLocationsAndDeletion(t *testing.T, ctx context.Context, 
 		t.Fatalf("an unchanged assignment moved the generation: %+v %v", again, err)
 	}
 
+	previous := "summer"
+	stale := NavigationLocation{Location: "header", ExpectedMenuKey: &previous}
+	if _, err := store.AssignNavigationLocations(ctx, contractSite, "en", []NavigationLocation{stale}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale removal: %v", err)
+	}
+	stale.MenuKey = "site-main"
+	if _, err := store.AssignNavigationLocations(ctx, contractSite, "en", []NavigationLocation{stale}); err != nil || generation("en", "header") != header {
+		t.Fatalf("repeat request must leave the applied assignment intact: %v", err)
+	}
+	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "header"); err != nil || len(links) != 1 || links[0].Label != "Static" {
+		t.Fatal("stale removal changed the public menu")
+	}
+
 	// Saving the menu and publishing its target invalidate the location too.
 	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "en", "site-main", 3, entries); err != nil {
 		t.Fatal(err)

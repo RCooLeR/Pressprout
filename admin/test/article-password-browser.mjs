@@ -19,7 +19,7 @@ test("publishers manage a private edition password from the article editor", {ti
     body:{format:"pressprout.blocks", version:1, blocks:[]}};
   const publicArticle = {...article, content_id:id(2), title:"Public reading room", path:"/en/public-room", visibility:"public"};
   const secret = "fixture publication password";
-  let enabled = false;
+  let enabled = false, moved = false;
   const writes = [];
   const requests = [];
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -44,6 +44,13 @@ test("publishers manage a private edition password from the article editor", {ti
       if (path.endsWith("/schedule") && method === "GET") return route.fulfill({status:404});
       if (method !== "GET") writes.push({method, path, tag:request.headers()["if-match"], body:request.postDataJSON()});
       if (path === passwordPath) {
+        if (moved) {
+          article.path = "/en/final";
+          article.version++;
+          article.generation++;
+          enabled = true;
+          moved = false;
+        }
         if (method === "PUT") { enabled = true; article.version++; }
         if (method === "DELETE") { enabled = false; article.version++; }
         return route.fulfill({headers:{ETag:`"${article.version}"`}, json:{enabled}});
@@ -102,7 +109,7 @@ test("publishers manage a private edition password from the article editor", {ti
     await input.fill(secret);
     await button(page, "Set password").click();
     await reader.waitFor();
-    await button(page, "Publish").click();
+    await button(page, "Publish draft revision 2").click();
     await button(page, "Set password").waitFor();
     assert.equal(await reader.count(), 0);
     assert.deepEqual(writes, [
@@ -114,5 +121,16 @@ test("publishers manage a private edition password from the article editor", {ti
     ]);
     assert.equal(requests.some(request => request.account === "translator" && request.path === passwordPath), false);
     assert.equal(requests.some(request => request.url.includes(encodeURIComponent(secret))), false);
+    await page.getByText("After publishing privately, set a publication password to give readers access.").waitFor();
+    await open(page, publicArticle.title);
+    await page.getByRole("button", {name:"All articles", exact:true}).waitFor();
+    moved = true;
+    await open(page, article.title);
+    const refresh = button(page, "Refresh publication details");
+    await refresh.waitFor();
+    assert.equal(await reader.count(), 0);
+    await refresh.click();
+    await reader.waitFor();
+    assert.equal(await reader.getAttribute("href"), new URL(article.path, publicOrigin).href);
   } finally { await browser.close(); }
 });

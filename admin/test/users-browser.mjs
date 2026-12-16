@@ -62,6 +62,7 @@ function siteAPI(page, state) {
     if (path === "/api/v1/users" && method === "GET") {
       let rows = [...state.users.values()].sort((a, b) => a.username.localeCompare(b.username));
       if (query.role) rows = rows.filter(user => user.role === query.role);
+      if (query.q) rows = rows.filter(user => [user.username, user.display_name].some(text => text?.toLowerCase().includes(query.q.toLowerCase())));
       if (query.prefix) rows = rows.filter(user => user.username.startsWith(query.prefix.toLowerCase()));
       if (query.after) rows = rows.filter(user => user.username > query.after);
       const limit = Number(query.limit ?? 50);
@@ -180,7 +181,13 @@ test("operators filter users by role, search them and change roles in bulk", {ti
   await page.waitForURL(/s=ol/);
   await page.getByText("Search results for “ol”").waitFor();
   await page.getByRole("link", {name: "olena", exact: true}).waitFor();
-  assert.equal(requests.findLast(request => request.path === "/api/v1/users")?.query.prefix, "ol");
+  assert.equal(requests.findLast(request => request.path === "/api/v1/users")?.query.q, "ol");
+  state.translator.display_name = "Олена Петренко";
+  await page.getByRole("searchbox", {name:"Search users"}).fill("Петренко");
+  await page.getByRole("search").getByRole("button", {name:"Search users"}).click();
+  await page.getByText("Олена Петренко").waitFor();
+  assert.equal(await page.getByRole("link", {name:"View owned articles"}).getAttribute("href"), "/admin/articles?author=" + state.translator.user_id);
+  assert.equal(await rows().count(), 1);
 
   // Bulk: the operator's own account is skipped, a translator needs a language.
   await views.getByRole("link", {name: "All (3)"}).click();
@@ -380,4 +387,25 @@ test("the roles screen reads the policy from the server and links network sites"
   assert.equal(await sites.getByRole("link", {name: "Manage users on Seed Library"}).getAttribute("href"), "https://desk.seeds.example/admin/users");
   await sites.getByText("Not ready yet").waitFor();
   await auditExpandedLayout(page, "Roles and network sites");
+}));
+
+test("staff can save a Unicode directory name without changing the username", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
+  const state = fixture();
+  await siteAPI(page, state).ready;
+  let stored = {display_name:"", version:0};
+  await page.route("**/api/v1/session/display-name", route => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      assert.equal(body.expected_version, stored.version);
+      stored = {display_name:body.display_name, version:stored.version+1};
+    }
+    return route.fulfill({json:stored});
+  });
+  await page.goto(origin + "/admin/profile");
+  await page.getByText("Staff display name", {exact:true}).click();
+  await page.getByLabel("Staff display name", {exact:true}).fill("Олена Петренко");
+  await page.getByRole("button", {name:"Save display name"}).click();
+  await page.getByText("Display name saved.").waitFor();
+  assert.equal(stored.display_name,"Олена Петренко");
+  assert.equal(await page.getByLabel("Username", {exact:true}).inputValue(), state.session.username);
 }));

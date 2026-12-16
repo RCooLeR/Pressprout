@@ -139,7 +139,7 @@ Configure `--backup-dir /var/lib/pressprout/backups` (and optionally `--backup-a
 
 ![Tools Backups Screen](../assets/screenshots/desk-operations-backups.png)
 
-The list shows recent bundles first. Use the page controls for older ones. The latest complete backup for this site is calculated across the folder, including bundles on other pages. This summary checks manifests. Backup creation from the command line, Desk and Remote MCP verifies the source data and checks references against the copied files before publishing the completion manifest. Rehearse a restore to verify the recovery point. Keep the authenticator key or `analytics-secrets.key` with the site's separately managed secrets.
+The list shows recent bundles first. Use the page controls for older ones. The latest date covers manifests across all pages. Use **Verify files** before rotating an older bundle. This checks the inventory and all listed payload checksums, including the database dump. Keep the older copy if verification fails. For Desk actions, use a folder name of up to 128 ASCII letters, digits, dots, underscores and hyphens, starting with a letter or digit and without consecutive dots. Rename `Before upgrade` to `Before-upgrade` on the server and refresh. Backup creation from the command line, Desk and Remote MCP verifies the source data and checks references against the copied files before publishing the completion manifest. Rehearse a restore to verify the recovery point. Keep the authenticator key or `analytics-secrets.key` with the site's separately managed secrets.
 
 Downloads include only the manifest, inventory and listed files. If a transfer stops, inspect the server copy and verify a new download before rotating it. Desk deletion stops if the folder contains extra items. Keep notes and checksums outside the bundle. If Desk loses track of a running job, check the refreshed folder before starting another backup.
 
@@ -161,7 +161,9 @@ pressprout restore finish \
   --assets-dir /var/lib/pressprout-restored
 ```
 
-After `restore finish`, start the server. Review held jobs and paused schedules in **Tools › Queue** before releasing work or enabling schedules. Check unfinished image requests in **Media**.
+For a rehearsal, extract a downloaded archive into an isolated installation with the same engine and compiled modules. Use the extracted bundle folder as `--input`, a new empty database and a fresh asset directory. Keep outbound delivery and schedules off. Restore separately retained secrets, including the keys for authenticators, analytics and webhook signing where configured.
+
+Before restarting, point both server and workers at the restored database. Use the paths printed by `restore finish` for `--private-files-dir` and `--themes-dir` wherever configured. In this example those paths are `/var/lib/pressprout-restored/private` and `/var/lib/pressprout-restored/themes`. Start the isolated server with the original trees unavailable and compare a themed page and the checksum of a private download with the snapshot. This rehearsal tests database import and runtime compatibility. Repeat these configuration changes for an actual recovery before restarting services. Review held jobs and paused schedules in **Tools › Queue** before releasing work or enabling schedules. Check unfinished image requests in **Media**.
 
 `restore finish` also gathers the database's planner statistics before it releases serving: a native import leaves them empty, and the first uncached pages would otherwise run past the five-second lookup deadline and answer 503. After loading a large amount of content another way, run `ANALYZE` (PostgreSQL) or `ANALYZE TABLE` (MySQL, MariaDB) yourself, or wait for the engine's background pass.
 

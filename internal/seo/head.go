@@ -204,7 +204,7 @@ func SiteHead(title, siteURL, locale string) (template.HTML, error) {
 
 // Head renders a trusted fragment using contextual escaping for all values.
 func Head(page Page) (template.HTML, error) {
-	metadata := compose(page)
+	metadata := Resolve(page)
 	if metadata.NoIndex {
 		page.Alternates = nil
 	}
@@ -278,13 +278,14 @@ func Head(page Page) (template.HTML, error) {
 // metadata out of the private origin. It never receives a preview bearer URL.
 func PreviewHead(page Page) (template.HTML, error) {
 	var output bytes.Buffer
-	if err := previewHead.Execute(&output, compose(page)); err != nil {
+	if err := previewHead.Execute(&output, Resolve(page)); err != nil {
 		return "", err
 	}
 	return template.HTML(output.String()), nil
 }
 
-func compose(page Page) content.SEO {
+// Resolve applies the site and content type defaults to a revision.
+func Resolve(page Page) content.SEO {
 	settings := page.Settings
 	metadata := settings.ApplyTypeRobots(page.TypeKey, page.Override)
 	if metadata.Title == "" {

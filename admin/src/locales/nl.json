@@ -95,7 +95,12 @@
     "Use your authenticator app": "Je authenticator-app gebruiken",
     "Recovery code": "Herstelcode",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Deze configuratiesleutel is verlopen. Start de configuratie opnieuw en vervang de oude vermelding in je authenticator-app.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Deze uitnodigingslink is ongeldig of verlopen. Vraag op de inlogpagina met je gebruikersnaam een link aan om je wachtwoord opnieuw in te stellen of vraag de sitebeheerder om je zo’n link te sturen."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Deze uitnodigingslink is ongeldig of verlopen. Vraag op de inlogpagina met je gebruikersnaam een link aan om je wachtwoord opnieuw in te stellen of vraag de sitebeheerder om je zo’n link te sturen.",
+    "Loading sign-in options…": "Aanmeldopties laden…",
+    "Could not load sign-in options.": "De aanmeldopties konden niet worden geladen.",
+    "Opening organization sign-in…": "Aanmeldpagina van de organisatie openen…",
+    "Opening {provider}…": "{provider} openen…",
+    "Retry": "Opnieuw proberen"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Converteer WordPress ACF tekst",
@@ -414,7 +419,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Dit veld is veranderd. Bewaar uw bewerkingen of vraag nieuwe suggesties na het opslaan.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Houd de rijke tekst grensruimtes en structurele lijnbreuken ongewijzigd.",
     "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Corrigeer de HTML van de artikeltekst of maak je codewijzigingen ongedaan voordat je tekst toevoegt."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Corrigeer de HTML van de artikeltekst of maak je codewijzigingen ongedaan voordat je tekst toevoegt.",
+    "Stop": "Stoppen met"
   },
   "article-messages": {
     "Language": "Taal",
@@ -544,7 +550,19 @@
     "Withdraw and cancel scheduled publication": "Intrekken en geplande publicatie annuleren",
     "Withdraw and keep scheduled publication": "Intrekken en geplande publicatie behouden",
     "The restored draft omits terms no longer available in this language.": "Termen die niet meer beschikbaar zijn in deze taal zijn weggelaten uit het herstelde concept.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "De oorspronkelijke revisie is niet beschikbaar. Je wijzigingen zijn nog in deze browser opgeslagen, maar kunnen niet automatisch worden samengevoegd."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "De oorspronkelijke revisie is niet beschikbaar. Je wijzigingen zijn nog in deze browser opgeslagen, maar kunnen niet automatisch worden samengevoegd.",
+    "Publication notifications": "Publicatiemeldingen",
+    "Follow this article": "Dit artikel volgen",
+    "Enable Publications in your profile to receive email about articles you follow.": "Schakel Publicaties in uw profiel in om e-mails te ontvangen over artikelen die u volgt.",
+    "Manage preview links": "Voorbeeldlinks beheren",
+    "Loading preview links…": "Voorbeeldlinks laden…",
+    "No active preview links for this article in this session.": "Er zijn in deze sessie geen actieve voorbeeldlinks voor dit artikel.",
+    "Revision {revision} · expires {time}": "Revisie {revision} · verloopt op {time}",
+    "Row {id}": "Rij {id}",
+    "After publishing privately, set a publication password to give readers access.": "Stel na privépublicatie een publicatiewachtwoord in om lezers toegang te geven.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Nog te beoordelen in het externe voorstel: {parts}. Als u nu opslaat, gaan deze wijzigingen verloren. Sla toch op of annuleer om verder te gaan met beoordelen.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "U kunt alleen vertaalde velden indienen. Controleer de JSON-invoer van het aangepaste veld",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hier staan alleen vertaalde velden. Gekopieerde velden kunt u na het aanmaken bewerken. Gedeelde velden gebruiken de broneditie. Uitgesloten velden worden weggelaten."
   },
   "article-module-actions": {
     "Module actions": "Module acties",
@@ -577,7 +595,9 @@
     "New publication password": "Nieuwe publicatie wachtwoord",
     "Change password": "Password wijzigen",
     "Set password": "Stel een wachtwoord",
-    "Remove password": "Wachtwoord verwijderen"
+    "Remove password": "Wachtwoord verwijderen",
+    "The published edition changed.": "De gepubliceerde editie is gewijzigd.",
+    "Refresh publication details": "Publicatiegegevens vernieuwen"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -592,7 +612,9 @@
     "Mobile": "Mobiel",
     "{count} / {limit} characters": "{count} / {limit} tekens",
     "Only accounts with the SEO capability change these fields.": "Alleen accounts met het SEO-recht wijzigen deze velden.",
-    "Suggested snippet from article text": "Voorgesteld fragment uit de artikeltekst"
+    "Suggested snippet from article text": "Voorgesteld fragment uit de artikeltekst",
+    "Canonical page": "Canonieke pagina",
+    "Use this page": "Deze pagina gebruiken"
   },
   "block-messages": {
     "Add media": "Media toevoegen",
@@ -693,7 +715,9 @@
     "Body HTML": "Lichaam HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Deze HTML kan niet worden bewaard als native content. Blijf de code bewerken of herhaal deze codewijzigingen.",
     "Revert code changes": "Code wijzigingen herstellen",
-    "Words: {count}": "Uitspraak: {count}"
+    "Words: {count}": "Uitspraak: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "De code toont geen blokankers of ontwerpinstellingen. Controleer ze in de blokeditor nadat u de inhoud opnieuw hebt ingedeeld.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Sommige ankers kunnen bij meerdere blokken horen. Controleer hun positie in de blokeditor voordat u opslaat."
   },
   "classic-images": {
     "Image: {name}": "Afbeelding: {name}",
@@ -840,7 +864,9 @@
     "Kept local · {path}": "Bezoek aan de plaats {path}",
     "Detach edition": "Detach editie",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Lokaal concept",
+    "Incoming text": "Binnenkomende tekst"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Kies voor automatische controle",
@@ -1017,7 +1043,10 @@
   "desk-language": {
     "Pressprout Admin": "Pressprout-beheer",
     "Interface language": "Interfacetaal",
-    "Browser default": "Browsertaal"
+    "Browser default": "Browsertaal",
+    "Loading {language}…": "{language} laden…",
+    "Could not load {language}.": "Kan {language} niet laden.",
+    "Retry": "Opnieuw proberen"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Schakelen naar donker thema",
@@ -1042,7 +1071,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Op zoek naar artikelen...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Gebruik bij het zoeken naar artikelen maximaal acht verschillende woorden en 256 bytes.",
+    "Could not search articles.": "Ik kon geen artikelen zoeken.",
+    "Retry article search": "Opnieuw naar artikelen zoeken",
+    "View all matching articles": "Alle overeenkomende artikelen bekijken"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module blok rendering oproepen: {count} .",
@@ -1108,7 +1142,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1124,7 +1157,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling is uit.",
-    "HTML caching is disabled on this instance.": "HTML-caching is uitgeschakeld op deze instantie."
+    "HTML caching is disabled on this instance.": "HTML-caching is uitgeschakeld op deze instantie.",
+    "Clear all instance logs": "Alle logboeken van de instantie wissen",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Alle logboeken van de instantie wissen? Ook door filters verborgen vermeldingen en oudere vermeldingen buiten deze weergave worden verwijderd."
   },
   "diagnostics": {
     "Module action": "Module actie",
@@ -1196,7 +1231,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Het debatbeleid is veranderd. Controleer de huidige instelling en opnieuw opslaan.",
     "Discussion status updated.": "Discussie status bijgewerkt.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Deze opmerking is gewijzigd terwijl je het beoordeelde. Controleer de huidige status voordat je het opnieuw probeert.",
-    "Pending comments": "Reacties in afwachting van goedkeuring"
+    "Pending comments": "Reacties in afwachting van goedkeuring",
+    "Open discussion for {title}": "Discussie over {title} openen"
   },
   "download-limits": {
     "Grant quota": "Limiet toegestaan",
@@ -1279,7 +1315,11 @@
     "Replace the pending actions shown above": "Bovenstaande openstaande acties vervangen",
     "End at (optional)": "Eind aan (optioneel)",
     "End time occurrence": "Eindtijd gebeurtenis",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Kies een geldige eindtijd na publicatie. Als de lokale tijd zich herhaalt, selecteert u de plaats waar deze plaatsvindt."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Kies een geldige eindtijd na publicatie. Als de lokale tijd zich herhaalt, selecteert u de plaats waar deze plaatsvindt.",
+    "Schedule changed. Review this action before proposing a copy.": "De planning is gewijzigd. Controleer deze actie voordat u een kopie voorstelt.",
+    "Propose refreshed copy": "Bijgewerkte kopie voorstellen",
+    "Superseded": "vervangen",
+    "Published, awaiting withdrawal": "Gepubliceerd, wacht op intrekking"
   },
   "editorial-review": {
     "Decision recorded": "Beslissing geregistreerd",
@@ -1340,7 +1380,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Zodra je een beoordeling aanvraagt, moet iemand anders deze en alle toekomstige revisies van dit artikel vóór publicatie goedkeuren.",
     "No independent publisher is available for this language.": "Voor deze taal is geen onafhankelijke uitgever beschikbaar.",
     "Update reviewer": "Beoordelaar bijwerken",
-    "Reviewer updated.": "Beoordelaar bijgewerkt."
+    "Reviewer updated.": "Beoordelaar bijgewerkt.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Het huidige concept wijkt af van de getoonde versie. Laad het opnieuw voordat u het beoordeelt.",
+    "Reload draft": "Concept opnieuw laden"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Het laden van editoriale tools...",
@@ -1414,7 +1456,8 @@
     "The proposed image is unavailable as a cover.": "De voorgestelde afbeelding is niet beschikbaar als een dekking.",
     "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
     "Only accounts with the SEO capability change these fields.": "Alleen accounts met het SEO-recht wijzigen deze velden.",
-    "Discard proposal and replace external access token": "Voorstel verwerpen en extern toegangstoken vervangen"
+    "Discard proposal and replace external access token": "Voorstel verwerpen en extern toegangstoken vervangen",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Corrigeer de HTML van de artikeltekst of maak je codewijzigingen ongedaan voordat je tekst toevoegt."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1567,7 +1610,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Artikelweergaven en zoekopdrachten op de site worden geteld zolang de module Analyse is ingeschakeld. Als je de module uitschakelt via Instellingen › Modules, blijven de al getelde statistieken bewaard.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "De bewaartermijn voor zoektermen uit deze periode is verstreken.",
+    "Search terms cover {from} to {to}.": "De zoektermen bestrijken de periode van {from} tot {to}.",
+    "404 counts cover {from} to {to}.": "De tellingen van 404-fouten bestrijken de periode van {from} tot {to}.",
+    "All listed paths are hidden by the bot filter.": "Het botfilter verbergt alle vermelde paden.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "De ranglijst bevat maximaal 100 paden. Het CSV-bestand onder Hulpmiddelen bevat alle bewaarde paden.",
+    "404 history has expired for this period.": "De bewaartermijn voor de geschiedenis van 404-fouten uit deze periode is verstreken."
   },
   "features/content/library/library-messages": {
     "All": "Alle",
@@ -1596,14 +1645,10 @@
     "All languages": "Alle talen",
     "Filter by category": "Filter naar categorie",
     "All categories": "Alle categorieën",
-    "Filter by author": "Filter door auteur",
-    "All authors": "Alle auteurs",
     "Filter by date": "Filter naar datum",
     "All dates": "Alle data",
     "Filter": "Filteren",
-    "Unknown author": "Onbekende auteur",
     "Title": "Titel",
-    "Author": "auteur",
     "Type": "Type",
     "Categories": "Categorieën",
     "Languages": "Talen",
@@ -1686,7 +1731,18 @@
     "No matching articles in Trash.": "Geen overeenkomende artikelen in de prullenbak.",
     "Manage the pending schedule in Edit.": "Beheer de openstaande planning via ‘Bewerken’.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Overgeslagen. Beheer de openstaande planning via ‘Bewerken’ voordat je dit artikel privé maakt.",
-    "Draft revision {revision} saved. Could not change the status.": "Conceptrevisie {revision} opgeslagen. Kan de status niet wijzigen."
+    "Draft revision {revision} saved. Could not change the status.": "Conceptrevisie {revision} opgeslagen. Kan de status niet wijzigen.",
+    "Filter by owner": "Filteren op eigenaar",
+    "All owners": "Alle eigenaren",
+    "Unknown owner": "Onbekende eigenaar",
+    "Owner": "Eigenaar",
+    "Transfer ownership": "Eigendom overdragen",
+    "New owner": "Nieuwe eigenaar",
+    "Transfer {count} selected to {owner}": "{count} geselecteerde artikelen overdragen aan {owner}",
+    "Show more users": "Meer gebruikers tonen",
+    "Complete the pending review before changing the owner.": "Rond de openstaande beoordeling af voordat u de eigenaar wijzigt.",
+    "This account already owns the article.": "Dit account is al eigenaar van het artikel.",
+    "Check that the new owner can edit content in this language.": "Controleer of de nieuwe eigenaar inhoud in deze taal kan bewerken."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Definitief verwijderen",
@@ -2158,7 +2214,11 @@
     "Product reference": "Productverwijzing",
     "Select an approved product offer.": "Selecteer een goedgekeurd productaanbod.",
     "Refresh patterns": "Patronen vernieuwen",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} in ‘{title}’ verwijst naar een sectie die hier niet beschikbaar is. Kies een vervangende sectie om het patroon in te voegen."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} in ‘{title}’ verwijst naar een sectie die hier niet beschikbaar is. Kies een vervangende sectie om het patroon in te voegen.",
+    "Detach section": "Afdeling Detach",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Voor deze omzetting zijn {needed} lijstitems nodig. Nog beschikbaar: {remaining}.",
+    "Current name: {title}": "Huidige naam: {title}",
+    "Overwrite current name": "Huidige naam overschrijven"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2314,7 +2374,9 @@
     "Dismiss": "Sluiten",
     "Your editing session expired. Try taking over again.": "Je bewerkingssessie is verlopen. Probeer de bewerking opnieuw over te nemen.",
     "This account cannot edit this article.": "Dit account kan dit artikel niet bewerken.",
-    "Could not take over. Try again.": "Overnemen mislukt. Probeer het opnieuw."
+    "Could not take over. Try again.": "Overnemen mislukt. Probeer het opnieuw.",
+    "Could not refresh the draft. Newer edits may be missing.": "Het concept kon niet worden vernieuwd. Recente wijzigingen ontbreken mogelijk.",
+    "Retry live update": "Live-update opnieuw proberen"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO controleer",
@@ -2782,7 +2844,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Deze sjabloon is elders gewijzigd. Vergelijk je concept met de opgeslagen tekst hieronder.",
     "Reapply draft": "Concept opnieuw toepassen",
     "Keep only one route for {sender}.": "Behoud slechts één route voor {sender}.",
-    "The message content has expired and cannot be resent.": "De berichtinhoud is verlopen en kan niet opnieuw worden verzonden."
+    "The message content has expired and cannot be resent.": "De berichtinhoud is verlopen en kan niet opnieuw worden verzonden.",
+    "Review decision": "herziening beslissing",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Wordt verzonden aan de aanvrager van de beoordeling wanneer de beoordelaar de revisie goedkeurt of om wijzigingen vraagt.",
+    "Reviewed revision number": "Nummer van de beoordeelde revisie"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Deze versie is niet beschikbaar.",
@@ -2910,7 +2975,6 @@
     "Remove {name}": "{name} verwijderen",
     "Save poster and subtitles": "Posterafbeelding en ondertiteling opslaan",
     "Poster and subtitles saved.": "Posterafbeelding en ondertiteling opgeslagen.",
-    "Use each language only once.": "Gebruik elke taal maar één keer.",
     "Version retracted from editors.": "Versie teruggenomen van de redactie.",
     "Public featured image prepared.": "Public featured image voorbereid.",
     "Public featured image revoked.": "Public featured image ingetrokken.",
@@ -2962,7 +3026,14 @@
     "Approve inline image": "Ingesloten afbeelding goedkeuren",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Deze miniatuur is verborgen voor bezoekers. Na goedkeuring is de afbeelding direct op de hele site beschikbaar, ook als het opslaan van de ondertiteling mislukt.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Een andere redacteur heeft de miniatuur of de ondertiteling gewijzigd. Kopieer je wijzigingen voordat je de pagina opnieuw laadt.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "De nieuwe versie behoudt de plek van dit bestand in de mediabibliotheek en neemt de alternatieve tekst, bijschriften, beschrijving en rechten over van de nieuwste versie ({source}). Je kunt deze gegevens daarna bewerken. Artikelen blijven de huidige versie gebruiken totdat een redacteur die vervangt."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "De nieuwe versie behoudt de plek van dit bestand in de mediabibliotheek en neemt de alternatieve tekst, bijschriften, beschrijving en rechten over van de nieuwste versie ({source}). Je kunt deze gegevens daarna bewerken. Artikelen blijven de huidige versie gebruiken totdat een redacteur die vervangt.",
+    "{count} of {limit} selected": "{count} van {limit} geselecteerd",
+    "Deselect extra files before continuing.": "Deselecteer overtollige bestanden voordat u doorgaat.",
+    "Continue without unavailable defaults": "Doorgaan zonder de ontbrekende standaardwaarden",
+    "Track type": "Spoortype",
+    "Captions": "Ondertiteling voor doven en slechthorenden",
+    "Tracks remaining: {count}": "Resterende sporen: {count}",
+    "Use each language only once per track type.": "Gebruik elke taal maar één keer per spoortype."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3170,7 +3241,8 @@
     "Selected locations will change when you save this menu with items.": "De geselecteerde locaties veranderen zodra je dit menu met items opslaat.",
     "Add an item before assigning this menu to a display location.": "Voeg een item toe voordat je dit menu aan een weergavelocatie toewijst.",
     "The menu was saved, but its display locations could not be updated.": "Het menu is opgeslagen, maar de weergavelocaties konden niet worden bijgewerkt.",
-    "Retry display locations": "Weergavelocaties opnieuw bijwerken"
+    "Retry display locations": "Weergavelocaties opnieuw bijwerken",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Zonder toewijzing toont deze locatie nog steeds het menu met dezelfde sleutel. Kies een vervanging bij Locaties beheren."
   },
   "features/overview/overview-messages": {
     "Overview": "Overzicht",
@@ -3257,8 +3329,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Er is geen back-upmap voor het bureaublad ingesteld.",
     "The backup folder cannot be read.": "De back-up folder kan niet worden gelezen.",
-    "No complete backup of this site yet.": "Nog geen volledige back-up van deze site.",
-    "Latest complete backup: {date}": "Laatste volledige back-up: {date}",
     "No mail worker has reported recently.": "Geen enkele postmedewerker heeft de laatste tijd gemeld.",
     "The mail workers have no transport configured.": "De postmedewerkers hebben geen transport geconfigureerd.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Onbekend resultaat: {unknown} · Gevallen: {failed}",
@@ -3282,7 +3352,11 @@
     "Top articles": "Top artikelen",
     "No views in the last 7 days.": "Geen views in de afgelopen 7 dagen.",
     "View all statistics": "Bekijk alle statistieken",
-    "Could not load the statistics.": "De statistieken kon ik niet opladen."
+    "Could not load the statistics.": "De statistieken kon ik niet opladen.",
+    "Overdue publications": "Vertraagde publicaties",
+    "Still pending since {date}": "Nog in behandeling sinds {date}",
+    "No backup manifest for this site yet.": "Er is nog geen back-upmanifest voor deze site.",
+    "Latest backup manifest: {date}": "Nieuwste back-upmanifest: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Paginaboom",
@@ -3406,7 +3480,9 @@
     "Spaces left in the tree: {remaining}": "Vrije plaatsen in de paginastructuur: {remaining}",
     "Select fewer pages to fit the tree.": "Selecteer minder pagina’s zodat ze in de paginastructuur passen.",
     "Menu language": "Menu taal",
-    "Pages without a menu in their language show no navigation links.": "Pagina’s zonder menu in hun eigen taal tonen geen navigatielinks."
+    "Pages without a menu in their language show no navigation links.": "Pagina’s zonder menu in hun eigen taal tonen geen navigatielinks.",
+    "Position {position}.": "Positie {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "De paginastructuur is gewijzigd. Controleer de bijgewerkte overgenomen instellingen voordat u opnieuw opslaat."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3855,7 +3931,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Overgenomen"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4064,7 +4141,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Reservering voor {name} annuleren en de bijbehorende sleutel en adressen vrijgeven?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "{name} uit het register verwijderen? De installatie en de uitgerolde routes blijven intact.",
     "Directory entry removed.": "Registervermelding verwijderd.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Kan deze vermelding niet verwijderen. Vernieuw de lijst met sites om wijzigingen te controleren. Zodra de inrichting is gestart, kunnen reserveringen niet meer worden geannuleerd."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Kan deze vermelding niet verwijderen. Vernieuw de lijst met sites om wijzigingen te controleren. Zodra de inrichting is gestart, kunnen reserveringen niet meer worden geannuleerd.",
+    "Installed, awaiting routing": "Geïnstalleerd, wacht op routering",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Stel routes voor beide adressen in via de backendtoewijzing of uw externe router. Controleer de openbare pagina en de aanmelding bij Desk voordat u activeert.",
+    "Activate {name}": "Actief {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Hebt u voor {name} zowel de openbare pagina als de aanmelding bij Desk gecontroleerd?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Deze site kon niet worden geactiveerd. Vernieuw de lijst met sites en controleer de adressen.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Hervat de inrichting met de oorspronkelijke database. Deze reservering is al gekoppeld.",
+    "The reservation changed. Review its updated status.": "De reservering is gewijzigd. Controleer de bijgewerkte status."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permanente linkjes",
@@ -4198,7 +4282,8 @@
     "Not ready": "Niet gereed",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Wijzigingen gelden op alle servers. Verbindingsgegevens en geïnstalleerde modellen worden beheerd door de serverbeheerder.",
     "Desired mode: {mode}": "Gewenste modus: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "In sommige talen worden zoekresultaten op relevantie gerangschikt. Andere talen gebruiken zoeken op trefwoord."
+    "Ranked search is available in some languages. Other languages use keyword search.": "In sommige talen worden zoekresultaten op relevantie gerangschikt. Andere talen gebruiken zoeken op trefwoord.",
+    "Last successful build": "Laatste geslaagde build"
   },
   "features/settings/settings-messages": {
     "General": "Generaal",
@@ -4252,7 +4337,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Nieuwe opmerkingen wachten in het filter In afwachting van het artikel Discussievenster totdat iemand ze goedkeurt.",
     "Comments per group: {client} · across the site: {site}": "Comments per groep: {client} · over de site: {site}",
     "Administration email address": "Administratie e-mail adres",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Getoond aan exploitanten als contactpersoon van de site. Pressprout stuurt er geen mail naar; elke kennisgeving noemt haar eigen ontvangers.",
     "Enter one address such as owner@example.com, or leave it empty.": "Voer een adres in, zoals owner@example.com, of laat het leeg.",
     "Timezone": "Tijdschema",
     "Universal time is {time}.": "De universele tijd is {time}.",
@@ -4268,7 +4352,18 @@
     "Custom {format}": "Kies {format}",
     "Preview:": "Voorbeeld van:",
     "Use at least one format letter, on one line, up to 64 characters.": "Gebruik ten minste één letter in een regel, tot 64 tekens.",
-    "Latest saved date and time settings": "Laatste opgeslagen datum- en tijdinstellingen"
+    "Latest saved date and time settings": "Laatste opgeslagen datum- en tijdinstellingen",
+    "Email and date settings saved. Site titles and taglines were not saved.": "E-mail- en datuminstellingen opgeslagen. Sitetitels en ondertitels zijn niet opgeslagen.",
+    "Removed language: {language}": "Verwijderde taal: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Deze taal is verwijderd. Kopieer de tekst die u nodig hebt voordat u deze wijzigingen verwerpt.",
+    "Discard edits for {language}": "Wijzigingen voor {language} verwerpen",
+    "Pending administration email": "Beheeradres in afwachting van bevestiging",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Voer binnen 24 uur de code in die naar {email} is verzonden. Het huidige adres blijft actief tot de bevestiging.",
+    "Confirmation code": "Bevestigingscode",
+    "Confirm address": "Adres bevestigen",
+    "Resend code": "Code opnieuw versturen",
+    "Cancel address change": "Adreswijziging annuleren",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sitemeldingen gaan naar dit adres. Als meldingen zijn ingeschakeld, moet een nieuw adres eerst worden bevestigd voordat het meldingen ontvangt."
   },
   "features/settings/modules-messages": {
     "Modules": "Modules",
@@ -4470,7 +4565,6 @@
     "Which articles": "Welke artikelen",
     "Published and drafts": "Gepubliceerd en ontwerpen",
     "Published only": "Alleen gepubliceerd",
-    "Never published drafts": "Nooit gepubliceerde ontwerpen",
     "All content types": "Alle inhoudstypen",
     "Content types to export": "Inhoudstypen voor export",
     "Download WXR": "Download van WXR",
@@ -4478,8 +4572,6 @@
     "The backups folder could not be read.": "De back-up folder kon niet worden gelezen.",
     "Loading backups…": "Laden van backups...",
     "Could not load the backup status.": "Kan de back-up status niet laden.",
-    "Latest complete backup of this site: {date} ({relative}).": "Laatste volledige back-up van deze site: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Er is geen volledige back-up van deze site in de back-ups map.",
     "Bundles in the backups folder": "Bundles in de back-ups folder",
     "Bundle": "Bundel",
     "Created at": "Gemaakt bij",
@@ -4487,7 +4579,6 @@
     "Modules": "Moduleer",
     "Inventory": "Inventorisch",
     "State": "staat",
-    "Complete": "Volledig",
     "Another site": "Een andere site",
     "No manifest": "Geen manifest",
     "Unreadable manifest": "Onbeschrijvend manifest",
@@ -4592,7 +4683,25 @@
     "Older imports": "Oudere imports",
     "Details omitted from the report: {count}": "Weggelaten details in het rapport: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Deze regel is elders gewijzigd. Kies ‘Bewerken’ in de vernieuwde lijst, controleer de nieuwste waarden en pas je wijzigingen opnieuw toe.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Het resultaat van back-up {bundle} is onbekend. Vernieuw de map en controleer het pakket voordat je het opnieuw probeert."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Het resultaat van back-up {bundle} is onbekend. Vernieuw de map en controleer het pakket voordat je het opnieuw probeert.",
+    "Currently unpublished": "Momenteel niet gepubliceerd",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Alleen openbare afbeeldingen in de tekst worden meegenomen. Houd de bronsite beschikbaar tijdens het importeren van bijlagen. Gebruik inhoudspakketten om velden tussen Pressprout-sites over te dragen.",
+    "Retry export preview": "Exportvoorbeeld opnieuw proberen",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Artikelen: {articles}. Verloren paginaposities: {positions}. Overgeslagen veldrijen: {fields}. Overgeslagen afbeeldingen in de tekst: {images}.",
+    "Preparing export preview…": "Exportvoorbeeld voorbereiden…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Nieuwste back-upmanifest voor deze site: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "De back-upmap bevat geen manifest voor deze site.",
+    "Manifest only": "Alleen manifest",
+    "Verify files": "Bestanden controleren",
+    "Checking backup {name}…": "Back-up {name} controleren…",
+    "Inventory and files verified for {name}.": "Inventaris en bestanden van {name} gecontroleerd.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Kan {name} niet controleren. Bewaar oudere back-ups tot u de bestanden hebt gecontroleerd.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Geef deze map op de server een naam zoals Before-upgrade en vernieuw de weergave.",
+    "This redirect already exists. Use Change status to edit it.": "Deze omleiding bestaat al. Gebruik Status wijzigen om de omleiding te bewerken.",
+    "This address is already in use. Choose a different source path.": "Dit adres is al in gebruik. Kies een ander bronpad.",
+    "All listed paths are hidden by the bot filter.": "Het botfilter verbergt alle vermelde paden.",
+    "Next 100 paths": "Volgende 100 paden",
+    "Previous 100 paths": "Vorige 100 paden"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomieën",
@@ -4705,7 +4814,12 @@
     "This address names no taxonomy.": "Dit adres noemt geen taxonomie.",
     "Current parent": "Huidig bovenliggend element",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Opgeslagen aangepaste velden en doorverwijzingen vanaf eerdere archiefadressen in deze taal worden verwijderd.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Subcategorieën gaan pas één niveau omhoog wanneer de laatste vertaling van hun bovenliggende categorie wordt verwijderd."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Subcategorieën gaan pas één niveau omhoog wanneer de laatste vertaling van hun bovenliggende categorie wordt verwijderd.",
+    "Tags merged.": "Tags samengevoegd.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "‘{source}’ samenvoegen met ‘{target}’ in {language}? Artikelen: {articles}. Planningen: {schedules}. Menulinks: {links}. De brontag en de bijbehorende archiefadressen worden verwijderd.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Kan de tags niet samenvoegen. Controleer de huidige tags en hun gebruik voordat u het opnieuw probeert.",
+    "Merge into": "Samenvoegen met",
+    "Merge tags": "Tags samenvoegen"
   },
   "features/themes/themes-messages": {
     "Themes": "thema’s",
@@ -4947,7 +5061,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Voer fontfamilies in die gescheiden zijn door commas; citeer namen met spaties.",
     "Choose one of the options.": "Kies een van de opties.",
     "Review restore to default": "Herstel van standaardwaarden controleren",
-    "Save or discard changes before activating a release.": "Sla je wijzigingen op of verwerp ze voordat je een versie activeert."
+    "Save or discard changes before activating a release.": "Sla je wijzigingen op of verwerp ze voordat je een versie activeert.",
+    "View release {version}": "Versie {version} bekijken",
+    "Reinstall this exact release to roll back.": "Installeer precies deze versie opnieuw om terug te keren."
   },
   "features/types/types-messages": {
     "All types": "Alle soorten",
@@ -5402,7 +5518,11 @@
     "Hide from editor": "Verbergen in de editor",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "De waarden blijven beschikbaar voor thema’s en de API. Je kunt alleen optionele velden zonder standaardwaarde verbergen waarvan geen regels afhankelijk zijn.",
     "New fields on a registered type must be optional.": "Nieuwe velden van een geregistreerd type moeten optioneel zijn.",
-    "A saved optional field can become required only with conditional logic.": "Een opgeslagen optioneel veld kan alleen met voorwaardelijke logica verplicht worden gemaakt."
+    "A saved optional field can become required only with conditional logic.": "Een opgeslagen optioneel veld kan alleen met voorwaardelijke logica verplicht worden gemaakt.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Beide redacteuren hebben de titel gewijzigd. Als u uw wijzigingen behoudt, wordt ‘{title}’ vervangen.",
+    "Author credits": "Auteursvermeldingen",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Voer één naam per regel in de gewenste weergavevolgorde in. Deze openbare vermeldingen staan los van de eigenaar van het artikel.",
+    "Add author credits": "Auteursvermeldingen toevoegen"
   },
   "features/users/identity-messages": {
     "Add role": "Voeg rol toe",
@@ -5544,7 +5664,6 @@
     "Review requests": "Reviews van verzoeken",
     "When someone asks you, or everyone who may publish, to review a draft.": "Wanneer iemand u vraagt, of iedereen die kan publiceren, om een ontwerp te beoordelen.",
     "Publications": "Publicaties",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Wanneer iemand anders uw artikel publiceert, of een geplande publicatie live gaat.",
     "Save notifications": "Save kennisgevingen",
     "Notifications saved.": "Meldingen worden gered.",
     "Check your current password and try again.": "Controleer uw huidige wachtwoord en probeer het opnieuw.",
@@ -5552,7 +5671,10 @@
     "Your notifications changed in another window. Reload the page.": "Uw meldingen zijn gewijzigd in een ander venster. De pagina opnieuw laden.",
     "Too many attempts. Wait a while and try again.": "Te veel pogingen. Wacht even en probeer het opnieuw.",
     "Could not save your notifications.": "Je kunt je berichten niet opslaan.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Beveiligingsmeldingen over uw hersteladres en authenticator gaan altijd naar uw hersteladres."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Beveiligingsmeldingen over uw hersteladres en authenticator gaan altijd naar uw hersteladres.",
+    "Review decisions": "Beoordelingsbesluiten",
+    "When a reviewer approves your revision or requests changes.": "Wanneer een beoordelaar uw revisie goedkeurt of om wijzigingen vraagt.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Wanneer iemand anders een artikel van u of een artikel dat u volgt publiceert, of wanneer het volgens planning wordt gepubliceerd."
   },
   "features/users/users-messages": {
     "Users": "Gebruikers",
@@ -5805,7 +5927,13 @@
     "All languages or one language": "Alle talen of één taal",
     "An invitation or password reset link still works. Ask them to check their mail.": "Er is nog een geldige uitnodigingslink of link om het wachtwoord opnieuw in te stellen. Vraag de ontvanger de e-mail te controleren.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Apparaat kwijt? Vraag een andere beheerder om je authenticator-app opnieuw in te stellen via ‘Gebruikers’. Een serverbeheerder kan na controle van je identiteit ook pressprout user authenticator-reset uitvoeren.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Uitloggen op alle andere locaties is mislukt. Kies ‘Overal elders uitloggen’ om het opnieuw te proberen."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Uitloggen op alle andere locaties is mislukt. Kies ‘Overal elders uitloggen’ om het opnieuw te proberen.",
+    "Use up to 128 characters without control characters.": "Gebruik maximaal 128 tekens zonder besturingstekens.",
+    "View owned articles": "Artikelen van deze eigenaar bekijken",
+    "Staff display name": "Weergavenaam in de personeelslijst",
+    "Leave blank to use your username in the staff directory.": "Laat dit veld leeg om uw gebruikersnaam in de personeelslijst te gebruiken.",
+    "Save display name": "Weergavenaam opslaan",
+    "Display name saved.": "Weergavenaam opgeslagen."
   },
   "field-default": {
     "Enter valid text without null characters.": "Voer een geldige tekst in zonder nultekens.",
@@ -5916,7 +6044,15 @@
     "{agent}, on behalf of {editor}": "{agent}, namens {editor}",
     "{agent}, on behalf of a removed account": "{agent}, namens een verwijderd account",
     "Assigned term IDs": "ID’s van toegewezen termen",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revisie {revision} kan niet worden hersteld omdat een herbruikbare sectie definitief is verwijderd."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revisie {revision} kan niet worden hersteld omdat een herbruikbare sectie definitief is verwijderd.",
+    "Selected historical shared edition": "Geselecteerde historische gedeelde editie",
+    "Comparison historical shared edition": "Historische gedeelde editie ter vergelijking",
+    "Saved draft shared edition": "Gedeelde editie van het opgeslagen concept",
+    "The shared editions differ.": "De gedeelde edities verschillen.",
+    "Text changes from the selected revision": "Tekstwijzigingen in de geselecteerde revisie",
+    "Block {number}": "Blok {number}",
+    "Removed": "Verwijderd",
+    "Added": "Toegevoegd"
   },
   "image-picker-messages": {
     "Preview image": "Preview beeld",
@@ -6299,7 +6435,10 @@
     "Untitled article": "Ontituleren artikel",
     "Ends": "eindigt",
     "Load more schedules": "Meer schema's opladen",
-    "Load more schedules to see the rest of this day.": "Laad meer geplande acties om de rest van deze dag te zien."
+    "Load more schedules to see the rest of this day.": "Laad meer geplande acties om de rest van deze dag te zien.",
+    "Change time": "Tijd wijzigen",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Alleen het geplande tijdstip verandert. De opgeslagen actie, revisie, het pad, de zichtbaarheid en de eindtijd blijven gelijk.",
+    "Withdrawal if publication succeeds": "Intrekking als de publicatie slaagt"
   },
   "schema-messages": {
     "text": "Tekst",
@@ -6587,7 +6726,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Deze editie loskoppelen? Om opnieuw te koppelen zijn een nieuwere ondertekende update van dezelfde bron en hernieuwde toestemming vereist.",
     "Local excerpt": "Lokale samenvatting",
     "Incoming excerpt": "Inkomende samenvatting",
-    "Renew subscription": "Abonnement verlengen"
+    "Renew subscription": "Abonnement verlengen",
+    "The proposal changed. Review generation {generation} before continuing.": "Het voorstel is gewijzigd. Controleer generatie {generation} voordat u doorgaat."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Afzonderlijke tags met commas.",
@@ -6817,7 +6957,9 @@
     "Refresh extension availability": "Beschikbaarheid van de uitbreiding vernieuwen",
     "The operation did not complete. Review your preserved draft before trying again.": "De bewerking is niet voltooid. Controleer je bewaarde concept voordat je het opnieuw probeert.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "De bewerking duurde te lang. Je concept is bewaard. Probeer het opnieuw wanneer je klaar bent.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Dit record is gewijzigd. Je concept is bewaard. Controleer het voordat je het opnieuw probeert."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Dit record is gewijzigd. Je concept is bewaard. Controleer het voordat je het opnieuw probeert.",
+    "Loading installed extensions…": "Geïnstalleerde extensies laden…",
+    "Could not load installed extensions.": "De geïnstalleerde extensies konden niet worden geladen."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Gereedheid voor crawlers",
@@ -6951,7 +7093,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Deze vervaldatum werkt alleen voor HTTP. Verkort de geldigheidsduur voor MCP tot maximaal 30 dagen na aanmaak.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "De termijn van 30 dagen voor MCP is verstreken. Maak een nieuwe sleutel voor MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Sleutellimiet bereikt. Trek ongebruikte sleutels in om ruimte te maken voor actieve sleutels. Als de limiet voor bewaarde sleutels is bereikt, wacht dan tot de sleutelgeschiedenis verloopt.",
-    "This key is inactive. Revoke it and create a replacement.": "Deze sleutel is inactief. Trek de sleutel in en maak een nieuwe aan."
+    "This key is inactive. Revoke it and create a replacement.": "Deze sleutel is inactief. Trek de sleutel in en maak een nieuwe aan.",
+    "Use {language}": "{language} gebruiken",
+    "Enter a language tag such as en-US.": "Voer een taaltag zoals en-US in."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Koppel aan een bestaande taalversie",
@@ -7037,7 +7181,10 @@
     "Page {page} · {count} records": "Pagina {page} · {count} records",
     "Settings saved. Consent controls are still active.": "Instellingen opgeslagen. De toestemmingsopties zijn nog actief.",
     "Settings saved. Could not verify whether consent controls are off.": "Instellingen opgeslagen. Kan niet controleren of de toestemmingsopties zijn uitgeschakeld.",
-    "Retry disabling consent": "Toestemmingsopties opnieuw proberen uit te schakelen"
+    "Retry disabling consent": "Toestemmingsopties opnieuw proberen uit te schakelen",
+    "Receipt ID": "Krijg ID",
+    "View policy": "Beleid bekijken",
+    "Policy unavailable": "Beleid niet beschikbaar"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Verbonden agents",
@@ -7133,7 +7280,9 @@
     "Changes without approval": "Wijzigingen zonder goedkeuring",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Binnen zijn bestaande rechten kan deze agent zonder goedkeuring inhoud publiceren, publicaties intrekken, acties plannen, planningen annuleren, artikelen naar de prullenbak verplaatsen, inhoudstypen maken, schema’s bijwerken, ontwerpen opslaan en caches legen.",
     "Allow changes without approval": "Wijzigingen zonder goedkeuring toestaan",
-    "Require approval for changes": "Goedkeuring vereisen voor wijzigingen"
+    "Require approval for changes": "Goedkeuring vereisen voor wijzigingen",
+    "Publication may have changed. Check the article before retrying.": "De publicatie is mogelijk gewijzigd. Controleer het artikel voordat u het opnieuw probeert.",
+    "Show full value": "Volledige waarde tonen"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7316,13 +7465,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "In de geavanceerde modus kunnen tags van Google en Microsoft worden geladen voordat bezoekers een keuze maken. De opslagrechten volgen de ingestelde toestemmingssignalen.",
+    "Can load before a choice": "Kan vóór de keuze worden geladen"
   },
   "queue#screen": {
     "Load more": "Meer laden",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7386,7 +7536,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "uitkomst",
-    "Duration": "Duurzaamheid"
+    "Duration": "Duurzaamheid",
+    "Retry failed jobs in {queue}": "Mislukte taken in {queue} opnieuw proberen",
+    "Retried {retried} · Skipped {skipped}": "Opnieuw geprobeerd: {retried} · Overgeslagen: {skipped}",
+    "Delayed": "Uitgesteld",
+    "Available at": "Beschikbaar op",
+    "Previous page": "Vorige pagina",
+    "Next page": "Volgende pagina",
+    "Ready or delayed": "Gereed of uitgesteld"
   },
   "audit#screen": {
     "Load more": "Meer laden",
@@ -7415,7 +7572,12 @@
     "Redirect removed": "Doorverwijzing verwijderd",
     "Host ID": "Bezoekers ID",
     "Deleted revisions": "Verwijderde revisies",
-    "Deleted audit entries": "Verwijderde vermeldingen in het auditlogboek"
+    "Deleted audit entries": "Verwijderde vermeldingen in het auditlogboek",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Bekijk verzoeken van agenten en beslissingen in de inbox voor goedkeuringen. Bij het opschonen kunnen afgehandelde verzoeken na zeven dagen worden verwijderd.",
+    "Custom action": "Aangepaste actie",
+    "Exact action": "Exacte actie",
+    "From site date": "Vanaf sitedatum",
+    "Before site date": "Vóór sitedatum"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7460,7 +7622,8 @@
     "Webhook updated.": "Webhook bijgewerkt.",
     "Leave blank to keep the current signing secret.": "Laat dit veld leeg om het huidige ondertekeningsgeheim te behouden.",
     "Enable the webhook before sending a test.": "Schakel de webhook in voordat je een test verstuurt.",
-    "Delivery reference": "Afleverreferentie"
+    "Delivery reference": "Afleverreferentie",
+    "This webhook changed. Refresh the list and choose Edit again.": "Deze webhook is gewijzigd. Vernieuw de lijst en kies opnieuw Bewerken."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7504,7 +7667,8 @@
     "Turn off notifications": "Meldingen uitschakelen",
     "Disable": "Disable",
     "Form disabled.": "Formulier uitgeschakeld.",
-    "Load more": "Meer laden"
+    "Load more": "Meer laden",
+    "Delete the form “{title}”?": "Formulier ‘{title}’ verwijderen?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7750,6 +7914,8 @@
     "Reconnect Google": "Google opnieuw koppelen",
     "Disconnect Google": "Google ontkoppelen",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Google ontkoppelen en de opgeslagen inloggegevens en rapporten in de cache verwijderen? De meettags blijven op deze site staan.",
-    "Google disconnected.": "Google ontkoppeld."
+    "Google disconnected.": "Google ontkoppeld.",
+    "Showing the previous report for {days} days.": "Het vorige rapport over {days} dagen wordt weergegeven.",
+    "Referral counts are unavailable.": "De aantallen verwijzingen zijn niet beschikbaar."
   }
 }

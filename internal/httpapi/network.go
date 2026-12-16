@@ -146,6 +146,29 @@ func (a *API) updateNetworkSite(w http.ResponseWriter, r *http.Request, _ access
 	writeNetworkSite(w, saved, err)
 }
 
+func (a *API) activateNetworkSite(w http.ResponseWriter, r *http.Request, _ access.Principal) {
+	session, ok := a.networkAccess(w, r)
+	if !ok {
+		return
+	}
+	site, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	version, ok := requiredVersion(w, r, 1, "network site")
+	if !ok {
+		return
+	}
+	var input struct {
+		HostID uuid.UUID `json:"host_id"`
+	}
+	if !decode(w, r, &input, 4<<10) {
+		return
+	}
+	saved, err := a.store.ActivateNetworkSite(r.Context(), a.siteID, session, site, input.HostID, version)
+	writeNetworkSite(w, saved, err)
+}
+
 func (a *API) removeNetworkSite(w http.ResponseWriter, r *http.Request, _ access.Principal) {
 	session, ok := a.networkAccess(w, r)
 	if !ok {

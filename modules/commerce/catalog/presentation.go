@@ -32,8 +32,11 @@ func publicOfferView(offer PublicOffer) (extension.PublicAggregateView, error) {
 		}
 	}
 	data, err := json.Marshal(view)
-	if err != nil || len(data) > extension.MaxPublicAggregateViewBytes {
+	if err != nil {
 		return extension.PublicAggregateView{}, extension.ErrPublicAggregateUnavailable
+	}
+	if len(data) > extension.MaxPublicAggregateViewBytes {
+		return extension.PublicAggregateView{}, extension.ErrPublicAggregateTooLarge
 	}
 	return view, nil
 }

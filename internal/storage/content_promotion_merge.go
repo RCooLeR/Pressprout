@@ -53,15 +53,30 @@ func (merge *contentPromotionMerge) choose(path string, old, incoming, local jso
 		merge.overrides = append(merge.overrides, path)
 	}
 	change := ContentPromotionChange{Path: path, SourceChanged: sourceChanged, LocalChanged: localChanged, Resolution: resolution}
-	if merge.includeExcerpts && sourceChanged && localChanged && !bytes.Equal(incoming, local) {
-		change.LocalExcerpt = promotionExcerpt(local)
-		change.IncomingExcerpt = promotionExcerpt(incoming)
+	if (merge.includeExcerpts || resolution == "conflict") && sourceChanged && !bytes.Equal(incoming, local) {
+		left, right := promotionText(local), promotionText(incoming)
+		start := 0
+		for start < len(left) && start < len(right) && left[start] == right[start] {
+			start++
+		}
+		// Include context on both sides of the first difference, aligned
+		// to the same rune boundary even for multi-byte characters.
+		for start > 0 && (start == len(left) || start == len(right) || left[start]&0xc0 == 0x80 || right[start]&0xc0 == 0x80) {
+			start--
+		}
+		for count := 0; start > 0 && count < 100; start-- {
+			if left[start-1]&0xc0 != 0x80 {
+				count++
+			}
+		}
+		change.LocalExcerpt = promotionExcerpt(left, start)
+		change.IncomingExcerpt = promotionExcerpt(right, start)
 	}
 	merge.changes = append(merge.changes, change)
 	return result
 }
 
-func promotionExcerpt(raw json.RawMessage) string {
+func promotionText(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return "null"
 	}
@@ -72,14 +87,23 @@ func promotionExcerpt(raw json.RawMessage) string {
 			value = decoded
 		}
 	}
+	return value
+}
+
+func promotionExcerpt(value string, start int) string {
+	prefix := ""
+	if start > 0 {
+		prefix = "…"
+		value = value[start:]
+	}
 	count := 0
 	for i := range value {
 		if count == 400 {
-			return value[:i] + "\u2026"
+			return prefix + value[:i] + "\u2026"
 		}
 		count++
 	}
-	return value
+	return prefix + value
 }
 
 func rawPromotionValue(value any) json.RawMessage {

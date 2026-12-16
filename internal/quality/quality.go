@@ -34,10 +34,11 @@ type Finding struct {
 // CompleteRules distinguishes a clear result from a temporarily uncheckable
 // route. On partial checks, only cleared link occurrences can be closed.
 type Report struct {
-	ClearedLinks   []string  `json:"-"`
-	Findings       []Finding `json:"findings"`
-	CompleteRules  []string  `json:"complete_rules"`
-	UncheckedLinks int       `json:"unchecked_links"`
+	UncheckedOccurrences map[string]bool `json:"-"`
+	ClearedLinks         []string        `json:"-"`
+	Findings             []Finding       `json:"findings"`
+	CompleteRules        []string        `json:"complete_rules"`
+	UncheckedLinks       int             `json:"unchecked_links"`
 }
 
 type LinkChecker func(context.Context, *url.URL) (int, error)
@@ -117,13 +118,27 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
+	// A relative target without a canonical base could match any earlier finding.
+	if len(unknownBase) == 0 {
+		report.UncheckedOccurrences = make(map[string]bool)
+	}
 	for i, path := range paths {
+		hash := sha256.Sum256([]byte(path))
+		suffix := "/" + hex.EncodeToString(hash[:16])
+		deferPath := func() {
+			report.UncheckedLinks++
+			if report.UncheckedOccurrences != nil {
+				for _, id := range uses[path] {
+					report.UncheckedOccurrences[id+suffix] = true
+				}
+			}
+		}
 		if err := ctx.Err(); err != nil {
 			return Report{}, err
 		}
 		if check == nil || i >= limit {
-			report.UncheckedLinks += len(paths) - i
-			break
+			deferPath()
+			continue
 		}
 		target, err := articleURL.Parse(path)
 		if err != nil {
@@ -131,17 +146,16 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 		}
 		status, err := check(ctx, target)
 		if err != nil || (status >= 500 && status != http.StatusLoopDetected) || status == http.StatusTooManyRequests {
-			report.UncheckedLinks++
+			deferPath()
 			continue
 		}
 		broken := status == http.StatusNotFound || status == http.StatusGone || status == http.StatusLoopDetected
-		hash := sha256.Sum256([]byte(path))
 		display := path
 		if len(display) > 1024 {
 			display = "" // The stable occurrence still identifies the full target.
 		}
 		for _, id := range uses[path] {
-			occurrence := id + "/" + hex.EncodeToString(hash[:16])
+			occurrence := id + suffix
 			if broken {
 				report.Findings = append(report.Findings, Finding{Rule: BrokenLocalLink, Occurrence: occurrence, Path: display})
 			} else {
@@ -154,6 +168,7 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 	}
 	if report.UncheckedLinks == 0 {
 		report.ClearedLinks = nil
+		report.UncheckedOccurrences = nil
 		report.CompleteRules = append(report.CompleteRules, BrokenLocalLink)
 	}
 	return report, nil

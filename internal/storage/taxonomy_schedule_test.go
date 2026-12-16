@@ -2,6 +2,7 @@ package storage
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -14,6 +15,14 @@ import (
 // a replacement schedule follows the republished live edition, both get a new
 // schedule version, and both still run when due.
 func TestTaxonomyDeletionSchedulesContract(t *testing.T) {
+	testTaxonomySchedules(t, false)
+}
+
+func TestTagMergeSchedulesContract(t *testing.T) {
+	testTaxonomySchedules(t, true)
+}
+
+func testTaxonomySchedules(t *testing.T, merge bool) {
 	ctx, store, _, _ := contractStore(t, false)
 	must := func(err error) {
 		t.Helper()
@@ -26,8 +35,8 @@ func TestTaxonomyDeletionSchedulesContract(t *testing.T) {
 	store.now = func() time.Time { return time.Now().UTC().Add(offset) }
 	now := time.Now().UTC().Truncate(time.Second)
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "contract", Key: "scheduled", Label: "Scheduled"}))
-	admin, err := store.CreateSiteUser(ctx, contractSite, "term-schedule-admin", "fixture-verifier", UserGrant{Role: "admin"}, true)
-	must(err)
+	owner := analyticsOperationSession(t, store, contractSite, "term-schedule-admin", UserGrant{Role: "admin"}, true)
+	admin := owner.ActorID
 	term, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "tag", Locale: "en", Label: "Seasonal", Slug: "seasonal"})
 	must(err)
 	keep, err := store.RegisterTaxonomyTerm(ctx, TaxonomyTermInput{SiteID: contractSite, Kind: "tag", Locale: "en", Label: "Keep", Slug: "keep"})
@@ -75,7 +84,42 @@ func TestTaxonomyDeletionSchedulesContract(t *testing.T) {
 	if err != nil || usage.Articles != 2 || usage.Published != 1 || usage.Schedules != 2 {
 		t.Fatalf("usage = %+v, %v", usage, err)
 	}
-	deleted, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, term.ID, "en")
+	var deleted TaxonomyTermDeletion
+	if merge {
+		snapshot := TaxonomyTermSnapshot{Label: term.Label, Slug: term.Slug}
+		input := TagMerge{Destination: keep.ID, Expected: TaxonomyTermSnapshot{Label: keep.Label, Slug: keep.Slug}, UsageRevision: usage.Revision}
+		_, err := store.SaveNavigationMenu(ctx, contractSite, admin, "en", "primary", 0, []NavigationEntry{{Label: "Read", TermID: &term.ID}})
+		must(err)
+		run := func() (OperationTaxonomyDeleteResult, error) {
+			return store.MergeTags(ctx, OperationAuthority(owner), term.ID, "en", snapshot, input)
+		}
+		if _, err := run(); !errors.Is(err, ErrConflict) {
+			t.Fatalf("accepted stale merge: %v", err)
+		}
+		usage, err = store.TaxonomyTermUsage(ctx, contractSite, term.ID, "en")
+		must(err)
+		input.UsageRevision = usage.Revision
+		store.provisionHook = func(point string) error {
+			if point == "taxonomy-merge:before-commit" {
+				return taxonomyDeleteInterrupted
+			}
+			return nil
+		}
+		if _, err := run(); !errors.Is(err, taxonomyDeleteInterrupted) {
+			t.Fatalf("rollback: %v", err)
+		}
+		store.provisionHook = nil
+		result, err := run()
+		must(err)
+		deleted = result.Progress
+		menu, err := store.NavigationMenu(ctx, contractSite, "en", "primary")
+		must(err)
+		if !result.Complete || deleted.MenuItems != 1 || len(menu.Entries) != 1 || menu.Entries[0].TermID == nil || *menu.Entries[0].TermID != keep.ID {
+			t.Fatal("tag menu was not retargeted")
+		}
+	} else {
+		deleted, err = store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, term.ID, "en")
+	}
 	if err != nil || deleted.Articles != 2 || deleted.Published != 1 || deleted.Schedules != 2 {
 		t.Fatalf("deleted = %+v, %v", deleted, err)
 	}
@@ -84,7 +128,7 @@ func TestTaxonomyDeletionSchedulesContract(t *testing.T) {
 		t.Helper()
 		snap, err := store.GetRevision(ctx, content, contractType, revision)
 		must(err)
-		if slices.Contains(snap.TermIDs, term.ID) || !slices.Contains(snap.TermIDs, keep.ID) {
+		if !slices.Equal(snap.TermIDs, []uuid.UUID{keep.ID}) {
 			t.Fatalf("revision %d terms %v", revision, snap.TermIDs)
 		}
 	}
@@ -105,7 +149,7 @@ func TestTaxonomyDeletionSchedulesContract(t *testing.T) {
 	}
 	snap, err := store.GetRevision(ctx, later.ContentID, contractType, moved.Revision)
 	must(err)
-	if len(snap.TermIDs) != 0 || snap.Title != "later" {
+	if snap.Title != "later" || merge && !slices.Equal(snap.TermIDs, []uuid.UUID{keep.ID}) || !merge && len(snap.TermIDs) != 0 {
 		t.Fatalf("scheduled copy = %+v", snap)
 	}
 	if latest, err := store.ContentStatus(ctx, contractSite, later.ContentID); err != nil || latest.DraftRevision <= moved.Revision {

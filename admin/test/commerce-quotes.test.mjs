@@ -109,6 +109,13 @@ test("optional quote view requires actual exact backend declarations and provide
   const view = manifest.extensions[0].views.find((view) => view.id === quoteViewID);
   assert.ok(view);
   assert.deepEqual(view.commands, [createQuoteCommand]);
+  const binding = backend.modules[0];
+  const aggregate = "commerce.catalog.orders";
+  const id = "commerce.catalog.create-order";
+  const combined = commerceManifest({modules:[{...binding, aggregates:[...binding.aggregates, aggregate],
+    commands:[...binding.commands, {id, aggregate}]}]});
+  validateOptions({manifest:combined});
+  assert.deepEqual(combined.extensions[0].views.find(item => item.id === quoteViewID).commands, [createQuoteCommand,id]);
   assert.deepEqual(view.aggregates, ["commerce.catalog.products", quoteAggregate]);
   for (const [key, messages] of Object.entries(view.messages)) {
     for (const locale of ["en", "uk", "ar"]) assert.ok(messages[locale], key + " " + locale);

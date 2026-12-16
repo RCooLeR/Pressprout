@@ -138,6 +138,18 @@
     font-size: .875rem;
   }
 
+  .ps-account .ps-desk-language > [role] {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    padding: .65rem;
+    background: var(--ps-paper);
+    color: var(--ps-ink);
+    border: 1px solid var(--ps-border);
+    white-space: normal;
+    max-width: min(20rem, 95vw);
+  }
+
   .ps-account .ps-desk-language option {
     color: var(--ps-ink);
     background: var(--ps-paper);

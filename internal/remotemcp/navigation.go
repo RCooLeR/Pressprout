@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/navigationservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type navigationInput struct {
@@ -38,7 +38,7 @@ func navigationInputFields(op string) (map[string]any, []string) {
 		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "maximum": 100}
 	case "getNavigationLocations":
 	case "assignNavigationLocations":
-		fields["assignments"] = map[string]any{"type": "array", "maxItems": storage.MaxNavigationLocations, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"location", "menu_key"}, "properties": map[string]any{"location": map[string]any{"type": "string", "maxLength": 48}, "menu_key": map[string]any{"type": "string", "maxLength": 48}}}}
+		fields["assignments"] = map[string]any{"type": "array", "maxItems": storage.MaxNavigationLocations, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"location", "menu_key"}, "properties": map[string]any{"location": map[string]any{"type": "string", "maxLength": 48}, "menu_key": map[string]any{"type": "string", "maxLength": 48}, "expected_menu_key": map[string]any{"type": "string", "maxLength": 48}}}}
 		required = append(required, "assignments")
 	default:
 		fields["key"] = map[string]any{"type": "string", "maxLength": 48}

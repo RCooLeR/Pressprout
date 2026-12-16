@@ -31,9 +31,13 @@
     "subject": "Revisión solicitada: {{title}}",
     "body": "{{requester}} solicitó una revisión de «{{title}}» ({{locale}}).\n\nAbre el borrador en el panel editorial:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Resultado de la revisión: {{title}}",
+    "body": "Resultado de la revisión: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publicado: {{title}}",
-    "body": "{{publisher}} publicó tu artículo «{{title}}» ({{locale}}) en {{path}}.\n\nÁbrelo en el panel editorial:\n{{article_link}}"
+    "body": "{{publisher}} publicó el artículo «{{title}}» ({{locale}}) en {{path}}.\n\nÁbrelo en el panel editorial:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Nueva cuenta de Pressprout: {{username}}",

@@ -171,6 +171,38 @@ async function consentDesk() {
   return {...desk, value, writes};
 }
 
+test("consent presets keep existing service identifiers and distinguish tag loading from embeds", {timeout:90000}, async () => {
+  const {page,browser,value,writes} = await consentDesk();
+  try {
+    const custom = {id:"clarity",kind:"script",name:"Original counter",provider:"Original",category:"analytics",description:"Original description",policy_url:"https://example.com/privacy",storage:[]};
+    value.services = [custom];
+    value.vendors = {mode:"basic",google:{ga4_delivery:"direct"}};
+    await page.route(origin + "/api/v1/measurement/settings", route => route.fulfill({json:{enabled:true,measurement_id:"G-EXAMPLE",version:1}}));
+    await page.goto(origin + "/admin/analytics/consent");
+    const card = name => page.locator(".ps-consent-card").filter({hasText:name});
+    await card("Google Analytics 4").getByText("Loads only after consent").waitFor();
+    for (const name of ["Microsoft Clarity","YouTube"]) {
+      await page.locator(".ps-consent-add-card").click();
+      await page.locator(".ps-consent-pick").filter({hasText:name}).click();
+      if (name === "Microsoft Clarity") await page.getByPlaceholder("k2m9x7q1ab").fill("abc123");
+      await page.getByText("Add to site",{exact:true}).click();
+    }
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByLabel("Loading mode",{exact:true}).selectOption("advanced");
+    await card("Google Analytics 4").getByText("Can load before a choice").waitFor();
+    await card("YouTube").getByText("Placeholder until consent").waitFor();
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.deepEqual(writes[0].services[0],custom);
+    assert.equal(writes[0].services[1].id,"clarity-2");
+    assert.notEqual(writes[0].services[1].description,custom.description);
+    await page.reload();
+    await card("Original counter").waitFor();
+    await card("Microsoft Clarity").waitFor();
+  } finally {await browser.close();}
+});
+
 test("consent desk preserves pending services and copy through search and GA saves", async () => {
   const {page,browser,value,writes} = await consentDesk();
   try {
@@ -264,6 +296,23 @@ for (const first of ["policies","receipts"]) test("consent desk isolates failure
     await receipts.getByText("No consent records yet.").waitFor();
     await receipts.getByText("Previous page").click();
     await receipts.getByText("v9").waitFor();
+  } finally {await browser.close();}
+});
+
+test("consent receipt opens its localized policy across epochs", async () => {
+  const {page,browser,value} = await consentDesk();
+  try {
+    await page.route(origin+"/api/v1/consent/receipts",route=>route.fulfill({json:{receipts:[{receipt_id:"receipt-id",epoch:"earlier",policy_version:1,received_at:new Date().toISOString(),choices:{},locale:"en"}]}}));
+    await page.route(origin+"/api/v1/consent/policies**",route=>{
+      const older = route.request().url().includes("cursor=older");
+      const previous = {...value.policy,epoch:"earlier",notices:{en:{...value.notices.en,title:"Original choice"}}};
+      return route.fulfill({json:{policies:[older ? previous : value.policy],next_cursor:older ? undefined : "older"}});
+    });
+    await page.goto(origin + "/admin/analytics/consent#consent-log");
+    const receipts = page.getByRole("region",{name:"Consent history"});
+    await receipts.getByText("receipt-id").waitFor();
+    await receipts.getByText("View policy").click();
+    await receipts.getByText("Original choice",{exact:true}).waitFor();
   } finally {await browser.close();}
 });
 

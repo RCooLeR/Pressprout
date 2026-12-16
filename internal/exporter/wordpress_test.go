@@ -93,8 +93,17 @@ func TestWordPressExportWritesWXRTheImporterReads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the WordPress importer rejects the export: %v", err)
 	}
-	if inventory.Types["post"] != 1 || inventory.Types["book"] != 1 || inventory.Types["attachment"] != 1 || inventory.Statuses["publish"] != 1 || inventory.Statuses["draft"] != 1 {
+	if inventory.Types["post"] != 1 || inventory.Types["book"] != 1 || inventory.Types["attachment"] != 2 || inventory.Statuses["publish"] != 1 || inventory.Statuses["draft"] != 1 {
 		t.Fatalf("inventory: %+v", inventory)
+	}
+	if !strings.Contains(document, "<wp:attachment_url><![CDATA[https://garden.example/_media/inline/"+article.String()+"/"+inline.String()+".jpg]]>") {
+		t.Fatal("inline rendition lacks a matching attachment")
+	}
+	source.items[0].HasPagePosition = true
+	source.items[0].InlineImages = nil
+	preview, err := PreviewWordPress(t.Context(), source, storage.WordPressExportQuery{Status: "all"})
+	if err != nil || preview.Articles != 2 || preview.Flattened != 1 || preview.MissingImages != 1 {
+		t.Fatalf("preview: %+v %v", preview, err)
 	}
 	if source.query.Status != "all" {
 		t.Fatalf("query: %+v", source.query)

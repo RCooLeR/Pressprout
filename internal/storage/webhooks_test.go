@@ -105,16 +105,59 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := store.AuditEntriesPage(ctx, site, "content.published", "", 500)
+	first, err := store.AuditEntriesPage(ctx, site, AuditFilter{Action: "content.published"}, "", 500)
 	if err != nil || len(first.Items) != 500 || first.Next == "" {
 		t.Fatalf("first audit page %d, %v", len(first.Items), err)
 	}
-	last, err := store.AuditEntriesPage(ctx, site, "content.published", first.Next, 500)
+	last, err := store.AuditEntriesPage(ctx, site, AuditFilter{Action: "content.published"}, first.Next, 500)
 	if err != nil || len(last.Items) != 1 || last.Next != "" || last.Items[0].AuditID.String() >= first.Items[499].AuditID.String() {
 		t.Fatalf("second audit page %+v, %v", last, err)
 	}
 	count := 0
-	if err := store.VisitAuditEntries(ctx, site, "content.published", func(AuditFeedEntry) error { count++; return nil }); err != nil || count != 501 {
+	if err := store.VisitAuditEntries(ctx, site, AuditFilter{Action: "content.published"}, func(AuditFeedEntry) error { count++; return nil }); err != nil || count != 501 {
 		t.Fatalf("exported %d rows, %v", count, err)
+	}
+	period, err := store.AuditPeriod(ctx, site, "module.changed", "2026-01-01", "2026-01-02")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.AuditPeriod(ctx, site, "", "2026-01-02", "2026-01-02"); err == nil {
+		t.Fatal("accepted empty period")
+	}
+	err = store.runWrite(ctx, func(tx *sql.Tx) error {
+		for i := -1; i <= 201; i++ {
+			stamp := period.Start.Add(time.Duration(i) * time.Second)
+			if i == 201 {
+				stamp = period.End
+			}
+			_, err := tx.ExecContext(ctx, store.bind(`INSERT INTO audit_entries (audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at)
+ VALUES (?,?,?,?,'module.changed',1,1,?)`), store.id(uuid.New()), store.id(site), store.id(draft.ContentID), store.id(contractActor), stamp)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err = store.AuditEntriesPage(ctx, site, period, "", 200)
+	if err != nil || len(first.Items) != 200 || first.Next == "" {
+		t.Fatalf("first filtered page: %d %v", len(first.Items), err)
+	}
+	last, err = store.AuditEntriesPage(ctx, site, period, first.Next, 200)
+	if err != nil || len(last.Items) != 1 || last.Next != "" || !last.Items[0].CreatedAt.Equal(period.Start) {
+		t.Fatalf("last filtered page: %+v %v", last, err)
+	}
+	matches := append(first.Items, last.Items...)
+	count = 0
+	if err := store.VisitAuditEntries(ctx, site, period, func(e AuditFeedEntry) error {
+		if count >= len(matches) || matches[count].AuditID != e.AuditID {
+			t.Fatalf("export differs at %d", count)
+		}
+		count++
+		return nil
+	}); err != nil || count != len(matches) {
+		t.Fatalf("filtered export: %d %v", count, err)
 	}
 }

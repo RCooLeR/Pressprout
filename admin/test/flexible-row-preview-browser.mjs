@@ -60,6 +60,12 @@ test("the desk previews a saved public flexible row and revokes its session link
           return route.fulfill({json:article});
         }
         if (path === endpoint + "/schedule") return route.fulfill({status:404});
+        if (path === previews && request.method() === "GET") {
+          const items = issued.map((item, index) => ({...item, id:id(40 + index), theme_id:item.theme?.id,
+            theme_version:item.theme?.version, expires_at:new Date(Date.now() + 600_000).toISOString()}))
+            .filter(item => !revoked.includes(previews + "/" + item.id));
+          return route.fulfill({json:{items}});
+        }
         if (path === previews && request.method() === "POST") {
           issued.push(request.postDataJSON());
           const key = id(39 + issued.length);
@@ -160,7 +166,7 @@ test("the desk previews a saved public flexible row and revokes its session link
     await create.click();
     await articleLink.waitFor();
     const first = id(39 + issued.length);
-    await editor.locator(".ps-publish-options summary").click();
+    await editor.locator(".ps-publish-options > summary").click();
     await editor.locator(".ps-publish-options").getByRole("checkbox").check();
     await editor.locator(".ps-publish-options").getByRole("button", {name:`Choose ${release.id} ${release.version}`}).click();
     await create.click();
@@ -177,6 +183,20 @@ test("the desk previews a saved public flexible row and revokes its session link
     assert.equal(await revoke.count(), 0);
     await issue.click();
     await link.waitFor();
+
+    await create.click();
+    await articleLink.waitFor();
+    const last = id(39 + issued.length);
+    await editor.reload();
+    if (await editor.locator(".ps-article-library").isVisible()) await editor.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
+    await editor.getByText("Preview options", {exact:true}).click();
+    await editor.getByText("Manage preview links", {exact:true}).click();
+    const listed = key => editor.getByText(key, {exact:true}).locator("..").locator("..");
+    await listed(last).getByRole("button").click();
+    await listed(last).waitFor({state:"detached"});
+    await listed(second).waitFor();
+    assert.equal(revoked.at(-1), previews + "/" + last);
+    assert.equal(await articleLink.count(), 0);
 
     const viewer = await open("editor", "en-US", false);
     await viewer.getByRole("group", {name:"Content panels · Row 1", exact:true}).waitFor();

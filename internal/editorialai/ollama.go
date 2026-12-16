@@ -27,6 +27,9 @@ const InferenceTimeout = 2 * time.Minute
 
 const maxTextBytes = 8192
 const maxResponseBytes = 65536
+
+var ErrUnstructuredSuggestions = errors.New("no usable field proposals returned")
+
 const toolName = "propose_text_change"
 
 // Input contains a saved revision's selected plain text fields and editorial brief.
@@ -426,6 +429,7 @@ func (o *Ollama) chat(ctx context.Context, input any, prompt, name string, param
 		Error      string `json:"error"`
 		Message    struct {
 			Role      string     `json:"role"`
+			Content   string     `json:"content"`
 			ToolCalls []toolCall `json:"tool_calls"`
 		} `json:"message"`
 	}
@@ -435,6 +439,9 @@ func (o *Ollama) chat(ctx context.Context, input any, prompt, name string, param
 		return nil, errors.New("invalid ollama response")
 	}
 
+	if name == toolName && len(reply.Message.ToolCalls) == 0 && strings.TrimSpace(reply.Message.Content) != "" {
+		return nil, ErrUnstructuredSuggestions
+	}
 	outcome = diagnostics.OutboundOK
 	return reply.Message.ToolCalls, nil
 }

@@ -316,6 +316,15 @@ func (r *Runner) validateOwnedBundle(ctx context.Context, name string) (*backup.
 	return bundle, nil
 }
 
+// VerifyBundle reads all listed payloads even when archive downloads are off.
+func (r *Runner) VerifyBundle(ctx context.Context, name string) error {
+	bundle, err := r.validateOwnedBundle(ctx, name)
+	if err != nil {
+		return err
+	}
+	return bundle.VerifyPayloads(ctx)
+}
+
 // ValidateArchive verifies that name is a complete, validated backup bundle
 // owned by this site and returns its inventory member metadata before streaming.
 func (r *Runner) ValidateArchive(ctx context.Context, name string) ([]backup.Member, error) {

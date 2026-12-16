@@ -176,6 +176,24 @@ func TestPublicSearchFormResultsAndPagination(t *testing.T) {
 	}
 }
 
+type multilingualSearchFixture struct {
+	searchFixture
+	languageSearchReader
+}
+
+func (multilingualSearchFixture) LanguageLayout(context.Context, uuid.UUID, uuid.UUID) (storage.LanguageLayout, error) {
+	return storage.LanguageLayout{Default: "en", Locales: []string{"en", "uk"}}, nil
+}
+
+func TestSearchCorrectionKeepsOptions(t *testing.T) {
+	handler := newTestPublic(t, uuid.New(), uuid.New(), multilingualSearchFixture{})
+	res := publicRequest(handler, http.MethodGet, "/_pressprout/en/search?q=a+b+c+d+e+f+g+h+i&scope=all&limit=6", nil)
+	if res.Code != 400 || !strings.Contains(res.Body.String(), `name="scope" value="all" checked`) ||
+		!strings.Contains(res.Body.String(), `name="limit" value="6"`) {
+		t.Fatalf("search controls lost: %s", res.Body.String())
+	}
+}
+
 func TestPublicSearchRejectsInvalidQueryWithoutStorage(t *testing.T) {
 	reader := searchFixture{search: func(storage.ArchiveQuery, string) ([]storage.PublishedItem, error) {
 		t.Fatal("invalid search reached the reader")
@@ -193,6 +211,7 @@ func TestPublicSearchRejectsInvalidQueryWithoutStorage(t *testing.T) {
 		}
 	}
 	for value, hint := range map[string]string{
+		"一二三四五六七八九十百千万億兆零天地玄黄宇宙洪荒日月":                                      "Try a shorter phrase",
 		"one two three four five six seven eight <nine>":                  "Enter up to eight search words",
 		strings.TrimSpace(strings.Repeat(strings.Repeat("я", 17)+" ", 8)): "Shorten your search to 256 bytes or fewer.",
 		strings.Repeat("漢", 256):                                          "Shorten your search to 256 bytes or fewer.",

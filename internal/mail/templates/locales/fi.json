@@ -31,9 +31,13 @@
     "subject": "Tarkistuspyyntö: {{title}}",
     "body": "{{requester}} pyysi tekstin ”{{title}}” ({{locale}}) tarkistamista.\n\nAvaa luonnos toimituspaneelissa:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Tarkistuksen tulos: {{title}}",
+    "body": "Tarkistuksen tulos: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Julkaistu: {{title}}",
-    "body": "{{publisher}} julkaisi artikkelisi ”{{title}}” ({{locale}}) osoitteessa {{path}}.\n\nAvaa se toimituspaneelissa:\n{{article_link}}"
+    "body": "{{publisher}} julkaisi artikkelin ”{{title}}” ({{locale}}) osoitteessa {{path}}.\n\nAvaa se toimituspaneelissa:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Uusi Pressprout-tili: {{username}}",

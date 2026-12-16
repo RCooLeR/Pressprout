@@ -50,7 +50,8 @@ interface Review {grant: Grant | null; proposal: Proposal | null; cover_unavaila
 interface Draft {title: string; body: string; featuredImage: string;}
 interface Decisions {id: string; parts: Part[];}
 interface Props {bodyTools: boolean; coverTools: boolean; seoTools: boolean; article: Article; session: Session; draft: Draft; disabled: boolean; apply: (patch: Partial<Draft>) => void;
-  openArtwork: (artwork: ApprovedArtwork) => void; onStagePending: (pending: boolean) => void;}
+  openArtwork: (artwork: ApprovedArtwork) => void; onStagePending: (pending: boolean) => void;
+  pendingBodySource: boolean; onOutstanding: (parts: string) => void;}
 
 const emptyScope: Scope = {share_text:false, share_seo:false, share_media:false};
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -82,13 +83,14 @@ export function ExternalEditorial(props: Props) {
   const [decisions, setDecisions] = useState<Decisions>();
   const decide = (id: string, part: Part) => setDecisions(previous =>
     ({id, parts:[...(previous?.id === id ? previous.parts : []), part]}));
-  return <details onToggle={event => setOpened(event.currentTarget.open)}>
+  useEffect(() => () => props.onOutstanding(""), [props.onOutstanding]);
+  return <details id="external-editorial-review" onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>{t("External editorial client")}</summary>
     {opened && <ExternalEditorialReview {...props} decisions={decisions} decide={decide}/>}
   </details>;
 }
 
-function ExternalEditorialReview({article, session, draft, disabled, apply, openArtwork, onStagePending,
+function ExternalEditorialReview({article, session, draft, disabled, apply, openArtwork, onStagePending, pendingBodySource, onOutstanding,
   bodyTools, coverTools, seoTools, decisions, decide}: Props & {decisions?: Decisions; decide: (id: string, part: Part) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(externalEditorialMessages);
@@ -105,8 +107,8 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   const [savedChanged, setSavedChanged] = useState(false);
   const [artworkNeedsRefresh, setArtworkNeedsRefresh] = useState(false);
   const request = useRef<{controller: AbortController; stage: boolean} | undefined>(undefined);
-  const live = useRef({draft, disabled, apply});
-  live.current = {draft, disabled, apply};
+  const live = useRef({draft, disabled, apply, pendingBodySource});
+  live.current = {draft, disabled, apply, pendingBodySource};
   const grant = review?.grant;
   const proposal = review?.proposal;
   const artwork = bodyTools && coverTools ? proposal?.artwork_brief : undefined;
@@ -149,6 +151,12 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   const phraseReview = usePhraseReview(usable ? grant.id : undefined, article.locale);
   const reviewedParts = proposalParts.filter(part => supported[part] && proposal?.[part] !== undefined &&
     !(decisions?.id === grant?.id && decisions?.parts.includes(part)));
+  const outstanding = reviewedParts.map(part => t(proposals[part].heading));
+  if (artwork && !review?.artwork_decision) outstanding.push(t("Artwork brief"));
+  const remaining = usable ? outstanding.join(", ") : "";
+  useEffect(() => {
+    if (review !== undefined) onOutstanding(remaining);
+  }, [review, remaining, onOutstanding]);
   const cover = media?.version_id === proposal?.featured_image_version_id ? media : undefined;
   const previewPath = usable && grant && cover ? coverPreviewPath(article.content_id, grant.id, cover.version_id) : undefined;
 
@@ -264,6 +272,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   };
   const stage = (part: Part) => {
     const value = proposal?.[part];
+    if (part !== "featured_image_version_id" && live.current.pendingBodySource) return;
     if (!supported[part] || value === undefined || !review || !grant || !usable) return;
     void run(async signal => {
       if (part === "featured_image_version_id" && !await availableCover(value, signal)) {
@@ -299,6 +308,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
         setPreview(undefined);
         setReview(latest);
       }
+      if (part !== "featured_image_version_id" && live.current.pendingBodySource) return;
       const {draft, apply} = live.current;
       if (part === "paragraph") {
         const body = prepareInsertionBody(draft.body);
@@ -359,7 +369,8 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
       {reviewedParts.map(part => {
         const labels = proposals[part];
         const value = proposal[part];
-        const reason = part === "paragraph" && paragraphStaged ? "This paragraph is already in the working draft." :
+        const reason = part !== "featured_image_version_id" && pendingBodySource ? "Fix the body HTML or revert your code changes before adding text to the body." :
+          part === "paragraph" && paragraphStaged ? "This paragraph is already in the working draft." :
           part === "seo_description" && !can(session, "seo") ? "Only accounts with the SEO capability change these fields." :
           part === "seo_description" && seoChanged ? "The search description changed in your working draft." :
           part === "featured_image_version_id" ? coverChanged ? "The cover image changed in your working draft." :
