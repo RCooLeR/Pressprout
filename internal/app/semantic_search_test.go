@@ -189,15 +189,15 @@ func TestWorkerSearchIndexerHostPolicy(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		wake := make(chan struct{}, 1)
-		enabled := false
-		checks, prepares, rebuilds := 0, 0, 0
+		var enabled atomic.Bool
+		var checks, prepares, rebuilds atomic.Int32
 		w := &workerSearchIndexer{
 			moduleEnabled: func(context.Context) (bool, error) { return true, nil },
-			hybridEnabled: func(context.Context) (bool, error) { checks++; return enabled, nil },
-			prepare:       func(context.Context) error { prepares++; return nil },
+			hybridEnabled: func(context.Context) (bool, error) { checks.Add(1); return enabled.Load(), nil },
+			prepare:       func(context.Context) error { prepares.Add(1); return nil },
 			locales:       func(context.Context) ([]string, error) { return []string{"en"}, nil },
 			rebuild: func(context.Context, string) (semantic.IndexReceipt, error) {
-				rebuilds++
+				rebuilds.Add(1)
 				return semantic.IndexReceipt{}, nil
 			},
 			emit:     func(any) error { return nil },
@@ -209,14 +209,14 @@ func TestWorkerSearchIndexerHostPolicy(t *testing.T) {
 		synctest.Wait()
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		if checks != 3 || prepares != 0 || rebuilds != 0 {
-			t.Fatalf("keyword startup, wake and timer: checks=%d prepares=%d rebuilds=%d", checks, prepares, rebuilds)
+		if checks.Load() != 3 || prepares.Load() != 0 || rebuilds.Load() != 0 {
+			t.Fatalf("keyword startup, wake and timer: checks=%d prepares=%d rebuilds=%d", checks.Load(), prepares.Load(), rebuilds.Load())
 		}
-		enabled = true
+		enabled.Store(true)
 		time.Sleep(time.Minute)
 		synctest.Wait()
-		if checks != 4 || prepares != 1 || rebuilds != 1 {
-			t.Fatalf("enabled timer: checks=%d prepares=%d rebuilds=%d", checks, prepares, rebuilds)
+		if checks.Load() != 4 || prepares.Load() != 1 || rebuilds.Load() != 1 {
+			t.Fatalf("enabled timer: checks=%d prepares=%d rebuilds=%d", checks.Load(), prepares.Load(), rebuilds.Load())
 		}
 	})
 }
