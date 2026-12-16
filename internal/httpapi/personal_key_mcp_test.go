@@ -41,7 +41,8 @@ func TestPersonalKeyMCPToolsHTTPContract(t *testing.T) {
 	must(err)
 	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
 	// The key also holds publication, which a key never reaches over MCP.
-	issued, err := s.CreatePersonalKey(ctx, authority, "Key tools", storage.PersonalKeyPolicy{Capabilities: keyCapabilities([]string{"listArticles", "createDraft", "publish"}), Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
+	capabilities := append(keyCapabilities([]string{"listArticles", "createDraft", "publish"}), "forms")
+	issued, err := s.CreatePersonalKey(ctx, authority, "Key tools", storage.PersonalKeyPolicy{Capabilities: capabilities, Locale: "en", ExpiresAt: time.Now().Add(time.Hour)})
 	must(err)
 	protocol, err := oauthserver.New(oauthserver.Config{Issuer: "https://desk.example/oauth", Resource: "https://desk.example/mcp", Scopes: append(storage.AgentScopeNames(), "article:full-read"), RefreshTokens: true, Clients: []oauthserver.Client{{ID: "client", Name: "Key client", RedirectURIs: []string{"https://client.example/cb"}}}})
 	must(err)
@@ -82,7 +83,7 @@ func TestPersonalKeyMCPToolsHTTPContract(t *testing.T) {
 	for _, tool := range tools {
 		names = append(names, tool.Name)
 	}
-	assertAgentTools(t, names, []string{"listArticles", "createDraft"}, "publish")
+	assertAgentTools(t, names, []string{"listArticles", "createDraft"}, "publish", "forms")
 	for _, name := range []string{"publish", "unpublish", "schedule", "trashArticle"} {
 		if slices.Contains(names, name) {
 			t.Fatal("a key listed a publication tool", name)
@@ -110,4 +111,54 @@ func TestPersonalKeyMCPToolsHTTPContract(t *testing.T) {
 	if guide.Locale != "en" {
 		t.Fatal("writing guide answer changed")
 	}
+
+	// The key is English-only even though its owner can see both languages.
+	typ, field := uuid.New(), uuid.New()
+	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typ, Namespace: "test", Key: "survey", Label: "Survey",
+		Fields: []storage.FieldDefinition{{ID: field, Key: "count", Label: "Count", Kind: "integer"}}}))
+	for _, locale := range []string{"en", "fr"} {
+		_, err := s.SaveForm(ctx, site, 0, storage.FormDefinition{Key: "survey-" + locale, Locale: locale, Title: "Survey",
+			TypeID: typ, FieldIDs: []uuid.UUID{field}, NotifyFrom: "desk@example.org", NotifyTo: locale + "@example.org"})
+		must(err)
+		draft, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor,
+			Locale: locale, Title: "Survey", Slug: "survey-" + locale, Body: []byte(`[]`)})
+		must(err)
+		_, err = s.ReconcileContentQuality(ctx, storage.QualityCheck{SiteID: site, ActorID: actor, ContentID: draft.ContentID,
+			Revision: draft.Revision, ExpectedVersion: draft.Version, CompleteRules: []string{"missing_alt"},
+			Findings: []storage.QualityCandidate{{Rule: "missing_alt", Occurrence: "image-1"}}})
+		must(err)
+	}
+	read := func(name string, args map[string]any, dst any) {
+		t.Helper()
+		result := rpc("tools/call", map[string]any{"name": name, "arguments": args})
+		var parts []struct{ Text string }
+		must(json.Unmarshal(result["content"], &parts))
+		if len(parts) != 1 || string(result["isError"]) == "true" {
+			t.Fatalf("could not read %s", name)
+		}
+		must(json.Unmarshal([]byte(parts[0].Text), dst))
+	}
+	t.Run("scoped forms", func(t *testing.T) {
+		var page storage.SiteFormsPage
+		read("list_public_forms", map[string]any{}, &page)
+		if len(page.Items) != 1 || page.Items[0].Definition.Locale != "en" || page.NextCursor != "" {
+			t.Error("form listing exceeded the key's locale")
+		}
+	})
+	t.Run("scoped quality queue", func(t *testing.T) {
+		for _, args := range []map[string]any{{}, {"locale": "en"}, {"limit": 1}} {
+			var page struct {
+				Items []storage.QualityFinding `json:"items"`
+				Next  string                   `json:"next"`
+			}
+			read("list_quality_queue", args, &page)
+			if len(page.Items) != 1 || page.Items[0].Locale != "en" || page.Next != "" {
+				t.Error("quality queue exceeded the key's locale")
+			}
+		}
+		result := rpc("tools/call", map[string]any{"name": "list_quality_queue", "arguments": map[string]string{"locale": "fr"}})
+		if string(result["isError"]) != "true" {
+			t.Error("a different locale should be refused")
+		}
+	})
 }

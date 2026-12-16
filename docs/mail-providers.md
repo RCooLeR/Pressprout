@@ -80,6 +80,21 @@ Do not enter an API key into an arbitrary SMTP password field unless the provide
 
 ## Routing, rotation and operational checks
 
+For site-managed SMTP passwords and provider tokens, set `--mail-secrets-dir` or
+`PRESSPROUT_MAIL_SECRETS_DIR` to the same absolute directory on `serve` and every
+`worker`. Use a dedicated private directory (mode `0700`) containing only mail
+credentials that the site's mail administrators may use. They control which
+relay receives an SMTP password. Keep other secrets and deployment-managed
+credentials outside this directory.
+
+Use the absolute path returned by the Desk, such as `/run/pressprout/mail/smtp-password`.
+Files must be regular files directly in the directory. Names start with a lowercase
+letter and contain up to 48 lowercase letters, digits, hyphens or underscores.
+Before upgrading, move any existing site-managed credentials into the directory
+and update their references. A worker pauses delivery if a saved route references
+an unavailable or disallowed credential. Deployment routes supplied through
+`--smtp-routes-file` still accept absolute paths and paths relative to that file.
+
 Tools → Mail → Transport manages named SMTP, Postmark, SES, Mailgun and SendGrid connections, a default connection, sender-specific routes, sender overrides and explicit fallback settings. A worker using site-managed routes reloads the current configuration within ten seconds. If it cannot load the current version, it pauses delivery instead of retaining obsolete credentials. After rotating SMTP, Postmark, Mailgun or SendGrid credential files on all workers, use **Reload credentials** and check each worker's reported generation and load status. Workers with a deployment routes file or individual SMTP configuration keep their deployment configuration and require a restart. SES credential rotation follows its deployment credential provider.
 
 The routes document contains references to private files, not their contents. SES keys, profiles and workload identities stay outside that document. A configured reference or worker status does not prove that the remote provider will authorize a send. The operator's test-message action exercises the queued delivery path to the specified address; inspect the actual receiving mailbox and provider records when verifying a deployment.

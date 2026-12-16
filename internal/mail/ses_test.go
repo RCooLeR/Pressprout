@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/kit/awsses"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/google/uuid"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 type sesCredentials struct{}
@@ -28,7 +28,7 @@ func (f sesRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { retur
 
 func TestSESRoutesAndSubmission(t *testing.T) {
 	document := []byte(`{"version":1,"default":"ses","connections":{"ses":{"transport":"ses","region":"us-east-1","configuration_set":"mail","from_address":"verified@example.test"}}}`)
-	routes, err := LoadSiteRoutes(document, nil)
+	routes, err := LoadSiteRoutes(document, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestSESInvalidRoutesAndCredentialFailure(t *testing.T) {
 		`{"version":1,"default":"ses","connections":{"ses":{"transport":"ses","region":"us-east-1","token_file":"/secret"}}}`,
 		`{"version":1,"default":"ses","connections":{"ses":{"transport":"ses","region":"us-east-1","configuration_set":"bad space"}}}`,
 	} {
-		if ValidateRoutesDocument([]byte(document)) == nil {
+		if ValidateRoutesDocument([]byte(document), "") == nil {
 			t.Fatalf("accepted invalid SES document: %s", document)
 		}
 	}

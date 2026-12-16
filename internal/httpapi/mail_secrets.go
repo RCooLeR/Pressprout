@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -16,8 +15,6 @@ import (
 
 const maxManagedSecretBytes = 1024
 
-var managedSecretKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,47}$`)
-
 type mailSecretMeta struct {
 	BaseVersion   int64  `json:"base_version,omitempty"`
 	RoutesVersion int64  `json:"routes_version,omitempty"`
@@ -25,10 +22,6 @@ type mailSecretMeta struct {
 	Path          string `json:"path"`
 	Exists        bool   `json:"exists"`
 	UpdatedAt     string `json:"updated_at,omitempty"`
-}
-
-func validManagedSecretKey(key string) bool {
-	return managedSecretKeyPattern.MatchString(key)
 }
 
 func (a *API) mailSecretsEnabled() bool {
@@ -59,7 +52,7 @@ func (a *API) mailSecretKeys() []string {
 			continue
 		}
 		name := entry.Name()
-		if validManagedSecretKey(name) {
+		if mail.ValidManagedSecretKey(name) {
 			keys = append(keys, name)
 		}
 	}
@@ -79,7 +72,7 @@ func (a *API) saveMailSecret(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	key := r.PathValue("key")
-	if !validManagedSecretKey(key) {
+	if !mail.ValidManagedSecretKey(key) {
 		problem(w, http.StatusUnprocessableEntity, "secret-key", "Secret key must start with a lowercase letter and use only lowercase letters, digits, hyphens, or underscores (up to 48 characters).")
 		return
 	}
@@ -161,7 +154,7 @@ func (a *API) deleteMailSecret(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	key := r.PathValue("key")
-	if !validManagedSecretKey(key) {
+	if !mail.ValidManagedSecretKey(key) {
 		problem(w, http.StatusUnprocessableEntity, "secret-key", "Invalid secret key.")
 		return
 	}
@@ -204,6 +197,6 @@ func (a *API) testMailConnection(w http.ResponseWriter, r *http.Request, p acces
 	if !decode(w, r, &req, 4<<10) {
 		return
 	}
-	result := mail.TestConnection(r.Context(), req)
+	result := mail.TestConnection(r.Context(), req, a.mailSecretsDir)
 	writeJSON(w, http.StatusOK, result)
 }

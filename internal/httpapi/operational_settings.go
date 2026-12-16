@@ -84,7 +84,11 @@ func (a *API) saveOperationalSettings(w http.ResponseWriter, r *http.Request, p 
 			return
 		}
 	}
-	saved, err := a.store.SaveOperationalSettings(r.Context(), a.siteID, *in.ExpectedVersion, storage.OperationalSettings{
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	saved, err := a.store.SaveOperationalSettings(r.Context(), authority, *in.ExpectedVersion, storage.OperationalSettings{
 		TrustedProxies:        strings.Join(proxyEntries, "\n"),
 		ClientIPHeader:        in.ClientIPHeader,
 		NewsPublicationName:   in.NewsPublicationName,
@@ -104,7 +108,7 @@ func (a *API) saveOperationalSettings(w http.ResponseWriter, r *http.Request, p 
 		problem(w, http.StatusConflict, "stale", "Operational settings changed elsewhere. Reload and try again.")
 		return
 	case err != nil:
-		failure(w, err)
+		editorialAuthorityFailure(w, err)
 		return
 	}
 	if a.onOperationalSettingsChanged != nil {

@@ -114,23 +114,30 @@ func (s *Store) ReadOperationalSettings(ctx context.Context, siteID uuid.UUID) (
 	return out, nil
 }
 
-// SaveOperationalSettings updates the site's operational settings with optimistic locking.
-func (s *Store) SaveOperationalSettings(ctx context.Context, siteID uuid.UUID, expectedVersion int64, in OperationalSettings) (OperationalSettings, error) {
-	if siteID == uuid.Nil || expectedVersion < 0 {
+// SaveOperationalSettings holds the site's current settings grant and session through commit.
+func (s *Store) SaveOperationalSettings(ctx context.Context, a EditorialAuthority, expectedVersion int64, in OperationalSettings) (OperationalSettings, error) {
+	if expectedVersion < 0 {
 		return OperationalSettings{}, ErrInvalid
 	}
 	clean, err := ValidateOperationalSettings(in)
 	if err != nil {
 		return OperationalSettings{}, err
 	}
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	site := s.id(siteID)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return OperationalSettings{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	grant, expiry, err := s.lockDeskSession(ctx, tx, a)
+	if err != nil {
+		return OperationalSettings{}, err
+	}
+	if !grant.Allows("settings", "") {
+		return OperationalSettings{}, ErrForbidden
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	site := s.id(a.SiteID)
 	if expectedVersion == 0 {
 		var existing int64
 		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_operational_settings WHERE site_id = ?`), site).Scan(&existing)
@@ -178,6 +185,9 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, siteID uuid.UUID, e
 		clean.Version = expectedVersion + 1
 	}
 	clean.UpdatedAt = now
+	if !s.now().Before(expiry) {
+		return OperationalSettings{}, ErrEditorialCredentials
+	}
 	if err := tx.Commit(); err != nil {
 		return OperationalSettings{}, err
 	}

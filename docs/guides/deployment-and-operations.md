@@ -183,7 +183,7 @@ Rehearse [recovery](../upgrades-and-deployment.md#readiness-and-recovery) before
 
 ## 6. Outbound Mail Providers
 
-Configure mail transports in **Settings › Mail** (with `--mail-secrets-dir` set to an absolute `0700` directory for write-only secrets) or via CLI routes:
+Configure mail transports in **Settings › Mail** or via CLI routes. For [site-managed mail credential files](../mail-providers.md#routing-rotation-and-operational-checks), set `--mail-secrets-dir` on both `serve` and `worker`.
 - **Built-in direct delivery** (zero-config fallback)
 - **SMTP** (STARTTLS / implicit TLS)
 - **Mailgun**, **SendGrid**, **Amazon SES**, and **Postmark** (with authenticated Postmark delivery/bounce webhook ingestion via `--postmark-event-username`, `--postmark-event-password-file`, `--postmark-event-key-file`)
