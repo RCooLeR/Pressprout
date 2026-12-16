@@ -2,13 +2,11 @@ package app
 
 import (
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
@@ -94,32 +92,6 @@ func schemaCommand(output io.Writer) *cli.Command {
 			},
 		}},
 	}
-}
-
-func loadWebhookKey(path string) ([]byte, error) {
-	raw, err := readBoundedTextFile(path, 66)
-	if err != nil {
-		return nil, errors.New("cannot read webhook encryption key file")
-	}
-	key, err := hex.DecodeString(strings.TrimSuffix(strings.TrimSuffix(raw, "\n"), "\r"))
-	if err != nil || len(key) != 32 {
-		return nil, errors.New("webhook encryption key file must contain 64 hexadecimal digits")
-	}
-	return key, nil
-}
-
-func prepareWebhookSecrets(ctx context.Context, c *cli.Command, store *storage.Store) error {
-	path := c.String("webhook-secret-key-file")
-	if path == "" {
-		return nil
-	}
-	key, err := loadWebhookKey(path)
-	if err != nil {
-		return err
-	}
-	store.SetWebhookSecretKey(key)
-	clear(key)
-	return store.PrepareWebhookSecrets(ctx)
 }
 
 func openCommandStore(ctx context.Context, c *cli.Command) (*storage.Store, error) {
