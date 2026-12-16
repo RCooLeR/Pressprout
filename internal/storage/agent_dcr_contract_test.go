@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -50,6 +51,9 @@ func TestAgentSiteApprovalAndDCRContract(t *testing.T) {
 	if !IsDCRClientID(client.ClientID) {
 		t.Fatalf("unexpected DCR client_id %q", client.ClientID)
 	}
+	if client.ExpiresAt.Sub(client.CreatedAt) > 15*time.Minute {
+		t.Error("an unapproved registration reserved long-lived capacity")
+	}
 	lookedUp, err := s.LookupAgentDCRClient(ctx, contractSite, client.ClientID)
 	must(err)
 	if lookedUp.ClientName != "Local CLI" || len(lookedUp.RedirectURIs) != 1 {
@@ -60,6 +64,19 @@ func TestAgentSiteApprovalAndDCRContract(t *testing.T) {
 	f := agentFixture{config: config, client: client.ClientID}
 	p, browser := f.pending(t, ctx, s, "settings themes")
 	code, err := f.approve(ctx, s, admin, p, browser, "settings", "themes")
+	must(err)
+	approved, err := s.LookupAgentDCRClient(ctx, contractSite, client.ClientID)
+	must(err)
+	if approved.ExpiresAt.Before(client.CreatedAt.Add(DCRClientLifetime)) {
+		t.Fatal("approval did not retain the client")
+	}
+	// A full registration table should still admit another provisional client
+	// while retaining any registration approved by an operator.
+	for range MaxSiteDCRClients {
+		_, err = s.RegisterAgentDCRClient(ctx, contractSite, "Local CLI", client.RedirectURIs)
+		must(err)
+	}
+	_, err = s.LookupAgentDCRClient(ctx, contractSite, client.ClientID)
 	must(err)
 	token, _, err := f.exchange(ctx, s, p, code)
 	must(err)

@@ -36,7 +36,7 @@ func (a *API) remoteFlow(w http.ResponseWriter, r *http.Request) (storage.Remote
 		return storage.RemoteMCPPending{}, browser, false
 	}
 	p, err := a.store.ReadRemoteMCPPending(r.Context(), a.siteID, id, browser, a.remoteMCP.Protocol.Fingerprint(), a.remoteMCP.Generation)
-	if err != nil {
+	if err != nil || !a.remoteMCP.AllowsCallback(p.RedirectURI) {
 		problem(w, 404, "not-found", "The client request is unavailable.")
 		return storage.RemoteMCPPending{}, browser, false
 	}

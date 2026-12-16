@@ -307,6 +307,11 @@ func (s *Store) ApproveAgentConnection(ctx context.Context, a AgentApproval) (uu
 		if grant.Held()&capAgents == 0 || selected&^requested != 0 || selected&^agentEligible(grant) != 0 {
 			return ErrForbidden
 		}
+		if IsDCRClientID(p.ClientID) {
+			if err := s.approveDCRClient(ctx, tx, a.SiteID, p.ClientID); err != nil {
+				return err
+			}
+		}
 		version, err := s.credentialVersion(ctx, tx, a.SiteID, a.ActorID)
 		if err != nil {
 			return err
