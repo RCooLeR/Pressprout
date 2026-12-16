@@ -212,6 +212,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			if err = store.CheckSchema(ctx); err != nil {
 				return err
 			}
+			if err := prepareWebhookSecrets(ctx, c, store); err != nil {
+				return err
+			}
 			siteID, hostID, err := publicationIdentity(ctx, c, store)
 			if err != nil {
 				return err

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -19,6 +20,27 @@ import (
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 )
+
+// AllowsCallback keeps a client listener outside the desk cookie's host.
+// Browsers share host-only cookies across ports, including on loopback.
+func (s *Server) AllowsCallback(raw string) bool {
+	desk, err := url.Parse(s.Origin)
+	if err != nil || desk.Hostname() == "" {
+		return false
+	}
+	target, err := url.Parse(raw)
+	if err != nil || target.Hostname() == "" {
+		return false
+	}
+	host := func(u *url.URL) string {
+		name := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+		if ip, err := netip.ParseAddr(name); err == nil {
+			return ip.Unmap().String()
+		}
+		return name
+	}
+	return host(desk) != host(target)
+}
 
 // FlowCookieName selects a host-only secure production cookie and a loopback-only dev cookie.
 func FlowCookieName(secure bool) string {
@@ -173,6 +195,10 @@ func (s *Server) AuthorizationHandler() http.Handler {
 		}
 		if err != nil {
 			http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if !s.AllowsCallback(request.RedirectURI) {
+			refuseRequest(w, "use a callback host different from the publishing desk host, even if the port is different")
 			return
 		}
 		if reason := scopeConflict(request.ClientID, request.Scopes); reason != "" {

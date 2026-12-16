@@ -35,12 +35,13 @@ var ErrResetPending = errors.New("an earlier password link is still usable")
 // transaction it enrolls the operator-supplied address as the account's
 // recovery address and queues a link that chooses the first password. The
 // mail builder may be called again on a transaction retry.
-func (s *Store) CreateInvitedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant,
+func (s *Store) CreateInvitedSiteUser(ctx context.Context, a EditorialAuthority, username, verifier string, grant UserGrant,
 	email string, digest [32]byte, makeMail func(email string) (MailIntent, error)) (ManagedSiteUser, error) {
 	if !ValidMailAddress(email) || makeMail == nil || digest == [32]byte{} {
 		return ManagedSiteUser{}, ErrInvalid
 	}
-	return s.createManagedSiteUser(ctx, siteID, actorID, username, verifier, grant, func(tx *sql.Tx, user ManagedSiteUser) error {
+	siteID := a.SiteID
+	return s.createManagedSiteUser(ctx, a, username, verifier, grant, func(tx *sql.Tx, user ManagedSiteUser) error {
 		mailID, created, err := s.enqueueRecoveryLink(ctx, tx, siteID, email, makeMail)
 		if err != nil {
 			return err
@@ -50,7 +51,7 @@ func (s *Store) CreateInvitedSiteUser(ctx context.Context, siteID, actorID uuid.
 			s.id(siteID), s.id(user.UserID), email, digest[:], created.Add(InvitationLifetime), user.Version, s.id(mailID)); err != nil {
 			return err
 		}
-		return s.writeAccountAudit(ctx, tx, siteID, actorID, AuditAccountInvited, user.UserID, "", nil)
+		return s.writeAccountAudit(ctx, tx, siteID, a.ActorID, AuditAccountInvited, user.UserID, "", nil)
 	})
 }
 

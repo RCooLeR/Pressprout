@@ -50,6 +50,8 @@ holds no client secrets: every client is public and uses the authorization code 
 S256 PKCE. A registered redirect is matched exactly, except that a client marked `"native": true` (an
 installed application, RFC 8252) may use its loopback redirects on any port, as command-line agents
 pick a free port at run time. Loopback redirects are accepted in production only for native clients.
+The callback must use a different host from the Desk. Browsers share cookies across ports.
+For a development Desk on `localhost:8080`, use a callback on `127.0.0.1` or `[::1]`.
 The clients list may be empty: agents can also identify themselves with a
 [client ID metadata document](#agents-that-identify-themselves) the site fetches, or—when explicitly enabled
 in **Settings › Agents › Local client registration**—register via loopback-only RFC 7591 dynamic client
@@ -208,8 +210,9 @@ Native desktop and CLI clients that do not yet support Client ID Metadata Docume
 (off by default; schemas 354–355). When enabled, `/.well-known/oauth-authorization-server/oauth` advertises
 `registration_endpoint`. Registration strictly enforces public PKCE-only clients
 (`token_endpoint_auth_method: "none"`), loopback redirect URIs only (`http://127.0.0.1`, `http://[::1]`, or
-`http://localhost`), rate limiting, and a per-site cap of 128 active 30-day clients. Every connection still
-requires interactive user approval in the consent screen, and turning the setting off revokes existing
+`http://localhost`), rate limiting, and a per-site cap of 128 registrations. A new registration
+expires after ten minutes. At capacity, a new registration can replace an unapproved one.
+Interactive consent retains the client for 30 days. Turning the setting off revokes existing
 dynamically registered connections.
 
 ### Agents that identify themselves

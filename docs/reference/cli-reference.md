@@ -12,6 +12,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `--dsn-file` | `PRESSPROUT_DB_DSN_FILE` | Path to private file holding the database DSN. |
 | `--mail-search-key-file` | `PRESSPROUT_MAIL_SEARCH_KEY_FILE` | Optional private key file for encrypted mail recipient search indexing. |
 | `--postmark-event-key-file` | `PRESSPROUT_POSTMARK_EVENT_KEY_FILE` | Private key file for Postmark event webhook verification. |
+| `--webhook-secret-key-file` | `PRESSPROUT_WEBHOOK_SECRET_KEY_FILE` | Shared 64-hex encryption key file for outbound webhook signing secrets on `serve` and `worker`. |
 
 ---
 

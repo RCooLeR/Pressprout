@@ -15,10 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/RCooLeR/kit/webauth/oauthserver"
-	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
@@ -31,6 +27,10 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/kit/webauth/oauthserver"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"sync/atomic"
 )
 
@@ -59,19 +59,20 @@ type Server struct {
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner
 	// Traces, Logs, Cache, JobPool and Modules enable MCP diagnostics, observability, ops and module tools.
-	Traces        *diagnostics.Store
-	Logs          *diagnostics.LogStore
-	Cache         httpserver.CacheController
-	JobPool       *jobs.Pool
-	Modules       *extension.Registry
-	PublicOrigin  *url.URL
-	PublicHandler http.Handler
-	callsTotal    atomic.Int64
-	errorsTotal atomic.Int64
-	outbound        *http.Client
-	admissionMu     sync.Mutex
-	nextAdmission   time.Time
-	bodyTimeout     time.Duration
+	Traces           *diagnostics.Store
+	Logs             *diagnostics.LogStore
+	Cache            httpserver.CacheController
+	JobPool          *jobs.Pool
+	Modules          *extension.Registry
+	PublicOrigin     *url.URL
+	PublicHandler    http.Handler
+	callsTotal       atomic.Int64
+	errorsTotal      atomic.Int64
+	outbound         *http.Client
+	admissionMu      sync.Mutex
+	nextAdmission    time.Time
+	nextRegistration time.Time
+	bodyTimeout      time.Duration
 	// slotWait bounds how long a call waits for the large-payload slot.
 	slotWait time.Duration
 	// Previews issues draft preview links for agent connections when the

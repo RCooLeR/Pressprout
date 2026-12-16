@@ -72,7 +72,7 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		defer provider.Close()
 		previous := api.providerAnalytics
 		defer func() { api.providerAnalytics = previous }()
-		api.providerAnalytics = provideranalytics.NewService(store, nil).WithEndpoints(provideranalytics.Endpoints{PageSpeedBase: provider.URL})
+		api.providerAnalytics = provideranalytics.NewService(store, nil).WithEndpoints(provider.Client(), provideranalytics.Endpoints{PageSpeedBase: provider.URL})
 		for _, tc := range []struct {
 			body string
 			want string

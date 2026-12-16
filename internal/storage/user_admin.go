@@ -278,8 +278,52 @@ func (s *Store) requireManagedGrantTargets(ctx context.Context, tx *sql.Tx, site
 	return nil
 }
 
-// SetManagedSiteUserGrant updates an immutable account ID and expires its sessions.
+// A desk account write locks the issuing session and its current grant after
+// serializing access changes. Recheck expiry after all side effects, on every retry.
+func (s *Store) runDeskUserWrite(ctx context.Context, a EditorialAuthority, apply func(*sql.Tx, UserGrant) error) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.lockManagedAccessGeneration(ctx, tx, a.SiteID); err != nil {
+			return err
+		}
+		actor, expiry, err := s.lockDeskSession(ctx, tx, a)
+		if err != nil {
+			return err
+		}
+		if !actor.Allows("users", "") {
+			return ErrForbidden
+		}
+		if err := apply(tx, actor); err != nil {
+			return err
+		}
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
+		}
+		return nil
+	})
+}
+
+// SetDeskSiteUserGrant changes an account's grant under a live desk session.
+func (s *Store) SetDeskSiteUserGrant(ctx context.Context, a EditorialAuthority, userID uuid.UUID, expected int64, grant UserGrant) (ManagedSiteUser, error) {
+	return s.setManagedSiteUserGrant(ctx, a.SiteID, a.ActorID, userID, expected, grant, func(apply func(*sql.Tx, UserGrant) error) error {
+		return s.runDeskUserWrite(ctx, a, apply)
+	})
+}
+
+// SetManagedSiteUserGrant is for trusted, non-HTTP callers without a desk session.
 func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grant UserGrant) (ManagedSiteUser, error) {
+	return s.setManagedSiteUserGrant(ctx, siteID, actorID, userID, expected, grant, func(apply func(*sql.Tx, UserGrant) error) error {
+		return s.runWrite(ctx, func(tx *sql.Tx) error {
+			actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
+			if err != nil {
+				return err
+			}
+			return apply(tx, actor)
+		})
+	})
+}
+
+func (s *Store) setManagedSiteUserGrant(ctx context.Context, siteID, actorID, userID uuid.UUID, expected int64, grant UserGrant,
+	run func(func(*sql.Tx, UserGrant) error) error) (ManagedSiteUser, error) {
 	if siteID == uuid.Nil || actorID == uuid.Nil || userID == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
 		return ManagedSiteUser{}, ErrInvalid
 	}
@@ -288,12 +332,7 @@ func (s *Store) SetManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		return ManagedSiteUser{}, err
 	}
 	var result ManagedSiteUser
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		// Advance the access generation only for an accepted change.
-		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
-		if err != nil {
-			return err
-		}
+	err = run(func(tx *sql.Tx, actor UserGrant) error {
 		site, user := s.id(siteID), s.id(userID)
 		result, err = scanManagedSiteUser(tx.QueryRowContext(ctx, s.bind(`SELECT `+managedUserColumns+` FROM site_users
 			WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL FOR UPDATE`), site, user))
@@ -492,14 +531,15 @@ func (s *Store) ReadManagedSiteUser(ctx context.Context, siteID, actorID, userID
 // CreateManagedSiteUser adds an account with an initial password verifier for a
 // current site-wide operator. The username must already be lower case; a login
 // another live account holds is a conflict.
-func (s *Store) CreateManagedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant) (ManagedSiteUser, error) {
-	return s.createManagedSiteUser(ctx, siteID, actorID, username, verifier, grant, nil)
+func (s *Store) CreateManagedSiteUser(ctx context.Context, a EditorialAuthority, username, verifier string, grant UserGrant) (ManagedSiteUser, error) {
+	return s.createManagedSiteUser(ctx, a, username, verifier, grant, nil)
 }
 
 // createManagedSiteUser runs after, when set, in the creating transaction once
 // the account and its first grant exist.
-func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.UUID, username, verifier string, grant UserGrant,
+func (s *Store) createManagedSiteUser(ctx context.Context, a EditorialAuthority, username, verifier string, grant UserGrant,
 	after func(tx *sql.Tx, user ManagedSiteUser) error) (ManagedSiteUser, error) {
+	siteID, actorID := a.SiteID, a.ActorID
 	if siteID == uuid.Nil || actorID == uuid.Nil || username == "" || username != strings.ToLower(username) || !validUserListKey(username) || verifier == "" {
 		return ManagedSiteUser{}, ErrInvalid
 	}
@@ -512,11 +552,7 @@ func (s *Store) createManagedSiteUser(ctx context.Context, siteID, actorID uuid.
 		return ManagedSiteUser{}, err
 	}
 	var result ManagedSiteUser
-	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
-		if err != nil {
-			return err
-		}
+	err = s.runDeskUserWrite(ctx, a, func(tx *sql.Tx, actor UserGrant) error {
 		if err := s.requireManagedGrantTargets(ctx, tx, siteID, custom); err != nil {
 			return err
 		}

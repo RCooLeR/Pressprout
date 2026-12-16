@@ -23,7 +23,7 @@ https://your-site.example/mcp
 3. **Rotating refresh tokens with reuse detection**: Any stolen/replayed refresh token revokes the entire token family automatically.
 4. **Allowed Clients & Opt-in Loopback DCR**:
    - Cloud clients (`claude.ai`, `vscode.dev`, etc.) authenticate using allowlisted OAuth Client ID Metadata Documents configured in **Settings › Agents**.
-   - Local desktop/CLI agents (Claude Code, Cursor, local scripts) can use **opt-in Loopback-only RFC 7591 Dynamic Client Registration (`POST /oauth/register`)** — toggleable live in **Settings › Agents**, strictly fenced to `127.0.0.1` / `[::1]` / `localhost` redirect URIs so untrusted internet clients can never self-register.
+   - Enable [loopback registration](../remote-mcp.md#opt-in-loopback-only-dynamic-client-registration) in **Settings › Agents** for native clients. The public `POST /oauth/register` endpoint accepts callbacks on `127.0.0.1`, `[::1]` or `localhost` using a host different from the Desk. Registrations are provisional for ten minutes. Access requires user approval.
 5. **Personal Integration Keys over MCP**: For headless automation scripts, send `Authorization: Bearer <personal-key>` directly to `/mcp` (scoped to reads and draft-only writes, max 30 days, never bypasses approval policies).
 
 ---

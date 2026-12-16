@@ -29,16 +29,29 @@ func TestTestConnectionValidatesAPIAndSMTPConfig(t *testing.T) {
 	}
 }
 
-func TestSMTPProbeChecksCredentialsBeforeDial(t *testing.T) {
+func TestSMTPProbeRejectsPrivateAndPlaintextDestinations(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	for _, addr := range []string{"127.0.0.1:587", "[::1]:465", "[::ffff:10.0.0.1]:587", "localhost:587", "mail.internal:465", "192.168.1.1:25", "mail.example:https"} {
+		for _, mode := range []string{"starttls", "implicit"} {
+			if got := TestConnection(ctx, ProbeRequest{Address: addr, Mode: mode}, ""); got.OK || got.Stage != "config" {
+				t.Errorf("expected configuration refusal for %s %s, got %s", addr, mode, got.Stage)
+			}
+		}
+	}
+	if got := TestConnection(ctx, ProbeRequest{Address: "smtp.example:25", Mode: "plain", AllowLocalPlaintext: true}, ""); got.Stage != "config" {
+		t.Errorf("plaintext probe reached %s", got.Stage)
+	}
+}
+
+func TestSMTPProbeValidatesReferencesWithoutOpeningCredentials(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // A valid credential can reach the dial step without making a connection.
 	dir := t.TempDir()
 	path := filepath.Join(dir, "smtp-password")
-	if err := os.WriteFile(path, []byte("fixture\r\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	// A credential need not even exist for a connectivity-only check.
 	for _, mode := range []string{"starttls", "implicit"} {
-		req := ProbeRequest{Address: "127.0.0.1:587", Mode: mode, Username: "mailer", PasswordFile: path}
+		req := ProbeRequest{Address: "smtp.example:587", Mode: mode, Username: "mailer", PasswordFile: path}
 		for _, root := range []string{"", t.TempDir(), dir} {
 			want := "credentials"
 			if root == dir {

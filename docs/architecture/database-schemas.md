@@ -12,14 +12,14 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | **MySQL** | 8.4 LTS | MySQL 8.4, 9.x | `github.com/go-sql-driver/mysql` |
 | **MariaDB** | 11.4 LTS | MariaDB 11.4, 12.3+ | `github.com/go-sql-driver/mysql` |
 
-### Core Schema Versioning (`372`)
+### Core Schema Versioning (`380`)
 - Embedded SQL migrations live under `internal/storage/migrations/{postgres,mysql,mariadb}/`; the required version is `coreSchemaVersion` in `internal/storage/migrate.go`.
 - **Squashed baseline**: `000317_baseline.up.sql` establishes the foundation schema.
-- **Incremental migrations (`000318` → `000372`)**: Each change is paired (`.up.sql` / `.down.sql`) across all three engines.
+- **Incremental migrations (`000318` → `000380`)** pair each change with a downgrade across all three engines. MariaDB uses the MySQL scripts unless it has its own version.
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000372`)
+### Recent Schema Evolution (`000318` – `000380`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -43,6 +43,8 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `370` | Download history | Archive a package version without deleting the binding referenced by previous grants. Restore archived versions before downgrading. |
 | `371` | Review reassignment | Changing the reviewer increments the review version so stale decisions cannot be submitted. Reassigned reviews can prevent downgrade. |
 | `372` | Redirect audit details | Optional host, source path and previous and new status codes for redirect changes |
+| `373`–`379` | Forms, provisioning, accounts, media, modules and publication | Deleted form versions, pending routing and administrator email changes, captions, module data lifecycle, publication subscriptions and feed changes |
+| `380` | Outbound webhook encryption | `outbound_webhooks.secret_hmac` holds an authenticated ciphertext for signing secrets up to 128 bytes. Downgrades refuse while sealed secrets remain. |
 
 ---
 

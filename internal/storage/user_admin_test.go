@@ -1,12 +1,22 @@
 package storage
 
 import (
+	"crypto/sha256"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+func managedTestSession(t *testing.T, store *Store, site, actor uuid.UUID) EditorialAuthority {
+	t.Helper()
+	a := EditorialAuthority{Kind: EditorialSession, SiteID: site, ActorID: actor, SessionDigest: sha256.Sum256(actor[:])}
+	if err := store.CreateUserSession(t.Context(), site, actor, 1, a.SessionDigest, store.now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
 
 func TestManagedSiteUserContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
@@ -165,19 +175,21 @@ func TestManagedSiteUserContract(t *testing.T) {
 	viewSite := uuid.New()
 	viewAdmin := create(viewSite, "view-admin", "admin", true)
 	viewEditor := create(viewSite, "view-editor", "editor", false)
+	adminSession := managedTestSession(t, store, viewSite, viewAdmin)
+	editorSession := managedTestSession(t, store, viewSite, viewEditor)
 	_, err = store.SetSiteRole(ctx, viewSite, "custom:reader", "Reader", []string{"seo"}, 0)
 	must(err)
-	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewEditor, "blocked", "fixture-verifier", UserGrant{Role: "editor"})
+	_, err = store.CreateManagedSiteUser(ctx, editorSession, "blocked", "fixture-verifier", UserGrant{Role: "editor"})
 	want(err, ErrForbidden)
-	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "Upper", "fixture-verifier", UserGrant{Role: "editor"})
+	_, err = store.CreateManagedSiteUser(ctx, adminSession, "Upper", "fixture-verifier", UserGrant{Role: "editor"})
 	want(err, ErrInvalid)
-	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "missing-role", "fixture-verifier", UserGrant{Role: "custom:missing"})
+	_, err = store.CreateManagedSiteUser(ctx, adminSession, "missing-role", "fixture-verifier", UserGrant{Role: "custom:missing"})
 	want(err, ErrInvalid)
-	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "scoped-admin", "fixture-verifier", UserGrant{Role: "admin", Locale: "uk"})
+	_, err = store.CreateManagedSiteUser(ctx, adminSession, "scoped-admin", "fixture-verifier", UserGrant{Role: "admin", Locale: "uk"})
 	want(err, ErrInvalid)
-	_, err = store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "view-editor", "fixture-verifier", UserGrant{Role: "editor"})
+	_, err = store.CreateManagedSiteUser(ctx, adminSession, "view-editor", "fixture-verifier", UserGrant{Role: "editor"})
 	want(err, ErrConflict)
-	reader, err := store.CreateManagedSiteUser(ctx, viewSite, viewAdmin, "reader", "fixture-verifier", UserGrant{Role: "custom:reader", Locale: "UK"})
+	reader, err := store.CreateManagedSiteUser(ctx, adminSession, "reader", "fixture-verifier", UserGrant{Role: "custom:reader", Locale: "UK"})
 	must(err)
 	if reader.Username != "reader" || reader.Role != "custom:reader" || reader.Locale != "uk" || reader.Version != 1 {
 		t.Fatalf("created account = %+v", reader)

@@ -28,6 +28,7 @@ func TestAccountIdentityContract(t *testing.T) {
 	editor, err := store.CreateSiteUser(ctx, site, "editor", "verifier", UserGrant{Role: "editor"}, false)
 	want(err, nil)
 	expiry := time.Now().UTC().Add(time.Hour)
+	authority := managedTestSession(t, store, site, admin)
 	version := func(user uuid.UUID) int64 {
 		t.Helper()
 		var v int64
@@ -134,7 +135,7 @@ func TestAccountIdentityContract(t *testing.T) {
 	})
 
 	t.Run("first grant history", func(t *testing.T) {
-		added, err := store.CreateManagedSiteUser(ctx, site, admin, "translator", "verifier", UserGrant{Role: "translator", Locale: "uk"})
+		added, err := store.CreateManagedSiteUser(ctx, authority, "translator", "verifier", UserGrant{Role: "translator", Locale: "uk"})
 		want(err, nil)
 		history, err := store.ManagedUserGrantHistory(ctx, site, admin, added.UserID, 0, 10)
 		want(err, nil)
@@ -406,7 +407,12 @@ func TestAccountIdentityContract(t *testing.T) {
 	})
 
 	t.Run("first grant history", func(t *testing.T) {
-		added, err := store.CreateManagedSiteUser(ctx, site, admin, "returning", "verifier", UserGrant{Role: "editor"})
+		// Enrolling the operator in TOTP earlier in this contract ends the old session.
+		if !live(authority.SessionDigest) {
+			authority.SessionDigest = [32]byte{61}
+			want(store.CreateUserSessionWithTOTP(ctx, site, admin, version(admin), authority.SessionDigest, expiry, 24), nil)
+		}
+		added, err := store.CreateManagedSiteUser(ctx, authority, "returning", "verifier", UserGrant{Role: "editor"})
 		want(err, nil)
 		history, err := store.ManagedUserGrantHistory(ctx, site, admin, added.UserID, 0, 10)
 		if err != nil || len(history) != 1 {
