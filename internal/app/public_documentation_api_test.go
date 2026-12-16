@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestPublicDocumentationAPIContract(t *testing.T) {
@@ -113,7 +113,7 @@ func TestPublicDocumentationAPIContract(t *testing.T) {
 	tag := initial.Header().Get("ETag")
 	markdown := request("GET", logical+"&format=markdown", "", 200)
 	markdownTag := markdown.Header().Get("ETag")
-	if !strings.Contains(markdown.Body.String(), `Software release: v0\.1\.0`) || !strings.Contains(markdown.Body.String(), "Published documentation") || strings.Contains(markdown.Body.String(), "/v2/") {
+	if !strings.Contains(markdown.Body.String(), "Software release: v0.1.0\n") || !strings.Contains(markdown.Body.String(), "Published documentation") || strings.Contains(markdown.Body.String(), "/v2/") {
 		t.Fatal("Markdown omitted exact release context or mixed translations")
 	}
 	request("HEAD", logical+"&format=markdown", markdownTag, 304)

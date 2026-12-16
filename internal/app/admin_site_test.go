@@ -141,8 +141,8 @@ func TestAdminSite(t *testing.T) {
 		want int
 	}{{"/admin", http.StatusTemporaryRedirect}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
 		rh, _, _ := call(first, "GET", adminHost, route.path, nil, nil, "", "", route.want)
-		if route.path == "/admin" && rh.Get("Location") != "/admin/" {
-			t.Fatal("missing redirect to the admin directory")
+		if route.want >= 300 && route.want < 400 && rh.Get("Location") != "/admin/" {
+			t.Fatalf("%s redirects to %q", route.path, rh.Get("Location"))
 		}
 		if rh.Get("Cache-Control") != "private, no-store" || rh.Get("CDN-Cache-Control") != "no-store" ||
 			rh.Get("Pragma") != "no-cache" || rh.Get("Expires") != "0" {
