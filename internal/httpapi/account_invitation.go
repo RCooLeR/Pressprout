@@ -18,13 +18,13 @@ import (
 
 // inviteSiteUser creates an account that waits for its holder to choose a
 // password from the mailed link. The mail is in the operator's desk language.
-func (a *API) inviteSiteUser(r *http.Request, p access.Principal, username, email string, role access.Role, locale string) (storage.ManagedSiteUser, error) {
+func (a *API) inviteSiteUser(r *http.Request, authority storage.EditorialAuthority, username, email string, role access.Role, locale string) (storage.ManagedSiteUser, error) {
 	language := recoveryLanguage(r.Header.Values("Accept-Language"))
 	notification, text, err := a.recoveryText(r, templates.AccountInvitation, language)
 	if err != nil {
 		return storage.ManagedSiteUser{}, err
 	}
-	return a.identity.InviteManagedUser(r.Context(), p, username, email, role, locale, func(email, token string) (storage.MailIntent, error) {
+	return a.identity.InviteManagedUser(r.Context(), authority, username, email, role, locale, func(email, token string) (storage.MailIntent, error) {
 		link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/", Fragment: "accept-invitation=" + token}
 		subject, body := notification.Render(text.Text, map[string]string{
 			"invite_link": link.String(), "username": username, "expires_hours": strconv.Itoa(storage.InvitationHours)})

@@ -40,10 +40,11 @@ func TestUserManagerScopeContract(t *testing.T) {
 	want(err, ErrForbidden)
 	want(store.DeleteManagedSiteRole(ctx, site, manager, "custom:boss", boss.Version), ErrForbidden)
 
-	member, err := store.CreateManagedSiteUser(ctx, site, manager, "writer", "verifier", UserGrant{Role: "custom:writer"})
+	authority := managedTestSession(t, store, site, manager)
+	member, err := store.CreateManagedSiteUser(ctx, authority, "writer", "verifier", UserGrant{Role: "custom:writer"})
 	want(err, nil)
 	for _, grant := range []UserGrant{{Role: "admin"}, {Role: "publisher"}, {Role: "translator", Locale: "uk"}, {Role: "custom:boss"}} {
-		_, err = store.CreateManagedSiteUser(ctx, site, manager, "denied-"+uuid.NewString()[:8], "verifier", grant)
+		_, err = store.CreateManagedSiteUser(ctx, authority, "denied-"+uuid.NewString()[:8], "verifier", grant)
 		want(err, ErrForbidden)
 		_, err = store.SetManagedSiteUserGrant(ctx, site, manager, member.UserID, member.Version, grant)
 		want(err, ErrForbidden)
