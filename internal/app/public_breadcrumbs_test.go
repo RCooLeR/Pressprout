@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestPublicBreadcrumbs(t *testing.T) {
@@ -144,8 +144,9 @@ func TestPublicBreadcrumbs(t *testing.T) {
 	previewURL, err := url.Parse(link.URL)
 	check(err)
 	_, draftHTML := call(b, http.MethodGet, preview, previewURL.EscapedPath(), "", nil, http.StatusOK)
-	if !strings.Contains(draftHTML, updatedTitle) || strings.Contains(draftHTML, "BreadcrumbList") || strings.Contains(draftHTML, "application/ld+json") || strings.Contains(draftHTML, `class="breadcrumbs"`) {
-		t.Fatal("preview included public breadcrumb metadata or lost its draft title")
+	assertVisibleBreadcrumbs(t, draftHTML, public, "uk", "Опубліковані статті", updatedTitle)
+	if strings.Contains(draftHTML, "BreadcrumbList") || strings.Contains(draftHTML, "application/ld+json") {
+		t.Fatal("preview included public structured metadata")
 	}
 
 	publish(updated, newPath, "public")
@@ -181,7 +182,7 @@ func TestPublicBreadcrumbs(t *testing.T) {
 	}
 }
 
-func assertPublicBreadcrumbs(t *testing.T, html, origin, locale, path, archiveLabel, title string) {
+func assertVisibleBreadcrumbs(t *testing.T, html, origin, locale, archiveLabel, title string) {
 	t.Helper()
 	_, navAfter, found := strings.Cut(html, `<nav class="breadcrumbs"`)
 	navInside, _, closed := strings.Cut(navAfter, `</nav>`)
@@ -203,6 +204,26 @@ func assertPublicBreadcrumbs(t *testing.T, html, origin, locale, path, archiveLa
 	if err := xml.Unmarshal([]byte(`<nav`+navInside+`</nav>`), &nav); err != nil {
 		t.Fatal(err)
 	}
+	archive := origin + "/_pressprout/" + locale + "/archive"
+	if len(nav.Items) != 3 {
+		t.Fatalf("expected two public ancestors and a current title, got %d items", len(nav.Items))
+	}
+	for i, name := range []string{archiveLabel, "Field guides"} {
+		item := nav.Items[i]
+		url := []string{archive, archive + "/library/guide"}[i]
+		if item.Link == nil || item.Link.URL != url || item.Link.Text != name {
+			t.Fatalf("visible breadcrumb %d did not match its exact destination and label", i)
+		}
+	}
+	current := nav.Items[2]
+	if current.Link != nil || current.Current == nil || current.Current.Role != "page" || current.Current.Text != title {
+		t.Fatal("current article breadcrumb was not visible non-link text")
+	}
+}
+
+func assertPublicBreadcrumbs(t *testing.T, html, origin, locale, path, archiveLabel, title string) {
+	t.Helper()
+	assertVisibleBreadcrumbs(t, html, origin, locale, archiveLabel, title)
 	_, script, _ := strings.Cut(html, `<script type="application/ld+json">`)
 	payload, _, _ := strings.Cut(script, "</script>")
 	var graph struct {
@@ -226,21 +247,14 @@ func assertPublicBreadcrumbs(t *testing.T, html, origin, locale, path, archiveLa
 	urls := []string{archive, archive + "/library/guide", canonical}
 	if len(graph.Nodes) != 3 || graph.Nodes[0].Type != "WebPage" || graph.Nodes[0].ID != canonical ||
 		graph.Nodes[0].Breadcrumb.ID != canonical+"#breadcrumb" || graph.Nodes[2].Type != "BreadcrumbList" ||
-		graph.Nodes[2].ID != canonical+"#breadcrumb" || len(nav.Items) != len(names) || len(graph.Nodes[2].Items) != len(names) ||
+		graph.Nodes[2].ID != canonical+"#breadcrumb" || len(graph.Nodes[2].Items) != len(names) ||
 		!strings.Contains(html, "Search headline</title>") {
 		t.Fatal("visible and structured breadcrumbs diverged or the graph is disconnected")
 	}
 	for i, name := range names {
-		item, structured := nav.Items[i], graph.Nodes[2].Items[i]
+		structured := graph.Nodes[2].Items[i]
 		if structured.Position != i+1 || structured.Name != name || structured.Item != urls[i] {
 			t.Fatalf("unexpected structured breadcrumb %d: %+v", i, structured)
-		}
-		if i == len(names)-1 {
-			if item.Link != nil || item.Current == nil || item.Current.Role != "page" || item.Current.Text != name {
-				t.Fatal("current article breadcrumb was not visible non-link text")
-			}
-		} else if item.Link == nil || item.Link.URL != urls[i] || item.Link.Text != name {
-			t.Fatalf("visible breadcrumb %d did not match its exact destination and label", i)
 		}
 	}
 }

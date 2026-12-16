@@ -495,6 +495,10 @@ func TestRoleDiscoveryHTTPMCPContract(t *testing.T) {
 	if _, err = roleservice.EncodeAccountsAndFence(ctx, s, preparedOAuthAccount); err == nil {
 		t.Fatal("revoked OAuth released account")
 	}
+	if err = identity.ChangeGrant(ctx, site, "discovery-protocol", access.Editor, ""); !errors.Is(err, storage.ErrLastAdministrator) {
+		t.Fatalf("demotion of the only remaining administrator: %v", err)
+	}
+	must(identity.ChangeGrant(ctx, site, "role-editor", access.Admin, ""))
 	preparedAccount, err = roleservice.ReadAccounts(ctx, s, storage.OperationAuthority(authority), "getManagedUser", "", actor, false)
 	must(err)
 	must(identity.ChangeGrant(ctx, site, "discovery-protocol", access.Editor, ""))
