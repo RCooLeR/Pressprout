@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 )
 
 const (
@@ -1034,7 +1036,9 @@ func (s *Service) FetchPageSpeed(ctx context.Context, targetURL, strategy, apiKe
 func (s *Service) doJSON(req *http.Request, out any) error {
 	resp, err := s.httpClient().Do(req)
 	if err != nil {
-		return err
+		// Dashboard errors are visible to users. A transport error can include
+		// the full request URL, including provider credentials.
+		return fmt.Errorf("provider request failed (%s)", outboundhttp.SanitizeError(err))
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxProviderResponseBytes))

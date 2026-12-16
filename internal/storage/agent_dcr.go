@@ -22,10 +22,11 @@ import (
 const (
 	// DCRClientIDPrefix distinguishes loopback-only dynamically registered clients
 	// from pre-registered static clients and HTTPS Client ID Metadata Document URLs.
-	DCRClientIDPrefix  = "dcr1_"
-	MaxSiteDCRClients  = 128
-	MaxDCRRedirectURIs = 8
-	DCRClientLifetime  = 30 * 24 * time.Hour
+	DCRClientIDPrefix       = "dcr1_"
+	MaxSiteDCRClients       = 128
+	MaxDCRRedirectURIs      = 8
+	DCRClientLifetime       = 30 * 24 * time.Hour
+	dcrRegistrationLifetime = 10 * time.Minute
 )
 
 // AgentDCRClient is a bounded, public PKCE-only native client registered via
@@ -90,6 +91,34 @@ func cleanDCRClientName(name string) string {
 	return cleaned
 }
 
+// lockDCRSettings serializes admission, replacement and approval across replicas.
+func (s *Store) lockDCRSettings(ctx context.Context, tx *sql.Tx, site uuid.UUID) error {
+	var allowed bool
+	err := tx.QueryRowContext(ctx, s.bind("SELECT allow_loopback_dcr FROM agent_settings WHERE site_id=? FOR UPDATE"), s.id(site)).Scan(&allowed)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !allowed) {
+		return ErrAgentClient
+	}
+	return err
+}
+
+// Consent is the only operation that can retain a registration for 30 days.
+func (s *Store) approveDCRClient(ctx context.Context, tx *sql.Tx, site uuid.UUID, client string) error {
+	if err := s.lockDCRSettings(ctx, tx, site); err != nil {
+		return err
+	}
+	var expiry time.Time
+	err := tx.QueryRowContext(ctx, s.bind("SELECT expires_at FROM agent_dcr_clients WHERE site_id=? AND client_id=? FOR UPDATE"), s.id(site), client).Scan(&expiry)
+	now := s.now().UTC().Truncate(time.Microsecond)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !now.Before(expiry)) {
+		return ErrAgentClient
+	}
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind("UPDATE agent_dcr_clients SET expires_at=? WHERE site_id=? AND client_id=?"), now.Add(DCRClientLifetime), s.id(site), client)
+	return err
+}
+
 // RegisterAgentDCRClient registers a loopback-only public client when the site
 // has both the Agents module and allow_loopback_dcr turned on.
 func (s *Store) RegisterAgentDCRClient(ctx context.Context, site uuid.UUID, name string, redirectURIs []string) (AgentDCRClient, error) {
@@ -113,15 +142,13 @@ func (s *Store) RegisterAgentDCRClient(ctx context.Context, site uuid.UUID, name
 	clientName := cleanDCRClientName(name)
 	var out AgentDCRClient
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if !s.ModuleOn(ctx, builtinmodules.Agents) {
+		if on, err := s.moduleOnTx(ctx, tx, builtinmodules.Agents); err != nil {
+			return err
+		} else if !on {
 			return ErrAgentsDisabled
 		}
-		settings, err := s.agentSettings(ctx, tx, site)
-		if err != nil {
+		if err := s.lockDCRSettings(ctx, tx, site); err != nil {
 			return err
-		}
-		if !settings.AllowLoopbackDCR {
-			return ErrAgentClient
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM agent_dcr_clients WHERE site_id=? AND expires_at<=?"), s.id(site), now); err != nil {
@@ -132,14 +159,31 @@ func (s *Store) RegisterAgentDCRClient(ctx context.Context, site uuid.UUID, name
 			return err
 		}
 		if count >= MaxSiteDCRClients {
-			return ErrConflict
+			// Include old unapproved registrations issued with a 30-day TTL.
+			// Prefer replacing a client that has not begun a consent flow.
+			var oldest string
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT d.client_id FROM agent_dcr_clients d
+				WHERE d.site_id=? AND NOT EXISTS (SELECT 1 FROM agent_connections c
+					WHERE c.site_id=d.site_id AND c.client_id=d.client_id)
+				ORDER BY CASE WHEN EXISTS (SELECT 1 FROM remote_mcp_pending p
+					WHERE p.site_id=d.site_id AND p.client_id=d.client_id AND p.expires_at>?) THEN 1 ELSE 0 END,
+					d.created_at,d.client_id LIMIT 1`), s.id(site), now).Scan(&oldest)
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrConflict
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM agent_dcr_clients WHERE site_id=? AND client_id=?"), s.id(site), oldest); err != nil {
+				return err
+			}
 		}
 		var rawID [16]byte
 		if _, err := rand.Read(rawID[:]); err != nil {
 			return err
 		}
 		clientID := DCRClientIDPrefix + hex.EncodeToString(rawID[:])
-		expires := now.Add(DCRClientLifetime)
+		expires := now.Add(dcrRegistrationLifetime)
 		if _, err := tx.ExecContext(ctx, s.bind("INSERT INTO agent_dcr_clients(site_id,client_id,client_name,redirect_uris,created_at,expires_at) VALUES(?,?,?,?,?,?)"),
 			s.id(site), clientID, clientName, string(encodedURIs), now, expires); err != nil {
 			return err

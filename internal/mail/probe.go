@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"net"
 	"net/smtp"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 )
 
 // ProbeRequest describes one mail connection to test without saving or sending a message.
@@ -30,19 +33,18 @@ type ProbeResult struct {
 	Detail string `json:"detail"`
 }
 
-// TestConnection performs a bounded live check (dial, TLS/STARTTLS, and optional SMTP AUTH)
+// TestConnection performs a bounded live check (dial and TLS/STARTTLS)
 // for SMTP connections, or validates credential file availability and settings for HTTP APIs.
 func TestConnection(ctx context.Context, req ProbeRequest, secretsDir string) ProbeResult {
-	src := routeSource{secretsDir: secretsDir, readFiles: true}
 	transport := strings.TrimSpace(req.Transport)
 	if transport == "" {
 		transport = "smtp"
 	}
 	switch transport {
 	case "smtp":
-		return probeSMTP(ctx, req, src)
+		return probeSMTP(ctx, req, secretsDir)
 	case "postmark", "mailgun", "sendgrid":
-		return probeAPIToken(transport, req, src)
+		return probeAPIToken(transport, req, routeSource{secretsDir: secretsDir, readFiles: true})
 	case "ses":
 		if strings.TrimSpace(req.Region) == "" {
 			return ProbeResult{OK: false, Stage: "config", Detail: "Enter an AWS region such as us-east-1."}
@@ -67,39 +69,37 @@ func probeAPIToken(transport string, req ProbeRequest, src routeSource) ProbeRes
 	return ProbeResult{OK: true, Stage: "credentials", Detail: fmt.Sprintf("%s settings and server token file are ready.", strings.ToUpper(transport[:1])+transport[1:])}
 }
 
-func probeSMTP(ctx context.Context, req ProbeRequest, src routeSource) ProbeResult {
+func probeSMTP(ctx context.Context, req ProbeRequest, secretsDir string) ProbeResult {
 	addr := strings.TrimSpace(req.Address)
 	host, port, err := net.SplitHostPort(addr)
-	if err != nil || host == "" || port == "" {
-		return ProbeResult{OK: false, Stage: "config", Detail: "Enter the SMTP server as host:port (for example smtp.gmail.com:587)."}
+	number, portErr := strconv.ParseUint(port, 10, 16)
+	if err != nil || portErr != nil || number == 0 || !validRouteHost(addr) || outboundhttp.ValidatePublicHost(host) != nil {
+		return ProbeResult{OK: false, Stage: "config", Detail: "Enter a public SMTP server as host:port (for example smtp.gmail.com:587)."}
 	}
 	mode := strings.TrimSpace(req.Mode)
 	if mode == "" {
 		mode = "starttls"
 	}
-	if mode != "starttls" && mode != "implicit" && mode != "plain" {
-		return ProbeResult{OK: false, Stage: "config", Detail: "SMTP mode must be starttls, implicit, or plain."}
+	if mode != "starttls" && mode != "implicit" {
+		return ProbeResult{OK: false, Stage: "config", Detail: "Connection tests require STARTTLS or implicit TLS."}
 	}
 	user := strings.TrimSpace(req.Username)
 	passFile := strings.TrimSpace(req.PasswordFile)
 	if (user == "") != (passFile == "") {
 		return ProbeResult{OK: false, Stage: "credentials", Detail: "Provide both username and password file, or leave both empty."}
 	}
-	if mode == "plain" && (!req.AllowLocalPlaintext || user != "") {
-		return ProbeResult{OK: false, Stage: "config", Detail: "Plaintext SMTP is allowed only for local loopback sinks without authentication."}
-	}
-	var password string
+	// The caller chooses the peer. Only check the reference syntax, never read
+	// a managed password or offer SMTP AUTH to a probe destination.
 	if passFile != "" {
-		secret, err := src.secret(passFile, "SMTP password file")
-		if err != nil || !oneLine(secret, 1024) {
+		src := routeSource{secretsDir: secretsDir}
+		if _, err := src.secret(passFile, "SMTP password file"); err != nil {
 			return ProbeResult{OK: false, Stage: "credentials", Detail: "Choose a valid password file in the configured mail secrets directory."}
 		}
-		password = secret
 	}
 
 	probeCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	dialer := &net.Dialer{Timeout: 6 * time.Second}
+	dialer := outboundhttp.NewPublicDialer(6 * time.Second)
 	var conn net.Conn
 	tlsConfig := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
 	if mode == "implicit" {
@@ -130,15 +130,6 @@ func probeSMTP(ctx context.Context, req ProbeRequest, src routeSource) ProbeResu
 			return ProbeResult{OK: false, Stage: "tls", Detail: "STARTTLS negotiation failed. Verify the server certificate and TLS mode."}
 		}
 	}
-	if user != "" {
-		auth := smtp.PlainAuth("", user, password, host)
-		if err := client.Auth(auth); err != nil {
-			return ProbeResult{OK: false, Stage: "auth", Detail: "Connected with TLS, but SMTP authentication was rejected. Check username and password/app-password."}
-		}
-	}
 	_ = client.Quit()
-	if user != "" {
-		return ProbeResult{OK: true, Stage: "auth", Detail: "Connected, verified TLS, and authenticated with the SMTP server."}
-	}
-	return ProbeResult{OK: true, Stage: "tls", Detail: "Connected to the SMTP server successfully."}
+	return ProbeResult{OK: true, Stage: "tls", Detail: "Connected and verified TLS. SMTP credentials were not tested."}
 }

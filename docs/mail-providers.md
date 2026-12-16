@@ -97,7 +97,11 @@ an unavailable or disallowed credential. Deployment routes supplied through
 
 Tools → Mail → Transport manages named SMTP, Postmark, SES, Mailgun and SendGrid connections, a default connection, sender-specific routes, sender overrides and explicit fallback settings. A worker using site-managed routes reloads the current configuration within ten seconds. If it cannot load the current version, it pauses delivery instead of retaining obsolete credentials. After rotating SMTP, Postmark, Mailgun or SendGrid credential files on all workers, use **Reload credentials** and check each worker's reported generation and load status. Workers with a deployment routes file or individual SMTP configuration keep their deployment configuration and require a restart. SES credential rotation follows its deployment credential provider.
 
-The routes document contains references to private files, not their contents. SES keys, profiles and workload identities stay outside that document. A configured reference or worker status does not prove that the remote provider will authorize a send. The operator's test-message action exercises the queued delivery path to the specified address; inspect the actual receiving mailbox and provider records when verifying a deployment.
+**Test connection** checks the SMTP greeting and STARTTLS or implicit TLS on public hosts.
+It never opens the SMTP password file or attempts authentication. Local relays and plaintext
+sinks cannot be probed from the Desk. Provider API tests validate local settings and file references.
+
+The routes document contains references to private files. SES keys, profiles and workload identities stay outside that document. To verify authentication and delivery, send a test message through a saved route and check the receiving mailbox and provider records.
 
 Durable attempts distinguish queued work, acceptance, known failures and uncertain results. Once a provider may have accepted a message, a lost acknowledgement is **unknown**. A fallback does not silently resend that attempt. Inspect provider records and use the existing reconciliation workflow before authorizing another cycle. API acceptance and provider event facts remain separate; a webhook does not automatically resolve an unknown send. No local exactly-once delivery guarantee is claimed.
 

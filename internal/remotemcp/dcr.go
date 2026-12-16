@@ -19,7 +19,7 @@ import (
 //   - Disabled by default; enabled only when Settings › Agents › allow_loopback_dcr is on.
 //   - Public PKCE-only clients only (token_endpoint_auth_method must be "none" or omitted).
 //   - Redirect URIs must be strictly loopback http://127.0.0.1, http://[::1], or http://localhost.
-//   - Rate-limited and bounded per site (128 active clients, 30-day TTL).
+//   - Bounded per site, with a short provisional lifetime until consent.
 //   - Every registered client still goes through the full interactive desk consent screen.
 func (s *Server) RegistrationHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -40,9 +40,9 @@ func (s *Server) RegistrationHandler() http.Handler {
 		}
 		s.admissionMu.Lock()
 		now := time.Now()
-		allowed := !now.Before(s.nextAdmission)
+		allowed := !now.Before(s.nextRegistration)
 		if allowed {
-			s.nextAdmission = now.Add(250 * time.Millisecond)
+			s.nextRegistration = now.Add(250 * time.Millisecond)
 		}
 		s.admissionMu.Unlock()
 		if !allowed {
@@ -87,8 +87,8 @@ func (s *Server) RegistrationHandler() http.Handler {
 			return
 		}
 		for _, u := range req.RedirectURIs {
-			if _, err := storage.ValidateLoopbackRedirectURI(u); err != nil {
-				writeDCRError(w, http.StatusBadRequest, "invalid_redirect_uri", "Only loopback http://127.0.0.1, http://[::1], or http://localhost redirect URIs are allowed.")
+			if _, err := storage.ValidateLoopbackRedirectURI(u); err != nil || !s.AllowsCallback(u) {
+				writeDCRError(w, http.StatusBadRequest, "invalid_redirect_uri", "Choose a loopback HTTP redirect URI on a host different from the publishing desk.")
 				return
 			}
 		}

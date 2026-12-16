@@ -21,6 +21,15 @@ credentials stages the module source beside the other pinned sources and points 
 repositories whose `use` lines name the two checkouts by absolute paths (Git Bash
 `/d/...` paths fail), and never commit it.
 
+The Storage workflow runs the bundled admin checks on pull requests. Only pushes
+to `master` run the private-module Go, browser and database checks. Configure
+the GitHub Actions environment `private-modules` with a selected deployment
+branch of `master` only and no tags or pull request refs. Store a new read-only
+Gate deploy key as `AEGRAIL_GATE_READ_KEY` **only** in that environment.
+Remove the old repository secret `AEGRAIL_GATE_DEPLOY_KEY` and revoke its
+deploy key on Gate. Protect `master` and review workflow changes before merging.
+The job downloads the pinned dependency and removes its key before running tests.
+
 Use an installation-owned private state file outside the public document root. The
 flag requires an admin origin; startup fails if the state cannot be read or compiled. A new state starts in
 `detect-only` mode. The ordinary serve adapter always uses Gate's bundled rules;

@@ -46,16 +46,21 @@ func TestAccountInvitationContract(t *testing.T) {
 		}
 	}
 	grant := UserGrant{Role: "editor"}
+	authority := map[uuid.UUID]EditorialAuthority{admin: managedTestSession(t, store, site, admin), editor: managedTestSession(t, store, site, editor)}
 	invite := func(actor uuid.UUID, username, email, key string) (ManagedSiteUser, error) {
-		return store.CreateInvitedSiteUser(ctx, site, actor, username, "unknowable", grant, email, digest(key), recoveryTestMail(site, key))
+		return store.CreateInvitedSiteUser(ctx, authority[actor], username, "unknowable", grant, email, digest(key), recoveryTestMail(site, key))
 	}
+	revoked := authority[admin]
+	revoked.SessionDigest = digest("revoked")
+	_, err = store.CreateInvitedSiteUser(ctx, revoked, "newcomer", "unknowable", UserGrant{Role: "admin"}, "newcomer@example.test", digest("stale"), recoveryTestMail(site, "stale"))
+	want(err, ErrEditorialCredentials)
 
 	_, err = invite(admin, "newcomer", "not an address", "bad-address")
 	want(err, ErrInvalid)
 	_, err = invite(editor, "newcomer", "newcomer@example.test", "not-operator")
 	want(err, ErrForbidden)
 	buildErr := errors.New("mail builder failed")
-	_, err = store.CreateInvitedSiteUser(ctx, site, admin, "newcomer", "unknowable", grant, "newcomer@example.test", digest("failed"),
+	_, err = store.CreateInvitedSiteUser(ctx, authority[admin], "newcomer", "unknowable", grant, "newcomer@example.test", digest("failed"),
 		func(string) (MailIntent, error) { return MailIntent{}, buildErr })
 	want(err, buildErr)
 	_, err = store.SiteUserCredential(ctx, site, "newcomer")

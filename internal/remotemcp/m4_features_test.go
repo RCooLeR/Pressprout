@@ -152,6 +152,13 @@ func TestM4ProfilesAndDCRValidation(t *testing.T) {
 	}
 
 	// RegistrationHandler rejects non-loopback redirect URIs and confidential clients before hitting DB.
+	local := &Server{Origin: "http://localhost:8080", host: "localhost:8080", slots: make(chan struct{}, 1)}
+	sameHost := httptest.NewRequest(http.MethodPost, local.Origin+"/oauth/register", strings.NewReader(`{"redirect_uris":["http://localhost:9000/cb"]}`))
+	refused := httptest.NewRecorder()
+	local.RegistrationHandler().ServeHTTP(refused, sameHost)
+	if refused.Code != http.StatusBadRequest || !strings.Contains(refused.Body.String(), "invalid_redirect_uri") {
+		t.Fatalf("same-host loopback registration returned %d", refused.Code)
+	}
 	srv := &Server{Origin: "https://desk.example.com", host: "desk.example.com", slots: make(chan struct{}, 2)}
 	h := srv.RegistrationHandler()
 
@@ -167,7 +174,7 @@ func TestM4ProfilesAndDCRValidation(t *testing.T) {
 	badAuth.Host = "desk.example.com"
 	rec2 := httptest.NewRecorder()
 	// Reset admission timer for immediate second unit call
-	srv.nextAdmission = srv.nextAdmission.Add(-1000000000)
+	srv.nextRegistration = srv.nextRegistration.Add(-1000000000)
 	h.ServeHTTP(rec2, badAuth)
 	if rec2.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for confidential auth method, got %d: %s", rec2.Code, rec2.Body.String())

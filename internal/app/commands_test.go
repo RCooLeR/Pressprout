@@ -16,6 +16,23 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func TestLoadWebhookKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "webhook-key")
+	for _, input := range []string{"", "short", strings.Repeat("z", 64), strings.Repeat("00", 34), strings.Repeat("ab", 32) + "\r\n"} {
+		if err := os.WriteFile(path, []byte(input), 0600); err != nil {
+			t.Fatal(err)
+		}
+		key, err := loadWebhookKey(path)
+		if strings.HasPrefix(input, "ab") {
+			if err != nil || !bytes.Equal(key, bytes.Repeat([]byte{0xab}, 32)) {
+				t.Fatal("failed to load a 32-byte key")
+			}
+		} else if err == nil || len(key) != 0 {
+			t.Fatal("invalid webhook key accepted")
+		}
+	}
+}
+
 // The disposable harness runs this after verifying a restore. Repeating the
 // demo must be safe and both renderings must come from a published revision.
 func TestStorageDemo(t *testing.T) {

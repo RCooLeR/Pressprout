@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -8,6 +9,14 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+func webhookFailure(w http.ResponseWriter, err error) {
+	if errors.Is(err, storage.ErrWebhookSecretKey) {
+		problem(w, http.StatusServiceUnavailable, "webhook-key", "Configure the webhook encryption key on the server and workers before using signing secrets.")
+		return
+	}
+	failure(w, err)
+}
 
 func (a *API) listWebhooks(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Settings, "") {
@@ -48,7 +57,7 @@ func (a *API) createWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 		Name: in.Name, TargetURL: in.TargetURL, Events: in.Events, Secret: in.Secret, Enabled: enabled,
 	})
 	if err != nil {
-		failure(w, err)
+		webhookFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, created)
@@ -104,7 +113,7 @@ func (a *API) updateWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 		Name: in.Name, TargetURL: in.TargetURL, Events: in.Events, Secret: in.Secret, Enabled: in.Enabled,
 	})
 	if err != nil {
-		failure(w, err)
+		webhookFailure(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
@@ -137,7 +146,7 @@ func (a *API) testWebhook(w http.ResponseWriter, r *http.Request, p access.Princ
 	}
 	hook, _, err := a.store.ReadWebhookWithSecret(r.Context(), a.siteID, id)
 	if err != nil {
-		failure(w, err)
+		webhookFailure(w, err)
 		return
 	}
 	if !hook.Enabled {

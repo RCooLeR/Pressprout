@@ -34,6 +34,7 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 - Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and enforces strict `Origin` header checks on every state-changing Desk API request.
 - Brute-force sign-in throttling is enforced per account/IP (`sign_in_limits`).
 - Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
+- Creating an account, inviting a user and changing a grant require the issuing Desk session and the site-wide Users capability inside the database transaction. Revoking that session before the write invalidates an in-flight request.
 
 ### Two-Factor Authentication (TOTP)
 Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account.

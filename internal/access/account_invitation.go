@@ -15,9 +15,9 @@ import (
 // from a link mailed to the address the operator supplies. The account's
 // verifier is for a random password nobody receives, so it cannot sign in
 // until the link is redeemed. The address becomes its recovery address.
-func (s *Service) InviteManagedUser(ctx context.Context, p Principal, username, email string, role Role, locale string,
+func (s *Service) InviteManagedUser(ctx context.Context, a storage.EditorialAuthority, username, email string, role Role, locale string,
 	makeMail func(email, token string) (storage.MailIntent, error)) (storage.ManagedSiteUser, error) {
-	if p.UserID == uuid.Nil || p.SiteID == uuid.Nil || !ValidUsername(username) || makeMail == nil {
+	if a.ActorID == uuid.Nil || a.SiteID == uuid.Nil || !ValidUsername(username) || makeMail == nil {
 		return storage.ManagedSiteUser{}, storage.ErrInvalid
 	}
 	if !storage.ValidMailAddress(email) {
@@ -35,7 +35,7 @@ func (s *Service) InviteManagedUser(ctx context.Context, p Principal, username, 
 	}
 	var secret [sha256.Size]byte
 	rand.Read(secret[:])
-	return s.store.CreateInvitedSiteUser(ctx, p.SiteID, p.UserID, strings.ToLower(username), verifier, grant, email,
+	return s.store.CreateInvitedSiteUser(ctx, a, strings.ToLower(username), verifier, grant, email,
 		sha256.Sum256(secret[:]), func(email string) (storage.MailIntent, error) {
 			return makeMail(email, rawBase64.EncodeToString(secret[:]))
 		})
