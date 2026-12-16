@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const defaultMetaGraphBase = "https://graph.facebook.com/v21.0"
@@ -129,6 +131,9 @@ func (s *Service) FetchPlausibleStats(ctx context.Context, apiKey, domain, apiHo
 	if base == "" {
 		base = "https://plausible.io"
 	}
+	if !validAPIHost(base) {
+		return nil, storage.ErrInvalid
+	}
 	period := "30d"
 	if days <= 7 {
 		period = "7d"
@@ -212,6 +217,9 @@ func (s *Service) FetchMatomoStats(ctx context.Context, tokenAuth, siteID, baseU
 	if tokenAuth == "" || siteID == "" || base == "" {
 		return nil, errors.New("Matomo base URL, site ID, and API token are required")
 	}
+	if !validAPIHost(base) {
+		return nil, storage.ErrInvalid
+	}
 	if days < 1 || days > 90 {
 		days = 28
 	}
@@ -255,6 +263,9 @@ func (s *Service) FetchUmamiStats(ctx context.Context, apiToken, websiteID, apiH
 	base := strings.TrimRight(strings.TrimSpace(apiHost), "/")
 	if base == "" {
 		base = "https://api.umami.is/v1"
+	}
+	if !validAPIHost(base) {
+		return nil, storage.ErrInvalid
 	}
 	if days < 1 || days > 90 {
 		days = 28
