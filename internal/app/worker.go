@@ -33,6 +33,7 @@ func workerCommand(output io.Writer) *cli.Command {
 		installedSiteFlag(),
 		publicationHostFlag(),
 		mailAlertsConfigFlag(),
+		mailSecretsDirFlag(),
 		autoMigrateFlag(),
 		workerSearchIndexFlag(),
 		&cli.BoolFlag{Name: "once", Usage: "Process due publications, outbox and mail, then run one batch of durable jobs per queue and exit"},
@@ -120,7 +121,7 @@ func workerCommand(output io.Writer) *cli.Command {
 				return err
 			}
 			if transport == nil {
-				transport = mail.NewSiteRoutes(store, siteID, recoveryKey)
+				transport = mail.NewSiteRoutes(store, siteID, c.String("mail-secrets-dir"), recoveryKey)
 			}
 			return runWorker(ctx, store, commandRegistry(c), siteID, c.Bool("once"), output, transport, alerts, searchCfg)
 		},

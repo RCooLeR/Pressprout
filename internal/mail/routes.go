@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -27,6 +28,13 @@ const (
 )
 
 var errInvalidRoutes = errors.New("invalid mail routes configuration")
+
+var managedSecretKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,47}$`)
+
+// ValidManagedSecretKey identifies a single mail credential in the private directory.
+func ValidManagedSecretKey(key string) bool {
+	return managedSecretKeyPattern.MatchString(key) && filepath.IsLocal(key)
+}
 
 // Routes holds the validated configuration for a worker.
 type Routes struct {
@@ -86,11 +94,9 @@ func LoadRoutesWithRecoveryKey(path string, recoveryKey *RecoveryKey) (*Routes, 
 	return buildRoutes(data, routeSource{dir: filepath.Dir(path), readFiles: true}, recoveryKey)
 }
 
-// LoadSiteRoutes builds a worker's transport from the site's routes document
-// (storage.MailRoutes). Its credential references are absolute paths of files
-// on the worker host; the document never holds a secret.
-func LoadSiteRoutes(document []byte, recoveryKey *RecoveryKey) (*Routes, error) {
-	routes, err := buildRoutes(document, routeSource{readFiles: true}, recoveryKey)
+// LoadSiteRoutes rechecks stored references against the worker's own secrets directory.
+func LoadSiteRoutes(document []byte, secretsDir string, recoveryKey *RecoveryKey) (*Routes, error) {
+	routes, err := buildRoutes(document, routeSource{secretsDir: secretsDir, readFiles: true}, recoveryKey)
 	if err == nil {
 		routes.site = true
 	}
@@ -114,24 +120,20 @@ func RoutesReferenceFile(document []byte, path string) (bool, error) {
 	return false, nil
 }
 
-// ValidateRoutesDocument checks a routes document before the site stores it:
-// the same settings and limits as a routes file, with credential references as
-// absolute paths. It reads no file, so a reference is checked by each worker
-// host when it loads the document.
-func ValidateRoutesDocument(document []byte) error {
+// ValidateRoutesDocument checks the site's settings and credential references without reading files.
+func ValidateRoutesDocument(document []byte, secretsDir string) error {
 	if len(document) > maxRoutesBytes {
 		return errors.New("mail routes are limited to 256 KiB")
 	}
-	_, err := buildRoutes(document, routeSource{}, nil)
+	_, err := buildRoutes(document, routeSource{secretsDir: secretsDir}, nil)
 	return err
 }
 
-// routeSource says where credential references resolve. A routes file may
-// name files relative to itself; a site document has no directory, so its
-// references must be absolute. Without readFiles nothing is read.
+// Only deployment-supplied routes have a file directory. Site documents and
+// connection tests can select credentials only from the configured mail directory.
 type routeSource struct {
-	dir       string
-	readFiles bool
+	dir, secretsDir string
+	readFiles       bool
 }
 
 func buildRoutes(data []byte, src routeSource, recoveryKey *RecoveryKey) (*Routes, error) {
@@ -280,22 +282,48 @@ func (src routeSource) secret(path, what string) (string, error) {
 	if !oneLine(path, 4096) {
 		return "", errInvalidRoutes
 	}
-	if !absoluteReference(path) {
-		if src.dir == "" {
-			return "", fmt.Errorf("the %s must be an absolute path on the worker host", what)
+	name := filepath.Base(path)
+	if src.dir == "" {
+		if !filepath.IsAbs(src.secretsDir) || !ValidManagedSecretKey(name) || path != filepath.Join(src.secretsDir, name) {
+			return "", fmt.Errorf("the %s must name a credential in --mail-secrets-dir", what)
 		}
+	} else if !absoluteReference(path) {
 		path = filepath.Join(src.dir, path)
 	}
 	if !src.readFiles {
 		return validationSecret, nil
 	}
-	data, err := readRouteFile(path, maxPasswordFileBytes)
+	var data []byte
+	var err error
+	if src.dir == "" {
+		data, err = readManagedSecret(src.secretsDir, name)
+	} else {
+		data, err = readRouteFile(path, maxPasswordFileBytes)
+	}
 	if err != nil {
 		return "", fmt.Errorf("read %s", what)
 	}
 	secret := strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
 	clear(data)
 	return secret, nil
+}
+
+func readManagedSecret(dir, name string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	info, err := root.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errInvalidRoutes
+	}
+	file, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return readRouteData(file, maxPasswordFileBytes)
 }
 
 // absoluteReference accepts absolute paths of any worker host, whatever the
@@ -318,6 +346,10 @@ func readRouteFile(path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
+	return readRouteData(file, limit)
+}
+
+func readRouteData(file *os.File, limit int64) ([]byte, error) {
 	data, err := io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		return nil, err

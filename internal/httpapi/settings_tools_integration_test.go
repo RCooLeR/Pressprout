@@ -56,6 +56,48 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 		must(json.Unmarshal(reply.Body.Bytes(), value))
 	}
 
+	t.Run("operational settings recheck the authenticated session", func(t *testing.T) {
+		const path = "/api/v1/settings/operations"
+		const role = "custom:operations"
+		_, err := store.SetSiteRole(ctx, site, role, "Operations", []string{"settings"}, 0)
+		must(err)
+		applied := 0
+		api.onOperationalSettingsChanged = func(storage.OperationalSettings) { applied++ }
+		defer func() { api.onOperationalSettingsChanged = nil }()
+		for version, name := range []string{"revoked-session", "revoked-grant"} {
+			_, token := login(name, role, "")
+			principal, err := identity.Authenticate(ctx, site, token)
+			must(err)
+			body := map[string]any{"expected_version": version, "trace_retention_minutes": 15, "maintenance_mode": true}
+			raw, err := json.Marshal(body)
+			must(err)
+			r := httptest.NewRequest("PUT", origin.String()+path, bytes.NewReader(raw))
+			r.AddCookie(&http.Cookie{Name: api.cookie, Value: token})
+			r.Header.Set("Content-Type", "application/json")
+			// The middleware has authenticated this request, but its body has not been read yet.
+			if version == 0 {
+				digest, err := sessionDigest(token)
+				must(err)
+				must(store.RevokeUserSession(ctx, site, digest))
+			} else {
+				must(store.ChangeSiteUserGrant(ctx, site, name, storage.UserGrant{Role: string(access.Editor)}))
+			}
+			w := httptest.NewRecorder()
+			api.saveOperationalSettings(w, r, principal)
+			saved, err := store.ReadOperationalSettings(ctx, site)
+			must(err)
+			if w.Code != http.StatusUnauthorized || saved.Version != int64(version) || saved.MaintenanceMode || applied != version {
+				t.Fatalf("revoked write returned %d, version %d, applied %d times", w.Code, saved.Version, applied)
+			}
+			body["maintenance_mode"] = false
+			request("PUT", path, operator, "", body, 200)
+			request("PUT", path, operator, "", body, 409)
+			if applied != version+1 {
+				t.Fatal("only committed changes should be applied")
+			}
+		}
+	})
+
 	t.Run("discussion settings", func(t *testing.T) {
 		const path = "/api/v1/site/discussion"
 		request("GET", path, "", "", nil, 401)

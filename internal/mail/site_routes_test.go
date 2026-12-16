@@ -24,11 +24,14 @@ func TestRoutesReferenceFile(t *testing.T) {
 }
 
 func TestValidateRoutesDocumentReadsNoFiles(t *testing.T) {
+	dir := t.TempDir()
+	password, _ := json.Marshal(filepath.Join(dir, "smtp-password"))
+	token, _ := json.Marshal(filepath.Join(dir, "postmark-token"))
 	valid := `{"version":1,"default":"primary","fallback":"backup","connections":{
-		"primary":{"address":"smtp.example.org:587","username":"mailer","password_file":"/run/secrets/smtp-password"},
-		"backup":{"transport":"postmark","token_file":"C:\\secrets\\postmark-token","message_stream":"outbound"}},
+		"primary":{"address":"smtp.example.org:587","username":"mailer","password_file":` + string(password) + `},
+		"backup":{"transport":"postmark","token_file":` + string(token) + `,"message_stream":"outbound"}},
 		"senders":{"news@example.org":"backup"}}`
-	if err := ValidateRoutesDocument([]byte(valid)); err != nil {
+	if err := ValidateRoutesDocument([]byte(valid), dir); err != nil {
 		t.Fatalf("valid document refused: %v", err)
 	}
 	for name, document := range map[string]string{
@@ -39,7 +42,7 @@ func TestValidateRoutesDocumentReadsNoFiles(t *testing.T) {
 		"wrong version":          `{"version":2,"default":"p","connections":{"p":{"address":"smtp.example.org:587"}}}`,
 		"not an object":          `[]`,
 	} {
-		err := ValidateRoutesDocument([]byte(document))
+		err := ValidateRoutesDocument([]byte(document), dir)
 		if err == nil {
 			t.Fatalf("%s accepted", name)
 		}
@@ -62,7 +65,7 @@ func TestLoadSiteRoutesReadsCredentialFilesOnTheWorkerHost(t *testing.T) {
 	reference, _ := json.Marshal(secret)
 	document := `{"version":1,"default":"primary","connections":{"primary":{"address":"smtp.example.org:587","username":"mailer","password_file":` +
 		string(reference) + `}}}`
-	routes, err := LoadSiteRoutes([]byte(document), nil)
+	routes, err := LoadSiteRoutes([]byte(document), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,13 +79,57 @@ func TestLoadSiteRoutesReadsCredentialFilesOnTheWorkerHost(t *testing.T) {
 		t.Fatalf("site routes report: %s", raw)
 	}
 	missing := strings.Replace(document, "smtp-password", "missing-password", 1)
-	if _, err := LoadSiteRoutes([]byte(missing), nil); err == nil || strings.Contains(err.Error(), dir) {
+	if _, err := LoadSiteRoutes([]byte(missing), dir, nil); err == nil || strings.Contains(err.Error(), dir) {
 		t.Fatalf("missing credential file: %v", err)
 	}
-	empty := NewSiteRoutes(nil, uuid.New(), nil)
+	empty := NewSiteRoutes(nil, uuid.New(), "", nil)
 	if report := Describe(empty, false); report.Configuration != "site" || report.Generation != 0 || len(report.Connections) != 0 {
 		t.Fatalf("site routes before loading: %+v", report)
 	}
+}
+
+func TestSiteCredentialsStayInMailDirectory(t *testing.T) {
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "mail")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(parent, "other")
+	if err := os.WriteFile(outside, []byte("fixture"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(t *testing.T, root, path string, validReference bool) {
+		t.Helper()
+		key, _ := json.Marshal(path)
+		doc := []byte(`{"version":1,"default":"main","connections":{
+			"main":{"address":"smtp.example.test:587"},
+			"backup":{"address":"relay.example.test:587","username":"mailer","password_file":` + string(key) + `}}}`)
+		if err := ValidateRoutesDocument(doc, root); (err == nil) != validReference {
+			t.Errorf("unexpected reference validation: %v", err)
+		}
+		if _, err := LoadSiteRoutes(doc, root, nil); err == nil || strings.Contains(err.Error(), path) {
+			t.Error("worker accepted or disclosed a disallowed credential")
+		}
+		if res := TestConnection(t.Context(), ProbeRequest{Transport: "postmark", TokenFile: path}, root); res.OK || res.Stage != "credentials" {
+			t.Error("token probe accepted a disallowed file")
+		}
+	}
+	check(t, "", outside, false)
+	check(t, dir, outside, false)
+	check(t, dir, dir+string(filepath.Separator)+filepath.Join("..", "other"), false)
+	check(t, dir, filepath.Join(dir, "nested", "other"), false)
+	large := filepath.Join(dir, "large")
+	if err := os.WriteFile(large, []byte(strings.Repeat("a", maxPasswordFileBytes+1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(t, dir, large, true)
+	t.Run("symlink", func(t *testing.T) {
+		link := filepath.Join(dir, "link")
+		if err := os.Symlink(outside, link); err != nil {
+			t.Skipf("cannot create symlink: %v", err)
+		}
+		check(t, dir, link, true)
+	})
 }
 
 func TestLoadMailSearchKey(t *testing.T) {

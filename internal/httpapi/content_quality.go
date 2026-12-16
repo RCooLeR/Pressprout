@@ -45,7 +45,8 @@ func (a *API) qualityPage(w http.ResponseWriter, r *http.Request, p access.Princ
 	}
 	items, err := a.store.ContentQualityFindings(r.Context(), storage.QualityQuery{
 		SiteID: a.siteID, ActorID: p.UserID, ContentID: content, After: after, Limit: limit + 1,
-		Locale: query.Get("locale"), State: query.Get("state"), Rule: query.Get("rule"), AssignedToMe: assigned == "true",
+		CredentialLocale: p.Locale,
+		Locale:           query.Get("locale"), State: query.Get("state"), Rule: query.Get("rule"), AssignedToMe: assigned == "true",
 	})
 	if err != nil {
 		failure(w, err)

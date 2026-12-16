@@ -31,6 +31,11 @@ func smtpFlags() []cli.Flag {
 	}
 }
 
+func mailSecretsDirFlag() cli.Flag {
+	return &cli.StringFlag{Name: "mail-secrets-dir", Usage: "Absolute private directory for site-managed mail credentials on the server and worker",
+		Sources: cli.EnvVars("PRESSPROUT_MAIL_SECRETS_DIR")}
+}
+
 func accountRecoveryKeyFlag() cli.Flag {
 	return &cli.StringFlag{Name: "account-recovery-key-file", Usage: "File containing the account recovery mail encryption key",
 		Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_KEY_FILE")}

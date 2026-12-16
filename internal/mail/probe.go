@@ -3,12 +3,9 @@ package mail
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"fmt"
 	"net"
 	"net/smtp"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -35,16 +32,17 @@ type ProbeResult struct {
 
 // TestConnection performs a bounded live check (dial, TLS/STARTTLS, and optional SMTP AUTH)
 // for SMTP connections, or validates credential file availability and settings for HTTP APIs.
-func TestConnection(ctx context.Context, req ProbeRequest) ProbeResult {
+func TestConnection(ctx context.Context, req ProbeRequest, secretsDir string) ProbeResult {
+	src := routeSource{secretsDir: secretsDir, readFiles: true}
 	transport := strings.TrimSpace(req.Transport)
 	if transport == "" {
 		transport = "smtp"
 	}
 	switch transport {
 	case "smtp":
-		return probeSMTP(ctx, req)
+		return probeSMTP(ctx, req, src)
 	case "postmark", "mailgun", "sendgrid":
-		return probeAPIToken(transport, req)
+		return probeAPIToken(transport, req, src)
 	case "ses":
 		if strings.TrimSpace(req.Region) == "" {
 			return ProbeResult{OK: false, Stage: "config", Detail: "Enter an AWS region such as us-east-1."}
@@ -55,28 +53,21 @@ func TestConnection(ctx context.Context, req ProbeRequest) ProbeResult {
 	}
 }
 
-func probeAPIToken(transport string, req ProbeRequest) ProbeResult {
-	tokenPath := strings.TrimSpace(req.TokenFile)
-	if tokenPath == "" || !filepath.IsAbs(tokenPath) {
-		return ProbeResult{OK: false, Stage: "credentials", Detail: "Token file must be an absolute path on the server."}
-	}
+func probeAPIToken(transport string, req ProbeRequest, src routeSource) ProbeResult {
 	if transport == "mailgun" && (strings.TrimSpace(req.Region) == "" || strings.TrimSpace(req.Domain) == "") {
 		return ProbeResult{OK: false, Stage: "config", Detail: "Mailgun requires both a region and a sending domain."}
 	}
 	if transport == "sendgrid" && strings.TrimSpace(req.Region) == "" {
 		return ProbeResult{OK: false, Stage: "config", Detail: "SendGrid requires a region."}
 	}
-	data, err := readBoundedSecret(tokenPath)
-	if err != nil {
-		return ProbeResult{OK: false, Stage: "credentials", Detail: "Could not read a non-empty token from the configured file on this server."}
-	}
-	if len(data) == 0 {
-		return ProbeResult{OK: false, Stage: "credentials", Detail: "The configured token file is empty."}
+	token, err := src.secret(strings.TrimSpace(req.TokenFile), "token file")
+	if err != nil || !oneLine(token, 1024) {
+		return ProbeResult{OK: false, Stage: "credentials", Detail: "Choose a valid token file in the configured mail secrets directory."}
 	}
 	return ProbeResult{OK: true, Stage: "credentials", Detail: fmt.Sprintf("%s settings and server token file are ready.", strings.ToUpper(transport[:1])+transport[1:])}
 }
 
-func probeSMTP(ctx context.Context, req ProbeRequest) ProbeResult {
+func probeSMTP(ctx context.Context, req ProbeRequest, src routeSource) ProbeResult {
 	addr := strings.TrimSpace(req.Address)
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil || host == "" || port == "" {
@@ -99,12 +90,9 @@ func probeSMTP(ctx context.Context, req ProbeRequest) ProbeResult {
 	}
 	var password string
 	if passFile != "" {
-		if !filepath.IsAbs(passFile) {
-			return ProbeResult{OK: false, Stage: "credentials", Detail: "Password file must be an absolute path on the server."}
-		}
-		secret, err := readBoundedSecret(passFile)
-		if err != nil || secret == "" {
-			return ProbeResult{OK: false, Stage: "credentials", Detail: "Could not read a non-empty password from the configured file on this server."}
+		secret, err := src.secret(passFile, "SMTP password file")
+		if err != nil || !oneLine(secret, 1024) {
+			return ProbeResult{OK: false, Stage: "credentials", Detail: "Choose a valid password file in the configured mail secrets directory."}
 		}
 		password = secret
 	}
@@ -153,16 +141,4 @@ func probeSMTP(ctx context.Context, req ProbeRequest) ProbeResult {
 		return ProbeResult{OK: true, Stage: "auth", Detail: "Connected, verified TLS, and authenticated with the SMTP server."}
 	}
 	return ProbeResult{OK: true, Stage: "tls", Detail: "Connected to the SMTP server successfully."}
-}
-
-func readBoundedSecret(path string) (string, error) {
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > maxPasswordFileBytes {
-		return "", errors.New("invalid secret file")
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimRight(string(data), "\r\n"), nil
 }

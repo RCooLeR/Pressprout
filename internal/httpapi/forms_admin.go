@@ -13,7 +13,7 @@ func (a *API) listPublicForms(w http.ResponseWriter, r *http.Request, p access.P
 		problem(w, http.StatusForbidden, "forbidden", "Listing public forms requires forms or settings capability.")
 		return
 	}
-	page, err := a.store.ListSiteForms(r.Context(), a.siteID, r.URL.Query().Get("after"))
+	page, err := a.store.ListSiteForms(r.Context(), scope(p), r.URL.Query().Get("after"))
 	if err != nil {
 		failure(w, err)
 		return

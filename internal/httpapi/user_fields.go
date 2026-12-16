@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) listUserFieldGroups(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageFieldGroups(w, p) {
+	if !p.Allows(access.Users, "") && !canManageFieldGroups(w, p) {
 		return
 	}
 	after, limit, ok := fieldGroupWindow(w, r)
@@ -38,7 +38,7 @@ func sendUserFieldGroups(w http.ResponseWriter, items []storage.UserFieldGroupSu
 }
 
 func (a *API) userFieldEdition(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !canManageFieldGroups(w, p) {
+	if !canManageUsers(w, p) {
 		return
 	}
 	id, err := uuid.Parse(r.PathValue("id"))

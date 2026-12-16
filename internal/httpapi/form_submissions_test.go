@@ -104,6 +104,28 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	api, err := New(Config{SiteID: site, HostID: uuid.New(), Store: store, AdminOrigin: origin, PublicOrigin: origin})
 	must(err)
 	request := editorialAIRequest(t, &api, origin)
+	t.Run("form definitions follow the caller's language", func(t *testing.T) {
+		for _, tc := range []struct {
+			token, query string
+			keys         []string
+		}{
+			{operator, "", []string{"a-trail", "b-trail"}},
+			{reviewer, "", []string{"a-trail"}},
+			{reviewer, "?after=a-trail", nil},
+			{frEditor, "", []string{"b-trail"}},
+		} {
+			reply := request(http.MethodGet, "/api/v1/forms"+tc.query, tc.token, "", nil, http.StatusOK)
+			var page storage.SiteFormsPage
+			must(json.Unmarshal(reply.Body.Bytes(), &page))
+			var keys []string
+			for _, item := range page.Items {
+				keys = append(keys, item.Key)
+			}
+			if !slices.Equal(keys, tc.keys) || page.NextCursor != "" {
+				t.Errorf("visible forms = %v, want %v and no cursor", keys, tc.keys)
+			}
+		}
+	})
 	for _, check := range []struct {
 		token string
 		want  bool

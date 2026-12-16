@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	kitmailgun "github.com/RCooLeR/kit/mailgun"
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestMailgunRoutesAndSubmission(t *testing.T) {
 	document := []byte(`{"version":1,"default":"primary","connections":{"primary":{"transport":"mailgun","region":"eu","domain":"example.test","token_file":"/secret","from_address":"override@example.test"}}}`)
-	routes, err := buildRoutes(document, routeSource{}, nil)
+	routes, err := buildRoutes(document, routeSource{dir: "."}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,12 +62,12 @@ func TestMailgunRoutesAndSubmission(t *testing.T) {
 
 func TestMailgunInvalidRoutesAndBoundary(t *testing.T) {
 	for _, doc := range []string{`{"version":1,"default":"x","connections":{"x":{"transport":"mailgun"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"mailgun","region":"elsewhere","domain":"example.test","token_file":"/secret"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"mailgun","region":"us","domain":"x/path","token_file":"/secret"}}}`, `{"version":1,"default":"x","connections":{"x":{"transport":"mailgun","region":"us","domain":"example.test","token_file":"/secret","message_stream":"bad"}}}`} {
-		if err := ValidateRoutesDocument([]byte(doc)); err == nil {
+		if _, err := buildRoutes([]byte(doc), routeSource{dir: "."}, nil); err == nil {
 			t.Fatal("accepted invalid route")
 		}
 	}
 	document := []byte(`{"version":1,"default":"primary","connections":{"primary":{"transport":"mailgun","region":"eu","domain":"example.test","token_file":"/secret","from_address":"override@example.test"}}}`)
-	routes, err := buildRoutes(document, routeSource{}, nil)
+	routes, err := buildRoutes(document, routeSource{dir: "."}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
