@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,13 +16,16 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 type previewFixture struct {
 	target    storage.PreviewTarget
+	published []storage.PublishedItem
 	state     storage.ThemeState
 	grant     storage.PreviewGrant
 	profile   storage.SiteProfile
@@ -160,6 +164,51 @@ func TestPreviewLinkAndPrivateResponse(t *testing.T) {
 	handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, link.URL, nil))
 	if res.Code != http.StatusNotFound {
 		t.Fatalf("revoked link returned %d", res.Code)
+	}
+}
+
+func (f *previewFixture) ListPublishedType(_ context.Context, q storage.ArchiveQuery, namespace, key string) (string, []storage.PublishedItem, error) {
+	if namespace != "core" || key != "post" || q.Locale != "en" || q.Limit != 3 {
+		return "", nil, storage.ErrInvalid
+	}
+	return "Post", f.published, nil
+}
+
+func TestPreviewCandidateCollectionsAndExcerpt(t *testing.T) {
+	s, f := fixtureService(t)
+	repo, err := themes.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.themes = repo
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "templates"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string]string{
+		"theme.json":            `{"id":"example.latest","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],"collections":{"latest":{"entry":"single.html","namespace":"core","type":"post","limit":2}}}`,
+		"templates/single.html": `<p>{{.Content.Excerpt}}</p>{{range index .Collections "latest"}}<a href="{{.URL}}">{{.Title}}</a>{{end}}`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	release, err := repo.Install(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := extension.NewBuilder().Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.moduleBlocks = modules.NewBlockPresenter(registry, nil, s.siteID, s.hostID)
+	id := uuid.New()
+	f.published = []storage.PublishedItem{{ContentID: id, Title: "Current", Path: "/current"}, {ContentID: uuid.New(), Title: "New", Path: "/new"}, {ContentID: uuid.New(), Title: "Old", Path: "/old"}}
+	page := storage.PreviewPage{Theme: &release.Reference, ContentID: id, Locale: "en", Title: "Draft", TypeKey: "post", Body: []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"excerpt":"Saved introduction"}`)}
+	res := httptest.NewRecorder()
+	s.servePage(t.Context(), res, httptest.NewRequest("GET", "/", nil), page, "/")
+	if res.Code != 200 || res.Body.String() != `<p>Saved introduction</p><a href="https://public.example.test:8443/new">New</a><a href="https://public.example.test:8443/old">Old</a>` {
+		t.Fatalf("preview %d: %s", res.Code, res.Body.String())
 	}
 }
 

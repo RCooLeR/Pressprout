@@ -38,6 +38,11 @@ func NewService(store *storage.Store, site, providerID uuid.UUID, directory stri
 		directory: directory, dailyLimit: dailyLimit, wake: make(chan struct{}, 1)}, nil
 }
 
+// MatchesProvider reports whether this worker can pick up a stored job.
+func (s *Service) MatchesProvider(job storage.ImageJob) bool {
+	return s != nil && s.fingerprint == job.ProviderFingerprint
+}
+
 func (s *Service) Create(ctx context.Context, actor, id uuid.UUID, brief string) (storage.ImageJob, bool, error) {
 	in := s.jobInput(actor, id)
 	in.Prompt = brief

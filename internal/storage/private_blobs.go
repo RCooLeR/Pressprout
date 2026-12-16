@@ -57,12 +57,12 @@ func (s *Store) releaseBlobs(ctx context.Context, tx *sql.Tx, checksums []string
 
 // mediaFileBlobs lists the checksums a logical file's versions and their
 // prepared renditions name.
-func (s *Store) mediaFileBlobs(ctx context.Context, tx *sql.Tx, site, file uuid.UUID) ([]string, error) {
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT v.checksum FROM private_file_versions v WHERE v.site_id=? AND v.file_id=?
+func (s *Store) mediaFileBlobs(ctx context.Context, tx *sql.Tx, filter string, args []any) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT v.checksum FROM private_file_versions v WHERE `+filter+`
 		UNION SELECT f.checksum FROM public_featured_media f JOIN private_file_versions v ON v.site_id=f.site_id AND v.version_id=f.version_id
-			WHERE v.site_id=? AND v.file_id=?
+			WHERE `+filter+`
 		UNION SELECT i.checksum FROM public_inline_media i JOIN private_file_versions v ON v.site_id=i.site_id AND v.version_id=i.version_id
-			WHERE v.site_id=? AND v.file_id=?`), s.id(site), s.id(file), s.id(site), s.id(file), s.id(site), s.id(file))
+			WHERE `+filter), slices.Concat(args, args, args)...)
 	if err != nil {
 		return nil, err
 	}
@@ -186,23 +186,24 @@ func (s *Store) ObservePrivateBlobs(ctx context.Context, checksums []string, at 
 	return err
 }
 
-// ForgetPrivateBlobReleases drops release times of checksums that are
-// referenced again or whose bytes are gone; a later release starts anew.
-func (s *Store) ForgetPrivateBlobReleases(ctx context.Context, checksums []string) error {
-	if len(checksums) == 0 {
+// ForgetPrivateBlobReleases drops only the observed release times of
+// unreferenced checksums, preserving any newer releases.
+func (s *Store) ForgetPrivateBlobReleases(ctx context.Context, releases map[string]time.Time) error {
+	if len(releases) == 0 {
 		return nil
 	}
-	if len(checksums) > MaxPrivateBlobBatch {
+	if len(releases) > MaxPrivateBlobBatch {
 		return ErrInvalid
 	}
-	args := make([]any, 0, len(checksums))
-	for _, checksum := range checksums {
-		if !downloadDigest(checksum) {
+	args := make([]any, 0, 2*len(releases))
+	for checksum, at := range releases {
+		if !downloadDigest(checksum) || at.IsZero() {
 			return ErrInvalid
 		}
-		args = append(args, checksum)
+		args = append(args, checksum, at.UTC())
 	}
-	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM private_blob_releases WHERE checksum IN (`+
-		strings.TrimSuffix(strings.Repeat("?,", len(checksums)), ",")+`)`), args...)
+	in := strings.TrimSuffix(strings.Repeat("(?,?),", len(releases)), ",")
+	used := strings.ReplaceAll(privateBlobReferenced, "%[1]s", "private_blob_releases.checksum")
+	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM private_blob_releases WHERE (checksum,released_at) IN (`+in+`) AND NOT `+used), args...)
 	return err
 }

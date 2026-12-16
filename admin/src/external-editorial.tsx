@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
-import {api, errorText, writeJSON, can} from "./api";
+import {api, APIError, errorText, writeJSON, can} from "./api";
 import type {Article, MediaVersion, Session} from "./api";
 import {applyInsertions, captureInsertionBoundary, prepareInsertionBody, readInsertionProposal} from "./ai-insertion-values";
 import {applySuggestion, matchingSuggestionField, readSuggestionChanges, suggestionFields} from "./ai-suggestion-values";
@@ -48,7 +48,8 @@ type Proposal = Partial<Record<Part, string>> & {artwork_brief?: ArtworkBrief};
 interface Grant extends Scope {id: string; content_id: string; version: number; revision: number; expires_at: string; active: boolean;}
 interface Review {grant: Grant | null; proposal: Proposal | null; cover_unavailable?: boolean; artwork_decision?: "" | "approved" | "dismissed";}
 interface Draft {title: string; body: string; featuredImage: string;}
-interface Props {article: Article; session: Session; draft: Draft; disabled: boolean; apply: (patch: Partial<Draft>) => void;
+interface Decisions {id: string; parts: Part[];}
+interface Props {bodyTools: boolean; coverTools: boolean; seoTools: boolean; article: Article; session: Session; draft: Draft; disabled: boolean; apply: (patch: Partial<Draft>) => void;
   openArtwork: (artwork: ApprovedArtwork) => void; onStagePending: (pending: boolean) => void;}
 
 const emptyScope: Scope = {share_text:false, share_seo:false, share_media:false};
@@ -78,13 +79,17 @@ function withoutCover(review: Review): Review {
 export function ExternalEditorial(props: Props) {
   const t = useMessages(externalEditorialMessages);
   const [opened, setOpened] = useState(false);
+  const [decisions, setDecisions] = useState<Decisions>();
+  const decide = (id: string, part: Part) => setDecisions(previous =>
+    ({id, parts:[...(previous?.id === id ? previous.parts : []), part]}));
   return <details onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>{t("External editorial client")}</summary>
-    {opened && <ExternalEditorialReview {...props}/>}
+    {opened && <ExternalEditorialReview {...props} decisions={decisions} decide={decide}/>}
   </details>;
 }
 
-function ExternalEditorialReview({article, session, draft, disabled, apply, openArtwork, onStagePending}: Props) {
+function ExternalEditorialReview({article, session, draft, disabled, apply, openArtwork, onStagePending,
+  bodyTools, coverTools, seoTools, decisions, decide}: Props & {decisions?: Decisions; decide: (id: string, part: Part) => void}) {
   const {locale} = useDeskLanguage();
   const t = useMessages(externalEditorialMessages);
   const path = `/content/${article.content_id}/external-editorial`;
@@ -93,7 +98,6 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   const [token, setToken] = useState("");
   const [media, setMedia] = useState<MediaVersion>();
   const [preview, setPreview] = useState<string>();
-  const [decisions, setDecisions] = useState<{id: string; parts: Part[]}>();
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState<ExternalEditorialMessage | "">("");
   const [activity, setActivity] = useState<"review" | "stage">();
@@ -105,7 +109,9 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   live.current = {draft, disabled, apply};
   const grant = review?.grant;
   const proposal = review?.proposal;
-  const artwork = proposal?.artwork_brief;
+  const artwork = bodyTools && coverTools ? proposal?.artwork_brief : undefined;
+  const discard = !!proposal || !!review?.cover_unavailable;
+  const supported = {paragraph:bodyTools, seo_description:seoTools, featured_image_version_id:coverTools};
   const expiry = Date.parse(grant?.expires_at ?? "");
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -141,7 +147,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   const stale = savedChanged || (!!grant && !versionMatches(article, grant));
   const usable = !!grant?.active && !expired && !stale;
   const phraseReview = usePhraseReview(usable ? grant.id : undefined, article.locale);
-  const reviewedParts = proposalParts.filter(part => proposal?.[part] !== undefined &&
+  const reviewedParts = proposalParts.filter(part => supported[part] && proposal?.[part] !== undefined &&
     !(decisions?.id === grant?.id && decisions?.parts.includes(part)));
   const cover = media?.version_id === proposal?.featured_image_version_id ? media : undefined;
   const previewPath = usable && grant && cover ? coverPreviewPath(article.content_id, grant.id, cover.version_id) : undefined;
@@ -184,7 +190,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
     signal.throwIfAborted();
     if (next.grant?.id !== grant?.id || !next.grant?.active) setToken("");
     setMedia(undefined);
-    if (next.proposal?.featured_image_version_id && next.grant?.active && versionMatches(article, next.grant)) {
+    if (coverTools && next.proposal?.featured_image_version_id && next.grant?.active && versionMatches(article, next.grant)) {
       const image = await availableCover(next.proposal.featured_image_version_id, signal);
       signal.throwIfAborted();
       setMedia(image);
@@ -202,10 +208,14 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
     if (scope.share_artwork && !canGenerateArtwork(current)) throw new Error("Your account can no longer share artwork access.");
     setPreview(undefined);
     setToken("");
-    const {grant, proposal, token} = await api<Review & {token: string}>(path, "POST", scope, article.version, signal);
+    const access = grant ? {...scope, expected_id:grant.id, discard_proposal:discard} : scope;
+    const result = await api<Review & {token: string}>(path, "POST", access, article.version, signal).catch(async error => {
+      if (error instanceof APIError && error.status === 409) await readReview(signal);
+      throw error;
+    });
     signal.throwIfAborted();
-    setReview({grant, proposal});
-    setToken(token);
+    setReview({grant:result.grant, proposal:result.proposal});
+    setToken(result.token);
     setScope(emptyScope);
     setMedia(undefined);
     setArtworkNeedsRefresh(false);
@@ -221,9 +231,6 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
     setStatus("External access revoked.");
   });
 
-  const decide = (part: Part) => {
-    if (grant) setDecisions(previous => ({id:grant.id, parts:[...(previous?.id === grant.id ? previous.parts : []), part]}));
-  };
   const showArtwork = () => {
     if (grant && artwork && uuid.test(grant.id) && (artwork.placement === "featured" || artwork.placement === "inline")) {
       openArtwork({id:grant.id, placement:artwork.placement});
@@ -257,7 +264,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
   };
   const stage = (part: Part) => {
     const value = proposal?.[part];
-    if (value === undefined || !review || !grant || !usable) return;
+    if (!supported[part] || value === undefined || !review || !grant || !usable) return;
     void run(async signal => {
       if (part === "featured_image_version_id" && !await availableCover(value, signal)) {
         signal.throwIfAborted();
@@ -307,7 +314,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
         if (draft.featuredImage !== (article.featured_image_version_id ?? "")) throw new Error("The cover image changed in your working draft.");
         apply({featuredImage:value});
       }
-      decide(part);
+      decide(grant.id, part);
       setStatus(proposals[part].staged);
     }, true);
   };
@@ -316,14 +323,15 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
     <p>{t("Choose what an external client may read from this saved draft. Review its proposal here before saving any changes.")}</p>
     <fieldset disabled={disabled || busy}>
       <legend>{t("Share with the external client")}</legend>
-      {sharing.filter(([key]) => key !== "share_artwork" || canGenerateArtwork(session)).map(([key, label]) => <label key={key} className="ps-checkbox">
+      {sharing.filter(([key]) => key === "share_artwork" ? bodyTools && coverTools && canGenerateArtwork(session) :
+        key === "share_media" ? coverTools : key === "share_seo" ? seoTools : bodyTools).map(([key, label]) => <label key={key} className="ps-checkbox">
         <input type="checkbox" checked={scope[key] === true} onChange={event => setScope({...scope, [key]:event.target.checked})}/>
         {t(label)}
       </label>)}
     </fieldset>
     <div className="ps-actions">
-      <button type="button" disabled={disabled || busy || savedChanged || !Object.values(scope).some(Boolean)} onClick={issue}>
-        {t(usable ? "Replace external access token" : "Create external access token")}
+      <button type="button" disabled={disabled || busy || !review || savedChanged || !Object.values(scope).some(Boolean)} onClick={issue}>
+        {t(discard ? "Discard proposal and replace external access token" : usable ? "Replace external access token" : "Create external access token")}
       </button>
       <button type="button" disabled={disabled || busy} onClick={refresh}>{t("Refresh external proposal")}</button>
       {grant?.active && !expired && <button type="button" disabled={disabled || busy} onClick={revoke}>{t("Revoke external access")}</button>}
@@ -373,7 +381,7 @@ function ExternalEditorialReview({article, session, draft, disabled, apply, open
           {reason && <p role="status">{t(reason)}</p>}
           <div className="ps-actions">
             <button type="button" disabled={disabled || busy || !!reason} onClick={() => stage(part)}>{t(labels.use)}</button>
-            <button type="button" disabled={disabled || busy} onClick={() => decide(part)}>{t(labels.dismiss)}</button>
+            <button type="button" disabled={disabled || busy} onClick={() => grant && decide(grant.id, part)}>{t(labels.dismiss)}</button>
           </div>
         </section>;
       })}

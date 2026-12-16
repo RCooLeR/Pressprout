@@ -277,7 +277,10 @@ func (s *Server) requestApproval(ctx context.Context, c caller, op string, raw [
 		return toolFailure("Invalid arguments."), nil
 	}
 	request, err := s.Store.CreateAgentRequest(ctx, c.OAuth, op, content, raw)
-	if errors.Is(err, storage.ErrConflict) {
+	if errors.Is(err, storage.ErrAgentDraftChanged) {
+		return toolFailure("The draft has changed. Reload and review the current draft before requesting approval for its revision."), nil
+	}
+	if errors.Is(err, storage.ErrAgentInboxFull) {
 		return toolFailure("Too many requests are waiting for approval. Ask a person to review the approval inbox."), nil
 	}
 	if err != nil {
@@ -303,7 +306,7 @@ func (s *Server) RunAgentRequest(ctx context.Context, authority storage.Operatio
 	case "purgeCache":
 		result, err = s.runPurgeCache(ctx)
 	case "saveSiteDesign":
-		result, err = s.runSaveSiteDesign(ctx, request.Arguments)
+		result, err = s.runSaveSiteDesign(ctx, request.Arguments, true)
 	case "createContentType":
 		result, err = s.runCreateContentType(ctx, request.Arguments)
 	case "updateContentTypeSchema":

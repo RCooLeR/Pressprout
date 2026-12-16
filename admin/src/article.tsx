@@ -12,7 +12,8 @@ import {api, APIError, errorText, parseJSON, writeJSON, can} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
 import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
-import {Scheduling} from "./scheduling";
+import {Scheduling, instantLabel, type Schedule} from "./scheduling";
+import {ConfirmDialog} from "./features/content/ui/confirm-dialog";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
 import {FieldsEditor, flexibleRowChoices, initialFieldValues} from "./fields";
@@ -21,6 +22,7 @@ import type {DesignCatalog, DesignControl} from "./features/editor/fields/design
 import type {FlexibleRowChoice} from "./fields";
 import {fieldRoot, parseFieldValues} from "./field-values";
 import {Translations} from "./translations";
+import {deskHref} from "./desk/router";
 import {History} from "./history";
 import {Discussion} from "./discussion";
 import {CategoryBox, TagBox} from "./taxonomy";
@@ -62,13 +64,14 @@ import {EditorSidebar} from "./features/editor/blocks/editor-sidebar";
 import {FeaturedImageBox} from "./features/editor/featured-image-box";
 import {fieldGroupBoxID, fieldGroups} from "./features/editor/field-groups";
 import type {FieldGroup} from "./features/editor/field-groups";
-import {LocaleSelector} from "./features/editor/locale-selector";
-import {PublishBox} from "./features/editor/publish-box";
+import {LocaleSelector, useTranslationGroup} from "./features/editor/locale-selector";
+import {usePreviewLinks} from "./use-preview-links";
+import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
 import {suggestedArticlePath} from "./features/settings/permalinks";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
-import {PresenceAvatars, PresenceContext, PresenceScope} from "./features/editor/presence/presence-ui";
+import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
 import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
 import type {PresenceEditor, SavedActor} from "./features/editor/presence/use-editing-presence";
 
@@ -104,13 +107,21 @@ function previewURL(value: string) {
   return url.href;
 }
 
+async function revokePreview(endpoint: string, id: string) {
+  try {
+    await api(endpoint + "/" + encodeURIComponent(id), "DELETE");
+  } catch (error) {
+    if (!(error instanceof APIError && error.status === 404)) throw error;
+  }
+}
+
 function FlexibleRowPreview({contentID, revision, rowID, canListThemes, dirty, locked}: {
   contentID?: string; revision?: number; rowID: string; canListThemes: boolean; dirty: boolean; locked: boolean;
 }) {
   const t = useMessages(articleMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const [themeSelection, setThemeSelection] = useState<PreviewTheme | null>(null);
-  const [link, setLink] = useState<(PreviewLink & {revision: number; theme?: PreviewTheme})>();
+  const [[link], setLinks] = usePreviewLinks<PublishPreview>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const theme = themeSelection ? {id:themeSelection.id.trim(), version:themeSelection.version.trim()} : undefined;
@@ -128,7 +139,7 @@ function FlexibleRowPreview({contentID, revision, rowID, canListThemes, dirty, l
     setBusy(true); setProblem("");
     try {
       const response = await api<PreviewLink>(endpoint, "POST", {revision, theme, flexible_row_id:rowID});
-      setLink({...response, url:previewURL(response.url), revision, theme});
+      setLinks([{...response, url:previewURL(response.url), revision, theme}]);
     } catch (error) { setProblem(errorText(error)); }
     finally { setBusy(false); }
   };
@@ -136,12 +147,9 @@ function FlexibleRowPreview({contentID, revision, rowID, canListThemes, dirty, l
     if (!link || busy) return;
     setBusy(true); setProblem("");
     try {
-      await api(endpoint + "/" + encodeURIComponent(link.id), "DELETE");
-      setLink(undefined);
-    } catch (error) {
-      if (error instanceof APIError && error.status === 404) setLink(undefined);
-      else setProblem(errorText(error));
-    } finally { setBusy(false); }
+      await revokePreview(endpoint, link.id);
+      setLinks([]);
+    } catch (error) { setProblem(errorText(error)); } finally { setBusy(false); }
   };
   return <details>
     <summary>{t("Preview this row")}</summary>
@@ -227,8 +235,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
   const defaultTypeID = (initialTypeKey ? types.find(type => type.key === initialTypeKey)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
-  const [path, setPath] = useState(() => initial ? initial.path ?? "" : translationSource
-    ? translationPath(types.find(type => type.type_id === translationSource.type_id), preferredLocale, translationSource.slug, session) : "");
+  const [path, setPath] = useState(initial?.path ?? "");
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
   const [conflict, setConflict] = useState<Article | null>(null);
   const [overlaps, setOverlaps] = useState<RecoveryConflict[]>([]);
@@ -237,10 +244,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [busy, setBusy] = useState(false);
   const [stagingProposal, setStagingProposal] = useState(false);
   const [pendingBodySource, setPendingBodySource] = useState(false);
-  const [message, setMessage] = useState<{text: ArticleMessage; eventID?: string; revision?: string}>();
+  const [message, setMessage] = useState<{text: ArticleMessage; eventID?: string; revision?: string; dropped?: string[]}>();
   const [problem, setProblem] = useState<{detail: string; prefix?: ArticleMessage; suffix?: ArticleMessage}>();
   const reportProblem = (detail: string, prefix?: ArticleMessage, suffix?: ArticleMessage) => setProblem({detail, prefix, suffix});
-  const [preview, setPreview] = useState<(PreviewLink & {revision: number; theme?: PreviewTheme}) | null>(null);
+  const [previews, setPreviews] = usePreviewLinks<PublishPreview>();
+  const [preview, setPreview] = useState<string | null>(null);
   const [previewTheme, setPreviewTheme] = useState<PreviewTheme | null>(null);
   const [previewProblem, setPreviewProblem] = useState("");
   const [recoveredSource, setRecoveredSource] = useState<Article>();
@@ -333,6 +341,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   }, [draft, baseline]);
   const dirty = Object.keys(overrideEdits).length > 0 || Object.keys(draftEdits).length > 0 ||
     (!article && !translationSource && selectedTypeID !== defaultTypeID);
+  useEffect(() => setPreviews([]), [article?.content_id, setPreviews]);
   useEffect(() => {
     setPreview(null);
     setPreviewProblem("");
@@ -341,6 +350,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const canRedirect = can(session, "seo") && article?.visibility === "public" && !!article.published_revision;
   useEffect(() => onDirty(unsaved || (canRedirect && !!redirectPath)), [unsaved, canRedirect, redirectPath, onDirty]);
   const source = recoveredSource ?? translationSource;
+  const group = useTranslationGroup(article ?? source);
+  const occupied = !!group?.taken.has(draft.locale.trim().toLowerCase());
+  const translationBlocked = !article && !!source && (!group || occupied);
   const recoveryBase = article ?? source;
   const recoveryVersion = String(recoveryBase?.version ?? "");
   const account = can(session, "content") ? recoveryAccount(session) : "";
@@ -384,7 +396,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     root: editorRoot, onSaved: event => void liveSyncRef.current(event.actor), onChanged: () => void liveSyncRef.current(),
     onTaken: (path, by) => liveTakenRef.current(path, by)});
   const locked = busy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
-  const saveBlocked = locked || stagingProposal || pendingBodySource;
+  const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
   const publicURL = article?.path?.startsWith("/") ? new URL(article.path, session.public_origin).href : undefined;
   const rowDesign: DesignControl | undefined = designCatalog ? {
@@ -411,9 +423,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     onSaved(updated);
   };
   const refreshConflict = async () => {
-    if (!article) return;
-    const latest = await api<Article>(`/content/${article.content_id}`);
-    if (String(latest.version) !== String(article.version)) setConflict(latest);
+    if (!recoveryBase) return;
+    const latest = await api<Article>(`/content/${recoveryBase.content_id}`);
+    if (String(latest.version) !== String(recoveryBase.version)) setConflict(latest);
   };
   const recoverDraft = async (candidate: RecoveryCopy, selected?: {version: string; serverFields: Set<string>}) => {
     if (!account || !scope || !isFreshRecovery(candidate) || unsaved || busy || conflict || (pendingRecovery && !selected)) return;
@@ -431,10 +443,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         throw new Error("The content type for this recovery copy is unavailable.");
       }
       const changed = copy.version !== String(latest?.version ?? "");
-      const base = draftFromArticle(article ? latest ?? article : null, preferredLocale);
+      const base = startingDraft(article ? latest ?? article : null, copy.locale, latest ?? source);
       let edits = copy.edits, overrides = copy.overrides;
       if (article && latest && changed && copy.revision !== String(latest.draft_revision)) {
-        const prior = await api<RecoveryBase>(`/content/${latest.content_id}/revisions/${copy.revision}`);
+        const prior = await api<RecoveryBase>(`/content/${latest.content_id}/revisions/${copy.revision}`).catch(error => {
+          if (error instanceof APIError && error.status === 404) {
+            throw new Error("The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.");
+          }
+          throw error;
+        });
         const original = draftFromArticle({...latest, ...prior, layout_key:prior.layout_key, term_ids:prior.term_ids,
           featured_image_version_id:prior.featured_image_version_id}, preferredLocale);
         // Choices apply only to the server version and local copy displayed.
@@ -450,7 +467,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       }
       setPendingRecovery(undefined);
       if (latest && article) accept(latest, false);
-      if (latest && source) setRecoveredSource(latest);
+      if (!article && latest && source) {
+        setRecoveredSource(latest);
+      }
       setDraft({...base, ...edits});
       if (!article) setTypeID(copy.typeID);
       setOverrideEdits(Object.fromEntries(Object.entries(overrides)
@@ -573,11 +592,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       const updated = await request();
       if (reload) recovery.clearSaved();
       accept(updated, reload, preservePublication);
-      setMessage({text: success, eventID: updated.publication_event_id, revision});
+      setMessage({text: success, eventID: updated.publication_event_id, revision, dropped: updated.dropped_term_ids});
       return true;
     } catch (error) {
       reportProblem(errorText(error));
-      if (error instanceof APIError && error.status === 412 && article) {
+      if (error instanceof APIError && error.status === 412 && recoveryBase) {
         try {
           await refreshConflict();
         } catch (refreshError) {
@@ -658,9 +677,32 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (!article || publishBlocked) return;
     void perform(() => api(`/content/${article.content_id}/publication`, "POST", {revision: article.draft_revision, path, visibility}, article.version), "Publication updated.", false);
   };
-  const withdraw = () => {
-    if (!article || !window.confirm(t("Withdraw the current publication? Its draft history will remain available."))) return;
-    void perform(() => api(`/content/${article.content_id}/publication`, "DELETE", undefined, article.version), "Publication withdrawn.", false);
+  const changeVisibility = () => {
+    if (!article?.published_revision || !article.path || publishBlocked || visibility === article.visibility) return;
+    void perform(() => api(`/content/${article.content_id}/publication`, "POST",
+      {revision: article.published_revision, path: article.path, visibility}, article.version), "Publication updated.", false, true);
+  };
+  const [launch, setLaunch] = useState<{schedule: Schedule; article: Article}>();
+  const withdrawNow = (target: Article, choice?: {expected_generation: number; cancel_schedule: boolean}) => {
+    setLaunch(undefined);
+    void perform(() => api(`/content/${target.content_id}/publication`, "DELETE", choice, target.version), "Publication withdrawn.", false);
+  };
+  const withdraw = async () => {
+    if (!article) return;
+    setBusy(true);
+    try {
+      const schedule = await api<Schedule>(`/content/${article.content_id}/schedule`);
+      if (schedule.state === "pending" && schedule.action === "publish") {
+        setLaunch({schedule, article});
+        return;
+      }
+    } catch (error) {
+      if (!(error instanceof APIError && error.status === 404)) {
+        reportProblem(errorText(error));
+        return;
+      }
+    } finally { setBusy(false); }
+    if (window.confirm(t("Withdraw the current publication? Its draft history will remain available."))) withdrawNow(article);
   };
   const changePublicationPassword = (password: string | undefined, saved: () => void, signal: AbortSignal) => {
     if (!article || locked) return;
@@ -701,12 +743,23 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   };
   const createPreview = async () => {
     const theme = previewTheme ? {id:previewTheme.id.trim(), version:previewTheme.version.trim()} : undefined;
-    if (!article || locked || dirty || pendingBodySource || (theme && (!theme.id || !theme.version))) return;
+    if (!session.can_preview || !article || locked || dirty || pendingBodySource || (theme && (!theme.id || !theme.version))) return;
     setBusy(true); setProblem(undefined); setMessage(undefined);
     setPreview(null); setPreviewProblem("");
     try {
       const link = await api<PreviewLink>(`/content/${article.content_id}/previews`, "POST", {revision:article.draft_revision, theme});
-      setPreview({...link, url:previewURL(link.url), revision:article.draft_revision, theme});
+      const issued = {...link, url:previewURL(link.url), revision:article.draft_revision, theme};
+      setPreviews(current => [...current, issued]);
+      setPreview(link.id);
+    } catch (error) { setPreviewProblem(errorText(error)); }
+    finally { setBusy(false); }
+  };
+  const revokeArticlePreview = async (id: string) => {
+    if (!article || locked) return;
+    setBusy(true); setPreviewProblem("");
+    try {
+      await revokePreview(`/content/${article.content_id}/previews`, id);
+      setPreviews(current => current.filter(link => link.id !== id));
     } catch (error) { setPreviewProblem(errorText(error)); }
     finally { setBusy(false); }
   };
@@ -719,7 +772,6 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const reusableSection = type?.key === reusableSectionType;
   const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
   const compose = !article && !source && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
-  const shareArticle = article && !reusableSection && account && session.external_editorial;
   const suggestText = article && bodyTools && can(session, "content") && session.ai_assistance;
   const insertText = article && !reusableSection && bodyTools && can(session, "content") && session.ai_insertions;
   const findImage = article && !reusableSection && bodyTools && can(session, "content") && session.ai_media_suggestions;
@@ -744,6 +796,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   // is hidden and the article saves an empty body.
   const supports = type?.settings?.supports;
   const supported = (box: "editor" | "featured_image" | "categories" | "tags" | "seo" | "discussion") => !supports || supports.includes(box);
+  const shareArticle = article && !reusableSection && account && session.external_editorial && (bodyTools || supported("featured_image"));
   const bodyless = !supported("editor") && !reusableSection;
   const labels = useAdminPatternLabels();
   const e = useMessages(editorMessages);
@@ -751,7 +804,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   // Whoever edits SEO edits all SEO fields; an author without seo sees them read-only, and the
   // server refuses a save that changes them.
   const editsSEO = can(session, "content") && can(session, "seo");
-  const seo = useSEOBox({draft, articleID:article?.content_id, path:article?.path, origin:session.public_origin,
+  const seo = useSEOBox({draft, defaults:session.seo_preview, typeKey:type?.key, articleID:article?.content_id, path:article?.path, origin:session.public_origin,
     disabled:!editsSEO || locked, readOnlySEO:can(session, "content") && !can(session, "seo"),
     focusEditable:can(session, "seo") && !locked, sectionOnly:reusableSection,
     onChange:body => set("body",body), onReveal:() => boxes.expand("seo")});
@@ -791,11 +844,14 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     </>}
   </>};
   const languageBox: ColumnBox = {id:"language", title:t("Language"), className:"ps-language-box", render:() => <>
-    {!article ? <label>{t("Locale")}<SiteLanguageSelect form="article-draft-form" required value={draft.locale} onChange={locale => {
+    {!article && source && group === null && <p role="alert">{e("Could not load translations.")}</p>}
+    {!article ? <label>{t("Locale")}<SiteLanguageSelect form="article-draft-form" required
+      anyLabel={source ? e("Choose a language") : undefined} excluded={group?.taken}
+      value={source && occupied ? "" : draft.locale} onChange={locale => {
       setDraft(previous => ({...previous, locale, termIDs: ""}));
-    }} disabled={!can(session, "content") || locked || !!session.locale}/></label> : <p>{languageLabel(article.locale, deskLocale)}</p>}
+    }} disabled={!can(session, "content") || locked || !!session.locale || (!!source && !group)}/></label> : <p>{languageLabel(article.locale, deskLocale)}</p>}
     {article && <Translations article={article} editableAcrossLocales={editableAcrossLocales}
-      disabled={saveBlocked || dirty} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/>}
+      disabled={saveBlocked || dirty} canCreate={!!group} open={onOpen} create={()=>onTranslate(article)} adopted={updated=>{accept(updated,true);setMessage({text: "Shared edition adopted in this draft."});}}/>}
   </>};
   const termsDisabled = !can(session, "content") || locked;
   const fieldBoxes: (ColumnBox & {position: FieldGroup["position"]})[] = groups.map((group, index) => ({id:fieldGroupBoxID(group),
@@ -812,14 +868,15 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       publicOrigin={session.public_origin} canEdit={can(session, "content")} canPublish={can(session, "publish")} section={reusableSection}
       dirty={dirty} unsaved={unsaved} locked={locked} saveBlocked={saveBlocked} publishBlocked={publishBlocked} canCreate={types.length > 0}
       previewBlocked={locked || dirty || pendingBodySource || (!!previewTheme && (!previewTheme.id.trim() || !previewTheme.version.trim()))}
-      preview={preview} previewProblem={previewProblem ? problemDetail(previewProblem) : undefined} onPreview={() => void createPreview()}
+      canPreview={!!session.can_preview} previews={previews} currentPreview={preview} onRevokePreview={revokeArticlePreview}
+      previewProblem={previewProblem ? problemDetail(previewProblem) : undefined} onPreview={() => void createPreview()}
       previewOptions={<>
         <label className="ps-checkbox"><input type="checkbox" checked={!!previewTheme} disabled={locked} onChange={event =>
           changePreviewTheme(event.target.checked ? {id:"", version:""} : null)}/> {t("Preview an installed theme")}</label>
         {previewTheme && <PreviewThemePicker theme={previewTheme} change={changePreviewTheme}
           disabled={locked} canList={!!session.can_list_theme_releases}/>}
       </>}
-      path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onWithdraw={withdraw}
+      path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onChangeVisibility={changeVisibility} onWithdraw={withdraw}
       suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone,
         undefined, session.site_languages?.default ?? "en")}
       onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
@@ -864,7 +921,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
             change={reusableSection && can(session, "content") && !dirty && !locked
               ? {kind:"article", id:article.content_id, revision:article.draft_revision} : undefined}/>
           {(can(session, "settings") || can(session, "debug_bar")) && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
-            <ArticleDiagnostic key={article.content_id} id={article.content_id}/>}
+            <ArticleDiagnostic canOpenEvents={can(session, "settings")} key={article.content_id} id={article.content_id}/>}
           {can(session, "settings") && !reusableSection && !article.trashed && article.visibility === "public" && !!article.published_revision &&
             <ArticleModuleActions key={`${article.content_id}:${article.published_revision}:${article.generation}`}
               contentID={article.content_id} revision={article.published_revision}/>}
@@ -891,6 +948,17 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   ];
   return <PresenceContext.Provider value={article && session.live_editing ? {presence: live, userID: session.user_id, placeLabel} : null}>
   <section ref={editorRoot} className="ps-article-editor" aria-labelledby="article-heading">
+    {launch && <ConfirmDialog title={t("Withdraw the current publication? Its draft history will remain available.")}
+      cancelLabel={t("Cancel")} confirmLabel={t("Withdraw and cancel scheduled publication")} tone="danger"
+      onCancel={() => setLaunch(undefined)}
+      onConfirm={() => withdrawNow(launch.article, {expected_generation:launch.schedule.generation, cancel_schedule:true})}>
+      <p>{t("Revision {revision} is scheduled for publication at {time}.")
+        .replace("{revision}", String(launch.schedule.revision))
+        .replace("{time}", instantLabel(launch.schedule.due_at, launch.schedule.timezone, deskLocale))}</p>
+      <button type="button" onClick={() => withdrawNow(launch.article, {expected_generation:launch.schedule.generation, cancel_schedule:false})}>
+        {t("Withdraw and keep scheduled publication")}
+      </button>
+    </ConfirmDialog>}
     <div className="ps-editor-meta">
       <EditorScreenOptions boxes={[...sideBoxes, ...fieldBoxes.filter(box => box.position !== "side"), ...advancedBoxes]} state={boxes}/>
     </div>
@@ -907,11 +975,14 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           revealInBox(boxes, "publish", "publication-box");
         }}>{t("Publishing settings")}</a>
       </div>
-      {!article && translationSource && <p className="ps-muted ps-editor-translation">{authoredTitle(t("Translating “{title}” from {locale} · revision {revision}")
-        .replace("{locale}", () => translationSource.locale).replace("{revision}", String(translationSource.draft_revision)), translationSource)}</p>}
+      {!article && source && <p className="ps-muted ps-editor-translation">{authoredTitle(t("Translating “{title}” from {locale} · revision {revision}")
+        .replace("{locale}", () => source.locale).replace("{revision}", String(source.draft_revision)), source)}</p>}
     </div>
     {problem && <p className="ps-notice" role="alert">{problem.prefix && <>{t(problem.prefix)} </>}
       {problemDetail(problem.detail)}{problem.suffix && <> {t(problem.suffix)}</>}
+    </p>}
+    {!!message?.dropped?.length && <p className="ps-notice" role="alert">
+      {t("The restored draft omits terms no longer available in this language.")} <code>{message.dropped.join(", ")}</code>
     </p>}
     {message && <p className="ps-notice ps-success" role="status"><span>{t(message.text).replace("{revision}", message.revision ?? "")}</span>
       {can(session, "settings") && message.eventID && <> <PublicationEventLink id={message.eventID} label={t("View publication event")}/></>}
@@ -928,7 +999,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       {conflictActor && overlaps.length > 0 && <p>{pt("Choose a value where you both changed the same place, then save.")}</p>}
       <p>{authoredTitle(t("The server has draft revision {revision} of “{title}”. Your draft and publication inputs are still here.")
         .replace("{revision}", String(conflict.draft_revision)), conflict)}</p>
-      {overlaps.length > 0 ? <RecoveryConflicts key={String(conflict.version)} concurrent conflicts={overlaps}
+      {!article && source ? <div className="ps-actions">
+        <a href={deskHref(`articles/${conflict.content_id}`)} target="_blank" rel="noreferrer">{t("Review source article ↗")}</a>
+        <button type="button" onClick={() => {
+          setRecoveredSource(conflict); setConflict(null); setProblem(undefined);
+          setMessage({text: "Current version loaded. Review your edits before saving again."});
+        }}>{t("Use this source revision")}</button>
+      </div> : overlaps.length > 0 ? <RecoveryConflicts key={String(conflict.version)} concurrent conflicts={overlaps}
         revision={String(conflict.draft_revision)} onCancel={() => setOverlaps([])} onApply={choices => keepEdits(conflict, choices)}/> : <div className="ps-actions">
         <button type="button" onClick={() => keepEdits(conflict)}>{t("Keep my edits")}</button>
         <button type="button" onClick={() => { recovery.clearSaved(); accept(conflict, true); setConflict(null); setProblem(undefined); setMessage({text: "Latest revision loaded."}); }}>{t("Use latest revision")}</button>
@@ -936,7 +1013,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     </section>}
     {live.exclusiveHolder && <Notice tone="warning" className="ps-presence-exclusive">
       <p>{pt("{name} is editing this article. Editing is paused until they leave or you take over.", {name: live.exclusiveHolder.name})}</p>
-      <button type="button" className="rc-button" onClick={() => void live.takeOver(articlePath)}>{pt("Take over")}</button>
+      <TakeOverButton presence={live} path={articlePath} className="rc-button"/>
     </Notice>}
     {live.holdsArticle && <p className="ps-muted ps-presence-holding" role="status">{pt("You are editing this article. Others can read it until you leave.")}</p>}
     {article && session.live_editing && !live.available && <p className="ps-muted ps-presence-offline">{pt("Live updates are unavailable. Saving still checks for newer revisions.")}</p>}
@@ -945,7 +1022,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
         <div className="ps-writing-column">
-        {article && <LocaleSelector article={article} canTranslate={editableAcrossLocales} canReadSiteLanguages={can(session, "settings")}
+        {article && <LocaleSelector article={article} group={group} canTranslate={editableAcrossLocales} canReadSiteLanguages={can(session, "settings")}
           disabled={saveBlocked || dirty} onOpen={onOpen} onTranslate={locale => onTranslate(article, locale)}/>}
         <div className="ps-article-title">
           <label htmlFor={titleID}>{t("Title")}</label>
@@ -963,7 +1040,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && article.path?.startsWith("/") && !article.path.startsWith("//")
             ? <a className="ps-permalink-url" href={new URL(article.path.split("/").map(encodeURIComponent).join("/"), session.public_origin).href} target="_blank" rel="noreferrer">{new URL(article.path, session.public_origin).href}</a>
-            : <span className="ps-permalink-url ps-muted">{session.public_origin}{path || `/${draft.locale}/${draft.slug || "…"}`}</span>}
+            : <span className="ps-permalink-url ps-muted">{session.public_origin}{(!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}
@@ -984,17 +1061,18 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
             {shareArticle && <ExternalEditorial
               key={`external:${article.content_id}:${article.version}:${account}:${session.role}:${session.locale}`}
               article={article} session={session} draft={draft} disabled={locked} onStagePending={setStagingProposal}
+              bodyTools={bodyTools} coverTools={supported("featured_image")} seoTools={bodyTools && supported("seo")}
               openArtwork={openArtwork}
               apply={patch => setDraft(previous => ({...previous, ...patch}))}/>}
             {compose && <AIComposition
-              scope={{draft_id:newFormID, type_id:selectedTypeID, locale:draft.locale}} session={session} draft={draft} disabled={locked}
+              scope={{draft_id:newFormID, type_id:selectedTypeID, locale:draft.locale}} session={session} draft={draft} disabled={locked} pendingBodySource={pendingBodySource}
               apply={next => setDraft(previous => ({...previous, title:next.title, body:next.body}))}/>}
             {suggestText && <AISuggestions key={`${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}
-              article={article} session={session} draft={draft} disabled={locked}
+              article={article} session={session} draft={draft} disabled={locked} pendingBodySource={pendingBodySource}
               apply={next => setDraft(previous => ({...previous, title:next.title, body:next.body}))}/>}
             {insertText && <AIInsertions
               key={`insert:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}
-              article={article} session={session} body={draft.body} disabled={locked}
+              article={article} session={session} body={draft.body} disabled={locked} pendingBodySource={pendingBodySource}
               apply={body=>setDraft(previous=>({...previous,body}))}/>}
             {findImage && <AIMediaSuggestions
               key={`media:${article.content_id}:${article.version}:${recoveryAccount(session)}:${session.role}:${session.locale}`}

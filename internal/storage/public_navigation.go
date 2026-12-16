@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/google/uuid"
 )
 
 // PublicNavigationProjection is the bounded anonymous representation of a theme location.
@@ -78,24 +78,38 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return result, err
 	}
-	const query = `SELECT p.content_id,p.canonical_path FROM navigation_menu_targets n
+	const query = `SELECT p.content_id,p.canonical_path,'' FROM navigation_menu_targets n
  JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id AND p.locale=n.locale AND p.host_id=? AND p.visibility='public'
  JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id AND r.normalized_path=p.canonical_path AND r.kind='canonical'
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
  JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
  JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
- WHERE n.site_id=? AND n.locale=? AND n.menu_key=?`
-	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key)
+ WHERE n.site_id=? AND n.locale=? AND n.menu_key=?
+ UNION ALL
+ SELECT l.term_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
+ JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
+ WHERE n.site_id=? AND n.locale=? AND n.menu_key=? AND EXISTS (
+ SELECT 1 FROM term_assignments ta
+ JOIN published_items p ON p.site_id=ta.site_id AND p.content_id=ta.content_id AND p.revision=ta.revision
+ JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.type_id=p.type_id
+ AND i.trashed=FALSE AND i.publication_generation=p.publication_generation
+ WHERE ta.site_id=l.site_id AND ta.term_id=l.term_id AND p.locale=l.locale AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + `)`
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key, s.id(host))
 	if err != nil {
 		return result, err
 	}
+	terms := map[uuid.UUID]string{}
 	paths := map[uuid.UUID]string{}
 	for rows.Next() {
 		var id uuid.UUID
-		var path string
-		if err = rows.Scan(&id, &path); err != nil {
+		var path, kind string
+		if err = rows.Scan(&id, &path, &kind); err != nil {
 			rows.Close()
 			return result, err
+		}
+		if kind != "" {
+			terms[id] = (&url.URL{Path: content.TaxonomyArchivePath(locale, kind, path)}).EscapedPath()
+			continue
 		}
 		paths[id] = (&url.URL{Path: path}).EscapedPath()
 	}
@@ -104,14 +118,14 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return result, err
 	}
-	result.Links = publicHeadlessNavigation(menu.Entries, paths, originURL.Hostname())
+	result.Links = publicHeadlessNavigation(menu.Entries, paths, terms, originURL.Hostname())
 	if result.Links == nil {
 		result.Links = []content.NavigationLink{}
 	}
 	return result, tx.Commit()
 }
 
-func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]string, originHost string) []content.NavigationLink {
+func publicHeadlessNavigation(entries []NavigationEntry, paths, terms map[uuid.UUID]string, originHost string) []content.NavigationLink {
 	var links []content.NavigationLink
 	for _, entry := range entries {
 		link := ""
@@ -119,6 +133,7 @@ func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]str
 		case entry.ContentID != nil:
 			link = paths[*entry.ContentID]
 		case entry.TermID != nil:
+			link = terms[*entry.TermID]
 		case entry.URL != "":
 			u, err := url.Parse(entry.URL)
 			if err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && !strings.EqualFold(strings.TrimRight(u.Hostname(), "."), strings.TrimRight(originHost, ".")) {
@@ -128,11 +143,14 @@ func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]str
 		if link == "" && !entry.Group {
 			continue
 		}
-		children := publicHeadlessNavigation(entry.Children, paths, originHost)
+		children := publicHeadlessNavigation(entry.Children, paths, terms, originHost)
 		if entry.Group && len(children) == 0 {
 			continue
 		}
 		projected := content.NavigationLink{Label: entry.Label, URL: link, Group: entry.Group, NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children}
+		if entry.TermID != nil {
+			projected.TermID = entry.TermID.String()
+		}
 		projected.Rel = projected.LinkRel()
 		links = append(links, projected)
 	}

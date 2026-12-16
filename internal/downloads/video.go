@@ -64,7 +64,11 @@ func SaveVideoCompanions(ctx context.Context, dir string, store *storage.Store, 
 			return storage.VideoCompanions{}, err
 		}
 	}
-	return companions, store.SetVideoCompanions(ctx, siteID, versionID, companions)
+	if err := store.SetVideoCompanions(ctx, siteID, versionID, companions); err != nil {
+		return storage.VideoCompanions{}, err
+	}
+	companions.Revision = companions.SelectionRevision()
+	return companions, nil
 }
 
 func withBlob(dir string, file storage.PrivateFileVersion, use func(*os.File) error) error {
@@ -92,11 +96,11 @@ type publicVideos interface {
 // subtitles. Like the image routes it repeats the authorization for HEAD,
 // ranges and conditional requests, so a cached copy never outlives a
 // withdrawn publication or permission.
-func VideoHandler(site, host uuid.UUID, store *storage.Store, dir string) http.Handler {
-	return videoHandler(site, host, dir, store)
+func VideoHandler(site, host uuid.UUID, store *storage.Store, dir string, origins map[string]struct{}) http.Handler {
+	return videoHandler(site, host, dir, store, origins)
 }
 
-func videoHandler(site, host uuid.UUID, dir string, videos publicVideos) http.Handler {
+func videoHandler(site, host uuid.UUID, dir string, videos publicVideos, origins map[string]struct{}) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -137,6 +141,14 @@ func videoHandler(site, host uuid.UUID, dir string, videos publicVideos) http.Ha
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
+		}
+		if len(origins) > 0 && (suffix == ".mp4" || suffix == ".vtt") {
+			w.Header().Add("Vary", "Origin")
+			if values := r.Header.Values("Origin"); len(values) == 1 {
+				if _, ok := origins[values[0]]; ok {
+					header.Set("Access-Control-Allow-Origin", values[0])
+				}
+			}
 		}
 		header.Set("Cache-Control", "public, no-cache, must-revalidate")
 		serveOriginal(w, r, dir, file, header)
@@ -179,16 +191,19 @@ func setOriginalHeaders(header http.Header, mediaType string) {
 	header.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 }
 
-// ServePrivateVideo streams an MP4 original to an operator the caller has
+// ServePrivateVideo streams an MP4 or subtitle original to an operator the caller has
 // authorized, with the byte ranges a player needs for seeking.
 func ServePrivateVideo(w http.ResponseWriter, r *http.Request, dir string, file storage.PrivateFileVersion) {
-	if file.ContentType != mp4.MediaType {
+	mediaType := file.ContentType
+	if mediaType == storage.SubtitlesMediaType && file.Size <= maxSubtitleBytes {
+		mediaType += "; charset=utf-8"
+	} else if mediaType != mp4.MediaType {
 		http.NotFound(w, r)
 		return
 	}
 	header := make(http.Header)
 	header.Set("Cache-Control", "private, no-store")
-	setOriginalHeaders(header, mp4.MediaType)
+	setOriginalHeaders(header, mediaType)
 	serveOriginal(w, r, dir, file, header)
 }
 

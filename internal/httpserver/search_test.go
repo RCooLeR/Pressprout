@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type searchFixture struct {
@@ -190,6 +190,16 @@ func TestPublicSearchRejectsInvalidQueryWithoutStorage(t *testing.T) {
 		res := publicRequest(handler, http.MethodGet, "/_pressprout/en/search?"+query, nil)
 		if res.Code != 400 {
 			t.Errorf("invalid query %q: got %d", query, res.Code)
+		}
+	}
+	for value, hint := range map[string]string{
+		"one two three four five six seven eight <nine>":                  "Enter up to eight search words",
+		strings.TrimSpace(strings.Repeat(strings.Repeat("я", 17)+" ", 8)): "Shorten your search to 256 bytes or fewer.",
+		strings.Repeat("漢", 256):                                          "Shorten your search to 256 bytes or fewer.",
+	} {
+		res := publicRequest(handler, http.MethodGet, "/_pressprout/en/search?q="+url.QueryEscape(value), nil)
+		if res.Code != 400 || !strings.Contains(res.Body.String(), hint) || !strings.Contains(res.Body.String(), `value="`+html.EscapeString(value)+`"`) {
+			t.Errorf("rejected query %q missing editable text or correction: %s", value, res.Body.String())
 		}
 	}
 	localized := publicRequest(handler, http.MethodGet, "/_pressprout/uk/search?q=x&q=y", nil)

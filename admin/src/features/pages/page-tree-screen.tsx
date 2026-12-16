@@ -24,6 +24,12 @@ import {pagesMessages} from "./pages-messages";
 
 type Message = Extract<keyof typeof pagesMessages, string>;
 
+const maxPageTreeNodes = 2000;
+
+function problemType(error: unknown) {
+  return error instanceof APIError ? (error.payload as {type?: string} | null)?.type : undefined;
+}
+
 const stateLabels: Record<LanguageState, Message> = {
   published: "Published", changed: "Changed since publication", draft: "Draft", scheduled: "Scheduled", trash: "In Trash", missing: "Not translated",
 };
@@ -61,7 +67,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<Message>();
+  const [problem, setProblem] = useState<Message | {completed: number; total: number; title: string; cause: Message}>();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
@@ -86,6 +92,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const typeLabel = (typeID: string) => types.find((type: ContentType) => type.type_id === typeID);
   const pageType = types.find(type => type.key === "page" && (type.namespace ?? "core") === "core");
   const title = (data: PageTreeNodeData) => displayItem(data, titleLocale, defaultLocale)?.title.trim() || t("(no title)");
+  const remaining = Math.max(0, maxPageTreeNodes - (tree?.nodes.length ?? 0));
   const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
   const sections = useMemo(() => tree?.sections ?? [], [tree]);
 
@@ -158,27 +165,35 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     } catch (error) {
       await reload(error instanceof APIError && error.status === 412
         ? "The tree changed while you were moving a page. Your move was not saved; try again."
-        : "The page could not be removed. A site section's root stays until the section is deleted.");
+        : !sectionsOn && problemType(error) === "urn:pressprout:problem:site-section-root"
+          ? "This page is a site section root. A site administrator can re-enable Site sections to manage it."
+          : "The page could not be removed. A site section's root stays until the section is deleted.");
     } finally {
       setPending(false);
     }
   }
 
   async function add(groups: readonly string[]) {
-    if (!tree) return;
+    if (!tree || pending || groups.length > remaining) return;
     setPending(true);
     setProblem(undefined);
+    let completed = 0;
     try {
       for (const group of groups) {
         version.current = (await placePage(group, undefined, Number.MAX_SAFE_INTEGER, version.current)).version;
+        completed++;
         const data = tree.outside.find(node => node.translation_group_id === group);
         if (data) announce(t("{title} added to the tree.", {title: title(data)}));
       }
       setSelected(new Set());
       await reload();
     } catch (error) {
-      await reload(error instanceof APIError && error.status === 412
-        ? "The tree changed while you were moving a page. Your move was not saved; try again." : "The page could not be moved.");
+      const failedPage = tree.outside.find(node => node.translation_group_id === groups[completed]);
+      const cause = error instanceof APIError && error.status === 412 ? "The tree changed. Review the updated tree and try again."
+        : problemType(error) === "urn:pressprout:problem:page-tree-full" ? "The page tree is full."
+        : "The page could not be moved.";
+      setProblem({completed, total: groups.length, title: failedPage ? title(failedPage) : groups[completed], cause});
+      await reload();
     } finally {
       setPending(false);
     }
@@ -213,7 +228,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
       </div>
       <div className="ps-page-tree-actions">
         {edit && <button type="button" className="ps-page-tree-action" aria-label={t("Edit {title}", {title: name})} onClick={() => articles.open(edit.content_id)}>{t("Edit")}</button>}
-        {!sectionsOn ? null : own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
+        {!sectionsOn ? null : own ? <a className="ps-page-tree-action" href={deskHref(`pages/sections/edit/${own.key}`)} aria-label={t("Section settings for {title}", {title: name})}>{t("Section settings")}</a>
           : writable && <a className="ps-page-tree-action" href={deskHref("pages/sections/new", {root: node.id})} aria-label={t("Make {title} a site section", {title: name})}>{t("Make site section")}</a>}
         {moves.size > 0 && <span className="ps-page-tree-moves" role="group" aria-label={name}>
           {(["up", "down", "under", "out", "top"] as const).filter(direction => moves.has(direction)).map(direction =>
@@ -228,7 +243,8 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   return <main id="main" className="ps-main ps-page-tree" aria-labelledby="ps-page-tree-title">
     <ScreenHeader title={<span id="ps-page-tree-title">{t("Page tree")}</span>}
       action={sectionsOn ? {label: t("Site sections"), href: deskHref("pages/sections")} : undefined}>
-      {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{t(problem)}</Notice>}
+      {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{typeof problem === "string" ? t(problem)
+        : t("Added {completed} of {total} pages. Could not add “{title}”. {cause}", {...problem, cause: t(problem.cause)})}</Notice>}
       {!writable && <Notice tone="info">{t("You can read the page tree. Changing it needs content access for every language.")}</Notice>}
     </ScreenHeader>
     {region}
@@ -246,6 +262,9 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
             renderRow={row} ghostLabel={node => title(node.data)} onMove={(next, {id}) => moved(next, id)}/>}
       </PostBox>
       <h2 className="ps-page-tree-heading">{t("Pages outside the tree")}</h2>
+      {writable && <p role="status">{remaining === 0 ? t("The page tree is full.")
+        : t("Spaces left in the tree: {remaining}", {remaining})}
+        {selected.size > remaining && <> {t("Select fewer pages to fit the tree.")}</>}</p>}
       <ListTable label={t("Pages outside the tree")} className="ps-page-tree-outside" rows={tree.outside} rowKey={node => node.translation_group_id}
         rowLabel={node => title(node)} labels={labels.listTable}
         columns={[
@@ -259,9 +278,9 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
           {key: "languages", header: t("Languages"), render: node => <LanguageStates data={node} locales={locales}/>},
         ]}
         rowActions={writable ? node => [{key: "add", label: t("Add to tree"), ariaLabel: t("Add {title} to the tree", {title: title(node)}),
-          disabled: pending, onSelect: () => void add([node.translation_group_id])}] : undefined}
+          disabled: pending || remaining === 0, onSelect: () => void add([node.translation_group_id])}] : undefined}
         selection={writable ? {selected, onChange: setSelected} : undefined}
-        bulkActions={writable ? {label: labels.bulkActions, applyLabel: labels.apply, disabled: pending, actions: [{value: "add", label: t("Add to tree")}],
+        bulkActions={writable ? {label: labels.bulkActions, applyLabel: labels.apply, disabled: pending || remaining === 0 || selected.size > remaining, actions: [{value: "add", label: t("Add to tree")}],
           onApply: () => void add([...selected])} : undefined}
         empty={t("Every page is in the tree.")}
         pagination={{page: cursors.length, hasNext: !!tree.outside_next, labels: labels.paginationLabels, disabled: pending,

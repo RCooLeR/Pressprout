@@ -10,9 +10,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/google/uuid"
 )
 
 const (
@@ -840,10 +840,9 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, a EditorialAuthority,
 	})
 }
 
-// SetAgentDirectPublication lets a connection publish, unpublish, schedule
-// and trash without the approval inbox, or takes that back. Only a site-wide
-// user manager decides it. The connection's own user still needs the
-// publish capability and scope for each call.
+// SetAgentDirectPublication toggles inbox review for all agentApprovalOperations.
+// Only a site-wide user manager with publishing rights can change it.
+// Each operation still requires its own capability and scope.
 func (s *Store) SetAgentDirectPublication(ctx context.Context, a EditorialAuthority, id uuid.UUID, direct bool) error {
 	if id == uuid.Nil {
 		return ErrInvalid

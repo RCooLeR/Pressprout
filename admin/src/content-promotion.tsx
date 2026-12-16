@@ -170,7 +170,7 @@ export function ContentPromotionDesk({types, onOpen}: {types: ContentType[]; onO
   const updateTarget = (index: number, delta: Partial<Target>) => {
     const changesIdentity = Object.hasOwn(delta, "type_id") || Object.hasOwn(delta, "locale") || Object.hasOwn(delta, "content_id");
     setTargets(rows => rows.map((row, i) => i === index ? {...row, ...delta,
-      ...(changesIdentity ? {translation_source: undefined} : {})} : row));
+      ...(changesIdentity ? {translation_source: undefined, choices: undefined} : {})} : row));
     if (changesIdentity || Object.hasOwn(delta, "translation_source")) setPlan(undefined);
     setRequestID(""); setReceipt(undefined);
   };

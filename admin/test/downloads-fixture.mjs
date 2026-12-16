@@ -153,6 +153,7 @@ export async function openDesk({data = model(), extra, locale = "en-US", viewpor
         if ((body.account_download_limit === 0) !== !item.account_download_limit) return problem(409, "download-account-mode", "The account limit cannot change between 0 and above 0.");
         if (body.expires_at && Date.parse(body.expires_at) <= Date.now()) return problem(422, "invalid", "The expiry must be in the future.");
         const result = impact(data, item, body);
+        for (const grant of data.grants) grant.download_limit = body.download_limit;
         Object.assign(item, {grant_quota: body.quota, download_limit: body.download_limit || undefined,
           account_download_limit: body.account_download_limit || undefined, expires_at: body.expires_at ?? undefined});
         item.revision++;
@@ -173,7 +174,7 @@ export async function openDesk({data = model(), extra, locale = "en-US", viewpor
         const bound = item.versions.find(candidate => candidate.version_id === file[1]);
         const problem = (code, detail) => json({type: "urn:pressprout:problem:" + code, title: detail, detail, status: 409}, 409);
         if (!bound) return json({title: "Not found"}, 404);
-        if (bound.grants_issued > 0) return problem("download-version-granted", "Grants were issued for this version.");
+        if (bound.grants_issued > 0 && !bound.archivable) return problem("download-version-granted", "Grants were issued for this version.");
         if (item.versions.length < 2) return problem("download-last-version", "The last version cannot be removed.");
         data.removed.push(bound.version_id);
         item.versions = item.versions.filter(candidate => candidate !== bound);

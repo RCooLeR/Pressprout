@@ -11,20 +11,32 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/semantic"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type languageVectorFixture struct {
 	settingsVectorIndex
 	readyLanguages []string
+	failedLocale   string
 	items          []storage.PublishedItem
 	calls          int
 	limit          int
 	onQuery        func()
+}
+
+func (i *languageVectorFixture) Ready(_ context.Context, scope semantic.Scope) (bool, error) {
+	if scope.Locale == i.failedLocale {
+		return false, fmt.Errorf("index unavailable")
+	}
+	return slices.Contains(i.readyLanguages, scope.Locale), nil
+}
+
+func (i *languageVectorFixture) Nearest(context.Context, semantic.Scope, []float32, int, float64) ([]storage.PublishedItem, error) {
+	return i.items, nil
 }
 
 func (i *languageVectorFixture) ReadyLanguages(context.Context, semantic.Scope, []string) ([]string, error) {
@@ -146,6 +158,49 @@ func TestSearchLanguagesHTTPContract(t *testing.T) {
 		t.Fatal("offline encoder narrowed fallback")
 	}
 	unavailable.Store(false)
+	for _, tc := range []struct {
+		ready                []string
+		failed, mode, reason string
+	}{
+		{[]string{"en", "ar", "uk"}, "", "hybrid", "index_ready"},
+		{[]string{"en", "ar"}, "", "hybrid", "index_partial"},
+		{[]string{"en", "ar"}, "uk", "hybrid", "index_partial"},
+		{nil, "uk", "keyword", "index_unavailable"},
+		{nil, "", "keyword", "index_unready"},
+	} {
+		index.readyLanguages, index.failedLocale = tc.ready, tc.failed
+		status, err := search.SettingsStatus(ctx, site, host)
+		must(err)
+		if status.Reason != tc.reason || status.EffectiveMode != tc.mode {
+			t.Fatalf("readiness %+v: %+v", tc, status)
+		}
+	}
+	index.readyLanguages = []string{"en", "ar"}
+	orchids := publish("en", "Orchids", "/orchids", "public")
+	original := index.items
+	for _, matched := range []bool{false, true} {
+		index.items = nil
+		want := orchids.ContentID
+		if matched {
+			for _, item := range original {
+				if item.ContentID == en.ContentID {
+					index.items = []storage.PublishedItem{item}
+				}
+			}
+			want = en.ContentID
+		}
+		local, used, err := search.SearchHybrid(ctx, q, "what are orchids")
+		must(err)
+		if used != matched || len(local) != 1 || local[0].ContentID != want {
+			t.Fatalf("definition search matched=%t: ranked=%t items=%+v", matched, used, local)
+		}
+		all, used, partial, err := search.SearchLanguages(ctx, q, "what are orchids")
+		must(err)
+		if used != matched || partial != matched || len(all) != 1 || all[0].ContentID != want {
+			t.Fatalf("all-language definition search matched=%t: ranked=%t partial=%t items=%+v", matched, used, partial, all)
+		}
+	}
+	index.items = original
 	// Withdraw while the sidecar is running: final hydration must discard it.
 	index.onQuery = func() {
 		status, err := store.ContentStatus(ctx, site, ar.ContentID)

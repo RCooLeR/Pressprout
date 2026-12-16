@@ -83,12 +83,26 @@ test("site design edits with a live preview, saves a release and reviews its act
     assert.equal(await save.isDisabled(), true, "an unchanged saved design is not saved again");
 
     // A saved version reopens by its address; activation is reviewed with its digest.
-    const saved = api.state.releases.find(item => item.id === visualID);
+    let saved = api.state.releases.find(item => item.id === visualID);
     await page.goto(`${origin}/admin/themes/design?version=${saved.version}&digest=${saved.digest}`);
     await page.getByRole("heading", {name: "Saved design version", exact: true}).waitFor();
     assert.equal(await field("Surface color").inputValue(), "#f3eefa");
     await button("Review activation of saved design").click();
     const review = page.getByRole("region", {name: "Review theme change"});
+    await review.getByText(saved.digest, {exact: true}).waitFor();
+    const changed = field("Surface color");
+    await changed.fill("#fefefe");
+    await page.getByText("Save or discard changes before activating a release.").waitFor();
+    assert.equal(await button("Review activation of saved design").isDisabled(), true);
+    assert.equal(await button("Activate this release").isDisabled(), true);
+    assert.equal(await changed.inputValue(), "#fefefe");
+    assert.equal(calls(api, "administrator", "/api/v1/themes/selection", "PUT").length, 0);
+    await save.click();
+    await review.waitFor({state: "detached"});
+    await page.getByText("Unsaved changes", {exact: true}).waitFor({state: "detached"});
+    assert.notEqual(api.state.releases.at(-1).digest, saved.digest);
+    saved = api.state.releases.at(-1);
+    await button("Review activation of saved design").click();
     await review.getByText(saved.digest, {exact: true}).waitFor();
     await review.getByRole("button", {name: "Activate this release", exact: true}).click();
     await page.getByRole("status").filter({hasText: "Theme release activated."}).waitFor();

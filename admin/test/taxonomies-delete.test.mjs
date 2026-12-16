@@ -21,20 +21,24 @@ await Promise.all(lib.deskLocales.map(lib.loadDeskLocale));
 const english = (key, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
 
 test("the confirmation counts what changes, or says it in words without counts", () => {
-  const one = [{label:"Seeds"}];
+  const one = [{label:"Seeds",kind:"category"}];
+  const warning = " Saved custom fields and redirects from earlier archive addresses in this language will be deleted. Child categories move up one level only when the last translation of their parent is deleted.";
+  assert.ok(lib.deletionQuestion(english, one, "English").endsWith(warning));
+  assert.ok(lib.deletionQuestion(english, [{label:"Tea",kind:"tag"}], "English").endsWith("Saved custom fields and redirects from earlier archive addresses in this language will be deleted."));
   assert.equal(lib.deletionQuestion(english, one, "English", lib.noUsage),
-    "Delete “Seeds” in English? No article or menu uses it in this language.");
+    "Delete “Seeds” in English? No article or menu uses it in this language." + warning);
   assert.equal(lib.deletionQuestion(english, one, "English", {articles:3, published:1, menus:1, menu_items:2, schedules:0}),
-    "Delete “Seeds” in English? Articles that get a new revision without it: 3 (live on the site: 1). Menu items removed: 2. Earlier revisions keep it.");
+    "Delete “Seeds” in English? Articles that get a new revision without it: 3 (live on the site: 1). Menu items removed: 2. Earlier revisions keep it." + warning);
   assert.equal(lib.deletionQuestion(english, one, "English", {articles:3, published:1, menus:1, menu_items:2, schedules:2}),
     "Delete “Seeds” in English? Articles that get a new revision without it: 3 (live on the site: 1). Menu items removed: 2. Earlier revisions keep it. " +
-    "Scheduled publications that get a new version without it: 2.");
+    "Scheduled publications that get a new version without it: 2." + warning);
   assert.match(lib.deletionQuestion(english, one, "English", {...lib.noUsage, schedules:1}), /Scheduled publications that get a new version without it: 1\./);
   assert.match(lib.deletionQuestion(english, one, "English", undefined), /removed from the articles and menus that use it/);
-  const two = [{label:"Seeds"}, {label:"Soil"}];
+  const two = [...one, {label:"Soil",kind:"category"}];
+  assert.ok(lib.deletionQuestion(english, two, "English").endsWith(warning));
   assert.equal(lib.deletionQuestion(english, two, "English", lib.totalUsage([{articles:2, published:2, menus:0, menu_items:0, schedules:1},
     {articles:1, published:0, menus:1, menu_items:1, schedules:2}])),
-  "Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 2). Menu items removed: 1. Earlier revisions keep them. Scheduled publications that get a new version without them: 3.");
+  "Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 2). Menu items removed: 1. Earlier revisions keep them. Scheduled publications that get a new version without them: 3." + warning);
   assert.match(lib.deletionQuestion(english, two, "English", undefined), /removed from the articles and menus that use them/);
 });
 

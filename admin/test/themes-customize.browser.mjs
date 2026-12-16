@@ -62,9 +62,23 @@ test("customize edits the active theme's tokens, saves the changed values and re
       base: {id: base.id, version: base.version, digest: base.digest},
       values: {accent: "#aa3300", "body-font": "Inter, sans-serif", surface: "#f3eefa", "title-align": "center"},
     }]);
-    const saved = api.state.releases.find(item => item.id === customID);
+    let saved = api.state.releases.find(item => item.id === customID);
     await button("Review activation of the customization").click();
     const review = page.getByRole("region", {name: "Review theme change"});
+    await review.getByText(saved.digest, {exact: true}).waitFor();
+    const changed = page.getByLabel("Background", {exact: true});
+    await changed.fill("#fefefe");
+    await page.getByText("Save or discard changes before activating a release.").waitFor();
+    assert.equal(await button("Review activation of the customization").isDisabled(), true);
+    assert.equal(await button("Activate this release").isDisabled(), true);
+    assert.equal(await changed.inputValue(), "#fefefe");
+    assert.equal(calls(api, "administrator", "/api/v1/themes/selection", "PUT").length, 0);
+    await save.click();
+    await review.waitFor({state: "detached"});
+    await page.getByText("Unsaved changes", {exact: true}).waitFor({state: "detached"});
+    assert.notEqual(api.state.releases.at(-1).digest, saved.digest);
+    saved = api.state.releases.at(-1);
+    await button("Review activation of the customization").click();
     await review.getByText(saved.digest, {exact: true}).waitFor();
     await review.getByRole("button", {name: "Activate this release", exact: true}).click();
     await page.getByRole("status").filter({hasText: "Theme release activated."}).waitFor();

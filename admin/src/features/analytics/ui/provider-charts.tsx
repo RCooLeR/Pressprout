@@ -176,7 +176,7 @@ export function DonutBreakdown({
         <svg viewBox="0 0 180 180" className="ps-pd-donut-svg" role="img" aria-label={active?.label}>
           <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--ps-soft)" strokeWidth="22"/>
           {items.map((item, idx) => {
-            const frac = item.value / total;
+            const frac = active?.key === "channels" ? item.share / 100 : item.value / total;
             const len = Math.max(0, frac * circ - 1.5);
             const dashOffset = -offset;
             offset += frac * circ;

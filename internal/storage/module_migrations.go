@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/RCooLeR/Pressprout/pkg/extension"
@@ -25,7 +26,7 @@ func (s *Store) MigrateModules(ctx context.Context, plans []extension.ModuleMigr
 	if len(plans) == 0 {
 		return nil
 	}
-	return s.migrateModules(ctx, plans, nil, nil)
+	return s.migrateModules(ctx, plans, nil, nil, nil)
 }
 
 // MigrateModulePackages validates package replacement before DDL and
@@ -40,7 +41,7 @@ func (s *Store) MigrateModulePackages(ctx context.Context, plans []extension.Mod
 			return fmt.Errorf("%w: migration plan has no compiled module package", ErrInvalid)
 		}
 	}
-	return s.migrateModules(ctx, plans,
+	return s.migrateModules(ctx, plans, packages,
 		func() error { return s.CheckModulePackageUpdate(ctx, packages) },
 		func() error { return s.RegisterModulePackages(ctx, packages) })
 }
@@ -51,12 +52,12 @@ func (s *Store) MigrateModuleRegistry(ctx context.Context, registry *extension.R
 	if registry == nil {
 		return ErrInvalid
 	}
-	return s.migrateModules(ctx, registry.MigrationPlans(),
+	return s.migrateModules(ctx, registry.MigrationPlans(), registry.Packages(),
 		func() error { return s.CheckModuleRegistryUpdate(ctx, registry) },
 		func() error { return s.RegisterModuleRegistry(ctx, registry) })
 }
 
-func (s *Store) migrateModules(ctx context.Context, plans []extension.ModuleMigrationPlan, check, register func() error) (err error) {
+func (s *Store) migrateModules(ctx context.Context, plans []extension.ModuleMigrationPlan, packages []ModulePackage, check, register func() error) (err error) {
 	if err := s.CheckSchema(ctx); err != nil {
 		return err
 	}
@@ -70,6 +71,11 @@ func (s *Store) migrateModules(ctx context.Context, plans []extension.ModuleMigr
 		return err
 	}
 	defer s.closeUpgradeSession(conn, &err)
+	for _, pkg := range packages {
+		if err := s.checkMissingModulePlan(ctx, conn, pkg.ID, plans); err != nil {
+			return err
+		}
+	}
 	states, err := s.moduleMigrationStates(ctx, conn, plans, true)
 	if err != nil {
 		return err
@@ -86,6 +92,22 @@ func (s *Store) migrateModules(ctx context.Context, plans []extension.ModuleMigr
 	}
 	if register != nil {
 		return register()
+	}
+	return nil
+}
+
+// A release cannot discard its entire applied history by omitting its plan.
+func (s *Store) checkMissingModulePlan(ctx context.Context, conn *sql.Conn, id string, plans []extension.ModuleMigrationPlan) error {
+	if id == hostModule || slices.ContainsFunc(plans, func(plan extension.ModuleMigrationPlan) bool { return plan.ModuleID == id }) {
+		return nil
+	}
+	journal := s.moduleMigrationJournal(extension.ModuleStoragePrefix(id))
+	exists, err := s.inspectTable(ctx, conn, journal)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return fmt.Errorf("module %s has a migration journal but no compiled migration plan", id)
 	}
 	return nil
 }

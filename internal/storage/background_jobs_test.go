@@ -145,6 +145,28 @@ func TestBackgroundJobsContract(t *testing.T) {
 		t.Fatalf("expected expired final lease to be persisted as exhausted, got %+v err=%v", stuckDetail, err)
 	}
 
+	// Reassignment records the abandoned lease before starting a new attempt.
+	if _, err := store.db.ExecContext(ctx, store.bind(`UPDATE background_jobs SET lease_expires_at=? WHERE site_id=? AND job_id=?`),
+		time.Now().UTC().Add(-time.Minute), store.id(site), store.id(healthy.JobID)); err != nil {
+		t.Fatal(err)
+	}
+	replacement := uuid.New()
+	second, err := store.ClaimBackgroundJob(ctx, site, replacement, "default", time.Minute)
+	if err != nil || second.Attempts != 2 || second.StartedAt == nil || !second.StartedAt.After(*nextClaimed.StartedAt) {
+		t.Fatalf("replacement lease %+v, %v", second, err)
+	}
+	if err := store.CompleteBackgroundJob(ctx, second, *second.StartedAt, 1); err != nil {
+		t.Fatal(err)
+	}
+	history, err := store.GetBackgroundJobDetail(ctx, site, healthy.JobID)
+	if err != nil || len(history.Attempts) != 2 {
+		t.Fatalf("lease history %+v, %v", history, err)
+	}
+	latest, expired := history.Attempts[0], history.Attempts[1]
+	if latest.Attempt != 2 || latest.WorkerID != replacement || expired.Attempt != 1 || expired.WorkerID != worker || expired.ErrorCode != "lease_expired" || !expired.StartedAt.Equal(*nextClaimed.StartedAt) {
+		t.Fatalf("incorrect workers or lease history %+v", history.Attempts)
+	}
+
 	// Scheduled tasks preserve MaxAttempts and TimeoutSeconds (P2-14).
 	if err := store.UpsertScheduledTask(ctx, ScheduledTask{
 		SiteID:          site,

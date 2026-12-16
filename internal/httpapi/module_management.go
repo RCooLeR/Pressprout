@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 func (a *API) registerModuleManagement() {
@@ -78,11 +78,12 @@ func (a *API) moduleManagement(w http.ResponseWriter, r *http.Request, p access.
 	}
 	in := storage.ModuleManagementRequest{Command: r.PathValue("id"), RecordID: request.RecordID, RequestID: request.RequestID, ExpectedVersion: *request.ExpectedVersion, Payload: request.Payload}
 	ctx := r.Context()
-	if a.traces != nil && a.traceEvery > 0 && (a.traceEvery == 1 || a.moduleActionRequests.Add(1)%a.traceEvery == 0) {
+	every := a.activeTraceEvery()
+	if a.traces != nil && every > 0 && (every == 1 || a.moduleActionRequests.Add(1)%every == 0) {
 		ctx = a.traces.BeginModuleAction(ctx, a.siteID)
 	}
 	receipt, err := a.modules.RunManagement(ctx, authority, in)
-	if a.traces != nil && a.traceEvery > 0 {
+	if a.traces != nil && every > 0 {
 		a.traces.FinishModuleAction(ctx, err)
 	}
 	if err != nil {

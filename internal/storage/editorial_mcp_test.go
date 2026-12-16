@@ -100,7 +100,7 @@ func TestEditorialMCPContract(t *testing.T) {
 	must(store.RevokeEditorialMCP(ctx, otherActor, first.ID))
 	_, err = store.ReadEditorialMCP(ctx, site, oldToken)
 	must(err)
-	second, token, err := store.IssueEditorialMCP(ctx, otherSession, full)
+	second, token, err := store.ReplaceEditorialMCP(ctx, otherSession, full, first.ID, false)
 	must(err)
 	if second.ID == first.ID || !second.ExpiresAt.Equal(now.Add(5*time.Minute)) {
 		t.Fatal("replacement must mint a new ID and honor the session expiry")
@@ -123,6 +123,24 @@ func TestEditorialMCPContract(t *testing.T) {
 	if len(images) != 1 || images[0].VersionID != image.ID {
 		t.Fatalf("unexpected image candidates: %+v", images)
 	}
+	for range 12 {
+		extra := registerEditorialTestMedia(t, ctx, store, site, uuid.Nil, "MCP "+uuid.NewString()+".png", "image/png")
+		must(store.SetFeaturedRendition(ctx, site, extra.ID, rendition))
+		must(store.SetMediaEditorial(ctx, site, extra.ID, true))
+	}
+	page, err := store.EditorialMCPImagePage(ctx, site, token, "MCP", "", 12)
+	must(err)
+	last, err := store.EditorialMCPImagePage(ctx, site, token, "MCP", page.NextCursor, 12)
+	must(err)
+	seen := map[uuid.UUID]bool{}
+	for _, candidate := range append(page.Items, last.Items...) {
+		seen[candidate.VersionID] = true
+	}
+	if len(page.Items) != 12 || page.NextCursor == "" || len(last.Items) != 1 || last.NextCursor != "" || len(seen) != 13 {
+		t.Fatal("expected 13 unique covers across two pages")
+	}
+	_, err = store.EditorialMCPImagePage(ctx, site, token, "", page.NextCursor, 12)
+	want(err, ErrInvalid)
 	_, err = store.SubmitEditorialMCP(ctx, site, token, EditorialMCPProposal{Paragraph: new(strings.Repeat("x", MaxEditorialMCPParagraphBytes+1))})
 	want(err, ErrInvalid)
 	_, err = store.SubmitEditorialMCP(ctx, site, token, EditorialMCPProposal{})
@@ -206,6 +224,8 @@ func TestEditorialMCPContract(t *testing.T) {
 	}
 
 	must(store.RevokeUserSession(ctx, site, otherSession.SessionDigest))
+	_, err = store.EditorialMCPImagePage(ctx, site, token, "MCP", page.NextCursor, 12)
+	want(err, ErrNotFound)
 	_, err = store.ReadEditorialMCP(ctx, site, token)
 	want(err, ErrNotFound)
 	_, err = store.SubmitEditorialMCP(ctx, site, token, winner.proposal)
@@ -215,7 +235,11 @@ func TestEditorialMCPContract(t *testing.T) {
 	if retained.Active || !retained.CoverUnavailable || retained.Proposal == nil || retained.Proposal.FeaturedImageVersionID != nil {
 		t.Fatal("signed-out issuer must leave an inactive proposal that omits the withdrawn image")
 	}
-	third, token, err := store.IssueEditorialMCP(ctx, owner, text)
+	_, _, err = store.ReplaceEditorialMCP(ctx, owner, text, second.ID, false)
+	want(err, ErrConflict)
+	_, _, err = store.ReplaceEditorialMCP(ctx, owner, text, first.ID, true)
+	want(err, ErrConflict)
+	third, token, err := store.ReplaceEditorialMCP(ctx, owner, text, second.ID, true)
 	must(err)
 	updated, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: draft.ContentID, TypeID: kind, ExpectedVersion: draft.Version,
 		EditorID: editor, Title: "New draft", Body: create.Body})

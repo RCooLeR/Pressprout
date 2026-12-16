@@ -117,17 +117,32 @@ The core commands for steps 5 and 6 use separately selected old/new executables:
 /path/to/current/pressprout backup --output /backups/site-before-upgrade --private-files-dir /srv/site/private --themes-dir /srv/site/themes
 /path/to/candidate/pressprout migrate
 /path/to/candidate/pressprout check
-/path/to/candidate/pressprout verify --site-id "$PRESSPROUT_SITE_ID" --private-files-dir /srv/site/private --themes-dir /srv/site/themes
+/path/to/candidate/pressprout verify --site-id "$SITE_ID" --private-files-dir /srv/site/private --themes-dir /srv/site/themes
 ```
 
 These examples assume the appropriate `PRESSPROUT_DB_ENGINE` and
-`PRESSPROUT_DB_DSN_FILE` are set for each operation. Set `PRESSPROUT_SITE_ID` to the
-actual site UUID for `verify`; an initialized installation's identity is available
-from `site show`. Use the schema-management DSN only for migration. Manually
+`PRESSPROUT_DB_DSN_FILE` are set for each operation. For `verify`, assign the site
+UUID to the unexported shell variable `SITE_ID`. On sites created with `site init`,
+get that UUID from `site show` and leave `PRESSPROUT_SITE_ID` and
+`PRESSPROUT_HOST_ID` unset so `serve` can use the installation receipt.
+Use the schema-management DSN only for migration. Manually
 configured installations also need `--site-id` on `backup`. Choose a new backup
 directory whose parent exists and which is outside both asset roots.
 
+If the core journal is dirty, keep writers stopped and verify the backup, failed
+step and actual schema before retrying. Only after confirming replay is safe,
+run `pressprout migrate` explicitly. PostgreSQL retries the dirty step in a
+transaction. MySQL and MariaDB retry single-statement steps after the baseline
+and refuse a dirty baseline. Restore a verified backup if the schema is uncertain.
+
+PostgreSQL waits up to 30 seconds for each core migration or provisioning lock.
+The `--statement-timeout` flag separately limits each core SQL migration. If a
+lock wait expires, check for another active upgrade before retrying. Earlier
+phases may already have committed.
+
 Ordinary startup (`site init`, `serve`, `worker`) applies pending core and compiled module migrations automatically by default (`--auto-migrate=true`, serialized on the database migration lock; dirty journals, pre-baseline databases and schemas ahead of the binary are still refused). For deployments that enforce a separate schema-management DSN or manual migration gate, set `--auto-migrate=false` (`PRESSPROUT_AUTO_MIGRATE=false`) and run `pressprout migrate` explicitly. Ordinary startup does not run a release deployment, import release docs, seed content or activate a theme. The separate `site init` command initializes a new installation. Developer `--theme-source`/`--watch-theme` previews are not a production update mechanism. Rebuild and restart a custom Go host when its trusted executable modules change.
+
+Reserve an offline migration window for the `search-keywords-v3` rebuild on existing sites. It refreshes the keyword index of selected drafts and live editions even if the earlier excerpt upgrade is complete. If interrupted, run `migrate` again with the same database. The checkpoint preserves completed batches. Wait for the upgrade to finish before starting writers.
 
 ## Readiness and recovery
 
@@ -145,6 +160,13 @@ a database rollback. Use the tested pre-update backup and matching old binary on
 an empty database/new asset roots, then verify and reconcile external operations
 before releasing restore maintenance. Reopening the old database while another
 copy is sending jobs can duplicate effects.
+
+Check the recovery point before using the new features. Reversing migration
+368 drops the retained original publication dates. Migration 370 refuses to
+reverse while any download version binding is archived. Migrations 371 and 372
+refuse to reverse once a reassigned review or redirect audit details would be
+lost. Keep those records intact and use the verified pre-update backup if a
+downgrade is blocked.
 
 Native restore invalidates copied sessions and holds uncertain mail. An API
 acceptance receipt does not establish delivery, and a restore cannot undo a mail

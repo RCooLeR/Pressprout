@@ -59,6 +59,9 @@ export function AccountActivity({title, filter, revision, deny}: {
         {!!entry.details.signed_out && <div>{deskPlural(locale, signedOutAccounts, entry.details.signed_out)}</div>}
       </>;
       case "role.deleted": return ti("Deleted the role {role}", {role});
+      case "account.content_transferred": return ti("Transferred article {article} from {previous} to {username}", {
+        article: entry.details.content_id ?? "", previous: entry.details.previous_owner_id ?? "", username: who,
+      });
       case "account.authenticator_reset": return <>{ti("Reset the authenticator of {username}", {username: who})}
         <div>{entry.details.notified ? ti("A notice went to their recovery address.") : ti("They have no recovery address.")}</div></>;
       case "account.federation_linked": return ti("{username} linked an organization or social sign-in", {username: who});

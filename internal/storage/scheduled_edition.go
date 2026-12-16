@@ -14,6 +14,7 @@ func validateScheduleAction(in *ScheduleInput) (string, error) {
 		return "", ErrInvalid
 	}
 	if in.Action == "" {
+		in.implicitAction = !in.campaignLaunch && in.EndAt == nil
 		in.Action = "publish"
 	}
 	switch in.Action {
@@ -43,12 +44,9 @@ func validateScheduleAction(in *ScheduleInput) (string, error) {
 // The item is locked by the caller, so a newer publication cannot appear
 // between this check and applying the guarded route transition. The current
 // generation precedes the generation reserved by lockPublicationVersion.
-func (s *Store) checkScheduledEdition(ctx context.Context, tx *sql.Tx, currentGeneration int64, p *PublicationSchedule) error {
-	if p.Action == "publish" && p.campaignLaunch && currentGeneration != p.ExpectedPublicationGeneration {
+func (s *Store) checkScheduledEdition(ctx context.Context, tx *sql.Tx, currentGeneration int64, p *PublicationSchedule, implicitAction bool) error {
+	if p.Action == "publish" && currentGeneration != p.ExpectedPublicationGeneration {
 		return ErrConflict
-	}
-	if p.Action == "publish" && p.EndAt == nil && !p.campaignLaunch {
-		return nil
 	}
 	var host uuid.UUID
 	var revision, generation int64
@@ -61,6 +59,13 @@ func (s *Store) checkScheduledEdition(ctx context.Context, tx *sql.Tx, currentGe
 	}
 	if p.Action == "publish" {
 		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		// Earlier clients omitted action for both launches and replacements.
+		// Resolve that intent once, while the supplied item version is locked.
+		// A worker must never infer permission to replace a newer edition.
+		if implicitAction && host == p.HostID && generation == currentGeneration {
+			p.Action, p.ExpectedPublicRevision = "replace", revision
 			return nil
 		}
 		return ErrConflict

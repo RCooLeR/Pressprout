@@ -24,17 +24,17 @@ import (
 )
 
 const (
-	defaultGoogleAuthBase      = "https://accounts.google.com/o/oauth2/v2/auth"
-	defaultGoogleTokenURL      = "https://oauth2.googleapis.com/token"
-	defaultGoogleUserInfoURL   = "https://www.googleapis.com/oauth2/v2/userinfo"
-	defaultGA4DataBase         = "https://analyticsdata.googleapis.com/v1beta"
-	defaultGA4AdminBase        = "https://analyticsadmin.googleapis.com/v1beta"
-	defaultSearchConsoleBase   = "https://www.googleapis.com/webmasters/v3"
-	defaultPageSpeedBase       = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
-	googleAnalyticsScope       = "https://www.googleapis.com/auth/analytics.readonly"
-	googleWebmastersScope      = "https://www.googleapis.com/auth/webmasters.readonly"
-	googleUserInfoEmailScope   = "https://www.googleapis.com/auth/userinfo.email"
-	maxProviderResponseBytes   = 4 << 20
+	defaultGoogleAuthBase    = "https://accounts.google.com/o/oauth2/v2/auth"
+	defaultGoogleTokenURL    = "https://oauth2.googleapis.com/token"
+	defaultGoogleUserInfoURL = "https://www.googleapis.com/oauth2/v2/userinfo"
+	defaultGA4DataBase       = "https://analyticsdata.googleapis.com/v1beta"
+	defaultGA4AdminBase      = "https://analyticsadmin.googleapis.com/v1beta"
+	defaultSearchConsoleBase = "https://www.googleapis.com/webmasters/v3"
+	defaultPageSpeedBase     = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
+	googleAnalyticsScope     = "https://www.googleapis.com/auth/analytics.readonly"
+	googleWebmastersScope    = "https://www.googleapis.com/auth/webmasters.readonly"
+	googleUserInfoEmailScope = "https://www.googleapis.com/auth/userinfo.email"
+	maxProviderResponseBytes = 4 << 20
 )
 
 // Endpoints allows overriding upstream URLs in unit tests.
@@ -398,7 +398,6 @@ func (s *Service) FetchGA4Report(ctx context.Context, accessToken, propertyID, p
 				"dimensions": []map[string]string{{"name": "sessionDefaultChannelGroup"}},
 				"metrics":    []map[string]string{{"name": "activeUsers"}, {"name": "engagedSessions"}, {"name": "keyEvents"}},
 				"orderBys":   []map[string]any{{"metric": map[string]string{"metricName": "activeUsers"}, "desc": true}},
-				"limit":      8,
 			},
 			{
 				"dateRanges": curOnly,
@@ -532,8 +531,8 @@ func (s *Service) FetchGA4Report(ctx context.Context, accessToken, propertyID, p
 	if len(res1) > 2 {
 		var totalUsers, totalEngaged, totalEvents float64
 		type chRow struct {
-			name                     string
-			users, engaged, events   float64
+			name                   string
+			users, engaged, events float64
 		}
 		var rows []chRow
 		for _, row := range res1[2].Rows {
@@ -567,6 +566,9 @@ func (s *Service) FetchGA4Report(ctx context.Context, accessToken, propertyID, p
 			if r.events > 0 && (bestConvert == nil || r.events > bestConvert.events) {
 				bestConvert = r
 			}
+		}
+		if len(rep.Channels) > 8 {
+			rep.Channels = rep.Channels[:8]
 		}
 		if len(rep.Channels) > 0 {
 			top := rep.Channels[0]

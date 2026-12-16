@@ -70,6 +70,13 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
       setCodes(recovery_codes);
     } catch (error) {
       setCode("");
+      const payload = error instanceof APIError ? error.payload as {type?: string} | null : null;
+      if (payload?.type === "urn:pressprout:problem:authenticator-setup-expired") {
+        setEnrollment(undefined);
+        setPassword("");
+        setProblem("This setup key expired. Start setup again and replace the old entry in your authenticator app.");
+        return;
+      }
       if (error instanceof APIError && error.status === 401) setPassword("");
       setProblem(errorText(error));
     } finally {

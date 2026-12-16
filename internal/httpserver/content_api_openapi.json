@@ -4638,6 +4638,11 @@
           "url": {
             "type": "string"
           },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Use this archive's term_id with the locale's content filter."
+          },
           "group": {
             "type": "boolean"
           },
@@ -5635,7 +5640,8 @@
           "time_zone",
           "date_format",
           "time_format",
-          "week_start"
+          "week_start",
+          "latest_articles"
         ],
         "properties": {
           "locale": {
@@ -5666,6 +5672,15 @@
           "time_format": {
             "type": "string",
             "description": "WordPress/PHP-style time pattern."
+          },
+          "homepage_detail_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Absolute public detail API URL for the explicit root route or selected homepage, when available."
+          },
+          "latest_articles": {
+            "type": "boolean",
+            "description": "True when the locale's homepage falls back to the latest articles."
           },
           "week_start": {
             "type": "integer",

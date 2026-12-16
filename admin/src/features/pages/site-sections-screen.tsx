@@ -3,6 +3,7 @@ import {Dialog, FormActions, FormTable, FormTableRow, ListTable, Notice, PostBox
 import {APIError, can} from "../../api";
 import type {ContentType} from "../../api";
 import {useMessages} from "../../desk-language";
+import {languageName} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
@@ -23,23 +24,23 @@ type Message = Extract<keyof typeof pagesMessages, string>;
 interface Loaded {list: SiteSectionList; tree: PageTreeData}
 
 function useSectionData(attempt: number) {
-  const [data, setData] = useState<Loaded>();
+  const [data, setData] = useState<Loaded & {attempt: number}>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
     Promise.all([loadSiteSections(controller.signal), loadPageTree(controller.signal)])
-      .then(([list, tree]) => setData({list, tree}))
+      .then(([list, tree]) => { if (!controller.signal.aborted) setData({list, tree, attempt}); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [attempt]);
-  return {data, failed};
+  return {data: data?.attempt === attempt ? data : undefined, failed};
 }
 
 export function SiteSectionsScreen({context}: {context: DeskScreenContext}) {
   const rest = context.rest;
   if (rest === "new") return <SiteSectionForm key="new" context={context}/>;
-  if (rest) return <SiteSectionForm key={rest} context={context} sectionKey={decodeURIComponent(rest)}/>;
+  if (rest) return <SiteSectionForm key={rest} context={context} sectionKey={decodeURIComponent(rest.replace(/^edit\//, ""))}/>;
   return <SiteSectionList context={context}/>;
 }
 
@@ -98,7 +99,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
     {data && <ListTable label={t("Site sections")} rows={data.list.sections} rowKey={section => section.key} rowLabel={section => section.key}
       labels={labels.listTable} empty={t("No site sections yet. Make a page in the page tree a site section.")}
       columns={[
-        {key: "section", header: t("Section"), primary: true, render: section => <a href={deskHref(`pages/sections/${section.key}`)}><code>{section.key}</code></a>},
+        {key: "section", header: t("Section"), primary: true, render: section => <a href={deskHref(`pages/sections/edit/${section.key}`)}><code>{section.key}</code></a>},
         {key: "root", header: t("Root page"), render: section => rootTitle(section.root_group_id)},
         {key: "layout", header: t("Layout"), render: section => layoutLabel(data.list.theme, section.layout)},
         {key: "tokens", header: t("Token set"), render: section => setLabel(data.list.theme, section.token_set)},
@@ -106,7 +107,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
         {key: "types", header: t("Member types"), render: section => section.type_ids.map(typeName).join(", ") || "—"},
       ]}
       rowActions={section => [
-        {key: "edit", label: t("Edit"), href: deskHref(`pages/sections/${section.key}`)},
+        {key: "edit", label: t("Edit"), href: deskHref(`pages/sections/edit/${section.key}`)},
         ...(writable ? [{key: "delete", label: t("Delete"), tone: "danger" as const, disabled: pending,
           ariaLabel: t("Delete site section {key}", {key: section.key}), onSelect: () => setDeleting(section)}] : []),
       ]}/>}
@@ -121,6 +122,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
 }
 
 interface Draft {
+  version: number;
   key: string;
   root: string;
   layout: string;
@@ -130,7 +132,7 @@ interface Draft {
   types: string[];
 }
 
-const toDraft = (section: SiteSection): Draft => ({key: section.key, root: section.root_group_id, layout: section.layout ?? "", tokenSet: section.token_set ?? "",
+const toDraft = (section: SiteSection): Draft => ({version: section.version, key: section.key, root: section.root_group_id, layout: section.layout ?? "", tokenSet: section.token_set ?? "",
   navigation: section.navigation ?? "", menuKey: section.menu_key ?? "", types: [...section.type_ids]});
 
 const toInput = (draft: Draft, create: boolean): SiteSectionInput => ({...(create ? {key: draft.key, root_group_id: draft.root} : {}),
@@ -151,6 +153,8 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   const [keyTouched, setKeyTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{tone: "success" | "error" | "warning"; text: Message}>();
+  const locales = session.site_languages?.locales ?? [];
+  const [menuLocale, setMenuLocale] = useState(defaultLocale);
   const [menus, setMenus] = useState<{key: string; name?: string}[]>();
   const [menusFailed, setMenusFailed] = useState(false);
 
@@ -161,17 +165,17 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
       const root = context.location.query.get("root") ?? "";
       const taken = new Set(data.list.sections.map(item => item.root_group_id));
       const valid = data.tree.nodes.some(node => node.translation_group_id === root) && !taken.has(root) ? root : "";
-      setDraft({key: valid ? suggestSectionKey(rootTitle(valid)) : "", root: valid, layout: "", tokenSet: "", navigation: "", menuKey: "", types: []});
+      setDraft({version: 0, key: valid ? suggestSectionKey(rootTitle(valid)) : "", root: valid, layout: "", tokenSet: "", navigation: "", menuKey: "", types: []});
     }
   }, [data, draft, section, create, context.location.query, rootTitle]);
 
   useEffect(() => {
     if (!bindsMenus) return;
     const controller = new AbortController();
-    loadMenus(defaultLocale, controller.signal).then(result => { if (!controller.signal.aborted) setMenus(result); })
+    loadMenus(menuLocale, controller.signal).then(result => { if (!controller.signal.aborted) setMenus(result); })
       .catch(() => { if (!controller.signal.aborted) setMenusFailed(true); });
     return () => controller.abort();
-  }, [bindsMenus, defaultLocale]);
+  }, [bindsMenus, menuLocale]);
 
   const saved = section ? toDraft(section) : undefined;
   const dirty = !!draft && (create ? !!draft.root || !!draft.key : JSON.stringify(draft) !== JSON.stringify(saved));
@@ -183,11 +187,11 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   const preview = useMemo(() => {
     if (!data || !draft || !theme) return undefined;
     const own: SiteSection = {key: draft.key || "…", root_group_id: draft.root, layout: draft.layout, token_set: draft.tokenSet,
-      navigation: draft.navigation, menu_key: draft.menuKey, type_ids: draft.types, version: section?.version ?? 0};
+      navigation: draft.navigation, menu_key: draft.menuKey, type_ids: draft.types, version: draft.version};
     const others = data.list.sections.filter(item => item.key !== sectionKey);
     const chain = draft.root ? sectionChain(draft.root, parents, [...others, own]) : [own];
     return effectiveSection(chain, theme);
-  }, [data, draft, theme, parents, section, sectionKey]);
+  }, [data, draft, theme, parents, sectionKey]);
 
   if (!create && data && !section) {
     return <main id="main" className="ps-main ps-site-section"><ScreenHeader title={t("Site sections")}/>
@@ -217,19 +221,19 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     <tr><th scope="row">{label}</th><td>{text}</td><td>{source(value.source)}</td></tr>;
 
   async function save() {
-    if (!draft || !complete) return;
+    if (!draft || !complete || pending || !writable || !dirty) return;
     setPending(true);
     setNotice(undefined);
     try {
       if (create) {
         const created = await createSiteSection(toInput(draft, true));
         setDirty(false);
-        navigate(deskHref(`pages/sections/${created.key}`), {force: true});
+        navigate(deskHref(`pages/sections/edit/${created.key}`), {force: true});
         return;
       }
       if (!section) return;
-      const updated = await saveSiteSection(section.key, toInput(draft, false), section.version);
-      setDraft(toDraft(updated));
+      await saveSiteSection(section.key, toInput(draft, false), draft.version);
+      setDraft(undefined);
       setNotice({tone: "success", text: "Site section saved."});
       setAttempt(value => value + 1);
     } catch (error) {
@@ -305,7 +309,18 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
             {() => <SegmentedControl label={t("Navigation")} value={draft.navigation || "inherit"} options={navigationOptions}
               onChange={value => setDraft({...draft, navigation: value === "inherit" ? "" : value, menuKey: value === "menu" ? draft.menuKey : ""})}/>}
           </FormTableRow>
-          {draft.navigation === "menu" && <FormTableRow label={t("Menu")} description={t("The section shows the saved menu with this key in each page's language.")}
+          {draft.navigation === "menu" && bindsMenus && locales.length > 1 && <FormTableRow label={t("Menu language")}>
+            {control => <select {...control} className="form-select" value={menuLocale} onChange={event => {
+              setMenus(undefined);
+              setMenusFailed(false);
+              setMenuLocale(event.target.value);
+            }}>
+              {locales.map(locale => <option key={locale} value={locale}>{languageName(locale)}</option>)}
+            </select>}
+          </FormTableRow>}
+          {draft.navigation === "menu" && <FormTableRow label={t("Menu")} description={<>
+            {t("The section shows the saved menu with this key in each page's language.")} {t("Pages without a menu in their language show no navigation links.")}
+          </>}
             error={menusFailed ? <span role="status">{t("Could not load the saved menus.")}</span> : undefined}>
             {control => bindsMenus
               ? <select {...control} className="form-select" value={draft.menuKey} onChange={event => setDraft({...draft, menuKey: event.target.value})}>
@@ -316,7 +331,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
               : <p {...control}><code>{draft.menuKey}</code></p>}
           </FormTableRow>}
           {bindsMenus && menus && menus.length === 0 && draft.navigation === "menu" &&
-            <Notice tone="warning" inline>{t("No saved menus in {language}.", {language: defaultLocale})}</Notice>}
+            <Notice tone="warning" inline>{t("No saved menus in {language}.", {language: menuLocale})}</Notice>}
           <FormTableRow group label={t("Member types")} description={t("Articles of these types belong to this section when they are not in the page tree.")}>
             {() => memberTypes.map(type => {
               const owner = claimed.get(type.type_id);

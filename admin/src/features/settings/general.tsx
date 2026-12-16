@@ -5,7 +5,7 @@ import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {GeneralTimeRows, generalBody, generalFingerprint, generalValid, toGeneralDraft} from "./general-time";
+import {GeneralTimeRows, mergeGeneral, weekdayNames, generalBody, generalFingerprint, generalValid, toGeneralDraft} from "./general-time";
 import type {GeneralDraft} from "./general-time";
 import {generalPath, isVersionConflict, profileChange, profileFields, profileLengthValid, profileTextValid, readingPath, settingsRequest} from "./settings-api";
 import type {GeneralReceipt, ProfileField, ReadingReceipt} from "./settings-api";
@@ -45,7 +45,7 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
   const pending = form.pending || time.pending;
   const dirty = form.dirty || time.dirty;
   const failed = [form.outcome, time.outcome].find(outcome => outcome && !outcome.saved);
-  const savedNow = !failed && [form.outcome, time.outcome].some(outcome => outcome?.saved);
+  const savedNow = !pending && !dirty && !failed && [form.outcome, time.outcome].some(outcome => outcome?.saved);
   const clearOutcomes = () => { form.clearOutcome(); time.clearOutcome(); };
 
   // The date and time settings save first: a failure there leaves the profile unsent.
@@ -93,7 +93,7 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
               t("{language} (default)", {language: entry.locale}) : entry.locale}</bdi></li>)}
           </ul>}
         </FormTableRow>
-        {saved.locales.map(entry => <FormTableRow key={entry.locale} group disabled={form.pending}
+        {saved.locales.map(entry => <FormTableRow key={entry.locale} group disabled={pending}
           label={t("Site profile for {language}", {language: entry.locale})}
           description={t("Each language has its own title and tagline. Leave a field empty to use the theme's default.")}>
           {() => <div className="ps-settings-profile">
@@ -103,7 +103,7 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
                 [entry.locale]: {...(previous[entry.locale] ?? {site_title: "", tagline: ""}), [field.key]: value}})}/>)}
           </div>}
         </FormTableRow>)}
-        <GeneralTimeRows draft={time.draft} disabled={time.pending} previewLocale={saved.default_locale || locale}
+        <GeneralTimeRows draft={time.draft} disabled={pending} previewLocale={saved.default_locale || locale}
           onChange={change => time.setDraft(previous => previous && {...previous, ...change})}/>
       </FormTable>
       <FormActions>
@@ -112,9 +112,10 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
     </form>}
     {time.conflict && time.latest && <PostBox title={t("Latest saved date and time settings")} className="ps-settings-latest">
       <p>{t("Timezone")}: <bdi>{time.latest.time_zone}</bdi> · {t("Date format")}: <code>{time.latest.date_format}</code> · {t("Time format")}: <code>{time.latest.time_format}</code></p>
+      <p>{t("Week starts on")}: {weekdayNames(locale)[time.latest.week_start]}</p>
       {time.latest.admin_email && <p>{t("Administration email address")}: <bdi>{time.latest.admin_email}</bdi></p>}
       <div className="ps-actions">
-        <button type="button" className="rc-button" onClick={() => time.keepMine()}>{t("Keep my changes")}</button>
+        <button type="button" className="rc-button" onClick={() => time.keepMine(mergeGeneral)}>{t("Keep my changes")}</button>
         <button type="button" className="rc-button" onClick={time.takeLatest}>{t("Use saved settings")}</button>
       </div>
     </PostBox>}

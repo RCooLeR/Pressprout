@@ -23,6 +23,20 @@ export const generalValid = (draft: GeneralDraft) => validTimeZone(draft.time_zo
 export const generalBody = (draft: GeneralDraft) => ({time_zone: draft.time_zone, date_format: draft.date_format,
   time_format: draft.time_format, week_start: Number(draft.week_start), admin_email: draft.admin_email.trim()});
 
+export function mergeGeneral(current: GeneralDraft, previous: GeneralReceipt, latest: GeneralReceipt) {
+  const before = toGeneralDraft(previous), merged = toGeneralDraft(latest);
+  for (const field of ["time_zone", "date_format", "time_format", "week_start", "admin_email"] as const) {
+    if (current[field] !== before[field]) merged[field] = current[field];
+  }
+  return merged;
+}
+
+export function weekdayNames(locale: string) {
+  const format = new Intl.DateTimeFormat(locale, {weekday: "long", timeZone: "UTC"});
+  // 29 November 2026 is a Sunday.
+  return Array.from({length: 7}, (_, day) => format.format(new Date(Date.UTC(2026, 10, 29 + day))));
+}
+
 /** Ticks once a minute so the local time and the format previews stay current. */
 function useMinute() {
   const [now, setNow] = useState(() => new Date());
@@ -51,11 +65,7 @@ export function GeneralTimeRows({draft, onChange, disabled, previewLocale}: {
     }
     return [...byRegion.entries()];
   }, [zones]);
-  const weekdays = useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, {weekday: "long", timeZone: "UTC"});
-    // 29 November 2026 is a Sunday.
-    return Array.from({length: 7}, (_, day) => format.format(new Date(Date.UTC(2026, 10, 29 + day))));
-  }, [locale]);
+  const weekdays = useMemo(() => weekdayNames(locale), [locale]);
   const preview = (format: string) => formatDate(parts, format, previewLocale);
   const emailValid = validAdminEmail(draft.admin_email.trim());
 

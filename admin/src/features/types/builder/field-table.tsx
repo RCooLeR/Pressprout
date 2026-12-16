@@ -22,7 +22,8 @@ export interface Builder {
   fields: readonly Field[];
   byID: ReadonlyMap<string, Field>;
   containers: readonly Field[];
-  existingIDs: ReadonlySet<string>;
+  savedFields: ReadonlyMap<string, Field>;
+  registering: boolean;
   pendingTypes: ReadonlyMap<string, FieldTypeID>;
   privateFields: boolean;
   locked: boolean;
@@ -170,7 +171,7 @@ export function LayoutsEditor({flexible, depth}: {flexible: Field; depth: number
       labels={{handle: name => tt("Move {name}", {name}), moved: (name, position, count) => tt("{name} moved to position {position} of {count}.", {name, position, count})}}
       empty={<p className="ps-muted">{tt("Add a layout for each kind of module.")}</p>}
       renderItem={(layout, row) => {
-        const existing = builder.existingIDs.has(layout.id);
+        const existing = builder.savedFields.has(layout.id);
         const children = childrenOf(builder.fields, layout.id);
         const presentation = layout.presentation ?? {};
         return <section className="ps-fg-module" aria-label={layout.label || layout.key}>

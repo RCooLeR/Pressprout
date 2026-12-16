@@ -142,7 +142,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()), Locale: term.Locale, Title: term.Label, CanonicalURL: canonical.String(),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(*h.base),
-		Taxonomy: term.Kind, TermSlug: term.Slug, NextLabel: publicText(locale, "Older articles"),
+		Taxonomy: term.Kind, TermSlug: term.Slug, TermDescription: term.Description, NextLabel: publicText(locale, "Older articles"),
 		EmptyLabel: publicText(locale, "No published articles yet."), TranslationsLabel: publicText(locale, "Languages")}
 	// A publication cursor belongs to its own language's chronology. Only
 	// first pages form reciprocal translation sets across localized archives.

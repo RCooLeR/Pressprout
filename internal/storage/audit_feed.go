@@ -3,22 +3,34 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-// AuditFeedEntry represents one immutable audit_entries record enriched with actor username.
+// RedirectAudit captures the source at edit time. Zero denotes an absent alias.
+type RedirectAudit struct {
+	HostID    uuid.UUID `json:"host_id"`
+	Path      string    `json:"path"`
+	OldStatus int       `json:"old_status"`
+	NewStatus int       `json:"new_status"`
+}
+
+// AuditFeedEntry represents a surviving audit entry or a permanent deletion.
 type AuditFeedEntry struct {
-	AuditID               uuid.UUID `json:"audit_id"`
-	ContentID             uuid.UUID `json:"content_id"`
-	ActorID               uuid.UUID `json:"actor_id"`
-	ActorUsername         string    `json:"actor_username,omitempty"`
-	Action                string    `json:"action"`
-	Revision              int64     `json:"revision"`
-	PublicationGeneration int64     `json:"publication_generation"`
-	CreatedAt             time.Time `json:"created_at"`
+	Redirect              *RedirectAudit `json:"redirect,omitempty"`
+	PurgedRevisions       *int64         `json:"purged_revisions,omitempty"`
+	PurgedAuditEntries    *int64         `json:"purged_audit_entries,omitempty"`
+	AuditID               uuid.UUID      `json:"audit_id"`
+	ContentID             uuid.UUID      `json:"content_id"`
+	ActorID               uuid.UUID      `json:"actor_id"`
+	ActorUsername         string         `json:"actor_username,omitempty"`
+	Action                string         `json:"action"`
+	Revision              int64          `json:"revision"`
+	PublicationGeneration int64          `json:"publication_generation"`
+	CreatedAt             time.Time      `json:"created_at"`
 }
 
 // ListAuditEntries returns newest-first site audit records with optional action filtering.
@@ -54,11 +66,20 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, action,
 		return ErrInvalid
 	}
 	action = strings.TrimSpace(action)
-	query := `SELECT a.audit_id,a.content_id,a.actor_id,COALESCE(u.username,''),a.action,a.revision,a.publication_generation,a.created_at
-		FROM audit_entries a
+	// Each purge is unique per site and content ID. Use that ID as the
+	// deletion event's stable cursor key, without recreating erased entries.
+	query := `SELECT a.audit_id,a.content_id,a.actor_id,COALESCE(u.username,''),a.action,a.revision,a.publication_generation,a.created_at,
+			a.redirect_details,a.purged_revisions,a.purged_audit_entries
+		FROM (
+			SELECT site_id,audit_id,content_id,actor_id,action,revision,publication_generation,created_at,redirect_details,
+				NULL AS purged_revisions,NULL AS purged_audit_entries FROM audit_entries WHERE site_id=?
+			UNION ALL
+			SELECT site_id,content_id,content_id,actor_id,'content.purged',0,publication_generation,purged_at,NULL,revisions,audit_entries
+				FROM content_purges WHERE site_id=?
+		) a
 		LEFT JOIN site_users u ON u.site_id=a.site_id AND u.user_id=a.actor_id
-		WHERE a.site_id=?`
-	args := []any{s.id(siteID)}
+		WHERE 1=1`
+	args := []any{s.id(siteID), s.id(siteID)}
 	if action != "" && action != "all" {
 		query += ` AND a.action=?`
 		args = append(args, action)
@@ -85,8 +106,14 @@ func (s *Store) visitAuditEntries(ctx context.Context, siteID uuid.UUID, action,
 	for rows.Next() {
 		var e AuditFeedEntry
 		var username sql.NullString
-		if err := rows.Scan(&e.AuditID, &e.ContentID, &e.ActorID, &username, &e.Action, &e.Revision, &e.PublicationGeneration, &e.CreatedAt); err != nil {
+		var details []byte
+		if err := rows.Scan(&e.AuditID, &e.ContentID, &e.ActorID, &username, &e.Action, &e.Revision, &e.PublicationGeneration, &e.CreatedAt, &details, &e.PurgedRevisions, &e.PurgedAuditEntries); err != nil {
 			return err
+		}
+		if len(details) > 0 {
+			if err := json.Unmarshal(details, &e.Redirect); err != nil {
+				return err
+			}
 		}
 		if username.Valid {
 			e.ActorUsername = username.String

@@ -294,6 +294,24 @@ func TestPageTreeContract(t *testing.T) {
 		t.Fatalf("section menu = %+v, %+v", gate.Section, page.SiteSection)
 	}
 
+	// The nested section inherits the key, but each language supplies its own links.
+	publish(draft(pageType, method.TranslationGroupID, "fr", "Sommaire"), "/fr/methode")
+	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "fr", "sommaire", 0, []NavigationEntry{{Label: "Sommaire", URL: "/fr/methode"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version,
+		SiteSectionSettings{Navigation: SiteSectionNavigationMenu, MenuKey: "sommaire"}); err != nil {
+		t.Fatal(err)
+	}
+	_, page = read("/fr/methode")
+	if page.SiteSection == nil || page.SiteSection.Key != "methods" || len(page.SiteSection.Menu) != 1 || page.SiteSection.Menu[0].Label != "Sommaire" {
+		t.Fatalf("inherited French menu = %+v", page.SiteSection)
+	}
+	_, page = read("/hcr/method")
+	if page.SiteSection == nil || len(page.SiteSection.Menu) != 0 {
+		t.Fatalf("missing English menu = %+v", page.SiteSection)
+	}
+
 	// Removing a page lifts its children into its place; deleting a section
 	// keeps its pages; purging a group's last language detaches it.
 	if version, err = store.DeleteSiteSection(ctx, contractSite, "methods", methods.Version); err != nil {

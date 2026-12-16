@@ -290,6 +290,48 @@ func (s *Store) AddNetworkSite(ctx context.Context, primarySite uuid.UUID, diges
 	return s.saveNetworkSite(ctx, primarySite, digest, 0, entry)
 }
 
+// RemoveNetworkSite releases a secondary's directory claims only. Binding
+// holds the same operator lock, so a pending installation cannot lose its plan.
+func (s *Store) RemoveNetworkSite(ctx context.Context, primarySite uuid.UUID, digest [32]byte, siteID, hostID uuid.UUID, expected int64) error {
+	if primarySite == uuid.Nil || digest == ([32]byte{}) || siteID == uuid.Nil || hostID == uuid.Nil || expected <= 0 {
+		return ErrInvalid
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, err := s.lockNetworkOperator(ctx, tx, primarySite, digest); err != nil {
+			return err
+		}
+		if siteID == primarySite {
+			return ErrConflict
+		}
+		args := []any{s.id(primarySite), s.id(siteID)}
+		entry, err := scanNetworkSite(tx.QueryRowContext(ctx, s.bind(networkSitesSelect+" WHERE e.primary_site_id=? AND e.site_id=?"), args...))
+		if err != nil {
+			return err
+		}
+		if entry.Version != expected || entry.HostID != hostID {
+			return ErrConflict
+		}
+		if entry.ProvisionKey != "" {
+			result, err := tx.ExecContext(ctx, s.bind("DELETE FROM network_provisions WHERE primary_site_id=? AND site_id=? AND (completed=TRUE OR destination_fingerprint IS NULL)"), args...)
+			if err != nil {
+				return err
+			}
+			n, err := result.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n != 1 {
+				return ErrConflict
+			}
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM network_site_origins WHERE primary_site_id=? AND site_id=?"), args...); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind("DELETE FROM network_sites WHERE primary_site_id=? AND site_id=?"), args...)
+		return err
+	})
+}
+
 // UpdateNetworkSite updates a matching version without changing either ID.
 func (s *Store) UpdateNetworkSite(ctx context.Context, primarySite uuid.UUID, digest [32]byte, expected int64, entry NetworkSite) (NetworkSite, error) {
 	if expected <= 0 || expected == math.MaxInt64 {
@@ -383,6 +425,28 @@ func (s *Store) insertNetworkOrigins(ctx context.Context, tx *sql.Tx, primarySit
 	if entry.PublicOrigin != entry.DeskOrigin && public.Hostname() == desk.Hostname() {
 		return fmt.Errorf("%w: public and desk must share an origin or use distinct hostnames", ErrInvalid)
 	}
+	// Read both roles, including the implicit Desk role of a shared origin.
+	// The directory lock serializes this check with registration and reservation.
+	rows, err := tx.QueryContext(ctx, s.bind(networkSitesSelect+" WHERE e.primary_site_id=? AND e.site_id<>?"), s.id(primarySite), s.id(entry.SiteID))
+	if err != nil {
+		return err
+	}
+	others, err := readNetworkSites(rows)
+	if err != nil {
+		return err
+	}
+	for _, other := range others {
+		for role, raw := range map[string]string{"public": other.PublicOrigin, "desk": other.DeskOrigin} {
+			prior, err := url.Parse(raw)
+			if err != nil {
+				return err
+			}
+			if prior.Hostname() == public.Hostname() && origin.NetworkHostConflict(role, "public") ||
+				prior.Hostname() == desk.Hostname() && origin.NetworkHostConflict(role, "desk") {
+				return ErrConflict
+			}
+		}
+	}
 	// One public claim represents both roles when their origins are identical.
 	// The origin primary key continues to reserve it across installations.
 	query := `INSERT INTO network_site_origins (origin,primary_site_id,site_id,origin_role) VALUES (?,?,?,'public')`
@@ -391,7 +455,7 @@ func (s *Store) insertNetworkOrigins(ctx context.Context, tx *sql.Tx, primarySit
 		query += ",(?,?,?,'desk')"
 		args = append(args, entry.DeskOrigin, s.id(primarySite), s.id(entry.SiteID))
 	}
-	_, err := tx.ExecContext(ctx, s.bind(query), args...)
+	_, err = tx.ExecContext(ctx, s.bind(query), args...)
 	if uniqueViolation(err) {
 		return ErrConflict
 	}

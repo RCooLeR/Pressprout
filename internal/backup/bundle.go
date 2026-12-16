@@ -35,11 +35,14 @@ const (
 	maxManifestBytes = 1 << 20
 )
 
-type bundleFile struct {
+// Member describes the expected bytes of an archive member.
+type Member struct {
 	Path   string `json:"path"`
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
 }
+
+type bundleFile = Member
 
 // Module identifies a compiled extension by its canonical manifest digest.
 type Module struct {
@@ -63,6 +66,7 @@ type Bundle struct {
 	Engine    storage.Engine
 	Modules   []Module
 	source    string
+	manifest  Member
 	inventory bundleFile
 }
 
@@ -179,12 +183,14 @@ func Open(ctx context.Context, source string) (*Bundle, error) {
 		return nil, err
 	}
 	slices.SortFunc(manifest.Modules, func(a, b Module) int { return strings.Compare(a.ID, b.ID) })
-	return &Bundle{SiteID: manifest.SiteID, Engine: manifest.Engine, Modules: manifest.Modules, source: name, inventory: manifest.Inventory}, nil
+	digest := sha256.Sum256(encoded)
+	header := Member{Path: manifestFile, Size: int64(len(encoded)), SHA256: hex.EncodeToString(digest[:])}
+	return &Bundle{manifest: header, SiteID: manifest.SiteID, Engine: manifest.Engine, Modules: manifest.Modules, source: name, inventory: manifest.Inventory}, nil
 }
 
-// Members returns the sorted relative paths of the verified manifest, inventory,
+// Members returns the sorted metadata of the verified manifest, inventory,
 // and every file listed in the bundle inventory.
-func (b *Bundle) Members(ctx context.Context) ([]string, error) {
+func (b *Bundle) Members(ctx context.Context) ([]Member, error) {
 	if b == nil || b.source == "" || b.inventory.Path != inventoryFile {
 		return nil, errors.New("an opened backup bundle is required")
 	}
@@ -193,15 +199,15 @@ func (b *Bundle) Members(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	defer source.Close()
-	members := []string{manifestFile, inventoryFile}
+	members := []Member{b.manifest, b.inventory}
 	err = readBundleInventory(ctx, source, b.inventory, func(entry bundleFile) error {
-		members = append(members, entry.Path)
+		members = append(members, entry)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	slices.Sort(members)
+	slices.SortFunc(members, func(a, b Member) int { return strings.Compare(a.Path, b.Path) })
 	return members, nil
 }
 

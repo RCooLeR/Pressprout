@@ -16,7 +16,7 @@ import {applyComposition, compositionBodyProblem, readCompositionProposal} from 
 import type {CompositionDraft, CompositionProposal, CompositionScope} from "./ai-composition-values";
 
 interface CompositionProps {
-  scope: CompositionScope; session: Session; draft: CompositionDraft; disabled: boolean; apply: (draft: CompositionDraft) => void;
+  scope: CompositionScope; session: Session; draft: CompositionDraft; disabled: boolean; pendingBodySource: boolean; apply: (draft: CompositionDraft) => void;
 }
 
 export function AIComposition(props: CompositionProps) {
@@ -24,13 +24,13 @@ export function AIComposition(props: CompositionProps) {
   const [opened, setOpened] = useState(false);
   const {scope, session} = props;
   const key = JSON.stringify([scope.draft_id, scope.type_id, scope.locale, recoveryAccount(session), session.role, session.locale]);
-  return <details className="ps-ai-suggestions" onToggle={event => setOpened(event.currentTarget.open)}>
+  return <details className="ps-ai-suggestions" onToggle={event => {if (event.currentTarget.open) setOpened(true);}}>
     <summary>{t("Compose with AI")}</summary>
     {opened && <CompositionReview key={key} {...props}/>}
   </details>;
 }
 
-function CompositionReview({scope, session, draft, disabled, apply}: CompositionProps) {
+function CompositionReview({scope, session, draft, disabled, pendingBodySource, apply}: CompositionProps) {
   const t = useMessages(aiWritingMessages);
   const [brief, setBrief] = useState("");
   const [proposal, setProposal] = useState<{value:CompositionProposal; originalTitle:string}>();
@@ -44,8 +44,8 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
   const pending = useRef(false);
   const accepted = useRef(false);
   const request = useRef<AbortController | undefined>(undefined);
-  const live = useRef({draft, disabled, apply, generation:0});
-  live.current = {draft, disabled, apply, generation:live.current.generation + (disabled !== live.current.disabled ? 1 : 0)};
+  const live = useRef({draft, disabled, pendingBodySource, apply, generation:0});
+  live.current = {draft, disabled, pendingBodySource, apply, generation:live.current.generation + (disabled !== live.current.disabled ? 1 : 0)};
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (disabled) {
@@ -83,7 +83,7 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
     finally { if (!operation.controller.signal.aborted) {pending.current = false; setBusy(false);} }
   };
   const accept = async () => {
-    if (!proposal || disabled || pending.current || accepted.current || !selected || bodyProblem) return;
+    if (!proposal || disabled || pending.current || accepted.current || !selected || bodyProblem || (selectedBlocks.length > 0 && pendingBodySource)) return;
     const operation = begin();
     const choice = {title:selectedTitle, blocks:[...selectedBlocks]};
     try {
@@ -99,6 +99,7 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
       if (!fresh(operation) || type.definition?.type_id !== scope.type_id || type.definition.key === reusableSectionType) {
         throw new Error("The new article type or form changed. Request a new proposal.");
       }
+      if (choice.blocks.length && live.current.pendingBodySource) return;
       const result = applyComposition(live.current.draft, proposal.value, choice, proposal.originalTitle, newID);
       const keptTitle = result.titleConflict || live.current.draft.title !== proposal.originalTitle;
       accepted.current = true;
@@ -135,9 +136,10 @@ function CompositionReview({scope, session, draft, disabled, apply}: Composition
         <p className="ps-ai-text" lang={scope.locale || undefined}>{block.text}</p>
         {phraseReview.compare(block.text)}
       </li>)}</ol>
+      {selectedBlocks.length > 0 && pendingBodySource && <p role="status">{t("Fix the body HTML or revert your code changes before adding text to the body.")}</p>}
       {bodyProblem && <p role="alert"><WritingProblem problem={bodyProblem}/></p>}
       <div className="ps-actions">
-        <button type="button" disabled={disabled || busy || !selected || !!bodyProblem}
+        <button type="button" disabled={disabled || busy || !selected || !!bodyProblem || (selectedBlocks.length > 0 && pendingBodySource)}
           onClick={() => void accept()}>{t("Add selected text to form")}</button>
         <button type="button" disabled={busy} onClick={() => {setProposal(undefined); setSelectedTitle(false); setSelectedBlocks([]);}}>{t("Dismiss composition proposal")}</button>
       </div>

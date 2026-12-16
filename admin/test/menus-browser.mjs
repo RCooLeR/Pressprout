@@ -114,6 +114,10 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     }
     const located = /^\/api\/v1\/navigation-locations\/([^/]+)$/.exec(path);
     if (located) {
+      if (method === "PUT" && store.failAssignment) {
+        store.failAssignment = false;
+        return reply({title:"Unavailable", detail:"Try again later."}, 503);
+      }
       if (method === "PUT") for (const {location, menu_key} of body.assignments) {
         if (menu_key) store.assigned.set(`${located[1]}/${location}`, menu_key); else store.assigned.delete(`${located[1]}/${location}`);
       }
@@ -292,6 +296,19 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     const {page, store, writes, errors} = await openDesk(browser, {conflictOnce:true});
     await page.goto(origin + "/admin/menus?locale=en&menu=main");
     await bar(page, "Home").waitFor();
+    store.assigned.set("uk/footer", "main");
+    const footer = page.getByRole("checkbox", {name:/^Footer links footer/});
+    const retryAssignment = async key => {
+      await page.getByText("The menu was saved, but its display locations could not be updated.", {exact:false}).waitFor();
+      assert.equal(await footer.isChecked(), true);
+      const version = store.menus.get(key).version;
+      await page.getByRole("button", {name:"Retry display locations"}).first().click();
+      await saved(page, "saved.");
+      assert.equal(store.menus.get(key).version, version);
+      assert.equal(store.assigned.get("uk/footer"), "main");
+    };
+    await footer.check();
+    store.failAssignment = true;
     // A newer version on the server opens the review; keeping the edits saves over it.
     await settings(page, "Home").click();
     await page.getByLabel("Navigation label", {exact:true}).fill("Start");
@@ -301,11 +318,12 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await page.getByText("Added elsewhere", {exact:false}).waitFor();
     await page.getByRole("button", {name:"Keep my edits", exact:true}).click();
     await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
-    await saved(page, "Menu “Main menu” saved.");
+    await retryAssignment("en/main");
+    assert.equal(store.assigned.get("en/footer"), "main");
     assert.equal(writes.filter(write => write.method === "PUT" && write.path.endsWith("/en/main")).at(-1).ifMatch, '"4"');
     assert.deepEqual(store.menus.get("en/main").entries.map(entry => entry.label), ["Start", "About", "Contact"]);
 
-    // Create: the key follows the name until edited; a display location is assigned with it.
+    // Create: the key follows the name until edited; a display location stays pending until the menu has items.
     await page.getByRole("link", {name:"create a new menu", exact:true}).click();
     await page.getByRole("heading", {name:"Create a new menu", exact:true}).waitFor();
     assert.equal(await page.getByRole("region", {name:"Add menu items", exact:true}).getByRole("button", {name:"Page", exact:true}).isDisabled(), true);
@@ -317,20 +335,26 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await page.getByText("A menu with this key already exists in this language.", {exact:true}).waitFor();
     await page.getByLabel("Menu name", {exact:true}).fill("Footer links");
     assert.equal(await page.getByLabel("Menu key", {exact:true}).inputValue(), "footer-links");
-    await page.getByRole("checkbox", {name:"Footer links footer", exact:true}).check();
+    await footer.check();
     await page.getByRole("button", {name:"Create menu", exact:true}).click();
     await saved(page, "Menu “Footer links” created.");
     await page.waitForURL(/menu=footer-links/);
     assert.deepEqual(writes.find(write => write.path === "/api/v1/navigation/en/footer-links").body, {entries:[], name:"Footer links"});
     assert.equal(writes.find(write => write.path === "/api/v1/navigation/en/footer-links").ifMatch, '"0"');
-    assert.equal(store.assigned.get("en/footer"), "footer-links");
+    assert.equal(store.assigned.get("en/footer"), "main");
     await page.getByText("This menu has no items yet.", {exact:false}).waitFor();
-    assert.equal(await page.getByRole("checkbox", {name:"Footer links footer", exact:true}).isChecked(), true);
+    assert.equal(await footer.isChecked(), true);
+    assert.equal(await page.getByRole("button", {name:"Save menu"}).first().isDisabled(), true);
+    const pages = page.getByRole("tabpanel");
+    await pages.getByRole("checkbox", {name:"Volunteer workdays", exact:true}).check();
+    await pages.getByRole("button", {name:"Add to menu", exact:true}).click();
+    store.failAssignment = true;
 
     // Display locations from the menu settings: primary now shows this menu.
     await page.getByRole("checkbox", {name:"Primary menu primary", exact:true}).check();
     await page.getByRole("button", {name:"Save menu", exact:true}).first().click();
-    await saved(page, "Menu “Footer links” saved.");
+    await retryAssignment("en/footer-links");
+    assert.equal(store.assigned.get("en/footer"), "footer-links");
     assert.equal(store.assigned.get("en/primary"), "footer-links");
 
     // Delete asks first, sends the version and frees the locations.
@@ -376,6 +400,56 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await bar(page, "Головна").waitFor();
     assert.equal(await page.getByLabel("Menu name", {exact:true}).inputValue(), "Головне меню");
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("menus: cancelling a pending replacement leaves the occupied location alone", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes} = await openDesk(browser);
+    store.assigned.set("en/footer", "main");
+    await page.goto(origin + "/admin/menus?locale=en&action=create&location=footer");
+    await page.getByLabel("Menu name", {exact:true}).fill("Replacement");
+    await page.getByRole("button", {name:"Create menu", exact:true}).click();
+    await page.getByText("This menu has no items yet.", {exact:false}).waitFor();
+    const footer = page.getByRole("checkbox", {name:/^Footer links footer/});
+    assert.equal(await footer.isChecked(), true);
+    await footer.uncheck();
+    await page.getByRole("link", {name:"Manage locations", exact:true}).click();
+    assert.equal(await page.getByLabel("Footer links", {exact:true}).inputValue(), "main");
+    assert.equal(writes.some(write => write.path.includes("navigation-locations")), false);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("menus: discard location edits on conflict and restore cancelled CSS classes", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store} = await openDesk(browser, {conflictOnce:true});
+    store.menus.get("en/main").entries[0].class = "original";
+    await page.goto(origin + "/admin/menus?locale=en&menu=main");
+    const footer = page.getByRole("checkbox", {name:/^Footer links footer/});
+    await footer.check();
+    await page.getByLabel("Menu name", {exact:true}).fill("Changed");
+    const save = page.getByRole("button", {name:"Save menu"}).first();
+    await save.click();
+    await page.getByRole("button", {name:"Use the current menu"}).click();
+    assert.equal(await footer.isChecked(), false);
+    assert.equal(await save.isDisabled(), true);
+    await settings(page, "Home").click();
+    const classes = page.getByLabel("CSS classes (optional)", {exact:true});
+    await classes.fill("cancelled");
+    await page.getByRole("button", {name:"Cancel", exact:true}).click();
+    await settings(page, "About").click();
+    await page.getByLabel("Navigation label", {exact:true}).fill("About us");
+    await save.click();
+    await saved(page, "Menu “Main menu” saved.");
+    await page.reload();
+    await settings(page, "Home").click();
+    assert.equal(await classes.inputValue(), "original");
   } finally {
     await browser.close();
   }

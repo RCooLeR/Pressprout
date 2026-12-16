@@ -13,10 +13,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 var orderProductID = uuid.MustParse("10000000-0000-4000-8000-000000000201")
@@ -112,6 +112,7 @@ func TestCommercePreparedOrderContract(t *testing.T) {
 	must(store.UseModuleRegistry(previous))
 	actor, err := store.CreateSiteUser(ctx, contractSite, "order-operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
+	addSuccessorAdmin(t, store, contractSite)
 	authority := ModuleManagementAuthority{SiteID: contractSite, ActorID: actor}
 	must(store.SetModulePackageEnabled(ctx, oldProduct.Package, true, []string{"core.content"}, nil))
 	run := func(registry *extension.Registry, command string, id uuid.UUID, version int64, raw json.RawMessage) (ModuleManagementReceipt, error) {

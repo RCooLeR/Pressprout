@@ -32,12 +32,13 @@ type DownloadPackageSummary struct {
 	ExpiresAt            *time.Time `json:"expires_at,omitempty"`
 	// VersionCount counts the bound file versions and Transfers the completed GET
 	// responses (200 or 206 with recorded bytes) over the package's lifetime.
-	VersionCount      int64      `json:"version_count"`
-	Transfers         int64      `json:"transfers"`
-	TermsRequired     bool       `json:"terms_required"`
-	PasswordProtected bool       `json:"password_protected"`
-	PublicVersionID   *uuid.UUID `json:"public_version_id,omitempty"`
-	ContentID         *uuid.UUID `json:"content_id,omitempty"`
+	VersionCount           int64      `json:"version_count"`
+	Transfers              int64      `json:"transfers"`
+	TermsRequired          bool       `json:"terms_required"`
+	PasswordProtected      bool       `json:"password_protected"`
+	PublicationUnavailable bool       `json:"publication_unavailable,omitempty"`
+	PublicVersionID        *uuid.UUID `json:"public_version_id,omitempty"`
+	ContentID              *uuid.UUID `json:"content_id,omitempty"`
 	// CreatedAt is the instant carried by a time-ordered package ID.
 	CreatedAt *time.Time `json:"created_at,omitempty"`
 }

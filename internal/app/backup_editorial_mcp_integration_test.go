@@ -51,7 +51,7 @@ func prepareEditorialMCPBackup(t *testing.T, ctx context.Context, source *storag
 	// A replacement invitation can hold a second brief while the previously
 	// approved request is still queued. Restoration handles them independently.
 	scope := storage.EditorialMCPScope{ShareText: true, ShareArtwork: true}
-	held, token, err := source.IssueEditorialMCP(ctx, binding, scope)
+	held, token, err := source.ReplaceEditorialMCP(ctx, binding, scope, approved.ID, true)
 	check(err)
 	proposal := storage.EditorialMCPProposal{Paragraph: new("Source-only editorial proposal"), ArtworkBrief: brief}
 	_, err = source.SubmitEditorialMCP(ctx, site, token, proposal)

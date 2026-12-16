@@ -2,12 +2,15 @@ import {Extension} from "@tiptap/core";
 import type {Node as ProseMirrorNode} from "@tiptap/pm/model";
 import {Plugin} from "@tiptap/pm/state";
 import {formatRichHTML, richHTMLLimits, wrapListLabel, type RichHTMLDocument} from "./rich-html";
-import {sizeProblem, nodesProblem, depthProblem, type RichHTMLLimitProblem} from "./rich-editor-messages";
+import {classicBlockLimit, classicItemLimit} from "./classic-document";
+import {blockProblem, itemProblem, sizeProblem, nodesProblem, depthProblem, type RichHTMLLimitProblem} from "./rich-editor-messages";
 
 const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
 const encoder = new TextEncoder();
 const needsEscapingOrUTF8 = /[&<>"\[\]\r\n\u0080-\uFFFF]/;
-export function richHTMLLimitProblem(doc: ProseMirrorNode): RichHTMLLimitProblem | "" {
+export function richHTMLLimitProblem(doc: ProseMirrorNode, classic = false): RichHTMLLimitProblem | "" {
+  if (classic && doc.childCount > classicBlockLimit) return blockProblem;
+  let items = 0;
   let nodes = 0;
   let minimumBytes = 0;
   let maximumBytes = 0;
@@ -66,6 +69,10 @@ export function richHTMLLimitProblem(doc: ProseMirrorNode): RichHTMLLimitProblem
     if (wrap) maximumBytes += 32; // Opening and closing tags, even for a signed list start.
     if (node.isTextblock) previousHref = "";
     const listItem = node.type.name === "listItem";
+    if (classic && listItem && ++items > classicItemLimit) {
+      problem = itemProblem;
+      return;
+    }
     for (let index = 0; index < node.childCount && !problem; index++) {
       const child = node.child(index);
       const wrapChild = !listItem || index !== 0 || wrapListLabel(node.attrs.wrapLabel, child.content.size > 0, node.childCount > 1);
@@ -82,11 +89,11 @@ export function richHTMLLimitProblem(doc: ProseMirrorNode): RichHTMLLimitProblem
   return source.length > maxSourceBytes || encoder.encode(source).length > maxSourceBytes ? sizeProblem : "";
 }
 
-export const RichHTMLLimit = Extension.create<{reject: (message: RichHTMLLimitProblem) => void}>({
+export const RichHTMLLimit = Extension.create<{classic:boolean; reject: (message: RichHTMLLimitProblem) => void}>({
   name: "richHTMLLimit",
-  addOptions: () => ({reject: () => undefined}),
+  addOptions: () => ({classic:false, reject: () => undefined}),
   addProseMirrorPlugins() {
-    const {reject} = this.options;
+    const {reject, classic} = this.options;
     return [new Plugin<ProseMirrorNode>({
       state: {
         init: (_config, state) => state.doc,
@@ -94,7 +101,7 @@ export const RichHTMLLimit = Extension.create<{reject: (message: RichHTMLLimitPr
       },
       filterTransaction(transaction, state) {
         if (!transaction.docChanged) return true;
-        const problem = richHTMLLimitProblem(transaction.doc);
+        const problem = richHTMLLimitProblem(transaction.doc, classic);
         // A source value can be below the limit before canonical escaping.
         // Undo may return to that original document and restore its source.
         if (!problem || transaction.doc.eq(this.getState(state)!)) return true;

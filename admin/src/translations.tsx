@@ -19,8 +19,8 @@ const messages = defineMessages("translations", [
 
 interface Edition {edition_id: string; created_at: string; schema_version: number;}
 
-export function Translations({article, editableAcrossLocales, disabled, open, create, adopted}: {
-  article: Article; editableAcrossLocales: boolean; disabled: boolean;
+export function Translations({article, editableAcrossLocales, canCreate, disabled, open, create, adopted}: {
+  article: Article; editableAcrossLocales: boolean; canCreate: boolean; disabled: boolean;
   open: (id: string) => void; create: () => void; adopted: (value: Article) => void;
 }) {
   const t = useMessages(messages);
@@ -72,7 +72,7 @@ export function Translations({article, editableAcrossLocales, disabled, open, cr
     </li>)}</ul>}
     {!loading && !error && !siblings.length && <p>{t("No other translations visible.")}</p>}
     {next && <button type="button" disabled={loading} onClick={()=>void more()}>{t("More translations")}</button>}
-    {editableAcrossLocales && <button type="button" disabled={disabled} onClick={create}>{t("Create translation")}</button>}
+    {editableAcrossLocales && <button type="button" disabled={disabled || !canCreate} onClick={create}>{t("Create translation")}</button>}
     {editions.some(e => e.edition_id !== article.shared_edition_id) && <div>
       <label>{t("Shared field edition")}<select value={choice} onChange={event=>setChoice(event.target.value)} disabled={disabled || loading}>
         <option value="">{t("Select an edition")}</option>{editions.filter(e=>e.edition_id!==article.shared_edition_id).map(e=>

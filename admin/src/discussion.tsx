@@ -4,8 +4,9 @@ import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
 import {formatDeskDateTime} from "./desk-time";
 
-const screenMessages = defineMessages("discussion#screen", [
+export const discussionMessages = defineMessages("discussion#screen", [
   "Discussion",
+  "Pending comments",
   "Visitor comments",
   "Closed",
   "Open",
@@ -38,7 +39,7 @@ const screenMessages = defineMessages("discussion#screen", [
   "This comment changed while you were reviewing it. Check the current status before trying again.",
 ]);
 
-type DiscussionNotice = {text: keyof typeof screenMessages; error?: boolean; source?: false} |
+type DiscussionNotice = {text: keyof typeof discussionMessages; error?: boolean; source?: false} |
   {text: string; error: true; source: true};
 
 
@@ -51,6 +52,7 @@ type ModerationStatus = Exclude<Status, "post_trashed">;
 const moderationStatuses = ["pending", "approved", "spam", "trash"] as const;
 
 interface DiscussionComment {
+  content_id?: string; title?: string;
   id: string; parent_id?: string; parent_author_name?: string; status: Status; kind: keyof typeof kindLabels;
   author_name: string; body: string; created_at: string; version: number;
 }
@@ -67,7 +69,7 @@ export function Discussion({articleID}: {articleID: string}) {
 }
 
 function DiscussionPolicyEditor({articleID}: {articleID: string}) {
-  const t = useMessages(screenMessages);
+  const t = useMessages(discussionMessages);
   const [policy, setPolicy] = useState<DiscussionPolicy>();
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -133,16 +135,24 @@ function DiscussionPolicyEditor({articleID}: {articleID: string}) {
   </>;
 }
 
-function DiscussionModeration({articleID}: {articleID: string}) {
-  const t = useMessages(screenMessages);
-  const [status, setStatus] = useState<Status | "">("");
+export function PendingDiscussion() {
+  const t = useMessages(discussionMessages);
+  return <section>
+    <h1>{t("Pending comments")}</h1>
+    <DiscussionModeration />
+  </section>;
+}
+
+function DiscussionModeration({articleID}: {articleID?: string}) {
+  const t = useMessages(discussionMessages);
+  const [status, setStatus] = useState<Status | "">(articleID ? "" : "pending");
   const [cursors, setCursors] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState<DiscussionPage>();
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState<DiscussionNotice>();
   const [saving, setSaving] = useState(false);
-  const base = `/content/${articleID}/discussion`;
+  const base = articleID ? `/content/${articleID}/discussion` : "/discussion/pending";
   const after = cursors.at(-1);
   const next = page?.next;
   const loading = !page && !loadError;
@@ -150,7 +160,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
   useEffect(() => {
     const request = new AbortController();
     const query = new URLSearchParams();
-    if (status) query.set("status", status);
+    if (articleID && status) query.set("status", status);
     if (after) query.set("after", after);
     const path = query.size ? `${base}?${query}` : base;
     api<DiscussionPage>(path, "GET", undefined, undefined, request.signal).then(result => {
@@ -159,7 +169,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
       if (!request.signal.aborted) setLoadError(errorText(error));
     });
     return () => request.abort();
-  }, [attempt, status, after, base]);
+  }, [attempt, status, after, base, articleID]);
 
   const clearPage = () => {
     setPage(undefined);
@@ -173,7 +183,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
     setSaving(true);
     setNotice(undefined);
     try {
-      const updated = await api<DiscussionComment>(`${base}/${item.id}`, "PUT", {status: next}, item.version);
+      const updated = await api<DiscussionComment>(`/content/${articleID ?? item.content_id}/discussion/${item.id}`, "PUT", {status: next}, item.version);
       setPage(current => current && {...current, items: current.items.flatMap(comment => {
         if (comment.id !== updated.id) return [comment];
         if (status && status !== updated.status) return [];
@@ -193,7 +203,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
   };
 
   return <>
-    <label className="ps-discussion-filter">{t("Discussion status filter")}<select aria-label={t("Discussion status filter")} value={status} disabled={saving} onChange={event => {
+    {articleID && <label className="ps-discussion-filter">{t("Discussion status filter")}<select aria-label={t("Discussion status filter")} value={status} disabled={saving} onChange={event => {
       clearPage();
       setStatus(event.target.value as Status | "");
       setCursors([]);
@@ -201,7 +211,7 @@ function DiscussionModeration({articleID}: {articleID: string}) {
     }}>
       <option value="">{t("All statuses")}</option>
       {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-    </select></label>
+    </select></label>}
     {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>
       {notice.source ? <span lang="en">{notice.text}</span> : t(notice.text)}</p>}
     {loading && <p className="ps-muted" role="status">{t("Loading discussion…")}</p>}
@@ -227,12 +237,13 @@ function DiscussionEntry({item, saving, moderate}: {
   item: DiscussionComment; saving: boolean;
   moderate: (item: DiscussionComment, status: ModerationStatus) => Promise<void>;
 }) {
-  const t = useMessages(screenMessages);
+  const t = useMessages(discussionMessages);
   const [next, setNext] = useState(item.status);
   const {locale} = useDeskLanguage();
   const author = item.author_name || t("Unknown author");
   const statusLabel = t("Moderation status for {author}", {author});
   return <li className="ps-panel">
+    {item.content_id && <p dir="auto">{item.title || item.content_id}</p>}
     <p><strong dir="auto">{author}</strong> · {t(kindLabels[item.kind])} · {t(statusLabels[item.status])} ·{" "}
       <time dateTime={item.created_at}>{formatDeskDateTime(item.created_at, locale)}</time></p>
     <p className="ps-muted">{item.parent_id ? <>{t("Reply to")} {item.parent_author_name ? `${item.parent_author_name} · ` : ""}<code>{item.parent_id}</code></> : t("Thread root")}</p>

@@ -9,7 +9,7 @@ import type {FormEvent} from "react";
 import {api, errorText, can} from "../../api";
 import type {MediaVersion, Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
-import {fileSize, isImage, readTexts, uploadLimit, uploadMediaFile} from "./media-api";
+import {fileSize, isImage, isVideo, rasterImageTypes, readTexts, readVersions, uploadLimit, uploadMediaFile} from "./media-api";
 import type {LibraryItem} from "./media-api";
 import {mediaMessages} from "./media-messages";
 import {MediaThumbnail} from "./media-thumbnail";
@@ -33,6 +33,8 @@ export interface MediaPickerProps {
   confirmLabel?: string;
   /** "image" lists images only (default), "file" every type and "video" the MP4s allowed to play in public. */
   kind?: "image" | "file" | "video";
+  /** Restrict image picks to originals that produce JPEG renditions. */
+  rasterOnly?: boolean;
   multiple?: boolean;
   /** The article's content language: picks carry the library alt text and caption in it. */
   locale?: string;
@@ -47,11 +49,12 @@ export interface MediaPickerProps {
 interface SelectionPage {items: MediaVersion[]; next?: string}
 type PickerTab = "library" | "upload";
 
-export function MediaPicker({session, title, confirmLabel, kind = "image", multiple = false, locale, disabledIDs, initialSelection,
+export function MediaPicker({session, title, confirmLabel, kind = "image", multiple = false, rasterOnly = false, locale, disabledIDs, initialSelection,
   onSelect, onClose}: MediaPickerProps) {
   const t = useMessages(mediaMessages);
   const {locale: deskLocale} = useDeskLanguage();
   const id = useId();
+  const supported = (item: MediaVersion) => !rasterOnly || rasterImageTypes.has(item.detected_type.toLowerCase());
   const canUpload = kind !== "video" && can(session, "media");
   const [tab, setTab] = useState<PickerTab>("library");
   const [items, setItems] = useState<MediaVersion[]>([]);
@@ -61,6 +64,8 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [selected, setSelected] = useState<string[]>(() => [...(initialSelection ?? [])]);
+  const cache = useRef(new Map<string, MediaVersion>());
+  const [withdrawn, setWithdrawn] = useState(false);
   const [focused, setFocused] = useState<string>(initialSelection?.[0] ?? "");
   const [texts, setTexts] = useState<{alt: string; caption: string} | "loading" | "failed">();
   const [confirming, setConfirming] = useState(false);
@@ -90,7 +95,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     return () => request.current?.abort();
   }, [submitted, kind]);
 
-  const focusedItem = items.find(item => item.version_id === focused);
+  const focusedItem = items.find(item => item.version_id === focused) ?? cache.current.get(focused);
   useEffect(() => {
     if (!locale || !focusedItem) { setTexts(undefined); return; }
     const controller = new AbortController();
@@ -108,7 +113,8 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
     onUploaded: version => {
       if (kind === "image" && !isImage(version)) return;
       setItems(previous => [version, ...previous.filter(item => item.version_id !== version.version_id)]);
-      setSelected(previous => multiple ? [...previous, version.version_id] : [version.version_id]);
+      cache.current.set(version.version_id, version);
+      if (supported(version)) setSelected(previous => multiple ? [...previous, version.version_id] : [version.version_id]);
       setFocused(version.version_id);
       setTab("library");
     },
@@ -116,6 +122,7 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   const uploadLabels = useUploadLabels();
 
   const toggle = (item: MediaVersion) => {
+    cache.current.set(item.version_id, item);
     setFocused(item.version_id);
     setSelected(previous => previous.includes(item.version_id)
       ? previous.filter(value => value !== item.version_id)
@@ -123,9 +130,34 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
   };
 
   async function confirm() {
-    const picks = selected.map(value => items.find(item => item.version_id === value)).filter((item): item is MediaVersion => !!item);
-    if (!picks.length || confirming) return;
+    if (!selected.length || confirming) return;
     setConfirming(true);
+    setWithdrawn(false);
+    setProblem("");
+    // Hidden picks may have been retracted since their search results disappeared.
+    const available = new Map(items.map(item => [item.version_id, item]));
+    const hidden = selected.filter(id => !available.has(id));
+    try {
+      for (let i = 0; i < hidden.length; i += 100) {
+        for (const item of await readVersions(hidden.slice(i, i + 100))) {
+          if (kind === "image" && !isImage(item)) continue;
+          if (kind === "video" && (!isVideo(item) || !item.public_video)) continue;
+          available.set(item.version_id, item);
+        }
+      }
+    } catch (error) {
+      setProblem(errorText(error));
+      setConfirming(false);
+      return;
+    }
+    const picks = selected.map(id => available.get(id)).filter((item): item is MediaVersion => !!item && supported(item));
+    if (picks.length !== selected.length) {
+      setSelected(picks.map(item => item.version_id));
+      setFocused(picks[0]?.version_id ?? "");
+      setWithdrawn(true);
+      setConfirming(false);
+      return;
+    }
     const result: MediaPick[] = await Promise.all(picks.map(async version => {
       if (!locale) return {version};
       try {
@@ -151,13 +183,14 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
       {confirmLabel ?? t("Select")}</button>
   </>}>
     <div lang={deskLocale} className="ps-media-picker-body">
+      {rasterOnly && <p className="ps-muted">{t("SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.")}</p>}
       {canUpload && <div className="ps-media-tabs" role="tablist" aria-label={t("Picker sections")}>
         {(["upload", "library"] as const).map(entry => <button key={entry} type="button" role="tab" id={`${id}-${entry}-tab`}
           aria-selected={tab === entry} aria-controls={`${id}-${entry}`} onClick={() => setTab(entry)}>
           {entry === "upload" ? t("Upload files") : t("Media Library")}</button>)}
       </div>}
       {tab === "upload" && canUpload ? <div id={`${id}-upload`} role="tabpanel" aria-labelledby={`${id}-upload-tab`} className="ps-media-picker-upload">
-        <DropZone onFiles={files => uploads.add(files)} accept={kind === "image" ? "image/*" : undefined} labels={{region: t("Upload files"),
+        <DropZone onFiles={files => uploads.add(files)} accept={rasterOnly ? [...rasterImageTypes].join(",") : kind === "image" ? "image/*" : undefined} labels={{region: t("Upload files"),
           title: t("Drop files to upload"), or: t("or"), select: t("Select files"), input: t("New file"),
           hint: t("Maximum upload file size: 128 MiB. Files stay private until you share them with editors.")}}/>
         <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
@@ -170,10 +203,11 @@ export function MediaPicker({session, title, confirmLabel, kind = "image", multi
               onChange={event => setQuery(event.target.value.replace(/[/\\]/g, ""))}/>
             <button type="submit" className="rc-button">{t("Search")}</button>
           </form>
+          {withdrawn && <p className="ps-notice" role="alert">{t("Some selected files are no longer available. Review your selection and try again.")}</p>}
           {problem && <p className="ps-notice" role="alert">{t("Could not load the media library.")} <span lang="en">{problem}</span></p>}
           {items.length > 0 && <TileGrid label={t("Media items")} items={items} itemKey={item => item.version_id} itemLabel={item => item.name}
             renderTile={item => <MediaThumbnail item={item as LibraryItem} withPreview={can(session, "media")} showName={false}/>} showName
-            selected={selectedSet} onOpen={toggle} disabled={item => !!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id)}
+            selected={selectedSet} onOpen={toggle} disabled={item => confirming || !supported(item) || (!!disabledIDs?.has(item.version_id) && !selectedSet.has(item.version_id))}
             current={focused}/>}
           {!loading && !problem && items.length === 0 && <p className="ps-media-empty">{submitted
             ? t("No media files match these filters.") : kind === "video" ? t("Upload an MP4 in Media and allow public playback to list it here.")

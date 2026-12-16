@@ -125,9 +125,10 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
     }
     wasBusy.current = uploads.busy;
   }, [uploads.busy, filtered, loadMonths]);
+  const [attachmentDirty, setAttachmentDirty] = useState(false);
   useEffect(() => {
-    onDirty(uploads.busy);
-  }, [uploads.busy, onDirty]);
+    onDirty(uploads.busy || attachmentDirty);
+  }, [uploads.busy, attachmentDirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
 
   const addFiles = (files: File[]) => {
@@ -306,6 +307,8 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
       pagination={{page, hasNext: !!next, disabled: loading || deleting, labels: labels.paginationLabels, onPage: target => void load(target, cursors)}}/>}
     {dragging && <div className="ps-media-drop-overlay" aria-hidden="true"><p>{t("Drop files to upload")}</p></div>}
     {query.item && <AttachmentDetails key={query.item} session={session} fileID={query.item} versionID={query.version} tab={query.tab}
+      territory={query.territory ?? "GLOBAL"} onTerritory={territory => onQuery({...query, territory}, {replace: true})}
+      onReplaced={() => { setRefresh(value => value + 1); loadMonths(); }}
       initial={index >= 0 ? items[index] : undefined}
       hrefFor={({tab, version}) => hrefFor({...query, tab: tab ?? query.tab, version: version ?? query.version})}
       onTab={tab => onQuery({...query, tab}, {replace: true})}
@@ -313,26 +316,31 @@ export function MediaLibrary({session, query, onQuery, hrefFor, openUploader, on
       onShow={(version, tab) => onQuery({...query, version, tab}, {replace: true})}
       onPrevious={index > 0 ? () => open(items[index - 1], query.tab) : undefined}
       onNext={index >= 0 && index < items.length - 1 ? () => open(items[index + 1], query.tab) : undefined}
-      onClose={() => onQuery({...query, item: "", version: "", tab: "details"})}
+      onClose={() => onQuery({...query, item: "", version: "", territory: undefined, tab: "details"})}
       onChanged={changed => setItems(previous => previous.map(item => item.file_id === changed.file_id ? {...item, ...changed} : item))}
       onDeleted={(fileID, name) => {
         setItems(previous => previous.filter(item => item.file_id !== fileID));
         setReport({deleted: [name], inUse: [], failed: []});
         loadMonths();
-        onQuery({...query, item: "", version: "", tab: "details"});
+        onQuery({...query, item: "", version: "", territory: undefined, tab: "details"});
       }}
-      onOpenArticle={onOpenArticle} onDirty={onDirty}/>}
+      onOpenArticle={onOpenArticle} onDirty={setAttachmentDirty}/>}
   </main>;
 }
 
 /** The library with its view state in the component, for tests and embedding outside the desk. */
 export function Media({session, onOpen, onDirty}: {session: Session; onOpen: (id: string) => void; onDirty: (dirty: boolean) => void}) {
   const [query, setQuery] = useState<LibraryQuery>(defaultLibraryQuery);
+  const t = useMessages(mediaMessages);
+  const dirty = useRef(false);
+  const reportDirty = useCallback((value: boolean) => { dirty.current = value; onDirty(value); }, [onDirty]);
   const hrefFor = useCallback((next: LibraryQuery) => {
     const params = new URLSearchParams(libraryParams(next)).toString();
     return params ? `?${params}` : window.location.pathname;
   }, []);
-  return <MediaLibrary session={session} query={query} onQuery={next => setQuery(next)} hrefFor={hrefFor} onOpenArticle={onOpen} onDirty={onDirty}/>;
+  return <MediaLibrary session={session} query={query} onQuery={next => {
+    if (!dirty.current || window.confirm(t("Leave without saving your changes?"))) setQuery(next);
+  }} hrefFor={hrefFor} onOpenArticle={onOpen} onDirty={reportDirty}/>;
 }
 
 /** The Library screen at /admin/media (and /admin/media/new, which opens the uploader). */

@@ -84,7 +84,7 @@ func Caddyfile(entries []storage.NetworkSite, backendMap []byte) ([]byte, error)
 			// Cookies span ports and schemes. Shared roles are safe only on
 			// the same installation's exact origin.
 			for _, prior := range hostClaims[route.host] {
-				if (prior.role != "public" || item.role != "public") &&
+				if origin.NetworkHostConflict(prior.role, item.role) &&
 					(prior.site != entry.SiteID || prior.address != route.address) {
 					return nil, fmt.Errorf("site %s needs a shared origin or dedicated %s hostname", entry.SiteID, item.role)
 				}

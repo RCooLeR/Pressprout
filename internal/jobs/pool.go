@@ -23,6 +23,11 @@ import (
 // exponential backoff retries up to MaxAttempts.
 type JobHandler func(ctx context.Context, job storage.BackgroundJob) error
 
+type registeredJob struct {
+	handler JobHandler
+	module  storage.ModulePackage
+}
+
 // DefaultQueues defines the out-of-the-box queue lanes and goroutine concurrency
 // when no custom queue flags are provided.
 func DefaultQueues() map[string]int {
@@ -47,7 +52,7 @@ type Pool struct {
 
 	mu            sync.RWMutex
 	queues        map[string]int
-	handlers      map[string]JobHandler
+	handlers      map[string]registeredJob
 	wake          map[string]chan struct{}
 	webhookClient *http.Client
 
@@ -70,19 +75,24 @@ func NewPool(store *storage.Store, siteID uuid.UUID, buildVersion string) *Pool 
 		buildVersion: buildVersion,
 		startedAt:    time.Now().UTC(),
 		queues:       queues,
-		handlers:     make(map[string]JobHandler),
+		handlers:     make(map[string]registeredJob),
 		wake:         wake,
 	}
 }
 
 // Register binds a job type to its handler and ensures its queue has a worker lane.
 func (p *Pool) Register(jobType, queue string, handler JobHandler) {
+	p.RegisterModule(jobType, queue, storage.ModulePackage{}, handler)
+}
+
+// RegisterModule binds the handler to the compiled release that owns it.
+func (p *Pool) RegisterModule(jobType, queue string, pkg storage.ModulePackage, handler JobHandler) {
 	if p == nil || jobType == "" || handler == nil {
 		return
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.handlers[jobType] = handler
+	p.handlers[jobType] = registeredJob{handler, pkg}
 	if queue != "" {
 		if _, ok := p.queues[queue]; !ok {
 			p.queues[queue] = 2
@@ -306,11 +316,11 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	defer p.active.Add(-1)
 
 	p.mu.RLock()
-	handler := p.handlers[job.JobType]
+	binding := p.handlers[job.JobType]
 	p.mu.RUnlock()
 
 	started := time.Now().UTC()
-	if handler == nil {
+	if binding.handler == nil {
 		finishCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = p.store.FailBackgroundJob(finishCtx, job, started, 0, "unknown_job_type", fmt.Sprintf("no handler registered for %q", job.JobType))
@@ -364,13 +374,20 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	}()
 
 	var runErr error
+	dispatched := false
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
 				runErr = fmt.Errorf("job panic: %v", rec)
 			}
 		}()
-		runErr = handler(runCtx, job)
+		if binding.module.ID != "" {
+			if runErr = p.store.PinModuleJob(runCtx, &job, binding.module); runErr != nil {
+				return
+			}
+		}
+		dispatched = true
+		runErr = binding.handler(runCtx, job)
 	}()
 	close(stopRenew)
 
@@ -388,7 +405,7 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 		}
 		return
 	}
-	if errors.Is(runErr, storage.ErrModuleDisabled) && job.ModuleOwner != "" {
+	if errors.Is(runErr, storage.ErrModuleDisabled) && binding.module.ID != "" && !dispatched {
 		_ = p.store.ReleaseDisabledJobClaim(finishCtx, job)
 		return
 	}

@@ -62,9 +62,11 @@ test("the desk previews a saved public flexible row and revokes its session link
         if (path === endpoint + "/schedule") return route.fulfill({status:404});
         if (path === previews && request.method() === "POST") {
           issued.push(request.postDataJSON());
-          return route.fulfill({status:201, json:{id:id(40), url, expires_at:"2027-01-01T12:00:00Z"}});
+          const key = id(39 + issued.length);
+          return route.fulfill({status:201, json:{id:key, url:request.postDataJSON().flexible_row_id ? url : url + "/" + key,
+            expires_at:new Date(await route.request().frame().evaluate(() => Date.now() + 60_000)).toISOString()}});
         }
-        if (path === previews + "/" + id(40) && request.method() === "DELETE") {
+        if (path.startsWith(previews + "/") && request.method() === "DELETE") {
           revoked.push(path);
           return route.fulfill({status:204});
         }
@@ -149,8 +151,37 @@ test("the desk previews a saved public flexible row and revokes its session link
     await publisherPanel.getByRole("link", {name:"Відкрити перегляд рядка ↗", exact:true}).waitFor();
     assert.deepEqual(issued[1], {revision:4, flexible_row_id:id(30)});
 
-    const viewer = await open("viewer", "en-US", false);
+    await editor.clock.install();
+    await issue.click();
+    await link.waitFor();
+    const create = editor.getByRole("button", {name:"Create preview link", exact:true});
+    const revoke = editor.getByRole("button", {name:"Revoke preview link", exact:true});
+    const articleLink = editor.getByRole("link", {name:"Open preview ↗", exact:true});
+    await create.click();
+    await articleLink.waitFor();
+    const first = id(39 + issued.length);
+    await editor.locator(".ps-publish-options summary").click();
+    await editor.locator(".ps-publish-options").getByRole("checkbox").check();
+    await editor.locator(".ps-publish-options").getByRole("button", {name:`Choose ${release.id} ${release.version}`}).click();
+    await create.click();
+    await articleLink.waitFor();
+    const second = id(39 + issued.length);
+    assert.equal(await revoke.count(), 2);
+    await revoke.first().click();
+    await revoke.nth(1).waitFor({state:"detached"});
+    assert.deepEqual(revoked, [previews + "/" + id(40), previews + "/" + first]);
+    assert.equal(await articleLink.getAttribute("href"), url + "/" + second);
+    await editor.clock.fastForward(90_000);
+    await issue.waitFor();
+    assert.equal(await articleLink.count(), 0);
+    assert.equal(await revoke.count(), 0);
+    await issue.click();
+    await link.waitFor();
+
+    const viewer = await open("editor", "en-US", false);
     await viewer.getByRole("group", {name:"Content panels · Row 1", exact:true}).waitFor();
+    assert.equal(await viewer.getByRole("button", {name:"Create preview link", exact:true}).count(), 0);
+    assert.equal(await viewer.getByText("Preview options", {exact:true}).count(), 0);
     assert.equal(await viewer.getByText("Preview this row", {exact:true}).count(), 0);
   } finally { await browser.close(); }
 });

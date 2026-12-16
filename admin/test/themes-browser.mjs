@@ -87,9 +87,14 @@ test("the themes grid, details, reviewed activation, rollback and history", {tim
     assert.deepEqual(locationRows.map(row => row.replace(/\s+/g, " ").trim()),
       ["Main menu primary archive.html", "Trail links trail-menu single-resource.html"]);
     await dialog.getByText("en (default), uk", {exact: true}).waitFor();
+    await page.clock.install();
     await dialog.getByText("Live preview with an article", {exact: true}).click();
     await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
     assert.equal(await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).getAttribute("target"), "_blank");
+    await page.clock.fastForward(90_000);
+    await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).waitFor({state: "detached"});
+    await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
+    await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).waitFor();
     assert.deepEqual(calls(api, "administrator", `/api/v1/content/${article.content_id}/previews`, "POST")[0].body,
       {revision: 2, theme: {id: layout.id, version: layout.version}});
     await dialog.getByRole("button", {name: "Activate Layout Demo 2.0.0", exact: true}).click();
@@ -131,6 +136,16 @@ test("the themes grid, details, reviewed activation, rollback and history", {tim
     await page.getByRole("region", {name: "Review theme change"}).getByText(archive10.digest, {exact: true}).waitFor();
     await button("Cancel theme change").click();
 
+    await button("Review restore to default").click();
+    assert.deepEqual(api.state.selection.active, archive10);
+    await button("Restore the default theme").click();
+    await page.getByRole("status").filter({hasText: "The default theme was restored."}).waitFor();
+    assert.equal(api.state.selection.active, null);
+    await page.locator(".ps-theme-selection").getByRole("button", {name: "Review rollback"}).click();
+    await button("Restore the previous release").click();
+    await table.getByRole("cell", {name: "9007199254740998"}).waitFor();
+    assert.deepEqual(api.state.history.slice(0, 4).map(row => row.release), [archive10, null, archive10, layout]);
+
     // A theme address opens its details directly.
     await page.goto(origin + "/admin/themes?theme=pressprout.layout");
     await page.getByRole("dialog", {name: "Theme details"}).getByRole("heading", {name: "Layout Demo", exact: true}).waitFor();
@@ -139,7 +154,7 @@ test("the themes grid, details, reviewed activation, rollback and history", {tim
     // Editors without theme management keep the article's release picker.
     const {page: editor} = await openDesk(browser, api, "editor");
     await editor.locator(".ps-article-library").getByText(article.title, {exact: true}).click();
-    await editor.getByRole("heading", {name: "Edit article", exact: true}).waitFor();
+    await editor.getByRole("heading", {name: "Edit Article", exact: true}).waitFor();
     await editor.locator(".ps-publish-options > summary").click();
     await editor.getByRole("checkbox", {name: "Preview an installed theme", exact: true}).check();
     assert.equal(await editor.getByRole("navigation").getByRole("link", {name: "Themes", exact: true}).count(), 0);
@@ -165,7 +180,7 @@ test("article previews fall back to a manual release when the catalog is unavail
   try {
     const beginPreview = async page => {
       await page.locator(".ps-article-library").getByText(article.title, {exact: true}).click();
-      await page.getByRole("heading", {name: "Edit article", exact: true}).waitFor();
+      await page.getByRole("heading", {name: "Edit Article", exact: true}).waitFor();
       await page.locator(".ps-publish-options > summary").click();
       await page.getByRole("checkbox", {name: "Preview an installed theme", exact: true}).check();
     };

@@ -32,8 +32,9 @@ type Finding struct {
 }
 
 // CompleteRules distinguishes a clear result from a temporarily uncheckable
-// route. Callers can close previous findings only for a completed rule.
+// route. On partial checks, only cleared link occurrences can be closed.
 type Report struct {
+	ClearedLinks   []string  `json:"-"`
 	Findings       []Finding `json:"findings"`
 	CompleteRules  []string  `json:"complete_rules"`
 	UncheckedLinks int       `json:"unchecked_links"`
@@ -133,22 +134,26 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 			report.UncheckedLinks++
 			continue
 		}
-		if status != http.StatusNotFound && status != http.StatusGone && status != http.StatusLoopDetected {
-			continue
-		}
+		broken := status == http.StatusNotFound || status == http.StatusGone || status == http.StatusLoopDetected
 		hash := sha256.Sum256([]byte(path))
 		display := path
 		if len(display) > 1024 {
 			display = "" // The stable occurrence still identifies the full target.
 		}
 		for _, id := range uses[path] {
-			report.Findings = append(report.Findings, Finding{Rule: BrokenLocalLink, Occurrence: id + "/" + hex.EncodeToString(hash[:16]), Path: display})
+			occurrence := id + "/" + hex.EncodeToString(hash[:16])
+			if broken {
+				report.Findings = append(report.Findings, Finding{Rule: BrokenLocalLink, Occurrence: occurrence, Path: display})
+			} else {
+				report.ClearedLinks = append(report.ClearedLinks, occurrence)
+			}
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
 	if report.UncheckedLinks == 0 {
+		report.ClearedLinks = nil
 		report.CompleteRules = append(report.CompleteRules, BrokenLocalLink)
 	}
 	return report, nil

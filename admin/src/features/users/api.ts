@@ -66,6 +66,7 @@ export interface RecoveryEmailStatus {available: boolean; email?: string; pendin
 export const readRecoveryEmail = (signal?: AbortSignal) => api<RecoveryEmailStatus>("/session/recovery-email", "GET", undefined, undefined, signal);
 export const requestRecoveryEmail = (password: string, email: string, acceptLanguage: string) =>
   api<{pending: {email: string; expires_at: string}}>("/session/recovery-email", "PUT", {password, email}, undefined, undefined, {acceptLanguage});
+export const cancelRecoveryEmailChange = (password: string) => api<null>("/session/recovery-email", "DELETE", {password, pending_only: true});
 export const removeRecoveryEmail = (password: string) => api<null>("/session/recovery-email", "DELETE", {password});
 
 /** The account's notification choices (AccountNotifications in openapi.json). */
@@ -86,7 +87,7 @@ export const deleteRole = (role: CustomRole) => api<null>("/roles/" + encodeURIC
 export interface AccountActivity {
   id: string; action: string; created_at: string;
   actor_id?: string; actor_username?: string; user_id?: string; username?: string; role_id?: string;
-  details: {label?: string; capabilities?: string[]; previous_label?: string; previous_capabilities?: string[]; signed_out?: number; notified?: boolean; remaining?: number};
+  details: {label?: string; capabilities?: string[]; previous_label?: string; previous_capabilities?: string[]; signed_out?: number; notified?: boolean; remaining?: number; content_id?: string; previous_owner_id?: string};
 }
 export const listActivity = (filter: {user?: string; kind?: "role" | "account"; before?: string; limit?: number}, signal?: AbortSignal) =>
   api<Page<AccountActivity>>("/users/activity" + query({limit: 25, ...filter}), "GET", undefined, undefined, signal);

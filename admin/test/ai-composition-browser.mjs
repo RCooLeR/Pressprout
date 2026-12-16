@@ -16,20 +16,25 @@ test("new-form composition requires explicit review and preserves local edits ac
     import React, {useState} from "react";
     import {createRoot} from "react-dom/client";
     import {AIComposition} from "./src/ai-composition";
+    import {BlocksEditor} from "./src/blocks";
     function Harness() {
+      const [pending, setPending] = useState(false);
+      const classic = location.search === "?classic";
       const [scope, setScope] = useState(${JSON.stringify(scope)});
-      const [draft, setDraft] = useState(${JSON.stringify(initial)});
+      const [draft, setDraft] = useState(classic && sessionStorage.saved ? JSON.parse(sessionStorage.saved) : ${JSON.stringify(initial)});
       const [busy, setBusy] = useState(false);
       return <main>
         <label>Current title<input value={draft.title} onChange={e => setDraft({...draft,title:e.target.value})}/></label>
         <label>Current body<textarea value={draft.body} onChange={e => setDraft({...draft,body:e.target.value})}/></label>
         <label>Current locale<input value={scope.locale} onChange={e => setScope({...scope,locale:e.target.value})}/></label>
         <label>Current type<input value={scope.type_id} onChange={e => setScope({...scope,type_id:e.target.value})}/></label>
-        <AIComposition scope={scope} session={${JSON.stringify(session)}} draft={draft} disabled={busy}
+        {classic && <BlocksEditor value={draft.body} change={body => setDraft(previous => ({...previous,body}))}
+          locale={scope.locale} referenceScope="" savedOpaque={new Set()} disabled={busy} onSourceDirty={setPending}/>}
+        <AIComposition pendingBodySource={pending} scope={scope} session={${JSON.stringify(session)}} draft={draft} disabled={busy}
           apply={next => setDraft(previous => ({...previous,...next}))}/>
         <button onClick={() => setScope({...scope,draft_id:crypto.randomUUID()})}>Replace new form</button>
         <button onClick={async () => {setBusy(true);await fetch('/api/v1/content',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...draft,...scope})});setBusy(false);}}>Create draft</button>
+          body:JSON.stringify({...draft,...scope})});if (classic) sessionStorage.saved=JSON.stringify(draft);setBusy(false);}}>Create draft</button>
       </main>;
     }
     createRoot(document.getElementById("root")).render(<Harness/>);
@@ -85,6 +90,11 @@ test("new-form composition requires explicit review and preserves local edits ac
     assert.equal(await page.locator("[data-ai-composition]").count(), 0);
     await check("Use proposed title").focus();await page.keyboard.press("Space");
     await check("Use proposed heading 2").check();await check("Use proposed paragraph 1").check();
+    const summary = page.getByText("Compose with AI", {exact:true});
+    await summary.click();await accept().waitFor({state:"hidden"});await summary.click();await accept().waitFor();
+    assert.equal(await page.getByLabel("Composition brief").inputValue(),requests[0].body.brief);
+    assert.equal(await check("Use proposed paragraph 1").isChecked(),true);
+    assert.equal(requests.length,1);
     await accept().focus();await page.keyboard.press("Enter");
     await page.getByRole("status").filter({hasText:"Selected text added"}).waitFor();
     assert.equal(await page.getByLabel("Current title").inputValue(), proposedTitle);
@@ -131,6 +141,34 @@ test("new-form composition requires explicit review and preserves local edits ac
       release();delayed=false;
       assert.equal(await accept().count(),0);assert.equal(await page.getByLabel("Current title").inputValue(),"");
     }
+    await page.goto(`http://127.0.0.1:${server.address().port}?classic`);
+    await summary.click();await page.getByLabel("Composition brief").fill("Write a paragraph");
+    await propose();await check("Use proposed paragraph 1").check();
+    await page.locator(".ps-classic-tabs").getByText("Code",{exact:true}).click();
+    const html = page.getByLabel("Body HTML");
+    await html.fill("<p>Edited</p><iframe></iframe>");
+    const warning = page.getByText("Fix the body HTML", {exact:false});
+    await warning.waitFor();assert.equal(await accept().isDisabled(),true);
+    await html.fill("<p>Edited</p>");await warning.waitFor({state:"hidden"});
+    const intercepted = Promise.withResolvers();
+    await page.route("**/api/v1/types/*",route => intercepted.resolve(route),{times:1});
+    await accept().click();
+    const route = await intercepted.promise;
+    await html.fill("<p>Repaired</p><iframe></iframe>");await warning.waitFor();
+    await route.continue();
+    await button("Share brief and compose proposal").waitFor();
+    assert.equal(await check("Use proposed paragraph 1").isChecked(),true);
+    await html.fill("<p>Repaired</p>");await accept().click();
+    await page.getByRole("status").filter({hasText:"Selected text added"}).waitFor();
+    const before = requests.filter(request => request.url === "/api/v1/content").length;
+    await button("Create draft").click();await page.waitForFunction(()=>!!sessionStorage.saved);
+    assert.equal(requests.filter(request => request.url === "/api/v1/content").length,before+1);
+    await page.reload();await page.locator(".ps-classic-tabs").getByText("Code",{exact:true}).click();
+    assert.equal(await html.inputValue(),"<p>Repaired</p><p>Proposed first paragraph</p>");
+    await summary.click();await page.getByLabel("Composition brief").fill("Another proposal");await propose();
+    await button("Replace new form").click();
+    assert.equal(await page.getByLabel("Composition brief").inputValue(),"");assert.equal(await accept().count(),0);
+
     status=429;await open();await button("Share brief and compose proposal").click();
     await page.getByRole("alert").filter({hasText:"AI capacity is busy"}).waitFor();
     assert.equal(await accept().count(),0);

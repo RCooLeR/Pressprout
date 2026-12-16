@@ -50,7 +50,7 @@ func (f *wordPressEventFeed) serve(h *publicHandler, w http.ResponseWriter, r *h
 		publicError(w, r, http.StatusMethodNotAllowed)
 		return true
 	}
-	h.serveSyndication(w, r, "", kind, f)
+	h.serveSyndication(w, r, "", kind, "", f)
 	return true
 }
 

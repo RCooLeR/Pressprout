@@ -52,8 +52,8 @@ type placedFieldSearch struct {
 	text   string
 }
 
-func (s *Store) writePublicSearchDocument(ctx context.Context, tx *sql.Tx, item PublishedItem, body []byte, fields placedFieldSearch) error {
-	return s.writeSearchProjectionWithFields(ctx, tx, item.ContentID, searchPublicScope, item.Revision, item.Generation, true, false, &fields, func() (searchProjectionTerms, error) {
+func (s *Store) writePublicSearchDocument(ctx context.Context, tx *sql.Tx, item PublishedItem, body []byte, fields placedFieldSearch, backfill bool) error {
+	return s.writeSearchProjectionWithFields(ctx, tx, item.ContentID, searchPublicScope, item.Revision, item.Generation, true, backfill, &fields, func() (searchProjectionTerms, error) {
 		texts, excerpt := content.SearchText(body)
 		if fields.text == "" {
 			return searchProjectionTerms{words: collectSearchTerms(item.Title, texts), excerpt: excerpt}, nil
@@ -91,8 +91,8 @@ func (s *Store) writeSearchProjectionWithFields(ctx context.Context, tx *sql.Tx,
 		return err
 	}
 	policyChanged := placed != nil && oldPolicy != placed.policy
-	fieldsChanged := policyChanged || (placed != nil && placed.policy != 0 && oldRevision != revision)
-	if err == nil && oldRevision == revision && (!backfill || indexedExcerpt) && !policyChanged {
+	fieldsChanged := policyChanged || (placed != nil && placed.policy != 0 && (backfill || oldRevision != revision))
+	if err == nil && oldRevision == revision && !backfill && !policyChanged {
 		if oldGeneration == generation {
 			return nil
 		}
@@ -296,7 +296,7 @@ func (s *Store) UpgradeSearch(ctx context.Context) error {
 	if err := s.upgradeSearchLegacy(ctx); err != nil {
 		return err
 	}
-	return s.upgradeSearchExcerpt(ctx)
+	return s.upgradeSearchKeywords(ctx)
 }
 
 // Completed items act as checkpoints. Each batch takes the same content-row

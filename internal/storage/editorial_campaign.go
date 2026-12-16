@@ -63,6 +63,7 @@ type CampaignSummary struct {
 }
 
 type CampaignMember struct {
+	Pending *PublicationSchedule `json:"pending_schedule,omitempty"`
 	CampaignAction
 	Locale string `json:"locale"`
 	Title  string `json:"title"`
@@ -134,7 +135,7 @@ func (s *Store) ProposeCampaign(ctx context.Context, site, host, actor uuid.UUID
 			}
 			result.Members = append(result.Members, member)
 		}
-		return nil
+		return s.campaignPending(ctx, tx, site, result.Members)
 	})
 	if uniqueViolation(err) {
 		err = s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -161,7 +162,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.locale,a.title,i.concurrency_version FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=?
-		WHERE i.site_id=? AND i.content_id=? AND i.type_id<>? AND i.trashed=FALSE`),
+		WHERE i.site_id=? AND i.content_id=? AND i.type_id<>? AND i.trashed=FALSE`+s.shareLock()),
 		input.Revision, s.id(site), s.id(action.ContentID), s.id(SectionTypeID(site))).Scan(&member.Locale, &member.Title, &version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return member, ErrNotFound
@@ -210,6 +211,10 @@ func (s *Store) campaignProposalReplay(ctx context.Context, tx *sql.Tx, site, ac
 // AuthorizeCampaign records the same schedule receipt on every successful retry.
 // All schedule rows and the receipt commit together.
 func (s *Store) AuthorizeCampaign(ctx context.Context, scope EditorialScope, host, actor, campaign uuid.UUID) (EditorialCampaign, error) {
+	return s.AuthorizeCampaignReplacing(ctx, scope, host, actor, campaign, nil)
+}
+
+func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialScope, host, actor, campaign uuid.UUID, replace map[uuid.UUID]int64) (EditorialCampaign, error) {
 	if scope.SiteID == uuid.Nil || host == uuid.Nil || actor == uuid.Nil || campaign == uuid.Nil {
 		return EditorialCampaign{}, ErrInvalid
 	}
@@ -245,6 +250,9 @@ func (s *Store) AuthorizeCampaign(ctx context.Context, scope EditorialScope, hos
 			return nil
 		}
 		for i, member := range result.Members {
+			if prior[i].State == "pending" && replace[member.ContentID] != prior[i].Generation {
+				return ErrConflict
+			}
 			in := member.schedule(scope.SiteID, host, actor)
 			if err := s.normalizeSchedule(&in); err != nil {
 				return err

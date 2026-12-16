@@ -41,7 +41,12 @@ func traceTemplate(capture *diagnostics.Capture, elapsed time.Duration, theme *r
 // Collection pages read live rows, so their sample covers the listing and
 // the actual chosen template, including requests that finish with a 304.
 func TraceArchives(siteID uuid.UUID, store *diagnostics.Store, every uint64, next http.Handler) http.Handler {
-	if store == nil || every == 0 {
+	return NewLiveOptions(LiveOptionsSnapshot{TraceEvery: every}).TraceArchives(siteID, store, next)
+}
+
+// TraceArchives follows operational changes, including enabling sampling after startup.
+func (o *LiveOptions) TraceArchives(siteID uuid.UUID, store *diagnostics.Store, next http.Handler) http.Handler {
+	if store == nil {
 		return next
 	}
 	var count atomic.Uint64
@@ -50,7 +55,8 @@ func TraceArchives(siteID uuid.UUID, store *diagnostics.Store, every uint64, nex
 		tail, public := strings.CutPrefix(path, collectionPrefix)
 		_, route, hasLocale := strings.Cut(tail, "/")
 		archive := public && hasLocale && (route == "archive" || strings.HasPrefix(route, "archive/") || strings.HasPrefix(path, TaxonomyPrefix))
-		if !archive || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
+		every := o.Snapshot().TraceEvery
+		if !archive || every == 0 || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
 			diagnostics.FromContext(r.Context()) != nil ||
 			(every > 1 && count.Add(1)%every != 0 && !diagnostics.IsDebug(r.Context())) {
 			next.ServeHTTP(w, r)

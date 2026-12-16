@@ -5,6 +5,7 @@ import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
+import {moduleOn} from "../../desk/modules";
 import {GateNotices, GateUnavailable, gatePanelHref, LoadProblem, SecurityScreen, useRoleLabel, useScopeLabel} from "./common";
 import type {SecurityMessage} from "./common";
 import {useGate} from "./gate";
@@ -43,7 +44,6 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
   const roleLabel = useRoleLabel();
   const locks = useResource(lockouts);
   const adoption = useResource(authenticatorAdoption);
-  const federation = useResource(readFederationInfo);
   const gate = useGate(Boolean(session.aegrail_gate), session.site_id);
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<{cleared?: string; problem?: string}>();
@@ -143,7 +143,9 @@ export function SecurityLogin({session, onBusy}: {session: Session; onBusy: (bus
       </div>
       <aside className="ps-security-aside">
         <PostBox title={t("Google & OpenID Connect sign-in")}>
-          <SignInProvidersCard info={federation.data}/>
+          {moduleOn(session, "sso") ? <SignInProvidersCard/> : <p>
+            {t("Single sign-on is off.")} <a href={deskHref("settings/modules")}>{t("Settings › Modules")}</a>
+          </p>}
         </PostBox>
         <PostBox title={t("Attempt limits")}>
           <p className="ps-security-note">{t("Sign-in and password recovery limits decide when accounts and addresses are locked out.")}</p>
@@ -219,12 +221,15 @@ function GateBruteForce({gate}: {gate: Gate}) {
   </form>;
 }
 
-function SignInProvidersCard({info}: {info?: FederationInfo}) {
+function SignInProvidersCard() {
   const t = useMessages(securityMessages);
   const [copied, setCopied] = useState(false);
-  const callbackURL = info?.callback_url || `${window.location.origin}/api/v1/federation/callback`;
-  const providers = info?.social_providers ?? [];
-  const label = !info?.enabled ? t("Not configured")
+  const {data: info, loading, error, reload} = useResource(readFederationInfo);
+  if (loading) return <p role="status">{t("Checking sign-in providers…")}</p>;
+  if (error !== undefined || !info) return <LoadProblem message={t("Could not check sign-in providers.")} error={error} retry={reload}/>;
+  const callbackURL = info.callback_url || `${window.location.origin}/api/v1/federation/callback`;
+  const providers = info.social_providers ?? [];
+  const label = !info.enabled ? t("Not configured")
     : info.direct_provider === "google" ? t("Google sign-in active")
       : providers.length ? `OIDC + ${providers.join(", ")}`
         : t("OpenID Connect active");
@@ -237,9 +242,9 @@ function SignInProvidersCard({info}: {info?: FederationInfo}) {
   };
 
   return <div className="ps-security-screen">
-    <p><StatusPill tone={info?.enabled ? "ok" : "neutral"}>{label}</StatusPill></p>
+    <p><StatusPill tone={info.enabled ? "ok" : "neutral"}>{label}</StatusPill></p>
     <p className="ps-security-note">
-      {info?.enabled
+      {info.enabled
         ? t("Users can link their Google or organization account from their own Edit Profile page.")
         : t("Configure Google OAuth2 or any OpenID Connect provider so editors can sign in and link their accounts from Edit Profile.")}
     </p>
@@ -251,9 +256,9 @@ function SignInProvidersCard({info}: {info?: FederationInfo}) {
     </dl>
     <div className="ps-security-actions">
       <button type="button" className="rc-button" onClick={copyCallback}>{copied ? t("Copied!") : t("Copy Redirect URI")}</button>
-      <a className="rc-button" href={deskHref("profile")}>{t("Link your account in Edit Profile")}</a>
+      {info.enabled && <a className="rc-button" href={deskHref("profile")}>{t("Link your account in Edit Profile")}</a>}
     </div>
-    {!info?.enabled && <details>
+    {!info.enabled && <details>
       <summary className="ps-security-note">{t("Google OAuth2 setup snippet")}</summary>
       <p className="ps-security-note">{t("1. Create a Web OAuth 2.0 Client in Google Cloud Console with the Redirect URI above.")}<br/>
         {t("2. Save your client secret to a 0600 file and pass --oidc-config-file=/path/to/oidc.json (or PRESSPROUT_OIDC_CONFIG_FILE):")}</p>

@@ -205,6 +205,35 @@ func TestAccountInvitationHTTPAndSMTPContract(t *testing.T) {
 	signIn("newcomer", chosenPassword, 401)
 	signIn("newcomer", operatorPassword, 200)
 
+	deliver(invitee, "Your Pressprout password was changed")
+
+	// Age a second invitation without waiting for the 72-hour window.
+	const lateEmail = "late@example.net"
+	invitation["username"], invitation["invite_email"] = "late", lateEmail
+	check(json.Unmarshal(call("POST", "users", operator, invitation, 201).Body.Bytes(), &created))
+	expired := token("accept-invitation", deliver(lateEmail, "You are invited to a Pressprout site"))
+	ageInvitation := func(elapsed time.Duration) {
+		t.Helper()
+		query := "UPDATE site_user_recovery SET expires_at=? WHERE site_id=? AND email='late@example.net'"
+		if driver == "pgx" {
+			query = "UPDATE site_user_recovery SET expires_at=$1 WHERE site_id=$2 AND email='late@example.net'"
+		}
+		_, err := fixtureDB.ExecContext(ctx, query, time.Now().UTC().Add(storage.InvitationLifetime-elapsed), keys[0])
+		check(err)
+	}
+	ageInvitation(24 * time.Hour)
+	path := "users/" + created.UserID.String() + "/password-reset"
+	pending := call("POST", path, operator, map[string]any{}, 409)
+	if !strings.Contains(pending.Body.String(), "reset-pending") || strings.Contains(pending.Body.String(), "30 minutes") {
+		t.Fatal("expected an age-neutral pending link message")
+	}
+	ageInvitation(73 * time.Hour)
+	call("POST", "account-recovery/reset", nil, map[string]string{"token": expired, "password": chosenPassword}, 400)
+	call("POST", "account-recovery/request", nil, map[string]string{"username": "late"}, 202)
+	replacement := token("reset-password", deliver(lateEmail, "Reset your Pressprout password"))
+	call("POST", "account-recovery/reset", nil, map[string]string{"token": replacement, "password": chosenPassword}, 204)
+	signIn("late", chosenPassword, 200)
+
 	var bootstrapID uuid.UUID
 	check(fixtureDB.QueryRowContext(ctx, "SELECT user_id FROM site_users WHERE "+siteKey+" AND username='owner'", keys...).Scan(&bootstrapID))
 	// The operator has no recovery address, so there is nowhere to send a link.

@@ -47,7 +47,7 @@ func TestTrashRestartsWhenFirstScheduleAppears(t *testing.T) {
 			case strings.Contains(query, "FROM content_types"):
 				return rows(3, "article", int64(1), "fixture"), nil
 			case strings.HasPrefix(query, "SELECT translation_group_id"):
-				return rows(6, group.String(), "en", int64(1), int64(0), int64(1), false), nil
+				return rows(7, group.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
 			case strings.HasPrefix(query, "SELECT 1 FROM publication_schedules"):
 				if currentTransaction != 1 {
 					t.Error("retry did not claim the first schedule")

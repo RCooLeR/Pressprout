@@ -68,6 +68,7 @@ type transition struct {
 	generation            int64
 	schemaVersion         int64
 	draftRevision         int64
+	originalPublishedAt   sql.NullTime
 	trashed               bool
 	suppressNotifications bool
 	wordpressImport       bool
@@ -135,9 +136,9 @@ func (s *Store) lockPublicationVersion(ctx context.Context, tx *sql.Tx, change P
 		return t, err
 	}
 	var version int64
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,locale,concurrency_version,publication_generation,draft_revision,trashed
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,locale,concurrency_version,publication_generation,draft_revision,trashed,original_published_at
 		FROM content_items WHERE site_id=? AND content_id=? AND type_id=? FOR UPDATE`), s.id(change.SiteID), s.id(change.ContentID), s.id(t.typeID)).
-		Scan(&t.groupID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed)
+		Scan(&t.groupID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed, &t.originalPublishedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -288,16 +289,11 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 			return fmt.Errorf("%w: the original publication date must be a past date", ErrInvalid)
 		}
 		item.PublishedAt = original
-	default:
-		// The content row lock keeps the current publication unchanged until commit.
-		var first time.Time
-		err := tx.QueryRowContext(ctx, s.bind("SELECT published_at FROM published_items WHERE content_id=? AND visibility='public'"), s.id(in.ContentID)).Scan(&first)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		if err == nil {
-			item.PublishedAt = first.UTC()
-		}
+	case t.originalPublishedAt.Valid:
+		item.PublishedAt = t.originalPublishedAt.Time.UTC()
+	}
+	if in.Visibility == "public" {
+		t.originalPublishedAt = sql.NullTime{Time: item.PublishedAt, Valid: true}
 	}
 	var values []FieldValue
 	if len(selected) > 0 {
@@ -349,7 +345,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 				return err
 			}
 		}
-		err = s.writePublicSearchDocument(ctx, tx, item, body, placed)
+		err = s.writePublicSearchDocument(ctx, tx, item, body, placed, false)
 	} else {
 		err = s.clearPublicSearchDocument(ctx, tx, item.ContentID)
 	}
@@ -481,17 +477,29 @@ func (s *Store) removePublication(ctx context.Context, tx *sql.Tx, change Public
 }
 
 func (s *Store) recordPublicationAudit(ctx context.Context, tx *sql.Tx, t transition, revision int64, action string, when time.Time) error {
+	return s.insertPublicationAudit(ctx, tx, t, revision, action, when, nil)
+}
+
+func (s *Store) insertPublicationAudit(ctx context.Context, tx *sql.Tx, t transition, revision int64, action string, when time.Time, redirect *RedirectAudit) error {
+	var details []byte
+	if redirect != nil {
+		raw, err := json.Marshal(redirect)
+		if err != nil {
+			return err
+		}
+		details = raw
+	}
 	auditID, err := s.newID()
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO audit_entries(audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at)
-		VALUES (?,?,?,?,?,?,?,?)`), s.id(auditID), s.id(t.SiteID), s.id(t.ContentID), s.id(t.ActorID), action, revision, t.generation, when)
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO audit_entries(audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at,redirect_details)
+		VALUES (?,?,?,?,?,?,?,?,?)`), s.id(auditID), s.id(t.SiteID), s.id(t.ContentID), s.id(t.ActorID), action, revision, t.generation, when, nullableJSON(details))
 	return err
 }
 
 func (s *Store) finishPublication(ctx context.Context, tx *sql.Tx, t transition, revision int64, event, visibility string, when time.Time) (uuid.UUID, error) {
-	_, err := tx.ExecContext(ctx, s.bind("UPDATE content_items SET publication_generation=?,concurrency_version=concurrency_version+1 WHERE content_id=?"), t.generation, s.id(t.ContentID))
+	_, err := tx.ExecContext(ctx, s.bind("UPDATE content_items SET publication_generation=?,concurrency_version=concurrency_version+1,original_published_at=? WHERE content_id=?"), t.generation, t.originalPublishedAt, s.id(t.ContentID))
 	if err != nil {
 		return uuid.Nil, err
 	}

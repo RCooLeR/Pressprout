@@ -1,6 +1,6 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {api, errorText} from "../../api";
+import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {toolsMessages} from "./tools-messages";
@@ -38,6 +38,7 @@ export function BackupsScreen() {
   const [confirmDelete, setConfirmDelete] = useState<string>("");
   const [feedback, setFeedback] = useState<{tone: "success" | "error" | "info"; text: string}>();
   const [activeJob, setActiveJob] = useState<BackupJob>();
+  const lostJob = useRef<BackupJob | undefined>(undefined);
   const current = result?.attempt === attempt ? result : undefined;
   const status = current?.status;
 
@@ -48,7 +49,17 @@ export function BackupsScreen() {
       value => {
         if (controller.signal.aborted) return;
         setResult({attempt, status: value});
-        if (value.active_job) setActiveJob(value.active_job);
+        const lost = lostJob.current;
+        lostJob.current = undefined;
+        if (lost) {
+          const recent = value.recent_jobs?.find(job => job.id === lost.id);
+          if (recent?.state === "complete" || value.items.some(item => item.name === lost.bundle && item.this_site && item.state === "complete")) {
+            setFeedback({tone: "success", text: t("Backup {bundle} completed.", {bundle: lost.bundle})});
+          } else if (recent?.state === "failed") {
+            setFeedback({tone: "error", text: t("Backup {bundle} failed: {error}", {bundle: lost.bundle, error: recent.error || "unknown error"})});
+          }
+        }
+        if (value.active_job && value.active_job.id !== lost?.id) setActiveJob(value.active_job);
       },
       () => { if (!controller.signal.aborted) setResult({attempt, failed: true}); });
     return () => controller.abort();
@@ -57,8 +68,11 @@ export function BackupsScreen() {
   // Poll an in-flight backup job every 2 seconds until it finishes.
   useEffect(() => {
     if (!activeJob || activeJob.state !== "running") return;
-    const timer = window.setInterval(() => {
-      void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET").then(job => {
+    const controller = new AbortController();
+    let failures = 0;
+    const poll = () => {
+      void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET", undefined, undefined, controller.signal).then(job => {
+        if (controller.signal.aborted) return;
         setActiveJob(job);
         if (job.state === "complete") {
           setCursors([""]);
@@ -68,9 +82,24 @@ export function BackupsScreen() {
           setFeedback({tone: "error", text: t("Backup {bundle} failed: {error}", {bundle: job.bundle, error: job.error || "unknown error"})});
           setAttempt(v => v + 1);
         }
-      }, () => {});
-    }, 2000);
-    return () => window.clearInterval(timer);
+      }, error => {
+        if (controller.signal.aborted) return;
+        if (!(error instanceof APIError && error.status === 404) && ++failures < 3) {
+          timer = window.setTimeout(poll, 2000);
+          return;
+        }
+        lostJob.current = activeJob;
+        setActiveJob(undefined);
+        setFeedback({tone: "error", text: t("The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.", {bundle: activeJob.bundle})});
+        setCursors([""]);
+        setAttempt(v => v + 1);
+      });
+    };
+    let timer = window.setTimeout(poll, 2000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [activeJob]);
 
   const startBackup = async () => {
@@ -165,9 +194,9 @@ export function BackupsScreen() {
           <p className="ps-settings-note">{t("Creates a full verified bundle (database dump, private files, and installed themes) inside the server backup folder. Also available over Remote MCP (create_backup).")}</p>
           <form onSubmit={e => { e.preventDefault(); void startBackup(); }} style={{display: "flex", flexDirection: "column", gap: "0.55rem", marginTop: "0.5rem"}}>
             <label htmlFor="ps-backup-label" className="ps-settings-note">{t("Optional label (letters, digits, hyphens)")}</label>
-            <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running} onChange={e => setLabel(e.target.value)}/>
+            <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running || Boolean(status.active_job)} onChange={e => setLabel(e.target.value)}/>
             <div>
-              <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running}>
+              <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running || Boolean(status.active_job)}>
                 {running ? t("Backup running…") : starting ? t("Starting…") : t("Create backup")}
               </button>
             </div>

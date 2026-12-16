@@ -62,6 +62,7 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     for (const [name, resource] of [["reading", "/api/v1/site/reading"], ["discussion", "/api/v1/site/discussion"], ["general", "/api/v1/site/general"], ["search", "/api/v1/site/search"]]) {
       if (path !== resource) continue;
       if (method === "GET") return reply(state[name], 200, {ETag:`"${state[name].version}"`});
+      await state.beforeSave?.(name);
       const body = request.postDataJSON();
       writes.push({path, tag:request.headers()["if-match"], body});
       if (request.headers()["if-match"] !== `"${state[name].version}"`) return reply({title:"Changed."}, 409);
@@ -100,6 +101,15 @@ test("Search settings select only provisioned profiles, survive reload and recon
     const mode = page.getByLabel("Search mode", {exact:true});
     const profile = page.getByLabel("Embedding profile", {exact:true});
     const save = page.getByRole("button", {name:"Save changes", exact:true});
+    await page.getByText("The index is ready. Model failures and busy requests still use keyword results.", {exact:true}).waitFor();
+    state.search = {...state.search, reason:"index_partial", indexes:[{locale:"en", ready:true}, {locale:"uk", ready:false}]};
+    await page.reload();
+    await page.getByText("Ranked search is available in some languages. Other languages use keyword search.", {exact:true}).waitFor();
+    await page.getByText("en: Ready", {exact:true}).waitFor();
+    await page.getByText("uk: Not ready", {exact:true}).waitFor();
+    state.search = {...state.search, reason:"index_unavailable", effective_mode:"keyword", indexes:[{locale:"en", ready:false}]};
+    await page.reload();
+    await page.getByText("The vector index is unavailable. Readers receive keyword results.", {exact:true}).waitFor();
     assert.equal(await mode.inputValue(), "runtime");
     assert.equal(await profile.isDisabled(), true);
     assert.equal(await page.getByLabel(/origin|database|credential|DSN/i).count(), 0);
@@ -285,6 +295,39 @@ test("Settings and tools stay out of an editor's desk and speak Polish", {timeou
   } finally { await browser.close(); }
 });
 
+test("General settings lock both saves and preserve a concurrent week start", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, state} = await openDesk(browser);
+    await page.goto(origin + "/admin/settings/general");
+    const title = page.getByRole("group", {name:"Site profile for en", exact:true}).getByLabel("Site title", {exact:true});
+    const zone = page.getByLabel("Timezone", {exact:true});
+    const button = name => page.getByRole("button", {name, exact:true});
+    const save = button("Save changes");
+    await title.fill("New garden");
+    await zone.selectOption("Europe/Kyiv");
+    const locks = [];
+    state.beforeSave = async name => locks.push([name, await title.isDisabled(), await zone.isDisabled()]);
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.deepEqual(locks, [["general", true, true], ["reading", true, true]]);
+    delete state.beforeSave;
+    assert.equal(await title.inputValue(), "New garden");
+    assert.equal(state.reading.locales[0].site_title, "New garden");
+
+    await page.getByLabel("Administration email address", {exact:true}).fill("garden@example.com");
+    state.general = {...state.general, version:2, week_start:0};
+    await save.click();
+    await button("Review saved settings").click();
+    await page.getByText("Week starts on: Sunday", {exact:true}).waitFor();
+    await button("Keep my changes").click();
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();
+    assert.equal(state.general.week_start, 0);
+    assert.equal(state.general.admin_email, "garden@example.com");
+  } finally { await browser.close(); }
+});
+
 test("General settings save the time zone, date and time formats, week start and administration email", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -357,5 +400,95 @@ test("Permalinks edit each type's template, archive and slug and keep the other 
     await page.getByText("An article already uses /en/news.", {exact:false}).waitFor();
     await page.setViewportSize({width:390, height:844});
     assert.equal(await overflows(page), false, "Permalinks fit a phone");
+  } finally { await browser.close(); }
+});
+
+test("Form builder loads writable roots and preserves delivery on a title edit", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    const form = {key:"contact", version:3, definition:{
+      key:"contact", title:"Contact", locale:"en", type_id:typeID(90), field_ids:[typeID(12)], enabled:true,
+      notification_action:{key:"notify-office", version:5},
+    }};
+    const updates = [];
+    const reply = json => route => route.fulfill({json});
+    await page.route(origin + "/api/v1/recaptcha/settings", reply({settings:{enabled:false, site_key:"", version:1}}));
+    await page.route(origin + "/api/v1/forms", reply({items:[form]}));
+    await page.route(origin + "/api/v1/types/" + typeID(90), reply({definition:{fields:[
+      {id:typeID(12), key:"message", label:"Message", kind:"text"},
+      {id:typeID(13), key:"child", label:"Nested", kind:"text", parent_id:typeID(14)},
+    ]}}));
+    await page.route(origin + "/api/v1/forms/contact", route => {
+      updates.push(route.request().postDataJSON());
+      return route.fulfill({json:form});
+    });
+    await page.goto(origin + "/admin/tools/forms");
+    await page.getByLabel("Content type", {exact:true}).selectOption(typeID(90));
+    const message = page.getByRole("checkbox", {name:/Message/});
+    await message.waitFor();
+    assert.equal(await page.getByRole("checkbox", {name:/Nested/}).count(), 0);
+    await page.getByRole("button", {name:"Edit", exact:true}).click();
+    assert.equal(await message.isChecked(), true);
+    assert.equal(await page.getByLabel("Notification action").inputValue(), "keep");
+    await page.getByLabel("Title", {exact:true}).fill("Contact the office");
+    await page.getByRole("button", {name:"Save form", exact:true}).click();
+    await page.getByText("Form saved.", {exact:true}).waitFor();
+    assert.deepEqual(updates, [{expected_version:3, title:"Contact the office", locale:"en", type_id:typeID(90),
+      field_ids:[typeID(12)], enabled:true, clear_notification:false}]);
+  } finally { await browser.close(); }
+});
+
+test("Webhook edits preserve disabled status and refresh delivery references", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    const id = typeID(70);
+    const hook = {webhook_id:id, name:"Deploy", target_url:"https://example.com/hook", events:["content.published"], enabled:false, has_secret:true};
+    const attempts = ["failed", "delivered"].map((outcome, i) => ({
+      delivery_id:typeID(71 + i), job_id:typeID(75), event_name:"webhook.test", outcome,
+      duration_ms:2, status_code:i ? 200 : 500, created_at:"2026-01-01T00:00:00Z",
+    }));
+    const updates = [];
+    let removed = false;
+    await page.route(origin + "/api/v1/webhooks**", route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/v1/webhooks") return route.fulfill({json:{items:removed ? [] : [hook]}});
+      if (path === `/api/v1/webhooks/${id}/deliveries`) return route.fulfill({json:{items:attempts}});
+      if (path === `/api/v1/webhooks/${id}/test` && request.method() === "POST") {
+        attempts.push({...attempts[1], delivery_id:typeID(73), job_id:typeID(76)});
+        return route.fulfill({status:202, json:{}});
+      }
+      if (path === `/api/v1/webhooks/${id}` && request.method() === "PUT") {
+        updates.push(request.postDataJSON());
+        Object.assign(hook, updates.at(-1));
+        return route.fulfill({json:hook});
+      }
+      return route.abort();
+    });
+    const button = name => page.getByRole("button", {name, exact:true});
+    await page.goto(origin + "/admin/tools/webhooks");
+    await page.getByText("Enable the webhook before sending a test.").waitFor();
+    assert.ok(await button("Send test: Deploy").isDisabled());
+    await button("Deliveries: Deploy").click();
+    const reference = page.getByText(typeID(75), {exact:true});
+    await reference.nth(1).waitFor();
+    await button("Edit: Deploy").click();
+    await page.getByLabel("form.submitted").check();
+    await button("Save changes").click();
+    await page.getByText("Webhook updated.").waitFor();
+    assert.deepEqual(updates[0], {name:hook.name, target_url:hook.target_url, events:["content.published","form.submitted"], enabled:false});
+    await button("Enable: Deploy").click();
+    await button("Send test: Deploy").click();
+    await page.getByText("Test webhook enqueued.").waitFor();
+    assert.deepEqual(updates[1], {...updates[0], enabled:true});
+    await button("Refresh").click();
+    await page.getByText(typeID(76), {exact:true}).waitFor();
+    assert.equal(await reference.count(), 2);
+    removed = true;
+    await button("Refresh").click();
+    await page.getByText("No outbound webhooks configured yet.").waitFor();
+    await reference.first().waitFor({state:"hidden"});
   } finally { await browser.close(); }
 });

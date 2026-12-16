@@ -66,6 +66,7 @@ func (a *API) videoCompanions(w http.ResponseWriter, r *http.Request, p access.P
 	var err error
 	if r.Method == http.MethodPut {
 		var body struct {
+			Revision        string                    `json:"revision"`
 			PosterVersionID *uuid.UUID                `json:"poster_version_id"`
 			Subtitles       *[]storage.VideoSubtitles `json:"subtitles"`
 		}
@@ -82,7 +83,7 @@ func (a *API) videoCompanions(w http.ResponseWriter, r *http.Request, p access.P
 			return
 		}
 		companions, err = downloads.SaveVideoCompanions(r.Context(), a.privateFilesDir, a.store, a.siteID, id,
-			storage.VideoCompanions{PosterVersionID: body.PosterVersionID, Subtitles: *body.Subtitles})
+			storage.VideoCompanions{Revision: body.Revision, PosterVersionID: body.PosterVersionID, Subtitles: *body.Subtitles})
 	} else {
 		companions, err = a.store.VideoCompanions(r.Context(), a.siteID, id)
 	}

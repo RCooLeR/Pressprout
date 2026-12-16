@@ -3,9 +3,9 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -25,6 +25,16 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 			return
 		}
 		page := map[string]any{}
+		if after == uuid.Nil {
+			tags, err := a.store.TrashedTranslationLocales(ctx, scope(p), source.ContentID)
+			if err != nil {
+				failure(w, err)
+				return
+			}
+			if len(tags) > 0 {
+				page["trashed_locales"] = tags
+			}
+		}
 		if len(items) > limit {
 			items = items[:limit]
 			page["next"] = items[limit-1].ContentID

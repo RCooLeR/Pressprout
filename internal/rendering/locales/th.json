@@ -17,6 +17,8 @@
   "discussion.leave-comment": "แสดงความคิดเห็น",
   "discussion.respond": "ตอบกลับ {0}",
   "discussion.display-name": "ชื่อที่แสดง",
+  "discussion.byte-limit": "จำนวนไบต์สูงสุดเมื่อใช้ UTF-8",
+  "discussion.too-long": "โปรดย่อข้อความให้ไม่เกินจำนวนไบต์ที่กำหนด",
   "discussion.comment": "ความคิดเห็น",
   "discussion.submit": "ส่งเพื่อตรวจสอบ",
   "discussion.pending": "ขอบคุณ ความคิดเห็นของคุณกำลังรอการตรวจสอบ",

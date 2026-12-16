@@ -189,6 +189,7 @@ func TestReviewQueueReleaseConcurrencyContract(t *testing.T) {
 		}
 	}
 	owner := analyticsOperationSession(t, s, contractSite, "queue-lock-owner", UserGrant{Role: "admin"}, true)
+	left := analyticsOperationSession(t, s, contractSite, "queue-comment-left", UserGrant{Role: "publisher"}, false)
 	for _, typ := range []uuid.UUID{contractType, uuid.New()} {
 		must(s.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: typ, Namespace: "queue", Key: "kind" + typ.String()[:8], Label: "Article"}))
 		item, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: typ, OwnerID: owner.ActorID, EditorID: owner.ActorID, Locale: "en", Title: "Queue lock", Body: []byte("[]")})
@@ -235,7 +236,6 @@ func TestReviewQueueReleaseConcurrencyContract(t *testing.T) {
 	}
 	s.provisionHook = nil
 	// Two distinct publishers can append without a shared-lock upgrade or retry.
-	left := analyticsOperationSession(t, s, contractSite, "queue-comment-left", UserGrant{Role: "publisher"}, false)
 	right := analyticsOperationSession(t, s, contractSite, "queue-comment-right", UserGrant{Role: "publisher"}, false)
 	commentReady := make(chan struct{}, 2)
 	commentResume := make(chan struct{})

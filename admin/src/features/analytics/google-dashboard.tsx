@@ -5,6 +5,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {
+  deleteProviderConnection,
   discoverGoogleProperties,
   readGoogleDashboard,
   runGooglePageSpeed,
@@ -131,7 +132,6 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
           search_console_enabled: Boolean(gscSite.trim()),
           search_console_site: gscSite.trim(),
           pagespeed_enabled: psiEnabled,
-          pagespeed_url: psURL.trim(),
         },
         ...(Object.keys(secrets).length ? {secrets} : {}),
       });
@@ -145,6 +145,28 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
       }
       setConnNotice({tone: "success", text: t("Connection saved.")});
       load(true);
+      await refreshSession();
+    } catch (problem) {
+      setConnNotice({tone: "error", text: errorText(problem)});
+    } finally {
+      setSavingConn(false);
+    }
+  };
+
+  const disconnectGoogle = async () => {
+    if (savingConn || !window.confirm(t("Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place."))) return;
+    setSavingConn(true);
+    setConnNotice(undefined);
+    try {
+      await deleteProviderConnection("google");
+      setData(undefined);
+      setClientSecret("");
+      setSaJSON("");
+      setPsiKey("");
+      setDiscovered(undefined);
+      setPsError(undefined);
+      setConnNotice({tone: "success", text: t("Google disconnected.")});
+      load();
       await refreshSession();
     } catch (problem) {
       setConnNotice({tone: "error", text: errorText(problem)});
@@ -210,7 +232,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
   const connected = Boolean(data?.connection.connected);
   const connectedEmail = String(data?.connection.config.connected_email ?? "");
   // A saved connection whose API calls fail (403, revoked access) is not a working connection.
-  const connectionFailing = connected && Boolean(ga4?.error || gsc?.error);
+  const connectionFailing = connected && Boolean(data?.auth_failed || ga4?.error || gsc?.error);
   const connectionLabel = !connected ? t("Not connected") : connectionFailing ? t("Connected with errors") : t("Connected");
 
   return <main id="main" className="ps-main ps-provider-dash" lang={locale}>
@@ -228,7 +250,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>
       </div>}
     >
-      {oauthConnected && <Notice tone="success" dismissLabel={labels.dismiss}>{t("Google account connected. Choose “Discover properties & sites” below to pick your GA4 property and Search Console site.")}</Notice>}
+      {oauthConnected && connected && !data?.auth_failed && <Notice tone="success" dismissLabel={labels.dismiss}>{t("Google account connected. Choose “Discover properties & sites” below to pick your GA4 property and Search Console site.")}</Notice>}
       {oauthError && <Notice tone="error">{t("Google sign-in failed:")} <code lang="en">{oauthError}</code></Notice>}
       {error !== undefined && <Notice tone="error">{t("Could not load dashboard.")} <span lang="en">{errorText(error)}</span>{" "}
         <button type="button" className="rc-button" onClick={() => load(false)}>{t("Retry")}</button></Notice>}
@@ -250,6 +272,11 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         {connected && connectedEmail ? `${connectionLabel} · ${connectedEmail}` : connectionLabel}
       </span>}
     </div>
+
+    {data?.auth_failed && <Notice tone="warning">
+      {t("Google authentication failed.")}{" "}
+      {canManage && tab !== "services" && <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Reconnect Google")}</button>}
+    </Notice>}
 
     {loading && !data && <p role="status">{t("Loading dashboard…")}</p>}
 
@@ -316,7 +343,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {ga4?.top_traffic_source
               ? <>
                 <div className="ps-pd-kpi-big is-text">{ga4.top_traffic_source.label}</div>
-                <p className="ps-muted">{t("{share} of all traffic", {share: pct(ga4.top_traffic_source.share)})}</p>
+                <p className="ps-muted">{t("{share} of active users summed across channels", {share: pct(ga4.top_traffic_source.share)})}</p>
               </>
               : <>
                 <div className="ps-pd-kpi-big">{formatCompact(data.first_party.referred_views, locale)}</div>
@@ -626,8 +653,11 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
           {authMode === "oauth" && <button type="button" className="rc-button" disabled={savingConn || !clientID.trim() || (!clientSecret.trim() && !data.connection.has_secrets.oauth_client_secret)} onClick={() => void saveGoogleConn(true)}>
             {t("Sign in with Google")}
           </button>}
-          {connected && <button type="button" className="rc-button" disabled={discovering} onClick={() => void runDiscover()}>
+          {connected && <button type="button" className="rc-button" disabled={savingConn || discovering} onClick={() => void runDiscover()}>
             {discovering ? t("Discovering…") : t("Discover properties & sites")}
+          </button>}
+          {connected && <button type="button" className="rc-button" disabled={savingConn || discovering || loading || refreshing || psRunning || gaSaving} onClick={() => void disconnectGoogle()}>
+            {t("Disconnect Google")}
           </button>}
         </FormActions>
       </PostBox>}

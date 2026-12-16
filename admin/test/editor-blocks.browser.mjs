@@ -76,7 +76,7 @@ async function desk({live = false} = {}) {
       }
       return reply(state.article);
     }
-    if (path === "/api/v1/media/selections" || path === "/api/v1/media/selections/summaries") return reply({items:library});
+    if (path === "/api/v1/media/selections" || path === "/api/v1/media/selections/summaries") return reply({items:library.filter(item => item.name.startsWith(url.searchParams.get("prefix") ?? ""))});
     const texts = /^\/api\/v1\/media\/versions\/([^/]+)\/texts$/.exec(path);
     if (texts) return reply({version_id:texts[1], locale:url.searchParams.get("locale"),
       alt:texts[1] === id(601) ? "Seed packet front" : "Seedlings in a tray", caption:texts[1] === id(601) ? "Spring sowing" : "Two true leaves", revision:1});
@@ -88,6 +88,31 @@ async function desk({live = false} = {}) {
   page.on("pageerror", error => state.errors.push(error.message));
   return {browser, context, page, state, post, book, contentID, library};
 }
+
+test("article media insertion keeps captioned picks across disjoint searches", {timeout:60_000}, async () => {
+  const {browser, page, state, contentID, library} = await desk();
+  try {
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+    await page.getByRole("toolbar", {name:"Document tools"}).getByRole("button", {name:"Add media"}).click();
+    const picker = page.getByRole("dialog", {name:"Add media"});
+    for (const item of [...library].reverse()) {
+      await picker.getByLabel("Search media").fill(item.name);
+      await picker.getByRole("button", {name:"Search", exact:true}).click();
+      await picker.locator(".ps-tile").nth(1).waitFor({state:"detached"});
+      await picker.getByRole("button", {name:item.name, exact:true}).click();
+    }
+    await picker.getByRole("button", {name:"Insert into article"}).click();
+    await picker.waitFor({state:"detached"});
+    await page.getByRole("region", {name:"Publish", exact:true}).getByRole("button", {name:"Save draft", exact:true}).click();
+    await page.getByText("Draft saved.", {exact:true}).waitFor();
+    assert.deepEqual(state.writes[0].body.blocks.filter(block => block.type === "core.image").map(block => block.attrs), [
+      {version_id:library[1].version_id, alt:"Seedlings in a tray", caption:"Two true leaves"},
+      {version_id:library[0].version_id, alt:"Seed packet front", caption:"Spring sowing"},
+    ]);
+  } finally {
+    await browser.close();
+  }
+});
 
 test("the block canvas inserts, transforms, moves, duplicates and removes blocks with toolbar, keyboard, list view and inspector", {timeout:180_000}, async () => {
   const {browser, page, state, contentID, library} = await desk();
@@ -344,4 +369,92 @@ test("a delayed live save preserves typing and cannot replace a newer revision",
   } finally {
     await browser.close();
   }
+});
+
+async function openLiveEditor(page, contentID) {
+  await page.addInitScript(() => {
+    window.EventSource = class extends EventTarget {
+      constructor() { super(); window.events = this; }
+      close() {}
+    };
+  });
+  await page.goto(`${origin}/admin/articles/${contentID}`);
+  await page.waitForFunction(() => !!window.events);
+  return path => page.evaluate(({editor, path}) => window.events.dispatchEvent(new MessageEvent("presence", {
+    data:JSON.stringify({editors:[editor], exclusive:path === "article",
+      locks:path ? [{path, presence_id:editor.presence_id, actor_id:editor.actor_id}] : []}),
+  })), {editor:{name:"Alex", kind:"desk", actor_id:id(90), presence_id:id(91)}, path});
+}
+
+test("live presence catches up on join and reconnect with clean and edited drafts", {timeout:90_000}, async () => {
+  const {browser, page, state, contentID} = await desk({live:true});
+  try {
+    const snapshot = await openLiveEditor(page, contentID);
+    const title = page.getByRole("textbox", {name:"Title", exact:true});
+    for (const version of [4, 5, 6]) {
+      if (version === 6) await title.fill("Local title");
+      if (version > 4) {
+        await page.evaluate(() => window.events.onerror());
+        await page.locator(".ps-presence-offline").waitFor();
+      }
+      state.article.version = state.article.draft_revision = version;
+      state.article.body.blocks[0].attrs.text = "Missed revision " + version;
+      await snapshot();
+      await page.getByText("Missed revision " + version, {exact:true}).first().waitFor();
+    }
+    assert.equal(await title.inputValue(), "Local title");
+    assert.deepEqual(state.errors, []);
+  } finally {await browser.close();}
+});
+
+test("live presence drops offline holds and leaves exclusive save checks to the server", {timeout:90_000}, async () => {
+  const {browser, page, state, contentID} = await desk({live:true});
+  try {
+    const snapshot = await openLiveEditor(page, contentID);
+    await snapshot("article");
+    await page.locator(".ps-presence-exclusive").waitFor();
+    const title = page.getByRole("textbox", {name:"Title", exact:true});
+    assert.ok(await title.isDisabled());
+    await page.evaluate(() => window.events.onerror());
+    await page.locator(".ps-presence-offline").waitFor();
+    await title.fill("Offline edit");
+    const save = page.getByRole("region", {name:"Publish", exact:true}).getByRole("button", {name:"Save draft", exact:true});
+    await page.route(`${origin}/api/v1/content/${contentID}`, route => route.request().method() === "PUT"
+      ? route.fulfill({status:423, json:{title:"Still held by Alex"}}) : route.fallback());
+    await save.click();
+    await page.getByText("Still held by Alex", {exact:false}).first().waitFor();
+    await page.unroute(`${origin}/api/v1/content/${contentID}`);
+    await save.click();
+    await page.waitForLoadState("networkidle");
+    assert.equal(state.article.title, "Offline edit");
+    assert.deepEqual(state.errors, []);
+  } finally {await browser.close();}
+});
+
+test("live presence explains expired and forbidden article and field takeovers and allows retry", {timeout:90_000}, async () => {
+  const {browser, page, state, contentID} = await desk({live:true});
+  try {
+    const base = `${origin}/api/v1/content/${contentID}/presence`;
+    let joins = 0;
+    await page.route(base, route => route.fulfill({json:{presence_id:id(900 + ++joins), heartbeat_seconds:60}}));
+    const snapshot = await openLiveEditor(page, contentID);
+    for (const path of ["article", "title"]) {
+      const statuses = [404, 403, 200], requests = [], previous = joins;
+      await page.route(base + "/*/locks/" + path, route => {
+        requests.push(route.request().url());
+        return route.fulfill({status:statuses.shift(), json:{}});
+      });
+      await snapshot(path);
+      const button = page.getByRole("button", {name:"Take over", exact:true});
+      await button.click();
+      await page.getByText("Your editing session expired. Try taking over again.").waitFor();
+      assert.equal(joins, previous + 1);
+      await button.click();
+      await page.getByText("This account cannot edit this article.").waitFor();
+      await button.click();
+      await button.waitFor({state:"hidden"});
+      assert.deepEqual(requests, [previous, joins, joins].map(number => base + "/" + id(900 + number) + "/locks/" + path));
+    }
+    assert.deepEqual(state.errors, []);
+  } finally {await browser.close();}
 });

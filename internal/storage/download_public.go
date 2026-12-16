@@ -20,7 +20,7 @@ var (
 // never changes what visitors receive. Recheck the policy even for restored data.
 func (s *Store) publicDownloadSource() string {
 	return ` FROM download_packages p
-	JOIN download_package_files b ON b.site_id=p.site_id AND b.package_id=p.package_id
+	JOIN download_package_files b ON NOT b.archived AND b.site_id=p.site_id AND b.package_id=p.package_id
 	JOIN private_file_versions v ON v.site_id=b.site_id AND v.version_id=b.version_id` + downloadPasswordJoin + `
 	WHERE p.site_id=? AND p.package_id=? AND NOT p.revoked AND (p.expires_at IS NULL OR p.expires_at>` + s.databaseClock() + `)
 	AND p.grant_quota=0 AND p.download_limit=0 AND p.account_download_limit=0

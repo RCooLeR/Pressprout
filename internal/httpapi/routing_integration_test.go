@@ -46,7 +46,7 @@ func TestRoutingHTTPContract(t *testing.T) {
 		return id, session.Token
 	}
 	actor, operator := login("routing-admin", access.Admin, "")
-	_, editor := login("routing-editor", access.Editor, "en")
+	editorID, editor := login("routing-editor", access.Editor, "en")
 	runner, err := importjob.New(importjob.Config{Store: store, SiteID: site, Dir: t.TempDir(), PrivateFilesDir: t.TempDir(), Lease: 3 * time.Second, Idle: 200 * time.Millisecond})
 	must(err)
 	t.Cleanup(func() { runner.Close() })
@@ -129,12 +129,36 @@ func TestRoutingHTTPContract(t *testing.T) {
 		request("GET", export, editor, "", nil, 403)
 		request("GET", export+"?status=future", operator, "", nil, 400)
 		request("GET", export+"?status=all&status=draft", operator, "", nil, 400)
+		for _, value := range []string{"", "invalid", uuid.Nil.String(), kind.String() + "&type_id=" + other.String()} {
+			request("GET", export+"?type_id="+value, operator, "", nil, 400)
+		}
 		reply := request("GET", export+"?status=publish&types=post", operator, "", nil, 200)
 		document := reply.Body.String()
 		if !strings.HasPrefix(reply.Header().Get("Content-Type"), "application/xml") || !strings.Contains(reply.Header().Get("Content-Disposition"), "attachment") ||
 			!strings.Contains(document, "<wp:wxr_version>1.2</wp:wxr_version>") || !strings.Contains(document, "<link>https://public.example/en/books</link>") ||
 			!strings.Contains(document, "<wp:author_login><![CDATA[routing-admin]]></wp:author_login>") || !strings.HasSuffix(document, "</rss>\n") {
 			t.Fatalf("export: %s", document)
+		}
+		second := uuid.New()
+		must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: second, Namespace: "library", Key: "post", Label: "Post"}))
+		_, err = store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: second, OwnerID: editorID, EditorID: actor,
+			Locale: "en", Title: "Library draft", Body: json.RawMessage(`[]`)})
+		must(err)
+		for _, tc := range []struct {
+			query         string
+			core, library bool
+		}{
+			{"?type_id=" + kind.String(), true, false},
+			{"?type_id=" + second.String(), false, true},
+			{"?types=post", true, true},
+			{"", true, true},
+		} {
+			xml := request("GET", export+tc.query, operator, "", nil, 200).Body.String()
+			if strings.Contains(xml, "Reading list") != tc.core || strings.Contains(xml, "Library draft") != tc.library ||
+				strings.Contains(xml, "<wp:author_login><![CDATA[routing-admin]]>") != tc.core ||
+				strings.Contains(xml, "<wp:author_login><![CDATA[routing-editor]]>") != tc.library {
+				t.Errorf("incorrect articles or authors for %q", tc.query)
+			}
 		}
 		if drafts := request("GET", export+"?status=draft", operator, "", nil, 200).Body.String(); strings.Contains(drafts, "Reading list") {
 			t.Fatal("a draft export included a published article")
@@ -204,6 +228,13 @@ func TestRoutingHTTPContract(t *testing.T) {
 		if job.State != storage.ImportQueued || !job.HasUploads || created.Header().Get("Location") != "/api/v1/import/jobs/"+job.JobID.String() {
 			t.Fatalf("created job: %+v", job)
 		}
+		// Two operators saw the same stopped job. A stale discard must leave
+		// the resumed worker both the export and the attachments.
+		path := "/api/v1/import/jobs/" + job.JobID.String()
+		request("POST", path+"/stop", operator, "", nil, 200)
+		request("GET", path, operator, "", nil, 200)
+		request("POST", path+"/resume", operator, "", nil, 200)
+		request("POST", path+"/discard", operator, "", nil, 409)
 		work, stop := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() { defer close(done); runner.Run(work) }()
@@ -241,6 +272,28 @@ func TestRoutingHTTPContract(t *testing.T) {
 		request("POST", "/api/v1/import/jobs/"+job.JobID.String()+"/discard", operator, "", nil, 409)
 		request("POST", "/api/v1/import/jobs/"+job.JobID.String()+"/rename", operator, "", nil, 404)
 		request("GET", "/api/v1/import/jobs", editor, "", nil, 403)
+		stop()
+		<-done
+		var older storage.ImportJob
+		decodeBody(upload(operator, map[string]string{"wxr": wxr, "mapping": mapping}), &older)
+		path = "/api/v1/import/jobs/" + older.JobID.String()
+		request("POST", path+"/stop", operator, "", nil, 200)
+		for range 20 {
+			_, err := store.CreateImportJob(ctx, site, storage.ImportJob{JobID: uuid.New(), ActorID: older.ActorID, HostID: host, SourceName: "new.xml"})
+			must(err)
+		}
+		var first, rest importJobsList
+		decodeBody(request("GET", "/api/v1/import/jobs", operator, "", nil, 200), &first)
+		if len(first.Items) != 20 || first.Next != first.Items[19].JobID {
+			t.Fatal("missing history cursor")
+		}
+		decodeBody(request("GET", "/api/v1/import/jobs?after="+first.Next.String(), operator, "", nil, 200), &rest)
+		if len(rest.Items) != 2 || rest.Items[0].JobID != older.JobID || rest.Items[0].State != storage.ImportStopped || rest.Next != uuid.Nil {
+			t.Fatalf("older jobs: %+v", rest)
+		}
+		request("POST", path+"/discard", operator, "", nil, 200)
+		request("POST", path+"/resume", operator, "", nil, 409)
+		request("POST", path+"/discard", operator, "", nil, 200)
 
 		bare, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: public})
 		must(err)

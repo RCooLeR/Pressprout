@@ -35,6 +35,7 @@ export function SearchSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) => 
       case "profile_unavailable": return t("The selected profile is no longer available. Choose the server's current profile or use keyword search.");
       case "index_unavailable": return t("The vector index is unavailable. Readers receive keyword results.");
       case "index_unready": return t("The index is not ready. Readers receive keyword results until indexing completes.");
+      case "index_partial": return t("Ranked search is available in some languages. Other languages use keyword search.");
       case "index_ready": return t("The index is ready. Model failures and busy requests still use keyword results.");
       case "keyword_only": return t("Keyword search is enabled for this host.");
       default: return t("No embedding profile is configured on this server.");

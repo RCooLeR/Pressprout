@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {Notice, ScreenHeader, ScreenOptions, usePostBoxLayout} from "@rcooler/react-admin";
-import {APIError, errorText} from "../../api";
+import {APIError, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -134,7 +134,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
       onSaved={setDetail} onStale={stale}/>},
     {id: "terms", title: t("Download terms"), render: () => <DownloadTermsEditor key={detail.package_id} packageID={detail.package_id}
       onDenied={signOut} onDirty={termsDirty} onBusy={termsBusy} onSaved={reload}/>},
-    {id: "grants", title: t("Grants"), render: () => <DownloadGrants key={grantRevision} detail={detail} deny={deny} onDirty={grantsDirty} onIssued={reload}/>},
+    {id: "grants", title: t("Grants"), render: () => <DownloadGrants canSearch={can(session, "users")} key={grantRevision} detail={detail} deny={deny} onDirty={grantsDirty} onChanged={reload}/>},
     {id: "statistics", title: t("Statistics"), anchor: "download-statistics", render: () => <DownloadStatisticsBox id={detail.package_id} deny={deny}/>},
   ] : [];
   const side: ColumnBox[] = detail ? [

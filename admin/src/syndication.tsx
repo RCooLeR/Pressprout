@@ -38,7 +38,10 @@ const screenMessages = defineMessages("syndication#screen", [
   "Signed proposal received.",
   "Source revocation accepted. The local edition is retained.",
   "Edition detached. The local edition is retained.",
-  "Detach this edition from future signed proposals?",
+  "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.",
+  "Local excerpt",
+  "Incoming excerpt",
+  "Renew subscription",
   "Source changed",
   "Local changed",
   "Active",
@@ -65,7 +68,7 @@ interface Subscription {
   version: number; state: string; accepted_generation: number; latest_generation: number;
   proposal_kind: string; proposal_revision?: number; proposal_state: string;
 }
-interface Change {path: string; source_changed: boolean; local_changed: boolean; resolution: string;}
+interface Change {path: string; source_changed: boolean; local_changed: boolean; local_excerpt?: string; incoming_excerpt?: string; resolution: string;}
 interface Plan {fingerprint: string; entries: {conflicts?: string[]; changes?: Change[]; action?: string; dependencies?: TransferDependency[]}[];}
 interface Result {subscription?: Subscription; plan?: Plan; draft?: {revision: number};}
 
@@ -94,24 +97,35 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   const [busy, setBusy] = useState(false);
   const endpoint = `/content/${id}/syndication`;
 
+  const connecting = subscription === null || subscription?.state === "detached";
+  const pending = subscription?.proposal_state === "pending";
+  const revocation = subscription?.proposal_kind === "revocation";
+  const resetReview = () => {
+    setPlan(undefined); setChoices({}); setMappings(undefined);
+  };
   const run = async (work: () => Promise<void>) => {
     setProblem(""); setNotice(""); setBusy(true);
     try { await work(); }
     catch (error) {
-      if (error instanceof APIError && error.status === 412) setPlan(undefined);
+      if (error instanceof APIError && error.status === 412) resetReview();
       setProblem(errorText(error));
     } finally { setBusy(false); }
   };
   const load = async () => {
-    try { setSubscription((await api<Result>(endpoint)).subscription ?? null); }
+    let next: Subscription | null = null;
+    try { next = (await api<Result>(endpoint)).subscription ?? null; }
     catch (error) {
-      if (error instanceof APIError && error.status === 404) setSubscription(null);
-      else throw error;
+      if (!(error instanceof APIError && error.status === 404)) throw error;
     }
+    if (subscription?.version !== next?.version) {
+      resetReview();
+      setUpdate(undefined);
+      setKey("");
+    }
+    setSubscription(next);
   };
   const open = async (file?: File) => {
-    setUpdate(undefined); setPlan(undefined); setChoices({});
-    setMappings(undefined);
+    setUpdate(undefined); resetReview();
     if (!file) return;
     if (file.size > updateLimit) throw new Error(t("The signed proposal is too large."));
     const value = parseJSON(await file.text()) as SignedUpdate | null;
@@ -126,22 +140,20 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
   const act = async (operation: string) => {
     const reviewingConsent = operation === "preview-consent" || operation === "consent";
     const receiving = operation === "receive";
-    const expected = operation === "accept" || operation === "consent" ? plan?.fingerprint : undefined;
+    const expected = (operation === "accept" && !revocation) || operation === "consent" ? plan?.fingerprint : undefined;
     const result = await api<Result>(endpoint, "POST", {
       operation, update: reviewingConsent || receiving ? update : undefined, trusted_key_id: reviewingConsent ? key.trim() : undefined,
       expected_version: subscription?.version, expected_plan: expected,
-      choices: receiving ? undefined : choices,
+      choices: reviewingConsent || operation === "preview" || expected ? choices : undefined,
       mappings: reviewingConsent || operation === "preview" || (operation === "accept" && expected) ? mappings : undefined,
     });
     if (result.subscription) setSubscription(result.subscription);
-    if (receiving || operation === "consent") {
+    if (!operation.startsWith("preview")) {
+      resetReview();
       setUpdate(undefined);
-      setChoices({});
-      setMappings(undefined);
+      setKey("");
     }
     if (result.draft) {
-      setChoices({});
-      setMappings(undefined);
       await onChanged();
       setNotice(t("Draft revision {revision} is ready for local review.", {revision: result.draft.revision}));
     } else if (operation === "receive") setNotice(t("Signed proposal received."));
@@ -149,10 +161,8 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
     else if (operation === "detach") setNotice(t("Edition detached. The local edition is retained."));
     setPlan(operation.startsWith("preview") ? result.plan : undefined);
   };
-  const pending = subscription?.proposal_state === "pending";
-  const revocation = subscription?.proposal_kind === "revocation";
   const blocked = disabled || busy || !canEdit;
-  const review = plan?.entries[0];
+  const review = (connecting ? update?.kind === "update" : pending && subscription?.proposal_kind === "update") ? plan?.entries[0] : undefined;
 
   return <details onToggle={event => { if (event.currentTarget.open) void run(load); }}>
     <summary>{t("Signed syndication")}</summary>
@@ -173,17 +183,17 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
         {pending && <button type="button" disabled={blocked} onClick={() => void run(() => act("decline"))}>{t("Decline proposal")}</button>}
         {pending && revocation && <button type="button" disabled={blocked} onClick={() => void run(() => act("accept"))}>{t("Accept revocation")}</button>}
         <button type="button" disabled={blocked} onClick={() => {
-          if (window.confirm(t("Detach this edition from future signed proposals?"))) void run(() => act("detach"));
+          if (window.confirm(t("Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent."))) void run(() => act("detach"));
         }}>{t("Detach signed subscription")}</button>
       </div>}
     </>}
-    {canEdit && subscription !== undefined && subscription?.state !== "detached" && <fieldset disabled={blocked}>
-      <legend>{subscription ? t("Receive a proposal") : t("Connect a trusted source")}</legend>
+    {canEdit && subscription !== undefined && <fieldset key={subscription?.version} disabled={blocked}>
+      <legend>{!connecting ? t("Receive a proposal") : t("Connect a trusted source")}</legend>
       <label>{t("Signed proposal")}<input type="file" accept=".json,application/json" onChange={event => {
         const file = event.target.files?.[0]; void run(() => open(file));
       }}/></label>
       {update && <p>{t("Site {source_site_id} · Edition {source_content_id} · {source_locale} · {kind} · Generation {generation}", {source_site_id: update.source_site_id, source_content_id: update.source_content_id, source_locale: update.source_locale, kind: displayState(update.kind), generation: String(update.generation)})}</p>}
-      {subscription ? <>
+      {!connecting ? <>
         <button type="button" disabled={!update} onClick={() => void run(() => act("receive"))}>{t("Receive signed proposal")}</button>
       </> : <>
         <label>{t("Trusted source fingerprint")}<input value={key} maxLength={64} onChange={event => {
@@ -203,6 +213,10 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
       {review.conflicts?.map(conflict => <p key={conflict} role="alert"><code>{conflict}</code></p>)}
       {review.changes?.map(change => <div key={change.path}>
         <p><code>{change.path}</code> · {[change.source_changed && t("Source changed"), change.local_changed && t("Local changed"), displayState(change.resolution)].filter(Boolean).join(" · ")}</p>
+        {change.local_excerpt && change.incoming_excerpt && <dl>
+          <dt>{t("Local excerpt")}</dt><dd><bdi>{change.local_excerpt}</bdi></dd>
+          <dt>{t("Incoming excerpt")}</dt><dd><bdi>{change.incoming_excerpt}</bdi></dd>
+        </dl>}
         {change.source_changed && <label>{t("Choice for {path}", {path: change.path})}<select value={choices[change.path] ?? ""} onChange={event => {
           const next = {...choices};
           if (event.target.value) next[change.path] = event.target.value;
@@ -214,7 +228,7 @@ export function ArticleSyndication({id, locale, disabled, canEdit, onChanged}: {
         </select></label>}
       </div>)}
       <button type="button" disabled={!plan?.fingerprint || !!review.conflicts?.length} onClick={() =>
-        void run(() => act(subscription ? "accept" : "consent"))}>{subscription ? t("Accept into draft") : t("Connect signed edition")}</button>
+        void run(() => act(connecting ? "consent" : "accept"))}>{!connecting ? t("Accept into draft") : subscription ? t("Renew subscription") : t("Connect signed edition")}</button>
     </fieldset>}
   </details>;
 }

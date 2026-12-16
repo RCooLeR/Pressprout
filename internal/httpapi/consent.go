@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 
-	"github.com/RCooLeR/consent"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/consentservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/consent"
 )
 
 func (a *API) registerConsent() {
@@ -54,7 +55,13 @@ func (a *API) authorityConsent(w http.ResponseWriter, r *http.Request, authority
 		editorialAuthorityFailure(w, err)
 		return
 	}
-	if authority.Kind != storage.EditorialSession && (r.URL.RawQuery != "" || r.URL.ForceQuery) {
+	if op == "getConsentPolicies" || op == "getConsentReceipts" {
+		query, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil || len(query) > 0 && (len(query) != 1 || len(query["cursor"]) != 1) {
+			problem(w, 400, "query", "Only a single consent history cursor is allowed.")
+			return
+		}
+	} else if authority.Kind != storage.EditorialSession && (r.URL.RawQuery != "" || r.URL.ForceQuery) {
 		problem(w, 400, "query", "Consent operations do not accept query parameters.")
 		return
 	}
@@ -74,14 +81,14 @@ func (a *API) authorityConsent(w http.ResponseWriter, r *http.Request, authority
 		}
 	case "getConsentPolicies":
 		var result consentservice.Result[consentservice.Policies]
-		result, err = service.HistoryPolicies(ctx, authority)
+		result, err = service.HistoryPolicies(ctx, authority, r.URL.Query().Get("cursor"))
 		if err == nil {
 			release = result.Release
 			body, err = consentservice.EncodeAndFence(ctx, service, result)
 		}
 	case "getConsentReceipts":
 		var result consentservice.Result[consentservice.Receipts]
-		result, err = service.HistoryReceipts(ctx, authority)
+		result, err = service.HistoryReceipts(ctx, authority, r.URL.Query().Get("cursor"))
 		if err == nil {
 			release = result.Release
 			body, err = consentservice.EncodeAndFence(ctx, service, result)

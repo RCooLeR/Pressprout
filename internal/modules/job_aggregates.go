@@ -23,7 +23,7 @@ type jobAggregates struct {
 }
 
 func newJobAggregates(store *storage.Store, job storage.BackgroundJob, id string) *jobAggregates {
-	return &jobAggregates{store: store, authority: storage.ModuleJobAuthority{SiteID: job.SiteID, JobID: job.JobID, LeaseToken: job.LeaseToken, Job: id}}
+	return &jobAggregates{store: store, authority: job.ModuleAuthority(id)}
 }
 
 func (w *jobAggregates) Read(ctx context.Context, aggregate string, record uuid.UUID) (extension.AggregateSnapshot, error) {

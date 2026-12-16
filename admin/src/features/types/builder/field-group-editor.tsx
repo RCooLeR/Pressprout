@@ -53,7 +53,8 @@ export interface FieldGroupEditorProps {
   group: GroupRef;
   /** Groups to clone fields from. */
   sources?: readonly FieldGroupSummary[];
-  onSaved: (group: LoadedGroup) => void;
+  onSaved?: (group: LoadedGroup) => void;
+  registration?: {title: string; busy: boolean; create: (fields: Field[], groups: SchemaFieldGroup[]) => Promise<void>};
   onDirty: (dirty: boolean) => void;
   onBusy?: (busy: boolean) => void;
   /** Rendered beside the fields: location rules and the publish box. */
@@ -62,11 +63,12 @@ export interface FieldGroupEditorProps {
   titleControl?: boolean;
 }
 
-export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy, aside, titleControl}: FieldGroupEditorProps) {
+export function FieldGroupEditor({group: ref, sources, registration, onSaved, onDirty, onBusy, aside, titleControl}: FieldGroupEditorProps) {
   const {locale} = useDeskLanguage();
   const t = useMessages(schemaMessages);
   const tt = useMessages(typesMessages);
   const privateFields = ref.location !== "type";
+  const registering = !!registration;
   const [current, setCurrent] = useState<LoadedGroup | null>(null);
   const [draft, setDraft] = useState<Field[] | null>(null);
   const [groups, setGroups] = useState<SchemaFieldGroup[]>([]);
@@ -92,6 +94,11 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     const request = new AbortController();
     setCurrent(null); setDraft(null); setConflict(null); setProblem(undefined);
     setRequestedPage(0); setLookup(clearLookup); setFocusField(undefined); setToggled(new Set()); setPendingTypes(new Map());
+    if (registering) {
+      setCurrent({...ref, title: "", version: 0, fields: []});
+      setDraft([]);
+      return;
+    }
     readGroup(ref, request.signal).then(result => {
       if (request.signal.aborted) return;
       setCurrent(result); setDraft(result.fields); setTitle(result.title); setGroups(result.groups ?? []);
@@ -99,7 +106,7 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
       if (!request.signal.aborted) setProblem({kind: "request", detail: errorText(error), status: error instanceof APIError ? error.status : undefined});
     });
     return () => request.abort();
-  }, [ref.location, ref.key]);
+  }, [ref.location, ref.key, registering]);
 
   useEffect(() => {
     if (!focusField) return;
@@ -126,14 +133,14 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     for (const field of fields) depthOf(field);
     return {byID: map, containers: fields.filter(field => field.kind === "container"), depths: depth};
   }, [fields]);
-  const existingIDs = useMemo(() => new Set(current?.fields.map(field => field.id)), [current?.fields]);
+  const savedFields = useMemo(() => new Map(current?.fields.map(field => [field.id, field])), [current?.fields]);
   const topLevel = useMemo(() => childrenOf(fields, nilID), [fields]);
   const paged = topLevel.length > fieldsPerPage || fields.length > maxFields / 2;
   const filtered = lookup.matches !== null;
   const lastPage = Math.max(0, Math.ceil(topLevel.length / fieldsPerPage) - 1);
   const page = Math.min(requestedPage, lastPage);
   const offset = page * fieldsPerPage;
-  const locked = busy || !!conflict;
+  const locked = busy || !!conflict || !!current?.update || !!registration?.busy;
   const canAdd = fields.length < maxFields;
 
   const setFields = (next: Field[]) => setDraft(removeInvalidSearchOptIns(next));
@@ -233,9 +240,9 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft || !current) return;
-    const saved = new Map(current.fields.map(field => [field.id, field]));
+    if (locked) return;
     for (const field of draft) {
-      const message = fieldProblem(field, byID) || presentationProblem(field, saved.get(field.id));
+      const message = fieldProblem(field, byID) || presentationProblem(field, savedFields.get(field.id));
       if (message) {
         showField(field);
         setProblem({kind: "validation", field: field.label || field.key, detail: message});
@@ -252,9 +259,13 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     }
     setBusy(true); setProblem(undefined); setNotice(undefined);
     try {
+      if (registration) {
+        await registration.create(draft, cleanSchemaGroups(groups));
+        return;
+      }
       const result = await saveGroup(current, title.trim(), draft, privateFields ? undefined : cleanSchemaGroups(groups));
       setCurrent(result); setDraft(result.fields); setTitle(result.title); setGroups(result.groups ?? []); setPendingTypes(new Map());
-      onSaved(result); setNotice(privateFields ? "Field group saved." : "Schema updated.");
+      onSaved?.(result); setNotice(privateFields ? "Field group saved." : "Schema updated.");
     } catch (error) {
       const status = error instanceof APIError ? error.status : undefined;
       setProblem({kind: "request", detail: status === 409 && privateFields
@@ -269,7 +280,7 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
   const sections = fieldsByGroup(fields, groups);
   const grouped = !privateFields && groups.length > 1 && !paged && !filtered;
   const builder: Builder = {
-    fields, byID, containers, existingIDs, pendingTypes, privateFields, locked, canAdd, filtered, isOpen, toggle,
+    fields, byID, containers, savedFields, registering, pendingTypes, privateFields, locked, canAdd, filtered, isOpen, toggle,
     patch, setType, assignTab: (id, label, placement) => {
       const field = byID.get(id);
       if (field) patch(id, {editor_tab: assignEditorTab(fields, field, label, placement, newID)});
@@ -317,12 +328,33 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
     try { localStorage.setItem(expandedKey, next ? "1" : "0"); } catch { /* The choice lasts for this visit. */ }
   };
   const sectionsType = current?.definition?.key === reusableSectionType;
-  const saveButton = <button type="submit" className="ps-primary btn btn-primary" disabled={locked || !dirty || sectionsType}>{t("Save schema")}</button>;
-  const heading = current ? (privateFields ? current.title : t("{label} fields", {label: current.title})) : "";
+  const resume = async () => {
+    if (!current?.update || busy) return;
+    setBusy(true); setProblem(undefined);
+    try {
+      const target = current.update.definition;
+      const result = await saveGroup({...current, definition: target}, current.title, target.fields, target.groups);
+      if (dirty) setConflict(result);
+      else {
+        setCurrent(result); setDraft(result.fields); setGroups(result.groups ?? []);
+        onSaved?.(result); setNotice("Schema updated.");
+      }
+    } catch (error) {
+      setProblem({kind: "request", detail: errorText(error)});
+    } finally { setBusy(false); }
+  };
+  const saveButton = registration
+    ? <button type="submit" className="ps-primary btn btn-primary" disabled={locked}>{locked ? tt("Creating type…") : tt("Create type")}</button>
+    : <button type="submit" className="ps-primary btn btn-primary" disabled={locked || !dirty || sectionsType}>{t("Save schema")}</button>;
+  const heading = current ? (privateFields ? current.title : t("{label} fields", {label: registration?.title ?? current.title})) : "";
 
   return <section className="ps-fg" lang={locale} aria-labelledby="field-group-heading">
     {problem && <p className="ps-notice" role="alert">{problemText()}</p>}
     {notice && <p className="ps-notice ps-success" role="status">{knownMessage(notice) ?? notice}</p>}
+    {current?.update && !conflict && <div className="ps-notice">
+      <p>{tt("Schema update to version {version} is pending ({phase}).", {version: String(current.update.target_version), phase: current.update.phase})}</p>
+      <button type="button" disabled={busy} onClick={() => void resume()}>{tt("Resume")}</button>
+    </div>}
     {conflict && <section className="ps-notice" aria-labelledby="schema-conflict">
       <h2 id="schema-conflict">{t("A newer schema is available")}</h2>
       <p>{t("Current schema version is {version}. Review your changes before submitting them against that version.", {version: String(conflict.version)})}</p>
@@ -347,7 +379,7 @@ export function FieldGroupEditor({group: ref, sources, onSaved, onDirty, onBusy,
         <section className="ps-fg-box" aria-labelledby="field-group-heading">
           <div className="ps-fg-box-head">
             <h2 id="field-group-heading">{heading}</h2>
-            <span className="ps-muted">{t("Version {version}", {version: String(current.version)})}</span>
+            {!registration && <span className="ps-muted">{t("Version {version}", {version: String(current.version)})}</span>}
             {!sectionsType && <span className="ps-fg-box-tools">
               {fields.length > 0 && <button type="button" className="ps-quiet" onClick={toggleAll}>{tt(allExpanded ? "Collapse all fields" : "Expand all fields")}</button>}
               <button type="button" className="ps-primary-outline btn btn-outline-primary btn-sm" disabled={locked || !canAdd} onClick={() => addField(nilID)}>{t("Add field")}</button>

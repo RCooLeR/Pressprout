@@ -2,8 +2,23 @@ package storage
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
+
+func TestMaintenanceMessageLength(t *testing.T) {
+	for _, letter := range []string{"ї", "🌻"} {
+		settings := DefaultOperationalSettings()
+		settings.MaintenanceMessage = strings.Repeat(letter, 500)
+		if got, err := ValidateOperationalSettings(settings); err != nil || got.MaintenanceMessage != settings.MaintenanceMessage {
+			t.Fatalf("500 characters: %v", err)
+		}
+		settings.MaintenanceMessage += letter
+		if _, err := ValidateOperationalSettings(settings); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("501 characters: %v", err)
+		}
+	}
+}
 
 func TestValidateOperationalSettings(t *testing.T) {
 	got, err := ValidateOperationalSettings(DefaultOperationalSettings())
@@ -34,7 +49,8 @@ func TestValidateOperationalSettings(t *testing.T) {
 		SearchFallbackLocale:  "en",
 		ContentFallbackLocale: "uk",
 		TraceEvery:            8,
-		TraceRetentionMinutes: 30,
+		TraceRetentionMinutes: 1440,
+		MaintenanceMessage:    "Back soon",
 		BackupAllowDownload:   true,
 	})
 	if err != nil {

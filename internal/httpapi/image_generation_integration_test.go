@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -31,16 +33,17 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 	site, daemon := uuid.New(), uuid.New()
 	dir := t.TempDir()
 	identity := access.New(store)
-	login := func(name string, role access.Role) string {
+	login := func(name string, role access.Role) (string, uuid.UUID) {
 		t.Helper()
 		password := uuid.NewString()
-		_, err := identity.CreateUser(ctx, site, name, password, role, "", role == access.Admin)
+		userID, err := identity.CreateUser(ctx, site, name, password, role, "", role == access.Admin)
 		must(err)
 		session, err := identity.SignIn(ctx, site, name, password)
 		must(err)
-		return session.Token
+		return session.Token, userID
 	}
-	operator, editor := login("image-operator", access.Admin), login("image-editor", access.Publisher)
+	operator, operatorID := login("image-operator", access.Admin)
+	editor, _ := login("image-editor", access.Publisher)
 	var pngBytes bytes.Buffer
 	must(png.Encode(&pngBytes, image.NewGray(image.Rect(0, 0, 512, 512))))
 	const privateMarker = "private scene at the window"
@@ -108,6 +111,23 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 		t.Fatal("new job mismatch")
 	}
 	statusPath := path + "/" + id.String()
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, false)
+	must(err)
+	blocked := uuid.New()
+	// The route closes first. Check the shared service too, in case a request
+	// already passed the route check when the module was disabled.
+	call("POST", path, operator, "", map[string]any{"request_id": blocked, "brief": "Open form"}, 404)
+	if _, _, err := gen.Create(ctx, operatorID, blocked, "Open form"); !errors.Is(err, storage.ErrImageGenerationDisabled) {
+		t.Fatalf("new job after disabling generation: %v", err)
+	}
+	if _, err := store.ImageJob(ctx, site, blocked); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("disabled generation left a new receipt: %v", err)
+	}
+	if replay, created, err := gen.Create(ctx, operatorID, id, privateMarker); err != nil || created || replay.ID != id {
+		t.Fatalf("previous receipt was not replayable: %v", err)
+	}
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, true)
+	must(err)
 	call("POST", path, operator, "", input, 200)
 	call("POST", path, operator, "", map[string]any{"request_id": id, "brief": "changed"}, 409)
 	call("GET", statusPath, editor, "", nil, 403)
@@ -115,6 +135,25 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 	if read(call("GET", statusPath, operator, "", nil, 200)).State != "running" {
 		t.Fatal("provider receipt was not persisted")
 	}
+	replacement := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("replacement received a request for another recipe")
+	}))
+	defer replacement.Close()
+	local, err := imagegen.NewLocal(replacement.URL, `{"recipe":"sd-fixture","models":{"model":"checkpoints/other.safetensors"}}`)
+	must(err)
+	config.ImageGeneration, err = imagegen.NewService(store, site, daemon, dir, 3, local)
+	must(err)
+	api, err = New(config)
+	must(err)
+	if !read(call("GET", statusPath, operator, "", nil, 200)).ProviderMismatch {
+		t.Fatal("recipe mismatch not reported")
+	}
+	if err := config.ImageGeneration.Step(ctx, uuid.New()); err != storage.ErrNotFound {
+		t.Fatalf("replacement worker claimed old job: %v", err)
+	}
+	config.ImageGeneration = gen
+	api, err = New(config)
+	must(err)
 	// A new worker object picks up the recorded provider ID after a restart.
 	gen = newService()
 	must(gen.Step(ctx, uuid.New()))
@@ -150,7 +189,13 @@ func TestImageGenerationHTTPContract(t *testing.T) {
 	}
 	third := uuid.New()
 	call("POST", path, operator, "", map[string]any{"request_id": third, "brief": "Cancel before submission"}, 202)
-	call("POST", path+"/"+third.String()+"/cancel", operator, "", empty, 200)
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, false)
+	must(err)
+	if canceled, err := store.CancelImageJob(ctx, site, operatorID, third); err != nil || canceled.State != "cancelled" {
+		t.Fatalf("cancel queued job with module off: %v", err)
+	}
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, true)
+	must(err)
 	quota := call("POST", path, operator, "", map[string]any{"request_id": uuid.New(), "brief": "Fourth image"}, 429)
 	if quota.Header().Get("Retry-After") == "" || submissions.Load() != 2 {
 		t.Fatal("daily budget or submission count mismatch")

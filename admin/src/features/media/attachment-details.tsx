@@ -2,7 +2,7 @@
 // left and tabs on the right (details, versions, rights, usage, download package). The file's
 // newest version is shown unless the address names another; alt text and caption, the
 // description and rights belong to the shown version.
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {APIError, errorText, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -13,9 +13,9 @@ import {MediaTextsEditor} from "./media-texts";
 import {MediaPackageForm} from "./media-package";
 import {useThumbnail} from "./media-thumbnail";
 import {MediaThumbnail} from "./media-thumbnail";
-import {VideoCompanionsEditor} from "./video-companions";
+import {VideoCompanionsEditor, type VideoPreview} from "./video-companions";
 import {deleteMediaFile, fileSize, isImage, isVideo, readFileVersions, renditionImageTypes, setEditorial, setPublicVideo, setRendition, uploadLimit, uploadMediaFile} from "./media-api";
-import type {LibraryItem, RenditionKind} from "./media-api";
+import type {LibraryItem, RenditionKind, VideoSubtitles} from "./media-api";
 import {detailTabs} from "./library-query";
 import type {DetailTab} from "./library-query";
 import {mediaMessages} from "./media-messages";
@@ -27,6 +27,9 @@ export interface AttachmentDetailsProps {
   session: Session;
   fileID: string;
   versionID: string;
+  territory: string;
+  onTerritory: (territory: string) => void;
+  onReplaced: () => void;
   tab: DetailTab;
   /** The library row, shown while the versions load. */
   initial?: LibraryItem;
@@ -47,12 +50,28 @@ export interface AttachmentDetailsProps {
 
 const tabLabels = {details: "Details", versions: "Versions", rights: "Rights", usage: "Usage", package: "Download package"} as const;
 
-function DetailsPreview({item, label}: {item: LibraryItem; label: string}) {
+const previewURL = (id: string) => "/api/v1/media/versions/" + encodeURIComponent(id) + "/preview";
+
+function PreviewTrack({track, file}: {track: VideoSubtitles; file?: File}) {
+  const [url, setURL] = useState<string>();
+  useEffect(() => {
+    if (!file) return;
+    const local = URL.createObjectURL(file.slice(0, file.size, "text/vtt"));
+    setURL(local);
+    return () => URL.revokeObjectURL(local);
+  }, [file]);
+  return <track kind="subtitles" srcLang={track.locale} label={track.label} src={file ? url : previewURL(track.version_id)}/>;
+}
+
+function DetailsPreview({item, label, preview}: {item: LibraryItem; label: string; preview?: VideoPreview}) {
+  const draft = preview?.versionID === item.version_id ? preview.draft : undefined;
   const box = useRef<HTMLDivElement>(null);
   const {image, unavailable} = useThumbnail(item.version_id, renditionImageTypes.has(item.detected_type.toLowerCase()), box);
   return <div ref={box} className="ps-media-details-preview">
     {isVideo(item) ? <video key={item.version_id} controls playsInline preload="metadata" aria-label={label}
-      src={`/api/v1/media/versions/${encodeURIComponent(item.version_id)}/preview`}/>
+      src={previewURL(item.version_id)} poster={draft?.poster_version_id ? previewURL(draft.poster_version_id) : undefined}>
+      {draft?.subtitles.map((track, index) => <PreviewTrack key={track.version_id + index} track={track} file={preview?.uploads[track.version_id]}/>)}
+    </video>
       : image && !unavailable ? <figure><img src={image} alt={label}/></figure> : <MediaThumbnail item={item} withPreview={false} withRendition={false}/>}
   </div>;
 }
@@ -61,14 +80,26 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   const {session, fileID, versionID, tab, initial, onChanged} = props;
   const t = useMessages(mediaMessages);
   const {locale} = useDeskLanguage();
+  const [preview, setPreview] = useState<VideoPreview>();
   const [versions, setVersions] = useState<LibraryItem[]>();
   const [loadProblem, setLoadProblem] = useState("");
   const [problem, setProblem] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [territory, setTerritory] = useState("GLOBAL");
-  const dirty = useRef(false);
+  const {territory, onDirty} = props;
+  const track = useMemo(() => {
+    const dirty = new Set<string>();
+    return (form: string) => (value: boolean) => {
+      if (value) dirty.add(form);
+      else dirty.delete(form);
+      onDirty(dirty.size > 0);
+    };
+  }, [onDirty]);
+  const forms = useMemo(() => ({
+    texts: track("texts"), description: track("description"), companions: track("companions"),
+    rights: track("rights"), package: track("package"),
+  }), [track]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -86,11 +117,12 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   const item = versionID ? versions?.find(version => version.version_id === versionID)
     : newest ?? (!versions && initial?.file_id === fileID ? initial : undefined);
   const isNewest = !!item && (!newest || item.version_id === newest.version_id);
+  const attached = versions?.some(version => version.attached);
   const name = item?.name ?? "";
 
   function update(changed: LibraryItem) {
     setVersions(previous => previous?.map(version => version.version_id === changed.version_id ? {...version, ...changed} : version));
-    if (newest && changed.version_id === newest.version_id) onChanged({...newest, ...changed, version_count: versions?.length, attached: initial?.attached});
+    if (newest && changed.version_id === newest.version_id) onChanged({...newest, ...changed, version_count: versions?.length, attached});
   }
 
   async function act(run: () => Promise<void>) {
@@ -134,8 +166,9 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
     errorText: error => errorText(error),
     onUploaded: version => {
       setNotice(t("Replacement version uploaded with the previous version's texts and rights."));
-      setVersions(previous => [{...version, attached: false}, ...(previous ?? [])]);
-      onChanged({...version, attached: initial?.attached, version_count: (versions?.length ?? 0) + 1});
+      setVersions(undefined);
+      setAttempt(value => value + 1);
+      props.onReplaced();
       props.onVersion(version.version_id);
     },
   });
@@ -146,15 +179,12 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   const label = (entry: DetailTab) => entry === "versions" && versions ? t("Versions ({count})", {count: versions.length}) : t(tabLabels[entry]);
   const created = item?.created_at ? new Intl.DateTimeFormat(locale, {dateStyle: "long", timeStyle: "short"}).format(new Date(item.created_at)) : "";
 
-  return <Modal title={title} closeLabel={t("Close dialog")} onClose={() => {
-    if (dirty.current && !window.confirm(t("Leave without saving your changes?"))) return;
-    props.onClose();
-  }} className="ps-media-details" headerActions={<>
+  return <Modal title={title} closeLabel={t("Close dialog")} onClose={props.onClose} className="ps-media-details" headerActions={<>
     <ModalIconButton direction="previous" label={t("Previous media item")} disabled={!props.onPrevious} onClick={() => props.onPrevious?.()}/>
     <ModalIconButton direction="next" label={t("Next media item")} disabled={!props.onNext} onClick={() => props.onNext?.()}/>
   </>}>
     <div className="ps-media-details-body" lang={locale}>
-      {item ? <DetailsPreview item={item} label={t("Preview of {name}", {name})}/> : <div className="ps-media-details-preview"/>}
+      {item ? <DetailsPreview preview={preview} item={item} label={t("Preview of {name}", {name})}/> : <div className="ps-media-details-preview"/>}
       <div className="ps-media-details-side">
         {loadProblem && <div className="ps-notice" role="alert"><p><span lang="en">{loadProblem}</span></p>
           <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button></div>}
@@ -187,16 +217,13 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                 {renditionImageTypes.has(item.detected_type) && <><dt>{t("Public images")}</dt><dd>
                   {item.featured_rendition ? t("Featured image prepared") : t("Featured image not prepared")}
                   {" · "}{item.inline_rendition ? t("Inline image prepared") : t("Inline image not prepared")}</dd></>}
-                <dt>{t("Usage")}</dt><dd>{initial?.attached ? t("Used by an article, a download package or a video") : t("Unattached")}</dd>
+                <dt>{t("Usage")}</dt><dd>{attached === undefined ? "—" : attached ? t("Used by an article, a download package or a video") : t("Unattached")}</dd>
               </dl>
-              <MediaTextsEditor key={item.version_id} versionID={item.version_id} image={isImage(item)}/>
-              {isVideo(item) && <VideoCompanionsEditor key={"companions:" + item.version_id} versionID={item.version_id} session={session} locale={locale} onDirty={value => {
-                dirty.current = value;
-                props.onDirty(value);
-              }}/>}
+              <MediaTextsEditor onDirty={forms.texts} key={item.version_id} versionID={item.version_id} image={isImage(item)}/>
+              {isVideo(item) && <VideoCompanionsEditor onPreview={setPreview} key={"companions:" + item.version_id} versionID={item.version_id} session={session} locale={locale} onDirty={forms.companions}/>}
               {renditionImageTypes.has(item.detected_type) && <section className="ps-media-description-box">
                 <h3>{t("Description")}</h3>
-                <MediaDescriptionEditor key={item.version_id} versionID={item.version_id}/>
+                <MediaDescriptionEditor onDirty={forms.description} key={item.version_id} versionID={item.version_id}/>
               </section>}
               <div className="ps-media-links">
                 <button type="button" disabled={busy} onClick={() => void share(item)}>
@@ -239,23 +266,26 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
                 </li>)}
               </ul>
               <h3>{t("Upload a new version")}</h3>
-              <p className="ps-muted">{t("A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.")}</p>
+              {newest && <p className="ps-muted">{t("A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.", {source: newest.name + " · " + newest.version_id})}</p>}
               <DropZone multiple={false} onFiles={files => uploads.add(files.slice(0, 1))} disabled={uploads.busy} labels={{
                 region: t("Upload a new version"), title: t("Drop a file to upload"), or: t("or"), select: t("Select a file"),
                 input: t("Replacement file"), hint: t("Maximum upload file size: 128 MiB."),
               }}/>
               <UploadList items={uploads.items} labels={uploadLabels} onRetry={uploads.retry} onDismiss={uploads.dismiss}/>
             </section>}
-            {tab === "rights" && <MediaRightsEditor key={item.version_id + ":" + territory} selection={{version_id: item.version_id, name, territory}}
-              close={() => props.onTab("details")} select={selection => setTerritory(selection.territory)}/>}
+            {tab === "rights" && <MediaRightsEditor onDirty={forms.rights} key={item.version_id + ":" + territory} selection={{version_id: item.version_id, name, territory}}
+              close={() => props.onTab("details")} select={selection => props.onTerritory(selection.territory)}/>}
             {tab === "usage" && <section className="ps-media-usage" aria-label={t("Media reference usage")}>
+              {versions?.filter(version => version.attached).map(version => <p key={version.version_id}>
+                {version.name} · <code>{version.version_id}</code>
+                {version.used_by_revision && <> · {t("Article revision")}</>}
+                {version.used_by_package && <> · {t("Download package")}</>}
+                {version.used_by_video && <> · {t("Video poster or subtitles")}</>}
+              </p>)}
               <ReferenceUsage key={item.version_id} initiallyOpen endpoint={`/media/versions/${item.version_id}/usage`} onOpen={props.onOpenArticle}
                 change={can(session, "content") ? {kind: "media", id: item.version_id} : undefined}/>
             </section>}
-            {tab === "package" && <MediaPackageForm key={item.version_id} version={item} onDirty={value => {
-              dirty.current = value;
-              props.onDirty(value);
-            }}/>}
+            {tab === "package" && <MediaPackageForm key={item.version_id} version={item} onDirty={forms.package}/>}
           </div>
         </>}
       </div>

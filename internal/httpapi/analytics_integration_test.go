@@ -15,6 +15,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -323,4 +324,92 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 			t.Fatalf("searches csv %v", searches)
 		}
 	})
+}
+
+func TestAnalyticsRetention(t *testing.T) {
+	ctx, store := t.Context(), editorialAITestStore(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	site, host, kind := uuid.New(), uuid.New(), uuid.New()
+	must(store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "desk", Key: "post", Label: "Posts"}))
+	identity := access.New(store)
+	password := uuid.NewString()
+	actor, err := identity.CreateUser(ctx, site, "stats-retention", password, access.Admin, "", true)
+	must(err)
+	session, err := identity.SignIn(ctx, site, "stats-retention", password)
+	must(err)
+	digest, err := sessionDigest(session.Token)
+	must(err)
+	epoch, err := store.RuntimeEpoch(ctx)
+	must(err)
+	a := storage.OperationAuthority{Kind: storage.EditorialSession, SiteID: site, ActorID: actor, SessionDigest: digest, ExpectedEpoch: epoch}
+	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Retention", Body: []byte("[]")})
+	must(err)
+	now := time.Now().UTC()
+	day := func(ago int) time.Time { return now.AddDate(0, 0, -ago) }
+	service := analyticsservice.Service{Store: store, HostID: host, Now: func() time.Time { return now }}
+	for _, ago := range []int{0, 365} {
+		must(store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{At: day(ago), Totals: storage.AnalyticsTotals{Views: 365}, Articles: []storage.AnalyticsArticleCount{{ContentID: draft.ContentID, Locale: "en", Views: 365}}}))
+	}
+	for _, days := range []int{365, 400, 730} {
+		q := analyticsservice.Query{From: day(days - 1).Format(time.DateOnly)}
+		overview, err := service.Overview(ctx, a, q)
+		must(err)
+		article, err := service.Article(ctx, a, draft.ContentID, q)
+		must(err)
+		available := days == 365
+		var previous int64
+		if available {
+			previous = 365
+		}
+		if overview.Data.ComparisonAvailable != available || article.Data.ComparisonAvailable != available || overview.Data.Previous.Views != previous || article.Data.PreviousViews != previous || available && (overview.Data.Totals.Views != previous || article.Data.Items[0].Views != previous) {
+			t.Fatalf("incorrect comparison for %d days", days)
+		}
+	}
+	for ago, count := range map[int]int64{0: 2, 89: 1} {
+		must(store.RecordAnalyticsDay(ctx, site, host, storage.AnalyticsDayBatch{At: day(ago), Totals: storage.AnalyticsTotals{Searches: count}, Searches: []storage.AnalyticsSearchCount{{Locale: "en", Term: "retention", Searches: count}}}))
+	}
+	// Advance the report clock without pruning the stored terms.
+	for _, tc := range []struct {
+		today, to, visible int
+		total, hidden      int64
+	}{{0, 0, 1, 3, 0}, {-1, -1, 0, 3, 2}, {-1, 89, 0, 1, 0}} {
+		service.Now = func() time.Time { return day(tc.today) }
+		q := analyticsservice.Query{From: day(364).Format(time.DateOnly), To: day(tc.to).Format(time.DateOnly)}
+		overview, err := service.Overview(ctx, a, q)
+		must(err)
+		searches, err := service.Searches(ctx, a, q)
+		must(err)
+		q.Report = "searches"
+		file, err := service.ExportCSV(ctx, a, q)
+		must(err)
+		rows, err := csv.NewReader(file).ReadAll()
+		must(file.Close())
+		must(err)
+		if len(overview.Data.TopSearches) != tc.visible || len(searches.Data.Items) != tc.visible || len(rows) != 1+tc.visible || searches.Data.Searches != tc.total || overview.Data.Totals.Searches != tc.total || searches.Data.HiddenSearches != tc.hidden || overview.Data.HiddenSearches != tc.hidden {
+			t.Fatalf("unexpected search visibility for %+v", tc)
+		}
+	}
+	recorder := analytics.NewRecorder(store)
+	for _, hostName := range []string{"google.co.uk", "google.example.org"} {
+		r := httptest.NewRequest(http.MethodGet, "https://example.test/", nil)
+		r.Header.Set("Referer", "https://"+hostName+"/")
+		r.Header.Set("Accept", "text/html")
+		r.Header.Set("User-Agent", "Mozilla/5.0 Firefox/140.0")
+		recorder.View(r, site, host, "example.test", draft.ContentID, "en")
+	}
+	must(recorder.Flush())
+	refs, err := service.Referrers(ctx, a, analyticsservice.Query{})
+	must(err)
+	categories := map[string]string{}
+	for _, item := range refs.Data.Items {
+		categories[item.Host] = item.Category
+	}
+	if refs.Data.Categories["search"] != 1 || refs.Data.Categories["other"] != 1 || categories["google.co.uk"] != "search" || categories["google.example.org"] != "other" {
+		t.Fatalf("unexpected referrers %+v", refs.Data)
+	}
 }

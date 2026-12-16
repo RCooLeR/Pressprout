@@ -32,6 +32,203 @@ async function snapshot(page,name) {
   await page.screenshot({path:join(process.env.PRESSPROUT_LOCALE_SCREENSHOTS,name+".png")});
 }
 
+const titleField=page=>page.locator(".ps-article-title textarea");
+const slugField=page=>page.getByLabel("Slug",{exact:true});
+const createDraft=page=>page.getByRole("button",{name:"Create draft",exact:true}).click();
+
+async function startTranslation(page,locale) {
+  await page.goto(origin+`/admin/articles/${edition("en").content_id}`);
+  await page.getByRole("combobox",{name:"Article languages",exact:true}).selectOption("new:"+locale);
+  await page.getByRole("heading",{name:"New translation",exact:true}).waitFor();
+}
+
+for(const manual of [false,true]) test(`translation recovery restores the recorded language and ${manual?"custom":"source"} slug`,async()=>{
+  const {browser,page,errors}=await fixture(["en"]);
+  try {
+    await startTranslation(page,"fr");
+    await titleField(page).fill("Bonjour");
+    if(manual) await slugField(page).fill("bonjour");
+    await page.waitForFunction(async expected=>{
+      const db=await new Promise(resolve=>{
+        const request=indexedDB.open("pressprout-draft-recovery",1);
+        request.onsuccess=()=>resolve(request.result);
+      });
+      try {
+        if(!db.objectStoreNames.contains("copies")) return false;
+        return await new Promise(resolve=>{
+          const read=db.transaction("copies").objectStore("copies").getAll();
+          read.onsuccess=()=>resolve(read.result.some(({edits})=>edits.title==="Bonjour" && edits.slug===expected));
+        });
+      } finally {db.close();}
+    },manual?"bonjour":undefined);
+    await startTranslation(page,"de");
+    await page.getByRole("button",{name:"Recover edits"}).click();
+    await page.getByText("Edits recovered. Review them before saving.").waitFor();
+    assert.equal(await titleField(page).inputValue(),"Bonjour");
+    assert.equal(await titleField(page).getAttribute("lang"),"fr");
+    assert.equal(await slugField(page).inputValue(),manual?"bonjour":"article-en");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("translation conflict allows reviewing and accepting the new source before retry",async()=>{
+  const {browser,page,articles,errors}=await fixture(["en"]);
+  const source=articles[0], attempts=[];
+  try {
+    await page.route(origin+`/api/v1/content/${source.content_id}/translations`,route=>{
+      const request=route.request();
+      if(request.method()!=="POST") return route.fallback();
+      const body=request.postDataJSON();
+      attempts.push([request.headers()["if-match"],body.source_revision,body.title]);
+      if(attempts.length===1) return route.fulfill({status:412,json:{title:"Source changed"}});
+      return route.fulfill({json:{...edition("fr"),...body}});
+    });
+    await startTranslation(page,"fr");
+    await titleField(page).fill("Bonjour");
+    Object.assign(source,{title:"Revised source",version:4,draft_revision:3});
+    await createDraft(page);
+    const review=page.getByRole("link",{name:"Review source article ↗"});
+    assert.equal(await review.getAttribute("href"),"/admin/articles/"+source.content_id);
+    assert.equal(await review.getAttribute("target"),"_blank");
+    await page.getByRole("button",{name:"Use this source revision"}).click();
+    assert.match(await page.locator(".ps-editor-translation").innerText(),/Revised source.*revision 3/);
+    await createDraft(page);
+    await page.waitForURL("**/articles/"+edition("fr").content_id);
+    assert.deepEqual(attempts,[['"1"',1,"Bonjour"],['"4"',3,"Bonjour"]]);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("translation choices wait for every page and reserve languages in Trash",async()=>{
+  const {browser,page,articles,errors}=await fixture(["en"]);
+  try {
+    const endpoint=origin+`/api/v1/content/${articles[0].content_id}/translations`;
+    let resume;
+    const held=new Promise(resolve=>{resume=resolve;});
+    await page.route(endpoint+"**",async route=>{
+      if(!route.request().url().includes("after=")) return route.fulfill({json:{items:[edition("uk")],next:id(999),trashed_locales:["fr"]}});
+      await held;
+      return route.fulfill({json:{items:[edition("de")]}});
+    });
+    const requested=page.waitForRequest(endpoint+"?after="+id(999));
+    await page.goto(origin+`/admin/articles/${articles[0].content_id}`);
+    await requested;
+    assert.equal(await page.locator('option[value^="new:"]').count(),0);
+    resume();
+    const select=page.locator(".ps-locale-selector select");
+    await select.locator('option[value="new:ja"]').waitFor({state:"attached"});
+    assert.equal(await select.locator('option[value="new:fr"],option[value="new:de"]').count(),0);
+    assert.match(await select.locator('option[value="trashed:fr"]').textContent(),/Restore from Trash/);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("translation discovery failure offers no additions",async()=>{
+  const {browser,page,articles}=await fixture(["en"]);
+  try {
+    const endpoint=origin+`/api/v1/content/${articles[0].content_id}/translations`;
+    await page.route(endpoint,route=>route.fulfill({status:500,json:{title:"Unavailable"}}));
+    await page.goto(origin+`/admin/articles/${articles[0].content_id}`);
+    await page.locator(".ps-language-box summary").click();
+    await page.getByText(/Could not load translations/).waitFor();
+    assert.equal(await page.locator('.ps-locale-selector option[value^="new"]').count(),0);
+    assert.equal(await page.getByRole("button",{name:"Create translation"}).isDisabled(),true);
+  } finally {await browser.close();}
+});
+
+test("generic translation requires an available language and previews the current path",async()=>{
+  const {browser,page,articles,errors}=await fixture(["en","uk"]);
+  const source=articles[0],attempts=[];
+  source.path="/original";
+  try {
+    await page.route(origin+"/api/v1/site/reading",route=>route.fulfill({json:{default_locale:"en",locales:["fr","en","uk","de"].map(locale=>({locale}))}}));
+    await page.route(origin+`/api/v1/content/${source.content_id}/translations`,route=>{
+      if(route.request().method()!=="POST") return route.fallback();
+      const body=route.request().postDataJSON();
+      attempts.push(body.locale);
+      return route.fulfill({json:{...edition("fr"),...body}});
+    });
+    await page.goto(origin+`/admin/articles/${source.content_id}`);
+    const preview=page.locator(".ps-permalink-url");
+    assert.match(await preview.innerText(),/\/original$/);
+    await page.locator(".ps-language-box summary").click();
+    await page.getByRole("button",{name:"Create translation"}).click();
+    await page.getByRole("heading",{name:"New translation",exact:true}).waitFor();
+    await titleField(page).fill("Bonjour");
+    const language=page.locator(".ps-language-box select:enabled");
+    await language.waitFor();
+    assert.deepEqual(await language.locator("option").evaluateAll(options=>options.map(option=>option.value)),["","fr","de"]);
+    assert.equal(await language.evaluate(select=>select.validity.valueMissing),true);
+    await createDraft(page);
+    assert.deepEqual(attempts,[]);
+    await language.selectOption("fr");
+    assert.match(await preview.innerText(),/\/fr\/article-en$/);
+    await slugField(page).fill("bonjour");
+    assert.match(await preview.innerText(),/\/fr\/bonjour$/);
+    await language.selectOption("de");
+    assert.match(await preview.innerText(),/\/de\/bonjour$/);
+    await language.selectOption("fr");
+    await createDraft(page);
+    await page.waitForURL("**/articles/"+edition("fr").content_id);
+    assert.deepEqual(attempts,["fr"]);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+async function startDraft(page,save) {
+  await page.route(origin+"/api/v1/content",route=>route.request().method()==="POST"?save(route):route.fallback());
+  await page.goto(origin+"/admin/articles/new");
+  await titleField(page).fill("First");
+  await slugField(page).fill("first");
+  await createDraft(page);
+}
+
+test("sidebar New article opens a blank draft after creation and guards later edits",async()=>{
+  const {browser,page,errors}=await fixture(["en"]);
+  try {
+    const saved={...edition("fr"),title:"First",slug:"first",locale:"en"};
+    await startDraft(page,route=>route.fulfill({json:saved}));
+    await page.waitForURL("**/articles/"+saved.content_id);
+    const link=page.getByRole("link",{name:"New article",exact:true});
+    await titleField(page).fill("Second");
+    page.once("dialog",dialog=>dialog.dismiss());
+    await link.click();
+    assert.equal(await titleField(page).inputValue(),"Second");
+    await titleField(page).fill("First");
+    await link.click();
+    await page.waitForURL("**/articles/new");
+    assert.equal(await titleField(page).inputValue(),"");
+    assert.equal(await slugField(page).inputValue(),"");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("late article creation leaves the newly opened article and its edits in place",async()=>{
+  const {browser,page,errors}=await fixture(["en"]);
+  try {
+    let release;
+    const pending=new Promise(resolve=>{release=resolve;});
+    const started=page.waitForRequest(request=>request.method()==="POST" && request.url()===origin+"/api/v1/content");
+    await startDraft(page,async route=>{
+      await pending;
+      await route.fulfill({json:edition("fr")});
+    });
+    await started;
+    await page.getByRole("button",{name:"All articles",exact:true}).click();
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator(".ps-row-title",{hasText:"Article en"}).click();
+    await page.waitForURL("**/articles/"+edition("en").content_id);
+    await titleField(page).fill("Keep this");
+    const saved=page.waitForResponse(response=>response.request().method()==="POST" && response.url()===origin+"/api/v1/content");
+    release();
+    await (await saved).finished();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.equal(page.url(),origin+"/admin/articles/"+edition("en").content_id);
+    assert.equal(await titleField(page).inputValue(),"Keep this");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
 test("thirty editions fit one selector while status and unsaved navigation protection remain intact",{timeout:60000},async()=>{
   const {browser,page,writes,errors}=await fixture();
   const messages=JSON.parse(await readFile(new URL("../src/locales/uk.json",import.meta.url),"utf8"))["features/editor/editor-messages"];
@@ -102,6 +299,38 @@ test("Arabic mobile edition navigation supports the keyboard without translation
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await page.waitForURL(url=>!url.pathname.endsWith(edition("ar").content_id));
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("missing recovery base keeps the browser copy and server draft separate",async()=>{
+  const {browser,page,articles,writes,errors}=await fixture(["en"]);
+  const current=articles[0];
+  try {
+    await page.goto(origin+`/admin/articles/${current.content_id}`);
+    await titleField(page).fill("Local title");
+    await page.waitForFunction(async ()=>{
+      const db=await new Promise(resolve=>{
+        const request=indexedDB.open("pressprout-draft-recovery",1);
+        request.onsuccess=()=>resolve(request.result);
+      });
+      try {
+        if(!db.objectStoreNames.contains("copies")) return false;
+        return await new Promise(resolve=>{
+          const read=db.transaction("copies").objectStore("copies").getAll();
+          read.onsuccess=()=>resolve(read.result.some(({edits})=>edits.title==="Local title"));
+        });
+      } finally {db.close();}
+    });
+    Object.assign(current,{version:2,draft_revision:2,title:"Server title"});
+    await page.route(origin+`/api/v1/content/${current.content_id}/revisions/1`,route=>route.fulfill({status:404,json:{title:"Missing revision"}}));
+    await page.reload();
+    const recover=page.getByRole("button",{name:"Recover edits"});
+    await recover.click();
+    await page.getByText(/The original revision is unavailable/).waitFor();
+    assert.equal(await titleField(page).inputValue(),"Server title");
+    assert.equal(await recover.count(),1);
+    assert.deepEqual(writes,[]);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });

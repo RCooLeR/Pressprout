@@ -9,7 +9,26 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
+
+func TestSignedPromotionExcerpts(t *testing.T) {
+	merge := contentPromotionMerge{includeExcerpts: true}
+	text := strings.Repeat("\u0430", 400)
+	merge.choose("title", rawPromotionValue("original"), rawPromotionValue(text+"more"), rawPromotionValue("Local"))
+	change := merge.changes[0]
+	if change.IncomingExcerpt != text+"\u2026" || change.LocalExcerpt != "Local" || change.Resolution != "conflict" {
+		t.Fatalf("unexpected conflict: %+v", change)
+	}
+}
+
+func TestPromotionBodyBlockLimit(t *testing.T) {
+	body := rawPromotionValue(map[string]any{"format": "pressprout.blocks", "version": 1, "blocks": make([]struct{}, 1001)})
+	if _, err := prepareCanonicalRevisionBody(body, nil); !errors.Is(err, ErrInvalid) || !errors.Is(err, content.ErrBlockLimit) {
+		t.Fatalf("expected invalid body with block limit cause, got %v", err)
+	}
+}
 
 func TestContentPromotionContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
@@ -98,6 +117,39 @@ func TestContentPromotionContract(t *testing.T) {
 		must(err)
 		return snap
 	}
+	t.Run("merged block limit", func(t *testing.T) {
+		blocks := make([]map[string]any, 999)
+		for i := range blocks {
+			blocks[i] = block(uuid.New(), "Base")
+		}
+		document := func(extra ...map[string]any) json.RawMessage {
+			return rawPromotionValue(map[string]any{"format": "pressprout.blocks", "version": 1, "blocks": append(blocks, extra...)})
+		}
+		base := newDraft("Large", document())
+		batch := ContentPromotionInput{SiteID: targetSite, ActorID: targetActor, HostID: contractHost, Package: export(base),
+			Targets: []ContentPromotionTarget{{SourceContentID: base.ContentID, TypeID: targetType, Locale: "en"}}}
+		dest := apply(batch, uuid.New(), preview(batch)).Entries[0]
+		addition := uuid.New()
+		next := save(sourceSite, sourceType, sourceActor, base.ContentID, "Updated", document(block(addition, "Source")), base.Values)
+		save(targetSite, targetType, targetActor, dest.ContentID, base.Title, document(block(uuid.New(), "Local")), base.Values)
+		batch.Package = export(next)
+		choices := map[string]string{"body.order": "source"}
+		batch.Targets[0].Choices = choices
+		if conflicts := preview(batch).Entries[0].Conflicts; !slices.Equal(conflicts, []string{"merged_block_limit"}) {
+			t.Fatalf("unexpected conflicts: %v", conflicts)
+		}
+		choices["body.blocks."+addition.String()] = "local"
+		plan := preview(batch)
+		if item := plan.Entries[0]; len(item.Conflicts) != 0 || item.Action != "update" {
+			t.Fatalf("expected a savable update: %+v", item)
+		}
+		saved := apply(batch, uuid.New(), plan).Entries[0]
+		result, err := store.GetRevision(ctx, dest.ContentID, targetType, saved.Revision)
+		must(err)
+		if view, ok := splitPromotionBlocks(result.Body); !ok || len(view.blocks) != 1000 || view.blocks[addition.String()] != nil || result.Title != "Updated" {
+			t.Fatal("expected updated title and 1,000 local blocks")
+		}
+	})
 	incoming := save(sourceSite, sourceType, sourceActor, source.ContentID, source.Title, body("Shared introduction", "Legal v2"), values("Shared summary"))
 	local := save(targetSite, targetType, targetActor, created.ContentID, source.Title, body("Local introduction", "Legal v1"), values("Local summary"))
 	in.Package = export(incoming)

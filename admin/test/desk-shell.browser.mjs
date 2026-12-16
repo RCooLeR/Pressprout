@@ -20,6 +20,7 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
     body:{format:"pressprout.blocks", version:1, blocks:[]}, values:[]};
   const reading = {version:1, default_locale:"en", posts_per_page:20, feed_items:20, feed_content:"links", locales:[{locale:"en"}]};
   const requests = [];
+  let operations = {version:0, trace_every:0, trace_retention_minutes:15, maintenance_message:""};
   const errors = [];
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -38,6 +39,10 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
       requests.push(`${request.method()} ${path}${url.search}`);
       if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
         public_origin:"https://public.example"});
+      if (path === "/api/v1/settings/operations") {
+        if (request.method() === "PUT") operations = {...request.postDataJSON(), version:operations.version + 1};
+        return reply({settings:operations});
+      }
       if (path === "/api/v1/types") return reply({items:[type]});
       if (path.startsWith("/api/v1/types/")) return reply({version:1, definition:{...type, fields:[]}});
       if (path === "/api/v1/content" && url.searchParams.get("status") === "trash") {
@@ -123,6 +128,22 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
     assert.equal(new URL(page.url()).searchParams.get("publication_event"), "e1");
     await page.goto(origin + "/admin/no-such-screen");
     await page.getByRole("heading", {name:"This screen is not available", exact:true}).waitFor();
+
+    await page.goto(origin + "/admin/settings/operations");
+    const message = page.getByRole("textbox", {name:"Maintenance message", exact:true});
+    const save = page.getByRole("button", {name:"Save operational settings"});
+    for (const letter of ["ї", "🌻"]) {
+      await message.fill(letter.repeat(500));
+      await save.click();
+      await page.getByText("Operational settings saved and applied live.").waitFor();
+      assert.equal(operations.maintenance_message, letter.repeat(500));
+      assert.equal(await message.inputValue(), letter.repeat(500));
+    }
+    await message.fill("🌻".repeat(501));
+    await save.click();
+    await page.getByText("The maintenance message cannot exceed 500 characters.").waitFor();
+    assert.equal(operations.version, 2);
+    await message.fill(operations.maintenance_message);
 
     // The Polish pack comes from each catalog.
     await page.goto(origin + "/admin/trash");

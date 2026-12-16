@@ -32,7 +32,7 @@ export function AnalyticsArticle({id, session, location}: {id: string; session: 
   const missing = report.error instanceof APIError && report.error.status === 404;
   // Languages past the fourth share the last colour; the table names every one.
   const series = (data?.items ?? []).map((item, index) => ({label: item.locale, tone: tones[Math.min(index, tones.length - 1)]}));
-  const change = data ? percentChange(total, data.previous_views) : undefined;
+  const change = data?.comparison_available ? percentChange(total, data.previous_views) : undefined;
   const live = main?.status === "published" ? publicURL(session.public_origin, main.path) : undefined;
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
@@ -73,7 +73,7 @@ export function AnalyticsArticle({id, session, location}: {id: string; session: 
         <PostBox title={t("Summary")} className="ps-an-box">
           <dl className="ps-an-facts">
             <dt>{t("Views")}</dt><dd>{format.count(total)}</dd>
-            <dt>{t("Period before")}</dt><dd>{format.count(data.previous_views)}{change !== undefined && <> ({(change > 0 ? "+" : "") + change}%)</>}</dd>
+            {data.comparison_available && <><dt>{t("Period before")}</dt><dd>{format.count(data.previous_views)}{change !== undefined && <> ({(change > 0 ? "+" : "") + change}%)</>}</dd></>}
             {best && best.views > 0 && <><dt>{t("Busiest day")}</dt><dd>{t("{day}: {count} views", {day: formatLongDay(best.date, format.locale), count: format.count(best.views)})}</dd></>}
           </dl>
         </PostBox>

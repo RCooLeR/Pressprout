@@ -163,7 +163,7 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 		return err
 	}
 	var nextReport time.Time
-	if err := store.ExpectModulePackages(registry.Packages()); err != nil {
+	if err := store.UseModuleRegistry(registry); err != nil {
 		return err
 	}
 	if err := checkActiveModules(ctx, store, registry); err != nil {
@@ -173,7 +173,9 @@ func runWorker(ctx context.Context, store *storage.Store, registry *extension.Re
 	var poolWG sync.WaitGroup
 	var poolCancel context.CancelFunc
 	pool := jobs.NewPool(store, siteID, "")
-	modules.RegisterPoolJobs(ctx, registry, store, siteID, pool)
+	if err := modules.RegisterPoolJobs(ctx, registry, store, siteID, pool); err != nil {
+		return err
+	}
 	if !once {
 		poolCtx, cancelPool := context.WithCancel(ctx)
 		poolCancel = cancelPool

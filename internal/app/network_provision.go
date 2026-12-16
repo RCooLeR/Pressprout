@@ -89,7 +89,7 @@ func networkProvisionCommand(output io.Writer) *cli.Command {
 				}
 				// Claim once, after the read-only preflight and before migrating
 				// the target. Concurrent retries cannot initialize a second site.
-				bound, err := primary.BindNetworkProvision(ctx, home.SiteID, key, destination)
+				bound, err := primary.BindNetworkProvision(ctx, home.SiteID, key, plan.SiteID, destination)
 				if err != nil {
 					return err
 				}

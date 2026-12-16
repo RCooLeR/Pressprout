@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Ostavite komentar",
   "discussion.respond": "Odgovori korisniku {0}",
   "discussion.display-name": "Prikazano ime",
+  "discussion.byte-limit": "Ograničenje broja bajtova u UTF-8",
+  "discussion.too-long": "Skratite tekst kako ne bi premašio dopušteni broj bajtova.",
   "discussion.comment": "Komentar",
   "discussion.submit": "Pošalji na odobrenje",
   "discussion.pending": "Hvala. Vaš komentar čeka odobrenje.",

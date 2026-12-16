@@ -251,7 +251,7 @@ async function authorNestedACF(page, slug) {
   const section = n => group(page, `sections · Row ${n}`);
   const feature = group(section(1), "feature");
   const notice = group(section(2), "notice");
-  const details = n => group(group(feature, `entries · Row ${n}`), "details · Row 1");
+  const details = n => group(group(feature, `entries · Row ${n}`), "details");
   const tab = (entry, name) => entry.getByRole("tab", {name, exact:true});
   const tags = entry => group(entry, "tags");
   // New modules come from the layout picker.
@@ -275,32 +275,26 @@ async function authorNestedACF(page, slug) {
   const minimum = page.getByRole("status").filter({hasText:"Add 1 more notice row to reach the minimum of 1."});
   await visible(minimum);
   assert.equal(await minimum.locator("input").evaluate(control => control.checkValidity()), false);
-  assert.equal(await field(feature, "caption").count(), 0);
-  await button(feature, "Add caption").click();
   assert.equal(await field(feature, "caption").inputValue(), "Default field caption");
   await field(feature, "caption").fill("Transect survey");
   for (const [index, score] of ["3", "8"].entries()) {
     await button(feature, "Add entries row").click();
-    await button(group(feature, `entries · Row ${index+1}`), "Add details row").click();
     const entry = details(index+1);
-    await button(entry, "Add score").click();
     await field(entry, "score").fill(score);
     await tab(entry, "Measurement").focus();
     await page.keyboard.press("ArrowDown");
     assert.equal(await tab(entry, "Display").getAttribute("aria-selected"), "true");
     assert.equal(await tab(entry, "Field notes").count(), 0);
-    await button(entry, "Add visible").click();
+    await button(entry, "Use default for visible").click();
     assert.equal(await field(entry, "visible").isChecked(), true);
     await field(entry, "visible").setChecked(index === 0);
-    assert.equal(await tags(entry).count(), 0);
-    await button(entry, "Add tags").click();
+    await button(entry, "Use default for tags").click();
     assert.equal(await field(tags(entry), "Trail").isChecked(), true);
     assert.equal(await field(tags(entry), "Weather").isChecked(), false);
     if (index === 0) {
       await field(tags(entry), "Trail").uncheck();
       await field(tags(entry), "Weather").check();
       await tab(entry, "Field notes").click();
-      await button(entry, "Add note").click();
       await field(entry, "note").fill("Sheltered observation point");
     }
   }
@@ -310,20 +304,17 @@ async function authorNestedACF(page, slug) {
 
   await addModule("notice");
   assert.equal(await minimum.count(), 0);
-  await button(notice, "Add headline").click();
   const headline = notice.getByLabel(/^headline/);
   await headline.fill("North gate\nOpen at noon");
-  await button(notice, "Add tone").click();
   const tone = notice.getByLabel(/^tone/);
-  // The source default was retired. A new row starts on the first declared
-  // choice, and reopening the saved draft must keep the editor's replacement.
+  // A retired default falls back to the first available choice.
   assert.equal(await tone.locator("option:checked").textContent(), "Information");
   await tone.selectOption({label:"Warning"});
   await button(page, "Create draft").click();
   await visible(page.getByText("Draft created.", {exact:true}));
 
   // Save a nested edit, then reopen the article so every assertion reads SQL-backed state.
-  await button(tags(details(2)).locator(".."), "Remove value").click();
+  await field(tags(details(2)), "Trail").uncheck();
   await tab(details(2), "Measurement").click();
   await field(details(2), "score").fill("13");
   await button(page, "Save draft").click();
@@ -340,8 +331,8 @@ async function authorNestedACF(page, slug) {
   assert.equal(await field(details(2), "visible").isChecked(), false);
   assert.equal(await field(tags(details(1)), "Trail").isChecked(), false);
   assert.equal(await field(tags(details(1)), "Weather").isChecked(), true);
-  assert.equal(await tags(details(2)).count(), 0);
-  await visible(button(details(2), "Add tags"));
+  assert.equal(await field(tags(details(2)), "Trail").isChecked(), false);
+  await visible(button(details(2), "Use default for tags"));
   await tab(details(1), "Field notes").click();
   assert.equal(await field(details(1), "note").inputValue(), "Sheltered observation point");
   assert.equal(await tab(details(2), "Field notes").count(), 0);
@@ -426,18 +417,18 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
   await openMenuEntry(page, "Articles");
   await chooseArticle(page, `ACF field report ${slug}`);
   const feature = group(group(page, "sections · Row 1"), "feature");
-  const details = number => group(group(feature, `entries · Row ${number}`), "details · Row 1");
+  const details = number => group(group(feature, `entries · Row ${number}`), "details");
   assert.equal(await field(feature, "caption").inputValue(), "Transect survey");
   for (const number of [1, 2]) await details(number).getByRole("tab", {name: "Display", exact: true}).click();
   assert.equal(await field(details(1), "visible").isChecked(), true);
   const existingTags = group(details(1), "tags");
   assert.equal(await field(existingTags, "Trail").isChecked(), false);
   assert.equal(await field(existingTags, "Weather").isChecked(), true);
-  await button(details(2), "Add tags").click();
+  await button(details(2), "Use default for tags").click();
   const addedTags = group(details(2), "tags");
   assert.equal(await field(addedTags, "Trail").isChecked(), true);
   assert.equal(await field(addedTags, "Weather").isChecked(), true);
-  await button(page, "Add default_probe").click();
+  await button(page, "Use default for default_probe").click();
   assert.equal(await field(page, "default_probe").inputValue(), "");
   await button(page, "Save draft").click();
   await visible(page.getByText("Draft saved.", {exact: true}));
@@ -822,8 +813,21 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
   assert.equal(await layout.inputValue(), "");
   await field(page, "Title").fill(title);
   await layout.selectOption({label: "Field dispatch"});
+  const category = await page.evaluate(async slug => {
+    const created = await fetch("/api/v1/taxonomy/terms", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({kind:"category", locale:"en", label:slug, slug})});
+    if (created.status !== 201) throw new Error("Could not create historical category");
+    return (await created.json()).term_id;
+  }, `dispatch-category-${slug}`);
+  // Seed only revision 2 with a term. Both saves still go to the live fixture.
+  const contentURL = /\/api\/v1\/content\/[^/?]+$/;
+  const seedCategory = route => route.request().method() === "PUT"
+    ? route.continue({postData:JSON.stringify({...route.request().postDataJSON(), term_ids:[category]})})
+    : route.continue();
+  await page.route(contentURL, seedCategory);
   await button(page, "Save draft").click();
   await visible(page.getByText("Draft saved.", {exact: true}));
+  await page.unroute(contentURL, seedCategory);
   await page.reload();
   await chooseArticle(page, title);
   assert.equal(await layout.inputValue(), "field-dispatch");
@@ -901,30 +905,50 @@ async function authorArticleLayout(page, workspace, publicSite, previewSite, slu
     }
 
     await layout.selectOption({label: "Theme default"});
+    const clearCategory = route => route.request().method() === "PUT"
+      ? route.continue({postData:JSON.stringify({...route.request().postDataJSON(), term_ids:[]})})
+      : route.continue();
+    await page.route(contentURL, clearCategory);
     await button(page, "Save draft").click();
     await visible(page.getByText("Draft saved.", {exact: true}));
+    await page.unroute(contentURL, clearCategory);
+    assert.equal(await page.evaluate(async id =>
+      (await fetch(`/api/v1/taxonomy/terms/${id}?locale=en`, {method:"DELETE"})).ok, category), true);
     assert.equal((await reader.reload())?.status(), 200);
     await visible(reader.locator(marker));
 
-    await button(page, "Publish").click();
+    // Removing the category advanced the live projection's version. Reload before publishing the draft.
+    const stalePublication = page.waitForResponse(response => response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/publication"));
+    await button(page, "Publish draft revision 3").click();
+    assert.equal((await stalePublication).status(), 412);
+    await visible(page.getByText("This version has changed. Reload it before saving again.", {exact:true}));
+    await page.reload();
+    await chooseArticle(page, title);
+    // Removing a live term copied both the public edition (4) and the current draft (5).
+    await button(page, "Publish draft revision 5").click();
     await visible(page.getByText("Publication updated.", {exact: true}));
     assert.equal((await reader.reload())?.status(), 200);
     await visible(reader.getByRole("heading", {name: title, exact: true}));
     assert.equal(await reader.locator(marker).count(), 0);
 
+    await button(page, "Browse").click();
     await field(page, "Compare with saved draft").selectOption("2");
     await visible(page.locator("dd").filter({hasText: /^Field dispatch$/}));
     await visible(page.locator("dd").filter({hasText: /^Theme default$/}));
-    // The two older revisions differ even though the live page retains revision 3.
+    // Compare the two older revisions without changing live revision 5.
     await field(page, "Compare against").selectOption("1");
     await visible(page.getByText("Comparison title", {exact: true}));
     await visible(page.getByText(originalTitle, {exact: true}));
     await page.getByText("Article body · Matches comparison revision", {exact: true}).click();
     const leftBody = await field(page, "Article body, selected revision").inputValue();
     assert.deepEqual(JSON.parse(leftBody), JSON.parse(await field(page, "Article body, comparison revision").inputValue()));
+    await page.getByText("Assigned term IDs · Changed", {exact:true}).click();
+    assert.deepEqual(JSON.parse(await field(page, "Assigned term IDs, selected revision").inputValue()), [category]);
     await visible(button(page, "Restore revision 1 as new draft"));
     await button(page, "Restore revision 2 as new draft").click();
     await visible(page.getByText("Revision 2 restored as a new draft.", {exact: true}));
+    await visible(page.getByRole("alert").filter({hasText:"The restored draft omits terms no longer available in this language."}).filter({hasText:category}));
     assert.equal(await layout.inputValue(), "field-dispatch");
     assert.equal((await reader.reload())?.status(), 200);
     assert.equal(await reader.locator(marker).count(), 0);
@@ -1269,7 +1293,7 @@ async function inspectRepeatedSQL(page) {
   await openMenuEntry(page, "Articles");
 }
 
-test("diagnostics load selected traces and recover from unavailable details", {timeout: 30000}, async () => {
+test("diagnostics load selected traces and recover from unavailable details [mocked]", {timeout: 30000}, async () => {
   const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
@@ -2266,6 +2290,39 @@ test("media rights history and territorial expiration stay separate from file ve
   } finally {await browser.close();}
 });
 
+test("Installed Desk publishes and withdraws a public download", {timeout: 90000}, async () => {
+  const {admin, publicSite, password, browser} = await openBrowserFixture();
+  try {
+    const page = await browser.newPage({locale: "en-US"});
+    await openEditorialSession(page, admin, "browser-admin", password);
+    const name = `handout-${randomUUID()}.txt`;
+    const text = "A public handout from the installed Desk.";
+    const upload = await page.request.post(new URL(`/api/v1/media/files?name=${name}`, admin).href, {
+      headers: {Origin: admin.origin, "Content-Type": "application/octet-stream"}, data: Buffer.from(text),
+    });
+    assert.equal(upload.status(), 201);
+    await page.goto(new URL("/admin/downloads/new", admin).href);
+    await page.getByRole("button", {name: "Choose files from the media library"}).click();
+    await pickMedia(page, "Files for the download", [name], "Use these files", name);
+    await page.getByRole("button", {name: "Create download"}).click();
+    await page.waitForURL(/\/admin\/downloads\/[a-f0-9-]{36}\?created=1$/);
+    const id = new URL(page.url()).pathname.split("/").at(-1);
+    const box = page.getByRole("region", {name: "Public URL"});
+    await box.getByRole("button", {name: "Publish", exact: true}).click();
+    const address = await box.getByRole("textbox", {name: "Public URL"}).inputValue();
+    assert.equal(address, new URL(`/download/public/${id}`, publicSite).href);
+    const reader = await browser.newContext();
+    const response = await reader.request.get(address);
+    assert.equal(response.status(), 200);
+    assert.equal(await response.text(), text);
+    await box.getByRole("button", {name: "Unpublish"}).click();
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.equal((await reader.request.get(address)).status(), 404);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Downloads desk reports package transfers only to site operators", {timeout: 90000}, async () => {
   const {admin, publicSite, password, browser} = await openBrowserFixture();
   try {
@@ -2392,16 +2449,18 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     await visible(page.getByText("Add 1 more notice row to reach the minimum of 1.", {exact:true}));
     const feature = page.getByRole("group", {name:"feature", exact:true});
     const nested = i => feature.getByRole("group", {name:`entries · Row ${i}`, exact:true})
-      .getByRole("group", {name:"details · Row 1", exact:true});
+      .getByRole("group", {name:"details", exact:true});
     for (const [index, score] of ["3", "8"].entries()) {
       await button(feature, "Add entries row").click();
-      await button(feature.getByRole("group", {name:`entries · Row ${index + 1}`, exact:true}), "Add details row").click();
-      await button(nested(index + 1), "Add score").click();
       await field(nested(index + 1), "score").fill(score);
     }
     await nested(2).getByRole("tab", {name:"Display", exact:true}).click();
     await field(nested(1), "score").fill("-");
-    // The raw values box starts collapsed; read its textarea directly.
+    // The raw values box starts hidden. Enable it to compare stored occurrences after reordering.
+    const options = page.locator(".ps-editor-screen-options");
+    await button(options, "Screen options").click();
+    await options.getByRole("checkbox", {name:"Custom field values JSON", exact:true}).check();
+    await button(options, "Screen options").click();
     const valuesBefore = JSON.parse(await page.locator('textarea[aria-label="Custom field values JSON"]').inputValue());
     const scoreRow = value => valuesBefore.find(row => row.decimal_value === value);
     const entryFor = row => valuesBefore.find(entry => entry.value_id ===
@@ -2417,7 +2476,7 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     const custom = page.getByRole("region", {name:"Користувацькі поля", exact:true}).first();
     await visible(custom.getByText("Додайте ще 1 рядок для макета «notice», щоб досягти мінімуму (1).", {exact:true}));
     const entry = i => feature.getByRole("group", {name:`entries · Рядок ${i}`, exact:true});
-    const detail = i => entry(i).getByRole("group", {name:"details · Рядок 1", exact:true});
+    const detail = i => entry(i).getByRole("group", {name:"details", exact:true});
     await visible(detail(1).getByRole("tablist", {name:"Вкладки полів", exact:true}));
     assert.equal(await detail(2).getByRole("tab", {name:"Display", exact:true}).getAttribute("aria-selected"), "true");
     assert.equal(await field(detail(1), "score").inputValue(), "-");
@@ -2432,8 +2491,8 @@ test("nested custom fields preserve authored values, tabs, and order when the de
     assert.equal(await field(detail(1), "score").inputValue(), "8");
     assert.equal(await field(detail(2), "score").inputValue(), "13");
 
-    await button(custom, "Додати модуль «sections»").click();
-    await page.getByRole("group", {name:"Компонування «sections»", exact:true}).getByRole("button", {name:/^notice/}).click();
+    await button(custom, "Додати модуль у «sections»").click();
+    await page.getByRole("group", {name:"Макети «sections»", exact:true}).getByRole("button", {name:/^notice/}).click();
     const created = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/content" &&
       response.request().method() === "POST");
     await button(page, "Створити чернетку").click();
@@ -2457,7 +2516,7 @@ test("nested custom fields preserve authored values, tabs, and order when the de
   }
 });
 
-test("publication event lookup works with sampling disabled and supersedes stale requests", {timeout: 30000}, async () => {
+test("publication event lookup works with sampling disabled and supersedes stale requests [mocked]", {timeout: 30000}, async () => {
   const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
@@ -3093,7 +3152,7 @@ test("selective reference changes preserve unselected pins and immutable media h
     await open(selected.title);
     await insertBodyBlock(page, "Add reusable section");
     await button(page, "Choose reusable section").click();
-    await field(page, "Saved section").selectOption(section.content_id);
+    await field(page, "Saved section").selectOption(`${section.content_id}:${section.draft_revision}`);
     await button(page, "Link to saved revision").click();
     const linked = page.waitForResponse(response => response.url() === url(`content/${selected.content_id}`) &&
       response.request().method() === "PUT");
@@ -3180,7 +3239,7 @@ test("selective reference changes preserve unselected pins and immutable media h
 test("editorial campaign proposals become schedules only after publisher authorization", {timeout: 90000}, async () => {
   const {admin, publicSite, password, browser} = await openBrowserFixture();
   try {
-    const proposer = await browser.newPage({locale: "en-US", timezoneId:"UTC"});
+    const proposer = await browser.newPage({locale: "en-US", timezoneId:"America/New_York"});
     const publisher = await browser.newPage({locale: "en-US", timezoneId:"UTC"});
     const local = await browser.newPage({locale: "en-US", timezoneId:"UTC"});
     await openEditorialSession(publisher, admin, "browser-admin", password);
@@ -3204,8 +3263,15 @@ test("editorial campaign proposals become schedules only after publisher authori
     const english = await create("en-US", `English campaign ${suffix}`);
     const ukrainian = await create("uk", `Ukrainian campaign ${suffix}`);
     const englishPath = `/${english.locale}/campaign-${suffix}`;
-    await write(publisher, "POST", `content/${english.content_id}/publication`, 200,
+    const live = await write(publisher, "POST", `content/${english.content_id}/publication`, 200,
       {revision:english.draft_revision, path:englishPath, visibility:"public"}, english.version);
+    const year = new Date().getUTCFullYear() + 2;
+    const sunday = 1 + (7 - new Date(Date.UTC(year, 10, 1)).getUTCDay()) % 7;
+    const date = `${year}-11-${String(sunday).padStart(2, "0")}`;
+    await write(publisher, "PUT", `content/${english.content_id}/schedule`, 200, {
+      action:"withdraw", expected_public_revision:live.published_revision, expected_publication_generation:live.generation,
+      expected_generation:0, due_at:`${date}T08:00:00Z`, timezone:"UTC",
+    }, live.version);
     const openDesk = async page => {
       await openMenuEntry(page, "Calendar");
       await page.getByText("Publication campaigns", {exact:true}).click();
@@ -3224,11 +3290,16 @@ test("editorial campaign proposals become schedules only after publisher authori
     const englishFields = editing.getByRole("group", {name:new RegExp(english.title)});
     const ukrainianFields = editing.getByRole("group", {name:new RegExp(ukrainian.title)});
     await field(englishFields, "Campaign action").selectOption("withdraw");
-    const due = new Date(Date.now() + 3_600_000).toISOString().slice(0, 16);
-    await field(englishFields, "Due at (UTC)").fill(due);
-    await field(ukrainianFields, "Due at (UTC)").fill(due);
+    await field(englishFields, "Due at (America/New_York)").fill(`${date}T03:00`);
+    await field(ukrainianFields, "Due at (America/New_York)").fill(`${date}T01:45`);
+    await field(ukrainianFields, "End at (optional)").fill(`${date}T01:15`);
+    await ukrainianFields.getByRole("combobox", {name:"Due time occurrence", exact:true}).selectOption(`${date}T05:45:00.000Z`);
+    await ukrainianFields.getByRole("combobox", {name:"End time occurrence", exact:true}).selectOption(`${date}T05:15:00.000Z`);
     const ukrainianPath = `/uk/campaign-${suffix}`;
     await field(ukrainianFields, "Publication path").fill(ukrainianPath);
+    await button(editing, "Propose campaign").click();
+    await visible(editing.getByText(/Choose a valid end time after publication/));
+    await ukrainianFields.getByRole("combobox", {name:"End time occurrence", exact:true}).selectOption(`${date}T06:15:00.000Z`);
     const proposed = proposer.waitForResponse(response => response.url() === url("editorial-campaigns") &&
       response.request().method() === "POST");
     await button(editing, "Propose campaign").click();
@@ -3237,7 +3308,10 @@ test("editorial campaign proposals become schedules only after publisher authori
     const group = await saved.json();
     await visible(editing.getByRole("heading", {name, exact:true}));
     assert.equal(await button(editing, "Authorize and schedule campaign").count(), 0);
-    assert.equal((await publisher.request.get(url(`content/${english.content_id}/schedule`))).status(), 404);
+    const window = group.members.find(member => member.content_id === ukrainian.content_id);
+    assert.equal(window.due_at, `${date}T05:45:00Z`);
+    assert.equal(window.end_at, `${date}T06:15:00Z`);
+    assert.equal((await (await publisher.request.get(url(`content/${english.content_id}/schedule`))).json()).action, "withdraw");
     const localList = await (await local.request.get(url("editorial-campaigns"))).json();
     assert.equal(localList.items.some(item => item.campaign_id === group.campaign_id), false);
     assert.equal((await local.request.get(url(`editorial-campaigns/${group.campaign_id}`))).status(), 404);
@@ -3246,11 +3320,14 @@ test("editorial campaign proposals become schedules only after publisher authori
     const details = reviewing.getByRole("region", {name:"Campaign proposal"});
     await visible(details.getByText(/en-US · Revision 1 · Withdraw/));
     await visible(details.getByText(/uk · Revision 1 · Publish/));
+    await visible(details.getByText(/Pending action to replace · Withdraw/));
+    assert.equal(await button(details, "Authorize and schedule campaign").isDisabled(), true);
+    await field(details, "Replace the pending actions shown above").check();
     await button(details, "Authorize and schedule campaign").click();
     await visible(details.getByRole("status").filter({hasText:"Campaign authorized"}));
     const retry = await write(publisher, "POST", `editorial-campaigns/${group.campaign_id}/authorize`, 200);
     assert.equal(retry.receipt.length, 2);
-    assert.deepEqual(retry.receipt.map(item => item.generation), [1, 1]);
+    assert.deepEqual(retry.receipt.map(item => item.generation).sort(), [1, 2]);
     assert.equal((await publisher.request.get(new URL(englishPath, publicSite).href)).status(), 200);
     assert.equal((await publisher.request.get(new URL(ukrainianPath, publicSite).href)).status(), 404);
   } finally { await browser.close(); }
@@ -3304,15 +3381,32 @@ test("editorial calendar groups scheduled revisions by civil date and respects o
     const renderDates = async editor => {
       await openMenuEntry(editor, "Calendar");
       await visible(editor.getByRole("heading", {name:"Editorial calendar"}));
-      await field(editor, "Time zone").fill("America/New_York");
+      await editor.getByRole("combobox", {name:"Time zone", exact:true}).selectOption("America/New_York");
       await field(editor, "From").fill(date);
       await field(editor, "Through").fill(date);
       await button(editor, "Show dates").click();
-      const day = editor.getByRole("region", {name:date, exact:true});
+      const day = editor.locator(`.ps-calendar-day:has(h2 time[datetime="${date}"])`);
       await visible(day);
       return day;
     };
     const day = await renderDates(page);
+    const next = new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
+    const paging = async route => {
+      const after = new URL(route.request().url()).searchParams.has("after");
+      await route.fulfill({json:after ? {items:[{...secondPage.items[0], due_at:`${next}T12:00:00Z`}]} : firstPage});
+    };
+    await page.route("**/editorial-calendar?*", paging);
+    await field(page, "Through").fill(next);
+    await button(page, "Show dates").click();
+    const tomorrow = page.locator(`.ps-calendar-day:has(h2 time[datetime="${next}"])`);
+    await visible(tomorrow.getByText(/Load more schedules to see/));
+    await visible(day.getByText(/Load more schedules to see/));
+    assert.equal(await tomorrow.getByText("Nothing scheduled").count(), 0);
+    await button(page, "Load more schedules").click();
+    await visible(button(tomorrow, second.title));
+    await page.unroute("**/editorial-calendar?*", paging);
+    await field(page, "Through").fill(date);
+    await button(page, "Show dates").click();
     await visible(day.getByText(/GMT[-−]4/));
     await visible(day.getByText(/GMT[-−]5/));
     await visible(button(day, first.title));
@@ -3323,10 +3417,10 @@ test("editorial calendar groups scheduled revisions by civil date and respects o
     await visible(button(day, first.title));
     assert.equal(await button(day, second.title).count(), 0);
     await field(page, "Only articles I own").uncheck();
-    await field(page, "Locale").fill("uk");
+    await page.getByRole("combobox", {name:"Locale", exact:true}).selectOption("en");
     await button(page, "Show dates").click();
-    await visible(button(day, second.title));
-    assert.equal(await button(day, first.title).count(), 0);
+    await visible(button(day, first.title));
+    await button(day, second.title).waitFor({state:"hidden"});
 
     const restricted = await browser.newPage({locale: "en-US"});
     await openEditorialSession(restricted, admin, "browser-local-editor", password);
@@ -3337,9 +3431,9 @@ test("editorial calendar groups scheduled revisions by civil date and respects o
     await button(restricted, "Show dates").click();
     await visible(restricted.getByRole("alert").filter({hasText:"This account cannot read drafts in that locale."}));
 
-    await button(day, second.title).click();
-    await visible(page.getByRole("heading", {name:"Edit article", exact:true}));
-    assert.equal(await field(page, "Title").inputValue(), second.title);
+    await button(day, first.title).click();
+    await visible(page.getByRole("heading", {name:"Edit Resource", exact:true}));
+    assert.equal(await field(page, "Title").inputValue(), first.title);
     await page.getByText("Schedule publication", {exact:true}).click();
     await visible(button(page, "Replace schedule"));
   } finally { await browser.close(); }
@@ -3461,6 +3555,18 @@ test("publication scheduling distinguishes daylight-saving overlaps and gaps", {
     const bounded = await savedSchedule("pending", normalDue);
     assert.equal(bounded.action, "publish");
     assert.equal(new Date(bounded.end_at).toISOString(), `${normal}T14:15:00.000Z`);
+    for (const choice of ["keep", "cancel"]) {
+      await field(page, "Path").fill(path);
+      await button(page, "Publish").click();
+      await visible(page.getByText("Publication updated.", {exact:true}));
+      await button(page, "Withdraw").click();
+      const dialog = page.getByRole("dialog");
+      await visible(dialog.getByText(/Revision 1 is scheduled for publication at/));
+      await button(dialog, `Withdraw and ${choice} scheduled publication`).click();
+      await visible(page.getByText("Publication withdrawn.", {exact:true}));
+      const current = await (await page.request.get(endpoint)).json();
+      assert.equal(current.state, choice === "keep" ? "pending" : "canceled");
+    }
   } finally { await browser.close(); }
 });
 
@@ -3769,7 +3875,7 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
   } finally { await browser.close(); }
 });
 
-test("large list previews defer the rich editor and mount one editable surface", {timeout: 90000}, async t => {
+test("large list previews defer the rich editor and mount one editable surface [mocked]", {timeout: 90000}, async t => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
   try {
     const desk = new URL("http://large-list.localhost");
@@ -5060,7 +5166,7 @@ test("resource summary publishes and follows the live resource title", {timeout:
   } finally { await browser.close(); }
 });
 
-test("resource summary authoring retains opaque blocks and stable IDs", {timeout: 30000}, async () => {
+test("resource summary authoring retains opaque blocks and stable IDs [mocked]", {timeout: 30000}, async () => {
   const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
@@ -5293,7 +5399,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
   } finally { await browser.close(); }
 });
 
-test("module projection overrides author only changed, available fields", {timeout: 30000}, async () => {
+test("module projection overrides author only changed, available fields [mocked]", {timeout: 30000}, async () => {
   const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
@@ -6081,8 +6187,8 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await authorPagedSchema(page, slug);
     await authorArticleLayout(page, workspace, publicSite, previewSite, slug);
     await button(page, "New article").click();
-    await visible(page.getByRole("heading", {name: "New article"}));
     await field(page, "Content type").selectOption({label: "Book"});
+    await visible(page.getByRole("heading", {name:"New Book", exact:true}));
     await field(page, "Title").fill(title);
     await field(page, "Slug").fill(slug);
     await seoTab(page);
@@ -6171,7 +6277,7 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await visible(page.getByText("Draft saved.", {exact: true}));
     assert.equal((await reader.reload())?.status(), 200);
     await visible(reader.getByRole("heading", {name: title, exact: true}));
-    await button(page, "Publish").click();
+    await button(page, "Publish draft revision 3").click();
     await visible(page.getByText("Publication updated.", {exact: true}));
     await reader.reload();
     await visible(reader.getByRole("heading", {name: `${title} revised`, exact: true}));
@@ -6349,13 +6455,11 @@ test("publishing desk through a real browser", {timeout: 300000}, async () => {
     await visible(button(editor, "Save draft"));
     assert.equal(await button(editor, "Publish").count(), 0);
     assert.equal(await menuEntry(editor, "Diagnostics").count(), 0);
-    await button(editor, "Add publication_year").click();
     // One more than JavaScript's safe-integer range must survive two JSON round trips.
     await field(editor, "publication_year").fill("9007199254740993");
     const row = n => editor.getByRole("group", {name: `observations · Row ${n}`, exact: true});
     for (const [i, value] of ["North trail", "South trail"].entries()) {
       await button(editor, "Add observations row").click();
-      await button(row(i+1), "Add entry").click();
       await field(row(i+1), "entry").fill(value);
     }
     // Rows sort with their handle and Alt+Arrow keys.

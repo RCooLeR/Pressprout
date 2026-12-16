@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,7 +22,13 @@ type PublicationOperationResult struct {
 	Revision int64
 	Outcome  string
 }
+type WithdrawalSchedule struct {
+	ExpectedGeneration int64 `json:"expected_generation"`
+	Cancel             *bool `json:"cancel_schedule"`
+}
+
 type PublicationOperationInput struct {
+	Schedule         *WithdrawalSchedule
 	ContentID        uuid.UUID
 	ExpectedVersion  int64
 	HostID           uuid.UUID
@@ -131,6 +138,16 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 	var result PublicationOperationResult
 	err = s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
 		result = PublicationOperationResult{}
+		var pending PublicationSchedule
+		if in.Schedule != nil {
+			if op != "unpublish" || a.Kind != EditorialSession || in.Schedule.ExpectedGeneration < 1 || in.Schedule.Cancel == nil {
+				return ErrInvalid
+			}
+			pending, err = s.scheduleBase(ctx, tx, a.SiteID, in.ContentID)
+			if err != nil {
+				return err
+			}
+		}
 		access, expiry, err := s.lockPublicationAccess(ctx, tx, a, op, in.ContentID, false)
 		if err != nil {
 			return err
@@ -177,6 +194,25 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 			}
 			if err != nil {
 				return err
+			}
+			if choice := in.Schedule; choice != nil {
+				if pending.State != "pending" || pending.Action != "publish" || pending.Generation != choice.ExpectedGeneration {
+					return ErrConflict
+				}
+				if *choice.Cancel {
+					if _, err := s.cancelScheduleLocked(ctx, tx, pending, choice.ExpectedGeneration); err != nil {
+						return err
+					}
+				} else {
+					if pending.Generation >= math.MaxInt64-2 || !pending.DueAt.After(s.now()) {
+						return ErrConflict
+					}
+					pending.Generation++
+					pending.ExpectedPublicationGeneration = transition.generation
+					if err := s.recordScheduleOutcome(ctx, tx, pending); err != nil {
+						return err
+					}
+				}
 			}
 			event, err = s.unpublishLocked(ctx, tx, transition, revision)
 			if err != nil {

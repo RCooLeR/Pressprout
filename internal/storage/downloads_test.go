@@ -152,8 +152,33 @@ func TestDownloadContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	change.ExpectedVersion++
+	next, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: contractContent, TypeID: contractType, EditorID: contractActor, ExpectedVersion: change.ExpectedVersion, Title: "Updated reference", Body: []byte("[]")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	change.ExpectedVersion = next.Version
+	if _, err = store.Publish(ctx, PublishInput{PublicationChange: change, HostID: contractHost, Revision: next.Revision, Visibility: "public", Path: "/en/asset"}); err != nil {
+		t.Fatal(err)
+	}
+	if detail, err := second.DownloadPackage(ctx, contractSite, bound); err != nil || !detail.PublicationUnavailable {
+		t.Fatalf("republished package: %+v %v", detail, err)
+	}
+	if err := second.CheckPublicDownload(ctx, contractSite, bound, file.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("republished link: %v", err)
+	}
+	newPackage, err := store.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: contractSite, ContentID: contractContent, Label: "Replacement", Versions: []uuid.UUID{file.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail, err := second.DownloadPackage(ctx, contractSite, newPackage); err != nil || detail.PublicationUnavailable {
+		t.Fatalf("replacement: %+v %v", detail, err)
+	}
+	change.ExpectedVersion++
 	if err = store.Unpublish(ctx, change); err != nil {
 		t.Fatal(err)
+	}
+	if detail, err := second.DownloadPackage(ctx, contractSite, newPackage); err != nil || !detail.PublicationUnavailable {
+		t.Fatalf("withdrawal: %+v %v", detail, err)
 	}
 	if _, err = second.AuthorizePublicDownload(ctx, contractSite, bound, "GET", true); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("withdrawn publication left its public link eligible: %v", err)

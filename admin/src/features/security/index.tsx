@@ -25,7 +25,8 @@ export const securityFeature = defineDeskFeature({
     {id: "security-login", path: "security/login", title: deskMessage(securityMessages, "Login security"), visible: session => can(session, "users"),
       render: ({session, setBusy}) => <SecurityLogin session={session} onBusy={setBusy}/>},
     {id: "aegrail-gate", path: "security/aegrail-gate", title: deskMessage(securityMessages, "Aegrail Gate"),
-      visible: session => can(session, "users") && Boolean(session.aegrail_gate), render: ({session, location}) => <GatePanel session={session} query={location.query}/>},
+      visible: session => can(session, "users") && Boolean(session.aegrail_gate), render: ({session, location, setDirty, setBusy}) =>
+        <GatePanel session={session} query={location.query} onDirty={setDirty} onBusy={setBusy}/>},
   ],
   menu: [
     {section: "security", screen: "security", label: deskMessage(securityMessages, "Status"), order: 10},

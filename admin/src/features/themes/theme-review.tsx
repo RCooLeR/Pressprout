@@ -5,11 +5,12 @@ import {useMessages} from "../../desk-language";
 import {themesMessages} from "./themes-messages";
 import type {ProposedChange} from "./use-theme-selection";
 
-export function ThemeReview({approval, name, busy, onApply, onCancel}: {
+export function ThemeReview({approval, name, busy, disableApply, onApply, onCancel}: {
   approval: ProposedChange;
   /** The theme's display name, when the release is known. */
   name?: string;
   busy: boolean;
+  disableApply?: boolean;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -28,8 +29,8 @@ export function ThemeReview({approval, name, busy, onApply, onCancel}: {
       <span>{t("Theme release digest")} <code>{release.digest}</code></span>
     </p>}
     <div className="ps-theme-review-actions">
-      <button type="button" className="rc-button rc-button-primary" disabled={busy} onClick={onApply}>
-        {t(approval.action === "rollback" ? (release ? "Restore the previous release" : "Restore the default theme") : "Activate this release")}
+      <button type="button" className="rc-button rc-button-primary" disabled={busy || disableApply} onClick={onApply}>
+        {t(approval.action !== "activate" ? (release ? "Restore the previous release" : "Restore the default theme") : "Activate this release")}
       </button>
       <button type="button" className="rc-button" disabled={busy} onClick={onCancel}>{t("Cancel theme change")}</button>
     </div>

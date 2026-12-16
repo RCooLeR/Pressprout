@@ -164,6 +164,32 @@ func (a *API) siteLanguagesInfo(r *http.Request) map[string]any {
 	return map[string]any{"default": layout.Default, "locales": layout.Locales}
 }
 
+// Draft readers need only the public text defaults, never the complete SEO settings.
+func (a *API) seoPreviewInfo(r *http.Request, locale string) map[string]any {
+	saved, err := a.store.SiteSEOSettings(r.Context(), a.siteID)
+	if err != nil || saved.Version == 0 {
+		return nil
+	}
+	settings := saved.Settings
+	types := make(map[string]map[string]string)
+	for key, entry := range settings.Types {
+		if entry.TitlePattern != "" || entry.Description != "" {
+			types[key] = map[string]string{"title_pattern": entry.TitlePattern, "description": entry.Description}
+		}
+	}
+	titles := make(map[string]string)
+	if reading, err := a.store.ReadingSettings(r.Context(), a.siteID, a.hostID); err == nil {
+		for _, entry := range reading.Locales {
+			if locale == "" || locale == entry.Locale {
+				titles[entry.Locale] = entry.SiteTitle
+			}
+		}
+	}
+	return map[string]any{"title_pattern": settings.TitlePattern, "title_separator": settings.Separator(),
+		"description": settings.Description, "social_title": settings.SocialTitle, "social_description": settings.SocialDescription,
+		"types": types, "site_titles": titles}
+}
+
 func (a *API) siteDatesInfo(r *http.Request) map[string]any {
 	settings, err := a.store.SiteGeneral(r.Context(), a.siteID)
 	if err != nil {

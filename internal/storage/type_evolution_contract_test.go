@@ -365,7 +365,10 @@ func testTypeEvolutionRecovery(t *testing.T, ctx context.Context, s, second *Sto
 	stopAfter("schema.cleanup.batch")
 	assertStatus(2, "cleanup", next, &batchEnd)
 	assertMatches(enabled, replacement, 1)
-	if version, err := second.UpdateTypeSchema(ctx, next, 1); err != nil || version != 2 {
+	if _, err := second.UpdateTypeSchema(ctx, conflicting, 2); !errors.Is(err, ErrConflict) {
+		t.Fatalf("different target resumed cleanup: %v", err)
+	}
+	if version, err := second.UpdateTypeSchema(ctx, next, 2); err != nil || version != 2 {
 		t.Fatalf("resume cleanup: schema %d, %v", version, err)
 	}
 	assertStatus(2, "", next, nil)

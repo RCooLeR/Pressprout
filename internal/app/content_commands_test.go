@@ -23,12 +23,12 @@ func TestContentDraftCommandsValidateLayoutFlag(t *testing.T) {
 	}
 }
 
-func TestContentTrashCommandsUsePublicationInput(t *testing.T) {
+func TestContentChangeCommandsRejectUnknownFields(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "change.json")
 	if err := os.WriteFile(path, []byte(`{"unknown":true}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"trash", "restore-trash"} {
+	for _, name := range []string{"trash", "restore-trash", "transfer-owner"} {
 		err := contentCommand(io.Discard).Run(t.Context(), []string{"content", name, "--file", path})
 		if err == nil || !strings.Contains(err.Error(), `unknown field "unknown"`) {
 			t.Errorf("%s did not validate its input before storage: %v", name, err)

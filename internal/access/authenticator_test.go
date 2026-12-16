@@ -24,8 +24,13 @@ func TestAuthenticatorSetupScopeAndLifetime(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := key.setupToken(site, user, 4, secret, now)
-	if got, ok := key.openSetup(site, user, 4, token, now.Add(9*time.Minute)); !ok || got != secret {
+	if got, err := key.openSetup(site, user, 4, token, now.Add(9*time.Minute)); err != nil || got != secret {
 		t.Fatal("valid setup was rejected")
+	}
+	for _, elapsed := range []time.Duration{10 * time.Minute, 11 * time.Minute} {
+		if _, err := key.openSetup(site, user, 4, token, now.Add(elapsed)); err != ErrAuthenticatorSetupExpired {
+			t.Fatalf("setup after %v: got %v, want expired", elapsed, err)
+		}
 	}
 	for _, tc := range []struct {
 		name       string
@@ -36,17 +41,16 @@ func TestAuthenticatorSetupScopeAndLifetime(t *testing.T) {
 		{"different site", uuid.New(), user, 4, now},
 		{"different user", site, uuid.New(), 4, now},
 		{"credentials changed", site, user, 5, now},
-		{"expired", site, user, 4, now.Add(10 * time.Minute)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, ok := key.openSetup(tc.site, tc.user, tc.version, token, tc.at); ok {
+			if _, err := key.openSetup(tc.site, tc.user, tc.version, token, tc.at); err != ErrCredentials {
 				t.Fatal("setup unexpectedly accepted")
 			}
 		})
 	}
 	// A durable seed ciphertext is never a valid enrollment ticket, or vice versa.
 	durable := key.aead.Seal(nil, nil, []byte(secret), authenticatorBinding(site, user))
-	if _, ok := key.openSetup(site, user, 4, base64.RawURLEncoding.EncodeToString(durable), now); ok {
+	if _, err := key.openSetup(site, user, 4, base64.RawURLEncoding.EncodeToString(durable), now); err != ErrCredentials {
 		t.Fatal("durable seed used for enrollment")
 	}
 	encoded, _ := base64.RawURLEncoding.DecodeString(token)
@@ -54,7 +58,7 @@ func TestAuthenticatorSetupScopeAndLifetime(t *testing.T) {
 		t.Fatal("setup ticket used for sign-in")
 	}
 	encoded[len(encoded)-1] ^= 1
-	if _, ok := key.openSetup(site, user, 4, base64.RawURLEncoding.EncodeToString(encoded), now); ok {
+	if _, err := key.openSetup(site, user, 4, base64.RawURLEncoding.EncodeToString(encoded), now); err != ErrCredentials {
 		t.Fatal("modified setup accepted")
 	}
 }

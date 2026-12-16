@@ -323,7 +323,7 @@ func (s *Store) issueDownloadGrant(ctx context.Context, tx *sql.Tx, in grantRequ
 	grant.DownloadLimit = p.downloadLimit
 	row, err := tx.ExecContext(ctx, s.bind(`INSERT INTO download_grants
 		(site_id,grant_id,package_id,version_id,generation,request_digest,token_digest,expires_at,revoked,download_limit,account_id)
-		SELECT site_id,?,package_id,version_id,?,?,?,?,false,?,? FROM download_package_files WHERE site_id=? AND package_id=? AND version_id=?`),
+		SELECT site_id,?,package_id,version_id,?,?,?,?,false,?,? FROM download_package_files WHERE NOT archived AND site_id=? AND package_id=? AND version_id=?`),
 		s.id(grant.ID), p.generation, in.RequestDigest, in.TokenDigest, grant.ExpiresAt, grant.DownloadLimit, s.nullableID(in.AccountID),
 		s.id(in.SiteID), s.id(in.PackageID), s.id(in.VersionID))
 	if err != nil {
@@ -441,8 +441,9 @@ const downloadGrantEligible = ` WHERE g.site_id=? AND g.grant_id=? AND g.token_d
 	AND ((p.account_download_limit=0 AND g.account_id IS NULL) OR (p.account_download_limit>0 AND EXISTS (
 		SELECT 1 FROM site_users u WHERE u.site_id=g.site_id AND u.user_id=g.account_id AND ` + liveDownloadAccount + `)))` + downloadPublicationEligible
 
-const downloadPublicationEligible = `
-	AND (p.content_id IS NULL OR EXISTS (
+const downloadPublicationEligible = " AND " + downloadPublicationCurrent
+
+const downloadPublicationCurrent = `(p.content_id IS NULL OR EXISTS (
 		SELECT 1 FROM published_items i JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
 		AND t.provisioning_state='active' WHERE i.site_id=p.site_id AND i.content_id=p.content_id
 		AND i.visibility='public' AND i.publication_generation=p.publication_generation))`
@@ -577,7 +578,7 @@ func (s *Store) VerifyDownloadTransferLimits(ctx context.Context) error {
 	var invalid bool
 	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM download_packages WHERE download_limit<0)
 		OR EXISTS (SELECT 1 FROM download_packages p WHERE p.public_version_id IS NOT NULL
-			AND NOT EXISTS (SELECT 1 FROM download_package_files f WHERE f.site_id=p.site_id AND f.package_id=p.package_id AND f.version_id=p.public_version_id))
+			AND NOT EXISTS (SELECT 1 FROM download_package_files f WHERE f.site_id=p.site_id AND f.package_id=p.package_id AND NOT f.archived AND f.version_id=p.public_version_id))
 		OR EXISTS (SELECT 1 FROM download_grants g LEFT JOIN download_packages p
 			ON p.site_id=g.site_id AND p.package_id=g.package_id
 			WHERE p.package_id IS NULL OR g.download_limit<>p.download_limit

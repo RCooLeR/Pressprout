@@ -41,11 +41,11 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
   const state = {
     builtin,
     mail: [
-      mailItem(1, "unknown", "account.password_reset", {outcome_code:"smtp_ack_lost", locale:"uk", template:"account.password_reset.site-v3"}),
+      mailItem(1, "unknown", "account.password_reset", {resendable:true, outcome_code:"smtp_ack_lost", locale:"uk", template:"account.password_reset.site-v3"}),
       mailItem(2, "accepted", "form.submit", {outcome_code:"smtp_250"}),
       mailItem(3, "failed", "account.password_changed", {outcome_code:"smtp_550", attempts:5, locale:"pl"}),
       mailItem(4, "queued", "form.submit", {locale:"uk"}),
-      mailItem(5, "unknown", "mail.test", {outcome_code:"smtp_ack_lost", template:"mail.test"}),
+      mailItem(5, "unknown", "mail.test", {resendable:false, retain_until:minutesAgo(1), outcome_code:"smtp_ack_lost", template:"mail.test"}),
     ],
     decisions: {},
     saved: {},
@@ -260,6 +260,7 @@ test("Mail log filters by state, notification and search, opens details and reso
     const attempts = page.getByRole("table", {name:"Delivery attempts", exact:true});
     await attempts.getByText("primary", {exact:true}).waitFor();
     const resend = page.getByRole("button", {name:"Queue resend", exact:true});
+    for (const name of ["Mark accepted", "Mark failed"]) assert.ok(await page.getByRole("button", {name}).isEnabled());
     assert.equal(await resend.isDisabled(), true);
     await page.getByLabel("I accept that resending may deliver a duplicate.", {exact:true}).check();
     await resend.click();
@@ -270,6 +271,10 @@ test("Mail log filters by state, notification and search, opens details and reso
     await auditExpandedLayout(page, "Mail details after a decision");
 
     await page.goto(origin + `/admin/tools/mail/${id(5)}`);
+    await page.getByText("The message content has expired and cannot be resent.").waitFor();
+    assert.equal(await resend.count(), 0);
+    assert.equal(await page.getByLabel("I accept that resending may deliver a duplicate.").count(), 0);
+    assert.ok(await page.getByRole("button", {name:"Mark accepted"}).isEnabled());
     await page.getByRole("button", {name:"Mark failed", exact:true}).click();
     await page.getByText("Mail status changed. Review the latest status before taking another action.", {exact:true}).waitFor();
     await page.getByText("This message can no longer be sent again", {exact:false}).waitFor();
@@ -512,5 +517,78 @@ test("Built-in direct mail is clearly reported without local-server configuratio
     await rtl.page.getByText("built-in-direct", {exact:true}).first().waitFor();
     assert.equal(await overflows(rtl.page), false);
     assert.deepEqual(rtl.errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Template conflicts keep the second tab's draft for comparison, reapplication or discard", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser);
+    const other = await page.context().newPage();
+    const key = "account.password_changed/en";
+    const subject = tab => tab.getByLabel("Subject", {exact:true});
+    const body = tab => tab.getByLabel("Message", {exact:true});
+    const save = tab => tab.getByRole("button", {name:"Save template", exact:true});
+    for (const tab of [page, other]) {
+      await tab.goto(origin + "/admin/tools/mail/templates?notification=account.password_changed&locale=en");
+      await subject(tab).fill(tab === page ? "First" : "Second");
+      await body(tab).fill(tab === page ? "Saved body" : "Local body");
+    }
+    await save(page).click();
+    await page.getByText("Customized, version 1").waitFor();
+    await save(other).click();
+    await other.getByText("First", {exact:true}).waitFor();
+    await other.getByText("Saved body", {exact:true}).waitFor();
+    assert.equal(await subject(other).inputValue(), "Second");
+    assert.equal(await body(other).inputValue(), "Local body");
+    assert.ok(await save(other).isDisabled());
+    assert.equal(state.saved[key].version, 1);
+    await body(other).fill("Saved body and local body");
+    await other.getByRole("button", {name:"Reapply draft"}).click();
+    await save(other).click();
+    await other.getByText("Customized, version 2").waitFor();
+    assert.equal(state.saved[key].subject, "Second");
+    assert.equal(state.saved[key].body, "Saved body and local body");
+    await subject(page).fill("Another edit");
+    await save(page).click();
+    await page.getByRole("button", {name:"Reapply draft"}).waitFor();
+    await page.getByRole("button", {name:"Discard changes"}).click();
+    assert.equal(await subject(page).inputValue(), "Second");
+    assert.equal(await body(page).inputValue(), state.saved[key].body);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Sender routes block duplicate addresses before saving and preserve local-part case", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {siteRoutes:true});
+    state.routes.document.connections.backup = {address:"backup.example.org:587"};
+    const save = page.getByRole("button", {name:"Save routes", exact:true});
+    for (const remove of [0, 1]) {
+      state.routes.document.senders = {};
+      await page.goto(origin + "/admin/tools/mail/transport");
+      const add = page.getByRole("button", {name:"Add sender route"});
+      await add.click();
+      await page.getByLabel("Sender 1", {exact:true}).fill("Mail@example.org");
+      await add.click();
+      await page.getByLabel("Connection for sender 2", {exact:true}).selectOption("backup");
+      const sender = page.getByLabel("Sender 2", {exact:true});
+      const version = state.routes.version;
+      for (const address of ["Mail@example.org", "Mail@EXAMPLE.org"]) {
+        await sender.fill(address);
+        await save.click();
+        await page.getByText("Keep only one route for " + address + ".").waitFor();
+        assert.equal(state.routes.version, version);
+      }
+      await sender.fill("mail@example.org");
+      assert.equal(await page.getByText(/Keep only one route/).count(), 0);
+      await sender.fill("Mail@example.org");
+      await page.locator(".ps-mail-sender").nth(remove).getByRole("button", {name:"Remove"}).click();
+      await save.click();
+      await page.getByText("Mail routes saved. Workers reload them within a few seconds.").waitFor();
+      assert.deepEqual(state.routes.document.senders, {"Mail@example.org":remove ? "primary" : "backup"});
+    }
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

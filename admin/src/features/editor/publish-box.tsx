@@ -11,6 +11,8 @@ import {editorMessages} from "./editor-messages";
 // owns the state and the requests; this box only lays them out.
 
 export interface PublishPreview {
+  id: string;
+  theme?: {id: string; version: string};
   url: string;
   revision: number;
   expires_at: string;
@@ -33,7 +35,10 @@ export interface PublishBoxProps {
   /** False while a new article has no content type to save into. */
   canCreate: boolean;
   previewBlocked: boolean;
-  preview?: PublishPreview | null;
+  canPreview: boolean;
+  previews: PublishPreview[];
+  currentPreview: string | null;
+  onRevokePreview: (id: string) => void;
   previewProblem?: ReactNode;
   previewOptions?: ReactNode;
   onPreview: () => void;
@@ -44,6 +49,7 @@ export interface PublishBoxProps {
   visibility: string;
   setVisibility: (visibility: string) => void;
   onPublish: (event: FormEvent) => void;
+  onChangeVisibility: () => void;
   onWithdraw: () => void;
   onTrash: () => void;
   onBrowseRevisions: () => void;
@@ -74,16 +80,21 @@ export function PublishBox(props: PublishBoxProps) {
       <div className="ps-actions ps-publish-draft-actions">
         {props.canEdit && <button form="article-draft-form" type="submit" className={article ? undefined : "ps-primary"}
           disabled={props.saveBlocked || (article ? !dirty : !props.canCreate)}>{t(article ? "Save draft" : "Create draft")}</button>}
-        {article && <button type="button" disabled={props.previewBlocked} onClick={props.onPreview}>{t("Create preview link")}</button>}
+        {article && props.canPreview && <button type="button" disabled={props.previewBlocked} onClick={props.onPreview}>{t("Create preview link")}</button>}
       </div>
-      {article && <>
+      {article && props.canPreview && <>
         <details className="ps-publish-options"><summary>{t("Preview options")}</summary>{props.previewOptions}</details>
         {props.previewProblem && <p className="ps-notice" role="alert">{props.previewProblem}</p>}
-        {!dirty && props.preview && String(props.preview.revision) === String(article.draft_revision) && <div className="ps-publish-preview">
-          <a href={props.preview.url} target="_blank" rel="noreferrer">{t("Open preview ↗")}</a>
-          <span className="ps-muted">{t("Draft revision")} {String(props.preview.revision)} · {t("Expires {time}")
-            .replace("{time}", new Date(props.preview.expires_at).toLocaleTimeString(deskLocale))}</span>
-        </div>}
+        {props.previews.map(link => {
+          const current = !dirty && props.currentPreview === link.id && String(link.revision) === String(article.draft_revision);
+          const theme = link.theme ? `${link.theme.id}@${link.theme.version}` : t("Current theme");
+          return <div key={link.id} className="ps-publish-preview">
+            {current && <a href={link.url} target="_blank" rel="noreferrer">{t("Open preview ↗")}</a>}
+            <span className="ps-muted">{t("Draft revision")} {String(link.revision)} · {!current && theme + " · "}{t("Expires {time}")
+              .replace("{time}", new Date(link.expires_at).toLocaleTimeString(deskLocale))}</span>
+            <button type="button" disabled={locked} onClick={() => props.onRevokePreview(link.id)}>{t("Revoke preview link")}</button>
+          </div>;
+        })}
       </>}
       {!article && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
       <div className="ps-publish-rows">
@@ -101,6 +112,14 @@ export function PublishBox(props: PublishBoxProps) {
               <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
             </select>
           </label>
+          {changed && article.path && props.visibility !== article.visibility &&
+            <div className="ps-publish-row">
+              <button type="button" disabled={props.publishBlocked} onClick={props.onChangeVisibility}>
+                {e(props.visibility === "public" ? "Make revision {revision} public" : "Make revision {revision} private")
+                  .replace("{revision}", String(article.published_revision))}
+              </button>
+              <bdi>{article.path}</bdi>
+            </div>}
           <label className="ps-publish-row ps-publish-path">
             <span className="ps-publish-label">{t("Path")}</span>
             <input lang={article.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
@@ -131,7 +150,10 @@ export function PublishBox(props: PublishBoxProps) {
         <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>
         {!section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
       </div>
-      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>{article.published_revision ? t("Update") : t("Publish")}</button>}
+      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>
+        {changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
+          : article.published_revision ? t("Update") : t("Publish")}
+      </button>}
     </div>}
   </>;
 }

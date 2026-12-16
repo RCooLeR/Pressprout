@@ -1,3 +1,4 @@
+import {classicBlockLimit, classicItemLimit} from "./classic-document";
 import {richHTMLLimits} from "./rich-html";
 import {defineMessages, formatDeskNumber} from "./desk-language-packs";
 import type {DeskLocale} from "./desk-language-packs";
@@ -6,7 +7,8 @@ const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
 export const sizeProblem = `The HTML would exceed ${maxSourceBytes / 1024} KiB.` as const;
 export const nodesProblem = `The field would exceed ${maxNodes.toLocaleString("en-US")} content nodes.` as const;
 export const depthProblem = `The formatting would exceed ${maxDepth} levels of HTML nesting.` as const;
-export type RichHTMLLimitProblem = typeof sizeProblem | typeof nodesProblem | typeof depthProblem;
+export const blockProblem = "blocks", itemProblem = "items";
+export type RichHTMLLimitProblem = typeof blockProblem | typeof itemProblem | typeof sizeProblem | typeof nodesProblem | typeof depthProblem;
 
 export const richEditorMessages = defineMessages("rich-editor-messages", [
   "Paragraph text",
@@ -41,6 +43,7 @@ export const richEditorMessages = defineMessages("rich-editor-messages", [
   "Remove link",
   "Cancel",
   "Enter a safe link URL.",
+  "Some pasted links were removed because their destinations or attributes are unsupported.",
   "Open link in",
   "Browser default",
   "Current tab",
@@ -67,6 +70,8 @@ export const richEditorMessages = defineMessages("rich-editor-messages", [
 
 // The limits are values, so a translation follows a changed limit.
 export const richHTMLLimitMessages = defineMessages("rich-editor-messages#richHTMLLimitMessages", [
+  "The article would exceed {count} blocks.",
+  "The article would exceed {count} list items.",
   "The HTML would exceed {size} KiB.",
   "The field would exceed {count} content nodes.",
   "The formatting would exceed {depth} levels of HTML nesting.",
@@ -75,6 +80,8 @@ export const richHTMLLimitMessages = defineMessages("rich-editor-messages#richHT
 /** A limit problem as a message key and its values in the desk language. */
 export function richHTMLLimitMessage(locale: DeskLocale, problem: RichHTMLLimitProblem):
   {key: Extract<keyof typeof richHTMLLimitMessages, string>; values: Record<string, string>} {
+  if (problem === blockProblem) return {key: "The article would exceed {count} blocks.", values: {count: formatDeskNumber(locale, classicBlockLimit)}};
+  if (problem === itemProblem) return {key: "The article would exceed {count} list items.", values: {count: formatDeskNumber(locale, classicItemLimit)}};
   if (problem === sizeProblem) return {key: "The HTML would exceed {size} KiB.", values: {size: formatDeskNumber(locale, maxSourceBytes / 1024)}};
   if (problem === nodesProblem) return {key: "The field would exceed {count} content nodes.", values: {count: formatDeskNumber(locale, maxNodes)}};
   return {key: "The formatting would exceed {depth} levels of HTML nesting.", values: {depth: formatDeskNumber(locale, maxDepth)}};

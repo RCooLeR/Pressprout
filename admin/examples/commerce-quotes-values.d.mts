@@ -1,4 +1,6 @@
 export interface ApprovedQuoteProduct {
+  currency: string;
+  exponent: number;
   id: string;
   variants: { id: string; sku: string }[];
 }

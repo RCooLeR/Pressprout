@@ -24,6 +24,7 @@ export interface DownloadSummary {
   terms_required: boolean;
   password_protected: boolean;
   public_version_id?: string;
+  publication_unavailable?: boolean;
   content_id?: string;
   created_at?: string;
 }
@@ -38,6 +39,7 @@ export interface DownloadVersion {
   uploaded_at: string;
   grants_issued: Count;
   transfers: Count;
+  archivable?: boolean;
   /** Notes recipients read on the terms page; empty when none. */
   notes: string;
   /** The If-Match value for the notes: 0 before the first edit. */

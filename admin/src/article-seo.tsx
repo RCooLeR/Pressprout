@@ -1,7 +1,8 @@
 import {Tabs} from "@rcooler/react-ui";
 import {useId, useMemo, useState} from "react";
 import type {ReactNode} from "react";
-import {writeJSON} from "./api";
+import {writeJSON, type Session} from "./api";
+import {applyPattern} from "./features/seo/seo-api";
 import {readBlockDocument} from "./blocks";
 import {blockMessages} from "./block-messages";
 import {useDeskLanguage, useMessages} from "./desk-language";
@@ -19,6 +20,7 @@ const messages = defineMessages("article-seo", [
   "Social",
   "Advanced",
   "Search preview",
+  "Suggested snippet from article text",
   "Social preview",
   "Untitled article",
   "Preview width",
@@ -104,8 +106,8 @@ function SEOChecks({analysis, validDraft}: {analysis: SEOAnalysis; validDraft: b
  * meters, the focus phrases, the checks and readability; social and robots settings on their
  * own tabs. The score goes in the box header (`badge`).
  */
-export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO, focusEditable, sectionOnly, onChange, onReveal}: {
-  draft: Draft; articleID?: string; path?: string; origin?: string; disabled: boolean;
+export function useSEOBox({draft, defaults, typeKey, articleID, path, origin, disabled, readOnlySEO, focusEditable, sectionOnly, onChange, onReveal}: {
+  draft: Draft; defaults?: Session["seo_preview"]; typeKey?: string; articleID?: string; path?: string; origin?: string; disabled: boolean;
   /** The account edits the article but not its SEO fields, which the box then explains. */
   readOnlySEO?: boolean;
   focusEditable: boolean; sectionOnly?: boolean; onChange: (body: string) => void;
@@ -124,8 +126,12 @@ export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO
   const hasAnalysis = !!articleID && !sectionOnly;
   const focus = useSEOFocus(hasAnalysis ? articleID : undefined);
   const metadata = (doc?.seo && typeof doc.seo === "object" && !Array.isArray(doc.seo) ? doc.seo : {}) as Record<string, unknown>;
-  const searchTitle = string(metadata.title) || draft.title;
-  const writtenDescription = string(metadata.description) || string(doc?.excerpt);
+  const type = defaults?.types[typeKey ?? ""];
+  const defaultTitle = applyPattern(type?.title_pattern || defaults?.title_pattern || "", draft.title,
+    defaults?.site_titles[draft.locale], defaults?.title_separator);
+  const searchTitle = string(metadata.title) || defaultTitle;
+  const defaultDescription = type?.description || defaults?.description || "";
+  const writtenDescription = string(metadata.description) || defaultDescription;
   const phrases = primaryPhrases(focus);
   const imageAlts = useMemo(() => bodyImageAlts(draft.body), [draft.body]);
   const extraText = useMemo(() => extractCustomFieldText(draft.values), [draft.values]);
@@ -145,7 +151,8 @@ export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO
     onChange(writeJSON({...doc, seo:Object.keys(next).length ? next : undefined}, true));
   };
   const title = searchTitle || t("Untitled article");
-  const description = writtenDescription || content?.body.join(" ") || "";
+  const suggestion = string(doc?.excerpt) || content?.body.join(" ");
+  const socialDescription = string(metadata.social_description) || defaults?.social_description || writtenDescription;
   const url = origin ? origin.replace(/\/$/, "") + (path?.startsWith("/") && !path.startsWith("//") ? path : "") : "";
   let host = "", crumbs = "";
   try {
@@ -191,12 +198,13 @@ export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO
             <span className="ps-snippet-address"><span className="ps-snippet-host">{host}</span><bdi className="ps-snippet-path" title={url}>{crumbs}</bdi></span>
           </div>}
           <strong lang={draft.locale}>{clip(title, seoLimits.title)}</strong>
-          <p lang={draft.locale}>{clip(description, seoLimits.description)}</p>
+          {!writtenDescription && suggestion && <span className="ps-muted">{t("Suggested snippet from article text")}</span>}
+          <p lang={draft.locale}>{clip(writtenDescription || suggestion || "", seoLimits.description)}</p>
         </div> : <div className="ps-snippet" aria-label={t("Social preview")} role="group">
           <div className="ps-snippet-label">{t("Social preview")}</div>
           {url && <bdi className="ps-snippet-path">{url}</bdi>}
-          <strong lang={draft.locale}>{string(metadata.social_title) || title}</strong>
-          <p lang={draft.locale}>{string(metadata.social_description) || description}</p>
+          <strong lang={draft.locale}>{string(metadata.social_title) || defaults?.social_title || title}</strong>
+          {socialDescription && <p lang={draft.locale}>{socialDescription}</p>}
         </div>}
         <div className="ps-snippet-fields">{textFields.filter(field => field.view === group).map(field => {
           const shown = field.key === "title" ? searchTitle : field.key === "description" ? writtenDescription : "";
@@ -205,7 +213,7 @@ export function useSEOBox({draft, articleID, path, origin, disabled, readOnlySEO
           return <div key={field.key} className="ps-seo-field"><label>{t(field.label)}
             <input form={form} lang={draft.locale || undefined} value={string(metadata[field.key])} disabled={disabled}
               aria-describedby={meter > 0 ? `${meterID}-${field.key}` : undefined}
-              placeholder={field.key === "title" ? draft.title : field.key === "description" ? string(doc?.excerpt) : undefined}
+              placeholder={field.key === "title" ? defaultTitle : field.key === "description" ? defaultDescription : undefined}
               ref={input => {
                 if (!input) return;
                 const problem = /\p{Cc}/u.test(input.value) ? t("Use plain text without control characters.") :

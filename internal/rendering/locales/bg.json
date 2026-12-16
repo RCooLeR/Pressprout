@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Оставете коментар",
   "discussion.respond": "Отговор до {0}",
   "discussion.display-name": "Показвано име",
+  "discussion.byte-limit": "Ограничение в байтове при UTF-8",
+  "discussion.too-long": "Съкратете текста, за да се вмести в ограничението в байтове.",
   "discussion.comment": "Коментар",
   "discussion.submit": "Изпращане за одобрение",
   "discussion.pending": "Благодарим. Коментарът ви очаква одобрение.",

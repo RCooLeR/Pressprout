@@ -136,7 +136,7 @@ func prepareNetworkBackup(t *testing.T, ctx context.Context, source *storage.Sto
 		site        storage.NetworkSite
 		destination [sha256.Size]byte
 	}{{ready, readyDestination}, {pending, pendingDestination}} {
-		_, err := source.BindNetworkProvision(ctx, installed.SiteID, fixture.site.ProvisionKey, fixture.destination)
+		_, err := source.BindNetworkProvision(ctx, installed.SiteID, fixture.site.ProvisionKey, fixture.site.SiteID, fixture.destination)
 		check(err)
 	}
 	ready, err = source.CompleteNetworkProvision(ctx, installed.SiteID, ready.ProvisionKey, ready.SiteID, ready.HostID, readyDestination)
@@ -195,10 +195,10 @@ func prepareNetworkBackup(t *testing.T, ctx context.Context, source *storage.Sto
 				if row != fixture.site {
 					t.Fatalf("restored provision changed: %+v", row)
 				}
-				if _, err := restored.BindNetworkProvision(ctx, installed.SiteID, row.ProvisionKey, wrongDestination); !errors.Is(err, storage.ErrConflict) {
+				if _, err := restored.BindNetworkProvision(ctx, installed.SiteID, row.ProvisionKey, row.SiteID, wrongDestination); !errors.Is(err, storage.ErrConflict) {
 					t.Fatalf("restored provision accepted a new destination: %v", err)
 				}
-				row, err = restored.BindNetworkProvision(ctx, installed.SiteID, row.ProvisionKey, fixture.destination)
+				row, err = restored.BindNetworkProvision(ctx, installed.SiteID, row.ProvisionKey, row.SiteID, fixture.destination)
 				check(err)
 				if row != fixture.site {
 					t.Fatalf("replaying the original destination changed the provision: %+v", row)

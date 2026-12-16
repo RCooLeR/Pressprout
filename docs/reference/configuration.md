@@ -90,6 +90,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | CLI Flag | Environment Variable | Default | Description |
 | --- | --- | --- | --- |
 | `--public-content-api-origin` | `PRESSPROUT_PUBLIC_CONTENT_API_ORIGINS` | *(none)* | Allowed CORS origins for anonymous Public Content API reads (repeatable, up to 32). |
+| `--public-video-cors` | `PRESSPROUT_PUBLIC_VIDEO_CORS` | `false` | Allow the configured public API origins to read public MP4 and WebVTT anonymously. |
 | `--public-form-origin` | `PRESSPROUT_PUBLIC_FORM_ORIGINS` | *(none)* | Allowed CORS origins for public form submissions (repeatable). |
 | `--recaptcha-secret-file` | `PRESSPROUT_RECAPTCHA_SECRET_FILE` | *(none)* | Private file with the Google reCAPTCHA v2 secret key. The site key and the on/off switch are in **Tools › Form builder › Spam protection**; while protection is on and no secret is loaded, forms refuse every submission. Read at start-up. |
 | `--public-discussion-origin` | `PRESSPROUT_PUBLIC_DISCUSSION_ORIGINS` | *(none)* | Allowed CORS origins for visitor comments (repeatable). |
@@ -97,7 +98,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--cache-epoch` | `PRESSPROUT_CACHE_EPOCH` | `""` | Optional operator cache-busting tag appended to public HTML cache keys. |
 | `--trace-every` | `PRESSPROUT_TRACE_EVERY` | `16` | Sample 1 public request trace per N requests (`0` disables sampling; live-editable in Desk). |
 | `--trace-capacity` | `PRESSPROUT_TRACE_CAPACITY` | `256` | Max sampled traces retained in memory per instance. |
-| `--trace-retention` | `PRESSPROUT_TRACE_RETENTION` | `1h` | Retention window for sampled traces. |
+| `--trace-retention` | `PRESSPROUT_TRACE_RETENTION` | `15m` | Retention window for sampled traces, from 1 to 1,440 whole minutes. |
 | `--mail-from` | `PRESSPROUT_MAIL_FROM` | *(recovery-from)* | Default sender mailbox for test emails from the Desk. |
 | `--mail-secrets-dir` | `PRESSPROUT_MAIL_SECRETS_DIR` | *(none)* | Absolute `0700` directory for Desk-managed write-only mail provider credentials. |
 | `--postmark-event-username` / `--postmark-event-password-file` | `PRESSPROUT_POSTMARK_EVENT_USERNAME` / `_PASSWORD_FILE` | *(none)* | Basic-auth credentials for incoming Postmark bounce/delivery event webhooks. |

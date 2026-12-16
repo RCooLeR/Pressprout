@@ -40,7 +40,7 @@ export function MailDetails({id, onBusy}: {id: string; onBusy: (busy: boolean) =
   }, [id, revision]);
 
   const reconcile = async (outcome: Resolution) => {
-    if (!detail || detail.state !== "unknown" || pending || (outcome === "resend" && !acceptDuplicate)) return;
+    if (!detail || detail.state !== "unknown" || pending || (outcome === "resend" && (!detail.resendable || !acceptDuplicate))) return;
     setPending(true);
     setFeedback(undefined);
     try {
@@ -143,9 +143,11 @@ export function MailDetails({id, onBusy}: {id: string; onBusy: (busy: boolean) =
               <button type="button" className="rc-button" onClick={() => void reconcile("accepted")}>{t("Mark accepted")}</button>
               <button type="button" className="rc-button" onClick={() => void reconcile("failed")}>{t("Mark failed")}</button>
             </div>
-            <label className="ps-mail-check"><input type="checkbox" checked={acceptDuplicate} onChange={event => setAcceptDuplicate(event.target.checked)}/>
-              {t("I accept that resending may deliver a duplicate.")}</label>
-            <button type="button" className="rc-button" disabled={!acceptDuplicate} onClick={() => void reconcile("resend")}>{t("Queue resend")}</button>
+            {detail.resendable ? <>
+              <label className="ps-mail-check"><input type="checkbox" checked={acceptDuplicate} onChange={event => setAcceptDuplicate(event.target.checked)}/>
+                {t("I accept that resending may deliver a duplicate.")}</label>
+              <button type="button" className="rc-button" disabled={!acceptDuplicate} onClick={() => void reconcile("resend")}>{t("Queue resend")}</button>
+            </> : <p className="ps-mail-note">{t("The message content has expired and cannot be resent.")}</p>}
           </fieldset>
         </PostBox> : detail.state === "failed" && detail.resendable ? <PostBox title={t("Send again")}>
           <fieldset className="ps-mail-resolve" disabled={pending} aria-describedby={`${ids}-resend`}>

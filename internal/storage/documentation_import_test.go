@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/google/uuid"
 )
 
 const documentationTopic = "get-started.first-article"
@@ -137,6 +137,7 @@ func TestDocumentationImportContract(t *testing.T) {
 	}
 	actor, err := store.CreateSiteUser(ctx, contractSite, "documentation-operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
+	addSuccessorAdmin(t, store, contractSite)
 	fieldID, occurrenceID := uuid.New(), uuid.New()
 	must(store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "documentation", Key: "article", Label: "Documentation", Fields: []FieldDefinition{{ID: fieldID, Key: "desk-note", Kind: "text"}}}))
 	in := DocumentationImportInput{SiteID: contractSite, ActorID: actor, TypeID: contractType, Bundle: documentationTestBundle(1), TopicID: documentationTopic, InitialLayoutKey: "doc"}

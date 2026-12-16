@@ -234,7 +234,9 @@ func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChang
 		}
 		// Alias edits do not publish a revision or enqueue a publication event.
 		t.generation = current.generation
-		return s.recordPublicationAudit(ctx, tx, t, current.revision, action, s.now().UTC())
+		return s.insertPublicationAudit(ctx, tx, t, current.revision, action, s.now().UTC(), &RedirectAudit{
+			HostID: host, Path: path, OldStatus: prior, NewStatus: status,
+		})
 	})
 	if err != nil {
 		return 0, err

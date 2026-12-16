@@ -14,6 +14,7 @@ import (
 // past snapshot as the current draft. Its media/reference IDs grant no delivery.
 type Revision struct {
 	storage.RevisionSummary
+	PurgedSection        bool                         `json:"purged_section,omitempty"`
 	WordPressAttribution storage.WordPressAttribution `json:"wordpress_attribution,omitzero"`
 	ContentID            uuid.UUID                    `json:"content_id"`
 	Slug                 string                       `json:"slug"`
@@ -69,7 +70,9 @@ func (s Service) EncodeRevisionAndFence(ctx context.Context, result storage.Edit
 		return nil, storage.ErrNotFound
 	}
 	var body bytes.Buffer
-	if err := json.NewEncoder(&body).Encode(RevisionView(result.Snapshot)); err != nil {
+	view := RevisionView(result.Snapshot)
+	view.PurgedSection = result.PurgedSection
+	if err := json.NewEncoder(&body).Encode(view); err != nil {
 		return nil, err
 	}
 	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {

@@ -133,6 +133,7 @@ type feedEntries struct {
 	origin    url.URL
 	locale    string
 	atom      bool
+	atomSelf  string
 	wordPress *wordPressFeed
 	event     *wordPressEventFeed
 	walk      func(func(string, storage.SiteProfile) error, func(string, storage.FeedEntry) error) error
@@ -164,6 +165,9 @@ func (s feedEntries) writeHeader(enc *xml.Encoder, capturedID string, profile st
 		self := collectionURL(s.origin, s.locale, "feed.atom")
 		if !s.legacy() {
 			fields = append(fields, field{"id", self})
+			if s.atomSelf != "" {
+				self = s.atomSelf
+			}
 		} else if s.wordPress != nil {
 			self = archive + "feed/atom/"
 		} else {

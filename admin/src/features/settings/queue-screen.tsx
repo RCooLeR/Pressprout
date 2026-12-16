@@ -132,7 +132,7 @@ export function QueueScreen() {
   const [next, setNext] = useState("");
   const [loading, setLoading] = useState(false);
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
-  const [queueFilter, setQueueFilter] = useState("all");
+  const [queueFilter, setQueueFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("all");
   const [selected, setSelected] = useState<BackgroundJobDetail | null>(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
@@ -150,7 +150,7 @@ export function QueueScreen() {
       const cursor = before ? "&before=" + encodeURIComponent(before) : "";
       const [ov, jb] = await Promise.all([
         api<QueueOverview>("/queue/overview"),
-        api<{items: BackgroundJob[]; next?: string}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&state=${encodeURIComponent(stateFilter)}&limit=100${cursor}`),
+        api<{items: BackgroundJob[]; next?: string}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&exact_queue=${!!queueFilter}&state=${encodeURIComponent(stateFilter)}&limit=100${cursor}`),
       ]);
       if (seq !== loadSeq.current) return;
       setOverview(ov);
@@ -212,7 +212,7 @@ export function QueueScreen() {
       title={tw("Queue")}
       actions={<div className="ps-button-group" style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" disabled={busy} onClick={() => void load()}>{t("Refresh")}</button>
-        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
+        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter, exact_queue: !!queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
         {!confirmPurge && <button type="button" className="rc-button" disabled={busy} onClick={() => setConfirmPurge(true)}>{t("Purge settled jobs")}</button>}
       </div>}
     >
@@ -301,7 +301,7 @@ export function QueueScreen() {
         <span className="ps-field-inline">
           <label htmlFor="ps-queue-filter">{t("Filter by queue")}</label>
           <select id="ps-queue-filter" value={queueFilter} onChange={e => setQueueFilter(e.target.value)}>
-            <option value="all">{t("All queues")}</option>
+            <option value="">{t("All queues")}</option>
             {(overview?.queues ?? []).map(q => <option key={q.queue} value={q.queue}>{q.queue}</option>)}
           </select>
         </span>
@@ -339,7 +339,7 @@ export function QueueScreen() {
                     <button type="button" className="rc-button" aria-label={`${t("Details")}: ${j.job_type}`} onClick={() => void openDetail(j.job_id)}>{t("Details")}</button>
                     {(j.state === "failed" || j.state === "exhausted" || j.state === "canceled" || j.state === "held_restore") &&
                       <button type="button" className="rc-button" disabled={busy} aria-label={`${t("Retry")}: ${j.job_type}`} onClick={() => void act(() => api(`/queue/jobs/${encodeURIComponent(j.job_id)}/retry`, "POST"), t("Retry"))}>{t("Retry")}</button>}
-                    {(j.state === "ready" || j.state === "held_restore") &&
+                    {(j.state === "ready" || j.state === "failed" || j.state === "exhausted" || j.state === "held_restore") &&
                       <button type="button" className="rc-button" disabled={busy} aria-label={`${t("Cancel")}: ${j.job_type}`} onClick={() => void act(() => api(`/queue/jobs/${encodeURIComponent(j.job_id)}/cancel`, "POST"), t("Cancel"))}>{t("Cancel")}</button>}
                   </div>
                 </td>

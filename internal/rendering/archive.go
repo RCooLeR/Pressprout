@@ -52,7 +52,9 @@ type ArchivePage struct {
 	Modules                                                                                 builtinmodules.Set
 	Consent                                                                                 template.HTML
 	Locale, Title, CanonicalURL, RSS, Atom, Next, NextLabel, EmptyLabel, Taxonomy, TermSlug string
+	TermDescription                                                                         string
 	Namespace, TypeKey                                                                      string
+	Newest, NewestLabel                                                                     string
 	BaseURL                                                                                 string
 	ChoiceFilters                                                                           map[string]string
 	Intro                                                                                   template.HTML

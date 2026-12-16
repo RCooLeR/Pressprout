@@ -23,6 +23,7 @@ test("article review, findings and policy keep populated actions together at eve
   const javascript=outputFiles.find(file=>file.path.endsWith("stdin.js")).text;
   const css=outputFiles.filter(file=>file.path.endsWith(".css")).map(file=>file.text).join("\n");
   const origin="http://workflow.localhost",writes=[],errors=[];
+  let sourceState="visible";
   let state="pending",assignee="ada",readonly=false,requestOnly=false;
   const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -44,6 +45,9 @@ test("article review, findings and policy keep populated actions together at eve
       if(path.endsWith("/assignees"))return route.fulfill({json:{items:[{id:"ada",username:"ada"},{id:"sam",username:"sam"}]}});
       if(path.endsWith("/assignment")){assignee=request.postDataJSON().assignee_id;return route.fulfill({json:{}});}
       if(path.endsWith("/check"))return route.fulfill({json:{revision:3,created:0,reopened:0,resolved:0,retained:1,unchecked_links:0}});
+      if(path.endsWith("/translations"))return route.fulfill({json:{items:[{content_id:"replacement",title:"Replacement",locale:"fr",draft_revision:6}]}});
+      if(path.endsWith("/quality/policy") && request.method()==="GET" && sourceState!=="visible")
+        return route.fulfill({json:{version:4,translation_stale:true,source_hidden:sourceState==="hidden",source_unavailable:sourceState==="retired"}});
       if(path.endsWith("/quality/policy"))return route.fulfill({json:{version:2,review_due_at:"2027-12-09T08:30:45.123456Z",translation_stale:true,source_content_id:"source",source_revision:2,current_source_revision:3}});
       if(path.endsWith("/quality"))return route.fulfill({json:{items:url.searchParams.get("state")==="resolved"?[]:[{id:"finding",content_id:"article",rule:"missing_alt",path:"body.image",occurrence:"image",state:"open",version:8,checked_revision:2,current_revision:3,assignee_id:assignee,assignee_username:assignee,can_assign:!readonly}]}});
       return route.fulfill({json:{items:[]}});
@@ -105,6 +109,164 @@ test("article review, findings and policy keep populated actions together at eve
     await page.getByText("Review date and translation source",{exact:true}).click();
     await page.getByLabel("Next review due (UTC)",{exact:true}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Save review date",exact:true}).count(),0);
+    readonly=false;
+    sourceState="hidden";
+    await page.goto(origin);
+    await page.getByText("Review date and translation source",{exact:true}).click();
+    await page.getByText("You do not have access to the source edition.").waitFor();
+    assert.equal(await page.getByText("Find source editions").count(),0);
+    sourceState="retired";
+    await page.reload();
+    await page.getByText("Review date and translation source",{exact:true}).click();
+    await page.getByText("The source edition is in the trash.").waitFor();
+    await page.getByText("Find source editions").click();
+    await page.getByLabel("Source edition",{exact:true}).selectOption("replacement");
+    await page.getByText("Inspect source revision 6").click();
+    await page.getByText("Acknowledge this source revision").click();
+    await page.getByText("Source revision acknowledged.").waitFor();
+    assert.deepEqual(writes.at(-1).body,{source_content_id:"replacement",source_revision:6});
+    assert.equal(writes.at(-1).version,'"4"');
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
+});
+
+test("review drafts survive interrupted live history and assignments use the review version", {timeout:60_000}, async () => {
+  const root=fileURLToPath(new URL("../",import.meta.url));
+  const {outputFiles}=await build({absWorkingDir:root,stdin:{resolveDir:root,loader:"tsx",contents:`
+    import {createRoot} from "react-dom/client";
+    import {ArticleReviews} from "./src/editorial-review";
+    const root=createRoot(document.getElementById("root"));
+    function render(revision) {
+      root.render(<ArticleReviews article={{content_id:"article",draft_revision:revision,version:10}}
+        session={{user_id:"author",capabilities:["content"]}} blocked={false} initiallyOpen={true} onStale={async()=>{}}/>);
+    }
+    addEventListener("storage", event=>render(Number(event.newValue)));
+    render(3);`},bundle:true,platform:"browser",format:"esm",write:false,jsx:"automatic"});
+  const origin="http://review.localhost";
+  const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const context=await browser.newContext({locale:"en-US"});
+    let interrupted=false,eligible=false,assignment;
+    const review={id:"r",revision:3,current_revision:3,content_id:"article",locale:"en",state:"pending",
+      requester_id:"author",reviewer_id:"ada",reviewer_username:"Ada",version:4,can_comment:true,requested_at:"2026-11-27T08:00:00Z"};
+    await context.route(origin+"/**",route=>{
+      const request=route.request(),path=new URL(request.url()).pathname;
+      if(path==="/")return route.fulfill({contentType:"text/html",body:'<div id="root"></div><script type="module" src="/bundle.js"></script>'});
+      if(path==="/editor")return route.fulfill({contentType:"text/html",body:"Editor"});
+      if(path==="/bundle.js")return route.fulfill({contentType:"text/javascript",body:outputFiles[0].text});
+      if(path.endsWith("/reviews/3/assignment")){
+        assignment={body:request.postDataJSON(),version:request.headers()["if-match"]};
+        return route.fulfill({json:{}});
+      }
+      if(path.endsWith("/reviewers"))return route.fulfill({json:{items:eligible?[{id:"bea",username:"Bea"}]:[]}});
+      if(path.endsWith("/reviews"))return interrupted ? route.abort() : route.fulfill({json:{items:[review]}});
+      return route.fulfill({json:{items:[]}});
+    });
+    const page=await context.newPage(),editor=await context.newPage();
+    await editor.goto(origin+"/editor");
+    await page.goto(origin);
+    await page.getByText("Review comments",{exact:true}).click();
+    const field=page.getByLabel("Comment on this revision");
+    await field.fill("Unsent feedback");
+    interrupted=true;
+    review.current_revision=4;
+    await editor.evaluate(()=>localStorage.setItem("revision","4"));
+    await page.locator(".ps-review-history > [role=alert]").waitFor();
+    interrupted=false;
+    await page.getByText("Refresh review history").click();
+    await page.getByText("Review comments",{exact:true}).click();
+    assert.equal(await field.inputValue(),"Unsent feedback");
+    await page.getByText(/every future revision/).waitFor();
+    await page.getByText(/No independent publisher/).waitFor();
+    assert.equal(await page.getByText("Request review",{exact:true}).isDisabled(),true);
+    eligible=true;
+    await page.getByText("Retry reviewers").click();
+    await page.getByRole("combobox").selectOption("bea");
+    assert.equal(await page.getByText("Request review",{exact:true}).isEnabled(),true);
+    review.current_revision=3;
+    await page.reload();
+    await page.getByRole("combobox").selectOption("bea");
+    await page.getByText("Update reviewer").click();
+    await page.getByText("Reviewer updated.").waitFor();
+    assert.deepEqual(assignment,{body:{reviewer_id:"bea"},version:'"4"'});
+    Object.assign(review,{state:"approved",reviewer_id:null,reviewer_username:null,decided_at:"2026-11-27T12:00:00Z",decided_by_username:"Bea"});
+    await page.reload();
+    await page.getByText(/Decision recorded by Bea/).waitFor();
+  } finally {await browser.close();}
+});
+
+test("signed syndication drops a stale update preview when another session delivers a revocation", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const {outputFiles} = await build({
+    absWorkingDir: root, bundle: true, write: false, jsx: "automatic", format: "esm",
+    stdin: {resolveDir: root, loader: "tsx", contents: `
+      import {createRoot} from "react-dom/client";
+      import {ArticleSyndication} from "./src/syndication";
+      createRoot(document.getElementById("root")).render(
+        <ArticleSyndication id="article" locale="en" canEdit disabled={false} onChanged={async () => {}}/>
+      );`},
+  });
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const subscription = {state: "active", version: 2, proposal_kind: "update", proposal_state: "pending",
+      latest_generation: 2, accepted_generation: 1, source_locale: "en", key_id: "a".repeat(64)};
+    const writes = [];
+    await page.route("http://review.localhost/**", route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/") return route.fulfill({contentType: "text/html", body: '<div id="root"></div><script type="module" src="/bundle.js"></script>'});
+      if (path === "/bundle.js") return route.fulfill({contentType: "text/javascript", body: outputFiles[0].text});
+      if (request.method() === "GET") return route.fulfill({json: {subscription}});
+      const input = request.postDataJSON();
+      writes.push(input);
+      if (input.operation === "detach") {
+        Object.assign(subscription, {version: 5, state: "detached", proposal_state: "accepted"});
+        return route.fulfill({json: {subscription}});
+      }
+      if (input.operation === "preview-consent") return route.fulfill({json: {plan: {fingerprint: "renewal", entries: [{}]}}});
+      if (input.operation === "consent") return route.fulfill({json: {subscription: {...subscription, version: 6, state: "active"}, draft: {revision: 8}}});
+      if (input.operation === "preview") return route.fulfill({json: {subscription, plan: {fingerprint: "preview", entries: [{
+        changes: [{path: "title", source_changed: true, local_changed: true, resolution: input.choices.title || "conflict",
+          local_excerpt: "Local headline", incoming_excerpt: "Incoming headline"}],
+      }]}}});
+      return route.fulfill({json: {subscription: {...subscription, version: 4, state: "revoked", proposal_state: "accepted"}}});
+    });
+    await page.goto("http://review.localhost/");
+    const toggle = page.getByText("Signed syndication", {exact: true});
+    await toggle.click();
+    const preview = page.getByRole("button", {name: "Preview proposal"});
+    await preview.click();
+    await page.getByText("Local headline").waitFor();
+    await page.getByText("Incoming headline").waitFor();
+    await page.getByLabel("Choice for title").selectOption("local");
+    await preview.click();
+    await page.getByRole("button", {name: "Accept into draft", disabled: false}).waitFor();
+    await toggle.click();
+    Object.assign(subscription, {version: 3, latest_generation: 3, proposal_kind: "revocation"});
+    await toggle.click();
+    const revoke = page.getByRole("button", {name: "Accept revocation"});
+    await revoke.waitFor();
+    assert.equal(await page.getByText("Accept into draft").count(), 0);
+    await revoke.click();
+    await page.getByText("Revoked", {exact: true}).waitFor();
+    assert.deepEqual(writes.at(-1), {operation: "accept", expected_version: 3});
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", {name: "Detach signed subscription"}).click();
+    await page.getByText("Detached", {exact: true}).waitFor();
+    const update = {format: "pressprout.syndication", version: 1, key_id: subscription.key_id, source_site_id: "site",
+      source_content_id: "article", source_locale: "en", kind: "update", generation: 4};
+    await page.getByLabel("Signed proposal", {exact: true}).setInputFiles({
+      name: "signed.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(update)),
+    });
+    await page.getByLabel("Trusted source fingerprint").fill(subscription.key_id);
+    await page.getByRole("button", {name: "Preview subscription"}).click();
+    await page.getByRole("button", {name: "Renew subscription"}).click();
+    await page.getByText("Draft revision 8 is ready for local review.").waitFor();
+    assert.deepEqual(writes.at(-1), {operation: "consent", expected_version: 5, expected_plan: "renewal",
+      choices: {}, update, trusted_key_id: subscription.key_id});
+  } finally {
+    await browser.close();
+  }
 });

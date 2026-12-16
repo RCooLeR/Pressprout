@@ -37,7 +37,7 @@ func SearchText(body json.RawMessage) (iter.Seq[string], bool) {
 			return
 		}
 		for _, block := range blocks {
-			if block.Text != "" && !yield(block.Text) {
+			if block.Text != "" && !yield(block.Text) || block.Caption != "" && !yield(block.Caption) {
 				return
 			}
 		}

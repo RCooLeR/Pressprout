@@ -105,6 +105,21 @@ func TestImageSitemapContract(t *testing.T) {
 	inlinePath := content.InlineImagePath(article.ContentID, cover, content.JPEGRendition)
 	galleryPath := content.GalleryImagePath(article.ContentID, galleryImage, content.JPEGRendition)
 	assertArticle(coverPath, inlinePath, galleryPath)
+	settings, err := store.SetSiteSEOSettings(ctx, contractSite, 0, content.SiteSEO{Types: map[string]content.TypeSEO{
+		"images": {Robots: content.TypeRobots{NoImageIndex: true}},
+	}})
+	check(err)
+	if len(anchors()) != 0 || len(read(uuid.Nil, uuid.Nil)) != 0 {
+		t.Fatal("type-wide image exclusion left discoverable images")
+	}
+	urls, err := store.SitemapEntries(ctx, contractSite, contractHost, uuid.Nil, uuid.Nil)
+	check(err)
+	if !slices.ContainsFunc(urls, func(entry SitemapEntry) bool { return entry.Path == "/en/illustrated" }) {
+		t.Fatal("image exclusion removed the article URL")
+	}
+	_, err = store.SetSiteSEOSettings(ctx, contractSite, settings.Version, content.SiteSEO{})
+	check(err)
+	assertArticle(coverPath, inlinePath, galleryPath)
 	onlyGallery := create("gallery-only", []byte(`[]`), nil, value(gallery.ID, galleryImage))
 	publish(onlyGallery, contractHost, "public")
 	if entries := read(uuid.Nil, uuid.Nil); len(entries) != 2 || !slices.ContainsFunc(entries, func(entry ImageSitemapEntry) bool {

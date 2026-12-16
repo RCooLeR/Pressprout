@@ -20,7 +20,7 @@ export type RoutesProblem =
   | {code: "no-connection"} | {code: "key"; key: string} | {code: "duplicate-key"; key: string} | {code: "default"}
   | {code: "fallback"} | {code: "address"; key: string} | {code: "credentials"; key: string} | {code: "absolute"; key: string}
   | {code: "sendgrid"; key: string} | {code: "mailgun"; key: string} | {code: "event-server"; key: string} | {code: "region"; key: string} | {code: "configuration-set"; key: string} | {code: "token"; key: string} | {code: "plain"; key: string} | {code: "use-fallback"; key: string}
-  | {code: "sender"; sender: string} | {code: "sender-connection"; sender: string};
+  | {code: "sender"; sender: string} | {code: "duplicate-sender"; sender: string} | {code: "sender-connection"; sender: string};
 
 export const connectionKey = /^[a-z][a-z0-9_-]{0,31}$/;
 
@@ -154,9 +154,17 @@ export function draftProblems(draft: RoutesDraft): RoutesProblem[] {
   }
   if (!keys.has(draft.defaultKey)) problems.push({code: "default"});
   if (draft.fallback && (draft.fallback === draft.defaultKey || !keys.has(draft.fallback))) problems.push({code: "fallback"});
+  const senders = new Set<string>();
   for (const s of draft.senders) {
-    if (!s.sender.trim()) continue;
-    if (!mailbox.test(s.sender.trim())) problems.push({code: "sender", sender: s.sender});
+    const sender = s.sender.trim();
+    if (!sender) continue;
+    if (!mailbox.test(sender)) problems.push({code: "sender", sender});
+    else {
+      const [local, domain] = sender.split("@");
+      const normalized = local + "@" + domain.toLowerCase();
+      if (senders.has(normalized)) problems.push({code: "duplicate-sender", sender});
+      senders.add(normalized);
+    }
     if (!keys.has(s.connection)) problems.push({code: "sender-connection", sender: s.sender});
   }
   return problems;

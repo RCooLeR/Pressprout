@@ -1,8 +1,9 @@
-import {useMemo, useState} from "react";
-import {FormActions, FormTable, FormTableRow, ListTable, NavTabs, PostBox} from "@rcooler/react-admin";
+import {useEffect, useMemo, useState} from "react";
+import {FormActions, FormTable, FormTableRow, ListTable, NavTabs, Notice, PostBox} from "@rcooler/react-admin";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {workspaceMessages} from "../../workspace-messages";
 import {deskHref} from "../../desk/router";
 import {GateNotices, GateUnavailable, LoadProblem, SecurityScreen} from "./common";
 import {useGate} from "./gate";
@@ -38,7 +39,10 @@ function resolveTab(tab: string | null): NativeTab {
 // Security › Aegrail Gate: native React management UI over Gate's versioned JSON API
 // (mode, paranoia level, traffic switches, rules catalog / disabled rules, exceptions,
 // and revision history with one-click rollback). No iframe by default.
-export function GatePanel({session, query}: {session: Session; query: URLSearchParams}) {
+export function GatePanel({session, query, onDirty, onBusy}: {
+  session: Session; query: URLSearchParams; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
+}) {
+  const workspace = useMessages(workspaceMessages);
   const t = useMessages(securityMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -46,6 +50,26 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
   const gate = useGate(Boolean(session.aegrail_gate), session.site_id);
   const tab = resolveTab(query.get("tab"));
   const [showLegacyFrame, setShowLegacyFrame] = useState(false);
+
+  const [dirtyVersion, setDirtyVersion] = useState<number>();
+  const [discarded, setDiscarded] = useState(false);
+  const version = gate.data?.active.version;
+  const dirty = dirtyVersion !== undefined;
+  useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
+  useEffect(() => { onBusy(gate.pending); }, [gate.pending, onBusy]);
+  useEffect(() => () => { onDirty(false); onBusy(false); }, [onDirty, onBusy]);
+  useEffect(() => {
+    if (gate.outcome || tab !== "overview" || showLegacyFrame) setDiscarded(false);
+    else if (dirty && dirtyVersion !== version) setDiscarded(true);
+  }, [dirty, dirtyVersion, version, gate.outcome, tab, showLegacyFrame]);
+
+  const refresh = () => {
+    gate.clearOutcome();
+    gate.reload();
+  };
+  const toggleRawPanel = () => {
+    if (!dirty || window.confirm(workspace("Leave without saving your changes?"))) setShowLegacyFrame(value => !value);
+  };
 
   if (!session.aegrail_gate) {
     return <SecurityScreen title={t("Aegrail Gate")} lead={t("The firewall's own panel: the rule catalog, exceptions, live traffic with client addresses, temporary lockouts and policy history.")}>
@@ -59,8 +83,11 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
   return <SecurityScreen title={t("Aegrail Gate")} className="ps-security-panel"
     lead={t("The firewall's own panel: the rule catalog, exceptions, live traffic with client addresses, temporary lockouts and policy history.")}
     notices={<>
-      {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={gate.reload}/>}
+      {gate.error !== undefined && <LoadProblem message={t("Could not read the firewall state.")} error={gate.error} retry={refresh}/>}
       <GateNotices gate={gate}/>
+      {discarded && <Notice tone="warning" inline dismissLabel={labels.dismiss} onDismiss={() => setDiscarded(false)}>
+        {t("The firewall policy changed elsewhere. This screen now shows the current policy; repeat your change.")}
+      </Notice>}
     </>}>
     <NavTabs label={t("Aegrail Gate sections")} items={nativeTabs.map(item => ({
       key: item.id,
@@ -69,15 +96,15 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
       current: tab === item.id,
     }))}/>
     <div className="ps-security-actions">
-      <button type="button" className="rc-button" disabled={gate.loading} onClick={gate.reload}>{t("Refresh")}</button>
+      <button type="button" className="rc-button" disabled={gate.loading || gate.pending} onClick={refresh}>{t("Refresh")}</button>
       <a className="rc-button" href={deskHref("security/traffic")}>{t("Live traffic")}</a>
-      <button type="button" className="rc-button" onClick={() => setShowLegacyFrame(value => !value)}>
+      <button type="button" className="rc-button" disabled={gate.pending} onClick={toggleRawPanel}>
         {showLegacyFrame ? t("Hide raw Gate HTML panel") : t("Raw Gate HTML panel")}
       </button>
     </div>
     {!site && gate.loading && <p role="status">{t("Reading the firewall state…")}</p>}
     {site && policy && !showLegacyFrame && <>
-      {tab === "overview" && <GateOverviewTab gate={gate} policy={policy} active={site.active} locale={locale} now={now}/>}
+      {tab === "overview" && <GateOverviewTab key={site.active.version} onEdit={setDirtyVersion} gate={gate} policy={policy} active={site.active} locale={locale} now={now}/>}
       {tab === "rules" && <GateRulesTab gate={gate} policy={policy} catalog={site.catalog} labels={labels}/>}
       {tab === "exceptions" && <GateExceptionsTab gate={gate} policy={policy} labels={labels}/>}
       {tab === "history" && <GateHistoryTab gate={gate} history={site.history} activeVersion={site.active.version} locale={locale} now={now} labels={labels}/>}
@@ -86,7 +113,8 @@ export function GatePanel({session, query}: {session: Session; query: URLSearchP
   </SecurityScreen>;
 }
 
-function GateOverviewTab({gate, policy, active, locale, now}: {
+function GateOverviewTab({gate, policy, active, locale, now, onEdit}: {
+  onEdit: (version: number | undefined) => void;
   gate: Gate; policy: GatePolicy; active: GateRevision; locale: string; now: Date;
 }) {
   const t = useMessages(securityMessages);
@@ -99,6 +127,11 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
     wpProbes !== (policy.protection?.wordpress_probes ?? true) ||
     brute !== (policy.protection?.brute_force ?? true) ||
     rate !== (policy.protection?.rate_enabled ?? true);
+
+  useEffect(() => {
+    onEdit(changed ? active.version : undefined);
+    return () => onEdit(undefined);
+  }, [changed, active.version, onEdit]);
 
   const saveSettings = () => {
     const base: GatePolicy = {...policy, paranoia_level: Number(paranoia)};
@@ -127,9 +160,9 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
         <div className="ps-security-actions">
           {policy.mode === "enforce"
             ? <ConfirmButton label={t("Switch to detect only")} question={t("Stop refusing requests that match a detector?")} confirmLabel={t("Switch to detect only")}
-              cancelLabel={t("Cancel")} disabled={gate.pending} onConfirm={() => void gate.apply(withMode(policy, "detect-only"))}/>
+              cancelLabel={t("Cancel")} disabled={gate.pending || gate.loading || changed} onConfirm={() => void gate.apply(withMode(policy, "detect-only"))}/>
             : <ConfirmButton label={t("Switch to enforce")} question={t("Refuse requests that match a detector from now on?")} confirmLabel={t("Switch to enforce")}
-              cancelLabel={t("Cancel")} disabled={gate.pending} onConfirm={() => void gate.apply(withMode(policy, "enforce"))}/>}
+              cancelLabel={t("Cancel")} disabled={gate.pending || gate.loading || changed} onConfirm={() => void gate.apply(withMode(policy, "enforce"))}/>}
         </div>
       </PostBox>
       <PostBox title={t("Firewall sensitivity & protections")}>
@@ -152,7 +185,7 @@ function GateOverviewTab({gate, policy, active, locale, now}: {
             </FormTableRow>
           </FormTable>
           <FormActions>
-            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || !changed}>{t("Save firewall settings")}</button>
+            <button type="submit" className="ps-primary btn btn-primary" disabled={gate.pending || gate.loading || !changed}>{t("Save firewall settings")}</button>
           </FormActions>
         </form>
       </PostBox>

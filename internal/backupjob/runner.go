@@ -6,12 +6,17 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,12 +29,13 @@ import (
 )
 
 var (
-	ErrDisabled  = errors.New("backup directory is not configured")
-	ErrBusy      = errors.New("a backup is already running")
-	ErrNotFound  = errors.New("backup job or bundle not found")
-	ErrInvalid   = errors.New("invalid backup name or label")
-	ErrForbidden = errors.New("backup bundle belongs to another site")
-	ErrPreflight = errors.New("database backup tools are unavailable")
+	ErrUnexpected = errors.New("unexpected contents in backup folder")
+	ErrDisabled   = errors.New("backup directory is not configured")
+	ErrBusy       = errors.New("a backup is already running")
+	ErrNotFound   = errors.New("backup job or bundle not found")
+	ErrInvalid    = errors.New("invalid backup name or label")
+	ErrForbidden  = errors.New("backup bundle belongs to another site")
+	ErrPreflight  = errors.New("database backup tools are unavailable")
 )
 
 var (
@@ -311,8 +317,8 @@ func (r *Runner) validateOwnedBundle(ctx context.Context, name string) (*backup.
 }
 
 // ValidateArchive verifies that name is a complete, validated backup bundle
-// owned by this site and returns its inventory member paths before streaming.
-func (r *Runner) ValidateArchive(ctx context.Context, name string) ([]string, error) {
+// owned by this site and returns its inventory member metadata before streaming.
+func (r *Runner) ValidateArchive(ctx context.Context, name string) ([]backup.Member, error) {
 	bundle, err := r.validateOwnedBundle(ctx, name)
 	if err != nil {
 		return nil, err
@@ -326,7 +332,8 @@ func (r *Runner) ValidateArchive(ctx context.Context, name string) ([]string, er
 
 // DeleteBundle deletes one named complete bundle directory owned by this site inside BackupDir safely using os.Root.
 func (r *Runner) DeleteBundle(name string) error {
-	if _, err := r.validateOwnedBundle(context.Background(), name); err != nil {
+	members, err := r.ValidateArchive(context.Background(), name)
+	if err != nil {
 		return err
 	}
 	root, err := os.OpenRoot(r.cfg.BackupDir)
@@ -334,7 +341,43 @@ func (r *Runner) DeleteBundle(name string) error {
 		return err
 	}
 	defer func() { _ = root.Close() }()
-	return root.RemoveAll(name)
+	// Check the whole tree before deleting anything. Never recursively remove
+	// entries that might appear after inspection.
+	allowed := map[string]bool{".": true, backup.PrivateDirectory: true, backup.ThemesDirectory: true}
+	for _, m := range members {
+		allowed[m.Path] = false
+		for dir := path.Dir(m.Path); dir != "."; dir = path.Dir(dir) {
+			allowed[dir] = true
+		}
+	}
+	bundle, err := root.OpenRoot(name)
+	if err != nil {
+		return err
+	}
+	defer bundle.Close()
+	var paths []string
+	err = fs.WalkDir(bundle.FS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		dir, ok := allowed[p]
+		if !ok || dir != d.IsDir() || (!dir && !d.Type().IsRegular()) {
+			return ErrUnexpected
+		}
+		if p != "." {
+			paths = append(paths, filepath.FromSlash(p))
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, p := range slices.Backward(paths) {
+		if err := bundle.Remove(p); err != nil {
+			return err
+		}
+	}
+	return root.Remove(name)
 }
 
 // StreamArchive writes a .tar.gz archive of a single validated, site-owned bundle's inventory members inside BackupDir.
@@ -347,8 +390,8 @@ func (r *Runner) StreamArchive(w io.Writer, name string) error {
 }
 
 // StreamArchiveMembers writes a .tar.gz archive containing only pre-validated
-// bundle member paths from name inside BackupDir.
-func (r *Runner) StreamArchiveMembers(w io.Writer, name string, members []string) error {
+// bundle members from name inside BackupDir.
+func (r *Runner) StreamArchiveMembers(w io.Writer, name string, members []backup.Member) error {
 	if r == nil || r.cfg.BackupDir == "" {
 		return ErrDisabled
 	}
@@ -365,17 +408,16 @@ func (r *Runner) StreamArchiveMembers(w io.Writer, name string, members []string
 	defer func() { _ = bundleRoot.Close() }()
 
 	gz := gzip.NewWriter(w)
-	defer func() { _ = gz.Close() }()
+
 	tw := tar.NewWriter(gz)
-	defer func() { _ = tw.Close() }()
 
 	for _, member := range members {
-		rel := filepath.FromSlash(member)
+		rel := filepath.FromSlash(member.Path)
 		fi, err := bundleRoot.Lstat(rel)
 		if err != nil {
 			return err
 		}
-		if !fi.Mode().IsRegular() {
+		if !fi.Mode().IsRegular() || fi.Size() != member.Size {
 			return ErrInvalid
 		}
 		hdr, err := tar.FileInfoHeader(fi, "")
@@ -390,11 +432,17 @@ func (r *Runner) StreamArchiveMembers(w io.Writer, name string, members []string
 		if err != nil {
 			return err
 		}
-		_, copyErr := io.Copy(tw, f)
-		_ = f.Close()
-		if copyErr != nil {
-			return copyErr
+		hash := sha256.New()
+		n, copyErr := io.Copy(io.MultiWriter(tw, hash), f)
+		if err := errors.Join(copyErr, f.Close()); err != nil {
+			return err
+		}
+		if n != member.Size || hex.EncodeToString(hash.Sum(nil)) != member.SHA256 {
+			return ErrInvalid
 		}
 	}
-	return nil
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return gz.Close()
 }

@@ -3,9 +3,11 @@ package httpserver
 import (
 	"context"
 	"errors"
-	"github.com/google/uuid"
 	"maps"
+	"net/url"
 	"slices"
+
+	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -24,14 +26,19 @@ func (h *publicHandler) articleCollections(ctx context.Context, page storage.Pub
 	if !ok {
 		return nil, nil
 	}
+	return ArticleCollections(ctx, reader, h.siteID, h.hostID, h.origin, h.omitArticleImages, page, queries)
+}
+
+// ArticleCollections resolves only published cards for public and preview templates.
+func ArticleCollections(ctx context.Context, reader typedCollectionReader, site, host uuid.UUID, origin url.URL, omitImages bool, page storage.PublicPage, queries []rendering.NamedCollection) (map[string][]rendering.ArchiveItem, error) {
 	result := make(map[string][]rendering.ArchiveItem, len(queries))
 	for _, query := range queries {
-		_, rows, available, err := readArticleCollection(ctx, reader, h.siteID, h.hostID, page, query)
+		_, rows, available, err := readArticleCollection(ctx, reader, site, host, page, query)
 		if err != nil {
 			return nil, err
 		}
 		if available {
-			result[query.Name] = h.publicArchiveItems(rows)
+			result[query.Name] = publicArchiveItems(origin, rows, omitImages)
 		}
 	}
 	return result, nil

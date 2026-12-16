@@ -18,10 +18,11 @@ export function languageLabel(tag: string, deskLocale: string): string {
  * site no longer lists stays selectable, so saving never drops it. Until the site's languages are
  * known (or when the reader may not list them) it falls back to a text field for the tag.
  */
-export function SiteLanguageSelect({value, onChange, anyLabel, id, className, required, disabled, label, describedBy, form, children}: {
+export function SiteLanguageSelect({value, onChange, anyLabel, excluded, id, className, required, disabled, label, describedBy, form, children}: {
   value: string;
   onChange: (tag: string) => void;
   anyLabel?: string;
+  excluded?: ReadonlySet<string>;
   id?: string;
   className?: string;
   required?: boolean;
@@ -41,7 +42,8 @@ export function SiteLanguageSelect({value, onChange, anyLabel, id, className, re
       aria-label={label} aria-describedby={describedBy} maxLength={35} lang="en" autoCapitalize="none" spellCheck={false}
       onChange={event => onChange(event.target.value)}/>;
   }
-  const tags = !value || siteLocales.includes(value) ? siteLocales : [...siteLocales, value];
+  const tags = (!value || siteLocales.includes(value) ? siteLocales : [...siteLocales, value])
+    .filter(tag => !excluded?.has(tag.toLowerCase()));
   return <select id={id} form={form} className={className ?? "form-select"} value={value} required={required} disabled={disabled}
     aria-label={label} aria-describedby={describedBy} onChange={event => onChange(event.target.value)}>
     {anyLabel !== undefined && <option value="">{anyLabel}</option>}

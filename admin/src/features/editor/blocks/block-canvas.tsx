@@ -210,9 +210,9 @@ export function BlockCanvas({blocks, disabled, selected, onSelect, onMove, onMov
   const panel = (anchor: string) => inserter && adding?.anchor === anchor && <BlockInserter items={inserter.items} patterns={inserter.patterns}
     saved={inserter.saved} position={adding.position} onClose={() => closeInserter()}
     onInsert={key => inserted(inserter.insert(key, adding.at))} onPattern={pattern => inserted(inserter.insertPattern(pattern, adding.at))}
-    onSavedPattern={pattern => {
-      const at = adding.at;
-      void inserter.saved?.insert(pattern, at).then(id => { if (id) inserted(id); });
+    onSavedPattern={document => {
+      const id = inserter.saved?.insert(document, adding.at);
+      if (id) inserted(id);
     }}/>;
 
   // --- Undo and redo ---

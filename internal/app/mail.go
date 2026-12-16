@@ -136,7 +136,9 @@ func mailCommand(output io.Writer) *cli.Command {
 				&cli.StringFlag{Name: "template-version", Usage: "Template or composition version", Required: true},
 				&cli.StringFlag{Name: "action", Usage: "Initiating action name", Value: "operator"})
 		case "test":
-			flags = append(flags, &cli.BoolFlag{Name: "simulate", Usage: "Validate intent without persistence or delivery"})
+			flags = append(flags,
+				&cli.BoolFlag{Name: "simulate", Usage: "Validate intent without persistence or delivery"},
+				&cli.BoolFlag{Name: "require-accepted", Usage: "Exit nonzero after printing the result unless the transport accepted the message"})
 			flags = append(flags, smtpFlags()...)
 		case "drain":
 			flags = append(flags, &cli.IntFlag{Name: "limit", Value: 20, Usage: "Maximum claim count, from 1 to 100"})
@@ -167,6 +169,9 @@ func runMailCommand(ctx context.Context, c *cli.Command, output io.Writer) error
 			return err
 		}
 		if c.Name == "test" && c.Bool("simulate") {
+			if c.Bool("require-accepted") {
+				return errors.New("--require-accepted cannot be used with --simulate")
+			}
 			result := map[string]string{"state": "simulated"}
 			if c.IsSet("smtp-routes-file") {
 				routes, err := smtpRoutes(c, nil)
@@ -224,15 +229,18 @@ func runMailCommand(ctx context.Context, c *cli.Command, output io.Writer) error
 	case "enqueue", "test":
 		status, err := store.EnqueueMail(ctx, intent)
 		if err == nil && c.Name == "test" && status.State == "queued" {
-			next, runErr := runMailAttempt(ctx, store, transport, siteID, status.ID)
-			if !errors.Is(runErr, storage.ErrNotFound) {
-				status, err = next, runErr
-			}
+			status, err = runMailAttempt(ctx, store, transport, siteID, status.ID)
 		}
 		if err != nil {
 			return err
 		}
-		return encoder.Encode(status)
+		if err := encoder.Encode(status); err != nil {
+			return err
+		}
+		if c.Name == "test" && c.Bool("require-accepted") && status.State != "accepted" {
+			return fmt.Errorf("mail test requires acceptance, got state %s", status.State)
+		}
+		return nil
 	case "drain":
 		limit := c.Int("limit")
 		if limit < 1 || limit > 100 {
@@ -318,5 +326,10 @@ func readBoundedTextFile(path string, limit int) (string, error) {
 func runMailAttempt(ctx context.Context, store *storage.Store, transport mail.Delivery, siteID, mailID uuid.UUID) (storage.MailStatus, error) {
 	work, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	return transport.RunNext(work, store, siteID, mailID)
+	status, err := transport.RunNext(work, store, siteID, mailID)
+	if mailID != uuid.Nil && errors.Is(err, storage.ErrNotFound) {
+		// A worker may have claimed or completed this test since enqueue.
+		status, _, err = store.MailStatus(ctx, siteID, mailID)
+	}
+	return status, err
 }

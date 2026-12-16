@@ -64,6 +64,7 @@ func (s *Search) SettingsStatus(ctx context.Context, site, host uuid.UUID) (Sett
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	status.Reason = "index_unready"
+	readyCount := 0
 	for _, locale := range layout.Locales {
 		ready, err := s.index.Ready(ctx, s.scope(site, host, locale))
 		if err != nil {
@@ -72,11 +73,15 @@ func (s *Search) SettingsStatus(ctx context.Context, site, host uuid.UUID) (Sett
 		}
 		status.Indexes = append(status.Indexes, LocaleIndexStatus{Locale: locale, Ready: ready})
 		if ready {
-			status.EffectiveMode = "hybrid"
+			readyCount++
 		}
 	}
-	if status.EffectiveMode == "hybrid" && status.Reason != "index_unavailable" {
+	if readyCount > 0 {
+		status.EffectiveMode = "hybrid"
 		status.Reason = "index_ready"
+		if readyCount < len(status.Indexes) {
+			status.Reason = "index_partial"
+		}
 	}
 	return status, nil
 }

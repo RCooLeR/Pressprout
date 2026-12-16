@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type siteAPIFixture struct {
@@ -27,7 +27,7 @@ func (f *siteAPIFixture) ReadPublicSitePresentation(_ context.Context, site, hos
 
 func TestContentAPISitePresentation(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
-	fixture := &siteAPIFixture{presentation: storage.PublicSitePresentation{SiteTitle: "أخبار المدينة", Tagline: "", TimeZone: "Europe/Kyiv", DateFormat: "j F Y", TimeFormat: "H:i", WeekStart: 1}}
+	fixture := &siteAPIFixture{presentation: storage.PublicSitePresentation{SiteTitle: "أخبار المدينة", Tagline: "", TimeZone: "Europe/Kyiv", DateFormat: "j F Y", TimeFormat: "H:i", LatestArticles: true, WeekStart: 1}}
 	api, err := NewContentAPI(site, host, "https://public.example", fixture, false, "build", "https://frontend.example")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestContentAPISitePresentation(t *testing.T) {
 	if err := json.Unmarshal(first.Body.Bytes(), &fields); err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]any{"locale": "ar", "public_origin": "https://public.example", "site_title": "أخبار المدينة", "tagline": "", "time_zone": "Europe/Kyiv", "date_format": "j F Y", "time_format": "H:i", "week_start": float64(1)}
+	expected := map[string]any{"locale": "ar", "public_origin": "https://public.example", "site_title": "أخبار المدينة", "tagline": "", "time_zone": "Europe/Kyiv", "date_format": "j F Y", "time_format": "H:i", "latest_articles": true, "week_start": float64(1)}
 	if len(fields) != len(expected) {
 		t.Fatalf("unexpected presentation fields: %v", fields)
 	}
@@ -74,6 +74,13 @@ func TestContentAPISitePresentation(t *testing.T) {
 	if fixture.reads != 3 {
 		t.Fatal("conditional read skipped current presentation")
 	}
+	fixture.presentation.LatestArticles = false
+	fixture.presentation.HomepagePath = "/ar/home"
+	home := request("GET", "/site?locale=ar", tag, 200)
+	if err := json.Unmarshal(home.Body.Bytes(), &fields); err != nil || fields["latest_articles"] != false || fields["homepage_detail_url"] != api.detailURL("/ar/home") {
+		t.Fatalf("homepage: %v", fields)
+	}
+	tag = home.Header().Get("ETag")
 	fixture.presentation.SiteTitle = "Updated title"
 	updated := request("GET", "/site?locale=ar", tag, 200)
 	fixture.epoch = uuid.New()

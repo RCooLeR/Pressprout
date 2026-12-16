@@ -10,12 +10,14 @@ import (
 )
 
 type QualityPolicy struct {
-	Version          int64      `json:"version"`
-	ReviewDueAt      *time.Time `json:"review_due_at,omitempty"`
-	TranslationStale bool       `json:"translation_stale"`
-	SourceContentID  *uuid.UUID `json:"source_content_id,omitempty"`
-	SourceRevision   int64      `json:"source_revision,omitempty"`
-	CurrentSource    int64      `json:"current_source_revision,omitempty"`
+	SourceHidden      bool       `json:"source_hidden,omitempty"`
+	SourceUnavailable bool       `json:"source_unavailable,omitempty"`
+	Version           int64      `json:"version"`
+	ReviewDueAt       *time.Time `json:"review_due_at,omitempty"`
+	TranslationStale  bool       `json:"translation_stale"`
+	SourceContentID   *uuid.UUID `json:"source_content_id,omitempty"`
+	SourceRevision    int64      `json:"source_revision,omitempty"`
+	CurrentSource     int64      `json:"current_source_revision,omitempty"`
 }
 
 type QualityPolicyChange struct {
@@ -77,6 +79,8 @@ func (p policyRecord) visible(grant UserGrant) QualityPolicy {
 	result := p.QualityPolicy
 	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Allows("content.read_draft", p.sourceLocale)) {
 		result.SourceContentID, result.SourceRevision, result.CurrentSource = nil, 0, 0
+		result.SourceHidden = !grant.Allows("content.read_draft", p.sourceLocale)
+		result.SourceUnavailable = !result.SourceHidden && p.sourceTrashed
 	}
 	return result
 }
@@ -148,7 +152,21 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 			if err != nil {
 				return err
 			}
-			if revision != in.SourceRevision || (sourceID != nil && *sourceID != in.SourceContentID) {
+			if sourceID != nil && *sourceID != in.SourceContentID {
+				if !grant.Allows("content.read_draft", prior.sourceLocale) {
+					return ErrQualityForbidden
+				}
+				// A concurrent restore must not turn a replacement into an active source switch.
+				var trashed bool
+				if err := tx.QueryRowContext(ctx, s.bind(`SELECT trashed FROM content_items
+                    WHERE site_id=? AND content_id=? FOR UPDATE`), s.id(in.SiteID), s.id(*sourceID)).Scan(&trashed); err != nil {
+					return err
+				}
+				if !trashed {
+					return ErrQualityStale
+				}
+			}
+			if revision != in.SourceRevision {
 				return ErrQualityStale
 			}
 			sourceID, sourceRevision = &in.SourceContentID, revision
@@ -169,17 +187,18 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 			return err
 		}
 		saved, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)
+		if err != nil {
+			return err
+		}
 		result = saved.visible(grant)
-		return err
+		report := QualityCheck{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID, Revision: target.draftRevision}
+		s.appendQualityPolicyFindings(saved, &report)
+		return s.reconcileQualityReport(ctx, tx, report, &QualityCheckResult{})
 	})
 	return result, err
 }
 
-func (s *Store) appendQualityPolicyFindings(ctx context.Context, tx *sql.Tx, site, content uuid.UUID, report *QualityCheck) error {
-	policy, err := s.readQualityPolicy(ctx, tx, site, content)
-	if err != nil {
-		return err
-	}
+func (s *Store) appendQualityPolicyFindings(policy policyRecord, report *QualityCheck) {
 	report.CompleteRules = append(report.CompleteRules, "overdue_review", "stale_translation")
 	if policy.ReviewDueAt != nil && !s.now().Before(*policy.ReviewDueAt) {
 		report.Findings = append(report.Findings, QualityCandidate{Rule: "overdue_review", Occurrence: "article"})
@@ -187,5 +206,4 @@ func (s *Store) appendQualityPolicyFindings(ctx context.Context, tx *sql.Tx, sit
 	if policy.TranslationStale {
 		report.Findings = append(report.Findings, QualityCandidate{Rule: "stale_translation", Occurrence: "translation"})
 	}
-	return nil
 }

@@ -152,8 +152,13 @@ func (s *Store) ChangeSiteUserGrant(ctx context.Context, siteID uuid.UUID, usern
 	if err != nil {
 		return err
 	}
-	return s.updateSiteUser(ctx, siteID, username, custom, func(tx *sql.Tx, userID uuid.UUID, previous string, version int64) error {
-		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, previous, grant.Role, version)
+	return s.updateSiteUser(ctx, siteID, username, custom, func(tx *sql.Tx, userID uuid.UUID, previous UserGrant, version int64) error {
+		if previous.Role == "admin" && previous.Locale == "" && (grant.Role != "admin" || grant.Locale != "") {
+			if err := s.requireOtherAdministrator(ctx, tx, s.id(siteID), s.id(userID)); err != nil {
+				return err
+			}
+		}
+		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, previous.Role, grant.Role, version)
 	}, "role=?,custom_role=?,locale=?", builtIn, custom, grant.Locale)
 }
 
@@ -166,10 +171,10 @@ func (s *Store) RecoverSiteUser(ctx context.Context, siteID uuid.UUID, username,
 }
 
 // updateSiteUser changes one account and ends its sessions. After, if set,
-// runs in the same transaction with the account's previous effective role and
+// runs in the same transaction with the account's previous grant and
 // its new credential version.
 func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username string, custom any,
-	after func(tx *sql.Tx, userID uuid.UUID, previousRole string, version int64) error, fields string, args ...any) error {
+	after func(tx *sql.Tx, userID uuid.UUID, previous UserGrant, version int64) error, fields string, args ...any) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		// Acquire the site's access-generation row before its user row.
 		if err := s.advanceAccess(ctx, tx, siteID, false); err != nil {
@@ -179,10 +184,10 @@ func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username s
 			return err
 		}
 		var userID uuid.UUID
-		var previous string
+		var previous UserGrant
 		var version int64
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id,COALESCE(custom_role,role),credential_version FROM site_users
-			WHERE site_id=? AND username=? FOR UPDATE`), s.id(siteID), username).Scan(&userID, &previous, &version)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id,COALESCE(custom_role,role),locale,credential_version FROM site_users
+			WHERE site_id=? AND username=? FOR UPDATE`), s.id(siteID), username).Scan(&userID, &previous.Role, &previous.Locale, &version)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}

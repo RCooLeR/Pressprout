@@ -205,7 +205,7 @@ export function AccessBadges({item}: {item: DownloadSummary}) {
   const {locale} = useDeskLanguage();
   const count = (value: DownloadSummary["grants_issued"]) => formatCount(value, locale);
   const badges = [
-    item.public_version_id && downloadState(item) === "active"
+    item.public_version_id && !item.publication_unavailable && downloadState(item) === "active"
       ? <Badge key="access" tone="ok">{t("Public")}</Badge> : <Badge key="access" tone="off">{t("Private")}</Badge>,
     item.terms_required && <Badge key="terms">{t("Terms")}</Badge>,
     item.password_protected && <Badge key="password" tone="info">{t("Password")}</Badge>,

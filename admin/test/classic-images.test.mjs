@@ -52,3 +52,24 @@ test("images the classic editor cannot hold keep the block editor", () => {
   ]) assert.equal(readClassicDocument([paragraph(1, "Intro"), block]), undefined, JSON.stringify(block).slice(0, 120));
   assert.equal(canWriteClassicDocument({type:"doc", content:[{type:"image", attrs:{versionID:"nope", alt:"", caption:"", decorative:false}}]}), false);
 });
+
+test("Classic preserves duplicate block identities through edits, insertion and reordering", () => {
+  const model = readClassicDocument([paragraph(1,"A"), paragraph(2,"A"), paragraph(3,"B")]);
+  const write = (...texts) => writeClassicDocument(readClassicDocument(texts.map((text,i)=>paragraph(i,text))).document, model, makeID);
+  assert.deepEqual(write("Edited","A","B").blocks.map(block=>block.id),[id(1),id(2),id(3)]);
+  assert.deepEqual(write("B","A","A").blocks.map(block=>block.id),[id(3),id(2),id(1)]);
+  assert.deepEqual(write("New","A","A","B").blocks.slice(1).map(block=>block.id),[id(1),id(2),id(3)]);
+});
+
+test("Classic accepts native block and combined list limits and rejects one over", () => {
+  const blocks = Array.from({length:1000},(_,index)=>paragraph(index,"A"));
+  const model = readClassicDocument(blocks);
+  assert.ok(model);
+  model.document.content.push(model.document.content[0]);
+  assert.equal(writeClassicDocument(model.document,model,makeID),undefined);
+  const list = {type:"bulletList",content:Array.from({length:500},()=>({type:"listItem",content:[{type:"paragraph",content:[{type:"text",text:"x"}]}]}))};
+  const next = {type:"doc",content:[list,list]};
+  assert.ok(writeClassicDocument(next,readClassicDocument([]),makeID));
+  next.content.push({...list,content:list.content.slice(0,1)});
+  assert.equal(writeClassicDocument(next,readClassicDocument([]),makeID),undefined);
+});

@@ -9,6 +9,13 @@ import (
 	"github.com/google/uuid"
 )
 
+func addSuccessorAdmin(t *testing.T, store *Store, site uuid.UUID) {
+	t.Helper()
+	if _, err := store.CreateSiteUser(t.Context(), site, "successor-admin", "fixture-verifier", UserGrant{Role: "admin"}, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestIdentityContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
 	otherSite := uuid.New()
@@ -45,6 +52,7 @@ func TestIdentityContract(t *testing.T) {
 		t.Fatalf("session was valid at expiry: %v", err)
 	}
 
+	addSuccessorAdmin(t, store, contractSite)
 	translator := UserGrant{Role: "translator", Locale: "en"}
 	if err = store.ChangeSiteUserGrant(ctx, contractSite, "test-account", translator); err != nil {
 		t.Fatal(err)
@@ -86,10 +94,11 @@ func TestIdentityContract(t *testing.T) {
 	if err != nil || recovered.Version != account.Version+1 || recovered.Verifier != "replacement-verifier" {
 		t.Fatalf("credential recovery failed: %v", err)
 	}
+	// Bootstrap, the successor grant, demotion and recovery each invalidate access.
 	var generation int64
 	if err = store.db.QueryRowContext(ctx, store.bind(`SELECT generation FROM dependency_generations
-		WHERE site_id=? AND scope='access' AND scope_key=''`), store.id(contractSite)).Scan(&generation); err != nil || generation != 3 {
-		t.Fatalf("access generation %d, want 3, err %v", generation, err)
+		WHERE site_id=? AND scope='access' AND scope_key=''`), store.id(contractSite)).Scan(&generation); err != nil || generation != 4 {
+		t.Fatalf("access generation %d, want 4, err %v", generation, err)
 	}
 
 	bucket := SignInBucket{Digest: sha256.Sum256([]byte("fixture-bucket")), Limit: 1}
@@ -105,6 +114,25 @@ func TestIdentityContract(t *testing.T) {
 			t.Fatalf("rate-limit wait %s, want %s, err %v", wait, attempt.wait, err)
 		}
 	}
+	// Competing handovers may each see a successor before either starts.
+	addSuccessorAdmin(t, store, otherSite)
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for _, username := range []string{"test-account", "successor-admin"} {
+		go func() {
+			<-start
+			results <- store.ChangeSiteUserGrant(ctx, otherSite, username, translator)
+		}()
+	}
+	close(start)
+	first, second := <-results, <-results
+	if first != nil {
+		first, second = second, first
+	}
+	if first != nil || !errors.Is(second, ErrLastAdministrator) {
+		t.Fatalf("simultaneous demotions returned %v and %v", first, second)
+	}
+
 	// The holder's own sign-in changes from the profile screen.
 	holderSite := uuid.New()
 	holder, err := store.CreateSiteUser(ctx, holderSite, "holder", "first-verifier", UserGrant{Role: "editor"}, false)

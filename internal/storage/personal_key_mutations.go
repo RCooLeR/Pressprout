@@ -96,6 +96,16 @@ func (s *Store) mutatePersonalKey(ctx context.Context, a EditorialAuthority, own
 				if !policy.reduces(record.policy) {
 					return ErrForbidden
 				}
+				if policy.capabilities == record.policy.capabilities && policy.locale == record.policy.locale && policy.expires.Equal(record.policy.expires) {
+					if err := validatePersonalKeyIssue(manager.grant, record.policy); err != nil {
+						return err
+					}
+					if err := s.personalKeyManagerCurrent(manager); err != nil {
+						return err
+					}
+					result = PersonalKeyResult{Key: record.public(s.now(), manager.ownerVersion, manager.ownerActive, a.ExpectedEpoch), Release: s.keyManagementRelease(a, manager, owner, administrative, &record, true)}
+					return nil
+				}
 				record.policy = policy
 				eventAction = "reduced"
 			} else {

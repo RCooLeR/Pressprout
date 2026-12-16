@@ -26,6 +26,7 @@ type ScheduleInput struct {
 	ExpectedPublicRevision        int64      `json:"expected_public_revision,omitempty"`
 	ExpectedPublicationGeneration int64      `json:"expected_publication_generation,omitempty"`
 	campaignLaunch                bool
+	implicitAction                bool
 }
 
 // PublicationSchedule is an item's current scheduled intent or recorded outcome.
@@ -254,7 +255,12 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 		DueAt: in.DueAt, Timezone: in.Timezone, Generation: prior.Generation + 1, State: "pending",
 		Action: in.Action, EndAt: in.EndAt, ExpectedPublicRevision: in.ExpectedPublicRevision,
 		ExpectedPublicationGeneration: in.ExpectedPublicationGeneration, campaignLaunch: in.campaignLaunch}
-	if err := s.checkScheduledEdition(ctx, tx, t.generation-1, &scheduled); err != nil {
+	// Campaigns pin the edition at proposal time. Ordinary launches pin it
+	// here so a manual publish followed by withdrawal invalidates them too.
+	if scheduled.Action == "publish" && !in.campaignLaunch {
+		scheduled.ExpectedPublicationGeneration = t.generation - 1
+	}
+	if err := s.checkScheduledEdition(ctx, tx, t.generation-1, &scheduled, in.implicitAction); err != nil {
 		return PublicationSchedule{}, err
 	}
 	if in.Action != "withdraw" {
@@ -432,7 +438,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 		p.State, p.FailureReason = "failed", "window_elapsed"
 		return nil
 	}
-	if err = s.checkScheduledEdition(ctx, tx, t.generation-1, p); err != nil {
+	if err = s.checkScheduledEdition(ctx, tx, t.generation-1, p, false); err != nil {
 		if errors.Is(err, ErrConflict) {
 			p.State, p.FailureReason = "failed", "edition_changed"
 			return nil

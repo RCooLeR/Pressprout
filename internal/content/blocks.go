@@ -24,6 +24,9 @@ const (
 	MaxImageCaptionBytes = 8192
 )
 
+// ErrBlockLimit identifies a document with more blocks than can be saved.
+var ErrBlockLimit = fmt.Errorf("block document exceeds the limit of %d blocks", maxBlocks)
+
 var blockType = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
 
 // Block exposes only validated presentation data. Text is the plain-text
@@ -141,8 +144,11 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 		return nil, false, nil
 	}
 	var doc document
-	if err := decodeObject(trimmed, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > maxBlocks {
+	if err := decodeObject(trimmed, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil {
 		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", maxBlocks)
+	}
+	if len(doc.Blocks) > maxBlocks {
+		return nil, true, ErrBlockLimit
 	}
 	if validateWrite {
 		if len(doc.Sticky) != 0 {
