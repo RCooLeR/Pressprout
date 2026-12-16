@@ -111,6 +111,20 @@ test("quick draft saves a draft of the chosen type and language", {timeout:90_00
     await draft.getByLabel("Language", {exact:true}).selectOption("uk");
     await draft.getByLabel("Title", {exact:true}).fill("Saving tomato seeds");
     await draft.getByLabel("Content", {exact:true}).fill("Pick the ripest fruit.\nScoop the seeds.\n\nLet them ferment for three days.");
+    await page.getByRole("button", {name:"Move Quick draft box up", exact:true}).click();
+    const options = page.getByRole("button", {name:"Screen options", exact:true});
+    await options.click();
+    const toggle = page.getByRole("checkbox", {name:"Quick draft", exact:true});
+    await toggle.uncheck();
+    await options.click();
+    let prompt;
+    page.once("dialog", async dialog => { prompt = dialog.type(); await dialog.dismiss(); });
+    await fixture.main.getByRole("link", {name:"New article", exact:true}).first().click();
+    assert.equal(prompt, "confirm");
+    await options.click();
+    await toggle.check();
+    await options.click();
+    // The saved payload below checks all fields after both remounts.
     const editsBefore = requests.filter(item => item.path === "/api/v1/content/recent-edits").length;
     const editsReloaded = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/content/recent-edits");
     editsReloaded.catch(() => {});
@@ -236,6 +250,93 @@ test("editors see the analytics box only with the analytics capability", {timeou
     assert.deepEqual(await fixture.columns(), [["At a glance", "Activity"], ["Quick draft", "Analytics"]]);
     assert.deepEqual(fixture.pageErrors, []);
   } finally {
+    await fixture.browser.close();
+  }
+});
+
+test("quick draft uses configured languages without content and respects grants", {timeout:90_000}, async () => {
+  const fixture = await openOverview({viewport:{width:1440, height:1000}});
+  const {page, state} = fixture;
+  try {
+    state.contentLocales = [];
+    state.reading = {default_locale:"uk", locales:[{locale:"uk"}]};
+    const draft = fixture.box("Quick draft");
+    const language = draft.getByLabel("Language", {exact:true});
+    const save = async locale => {
+      await draft.getByLabel("Title", {exact:true}).fill("Seeds");
+      await draft.getByRole("button", {name:"Save draft", exact:true}).click();
+      await draft.getByRole("status").filter({hasText:"Draft saved."}).waitFor();
+      assert.equal(state.created.at(-1).locale, locale);
+    };
+    await page.goto("http://desk.localhost/admin/overview");
+    await save("uk");
+    state.reading.locales.unshift({locale:"pl"});
+    await page.reload();
+    assert.equal(await language.inputValue(), "uk");
+    await language.selectOption("pl");
+    await save("pl");
+    state.failures["/api/v1/site/reading"] = 403;
+    await page.reload();
+    await language.fill("fr");
+    await save("fr");
+    state.locale = "uk";
+    await page.reload();
+    await save("uk");
+    assert.equal(await language.count(), 0);
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {
+    await fixture.browser.close();
+  }
+});
+
+test("quick jump contains focus, follows selection and excludes stale hits", {timeout:90_000}, async () => {
+  const fixture = await openOverview({viewport:{width:1280, height:600}});
+  const {page} = fixture;
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route("**/content?q=zzsecond*", async route => {
+      await delayed;
+      await route.fulfill({json:{items:[]}});
+    });
+    await page.goto("http://desk.localhost/admin/overview");
+    const trigger = page.getByRole("button", {name:"Quick jump", exact:true});
+    await trigger.click();
+    const dialog = page.getByRole("dialog", {name:"Quick jump"});
+    const input = dialog.getByRole("combobox");
+    const close = dialog.getByRole("button", {name:"Close menu"});
+    const focused = locator => locator.evaluate(element => document.activeElement === element);
+    assert.ok(await focused(input));
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(await focused(close));
+    await page.keyboard.press("Tab");
+    assert.ok(await focused(input));
+    await page.keyboard.press("ArrowUp");
+    const selected = dialog.getByRole("option", {selected:true});
+    assert.equal(await selected.getAttribute("id"), await input.getAttribute("aria-activedescendant"));
+    assert.ok(await selected.evaluate(option => {
+      const list = option.closest('[role="listbox"]');
+      return list.scrollTop > 0 && option.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1;
+    }));
+    await input.fill("zzfirst");
+    await selected.waitFor();
+    const pending = page.waitForRequest("**/content?q=zzsecond*");
+    await input.fill("zzsecond");
+    await page.keyboard.press("Enter");
+    await pending;
+    assert.equal(await dialog.getByRole("option").count(), 0);
+    await page.keyboard.press("Enter");
+    release();
+    await dialog.getByText("No matching screens or articles.").waitFor();
+    await page.keyboard.press("Tab");
+    assert.ok(await focused(close));
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.ok(await focused(trigger));
+    assert.equal(new URL(page.url()).pathname, "/admin/overview");
+    assert.deepEqual(fixture.pageErrors, []);
+  } finally {
+    release();
     await fixture.browser.close();
   }
 });

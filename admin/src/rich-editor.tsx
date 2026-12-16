@@ -73,13 +73,13 @@ export function RichHTMLVisualEditor({value, label, locale, onChange, persistent
   readOnly?: boolean;
   label: string;
   locale?: string;
-  onChange: (value: RichHTMLDocument) => void;
+  onChange: (value: RichHTMLDocument, transaction: import("@tiptap/pm/state").Transaction) => void;
   /** The classic editor's body: images between the text blocks. */
   imageViews?: ClassicImageViews;
 }) {
   // The structured field's editor schema and HTML codec use the same document model.
   return <EditorPreview document={value} label={label} locale={locale} mode="html" persistent={persistent} compactStructure={compactStructure}
-    readOnly={readOnly} imageViews={imageViews} onChange={next => onChange(next as RichHTMLDocument)} />;
+    readOnly={readOnly} imageViews={imageViews} onChange={(next, transaction) => onChange(next as RichHTMLDocument, transaction)} />;
 }
 
 function isDeskLanguageControl(target: EventTarget | null) {

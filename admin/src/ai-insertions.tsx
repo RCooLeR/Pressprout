@@ -18,20 +18,20 @@ interface InsertionProps {
   article: Article;
   session: Session;
   body: string;
-  disabled: boolean;
+  disabled: boolean; pendingBodySource: boolean;
   apply: (body: string) => void;
 }
 
 export function AIInsertions(props: InsertionProps) {
   const t = useMessages(aiWritingMessages);
   const [opened, setOpened] = useState(false);
-  return <details onToggle={event => setOpened(event.currentTarget.open)}>
+  return <details onToggle={event => {if (event.currentTarget.open) setOpened(true);}}>
     <summary>{t("Insert text with AI")}</summary>
     {opened && <InsertionReview {...props}/>}
   </details>;
 }
 
-function InsertionReview({article, session, body, disabled, apply}: InsertionProps) {
+function InsertionReview({article, session, body, disabled, pendingBodySource, apply}: InsertionProps) {
   const t = useMessages(aiWritingMessages);
   const [brief, setBrief] = useState("");
   const [position, setPosition] = useState("");
@@ -46,9 +46,9 @@ function InsertionReview({article, session, body, disabled, apply}: InsertionPro
   const phraseReview = usePhraseReview(hasChoices ? article.content_id : undefined, article.locale);
   const pending = useRef(false);
   const request = useRef<AbortController | undefined>(undefined);
-  const live = useRef({article, body, disabled, apply, generation: 0});
+  const live = useRef({article, body, disabled, pendingBodySource, apply, generation: 0});
   live.current = {
-    article, body, disabled, apply,
+    article, body, disabled, pendingBodySource, apply,
     generation: live.current.generation + (live.current.disabled !== disabled ? 1 : 0),
   };
   const prepared = useMemo(() => {
@@ -119,7 +119,7 @@ function InsertionReview({article, session, body, disabled, apply}: InsertionPro
   };
 
   const accept = async () => {
-    if (!review || disabled || pending.current || !selected.length || conflict) return;
+    if (!review || disabled || pending.current || !selected.length || conflict || pendingBodySource) return;
     const operation = begin();
     try {
       // Permission and the saved revision may have changed during model review.
@@ -136,6 +136,7 @@ function InsertionReview({article, session, body, disabled, apply}: InsertionPro
         setReview(undefined);
         throw new Error("The saved draft changed. Reload it and request a new proposal.");
       }
+      if (live.current.pendingBodySource) return;
       // One fresh parse protects edits made during the asynchronous rechecks.
       const currentBody = prepareInsertionBody(live.current.body);
       const next = applyInsertions(currentBody, review.boundary, review.proposal, selected, newID);
@@ -196,8 +197,9 @@ function InsertionReview({article, session, body, disabled, apply}: InsertionPro
             setSelected(previous => previous.filter(value => value !== index));
           }}>{t(block.kind === "paragraph" ? "Dismiss proposed paragraph {number}" : "Dismiss proposed heading {number}", {number:index + 1})}</button>
         </section>)}
+      {pendingBodySource && <p role="status">{t("Fix the body HTML or revert your code changes before adding text to the body.")}</p>}
       {conflict && <p role="status"><WritingProblem problem={conflict}/></p>}
-      <button type="button" disabled={disabled || busy || !selected.length || !!conflict}
+      <button type="button" disabled={disabled || busy || !selected.length || !!conflict || pendingBodySource}
         onClick={() => void accept()}>{t("Insert selected text into form")}</button>
       <button type="button" disabled={busy} onClick={() => {
         setReview(undefined);

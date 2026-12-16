@@ -79,7 +79,13 @@ func TestPrivateBlobReleaseContract(t *testing.T) {
 	if !got[orphan].ReleasedAt.Equal(observed) || !got[renditionB].ReleasedAt.Equal(later) {
 		t.Fatalf("observations %+v", got)
 	}
-	if err := store.ForgetPrivateBlobReleases(ctx, []string{orphan}); err != nil {
+	if err := store.ForgetPrivateBlobReleases(ctx, map[string]time.Time{orphan: observed.Add(-time.Second), original: *got[original].ReleasedAt}); err != nil {
+		t.Fatal(err)
+	}
+	if got = states(); got[orphan].ReleasedAt == nil || got[original].ReleasedAt == nil {
+		t.Fatal("forgot a newer or still referenced release")
+	}
+	if err := store.ForgetPrivateBlobReleases(ctx, map[string]time.Time{orphan: observed}); err != nil {
 		t.Fatal(err)
 	}
 	if got = states(); got[orphan].ReleasedAt != nil {

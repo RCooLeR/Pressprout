@@ -242,7 +242,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		theme = func(context.Context) (*rendering.Renderer, error) { return attached.theme, nil }
 	}
 	page.Items = h.publicArchiveItems(rows)
-	if !typed {
+	if !typed && page.Modules.On(builtinmodules.Discussion) {
 		// Both comment subscriptions belong to the general archive.
 		localLabel := i18n.Public.Format(locale, "public", "Recent comments ({language})", map[string]string{"language": locale})
 		allLabel := publicText(locale, "Recent comments (all languages)")
@@ -279,8 +279,12 @@ func typeArchiveSegments(path string) (string, string, bool) {
 }
 
 func (h *publicHandler) publicArchiveItems(rows []storage.PublishedItem) []rendering.ArchiveItem {
-	items := archiveItems(h.origin, rows)
-	if h.omitArticleImages {
+	return publicArchiveItems(h.origin, rows, h.omitArticleImages)
+}
+
+func publicArchiveItems(origin url.URL, rows []storage.PublishedItem, omitImages bool) []rendering.ArchiveItem {
+	items := archiveItems(origin, rows)
+	if omitImages {
 		for i := range items {
 			items[i].FeaturedImageURL = ""
 			items[i].FeaturedImageWidth, items[i].FeaturedImageHeight = 0, 0
@@ -314,6 +318,17 @@ func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.Arch
 // writeArchive renders a listing page and reports whether it answered with the
 // page (200, or 304 for an unchanged one) rather than an error.
 func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) bool {
+	if r.URL.Query().Has("after") {
+		page.Newest = page.CanonicalURL
+		page.NewestLabel = publicText(page.Locale, "Newest articles")
+		if len(page.ChoiceFilters) > 0 {
+			filters := make(url.Values, len(page.ChoiceFilters))
+			for name, value := range page.ChoiceFilters {
+				filters.Set(name, value)
+			}
+			page.Newest += "?" + filters.Encode()
+		}
+	}
 	// Callers choose which route parameters belong in the canonical URL.
 	// Next is already resolved against the query-free archive URL.
 	if pageQuery != "" {

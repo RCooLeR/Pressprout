@@ -296,6 +296,18 @@ function ProductInspector(props: AdminViewProps) {
                     onChange={(value) => updateVariant(index, "private_supplier_cost_minor", value)}
                   />
                 )}
+                {draft.product.variants.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      replace({
+                        ...draft.product,
+                        variants: draft.product.variants.filter((_, at) => at !== index),
+                      })}
+                  >
+                    {props.t("remove")}
+                  </button>
+                )}
               </fieldset>
             ))}
             <button

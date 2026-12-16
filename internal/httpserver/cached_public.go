@@ -158,7 +158,8 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 				return
 			}
 		}
-		value, decision, err := p.cache.resolve(ctx, gate, func(loadCtx context.Context) (representation, error) {
+		key := htmlCacheKey{PublicRenderGate: gate, fallback: h.activeContentFallback()}
+		value, decision, err := p.cache.resolve(ctx, key, func(loadCtx context.Context) (representation, error) {
 			actual, page, err := p.httpArticle(loadCtx, h, path, true)
 			if err != nil {
 				return representation{}, err
@@ -168,7 +169,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 			if gate != actual {
 				return representation{}, errGateChanged
 			}
-			return p.render(loadCtx, h, gate, page, canonical, true, true, capture)
+			return p.render(loadCtx, h, key, page, canonical, true, true, capture)
 		})
 		switch {
 		case errors.Is(err, errGateChanged), errors.Is(err, storage.ErrNotFound):
@@ -253,10 +254,11 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 			return
 		}
 	}
-	value, err := p.render(ctx, h, gate, page, canonical, anonymous, measurementEligibleRequest(r), capture)
+	key := htmlCacheKey{PublicRenderGate: gate, fallback: h.activeContentFallback()}
+	value, err := p.render(ctx, h, key, page, canonical, anonymous, measurementEligibleRequest(r), capture)
 	if errors.Is(err, errUnknownDependencies) {
 		anonymous = false
-		value, err = p.render(ctx, h, gate, page, canonical, false, measurementEligibleRequest(r), capture)
+		value, err = p.render(ctx, h, key, page, canonical, false, measurementEligibleRequest(r), capture)
 	}
 	p.cache.release()
 	if err != nil {
@@ -317,8 +319,8 @@ func (p *cachedPublic) menu(ctx context.Context, gate storage.PublicRenderGate) 
 	return theme.NavigationMenu(theme.ArticleTemplateName(gate.Item.ContentID, gate.TypeKey, gate.LayoutKey, gate.Section.Layout)), nil
 }
 
-func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storage.PublicRenderGate, page storage.PublicPage, canonical string, requireDeclared, measurementEligible bool, capture *diagnostics.Capture) (representation, error) {
-	theme, err := p.renderer(ctx, gate.Theme)
+func (p *cachedPublic) render(ctx context.Context, h *publicHandler, key htmlCacheKey, page storage.PublicPage, canonical string, requireDeclared, measurementEligible bool, capture *diagnostics.Capture) (representation, error) {
+	theme, err := p.renderer(ctx, key.Theme)
 	if err != nil {
 		return representation{}, err
 	}
@@ -326,7 +328,7 @@ func (p *cachedPublic) render(ctx context.Context, h *publicHandler, gate storag
 		return representation{}, errUnknownDependencies
 	}
 	started := time.Now()
-	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, requireDeclared, measurementEligible)
+	value, err := h.renderPage(ctx, page, canonical, theme, p.opts.Epoch, key.fallback, requireDeclared, measurementEligible)
 	if errors.Is(err, errUnknownDependencies) || errors.Is(err, errModuleBlockRead) {
 		return representation{}, err
 	}

@@ -68,6 +68,18 @@ func TestDownloadTermsContract(t *testing.T) {
 		must(err)
 		return grant
 	}
+	t.Run("terms withdraw public access until explicitly published again", func(t *testing.T) {
+		pack, err := s.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: site, Label: "Public", Versions: []uuid.UUID{file.ID}})
+		must(err)
+		must(s.SetPublicDownload(ctx, site, pack, file.ID, 1))
+		_, err = s.SetDownloadPackageTerms(ctx, site, pack, admin, 0, "Read before use")
+		must(err)
+		wantErr(s.CheckPublicDownload(ctx, site, pack, file.ID), ErrNotFound)
+		wantErr(s.SetPublicDownload(ctx, site, pack, file.ID, 3), ErrDownloadRestricted)
+		_, err = s.SetDownloadPackageTerms(ctx, site, pack, admin, 1, "")
+		must(err)
+		wantErr(s.CheckPublicDownload(ctx, site, pack, file.ID), ErrNotFound)
+	})
 	unrestricted := create("No terms", uuid.Nil, "")
 	old := issue(unrestricted, "unrestricted token")
 	original, err := s.DownloadGrantTerms(ctx, site, old.ID, digest("unrestricted token"))

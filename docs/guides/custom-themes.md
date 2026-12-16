@@ -86,6 +86,8 @@ Pressprout selects the most specific template available for a request (child ove
 - Archives: `archive-<type-key>.html` / `taxonomy-<taxonomy>.html` → `archive.html`
 - Home: `home.html` → `archive.html`
 
+On a category or tag archive, use `{{ .Archive.TermDescription }}` for the localized text written for readers. Use `.Archive.Description` for the archive description used in metadata. A term can have different text for each.
+
 ### Key Template Context Helpers
 
 ```html

@@ -204,7 +204,7 @@ function PrefixRedirects({onBusy}: {onBusy: (busy: boolean) => void}) {
       setFeedback({tone: "success", message: success});
       setDraft({source: "", target: "", status: 301, version: 0});
     } catch (error) {
-      setFeedback(isStale(error) ? {tone: "warning", message: "This changed elsewhere. The list is up to date again; try once more."}
+      setFeedback(isStale(error) ? {tone: "warning", message: "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes."}
         : {tone: "error", message: "Could not save the redirect.", detail: errorText(error)});
     } finally {
       setPending(false);

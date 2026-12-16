@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Αφήστε ένα σχόλιο",
   "discussion.respond": "Απάντηση στον χρήστη {0}",
   "discussion.display-name": "Εμφανιζόμενο όνομα",
+  "discussion.byte-limit": "Όριο byte σε UTF-8",
+  "discussion.too-long": "Συντομεύστε το κείμενο ώστε να μην υπερβαίνει το όριο byte.",
   "discussion.comment": "Σχόλιο",
   "discussion.submit": "Υποβολή για έλεγχο",
   "discussion.pending": "Ευχαριστούμε. Το σχόλιό σας αναμένει έλεγχο.",

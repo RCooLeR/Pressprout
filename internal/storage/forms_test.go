@@ -2,6 +2,7 @@ package storage
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 
@@ -126,6 +127,9 @@ func TestPublicFormContract(t *testing.T) {
 	if _, err = s.SubmitForm(ctx, site, def.Key, version, id, map[uuid.UUID]string{year: "2025"}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("conflicting replay: %v", err)
 	}
+	if err := s.DeletePublicForm(ctx, site, def.Key); !errors.Is(err, ErrFormHasSubmissions) {
+		t.Fatalf("delete with receipts: %v", err)
+	}
 	list, err := s.FormReceipts(ctx, site, def.Key, uuid.Nil, 10)
 	if err != nil || len(list) != 1 || list[0].ID != id {
 		t.Fatalf("receipts: %v", err)
@@ -160,5 +164,29 @@ func TestPublicFormContract(t *testing.T) {
 	}
 	if _, err = s.SaveForm(ctx, site, version, def); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale form change: %v", err)
+	}
+
+	// One retained form plus a full page of unused forms.
+	for i := range 200 {
+		def.Key = fmt.Sprintf("unused-%03d", i)
+		if _, err := s.SaveForm(ctx, site, 0, def); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := s.ListSiteForms(ctx, site, "")
+	if err != nil || len(first.Items) != 200 || first.NextCursor != "unused-198" {
+		t.Fatalf("first page: %d, %q, %v", len(first.Items), first.NextCursor, err)
+	}
+	last, err := s.ListSiteForms(ctx, site, first.NextCursor)
+	if err != nil || len(last.Items) != 1 || last.Items[0].Key != def.Key || last.NextCursor != "" {
+		t.Fatalf("last page: %+v, %v", last, err)
+	}
+	item := last.Items[0]
+	item.Definition.Title = "Last edited"
+	if _, err := s.SaveForm(ctx, site, item.Version, item.Definition); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeletePublicForm(ctx, site, item.Key); err != nil {
+		t.Fatal(err)
 	}
 }

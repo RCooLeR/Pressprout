@@ -28,6 +28,7 @@ export interface LoadedGroup extends GroupRef {
   fields: Field[];
   /** The full type definition, for type groups. */
   definition?: Definition;
+  update?: TypeSchema["update"];
   /** A content type's edit screen boxes (its schema's field groups); empty means one box. */
   groups?: SchemaFieldGroup[];
 }
@@ -54,7 +55,7 @@ export function readTypeSchema(typeID: string, signal?: AbortSignal) {
 
 export function groupFromSchema(schema: TypeSchema): LoadedGroup {
   return {location: "type", key: schema.definition.type_id, title: schema.definition.label, version: schema.version,
-    fields: schema.definition.fields ?? [], definition: schema.definition, groups: schema.definition.groups ?? []};
+    fields: schema.definition.fields ?? [], update: schema.update, definition: schema.definition, groups: schema.definition.groups ?? []};
 }
 
 export async function readGroup(ref: GroupRef, signal?: AbortSignal): Promise<LoadedGroup> {

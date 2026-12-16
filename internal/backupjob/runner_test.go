@@ -4,7 +4,10 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -125,6 +128,19 @@ func TestRunnerOwnershipVerificationForDownloadAndDelete(t *testing.T) {
 		t.Fatalf("expected 3 archive entries (database.dump, files.ndjson, manifest.json), got %v", archived)
 	}
 
+	if err := runner.DeleteBundle("own-bundle"); !errors.Is(err, ErrUnexpected) {
+		t.Fatalf("unexpected file should block deletion: %v", err)
+	}
+	stray := filepath.Join(root, "own-bundle", "stray-secret.txt")
+	if data, err := os.ReadFile(stray); err != nil || string(data) != "should-not-stream" {
+		t.Fatalf("lost stray file: %v", err)
+	}
+	if err := runner.StreamArchive(io.Discard, "own-bundle"); err != nil {
+		t.Fatalf("bundle damaged by refused deletion: %v", err)
+	}
+	if err := os.Remove(stray); err != nil {
+		t.Fatal(err)
+	}
 	// Owned bundle can be deleted cleanly.
 	if err := runner.DeleteBundle("own-bundle"); err != nil {
 		t.Fatalf("DeleteBundle(own-bundle): %v", err)
@@ -132,4 +148,107 @@ func TestRunnerOwnershipVerificationForDownloadAndDelete(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "own-bundle")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("own-bundle should be deleted, stat err=%v", err)
 	}
+}
+
+func TestRunnerRequiresVerifiedCompletion(t *testing.T) {
+	site := uuid.New()
+	root := t.TempDir()
+	for _, name := range []string{"failed", "missing", "foreign", "complete"} {
+		t.Run(name, func(t *testing.T) {
+			r := New(Config{SiteID: site, BackupDir: root, Create: func(_ context.Context, dir string) error {
+				switch name {
+				case "failed":
+					return errors.New("missing referenced asset")
+				case "foreign":
+					createTestBundle(t, dir, uuid.New())
+				case "complete":
+					createTestBundle(t, dir, site)
+				}
+				return nil
+			}})
+			r.jobs[name] = &Job{ID: name, State: "running"}
+			r.activeJobID = name
+			r.execute(t.Context(), name, filepath.Join(root, name))
+			job, ok := r.Get(name)
+			if !ok || r.activeJobID != "" || job.FinishedAt == nil {
+				t.Fatalf("job was not finalized: %+v", job)
+			}
+			if name == "complete" {
+				if job.State != "complete" || job.InventoryBytes == 0 {
+					t.Fatalf("expected valid inventory: %+v", job)
+				}
+			} else if job.State != "failed" || job.Error == "" {
+				t.Fatalf("expected failure: %+v", job)
+			}
+		})
+	}
+}
+
+func TestRunnerArchiveIntegrity(t *testing.T) {
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, private := t.TempDir(), t.TempDir()
+	site := uuid.New()
+	blob := []byte("private bytes")
+	digest := fmt.Sprintf("%x", sha256.Sum256(blob))
+	check(os.WriteFile(filepath.Join(private, digest), blob, 0600))
+	dir := filepath.Join(root, "bundle")
+	check(backup.Create(t.Context(), dir, private, "", site, storage.PostgreSQL, []backup.Module{}, func(w io.Writer) error {
+		_, err := io.WriteString(w, "dump")
+		return err
+	}))
+	runner := New(Config{SiteID: site, BackupDir: root})
+	var data bytes.Buffer
+	check(runner.StreamArchive(&data, "bundle"))
+	gz, err := gzip.NewReader(&data)
+	check(err)
+	out := t.TempDir()
+	tr := tar.NewReader(gz)
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		check(err)
+		if !filepath.IsLocal(h.Name) {
+			t.Fatal(h.Name)
+		}
+		dest := filepath.Join(out, h.Name)
+		check(os.MkdirAll(filepath.Dir(dest), 0700))
+		content, err := io.ReadAll(tr)
+		check(err)
+		check(os.WriteFile(dest, content, 0600))
+	}
+	_, err = io.Copy(io.Discard, gz)
+	check(err)
+	check(gz.Close())
+	bundle, err := backup.Open(t.Context(), filepath.Join(out, "bundle"))
+	check(err)
+	dump, err := bundle.Stage(t.Context(), filepath.Join(t.TempDir(), "stage"))
+	check(err)
+	check(dump.Close())
+
+	reject := func() {
+		t.Helper()
+		data.Reset()
+		if err := runner.StreamArchive(&data, "bundle"); err == nil {
+			t.Fatal("damaged bundle accepted")
+		}
+		if gz, err := gzip.NewReader(&data); err == nil {
+			defer gz.Close()
+			if _, err := io.Copy(io.Discard, gz); err == nil {
+				t.Fatal("damaged archive was finalized")
+			}
+		}
+	}
+	database := filepath.Join(dir, "database.dump")
+	check(os.WriteFile(database, []byte("edit"), 0600))
+	reject()
+	check(os.WriteFile(database, []byte("dump"), 0600))
+	check(os.Remove(filepath.Join(dir, "private", digest)))
+	reject()
 }

@@ -167,7 +167,7 @@ export function ResetPassword({link, close, complete}: {link: ResetLink; close: 
     <h1>{t(link.invitation ? "Choose your password" : "Choose a new password")}</h1>
     {invalid
       ? <p role="alert" className="ps-notice">{t(link.invitation
-        ? "This invitation link is invalid or has expired. Ask the site administrator to invite you again."
+        ? "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link."
         : "This reset link is invalid or has expired. Request a new link from the sign-in page.")}</p>
       : <>
         {link.invitation && <p>{t("Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.")}</p>}

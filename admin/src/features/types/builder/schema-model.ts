@@ -75,6 +75,7 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         translation_policy: localField.translation_policy === old.translation_policy ? latestField.translation_policy : localField.translation_policy,
         editor_default: kept("editor_default", old, localField, latestField),
         conditional_defaults: kept("conditional_defaults", old, localField, latestField),
+        required: kept("required", old, localField, latestField),
         conditions: kept("conditions", old, localField, latestField),
         choices: kept("choices", old, localField, latestField),
         editor_tab: kept("editor_tab", old, localField, latestField),
@@ -167,6 +168,7 @@ export function copyFields(sources: readonly Field[], options: {
       conditional_defaults: conditionalDefaults?.length ? conditionalDefaults : undefined,
       editor_tab: field.editor_tab && {...field.editor_tab, id: tabID(field.editor_tab.id), group_id: tabID(field.editor_tab.group_id)},
     };
+    if (copy.presentation?.hidden) copy.presentation = {...copy.presentation, hidden: undefined};
     if (copy.parent_id === nilID) delete copy.parent_id;
     return copy;
   });

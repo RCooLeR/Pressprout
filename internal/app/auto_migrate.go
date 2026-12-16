@@ -18,7 +18,7 @@ func autoMigrateFlag() cli.Flag {
 		Sources: cli.EnvVars("PRESSPROUT_AUTO_MIGRATE")}
 }
 
-// applyPendingMigrations runs what pressprout migrate runs. The migration journal keeps its own
+// applyPendingMigrations applies clean pending migrations. The migration journal keeps its own
 // lock, so concurrent starts wait for each other; a dirty journal, a pre-baseline database or one
 // migrated by a newer binary is still refused.
 func applyPendingMigrations(ctx context.Context, c *cli.Command, registry *extension.Registry) error {
@@ -37,7 +37,7 @@ func applyPendingMigrations(ctx context.Context, c *cli.Command, registry *exten
 	if err := store.CheckRestoreMaintenance(ctx); err != nil {
 		return err
 	}
-	if err := storage.Migrate(ctx, engine, dsn); err != nil {
+	if err := storage.MigrateAtStartup(ctx, engine, dsn); err != nil {
 		return err
 	}
 	if err := store.MigrateModuleRegistry(ctx, registry); err != nil {

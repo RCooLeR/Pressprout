@@ -22,7 +22,7 @@ export function approvedQuoteProduct(value, recordID) {
   const product = value.product;
   if (
     !closed(product, ["kind", "id", "currency", "exponent", "variants"]) || product.id !== recordID ||
-    !["physical", "digital"].includes(product.kind) || !String(product.currency).match(/^[A-Z]{3}$/) ||
+    !["physical", "digital"].includes(product.kind) || typeof product.currency !== "string" || !/^[A-Z]{3}$/.test(product.currency) ||
     !Number.isInteger(product.exponent) || product.exponent < 0 || product.exponent > 4 ||
     !Array.isArray(product.variants) || product.variants.length < 1 || product.variants.length > 100
   ) return undefined;
@@ -36,7 +36,12 @@ export function approvedQuoteProduct(value, recordID) {
     ids.add(variant.id);
     skus.add(variant.sku);
   }
-  return { id: recordID, variants: product.variants.map((variant) => ({ id: variant.id, sku: variant.sku })) };
+  return {
+    id: recordID,
+    currency: product.currency,
+    exponent: product.exponent,
+    variants: product.variants.map((variant) => ({ id: variant.id, sku: variant.sku })),
+  };
 }
 
 export function immutableQuote(value, recordID) {

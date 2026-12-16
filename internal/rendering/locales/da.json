@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Skriv en kommentar",
   "discussion.respond": "Svar {0}",
   "discussion.display-name": "Vist navn",
+  "discussion.byte-limit": "Grænse i byte ved UTF-8",
+  "discussion.too-long": "Forkort teksten, så den holder sig inden for det tilladte antal byte.",
   "discussion.comment": "Kommentar",
   "discussion.submit": "Send til godkendelse",
   "discussion.pending": "Tak. Din kommentar afventer godkendelse.",

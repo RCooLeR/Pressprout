@@ -21,7 +21,7 @@ test("media picker returns versions with library texts and uploads for operators
     function Harness() {
       const [open, setOpen] = React.useState(true);
       return <div className="ps-admin">{open ? <MediaPicker session={session} title="Featured image" confirmLabel="Set featured image"
-        locale="uk" multiple={operator} disabledIDs={new Set(["${id(7)}"])}
+        locale="uk" multiple={operator} initialSelection={location.search.includes("initial") ? ["${id(6)}"] : []} disabledIDs={new Set(["${id(7)}"])}
         onSelect={picks => { window.picks = picks; setOpen(false); }} onClose={() => { window.pickerClosed = true; setOpen(false); }}/>
         : <button type="button" onClick={() => setOpen(true)}>Choose image</button>}</div>;
     }
@@ -41,6 +41,9 @@ test("media picker returns versions with library texts and uploads for operators
     }
     requests.push(`${request.method} ${url.pathname}${url.search}`);
     response.setHeader("Content-Type", "application/json");
+    if (url.pathname === "/api/v1/media/selections/summaries") {
+      response.end(JSON.stringify({items:selections.filter(item => url.searchParams.get("ids").split(",").includes(item.version_id))})); return;
+    }
     if (url.pathname === "/api/v1/media/selections") {
       const prefix = url.searchParams.get("prefix") ?? "";
       const items = selections.filter(item => item.name.startsWith(prefix));
@@ -125,6 +128,22 @@ test("media picker returns versions with library texts and uploads for operators
     await dialog.waitFor({state:"detached"});
     const operatorPicks = await page.evaluate(() => window.picks.map(pick => [pick.version.name, pick.texts?.alt]));
     assert.deepEqual(operatorPicks, [["new-cover.png", ""], ["seed-packet.jpg", ""]]);
+    await page.getByRole("button", {name:"Choose image"}).click();
+    await tile("reading-room.png").click();
+    await dialog.getByLabel("Search media").fill("seed");
+    await dialog.getByRole("button", {name:"Search", exact:true}).click();
+    await tile("reading-room.png").waitFor({state:"detached"});
+    selections = selections.slice(1);
+    await confirm.click();
+    await dialog.getByRole("alert").filter({hasText:"no longer available"}).waitFor();
+    assert.ok(await confirm.isDisabled());
+    selections.push(version(6, "off-page.png"));
+    await page.goto(origin + "/?initial");
+    await tile("seed-packet.jpg").waitFor();
+    assert.equal(await tile("off-page.png").count(), 0);
+    await confirm.click();
+    await dialog.waitFor({state:"detached"});
+    assert.equal(await page.evaluate(() => window.picks[0].version.name), "off-page.png");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

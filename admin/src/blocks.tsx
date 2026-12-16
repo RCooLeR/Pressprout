@@ -1,5 +1,5 @@
-import {readDesign, writeDesign} from "./features/editor/fields/design-model";
-import type {DesignCatalog} from "./features/editor/fields/design-model";
+import {cleanDesign, readDesign, writeDesign} from "./features/editor/fields/design-model";
+import type {Design, DesignCatalog} from "./features/editor/fields/design-model";
 import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {createPortal} from "react-dom";
@@ -186,6 +186,22 @@ function knownBlockProblem(block: ObjectValue): string {
   if (block.type === productBlockType && block.version === 1 && productReferenceProblem(block)) return "Choose a product for each reference block or remove the empty block.";
   if (block.type === sectionType && !readSectionPin(object(block.attrs))) return "Choose a saved revision for each reusable section or remove the empty block.";
   return "";
+}
+
+// An existing anchor wins over one in a copied block, just as when expanding linked sections.
+function copiedDesign(existing: unknown, additions: Record<string, Design>, replacedID?: string) {
+  const map = {...object(existing)};
+  const anchors = new Set<string>();
+  for (const [id, settings] of Object.entries(map)) {
+    if (id.toLowerCase() === replacedID?.toLowerCase()) delete map[id];
+    else anchors.add(str(object(settings)?.anchor));
+  }
+  for (const [id, settings] of Object.entries(additions)) {
+    const next = settings.anchor && anchors.has(settings.anchor) ? cleanDesign({...settings, anchor: undefined}) : settings;
+    if (next) map[id] = next;
+    if (settings.anchor) anchors.add(settings.anchor);
+  }
+  return Object.keys(map).length ? map : undefined;
 }
 
 function readSectionPin(attrs: ObjectValue | undefined): SectionPin | undefined {
@@ -409,7 +425,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const [creatingPattern, setCreatingPattern] = useState("");
   const [patternNotice, setPatternNotice] = useState("");
   const history = useDocumentHistory();
-  const savedPatterns = useSavedPatterns(can(session, "content") && !disabled, (document, at) => {
+  const savedPatterns = useSavedPatterns(can(session, "content") && !disabled, locale, (document, at) => {
     const created = savedPatternBlocks(document, newID);
     return created && fitsListBudget(created) ? placed(created, at, 0, "", "pattern") : undefined;
   });
@@ -483,8 +499,9 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const resources = useReferenceSummaries("article", referenceScope, resourceIDs);
   const snapshot = (): BodySnapshot => ({blocks: (storedBlocks ?? []).map(entry => object(entry) ?? {}), lists: nativeLists, rows: nativeFieldRows});
   // A structural edit (an action) is recorded for document undo; text edits keep their editor's own undo.
-  const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[], action?: HistoryAction) => {
+  const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[], action?: HistoryAction, additions?: Record<string, Design>) => {
     const next = {...doc, blocks: newBlocks.filter(entry => entry !== writingPlaceholder)};
+    if (additions) Object.assign(next, {design: copiedDesign(doc?.design, additions)});
     if (listIDs) Object.assign(next,{list_blocks:listIDs.length ? listIDs : undefined});
     if (fieldRowIDs) Object.assign(next,{field_row_blocks:fieldRowIDs.length ? fieldRowIDs : undefined});
     if (action) history.record(action, snapshot(), {blocks: next.blocks.map(entry => object(entry) ?? {}), lists: listIDs ?? nativeLists,
@@ -575,12 +592,14 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     if (kind === "rich-text" || kind === "quote") return hasOnlyKeys(attrs, ["document", "blockquote"]);
     return kind === "list";
   };
-  const placed = (created: NewBlocks, at: number, replacing = 0, removedList = "", action: HistoryAction = "insert") => {
+  const placed = (created: NewBlocks, at: number, replacing = 0, removedList = "", action: HistoryAction = "insert", design?: Design) => {
     if (!blocks) return;
     const listIDs = created.lists.length || removedList ? [...nativeLists.filter(id => id.toLowerCase() !== removedList.toLowerCase()), ...created.lists] : undefined;
     const rowIDs = created.fieldRows.length ? [...nativeFieldRows, ...created.fieldRows] : undefined;
-    update([...blocks.slice(0, at), ...created.blocks, ...blocks.slice(at + replacing)], listIDs ? [...new Set(listIDs)] : undefined, rowIDs, action);
-    return str(created.blocks[0]?.id) || undefined;
+    const firstID = str(created.blocks[0]?.id);
+    update([...blocks.slice(0, at), ...created.blocks, ...blocks.slice(at + replacing)], listIDs ? [...new Set(listIDs)] : undefined,
+      rowIDs, action, design && firstID ? {[firstID]: design} : undefined);
+    return firstID || undefined;
   };
   const newItems = (created: NewBlocks) => created.blocks.reduce((count, block) => count + (created.lists.includes(str(block.id))
     ? listItemCount(block.attrs as ListAttributes) : 0), 0);
@@ -746,7 +765,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             const next = [...currentBlocks];
             next.splice(position, 1, ...copied.blocks);
             const listIDs = [...registeredLists(current), ...(copied.list_blocks ?? [])];
-            change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined}, true));
+            const design = copiedDesign(current?.design, copied.design ?? {}, str(block.id));
+            change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined, design}, true));
           }}/>;
         break;
       case "field-row": {
@@ -882,7 +902,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
           onDuplicate={id => {
             const index = blockIndex(id), block = object(blocks[index]);
             const copy = block && duplicateBlock(block, kindOf(block), newID);
-            return copy && fitsListBudget(copy) ? placed(copy, index + 1, 0, "", "duplicate") : undefined;
+            return copy && fitsListBudget(copy) ? placed(copy, index + 1, 0, "", "duplicate", readDesign(value)[id.toLowerCase()]) : undefined;
           }}
           onTransform={(id, target) => {
             const index = blockIndex(id), block = object(blocks[index]);

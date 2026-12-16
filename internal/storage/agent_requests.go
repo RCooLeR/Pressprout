@@ -5,12 +5,18 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
+	"github.com/google/uuid"
+)
+
+var (
+	ErrAgentInboxFull    = fmt.Errorf("%w: agent approval inbox full", ErrConflict)
+	ErrAgentDraftChanged = fmt.Errorf("%w: agent draft revision changed", ErrConflict)
 )
 
 const (
@@ -62,6 +68,11 @@ func scanAgentRequest(scan func(...any) error, now time.Time) (AgentRequest, err
 		t := decided.Time.UTC()
 		r.DecidedAt = &t
 	}
+	// The approving actor claims a request before running the operation.
+	// An interrupted attempt has no receipt and cannot prove success.
+	if r.Status == "approved" && !outcome.Valid {
+		r.Status = "unconfirmed"
+	}
 	if r.Status == "pending" && !now.Before(r.ExpiresAt) {
 		r.Status = "expired"
 	}
@@ -110,7 +121,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			// The person approving sees the current draft: an agent may only ask to
 			// publish or schedule exactly that revision.
 			if revision, ok := requestedRevision(operation, arguments); ok && revision != status.DraftRevision {
-				return ErrConflict
+				return ErrAgentDraftChanged
 			}
 			locale = status.Locale
 		}
@@ -120,7 +131,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			return err
 		}
 		if connection >= agentRequestConnectionLimit || total >= agentRequestSiteLimit {
-			return ErrConflict
+			return ErrAgentInboxFull
 		}
 		id := uuid.New()
 		expires := now.Add(AgentRequestLifetime)
@@ -352,7 +363,10 @@ func (s *Store) FinishAgentRequest(ctx context.Context, a EditorialAuthority, id
 	if !succeeded {
 		status = "failed"
 	}
-	result, err := s.db.ExecContext(ctx, s.bind("UPDATE agent_requests SET status=?,outcome=? WHERE site_id=? AND request_id=? AND status='approved' AND decided_by=?"), status, nullableText(outcome), s.id(a.SiteID), s.id(id), s.id(a.ActorID))
+	if outcome == "" {
+		outcome = status
+	}
+	result, err := s.db.ExecContext(ctx, s.bind("UPDATE agent_requests SET status=?,outcome=? WHERE site_id=? AND request_id=? AND status='approved' AND outcome IS NULL AND decided_by=?"), status, nullableText(outcome), s.id(a.SiteID), s.id(id), s.id(a.ActorID))
 	if err != nil {
 		return err
 	}

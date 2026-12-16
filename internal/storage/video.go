@@ -3,7 +3,9 @@ package storage
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -99,8 +101,16 @@ type VideoSubtitles struct {
 // VideoCompanions are the poster image and the subtitles of one video version.
 // They belong to the file, so every article that plays it shows them.
 type VideoCompanions struct {
+	Revision        string           `json:"revision,omitempty"`
 	PosterVersionID *uuid.UUID       `json:"poster_version_id"`
 	Subtitles       []VideoSubtitles `json:"subtitles"`
+}
+
+// SelectionRevision identifies the stored selection independently of image approval.
+func (c VideoCompanions) SelectionRevision() string {
+	c.Revision = ""
+	raw, _ := json.Marshal(c)
+	return fmt.Sprintf("%x", sha256.Sum256(raw))
 }
 
 // Normalized returns the companions in their stored form, or ErrInvalid.
@@ -108,7 +118,7 @@ func (c VideoCompanions) Normalized() (VideoCompanions, error) {
 	if c.PosterVersionID != nil && *c.PosterVersionID == uuid.Nil || len(c.Subtitles) > MaxVideoSubtitles {
 		return VideoCompanions{}, ErrInvalid
 	}
-	out := VideoCompanions{PosterVersionID: c.PosterVersionID, Subtitles: make([]VideoSubtitles, 0, len(c.Subtitles))}
+	out := VideoCompanions{Revision: c.Revision, PosterVersionID: c.PosterVersionID, Subtitles: make([]VideoSubtitles, 0, len(c.Subtitles))}
 	locales := make(map[string]bool, len(c.Subtitles))
 	for _, track := range c.Subtitles {
 		locale, err := normalizeLocale(track.Locale)
@@ -165,6 +175,9 @@ func (s *Store) videoCompanions(ctx context.Context, q revisionReader, site, ver
 			companions.Subtitles = append(companions.Subtitles, track)
 		}
 	}
+	// Database collations can differ from the ordering used by Normalized.
+	slices.SortFunc(companions.Subtitles, func(a, b VideoSubtitles) int { return strings.Compare(a.Locale, b.Locale) })
+	companions.Revision = companions.SelectionRevision()
 	return companions, rows.Err()
 }
 
@@ -181,10 +194,17 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 			return err
 		}
 		current, err := s.videoCompanions(ctx, tx, site, version)
-		if err != nil || current.equal(companions) {
+		if err != nil {
 			return err
 		}
-		if err := s.checkVideoCompanions(ctx, tx, site, companions); err != nil {
+		// Older callers replace unconditionally. Desk sends the revision it opened.
+		if companions.Revision != "" && companions.Revision != current.Revision {
+			return ErrConflict
+		}
+		if current.equal(companions) {
+			return nil
+		}
+		if err := s.checkVideoCompanions(ctx, tx, site, companions, current.PosterVersionID); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM video_companions WHERE site_id=? AND video_version_id=?`), s.id(site), s.id(version)); err != nil {
@@ -210,7 +230,7 @@ func (s *Store) SetVideoCompanions(ctx context.Context, site, version uuid.UUID,
 }
 
 // checkVideoCompanions locks the chosen files against deletion in version ID order.
-func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.UUID, companions VideoCompanions) error {
+func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.UUID, companions VideoCompanions, previousPoster *uuid.UUID) error {
 	subtitles := make(map[uuid.UUID]bool, len(companions.Subtitles)+1)
 	for _, track := range companions.Subtitles {
 		subtitles[track.VersionID] = true
@@ -234,7 +254,8 @@ func (s *Store) checkVideoCompanions(ctx context.Context, tx *sql.Tx, site uuid.
 		if subtitles[id] && detected != SubtitlesMediaType {
 			return ErrVideoSubtitles
 		}
-		if !subtitles[id] && !approved {
+		// Keeping a withdrawn poster does not restore its inline approval.
+		if !subtitles[id] && !approved && (previousPoster == nil || *previousPoster != id) {
 			return ErrVideoPoster
 		}
 	}

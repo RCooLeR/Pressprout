@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 // History results retain the native response data and an opaque release fence.
@@ -17,9 +19,10 @@ type EditorialHistoryResult struct {
 	Release EditorialRelease
 }
 type EditorialRevisionResult struct {
-	Snapshot Snapshot
-	Found    bool
-	Release  EditorialRelease
+	Snapshot      Snapshot
+	Found         bool
+	PurgedSection bool
+	Release       EditorialRelease
 }
 type editorialHistoryScope struct {
 	authority EditorialAuthority
@@ -127,7 +130,14 @@ func (s *Store) ReadEditorialRevision(ctx context.Context, a EditorialAuthority,
 		if err != nil {
 			return err
 		}
-		result = EditorialRevisionResult{Snapshot: prepared.Snapshot, Found: found, Release: prepared.Release}
+		var purged bool
+		if found {
+			_, purged, err = s.historicalSectionImages(ctx, tx, a.SiteID, id, scope.status.Locale, snapshot.Body)
+			if err != nil && !errors.Is(err, ErrNotFound) && !errors.Is(err, content.ErrInvalidSection) {
+				return err
+			}
+		}
+		result = EditorialRevisionResult{PurgedSection: purged, Snapshot: prepared.Snapshot, Found: found, Release: prepared.Release}
 		return nil
 	})
 	if err != nil {

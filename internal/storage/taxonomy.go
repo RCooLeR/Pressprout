@@ -437,11 +437,11 @@ func (s *Store) readPublicTaxonomy(ctx context.Context, q ArchiveQuery, kind, ra
 	}
 	defer tx.Rollback()
 	term := TaxonomyTerm{Kind: kind, Locale: locale}
-	const query = `SELECT l.term_id,l.label,l.normalized_slug FROM taxonomy_slug_claims c
+	const query = `SELECT l.term_id,l.label,l.normalized_slug,l.description FROM taxonomy_slug_claims c
 		JOIN taxonomy_localizations l ON l.site_id=c.site_id AND l.locale=c.locale AND l.term_id=c.term_id
 		WHERE c.site_id=? AND c.locale=? AND c.kind=? AND c.normalized_slug=?`
 	started := time.Now()
-	err = tx.QueryRowContext(ctx, s.bind(query), s.id(q.SiteID), locale, kind, slug).Scan(&term.ID, &term.Label, &term.Slug)
+	err = tx.QueryRowContext(ctx, s.bind(query), s.id(q.SiteID), locale, kind, slug).Scan(&term.ID, &term.Label, &term.Slug, &term.Description)
 	diagnostics.SQL(ctx, "public_taxonomy_term", query, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return TaxonomyArchivePage{}, ErrNotFound

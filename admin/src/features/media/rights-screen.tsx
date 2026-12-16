@@ -17,8 +17,8 @@ export function MediaRightsScreen({session, articles}: DeskScreenContext) {
       <MediaExpiryReport onOpen={id => articles.open(id)} canEdit={can(session, "content")} canPublish={can(session, "publish")}/>
     </main>;
   }
-  const show = (item: {file_id?: string; version_id: string}, tab: "rights" | "usage") => {
-    if (item.file_id) navigate(deskHref("media", {item: item.file_id, version: item.version_id, tab}));
+  const show = (item: {file_id?: string; version_id: string; territory: string}, tab: "rights" | "usage") => {
+    if (item.file_id) navigate(deskHref("media", {item: item.file_id, version: item.version_id, tab, territory: item.territory}));
   };
   return <main className="ps-main ps-media-rights-screen" id="main" lang={locale}>
     <ScreenHeader title={t("Media rights")}/>

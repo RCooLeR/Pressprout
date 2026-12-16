@@ -183,6 +183,29 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 		}
 		navigation = previewNavigation(s.publicOrigin, menu)
 	}
+	var collections map[string][]rendering.ArchiveItem
+	if queries := renderer.CollectionsFor(entry); len(queries) > 0 {
+		var source storage.PublicPage
+		source.ContentID, source.Locale, source.Fields = page.ContentID, page.Locale, page.Fields
+		var err error
+		collections, err = httpserver.ArticleCollections(ctx, s.store, s.siteID, s.hostID, s.publicOrigin, s.privateFilesDir == "", source, queries)
+		if err != nil {
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+		for _, cards := range collections {
+			for i := range cards {
+				card := &cards[i]
+				if strings.HasPrefix(card.FeaturedImageURL, "/") {
+					card.FeaturedImageURL = s.publicOrigin.String() + card.FeaturedImageURL
+				}
+				previewArticleLinks(s.publicOrigin, card.Fields)
+				if s.privateFilesDir != "" {
+					card.Fields.SetGalleryDelivery(func(publicPath string) string { return s.publicOrigin.String() + publicPath })
+				}
+			}
+		}
+	}
 	var categories, tags []content.TermLink
 	if reader, ok := s.store.(interface {
 		ArticleTerms(context.Context, uuid.UUID, uuid.UUID, int64, string) ([]content.TermLink, []content.TermLink, error)
@@ -257,6 +280,7 @@ func (s *Service) servePage(ctx context.Context, w http.ResponseWriter, r *http.
 	if err := renderer.Render(&body, rendering.Page{
 		ContentID: page.ContentID, LayoutKey: page.LayoutKey, Dates: dates, PublishedAt: page.PublishedAt,
 		Title: page.Title, Locale: page.Locale, TypeKey: page.TypeKey, Revision: page.Revision, Body: renderBody, Design: content.ReadDesign(page.Body), PreparedBlocks: blocks, Fields: page.Fields, ModuleFields: page.ModuleFields, Head: head,
+		Excerpt: content.ReadExcerpt(page.Body), Collections: collections,
 		Navigation: navigation, FeaturedImageURL: featuredURL, FeaturedImageAlt: featuredAlt, FeaturedImageCaption: featuredCaption, InlineImages: images,
 		FeaturedImageWidth: width, FeaturedImageHeight: height,
 		SiteTitle: page.SiteTitle, Tagline: page.Tagline,

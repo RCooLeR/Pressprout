@@ -8,7 +8,7 @@ import {DeskLanguageSelect, useDeskLanguage, useMessages} from "./desk-language"
 import {Brand} from "./desk-brand";
 import {DeskThemeToggle} from "./desk-theme";
 import {setDeskTimeZone} from "./desk-time";
-import {openAuthorizationURL, reservePassiveSignIn} from "./passive-sign-in";
+import {openSignInURL, reservePassiveSignIn} from "./passive-sign-in";
 
 const brand = <>
   <Brand/>
@@ -51,19 +51,20 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
   }, [requiresCode, useRecoveryCode]);
   useEffect(() => {
     const request = new AbortController();
-    api<{enabled: boolean; passive?: boolean; social_providers?: unknown}>("/federation", "GET", undefined, undefined, request.signal)
+    api<{enabled: boolean; passive?: boolean; direct_provider?: string; social_providers?: unknown}>("/federation", "GET", undefined, undefined, request.signal)
       .then(async result => {
         if (request.signal.aborted) return;
-        setSharedLogin(result.enabled === true);
-        setSocialProviders(result.enabled === true && Array.isArray(result.social_providers)
-          ? [...new Set(result.social_providers.filter(isSocialProvider))] : []);
+        const direct = isSocialProvider(result.direct_provider) ? result.direct_provider : undefined;
+        setSharedLogin(result.enabled === true && !direct);
+        const providers = direct ? [direct] : Array.isArray(result.social_providers) ? result.social_providers.filter(isSocialProvider) : [];
+        setSocialProviders(result.enabled === true ? [...new Set(providers)] : []);
         if (result.enabled !== true || result.passive !== true || !allowPassive || localChoice.current ||
             !reservePassiveSignIn()) return;
         setPassivePending(true);
         try {
           const {authorization_url} = await api<{authorization_url: string}>(
             "/federation/start", "POST", {passive: true}, undefined, request.signal);
-          if (!request.signal.aborted && !localChoice.current) openAuthorizationURL(authorization_url);
+          if (!request.signal.aborted && !localChoice.current) openSignInURL(authorization_url);
         } finally {
           if (!request.signal.aborted) setPassivePending(false);
         }
@@ -78,7 +79,7 @@ function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
     setBusy(true); setProblem("");
     try {
       const result = await api<{authorization_url: string}>("/federation/start", "POST", provider ? {provider} : {});
-      openAuthorizationURL(result.authorization_url);
+      openSignInURL(result.authorization_url);
     } catch (error) {
       setProblem(errorText(error));
       setBusy(false);

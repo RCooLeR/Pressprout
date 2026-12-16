@@ -16,7 +16,7 @@ import (
 // MaxDownloadNotesBytes bounds the changelog notes of one bound version.
 const MaxDownloadNotesBytes = 4 << 10
 
-// ErrDownloadVersionGranted indicates a bound version that grants reference,
+// ErrDownloadVersionGranted indicates a bound version that unexpired, unrevoked grants reference,
 // which therefore stays bound.
 var ErrDownloadVersionGranted = errors.New("download version has grants")
 
@@ -176,11 +176,11 @@ func (s *Store) downloadLimitImpact(ctx context.Context, tx *sql.Tx, site, packa
 		return impact, nil
 	}
 	// A grant without a limit counts no transfers, so a new limit starts from
-	// its completed transfers in the audit.
+	// its admitted transfers in the audit.
 	used := "g.downloads_used"
 	if policy.downloadLimit == 0 && limits.DownloadLimit > 0 {
 		used = `(SELECT COUNT(*) FROM download_audit a WHERE a.site_id=g.site_id AND a.package_id=g.package_id AND a.grant_id=g.grant_id AND ` +
-			downloadTransferEvent + `)`
+			downloadAdmissionEvent + `)`
 	}
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT g.downloads_used,`+used+`,g.expires_at FROM download_grants g
 		WHERE g.site_id=? AND g.package_id=? AND g.generation=? AND NOT g.revoked AND g.expires_at>?`),
@@ -272,10 +272,14 @@ func (s *Store) SetDownloadPackageLimits(ctx context.Context, site, packageID uu
 		if limits.ExpiresAt != nil {
 			expires = *limits.ExpiresAt
 		}
+		public := policy.publicVersion.UUID
+		if limits.Quota > 0 || limits.DownloadLimit > 0 || limits.AccountDownloadLimit > 0 {
+			public = uuid.Nil
+		}
 		revision = current + 1
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_packages SET grant_quota=?,download_limit=?,account_download_limit=?,
-			expires_at=?,revision=? WHERE site_id=? AND package_id=?`), limits.Quota, limits.DownloadLimit, limits.AccountDownloadLimit,
-			expires, revision, s.id(site), s.id(packageID)); err != nil {
+			expires_at=?,revision=?,public_version_id=? WHERE site_id=? AND package_id=?`), limits.Quota, limits.DownloadLimit, limits.AccountDownloadLimit,
+			expires, revision, s.nullableID(public), s.id(site), s.id(packageID)); err != nil {
 			return err
 		}
 		_, err = s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "package_changed", false)
@@ -297,10 +301,10 @@ func (s *Store) applyDownloadLimits(ctx context.Context, tx *sql.Tx, site, packa
 	case next == policy.downloadLimit:
 	case next == 0:
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE download_grants SET download_limit=0,downloads_used=0 WHERE site_id=? AND package_id=?`), scope...)
-	case policy.downloadLimit == 0:
-		_, err = tx.ExecContext(ctx, s.bind(`UPDATE download_grants SET download_limit=?,downloads_used=LEAST(?,(SELECT COUNT(*) FROM download_audit a
+	case next > policy.downloadLimit:
+		_, err = tx.ExecContext(ctx, s.bind(`UPDATE download_grants SET download_limit=?,downloads_used=LEAST(?,GREATEST(downloads_used,(SELECT COUNT(*) FROM download_audit a
 			WHERE a.site_id=download_grants.site_id AND a.package_id=download_grants.package_id AND a.grant_id=download_grants.grant_id AND `+
-			downloadTransferEvent+`)) WHERE site_id=? AND package_id=?`), append([]any{next, next}, scope...)...)
+			downloadAdmissionEvent+`))) WHERE site_id=? AND package_id=?`), append([]any{next, next}, scope...)...)
 	default:
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE download_grants SET download_limit=?,downloads_used=LEAST(downloads_used,?)
 			WHERE site_id=? AND package_id=?`), append([]any{next, next}, scope...)...)
@@ -308,7 +312,15 @@ func (s *Store) applyDownloadLimits(ctx context.Context, tx *sql.Tx, site, packa
 	if err != nil {
 		return err
 	}
-	if next := limits.AccountDownloadLimit; next > 0 && next < policy.accountDownloadLimit {
+	if next := limits.AccountDownloadLimit; next > policy.accountDownloadLimit {
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_account_usage SET downloads_used=LEAST(?,GREATEST(downloads_used,
+			(SELECT COUNT(*) FROM download_audit a JOIN download_grants g ON g.site_id=a.site_id AND g.grant_id=a.grant_id
+			WHERE a.site_id=download_account_usage.site_id AND a.package_id=download_account_usage.package_id
+			AND g.account_id=download_account_usage.account_id AND `+downloadAdmissionEvent+`)))
+			WHERE site_id=? AND package_id=?`), next, scope[0], scope[1]); err != nil {
+			return err
+		}
+	} else if next > 0 && next < policy.accountDownloadLimit {
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE download_account_usage SET downloads_used=?
 			WHERE site_id=? AND package_id=? AND downloads_used>?`), next, scope[0], scope[1], next); err != nil {
 			return err
@@ -336,7 +348,7 @@ func (s *Store) SetDownloadVersionNotes(ctx context.Context, site, packageID, ve
 			return err
 		}
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT notes,notes_revision FROM download_package_files
-			WHERE site_id=? AND package_id=? AND version_id=? FOR UPDATE`), s.id(site), s.id(packageID), s.id(versionID)).
+			WHERE NOT archived AND site_id=? AND package_id=? AND version_id=? FOR UPDATE`), s.id(site), s.id(packageID), s.id(versionID)).
 			Scan(&current.Notes, &current.Revision)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -364,40 +376,49 @@ func (s *Store) SetDownloadVersionNotes(ctx context.Context, site, packageID, ve
 	return current, err
 }
 
-// RemoveDownloadPackageFile unbinds a version that no grant references, with
-// its notes. The package lock orders it with grant issuance, so a grant cannot
+// RemoveDownloadPackageFile archives a version with historical grants, or
+// unbinds it if never granted. The package lock orders it with grant issuance, so a grant cannot
 // appear for the version meanwhile. The last version stays bound.
 func (s *Store) RemoveDownloadPackageFile(ctx context.Context, site, packageID, versionID uuid.UUID) error {
 	if site == uuid.Nil || packageID == uuid.Nil || versionID == uuid.Nil {
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		if _, err := s.lockDownloadPolicy(ctx, tx, site, packageID); err != nil {
+		policy, err := s.lockDownloadPolicy(ctx, tx, site, packageID)
+		if err != nil {
 			return err
 		}
-		var bound, files, grants int64
+		if policy.publicVersion.UUID == versionID {
+			return ErrDownloadVersionPublic
+		}
+		var bound, files, grants, live int64
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(CASE WHEN version_id=? THEN 1 END),COUNT(*)
-			FROM download_package_files WHERE site_id=? AND package_id=?`), s.id(versionID), s.id(site), s.id(packageID)).Scan(&bound, &files); err != nil {
+			FROM download_package_files WHERE NOT archived AND site_id=? AND package_id=?`), s.id(versionID), s.id(site), s.id(packageID)).Scan(&bound, &files); err != nil {
 			return err
 		}
 		if bound == 0 {
 			return ErrNotFound
 		}
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM download_grants WHERE site_id=? AND package_id=? AND version_id=?`),
-			s.id(site), s.id(packageID), s.id(versionID)).Scan(&grants); err != nil {
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*),COUNT(CASE WHEN NOT revoked AND expires_at>`+s.databaseClock()+` THEN 1 END)
+			FROM download_grants WHERE site_id=? AND package_id=? AND version_id=?`),
+			s.id(site), s.id(packageID), s.id(versionID)).Scan(&grants, &live); err != nil {
 			return err
 		}
-		if grants > 0 {
+		if live > 0 {
 			return ErrDownloadVersionGranted
 		}
 		if files <= 1 {
 			return ErrDownloadLastVersion
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM download_package_files WHERE site_id=? AND package_id=? AND version_id=?`),
+		statement := "DELETE FROM download_package_files"
+		if grants > 0 {
+			statement = "UPDATE download_package_files SET archived=true"
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(statement+` WHERE site_id=? AND package_id=? AND version_id=?`),
 			s.id(site), s.id(packageID), s.id(versionID)); err != nil {
 			return err
 		}
-		_, err := s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "version_removed", false)
+		_, err = s.insertDownloadAudit(ctx, tx, site, packageID, uuid.Nil, "version_removed", false)
 		return err
 	})
 }

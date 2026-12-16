@@ -133,14 +133,14 @@ type GenericProviderSecrets struct {
 
 // ProviderConnectionView is the safe API projection returned to the Desk (never exposes secret values).
 type ProviderConnectionView struct {
-	Provider        string         `json:"provider"`
-	Enabled         bool           `json:"enabled"`
-	Config          map[string]any `json:"config"`
-	HasSecrets      map[string]bool `json:"has_secrets"`
-	Connected       bool           `json:"connected"`
-	Version         int64          `json:"version"`
-	UpdatedAt       time.Time      `json:"updated_at,omitzero"`
-	LinkedServices  []LinkedTag    `json:"linked_services"`
+	Provider       string          `json:"provider"`
+	Enabled        bool            `json:"enabled"`
+	Config         map[string]any  `json:"config"`
+	HasSecrets     map[string]bool `json:"has_secrets"`
+	Connected      bool            `json:"connected"`
+	Version        int64           `json:"version"`
+	UpdatedAt      time.Time       `json:"updated_at,omitzero"`
+	LinkedServices []LinkedTag     `json:"linked_services"`
 }
 
 // LinkedTag summarizes a configured consent/measurement tag belonging to a provider.
@@ -163,19 +163,19 @@ type MetricComparison struct {
 
 // TimeSeriesPoint is one daily point comparing current vs previous period.
 type TimeSeriesPoint struct {
-	Date            string  `json:"date"`
-	Value           float64 `json:"value"`
-	PreviousValue   float64 `json:"previous_value"`
-	Secondary       float64 `json:"secondary,omitempty"`
-	PreviousSecond  float64 `json:"previous_secondary,omitempty"`
+	Date           string  `json:"date"`
+	Value          float64 `json:"value"`
+	PreviousValue  float64 `json:"previous_value"`
+	Secondary      float64 `json:"secondary,omitempty"`
+	PreviousSecond float64 `json:"previous_secondary,omitempty"`
 }
 
 // BreakdownItem is a named slice (channel, country, city, device, browser, OS).
 type BreakdownItem struct {
-	Label      string  `json:"label"`
-	Value      float64 `json:"value"`
-	Share      float64 `json:"share"`
-	Secondary  float64 `json:"secondary,omitempty"`
+	Label     string  `json:"label"`
+	Value     float64 `json:"value"`
+	Share     float64 `json:"share"`
+	Secondary float64 `json:"secondary,omitempty"`
 }
 
 // TopPageItem holds page-level performance metrics.
@@ -202,42 +202,42 @@ type TopQueryItem struct {
 
 // VisitorGroupCard models a Site Kit–style audience group card (New vs Returning visitors).
 type VisitorGroupCard struct {
-	Name            string           `json:"name"`
-	Visitors        MetricComparison `json:"visitors"`
-	VisitsPerUser   MetricComparison `json:"visits_per_user"`
-	PagesPerVisit   MetricComparison `json:"pages_per_visit"`
-	Pageviews       MetricComparison `json:"pageviews"`
-	PageviewsShare  float64          `json:"pageviews_share"`
-	TopCities       []BreakdownItem  `json:"top_cities,omitempty"`
-	TopContent      []TopPageItem    `json:"top_content,omitempty"`
+	Name           string           `json:"name"`
+	Visitors       MetricComparison `json:"visitors"`
+	VisitsPerUser  MetricComparison `json:"visits_per_user"`
+	PagesPerVisit  MetricComparison `json:"pages_per_visit"`
+	Pageviews      MetricComparison `json:"pageviews"`
+	PageviewsShare float64          `json:"pageviews_share"`
+	TopCities      []BreakdownItem  `json:"top_cities,omitempty"`
+	TopContent     []TopPageItem    `json:"top_content,omitempty"`
 }
 
 // GA4Report holds GA4 Data API metrics for the Google dashboard.
 type GA4Report struct {
-	PropertyID           string             `json:"property_id"`
-	PropertyName         string             `json:"property_name,omitempty"`
-	Days                 int                `json:"days"`
-	Visitors             MetricComparison   `json:"visitors"`
-	NewVisitors          MetricComparison   `json:"new_visitors"`
-	ReturningVisitors    MetricComparison   `json:"returning_visitors"`
-	ReturningShare       float64            `json:"returning_share"`
-	Sessions             MetricComparison   `json:"sessions"`
-	Pageviews            MetricComparison   `json:"pageviews"`
-	EngagementRate       MetricComparison   `json:"engagement_rate"`
-	AvgSessionDuration   MetricComparison   `json:"avg_session_duration"`
-	KeyEvents            MetricComparison   `json:"key_events"`
-	TopTrafficSource     *BreakdownItem     `json:"top_traffic_source,omitempty"`
-	MostEngagedSource    *BreakdownItem     `json:"most_engaged_source,omitempty"`
-	TopConvertingSource  *BreakdownItem     `json:"top_converting_source,omitempty"`
-	Series               []TimeSeriesPoint  `json:"series"`
-	Channels             []BreakdownItem    `json:"channels"`
-	Locations            []BreakdownItem    `json:"locations"`
-	Devices              []BreakdownItem    `json:"devices"`
-	TopContent           []TopPageItem      `json:"top_content"`
-	VisitorGroups        []VisitorGroupCard `json:"visitor_groups"`
-	FetchedAt            time.Time          `json:"fetched_at"`
-	Cached               bool               `json:"cached"`
-	Error                string             `json:"error,omitempty"`
+	PropertyID          string             `json:"property_id"`
+	PropertyName        string             `json:"property_name,omitempty"`
+	Days                int                `json:"days"`
+	Visitors            MetricComparison   `json:"visitors"`
+	NewVisitors         MetricComparison   `json:"new_visitors"`
+	ReturningVisitors   MetricComparison   `json:"returning_visitors"`
+	ReturningShare      float64            `json:"returning_share"`
+	Sessions            MetricComparison   `json:"sessions"`
+	Pageviews           MetricComparison   `json:"pageviews"`
+	EngagementRate      MetricComparison   `json:"engagement_rate"`
+	AvgSessionDuration  MetricComparison   `json:"avg_session_duration"`
+	KeyEvents           MetricComparison   `json:"key_events"`
+	TopTrafficSource    *BreakdownItem     `json:"top_traffic_source,omitempty"`
+	MostEngagedSource   *BreakdownItem     `json:"most_engaged_source,omitempty"`
+	TopConvertingSource *BreakdownItem     `json:"top_converting_source,omitempty"`
+	Series              []TimeSeriesPoint  `json:"series"`
+	Channels            []BreakdownItem    `json:"channels"`
+	Locations           []BreakdownItem    `json:"locations"`
+	Devices             []BreakdownItem    `json:"devices"`
+	TopContent          []TopPageItem      `json:"top_content"`
+	VisitorGroups       []VisitorGroupCard `json:"visitor_groups"`
+	FetchedAt           time.Time          `json:"fetched_at"`
+	Cached              bool               `json:"cached"`
+	Error               string             `json:"error,omitempty"`
 }
 
 // SearchConsoleReport holds Google Search Console metrics.
@@ -306,65 +306,65 @@ type ClarityUXSignal struct {
 
 // ClarityReport holds Microsoft Clarity Live Insights API metrics.
 type ClarityReport struct {
-	ProjectID         string            `json:"project_id"`
-	Days              int               `json:"days"`
-	Sessions          float64           `json:"sessions"`
-	DistinctUsers     float64           `json:"distinct_users"`
-	PagesPerSession   float64           `json:"pages_per_session"`
-	TotalTimeSec      float64           `json:"total_time_sec"`
-	ActiveTimeSec     float64           `json:"active_time_sec"`
-	AvgScrollDepth    float64           `json:"avg_scroll_depth"`
-	UXSignals         []ClarityUXSignal `json:"ux_signals"`
-	TopPages          []TopPageItem     `json:"top_pages"`
-	Referrers         []BreakdownItem   `json:"referrers"`
-	Devices           []BreakdownItem   `json:"devices"`
-	Countries         []BreakdownItem   `json:"countries"`
-	Browsers          []BreakdownItem   `json:"browsers"`
-	OperatingSystems  []BreakdownItem   `json:"operating_systems"`
-	FetchedAt         time.Time         `json:"fetched_at"`
-	ExpiresAt         time.Time         `json:"expires_at,omitzero"`
-	Cached            bool              `json:"cached"`
-	Error             string            `json:"error,omitempty"`
+	ProjectID        string            `json:"project_id"`
+	Days             int               `json:"days"`
+	Sessions         float64           `json:"sessions"`
+	DistinctUsers    float64           `json:"distinct_users"`
+	PagesPerSession  float64           `json:"pages_per_session"`
+	TotalTimeSec     float64           `json:"total_time_sec"`
+	ActiveTimeSec    float64           `json:"active_time_sec"`
+	AvgScrollDepth   float64           `json:"avg_scroll_depth"`
+	UXSignals        []ClarityUXSignal `json:"ux_signals"`
+	TopPages         []TopPageItem     `json:"top_pages"`
+	Referrers        []BreakdownItem   `json:"referrers"`
+	Devices          []BreakdownItem   `json:"devices"`
+	Countries        []BreakdownItem   `json:"countries"`
+	Browsers         []BreakdownItem   `json:"browsers"`
+	OperatingSystems []BreakdownItem   `json:"operating_systems"`
+	FetchedAt        time.Time         `json:"fetched_at"`
+	ExpiresAt        time.Time         `json:"expires_at,omitzero"`
+	Cached           bool              `json:"cached"`
+	Error            string            `json:"error,omitempty"`
 }
 
 // BingWebmasterReport holds Bing Webmaster Tools API metrics.
 type BingWebmasterReport struct {
-	SiteURL     string            `json:"site_url"`
-	Clicks      MetricComparison  `json:"clicks"`
-	Impressions MetricComparison  `json:"impressions"`
-	CTR         MetricComparison  `json:"ctr"`
-	Position    MetricComparison  `json:"position"`
-	Series      []TimeSeriesPoint `json:"series"`
-	TopQueries  []TopQueryItem    `json:"top_queries"`
-	TopPages    []TopPageItem     `json:"top_pages"`
-	CrawlErrors int64             `json:"crawl_errors"`
-	IndexedPages int64            `json:"indexed_pages"`
-	FetchedAt   time.Time         `json:"fetched_at"`
-	Cached      bool              `json:"cached"`
-	Error       string            `json:"error,omitempty"`
+	SiteURL      string            `json:"site_url"`
+	Clicks       MetricComparison  `json:"clicks"`
+	Impressions  MetricComparison  `json:"impressions"`
+	CTR          MetricComparison  `json:"ctr"`
+	Position     MetricComparison  `json:"position"`
+	Series       []TimeSeriesPoint `json:"series"`
+	TopQueries   []TopQueryItem    `json:"top_queries"`
+	TopPages     []TopPageItem     `json:"top_pages"`
+	CrawlErrors  int64             `json:"crawl_errors"`
+	IndexedPages int64             `json:"indexed_pages"`
+	FetchedAt    time.Time         `json:"fetched_at"`
+	Cached       bool              `json:"cached"`
+	Error        string            `json:"error,omitempty"`
 }
 
 // FirstPartyPlatformStats holds Pressprout's own server-side referrer & consent metrics for a provider.
 type FirstPartyPlatformStats struct {
-	ReferredViews       int64           `json:"referred_views"`
-	PreviousViews       int64           `json:"previous_views"`
-	MatchedHosts        []BreakdownItem `json:"matched_hosts"`
-	ConsentCategory     string          `json:"consent_category"`
-	ConsentTotal        int64           `json:"consent_total"`
-	ConsentAccepted     int64           `json:"consent_accepted"`
-	ConsentAcceptRate   float64         `json:"consent_accept_rate"`
+	ReferredViews     int64           `json:"referred_views"`
+	PreviousViews     int64           `json:"previous_views"`
+	MatchedHosts      []BreakdownItem `json:"matched_hosts"`
+	ConsentCategory   string          `json:"consent_category"`
+	ConsentTotal      int64           `json:"consent_total"`
+	ConsentAccepted   int64           `json:"consent_accepted"`
+	ConsentAcceptRate float64         `json:"consent_accept_rate"`
 }
 
 // ExternalLiveStats holds normalized metrics returned by Meta, Plausible, Matomo, Umami, etc.
 type ExternalLiveStats struct {
-	Source     string             `json:"source"`
-	Metrics    []NamedStat        `json:"metrics"`
-	Series     []TimeSeriesPoint  `json:"series,omitempty"`
-	TopPages   []TopPageItem      `json:"top_pages,omitempty"`
-	Breakdowns []BreakdownItem    `json:"breakdowns,omitempty"`
-	FetchedAt  time.Time          `json:"fetched_at"`
-	Cached     bool               `json:"cached"`
-	Error      string             `json:"error,omitempty"`
+	Source     string            `json:"source"`
+	Metrics    []NamedStat       `json:"metrics"`
+	Series     []TimeSeriesPoint `json:"series,omitempty"`
+	TopPages   []TopPageItem     `json:"top_pages,omitempty"`
+	Breakdowns []BreakdownItem   `json:"breakdowns,omitempty"`
+	FetchedAt  time.Time         `json:"fetched_at"`
+	Cached     bool              `json:"cached"`
+	Error      string            `json:"error,omitempty"`
 }
 
 // NamedStat is one headline KPI tile for generic external providers.
@@ -377,6 +377,7 @@ type NamedStat struct {
 
 // GoogleDashboard is the full response payload for Analytics › Google.
 type GoogleDashboard struct {
+	AuthFailed    bool                    `json:"auth_failed,omitempty"`
 	Connection    ProviderConnectionView  `json:"connection"`
 	Days          int                     `json:"days"`
 	GA4           *GA4Report              `json:"ga4,omitempty"`

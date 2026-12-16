@@ -66,6 +66,7 @@ type DownloadAsset struct {
 }
 
 type downloadPolicy struct {
+	publicVersion         uuid.NullUUID
 	contentID             uuid.UUID
 	publicationGeneration int64
 	generation            int64
@@ -206,9 +207,9 @@ func (s *Store) lockDownloadPolicy(ctx context.Context, tx *sql.Tx, siteID, pack
 	var p downloadPolicy
 	var content uuid.NullUUID
 	var publication sql.NullInt64
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT content_id,publication_generation,generation,expires_at,grant_quota,grants_issued,revoked,terms_version,download_limit,account_download_limit
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT content_id,publication_generation,generation,expires_at,grant_quota,grants_issued,revoked,terms_version,download_limit,account_download_limit,public_version_id
 		FROM download_packages WHERE site_id=? AND package_id=? FOR UPDATE`), s.id(siteID), s.id(packageID)).
-		Scan(&content, &publication, &p.generation, &p.expires, &p.quota, &p.issued, &p.revoked, &p.termsVersion, &p.downloadLimit, &p.accountDownloadLimit)
+		Scan(&content, &publication, &p.generation, &p.expires, &p.quota, &p.issued, &p.revoked, &p.termsVersion, &p.downloadLimit, &p.accountDownloadLimit, &p.publicVersion)
 	if errors.Is(err, sql.ErrNoRows) {
 		return downloadPolicy{}, ErrNotFound
 	}
@@ -322,7 +323,7 @@ func (s *Store) issueDownloadGrant(ctx context.Context, tx *sql.Tx, in grantRequ
 	grant.DownloadLimit = p.downloadLimit
 	row, err := tx.ExecContext(ctx, s.bind(`INSERT INTO download_grants
 		(site_id,grant_id,package_id,version_id,generation,request_digest,token_digest,expires_at,revoked,download_limit,account_id)
-		SELECT site_id,?,package_id,version_id,?,?,?,?,false,?,? FROM download_package_files WHERE site_id=? AND package_id=? AND version_id=?`),
+		SELECT site_id,?,package_id,version_id,?,?,?,?,false,?,? FROM download_package_files WHERE NOT archived AND site_id=? AND package_id=? AND version_id=?`),
 		s.id(grant.ID), p.generation, in.RequestDigest, in.TokenDigest, grant.ExpiresAt, grant.DownloadLimit, s.nullableID(in.AccountID),
 		s.id(in.SiteID), s.id(in.PackageID), s.id(in.VersionID))
 	if err != nil {
@@ -438,8 +439,11 @@ func (s *Store) lockInnoDBDownloadGrant(ctx context.Context, tx *sql.Tx, site, g
 const downloadGrantEligible = ` WHERE g.site_id=? AND g.grant_id=? AND g.token_digest=? AND NOT g.revoked AND NOT p.revoked
 	AND g.expires_at>? AND (p.expires_at IS NULL OR p.expires_at>?)
 	AND ((p.account_download_limit=0 AND g.account_id IS NULL) OR (p.account_download_limit>0 AND EXISTS (
-		SELECT 1 FROM site_users u WHERE u.site_id=g.site_id AND u.user_id=g.account_id AND ` + liveDownloadAccount + `)))
-	AND (p.content_id IS NULL OR EXISTS (
+		SELECT 1 FROM site_users u WHERE u.site_id=g.site_id AND u.user_id=g.account_id AND ` + liveDownloadAccount + `)))` + downloadPublicationEligible
+
+const downloadPublicationEligible = " AND " + downloadPublicationCurrent
+
+const downloadPublicationCurrent = `(p.content_id IS NULL OR EXISTS (
 		SELECT 1 FROM published_items i JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
 		AND t.provisioning_state='active' WHERE i.site_id=p.site_id AND i.content_id=p.content_id
 		AND i.visibility='public' AND i.publication_generation=p.publication_generation))`
@@ -547,12 +551,16 @@ func (s *Store) AdmitDownloadTransferWithPassword(ctx context.Context, siteID, g
 }
 
 func (s *Store) insertDownloadAudit(ctx context.Context, tx *sql.Tx, siteID, packageID, grantID uuid.UUID, event string, ranged bool) (uuid.UUID, error) {
+	return s.insertDownloadVersionAudit(ctx, tx, siteID, packageID, grantID, uuid.Nil, event, ranged)
+}
+
+func (s *Store) insertDownloadVersionAudit(ctx context.Context, tx *sql.Tx, siteID, packageID, grantID, publicVersion uuid.UUID, event string, ranged bool) (uuid.UUID, error) {
 	id, err := s.newID()
 	if err != nil {
 		return uuid.Nil, err
 	}
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO download_audit(site_id,audit_id,package_id,grant_id,event_name,range_requested,occurred_at)
-		VALUES (?,?,?,?,?,?,?)`), s.id(siteID), s.id(id), s.id(packageID), s.nullableID(grantID), event, ranged, s.now().UTC())
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO download_audit(site_id,audit_id,package_id,grant_id,public_version_id,event_name,range_requested,occurred_at)
+		VALUES (?,?,?,?,?,?,?,?)`), s.id(siteID), s.id(id), s.id(packageID), s.nullableID(grantID), s.nullableID(publicVersion), event, ranged, s.now().UTC())
 	return id, err
 }
 
@@ -569,6 +577,8 @@ func (s *Store) RecordDownloadResult(ctx context.Context, siteID, auditID uuid.U
 func (s *Store) VerifyDownloadTransferLimits(ctx context.Context) error {
 	var invalid bool
 	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM download_packages WHERE download_limit<0)
+		OR EXISTS (SELECT 1 FROM download_packages p WHERE p.public_version_id IS NOT NULL
+			AND NOT EXISTS (SELECT 1 FROM download_package_files f WHERE f.site_id=p.site_id AND f.package_id=p.package_id AND NOT f.archived AND f.version_id=p.public_version_id))
 		OR EXISTS (SELECT 1 FROM download_grants g LEFT JOIN download_packages p
 			ON p.site_id=g.site_id AND p.package_id=g.package_id
 			WHERE p.package_id IS NULL OR g.download_limit<>p.download_limit
@@ -611,7 +621,7 @@ func (s *Store) RevokeDownloadPackage(ctx context.Context, siteID, packageID uui
 		if err != nil || p.revoked {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, s.bind("UPDATE download_packages SET revoked=true,generation=generation+1 WHERE site_id=? AND package_id=?"),
+		if _, err = tx.ExecContext(ctx, s.bind("UPDATE download_packages SET revoked=true,generation=generation+1,public_version_id=NULL WHERE site_id=? AND package_id=?"),
 			s.id(siteID), s.id(packageID)); err != nil {
 			return err
 		}

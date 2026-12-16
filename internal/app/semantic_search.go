@@ -208,6 +208,7 @@ func runSearchIndex(ctx context.Context, c *cli.Command, output io.Writer) error
 
 type workerSearchIndexer struct {
 	moduleEnabled func(context.Context) (bool, error)
+	hybridEnabled func(context.Context) (bool, error)
 	prepare       func(context.Context) error
 	locales       func(context.Context) ([]string, error)
 	rebuild       func(context.Context, string) (semantic.IndexReceipt, error)
@@ -226,7 +227,8 @@ func newWorkerSearchIndexer(store *storage.Store, siteID, hostID uuid.UUID, sear
 			}
 			return set.On(builtinmodules.SemanticSearch), nil
 		},
-		prepare: index.Prepare,
+		hybridEnabled: func(ctx context.Context) (bool, error) { return search.HybridEnabled(ctx, siteID, hostID) },
+		prepare:       index.Prepare,
 		locales: func(ctx context.Context) ([]string, error) {
 			layout, err := store.LanguageLayout(ctx, siteID, hostID)
 			if err != nil {
@@ -255,6 +257,16 @@ func (w *workerSearchIndexer) run(ctx context.Context) {
 		if err != nil {
 			if ctx.Err() == nil {
 				slog.WarnContext(ctx, "could not check semantic search module state", "error", err)
+			}
+			return
+		}
+		if !enabled {
+			return
+		}
+		enabled, err = w.hybridEnabled(ctx)
+		if err != nil {
+			if ctx.Err() == nil {
+				slog.WarnContext(ctx, "could not check host search policy", "error", err)
 			}
 			return
 		}

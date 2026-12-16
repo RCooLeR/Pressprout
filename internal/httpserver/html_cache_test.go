@@ -206,6 +206,58 @@ func TestCachedPublicGatesBeforeReuseAndBypassesPrivateRequests(t *testing.T) {
 	}
 }
 
+type cachedLanguageReader struct{ *cachedReaderFixture }
+
+func (f cachedLanguageReader) PublicArticleLanguages(context.Context, uuid.UUID, uuid.UUID, string) (storage.ArticleLanguages, error) {
+	return storage.ArticleLanguages{Current: "en", Locales: []string{"en", "fr"}, Editions: []storage.LanguageAlternate{{Locale: "en", Path: f.page.Path}}}, nil
+}
+
+func TestCachedPublicUsesLiveContentFallback(t *testing.T) {
+	site, host := uuid.New(), uuid.New()
+	item := storage.PublishedItem{SiteID: site, HostID: host, Locale: "en", Title: "Guide", Path: "/en/guide", Revision: 1, Generation: 1}
+	reader := cachedLanguageReader{&cachedReaderFixture{gate: storage.PublicRenderGate{Item: item}, page: storage.PublicPage{PublishedArticle: storage.PublishedArticle{PublishedItem: item}}}}
+	theme, err := rendering.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	enabled := LiveOptionsSnapshot{ContentFallbackLocale: "en"}
+	first, second := NewLiveOptions(enabled), NewLiveOptions(enabled)
+	newCache := func(options *LiveOptions) http.Handler {
+		t.Helper()
+		handler, err := newCachedPublic(site, host, "https://public.example:8443", reader, func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error) {
+			return theme, nil
+		}, PublicCacheOptions{PublicPageOptions: PublicPageOptions{LiveOptions: options}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return handler
+	}
+	check := func(handler http.Handler, fallback bool) {
+		t.Helper()
+		res := publicRequest(handler, http.MethodGet, item.Path, nil)
+		body := res.Body.String()
+		if res.Code != http.StatusOK || strings.Contains(body, articleLanguageParam+"=fr") != fallback || strings.Contains(body, "Translation unavailable") == fallback {
+			t.Fatalf("fallback %t, status %d: %s", fallback, res.Code, body)
+		}
+	}
+	a, b := newCache(first), newCache(second)
+	check(a, true)
+	check(b, true)
+	first.Update(LiveOptionsSnapshot{})
+	check(a, false)
+	check(b, true)
+	// An update during a miss must not change the options used to render its key.
+	reader.beforeLoad = func() { second.Update(enabled) }
+	second.Update(LiveOptionsSnapshot{})
+	check(b, false)
+	first.Update(enabled)
+	check(a, true)
+	check(b, true)
+	if reader.loads != 4 {
+		t.Fatalf("got %d loads, want two per cache", reader.loads)
+	}
+}
+
 func TestSiteSEOInvalidatesIndependentPublicCaches(t *testing.T) {
 	site, host := uuid.New(), uuid.New()
 	item := storage.PublishedItem{SiteID: site, HostID: host, Locale: "en", Title: "Guide", Path: "/en/guide", Revision: 1, Generation: 1}
@@ -288,8 +340,8 @@ func TestSiteProfileInvalidatesIndependentPublicCaches(t *testing.T) {
 
 func TestHTMLCacheBoundsAndRecency(t *testing.T) {
 	c := newHTMLCache(2, 2500, 1536)
-	key := func(rev int64) storage.PublicRenderGate {
-		return storage.PublicRenderGate{Item: storage.PublishedItem{Revision: rev}}
+	key := func(rev int64) htmlCacheKey {
+		return htmlCacheKey{PublicRenderGate: storage.PublicRenderGate{Item: storage.PublishedItem{Revision: rev}}}
 	}
 	ctx := context.Background()
 	load := func(context.Context) (representation, error) { return representation{body: make([]byte, 64)}, nil }
@@ -316,7 +368,7 @@ func TestHTMLCacheBoundsAndRecency(t *testing.T) {
 func TestHTMLCacheCoalescingSurvivesLeaderCancellation(t *testing.T) {
 	c := newHTMLCache(1, 8192, 4096)
 	started, release := make(chan struct{}), make(chan struct{})
-	key := storage.PublicRenderGate{}
+	key := htmlCacheKey{}
 	load := func(ctx context.Context) (representation, error) {
 		close(started)
 		<-release
@@ -342,5 +394,31 @@ func TestHTMLCacheCoalescingSurvivesLeaderCancellation(t *testing.T) {
 	value, _, err := c.resolve(context.Background(), key, load)
 	if err != nil || string(value.body) != "one response" {
 		t.Fatalf("cancelled leader lost representation: %q, %v", value.body, err)
+	}
+}
+
+type purgeFixture struct {
+	site    uuid.UUID
+	cleared bool
+}
+
+func (f *purgeFixture) BumpSiteCacheGeneration(_ context.Context, site uuid.UUID) (int64, error) {
+	if f.cleared || site != f.site {
+		return 0, storage.ErrInvalid
+	}
+	return 5, nil
+}
+
+func (f *purgeFixture) ClearCache() int        { f.cleared = true; return 3 }
+func (f *purgeFixture) CacheStats() CacheStats { return CacheStats{} }
+
+func TestPurgeSiteCacheCommitsBeforeClearing(t *testing.T) {
+	f := &purgeFixture{site: uuid.New()}
+	if _, _, err := PurgeSiteCache(t.Context(), f, uuid.New(), f); err == nil || f.cleared {
+		t.Fatal("failed generation update cleared local cache")
+	}
+	gen, cleared, err := PurgeSiteCache(t.Context(), f, f.site, f)
+	if err != nil || gen != 5 || cleared != 3 || !f.cleared {
+		t.Fatalf("purge returned %d, %d, %v", gen, cleared, err)
 	}
 }

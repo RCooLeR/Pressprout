@@ -64,6 +64,7 @@ func publicDiscussionItem(id uuid.UUID, comment storage.PublicDiscussionComment,
 		Body: comment.Body, Kind: string(comment.Kind), CreatedAt: comment.CreatedAt.UTC(),
 	}
 	if comment.ParentID != uuid.Nil {
+		item.ParentURL = discussionCommentPath(id, comment.ParentID)
 		item.ParentID, item.ParentAuthor = comment.ParentID.String(), comment.ParentAuthor
 	}
 	if canReply {

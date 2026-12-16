@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {Notice, ScreenHeader, ScreenOptions, usePostBoxLayout} from "@rcooler/react-admin";
-import {APIError, errorText} from "../../api";
+import {APIError, can, errorText} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -12,6 +12,7 @@ import {formatUTC} from "./download-format";
 import {DownloadGrants} from "./download-grants";
 import {DownloadLimitsBox} from "./download-limits-box";
 import {DownloadPassword} from "./download-password";
+import {DownloadPublic} from "./download-public";
 import {DownloadStatisticsBox} from "./download-statistics";
 import {DownloadTitle} from "./download-title";
 import {DownloadVersions} from "./download-versions";
@@ -44,7 +45,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
   const [missing, setMissing] = useState(false);
   const [problem, setProblem] = useState("");
   const [flash, setFlash] = useState<Flash | undefined>(() => location.query.get("created") === "1"
-    ? {tone: "success", text: t("Download created. Issue grants for its versions below or with the command line.")} : undefined);
+    ? {tone: "success", text: t("Download created.")} : undefined);
   const [revision, setRevision] = useState(0);
   const [grantRevision, setGrantRevision] = useState(0);
   const [revoking, setRevoking] = useState(false);
@@ -73,6 +74,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
   const titleBusy = useCallback((value: boolean) => setPart(setBusy, "title", value), []);
   const limitsDirty = useCallback((value: boolean) => setPart(setDirty, "limits", value), []);
   const limitsBusy = useCallback((value: boolean) => setPart(setBusy, "limits", value), []);
+  const publicBusy = useCallback((value: boolean) => setPart(setBusy, "public", value), []);
   const grantsDirty = useCallback((value: boolean) => setPart(setDirty, "grants", value), []);
   const reload = useCallback(() => setRevision(previous => previous + 1), []);
   const stale = useCallback((current: DownloadDetail) => {
@@ -127,9 +129,12 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
         ? {...file, notes: state.notes, notes_revision: state.notes_revision} : file)})}
       onRemoved={(next, name) => { setDetail(next); setFlash({tone: "success", text: t("Version {name} removed.", {name})}); }}
       onChanged={(next, added) => { setDetail(next); setFlash({tone: "success", text: t(added === 1 ? "Version added." : "{count} versions added.", {count: added})}); }}/>},
+    {id: "public", title: t("Public URL"), render: () => <DownloadPublic detail={detail} deny={deny} onBusy={publicBusy}
+      disabled={revoking || Object.values(busy).some(Boolean) || !!(dirty.password || dirty.terms || dirty.limits)}
+      onSaved={setDetail} onStale={stale}/>},
     {id: "terms", title: t("Download terms"), render: () => <DownloadTermsEditor key={detail.package_id} packageID={detail.package_id}
-      onDenied={signOut} onDirty={termsDirty} onBusy={termsBusy}/>},
-    {id: "grants", title: t("Grants"), render: () => <DownloadGrants key={grantRevision} detail={detail} deny={deny} onDirty={grantsDirty} onIssued={reload}/>},
+      onDenied={signOut} onDirty={termsDirty} onBusy={termsBusy} onSaved={reload}/>},
+    {id: "grants", title: t("Grants"), render: () => <DownloadGrants canSearch={can(session, "users")} key={grantRevision} detail={detail} deny={deny} onDirty={grantsDirty} onChanged={reload}/>},
     {id: "statistics", title: t("Statistics"), anchor: "download-statistics", render: () => <DownloadStatisticsBox id={detail.package_id} deny={deny}/>},
   ] : [];
   const side: ColumnBox[] = detail ? [
@@ -137,8 +142,7 @@ export function DownloadEdit({id, session, location, onDirty, onBusy, close}: {
     {id: "limits", title: t("Limits"), render: () => <DownloadLimitsBox detail={detail} deny={deny} onDirty={limitsDirty} onBusy={limitsBusy} onStale={stale}
       onSaved={(next, text) => { setDetail(next); setFlash({tone: "success", text}); }}/>},
     {id: "password", title: t("Password"), render: () => <DownloadPassword key={detail.package_id} detail={detail} deny={deny}
-      onDirty={passwordDirty} onBusy={passwordBusy} onSaved={state => setDetail(previous => previous && {...previous,
-        password_protected: state.enabled, password_version: state.version})}/>},
+      onDirty={passwordDirty} onBusy={passwordBusy} onSaved={reload}/>},
   ] : [];
 
   return <main className="ps-main ps-download-edit" id="main">

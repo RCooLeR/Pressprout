@@ -6,7 +6,8 @@ import {APIError, errorText} from "../../api";
 import type {ThemeRelease, ThemeSelection} from "./themes-api";
 import {activateRelease, loadSelection, rollBack} from "./themes-api";
 
-export type ProposedChange = {action: "activate"; release: ThemeRelease} | {action: "rollback"; release: ThemeRelease | null};
+export type ProposedChange = {action: "activate"; release: ThemeRelease} |
+  {action: "rollback"; release: ThemeRelease | null} | {action: "restore-default"; release: null};
 export type SelectionNotice = "Theme release activated." | "The previous release was restored." | "The default theme was restored." |
   "The theme selection changed. Review the updated releases before applying a change.";
 
@@ -69,9 +70,9 @@ export function useThemeSelection(onBusy: (busy: boolean) => void): ThemeSelecti
     setBusy(true);
     setNotice(undefined);
     setWriteProblem("");
-    const rollback = approval.action === "rollback";
+    const rollback = approval.action !== "activate";
     try {
-      const saved = rollback ? await rollBack(selection.generation, controller.signal) :
+      const saved = rollback ? await rollBack(selection.generation, approval.action === "restore-default", controller.signal) :
         await activateRelease(approval.release, selection.generation, controller.signal);
       if (controller.signal.aborted) return;
       setSelection(saved);

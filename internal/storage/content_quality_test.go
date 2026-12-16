@@ -125,11 +125,20 @@ func TestContentQualityContract(t *testing.T) {
 	if len(links) != 1 || links[0].ID != assigned.ID || links[0].Version != assigned.Version {
 		t.Fatal("partial link check changed the unobserved assignment")
 	}
-	check.CompleteRules = []string{link.Rule}
 	check.Findings = nil
+	check.ClearedLinks = []string{definite.Occurrence}
 	result, err = store.ReconcileContentQuality(ctx, check)
 	must(err)
-	if result.Resolved != 2 {
+	remaining, err := store.ContentQualityFindings(ctx, QualityQuery{SiteID: site, ActorID: editor, Rule: link.Rule, State: "open", Limit: 2})
+	must(err)
+	if result.Resolved != 1 || len(remaining) != 1 || remaining[0].ID != assigned.ID || remaining[0].AssigneeID == nil || *remaining[0].AssigneeID != editor {
+		t.Fatalf("partial repair changed an unchecked link: %+v, %+v", result, remaining)
+	}
+	check.ClearedLinks = nil
+	check.CompleteRules = []string{link.Rule}
+	result, err = store.ReconcileContentQuality(ctx, check)
+	must(err)
+	if result.Resolved != 1 {
 		t.Fatalf("completed link check did not resolve the finding: %+v", result)
 	}
 	query.State = "resolved"

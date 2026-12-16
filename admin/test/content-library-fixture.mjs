@@ -125,7 +125,7 @@ export function libraryRoutes(desk, state) {
       }
       if (action === "" && method === "PUT") {
         const body = request.postDataJSON();
-        Object.assign(item, {title:body.title, slug:body.slug, version:item.version + 1, draft_revision:item.draft_revision + 1});
+        Object.assign(item, {title:body.title, slug:body.slug, term_ids:body.term_ids, version:item.version + 1, draft_revision:item.draft_revision + 1});
         return reply(item);
       }
       if (action === "/trash") {

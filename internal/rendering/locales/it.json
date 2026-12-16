@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Lascia un commento",
   "discussion.respond": "Rispondi a {0}",
   "discussion.display-name": "Nome visualizzato",
+  "discussion.byte-limit": "Limite di byte in UTF-8",
+  "discussion.too-long": "Accorcia il testo per rispettare il limite di byte.",
   "discussion.comment": "Commento",
   "discussion.submit": "Invia per la moderazione",
   "discussion.pending": "Grazie. Il tuo commento è in attesa di moderazione.",

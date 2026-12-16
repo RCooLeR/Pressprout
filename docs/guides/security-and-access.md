@@ -59,7 +59,10 @@ Pressprout includes **Aegrail Gate** (`aegrail-gate` built-in module, enabled by
 ![Security Aegrail Gate and Status Screen](../assets/screenshots/desk-security-aegrail.png)
 
 ### Activating Aegrail Gate
-Pass `--aegrail-gate-state /var/lib/pressprout/aegrail/state.json` (and optionally `--aegrail-gate-history-dir`) to `pressprout serve`:
+Gate requires an admin origin for policy management. If your server only serves the public site, configure `--admin-origin` when enabling Gate. See the [server startup example](../aegrail-gate.md).
+
+Pass `--aegrail-gate-state /var/lib/pressprout/aegrail/state.json` to `pressprout serve`. You can also set `--aegrail-gate-history-dir`.
+
 - Without `--aegrail-gate-state`, Aegrail Gate runs safely in pass-through mode.
 - With it active, configure sensitivity, rate limits, bot/probe blocking, country rules (via offline MaxMind/DB-IP GeoIP), and sanitized attack history inspection right in **Security › Aegrail Gate**.
 

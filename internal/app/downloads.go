@@ -51,6 +51,7 @@ func downloadCommand(output io.Writer) *cli.Command {
 		{"set-terms", "Set or remove a package's required download terms"},
 		{"password-status", "Show redacted download package password state"},
 		{"password", "Set, rotate or clear a package password"},
+		{"public", "Publish a bound version at a stable public URL or withdraw the link"},
 		{"grant", "Issue or recover an idempotent bearer grant"},
 		{"statistics", "Report grant issuance and authorized transfers for one package"},
 		{"revoke", "Revoke one grant"},
@@ -91,6 +92,10 @@ func downloadCommand(output io.Writer) *cli.Command {
 				&cli.StringFlag{Name: "terms-file", Usage: "UTF-8 terms, or an empty file to remove the requirement", Required: true})
 		case "password-status", "password":
 			flags = append(flags, downloadPasswordFlags(sub.name == "password")...)
+		case "public":
+			flags = append(flags, &cli.StringFlag{Name: "package-id", Usage: "Package UUID", Required: true},
+				&cli.StringFlag{Name: "version-id", Usage: "Bound file version to make public"},
+				&cli.BoolFlag{Name: "withdraw", Usage: "Stop public downloads without revoking private grants"})
 		case "grant":
 			flags = append(flags,
 				&cli.StringFlag{Name: "account-id", Usage: "Enabled site's account UUID for a package with an account download limit"},
@@ -168,6 +173,8 @@ func runDownloadCommand(ctx context.Context, c *cli.Command, output io.Writer) e
 		result, err = downloadTermsCommand(ctx, c, store, siteID)
 	case "password-status", "password":
 		result, err = downloadPasswordCommand(ctx, c, store, siteID)
+	case "public":
+		result, err = publicDownloadCommand(ctx, c, store, siteID)
 	case "grant":
 		result, err = grantDownloadCommand(ctx, c, store, siteID)
 	case "statistics":
@@ -320,6 +327,30 @@ func downloadTermsCommand(ctx context.Context, c *cli.Command, store *storage.St
 		return storage.DownloadPackageTerms{}, err
 	}
 	return store.SetDownloadPackageTerms(ctx, site, id, actor, c.Int64("expected-version"), text)
+}
+
+func publicDownloadCommand(ctx context.Context, c *cli.Command, store *storage.Store, site uuid.UUID) (map[string]string, error) {
+	if c.NArg() != 0 || c.Bool("withdraw") == c.IsSet("version-id") {
+		return nil, errors.New("download public requires either --version-id or --withdraw")
+	}
+	pack, err := scheduleUUID(c, "package-id")
+	if err != nil {
+		return nil, err
+	}
+	result := map[string]string{"package_id": pack.String(), "state": "withdrawn"}
+	var version uuid.UUID
+	if !c.Bool("withdraw") {
+		version, err = scheduleUUID(c, "version-id")
+		if err != nil {
+			return nil, err
+		}
+		result["state"], result["version_id"], result["path"] = "public", version.String(), downloads.PublicPath(pack)
+	}
+	detail, err := store.DownloadPackage(ctx, site, pack)
+	if err != nil {
+		return nil, err
+	}
+	return result, store.SetPublicDownload(ctx, site, pack, version, detail.Revision)
 }
 
 func grantDownloadCommand(ctx context.Context, c *cli.Command, store *storage.Store, siteID uuid.UUID) (storage.DownloadGrant, error) {

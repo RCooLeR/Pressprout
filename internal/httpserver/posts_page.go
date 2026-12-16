@@ -77,11 +77,13 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
+	override := result.SEOSettings.ApplyTypeRobots("page", result.SEO)
+	override.NoIndex = override.NoIndex || result.NoIndex
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: result.Page.Locale, Title: result.Page.Title, CanonicalURL: canonical.String(),
 		SEOTitle: result.SEO.Title, Description: result.SEO.Description,
 		SiteTitle: result.SiteTitle, Tagline: result.Tagline, SiteURL: siteURL(h.origin),
-		Namespace: "core", TypeKey: "post", NoIndex: result.NoIndex,
+		Namespace: "core", TypeKey: "post", NoIndex: override.NoIndex, Robots: seo.PublicRobots(override),
 		NextLabel: publicText(result.Page.Locale, "Older posts"), EmptyLabel: publicText(result.Page.Locale, "No published posts yet."),
 	}
 	rows := result.Items
@@ -92,10 +94,6 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 	page.Items = h.publicArchiveItems(rows)
 	if h.search != nil {
 		archiveSearchLink(&page, h.origin)
-	}
-	if result.NoIndex {
-		// Custom themes may omit .Head. Crawlers must still see the Page policy.
-		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
 	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
 		h.countListing(r, storage.ListingPosts, result.Page.ContentID.String(), result.Page.Locale)

@@ -103,10 +103,9 @@ func (s *Store) ListAnalyticsProviderConnections(ctx context.Context, siteID uui
 
 // SaveAnalyticsProviderConnection creates or updates a provider connection using optimistic locking.
 // When expectedVersion is 0, it inserts (or returns ErrConflict if a row already exists).
-// When expectedVersion < 0, it upserts unconditionally (used for internal OAuth token refreshes).
 func (s *Store) SaveAnalyticsProviderConnection(ctx context.Context, siteID uuid.UUID, expectedVersion int64, in AnalyticsProviderConnection) (AnalyticsProviderConnection, error) {
 	in.Provider = strings.TrimSpace(in.Provider)
-	if siteID == uuid.Nil || !validAnalyticsProviderKey(in.Provider) {
+	if siteID == uuid.Nil || !validAnalyticsProviderKey(in.Provider) || expectedVersion < 0 {
 		return AnalyticsProviderConnection{}, ErrInvalid
 	}
 	cfg := string(in.ConfigJSON)
@@ -120,18 +119,6 @@ func (s *Store) SaveAnalyticsProviderConnection(ctx context.Context, siteID uuid
 		return AnalyticsProviderConnection{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-
-	if expectedVersion < 0 {
-		var current int64
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM analytics_provider_connections WHERE site_id = ? AND provider = ?`), site, in.Provider).Scan(&current)
-		if errors.Is(err, sql.ErrNoRows) {
-			expectedVersion = 0
-		} else if err != nil {
-			return AnalyticsProviderConnection{}, err
-		} else {
-			expectedVersion = current
-		}
-	}
 
 	if expectedVersion == 0 {
 		var existing int64
@@ -175,6 +162,26 @@ func (s *Store) SaveAnalyticsProviderConnection(ctx context.Context, siteID uuid
 		return AnalyticsProviderConnection{}, err
 	}
 	return in, nil
+}
+
+// RefreshAnalyticsProviderSecrets replaces only the credentials that were
+// read before a refresh. A settings edit, disconnect or newer refresh wins.
+// Token rotation by itself leaves the operator's settings ETag unchanged.
+func (s *Store) RefreshAnalyticsProviderSecrets(ctx context.Context, siteID uuid.UUID, previous AnalyticsProviderConnection, sealed []byte) error {
+	if siteID == uuid.Nil || !validAnalyticsProviderKey(previous.Provider) || previous.Version < 1 || len(previous.SecretsEnc) == 0 || len(sealed) == 0 {
+		return ErrInvalid
+	}
+	res, err := s.db.ExecContext(ctx, s.bind(`UPDATE analytics_provider_connections SET secrets_enc=?
+		WHERE site_id=? AND provider=? AND version=? AND updated_at=? AND secrets_enc=?`),
+		sealed, s.id(siteID), previous.Provider, previous.Version, previous.UpdatedAt, previous.SecretsEnc)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return ErrConflict
+	}
+	return err
 }
 
 // DeleteAnalyticsProviderConnection removes a provider connection and its cached reports.

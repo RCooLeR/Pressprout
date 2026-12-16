@@ -33,12 +33,12 @@ async function serveDesk() {
 }
 
 const matrix = {
-  capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"],
+  capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings", "agents", "admin_bar", "debug_bar"],
   roles: [
-    {id: "admin", label: "Administrator", scope: "site-wide", capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings"]},
+    {id: "admin", label: "Administrator", scope: "site-wide", capabilities: ["content", "seo", "publish", "media", "menus", "taxonomy", "discussion", "forms", "themes", "analytics", "downloads", "users", "settings", "agents", "admin_bar", "debug_bar"]},
     {id: "editor", label: "Editor", scope: "any", capabilities: ["content", "seo", "media", "taxonomy", "discussion", "forms"]},
     {id: "publisher", label: "Publisher", scope: "any", capabilities: ["publish"]},
-    {id: "translator", label: "Translator", scope: "locale", capabilities: ["content", "seo"]},
+    {id: "translator", label: "Translator", scope: "locale", capabilities: ["content", "seo", "admin_bar"]},
   ],
 };
 
@@ -49,15 +49,17 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
     const page = await browser.newPage({locale: "en-US", viewport: {width: 1440, height: 1000}});
     page.setDefaultTimeout(15_000);
+    let finishRefresh;
+    const refresh = new Promise(resolve => { finishRefresh = resolve; });
     const member = {user_id: id(7), username: "marta", role: "custom:proof", version: 4, authenticator: true, linked_sign_in: false};
     const state = {
       signedIn: true, operatorAuthenticator: false,
-      roles: [{id: "custom:proof", label: "Proofreader", capabilities: ["seo"], version: 1}],
+      roles: [{id: "custom:proof", label: "Proofreader", capabilities: ["seo", "agents", "admin_bar", "debug_bar"], version: 1}],
       held: {"admin": 1, "custom:proof": 2},
       activity: [],
       recovery: {available: true, email: "old@example.org"},
     };
-    const session = {site_id: id(1), user_id: id(2), username: "oksana", role: "admin", locale: "", capabilities:["content","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  public_origin: ""};
+    const session = {site_id: id(1), user_id: id(2), username: "oksana", role: "admin", locale: "", capabilities: matrix.capabilities, public_origin: ""};
     const requests = [];
     const refuse = (route, status, type) => route.fulfill({status, json: {type: "urn:pressprout:problem:" + type, title: "Refused."}});
     const record = (action, details) => state.activity.unshift({id: id(100 + state.activity.length), action, created_at: "2026-11-28T10:00:00Z",
@@ -91,13 +93,16 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
         return route.fulfill({json: {total: 3, roles: Object.entries(state.held).filter(([, count]) => count).map(([role, count]) => ({role, count}))}});
       case "GET /api/v1/users/roles": return route.fulfill({json: {items: state.roles}});
       case "POST /api/v1/users/roles": {
+        if (body.capabilities.includes("media") && session.role !== "admin") return refuse(route, 403, "role-restricted");
         const created = {...body, version: 1};
         state.roles.push(created);
         record("role.created", {role_id: created.id, details: {label: created.label, capabilities: created.capabilities}});
         return route.fulfill({status: 201, json: created});
       }
       case "GET /api/v1/users/activity": return route.fulfill({json: {items: state.activity}});
-      case "GET /api/v1/users/" + member.user_id: return route.fulfill({json: member});
+      case "GET /api/v1/users/" + member.user_id:
+        if (!member.authenticator) await refresh;
+        return route.fulfill({json: member});
       case "GET /api/v1/users/" + member.user_id + "/grant-history":
         return route.fulfill({json: {items: [{version: 1, actor_id: session.user_id, changed_at: "2026-11-28T09:00:00Z", before: {role: ""}, after: {role: "custom:proof"}}]}});
       case "DELETE /api/v1/users/" + member.user_id + "/authenticator":
@@ -111,6 +116,10 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
         if (body.password !== "holder secret password") return refuse(route, 403, "password-check");
         return route.fulfill({json: {authorization_url: "https://accounts.example/authorize?state=fixture"}});
       case "GET /api/v1/session/recovery-email": return route.fulfill({json: state.recovery});
+      case "DELETE /api/v1/session/recovery-email":
+        if (body.password !== "holder secret password") return refuse(route, 403, "password-check");
+        delete state.recovery.pending;
+        return route.fulfill({status: 204});
       case "PUT /api/v1/session/recovery-email":
         if (body.password !== "holder secret password") return refuse(route, 403, "password-check");
         state.recovery = {...state.recovery, pending: {email: body.email, expires_at: "2026-11-29T10:00:00Z"}};
@@ -139,6 +148,11 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await page.goto(desk.origin + "/admin/users/roles");
     await page.getByRole("heading", {name: "Roles", exact: true}).waitFor();
     await page.getByRole("columnheader", {name: /Proofreader/}).getByRole("link", {name: "2 users"}).waitFor();
+    const bar = page.getByRole("rowheader", {name: "View admin bar", exact: true});
+    await bar.waitFor();
+    const scope = page.locator(".ps-users-matrix tfoot td");
+    assert.equal(await scope.nth(1).innerText(), "All languages or one language");
+    assert.equal(await scope.nth(3).innerText(), "One language required");
     await button("Add role").click();
     const editor = page.getByRole("group", {name: "New role"});
     await page.getByRole("textbox", {name: "Role name"}).fill("Fact Checker");
@@ -151,17 +165,24 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
       {id: "custom:fact-checker", label: "Fact Checker", capabilities: ["seo", "media"]});
     await page.getByRole("columnheader", {name: /Fact Checker/}).waitFor();
 
-    // A new name keeps the holders signed in, so it saves without asking.
+    // Agents is hidden while its module is off. Renaming must still retain it.
+    session.modules = [];
+    await page.reload();
+    await page.getByRole("columnheader", {name: /Proofreader/}).waitFor();
+    assert.equal(await page.getByRole("rowheader", {name: /Connect AI agents/}).count(), 0);
     await button("Edit the role Proofreader").click();
     await page.getByRole("textbox", {name: "Role name"}).fill("Proof reader");
     await button("Save role").click();
     await page.getByText("Role Proof reader saved.").waitFor();
     assert.equal(last("/api/v1/roles/custom:proof", "PUT").match, '"1"');
 
-    // A capability change signs out the role's holders: the screen asks first.
+    assert.deepEqual(state.roles[0].capabilities, ["seo", "agents", "admin_bar", "debug_bar"]);
+    assert.equal(state.activity[0].details.signed_out, 0);
+
+    // Removing one capability asks before signing the holders out.
     await button("Edit the role Proof reader").click();
     await page.getByText("2 accounts hold this role.", {exact: false}).waitFor();
-    await page.getByRole("checkbox", {name: "Publish for Proof reader"}).check();
+    await page.getByRole("checkbox", {name: "Use debug bar and logs for Proof reader"}).uncheck();
     await button("Save role").click();
     await page.getByText("Save Proof reader? Everyone holding it is signed out and signs in again with the new capabilities.").waitFor();
     const puts = requests.filter(request => request.method === "PUT").length;
@@ -171,7 +192,7 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await button("Save and sign them out").click();
     await page.getByText("Role Proof reader saved. 2 accounts were signed out.").waitFor();
     assert.deepEqual(last("/api/v1/roles/custom:proof", "PUT").body,
-      {label: "Proof reader", capabilities: ["seo", "publish"]});
+      {label: "Proof reader", capabilities: ["seo", "agents", "admin_bar"]});
     assert.equal(last("/api/v1/roles/custom:proof", "PUT").match, '"2"');
 
     // A role that accounts hold cannot be deleted; an unused one can.
@@ -189,6 +210,28 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await changes.getByText("Created the role Fact Checker").waitFor();
     assert.ok(requests.some(request => request.path === "/api/v1/users/activity" && request.query.includes("kind=role")));
 
+    // A delegated manager can narrow a refused draft without signing back in.
+    delete session.modules;
+    session.role = "custom:manager";
+    session.capabilities = ["users", "seo", "media"];
+    await page.reload();
+    assert.ok(await button("Edit the role Proof reader").isDisabled());
+    assert.ok(await button("Delete the role Proof reader").isDisabled());
+    await button("Add role").click();
+    await page.getByRole("textbox", {name: "Role name"}).fill("Reviewer");
+    assert.ok(await page.getByRole("checkbox", {name: "Publish for Reviewer"}).isDisabled());
+    await page.getByRole("checkbox", {name: "Edit SEO for Reviewer"}).check();
+    const media = page.getByRole("checkbox", {name: "Manage media for Reviewer"});
+    await media.check();
+    await editor.getByRole("button", {name: "Add role"}).click();
+    await page.locator(".ps-users-status").getByText("You can only manage roles with capabilities you have.").waitFor();
+    await media.uncheck();
+    await editor.getByRole("button", {name: "Add role"}).click();
+    await page.getByText("Role Reviewer added.").waitFor();
+    assert.deepEqual(state.roles.at(-1).capabilities, ["seo"]);
+    session.role = "admin";
+    session.capabilities = matrix.capabilities;
+
     // Authenticator reset: an operator without an authenticator is sent to their profile first.
     await page.goto(desk.origin + "/admin/users/" + member.user_id);
     await page.getByRole("heading", {name: "Edit user marta"}).waitFor();
@@ -197,6 +240,11 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     state.operatorAuthenticator = true;
     await page.reload();
     await page.locator(".ps-users-reset > summary").click();
+    const grantRole = page.locator(".ps-users-grant .ps-users-role");
+    await grantRole.selectOption("editor");
+    await page.getByText("Save or undo your grant changes before resetting the authenticator.").waitFor();
+    assert.ok(await page.getByLabel("Your password", {exact: true}).isDisabled());
+    await grantRole.selectOption("custom:proof");
     await page.getByLabel("Your password", {exact: true}).fill("operator secret password");
     await page.getByLabel("Code from your authenticator", {exact: true}).fill("135791");
     await page.locator(".ps-users-reset").getByRole("button", {name: "Reset authenticator"}).click();
@@ -204,9 +252,15 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await page.getByLabel("Code from your authenticator", {exact: true}).fill("246810");
     await page.locator(".ps-users-reset").getByRole("button", {name: "Reset authenticator"}).click();
     await page.getByText("Authenticator turned off for marta. All their sessions ended.").waitFor();
+    assert.ok(await grantRole.isDisabled());
+    finishRefresh();
     await page.getByText("A notice went to their recovery address.").first().waitFor();
     await page.locator(".ps-users-reset").waitFor({state: "detached"});
     await page.getByText("No authenticator", {exact: true}).waitFor();
+    assert.ok(await grantRole.isEnabled());
+    record("account.content_transferred", {user_id: member.user_id, username: "marta", details: {content_id: id(71), previous_owner_id: id(72)}});
+    await page.getByText("Account activity", {exact: true}).click();
+    await changes.getByText(`Transferred article ${id(71)} from ${id(72)} to marta`).waitFor();
     // The first grant of an account added in the desk reads as such.
     await page.getByText("Grant history", {exact: true}).click();
     await page.getByText("Account added with Proof reader · All languages").waitFor();
@@ -214,7 +268,8 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     // Profile: a link that came back taken is explained; a new link goes to the provider.
     await page.goto(desk.origin + "/admin/profile?link=taken");
     await page.getByText("That identity is already linked to another account on this site.", {exact: false}).waitFor();
-    // Recovery address: a new one waits for its confirmation link.
+    // A linking outcome opens Password & 2FA. Recovery lives on the account tab.
+    await page.getByText("Account & data", {exact:true}).click();
     await page.getByText("old@example.org", {exact: true}).waitFor();
     await page.getByText("Change the recovery address", {exact: true}).click();
     const recovery = page.getByRole("region", {name: "Account recovery"});
@@ -228,6 +283,16 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await page.getByText("Waiting for confirmation: new@example.org.", {exact: false}).waitFor();
     assert.deepEqual(last("/api/v1/session/recovery-email", "PUT").body, {password: "holder secret password", email: "new@example.org"});
 
+    const cancelChange = recovery.locator("details").filter({hasText: "Cancel pending change"});
+    await cancelChange.locator("summary").click();
+    await cancelChange.getByLabel("Password", {exact: true}).fill("holder secret password");
+    await button("Cancel pending change").click();
+    await recovery.getByText("Pending change canceled.").waitFor();
+    assert.deepEqual(last("/api/v1/session/recovery-email", "DELETE").body, {password: "holder secret password", pending_only: true});
+    assert.equal(await cancelChange.count(), 0);
+    await recovery.getByText("old@example.org", {exact: true}).waitFor();
+
+    await page.getByText("Password & 2FA", {exact:true}).click();
     const linked = page.getByRole("region", {name: "Linked sign-in"});
     await linked.getByLabel("Password", {exact: true}).fill("holder secret password");
     await linked.getByRole("button", {name: "Link a GitHub account"}).click();

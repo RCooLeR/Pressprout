@@ -62,6 +62,25 @@ func TestFormNotificationContract(t *testing.T) {
 	_, err = store.SaveForm(ctx, site, 1, form)
 	check(err)
 	check(store.VerifyFormNotifications(ctx))
+	edit := FormEdit{ExpectedVersion: 2, Title: "Updated contact", Locale: form.Locale, TypeID: typ, FieldIDs: form.FieldIDs, Enabled: true}
+	saved, err := store.SaveFormEdit(ctx, site, form.Key, edit)
+	check(err)
+	if ref := saved.Definition.Notification; ref == nil || *ref != action.FormNotificationRef {
+		t.Fatal("title edit lost pinned delivery")
+	}
+	_, err = store.SubmitForm(ctx, site, form.Key, saved.Version, uuid.New(), map[uuid.UUID]string{field: "After edit"})
+	check(err)
+	var queued int
+	check(store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM mail_intents WHERE site_id=? AND subject=?"), store.id(site), action.Subject).Scan(&queued))
+	if queued != 1 {
+		t.Fatalf("pinned notification count = %d", queued)
+	}
+	edit.ExpectedVersion, edit.ClearNotification = saved.Version, true
+	cleared, err := store.SaveFormEdit(ctx, site, form.Key, edit)
+	check(err)
+	if cleared.Definition.Notification != nil {
+		t.Fatal("explicit clear retained pinned action")
+	}
 	// Exercise the recovery check on a disposable damaged binding. An action
 	// with the same key on another site does not repair the missing revision.
 	other := uuid.New()

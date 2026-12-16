@@ -29,22 +29,33 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 	if grant.CanReadDraft() {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_page_tree",
-			Description: "Read the site's hierarchical page tree (nodes, parent/child positions, site sections, and strong version ETag).",
-			InputSchema: objectSchema(nil),
+			Description: "Read the page tree, site sections, version ETag and a page of unplaced groups.",
+			InputSchema: objectSchema(map[string]any{
+				"outside_after": map[string]any{"type": "string", "format": "uuid", "description": "Pass tree.outside_next to read the next unplaced groups."},
+			}),
 			Annotations: readonly,
-		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.CanReadDraft() {
 				return toolFailure("Reading the page tree requires editorial access."), nil
 			}
-			tree, err := s.Store.PageTree(ctx, s.Site)
+			var after uuid.UUID
+			if req != nil && req.Params != nil && len(req.Params.Arguments) > 0 {
+				in, ok := decodeTool[struct {
+					After uuid.UUID `json:"outside_after"`
+				}](req.Params.Arguments, 2048)
+				if !ok {
+					return toolFailure("Use the outside_next cursor from the previous page."), nil
+				}
+				after = in.After
+			}
+			tree, err := s.Store.PageTreeAfter(ctx, s.Site, after, live.Locale)
 			if err != nil {
 				return toolFailure("Could not load the page tree."), nil
 			}
 			if !s.Store.SiteSectionsEnabled(ctx) {
 				tree.Sections = []storage.SiteSection{}
 			}
-			tree = storage.FilterPageTreeByLocale(tree, live.Locale)
 			return jsonResult(map[string]any{"tree": tree, "etag": strongDraftTag(tree.Version)})
 		})
 

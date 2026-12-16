@@ -29,6 +29,8 @@ export function TagBox(props: SelectorProps) {
   return <TagSelector key={`${props.locale}/tag`} {...props}/>;
 }
 
+const normalized = (name: string) => name.normalize("NFC").trim().toLocaleLowerCase();
+
 function useTerms({locale, value, disabled, change, kind, canCreate = false, single = false}: SelectorProps & {kind: Kind; single?: boolean}) {
   const t = useMessages(taxonomyMessages);
   const [expanded, setExpanded] = useState(!single);
@@ -52,8 +54,8 @@ function useTerms({locale, value, disabled, change, kind, canCreate = false, sin
   const known = page.items.filter(term => term.kind === kind);
   const assigned = known.filter(term => selected.has(term.term_id));
   const isTags = kind === "tag" && !single;
-  const query = (isTags ? label : search).trim().toLocaleLowerCase();
-  const matches = known.filter(term => term.label.toLocaleLowerCase().includes(query));
+  const query = normalized(isTags ? label : search);
+  const matches = known.filter(term => normalized(term.label).includes(query));
 
   // A category tree needs every category: a parent may be on a later page.
   const tree = kind === "category" && !single;
@@ -145,20 +147,33 @@ function TagSelector(props: SelectorProps) {
   const currentLocale = useRef(props.locale);
   currentLocale.current = props.locale;
   const helpID = useId();
-  const normalized = (name: string) => name.normalize("NFC").trim().toLocaleLowerCase();
+  const available = new Map<string, Term | null>();
+  for (const term of known) {
+    const key = normalized(term.label);
+    available.set(key, available.has(key) ? null : term);
+  }
+  const display = (term: Term) => available.get(normalized(term.label)) === null
+    ? `${term.label} (${term.slug ?? term.term_id})` : term.label;
+  const [remaining, setRemaining] = useState("");
 
   async function addTag() {
-    if (submitting.current || disabled || loading || page.next || !label.trim()) return;
+    if (submitting.current || disabled || loading || terms.problem || page.next || !label.trim()) return;
     const names = label.split(",").map(name => name.trim()).filter(Boolean)
       .filter((name,index,all) => all.findIndex(item => normalized(item) === normalized(name)) === index);
     if (!names.length) return;
     submitting.current = true;
     setAdding(true); setBatchProblem("");
-    const available = new Map(known.map(term => [normalized(term.label),term]));
+    setRemaining("");
     let index = 0;
     try {
       for (; index < names.length; index++) {
         let term = available.get(normalized(names[index]));
+        if (term === null) {
+          setLabel(names[index]);
+          setRemaining(names.slice(index + 1).join(", "));
+          setBatchProblem(t("Choose an existing tag from the matching results."));
+          return;
+        }
         if (!term) {
           if (!props.canCreate) throw new Error(t("Choose an existing tag from the matching results."));
           term = await api<Term>("/taxonomy/terms","POST",{locale:props.locale,kind:"tag",label:names[index],slug:encodeURIComponent(suggestTermSlug(names[index]))});
@@ -180,18 +195,18 @@ function TagSelector(props: SelectorProps) {
   return <TaxonomyPanel terms={terms} title={t("Tags")} bare>
     <div className="ps-tag-entry">
       <label><span className="visually-hidden">{t("Tag name")}</span><input className="form-control" value={label} aria-describedby={helpID} disabled={disabled || adding}
-        onChange={event => {setLabel(event.target.value);setBatchProblem("");}} onKeyDown={event => {if (event.key === "Enter" && !event.nativeEvent.isComposing) {event.preventDefault(); void addTag();}}}/></label>
-      <button type="button" disabled={disabled || adding || loading || !label.trim()} onClick={() => void addTag()}>{adding ? t("Creating…") : t("Add tag")}</button>
+        onChange={event => {setLabel(event.target.value);setBatchProblem("");setRemaining("");}} onKeyDown={event => {if (event.key === "Enter" && !event.nativeEvent.isComposing) {event.preventDefault(); void addTag();}}}/></label>
+      <button type="button" disabled={disabled || adding || loading || !!terms.problem || !!page.next || !label.trim()} onClick={() => void addTag()}>{adding ? t("Creating…") : t("Add tag")}</button>
     </div>
     <p className="ps-muted" id={helpID}>{t("Separate tags with commas.")}</p>
     {batchProblem && <p className="ps-notice" role="alert">{batchProblem}</p>}
     {assigned.length > 0 && <div className="ps-term-chips" aria-label={t("Assigned tags")}>
-      {assigned.map(term => <button type="button" key={term.term_id} disabled={disabled || adding} onClick={() => toggle(term.term_id,false)} aria-label={`${t("Remove tag")}: ${term.label}`}>
-        <span aria-hidden="true">×</span>{term.label}
+      {assigned.map(term => <button type="button" key={term.term_id} disabled={disabled || adding} onClick={() => toggle(term.term_id,false)} aria-label={`${t("Remove tag")}: ${display(term)}`}>
+        <span aria-hidden="true">×</span>{display(term)}
       </button>)}
     </div>}
     {query && matches.some(term => !selected.has(term.term_id)) && <ul className="ps-tag-suggestions" aria-label={t("Matching tags")}>
-      {matches.filter(term => !selected.has(term.term_id)).map(term => <li key={term.term_id}><button type="button" disabled={disabled || adding} onClick={() => {toggle(term.term_id,true); setLabel("");}}>{term.label}</button></li>)}
+      {matches.filter(term => !selected.has(term.term_id)).map(term => <li key={term.term_id}><button type="button" disabled={disabled || adding} onClick={() => {toggle(term.term_id,true); setLabel(remaining); setRemaining(""); setBatchProblem("");}}>{display(term)}</button></li>)}
     </ul>}
   </TaxonomyPanel>;
 }

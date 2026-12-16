@@ -317,7 +317,7 @@ export function ConsentServiceCatalog({
   dismissLabel: string;
   providers?: Partial<Record<ProviderID, ProviderConnectionView>>;
   publicOrigin?: string;
-  onProviderSaved?: () => Promise<void>;
+  onProviderSaved?: (provider: ProviderConnectionView) => Promise<void>;
 }) {
   const t = useMessages(consentWizardMessages);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -389,19 +389,20 @@ export function ConsentServiceCatalog({
       const target = activeSearchPreset.providerHub;
       const current = providers?.[target];
       const version = current?.version ?? 0;
+      let provider: ProviderConnectionView;
       if (activeSearchPreset.id === "google_search_console") {
-        await saveProviderConnection("google", version, {
+        provider = await saveProviderConnection("google", version, {
           enabled: true,
           config: {search_console_enabled: true, search_console_site: spSiteURL.trim()},
         });
       } else if (activeSearchPreset.id === "google_pagespeed") {
-        await saveProviderConnection("google", version, {
+        provider = await saveProviderConnection("google", version, {
           enabled: true,
           config: {pagespeed_enabled: true, pagespeed_url: spSiteURL.trim()},
           ...(spSecret.trim() ? {secrets: {pagespeed_api_key: spSecret.trim()}} : {}),
         });
       } else {
-        await saveProviderConnection("microsoft", version, {
+        provider = await saveProviderConnection("microsoft", version, {
           enabled: true,
           config: {bing_enabled: true, bing_site_url: spSiteURL.trim()},
           ...(spSecret.trim() ? {secrets: {bing_api_key: spSecret.trim()}} : {}),
@@ -409,7 +410,7 @@ export function ConsentServiceCatalog({
       }
       setSpNotice({tone: "success", text: t("Integration saved.")});
       setActiveSearchPreset(undefined);
-      await onProviderSaved?.();
+      await onProviderSaved?.(provider);
     } catch (problem) {
       setSpNotice({tone: "error", text: errorText(problem)});
     } finally {

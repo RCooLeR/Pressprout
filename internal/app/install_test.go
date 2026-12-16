@@ -34,6 +34,14 @@ func ManagedTestDatabase(t *testing.T) (storage.Engine, string) {
 }
 
 func TestSiteInitCLIContract(t *testing.T) {
+	testSiteInitCLI(t, false)
+}
+
+func TestManualSiteInitCLIContract(t *testing.T) {
+	testSiteInitCLI(t, true)
+}
+
+func testSiteInitCLI(t *testing.T, manual bool) {
 	engine, dsn := ManagedTestDatabase(t)
 	ctx := t.Context()
 	must := func(err error) {
@@ -107,6 +115,21 @@ func TestSiteInitCLIContract(t *testing.T) {
 	tables(1)
 	_, err = db.ExecContext(ctx, "DROP TABLE foreign_fixture")
 	must(err)
+	if manual {
+		t.Setenv("PRESSPROUT_AUTO_MIGRATE", "false")
+		requireMigration := func() {
+			t.Helper()
+			if out, err := run(initArgs...); err == nil || !strings.Contains(err.Error(), "run pressprout migrate") || out != "" {
+				t.Fatalf("expected manual site init to require migration, got %v", err)
+			}
+		}
+		requireMigration()
+		tables(0)
+		must(storage.Migrate(ctx, engine, dsn))
+		requireMigration() // Core alone lacks the compiled module registration.
+		_, err = run("migrate")
+		must(err)
+	}
 
 	type outcome struct {
 		out string
@@ -179,12 +202,24 @@ func TestSiteInitCLIContract(t *testing.T) {
 	if principal.Role != access.Admin || !principal.Allows(access.Settings, "") {
 		t.Fatal("normalized first login lacks the site-wide administrator grant")
 	}
+	demote := func() error {
+		_, err := run("user", "grant", "--site-id", receipt.SiteID.String(), "--username", winner, "--role", "editor")
+		return err
+	}
+	if err := demote(); !errors.Is(err, storage.ErrLastAdministrator) {
+		t.Fatalf("last administrator demotion returned %v", err)
+	}
+	principal, err = identity.Authenticate(ctx, receipt.SiteID, session.Token)
+	must(err)
+	if principal.Role != access.Admin {
+		t.Fatal("refused demotion changed the active grant")
+	}
 	// Change credentials, the initial grant and the post type. Replay should
 	// leave both changes in place and never provision the new username.
 	_, err = identity.CreateUser(ctx, receipt.SiteID, "next-admin", uuid.NewString(), access.Admin, "", false)
 	must(err)
 	must(identity.RecoverUser(ctx, receipt.SiteID, winner, changedPassword))
-	must(identity.ChangeGrant(ctx, receipt.SiteID, winner, access.Editor, ""))
+	must(demote())
 	post, err := store.TypeSchemaStatus(ctx, receipt.SiteID, receipt.PostTypeID)
 	must(err)
 	field := storage.FieldDefinition{ID: uuid.New(), Key: "editorial_note", Kind: "text"}

@@ -26,7 +26,7 @@ type SecretBox struct {
 
 // NewSecretBox derives an AES-256-GCM cipher from AuthenticatorKey when configured,
 // otherwise loads or generates a 32-byte key in privateFilesDir/analytics-secrets.key.
-// If neither is available (e.g. unit tests), it falls back to an ephemeral in-memory key.
+// Keep the legacy derivation for installations that have neither setting.
 func NewSecretBox(authKey *access.AuthenticatorKey, privateFilesDir string) (*SecretBox, error) {
 	if authKey != nil {
 		aead, err := authKey.DeriveAEAD(secretBoxPurpose)
@@ -37,23 +37,10 @@ func NewSecretBox(authKey *access.AuthenticatorKey, privateFilesDir string) (*Se
 	}
 	var raw []byte
 	if dir := strings.TrimSpace(privateFilesDir); dir != "" {
-		keyPath := filepath.Join(dir, "analytics-secrets.key")
-		data, err := os.ReadFile(keyPath)
-		if err == nil {
-			decoded, decErr := base64.StdEncoding.DecodeString(strings.TrimSpace(string(data)))
-			if decErr == nil && len(decoded) == 32 {
-				raw = decoded
-			}
-		}
-		if len(raw) != 32 {
-			raw = make([]byte, 32)
-			if _, err := rand.Read(raw); err != nil {
-				return nil, err
-			}
-			if mkErr := os.MkdirAll(dir, 0o700); mkErr == nil {
-				encoded := base64.StdEncoding.EncodeToString(raw) + "\n"
-				_ = os.WriteFile(keyPath, []byte(encoded), 0o600)
-			}
+		var err error
+		raw, err = fileSecretKey(dir)
+		if err != nil {
+			return nil, err
 		}
 	} else {
 		sum := sha256.Sum256([]byte(secretBoxPurpose + ":ephemeral"))
@@ -68,6 +55,47 @@ func NewSecretBox(authKey *access.AuthenticatorKey, privateFilesDir string) (*Se
 		return nil, err
 	}
 	return &SecretBox{aead: aead}, nil
+}
+
+// Publish a fully written key once. Concurrent first starts read the winner's
+// file. Never replace a key that cannot be read or decoded.
+func fileSecretKey(dir string) ([]byte, error) {
+	path := filepath.Join(dir, "analytics-secrets.key")
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return nil, err
+		}
+		key := make([]byte, 32)
+		if _, err := rand.Read(key); err != nil {
+			return nil, err
+		}
+		var pending *os.File
+		pending, err = os.CreateTemp(dir, ".analytics-key-*")
+		if err != nil {
+			return nil, err
+		}
+		defer os.Remove(pending.Name())
+		_, err = pending.WriteString(base64.StdEncoding.EncodeToString(key) + "\n")
+		if err == nil {
+			err = pending.Sync()
+		}
+		if err := errors.Join(err, pending.Close()); err != nil {
+			return nil, err
+		}
+		if err := os.Link(pending.Name(), path); err != nil && !errors.Is(err, os.ErrExist) {
+			return nil, err
+		}
+		data, err = os.ReadFile(path)
+	}
+	if err != nil {
+		return nil, err
+	}
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(data)))
+	if err != nil || len(key) != 32 {
+		return nil, errors.New("invalid analytics provider key file")
+	}
+	return key, nil
 }
 
 func secretAAD(siteID uuid.UUID, provider string) []byte {

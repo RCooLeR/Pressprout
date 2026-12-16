@@ -19,6 +19,7 @@ export interface LibraryQuery {
   item: string;
   /** A version of that file other than its newest. */
   version: string;
+  territory?: string;
   tab: DetailTab;
 }
 
@@ -32,6 +33,7 @@ export function parseLibraryQuery(params: URLSearchParams): LibraryQuery {
   const tab = params.get("tab") ?? "";
   const item = params.get("item") ?? "";
   const version = params.get("version") ?? "";
+  const territory = params.get("territory") ?? "";
   const search = (params.get("s") ?? "").slice(0, 255);
   return {
     mode: params.get("mode") === "list" ? "list" : "grid",
@@ -41,6 +43,7 @@ export function parseLibraryQuery(params: URLSearchParams): LibraryQuery {
     search: /[/\\]/.test(search) ? "" : search,
     item: uuid.test(item) ? item.toLowerCase() : "",
     version: uuid.test(item) && uuid.test(version) ? version.toLowerCase() : "",
+    ...(uuid.test(item) && /^[A-Z]{2}$/.test(territory) ? {territory} : {}),
     tab: uuid.test(item) && (detailTabs as readonly string[]).includes(tab) ? tab as DetailTab : "details",
   };
 }
@@ -57,6 +60,7 @@ export function libraryParams(query: LibraryQuery): Record<string, string> {
     params.item = query.item;
     if (query.version) params.version = query.version;
     if (query.tab !== "details") params.tab = query.tab;
+    if (query.territory && query.territory !== "GLOBAL") params.territory = query.territory;
   }
   return params;
 }

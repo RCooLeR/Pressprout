@@ -1,6 +1,6 @@
 # Quickstart Guide
 
-Get Pressprout running locally or in a single container in under five minutes. One static Go binary includes the public server, the Publishing Desk UI, the built-in background worker, Remote MCP, Aegrail Gate, and embedded SQL migrations.
+Get Pressprout running locally or with Docker Compose. One static Go binary includes the public server, the Publishing Desk UI, the background worker, Remote MCP, Aegrail Gate, and embedded SQL migrations.
 
 ---
 
@@ -67,7 +67,7 @@ export PRESSPROUT_DB_DSN_FILE=/private/pressprout/db.dsn
   --env local
 ```
 
-> **Out-of-the-box background workers:** `pressprout serve` runs durable queue processing and scheduled tasks cleanly; for dedicated high-throughput background processing (scheduled publications, webhooks, mail, semantic search indexing), run `./pressprout worker` alongside `serve` — it automatically discovers the installed site ID from the database with zero extra flags.
+Run `./pressprout worker` in a second terminal with the same database environment. It discovers the installed site automatically. `serve` processes durable jobs, but scheduled publishing and outbox delivery require `worker`. Web readiness can stay green when the worker is down.
 
 ### 4. Sign in and publish your first page
 
@@ -105,28 +105,21 @@ Open:
 
 ---
 
-## Option 3: Single-Container Production Setup
+## Option 3: Production with Docker Compose
 
-One static Linux binary (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64`) runs on both glibc and musl containers (e.g. Alpine or distroless). Put `site init`, `worker`, and `serve` in your container entrypoint:
-
-```sh
-#!/bin/sh
-set -e
-pressprout site init --username owner --password-file /run/secrets/pressprout-owner
-pressprout worker &
-exec pressprout serve
-```
-
-Example `docker-compose.yml` snippet:
+Use the same pinned image for both services, with `pressprout` on its PATH. Set `PRESSPROUT_IMAGE` to that image reference. Supply a database DSN reachable from both containers and make the data volume writable by the image user. Put the web service behind an HTTPS reverse proxy on the Compose network.
 
 ```yaml
 services:
-  pressprout:
-    image: your-registry/pressprout:latest
-    init: true # forwards SIGTERM cleanly to both serve and worker
+  web:
+    image: &image ${PRESSPROUT_IMAGE:?set PRESSPROUT_IMAGE}
+    entrypoint: ["pressprout"]
+    command: ["serve"]
+    restart: unless-stopped
     environment:
-      PRESSPROUT_DB_ENGINE: postgres
-      PRESSPROUT_DB_DSN_FILE: /run/secrets/pressprout-db-dsn
+      <<: &database
+        PRESSPROUT_DB_ENGINE: postgres
+        PRESSPROUT_DB_DSN_FILE: /run/secrets/pressprout-db-dsn
       PRESSPROUT_LISTEN: 0.0.0.0:8080
       PRESSPROUT_PUBLIC_ORIGIN: https://example.org
       PRESSPROUT_ADMIN_ORIGIN: public
@@ -134,19 +127,50 @@ services:
       PRESSPROUT_PRIVATE_FILES_DIR: /var/lib/pressprout/private-files
       PRESSPROUT_THEMES_DIR: /var/lib/pressprout/themes
       PRESSPROUT_BACKUP_DIR: /var/lib/pressprout/backups
+      PRESSPROUT_IMPORT_DIR: /var/lib/pressprout/imports
       PRESSPROUT_TRUSTED_PROXIES: private
       PRESSPROUT_ENV: production
     volumes:
       - pressprout_data:/var/lib/pressprout
     secrets:
       - pressprout-db-dsn
-      - pressprout-owner
     healthcheck:
       test: ["CMD", "pressprout", "healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3
+  worker:
+    image: *image
+    entrypoint: ["pressprout"]
+    command: ["worker"]
+    restart: unless-stopped
+    environment: *database
+    secrets: [pressprout-db-dsn]
+    healthcheck:
+      disable: true
+  install:
+    profiles: [setup]
+    image: *image
+    entrypoint: ["pressprout"]
+    command: ["site", "init", "--username", "owner", "--password-file", "/run/secrets/pressprout-owner"]
+    environment: *database
+    secrets: [pressprout-db-dsn, pressprout-owner]
+volumes:
+  pressprout_data:
+secrets:
+  pressprout-db-dsn:
+    file: /private/pressprout/db.dsn
+  pressprout-owner:
+    file: /private/pressprout/owner.password
 ```
+
+Initialize the fresh database once, then start both services.
+
+```sh
+docker compose run --rm install && docker compose up -d web worker
+```
+
+Monitor worker exits and publication delays separately from the web health check. In staging, schedule a test article and terminate the worker process after startup. Confirm Compose restarts it independently, the web process stays up and the article publishes when due.
 
 ---
 

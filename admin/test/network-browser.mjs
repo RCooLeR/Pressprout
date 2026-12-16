@@ -61,6 +61,13 @@ test("Network is independent of site permissions and preserves stale edits", {ti
           first ? {items:[first,...(provision ? [provision] : [])],next:firstID} : {items:[]}});
       }
       if (revoked) return route.fulfill({status:403,json:{detail:"private backend text"}});
+      if (request.method() === "DELETE") {
+        assert.equal(url.pathname,routePath+"/"+provisionID);
+        assert.equal(request.headers()["if-match"],`"${provision.version}"`);
+        assert.deepEqual(request.postDataJSON(),{host_id:provisionHostID});
+        provision = undefined;
+        return route.fulfill({status:204});
+      }
       const body = request.postDataJSON();
       const tag = request.headers()["if-match"];
       writes.push({body,tag,method:request.method()});
@@ -150,7 +157,11 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await third.getByText("pressprout network provision --key third-publication",{exact:true}).waitFor();
     assert.equal(await third.getByRole("link").count(),0);
     assert.equal(await third.getByRole("button",{name:"Edit Third publication",exact:true}).isDisabled(),true);
-    provision = {...provision,provision_state:"ready",version:2};
+    const reserved = provision;
+    page.once("dialog",dialog => dialog.accept());
+    await button("Cancel reservation for Third publication").click();
+    await third.waitFor({state:"detached"});
+    provision = {...reserved,provision_state:"ready",version:2};
     await button("Refresh sites").click();
     await third.getByText("Ready",{exact:false}).waitFor();
     assert.equal(await third.getByRole("link",{name:/Open public site/}).getAttribute("href"),"https://third.example");
@@ -158,6 +169,9 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     assert.equal(await field("Site ID").inputValue(),provisionID);
     assert.equal(await field("Host ID").getAttribute("readonly"),"");
     await button("Cancel").click();
+    page.once("dialog",dialog => dialog.accept());
+    await button("Unregister Third publication").click();
+    await third.waitFor({state:"detached"});
     await page.getByRole("combobox",{name:"Interface language"}).selectOption("uk");
     await page.getByRole("heading",{name:"Сайти мережі"}).waitFor();
     assert.equal(await button("Зарезервувати новий сайт").isVisible(),true);

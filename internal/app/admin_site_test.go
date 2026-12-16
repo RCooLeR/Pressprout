@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // TestAdminSite exercises cookie, host and grant boundaries through real HTTP
@@ -67,6 +67,8 @@ func TestAdminSite(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := httptest.NewServer(h)
+		// Assert the status and cache headers on each response, including redirects.
+		s.Client().CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		t.Cleanup(s.Close)
 		return s
 	}
@@ -137,8 +139,11 @@ func TestAdminSite(t *testing.T) {
 	for _, route := range []struct {
 		path string
 		want int
-	}{{"/admin", 301}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
+	}{{"/admin", http.StatusTemporaryRedirect}, {"/", 303}, {"/admin/admin.js", 200}, {"/api/v1/content", 401}} {
 		rh, _, _ := call(first, "GET", adminHost, route.path, nil, nil, "", "", route.want)
+		if route.path == "/admin" && rh.Get("Location") != "/admin/" {
+			t.Fatal("missing redirect to the admin directory")
+		}
 		if rh.Get("Cache-Control") != "private, no-store" || rh.Get("CDN-Cache-Control") != "no-store" ||
 			rh.Get("Pragma") != "no-cache" || rh.Get("Expires") != "0" {
 			t.Fatalf("%s missing no-cache headers: %v", route.path, rh)
@@ -234,8 +239,11 @@ func TestAdminSite(t *testing.T) {
 	for _, route := range []struct {
 		path string
 		want int
-	}{{"/admin", 301}, {"/admin/", 200}} {
+	}{{"/admin", http.StatusTemporaryRedirect}, {"/admin/", 200}} {
 		sh, _, _ := call(combined, "GET", publicHost, route.path, nil, nil, "", "", route.want)
+		if route.path == "/admin" && sh.Get("Location") != "/admin/" {
+			t.Fatal("missing redirect to the admin directory")
+		}
 		if sh.Get("Cache-Control") != "private, no-store" || sh.Get("CDN-Cache-Control") != "no-store" ||
 			sh.Get("Pragma") != "no-cache" || sh.Get("Expires") != "0" {
 			t.Fatalf("shared-origin %s missing no-cache headers: %v", route.path, sh)
@@ -525,6 +533,65 @@ func TestAdminSite(t *testing.T) {
 		t.Fatal("disabled sampler issued a timing record")
 	}
 	eventOn(second, eventIDFrom(cliArticle), assigned.ContentID, "content.published", 3)
+
+	checkLiveOperations := func() {
+		const operations = "/api/v1/settings/operations"
+		var version int
+		save := func(server *httptest.Server, hostname, deskOrigin string, every int, message string) {
+			t.Helper()
+			call(server, "PUT", hostname, operations, map[string]any{
+				"expected_version": version, "trace_every": every, "trace_retention_minutes": 15,
+				"maintenance_mode": message != "", "maintenance_message": message,
+			}, adminCookie, deskOrigin, "", 200)
+			version++
+		}
+		seen := make(map[uuid.UUID]bool)
+		for step, every := range []int{0, 1, 0} {
+			if step > 0 {
+				save(replacement, adminHost, origin, every, "")
+			}
+			call(replacement, "GET", publicHost, briefPath, nil, nil, "", "", 200)
+			call(replacement, "GET", publicHost, "/_pressprout/en/archive", nil, nil, "", "", 200)
+			want := 503
+			if every == 1 {
+				want = 200
+			}
+			call(replacement, "POST", adminHost, assignedItem+"/diagnostics", nil, adminCookie, origin, "", want)
+			_, raw, _ := call(replacement, "GET", adminHost, "/api/v1/diagnostics?view=summary", nil, adminCookie, "", "", 200)
+			var summary struct {
+				Enabled bool
+				Items   []struct{ ID uuid.UUID }
+			}
+			if err := json.Unmarshal(raw, &summary); err != nil || summary.Enabled != (every == 1) {
+				t.Fatalf("step %d: incorrect sampling state", step)
+			}
+			fresh := 0
+			for _, trace := range summary.Items {
+				if !seen[trace.ID] && trace.ID != uuid.Nil {
+					seen[trace.ID] = true
+					fresh++
+				}
+			}
+			if fresh != 3*every || len(summary.Items) != len(seen) {
+				t.Fatalf("step %d: %d new traces, %d retained", step, fresh, len(summary.Items))
+			}
+		}
+		for _, letter := range []string{"ї", "🌻"} {
+			message := strings.Repeat(letter, 500)
+			save(replacement, adminHost, origin, 0, message)
+			// A host-only Desk cookie is absent from the public request.
+			call(replacement, "GET", adminHost, operations, nil, adminCookie, "", "", 200)
+			_, body, _ := call(replacement, "GET", publicHost, briefPath, nil, nil, "", "", 503)
+			if !bytes.Contains(body, []byte(message)) {
+				t.Fatal("maintenance page lost the saved message")
+			}
+		}
+		save(combined, publicHost, cfg.public, 0, "Maintenance")
+		call(combined, "GET", publicHost, briefPath, nil, nil, "", "", 503)
+		call(combined, "GET", publicHost, briefPath, nil, adminCookie, "", "", 200)
+		save(replacement, adminHost, origin, 0, "")
+	}
+	checkLiveOperations()
 	adminUser, err := store.SiteUserCredential(ctx, site, "admin")
 	if err != nil {
 		t.Fatal("could not load CLI fixture actor")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 )
@@ -15,31 +16,78 @@ type SiteFormSummary struct {
 	Definition FormDefinition `json:"definition"`
 }
 
-// ListSiteForms lists all operator-configured public forms on siteID.
-func (s *Store) ListSiteForms(ctx context.Context, siteID uuid.UUID) ([]SiteFormSummary, error) {
-	if siteID == uuid.Nil {
-		return nil, ErrInvalid
+// FormEdit is shared by Desk and remote MCP. Older clients send blank
+// addresses for pinned actions, so only an explicit clear removes delivery.
+type FormEdit struct {
+	ExpectedVersion   int64                `json:"expected_version"`
+	Title             string               `json:"title"`
+	Locale            string               `json:"locale"`
+	TypeID            uuid.UUID            `json:"type_id"`
+	FieldIDs          []uuid.UUID          `json:"field_ids"`
+	Enabled           bool                 `json:"enabled"`
+	NotifyFrom        string               `json:"notify_from"`
+	NotifyTo          string               `json:"notify_to"`
+	Notification      *FormNotificationRef `json:"notification_action"`
+	ClearNotification bool                 `json:"clear_notification"`
+}
+
+func (s *Store) SaveFormEdit(ctx context.Context, site uuid.UUID, key string, in FormEdit) (SiteFormSummary, error) {
+	def := FormDefinition{Key: key, Title: in.Title, Locale: in.Locale, TypeID: in.TypeID, FieldIDs: in.FieldIDs,
+		Enabled: in.Enabled, NotifyFrom: in.NotifyFrom, NotifyTo: in.NotifyTo, Notification: in.Notification}
+	if in.Notification != nil || in.NotifyFrom != "" || in.NotifyTo != "" {
+		if in.ClearNotification {
+			return SiteFormSummary{}, ErrInvalid
+		}
+	} else if in.ExpectedVersion > 0 && !in.ClearNotification {
+		current, version, err := s.FormStatus(ctx, site, key)
+		if err != nil {
+			return SiteFormSummary{}, err
+		}
+		if version != in.ExpectedVersion {
+			return SiteFormSummary{}, ErrConflict
+		}
+		def.Notification, def.NotifyFrom, def.NotifyTo = current.Notification, current.NotifyFrom, current.NotifyTo
+	}
+	version, err := s.SaveForm(ctx, site, in.ExpectedVersion, def)
+	return SiteFormSummary{Key: key, Version: version, Definition: def}, err
+}
+
+type SiteFormsPage struct {
+	Items      []SiteFormSummary `json:"items"`
+	NextCursor string            `json:"next_cursor,omitempty"`
+}
+
+func (s *Store) ListSiteForms(ctx context.Context, siteID uuid.UUID, after string) (SiteFormsPage, error) {
+	const limit = 200
+	if siteID == uuid.Nil || after != "" && !formKeyPattern.MatchString(after) {
+		return SiteFormsPage{}, ErrInvalid
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT form_key,version,definition
-		FROM public_forms WHERE site_id=? ORDER BY form_key ASC LIMIT 200`), s.id(siteID))
+        FROM public_forms WHERE site_id=? AND form_key>? ORDER BY form_key ASC LIMIT ?`), s.id(siteID), after, limit+1)
 	if err != nil {
-		return nil, err
+		return SiteFormsPage{}, err
 	}
 	defer rows.Close()
-	out := []SiteFormSummary{}
+	page := SiteFormsPage{Items: []SiteFormSummary{}}
 	for rows.Next() {
+		if len(page.Items) == limit {
+			page.NextCursor = page.Items[limit-1].Key
+			break
+		}
 		var item SiteFormSummary
 		var raw []byte
 		if err := rows.Scan(&item.Key, &item.Version, &raw); err != nil {
-			return nil, err
+			return SiteFormsPage{}, err
 		}
 		if err := json.Unmarshal(raw, &item.Definition); err != nil {
-			return nil, err
+			return SiteFormsPage{}, err
 		}
-		out = append(out, item)
+		page.Items = append(page.Items, item)
 	}
-	return out, rows.Err()
+	return page, rows.Err()
 }
+
+var ErrFormHasSubmissions = errors.New("forms with retained submissions cannot be deleted")
 
 // DeletePublicForm deletes one public form definition by key.
 func (s *Store) DeletePublicForm(ctx context.Context, siteID uuid.UUID, key string) error {
@@ -47,6 +95,18 @@ func (s *Store) DeletePublicForm(ctx context.Context, siteID uuid.UUID, key stri
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		// Serialize with SubmitForm before checking retained receipts.
+		if _, err := s.formRow(ctx, tx, siteID, key, true); err != nil {
+			return err
+		}
+		var exists int
+		err := tx.QueryRowContext(ctx, s.bind("SELECT 1 FROM form_submissions WHERE site_id=? AND form_key=? LIMIT 1"), s.id(siteID), key).Scan(&exists)
+		if err == nil {
+			return ErrFormHasSubmissions
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		res, err := tx.ExecContext(ctx, s.bind(`DELETE FROM public_forms WHERE site_id=? AND form_key=?`),
 			s.id(siteID), key)
 		if err != nil {

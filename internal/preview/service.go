@@ -51,6 +51,7 @@ type Link struct {
 }
 
 type previewQueries interface {
+	ListPublishedType(context.Context, storage.ArchiveQuery, string, string) (string, []storage.PublishedItem, error)
 	PreviewTarget(context.Context, uuid.UUID, [32]byte, uuid.UUID, int64, time.Time) (storage.PreviewTarget, error)
 	CreatePreview(context.Context, storage.PreviewGrant, time.Time) error
 	CreateAgentPreview(context.Context, storage.RemoteMCPAuthority, storage.PreviewGrant, time.Time) (time.Time, error)

@@ -248,6 +248,10 @@ export const securityMessages = defineMessages("features/security/security-messa
   "Password recovery attempts",
   // OIDC & Google sign-in card
   "Google & OpenID Connect sign-in",
+  "Single sign-on is off.",
+  "Settings › Modules",
+  "Checking sign-in providers…",
+  "Could not check sign-in providers.",
   "Not configured",
   "Google sign-in active",
   "OpenID Connect active",

@@ -236,13 +236,29 @@ func TestPersonalKeyContract(t *testing.T) {
 	if last.Valid {
 		t.Fatal("stale last-use crossed rotation")
 	}
+	reordered := policy
+	reordered.Capabilities = []string{"seo", "content"}
+	unchanged, err := store.ReducePersonalKey(ctx, owner, key.KeyID, 2, reordered)
+	must(err)
+	if unchanged.Key.Version != 2 || !unchanged.Key.UpdatedAt.Equal(rotated.Key.UpdatedAt) {
+		t.Fatal("equivalent policy changed key metadata")
+	}
+	shorter := policy
+	shorter.ExpiresAt = personalKeyClock.Add(45 * time.Minute)
+	shortened, err := store.ReducePersonalKey(ctx, owner, key.KeyID, 2, shorter)
+	must(err)
+	var reductions int
+	must(store.db.QueryRowContext(ctx, store.bind("SELECT COUNT(*) FROM site_api_key_events WHERE site_id=? AND key_id=? AND action='reduced'"), store.id(contractSite), store.id(key.KeyID)).Scan(&reductions))
+	if shortened.Key.Version != 3 || reductions != 1 {
+		t.Fatal("shortening expiry must record a single reduction")
+	}
 	reducedPolicy := policy
 	reducedPolicy.Capabilities = []string{"seo"}
 	reducedPolicy.ExpiresAt = personalKeyClock.Add(30 * time.Minute)
-	reduced, err := store.ReducePersonalKey(ctx, owner, key.KeyID, 2, reducedPolicy)
+	reduced, err := store.ReducePersonalKey(ctx, owner, key.KeyID, 3, reducedPolicy)
 	must(err)
 	want(store.FenceEditorialDraftRelease(ctx, fresh.Release), ErrEditorialCredentials)
-	_, err = store.ReducePersonalKey(ctx, owner, key.KeyID, 3, policy)
+	_, err = store.ReducePersonalKey(ctx, owner, key.KeyID, 4, policy)
 	want(err, ErrForbidden)
 	reducedIssue := rotated
 	reducedIssue.Key = reduced.Key
@@ -254,7 +270,7 @@ func TestPersonalKeyContract(t *testing.T) {
 	_, err = store.ReadEditorialDraft(ctx, reducedSave, draft.ContentID)
 	want(err, ErrEditorialCredentials)
 	must(store.RecordPersonalKeyUse(ctx, reducedRead.Release))
-	_, err = store.RevokeManagedPersonalKey(ctx, manager, editor, reducedKey.KeyID, 3)
+	_, err = store.RevokeManagedPersonalKey(ctx, manager, editor, reducedKey.KeyID, 4)
 	must(err)
 	must(store.RecordPersonalKeyUse(ctx, reducedRead.Release))
 	_, err = store.ReadEditorialDraft(ctx, reducedKey, draft.ContentID)

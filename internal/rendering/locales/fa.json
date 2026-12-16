@@ -17,6 +17,8 @@
   "discussion.leave-comment": "نوشتن دیدگاه",
   "discussion.respond": "پاسخ به {0}",
   "discussion.display-name": "نام نمایشی",
+  "discussion.byte-limit": "حداکثر تعداد بایت در UTF-8",
+  "discussion.too-long": "متن را کوتاه کنید تا از حد مجاز بایت فراتر نرود.",
   "discussion.comment": "دیدگاه",
   "discussion.submit": "ارسال برای بررسی",
   "discussion.pending": "سپاسگزاریم. دیدگاه شما در انتظار بررسی است.",

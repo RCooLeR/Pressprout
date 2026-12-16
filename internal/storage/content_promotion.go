@@ -9,6 +9,8 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 type preparedContentPromotion struct {
@@ -376,7 +378,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 			return work, err
 		}
 	}
-	merge := contentPromotionMerge{choices: target.Choices, used: make(map[string]bool), inherited: make(map[string]bool)}
+	merge := contentPromotionMerge{includeExcerpts: in.signed, choices: target.Choices, used: make(map[string]bool), inherited: make(map[string]bool)}
 	for _, path := range priorOverrides {
 		merge.inherited[path] = true
 	}
@@ -388,8 +390,17 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	slices.Sort(merge.overrides)
 	item.LocalOverridePaths = merge.overrides
 	item.Conflicts = append(item.Conflicts, merge.conflicts...)
-	if _, err := normalizePromotionDocument(work.document); err != nil {
+	if doc, err := normalizePromotionDocument(work.document); err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_document_invalid")
+	} else {
+		draft := SaveDraftInput{ContentID: item.ContentID, TypeID: target.TypeID, ExpectedVersion: item.CurrentVersion}
+		if _, err := s.prepareSavedRevisionBody(ctx, tx, draft, doc.Body); errors.Is(err, content.ErrBlockLimit) {
+			item.Conflicts = append(item.Conflicts, "merged_block_limit")
+		} else if errors.Is(err, ErrInvalid) {
+			item.Conflicts = append(item.Conflicts, "merged_document_invalid")
+		} else if err != nil {
+			return work, err
+		}
 	}
 	if _, err := validateValues(fields, work.document.Values); err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")

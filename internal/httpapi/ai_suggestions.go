@@ -52,7 +52,8 @@ func (a *API) reserveAssistant(w http.ResponseWriter) (release func()) {
 }
 
 func (a *API) beginAssistantTrace(ctx context.Context, operation diagnostics.AssistantOperation) context.Context {
-	if a.traces == nil || a.traceEvery == 0 || (a.traceEvery > 1 && a.assistantRequests.Add(1)%a.traceEvery != 0) {
+	every := a.activeTraceEvery()
+	if a.traces == nil || every == 0 || (every > 1 && a.assistantRequests.Add(1)%every != 0) {
 		return ctx
 	}
 	return a.traces.BeginAssistant(ctx, a.siteID, operation)

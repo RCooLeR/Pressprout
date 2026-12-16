@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
-	"github.com/RCooLeR/kit/webauth/oauthserver"
-	"github.com/google/uuid"
-	"net/http/httptest"
-	"net/url"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/kit/webauth/oauthserver"
+	"github.com/google/uuid"
+	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"strings"
 	"testing"
@@ -192,6 +192,21 @@ func TestDiscussionOperationsHTTPMCPContract(t *testing.T) {
 			t.Fatal("native/key/MCP parity changed", tool)
 		}
 	}
+	checkPending := func(want int) {
+		t.Helper()
+		response := desk("GET", "/api/v1/discussion/pending?limit=1", session.Token, "", nil, 200)
+		var result struct {
+			Items []struct {
+				ID        uuid.UUID `json:"id"`
+				ContentID uuid.UUID `json:"content_id"`
+			}
+		}
+		must(json.Unmarshal(response.Body.Bytes(), &result))
+		if len(result.Items) != want || (want > 0 && (result.Items[0].ID != comment || result.Items[0].ContentID != imported.ContentID)) {
+			t.Fatalf("pending moderation queue did not match %d expected entries", want)
+		}
+	}
+	checkPending(1)
 	args := map[string]any{"content_id": imported.ContentID.String()}
 	compare(path, "listDiscussion", args, false)
 	compare(policyPath, "getDiscussionPolicy", args, true)
@@ -209,6 +224,7 @@ func TestDiscussionOperationsHTTPMCPContract(t *testing.T) {
 	key("PUT", commentPath, `"2"`, map[string]any{"status": "pending"}, 200)
 	call("moderateDiscussion", map[string]any{"content_id": imported.ContentID.String(), "comment_id": comment.String(), "if_match": `"3"`, "status": "approved"}, false)
 	compare(path, "listDiscussion", args, false)
+	checkPending(0)
 	key("PUT", commentPath, `"4"`, map[string]any{"status": "post_trashed"}, 422)
 	call("moderateDiscussion", map[string]any{"content_id": imported.ContentID.String(), "comment_id": comment.String(), "if_match": `"4"`, "status": "post_trashed"}, true)
 	desk("PUT", settingsPath, session.Token, `"0"`, map[string]any{"client_limit": 7, "site_limit": 200}, 200)

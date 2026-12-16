@@ -88,12 +88,13 @@ func (a *API) requestRecoveryEmail(w http.ResponseWriter, r *http.Request, p acc
 
 func (a *API) removeRecoveryEmail(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	var in struct {
-		Password string `json:"password"`
+		PendingOnly bool   `json:"pending_only"`
+		Password    string `json:"password"`
 	}
 	if !decode(w, r, &in, 8<<10) {
 		return
 	}
-	if err := a.identity.RemoveRecoveryEmail(r.Context(), p, in.Password, httpserver.ClientIP(r).String()); err != nil {
+	if err := a.identity.RemoveRecoveryEmail(r.Context(), p, in.Password, httpserver.ClientIP(r).String(), in.PendingOnly); err != nil {
 		accountChangeFailure(w, err)
 		return
 	}

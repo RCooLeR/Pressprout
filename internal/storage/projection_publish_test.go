@@ -67,7 +67,7 @@ func TestPublishReadsRevisionOnceAndFieldDocumentOnlyForIndexedPublicSelection(t
 					case strings.Contains(query, "FROM content_types") && strings.HasSuffix(query, " FOR SHARE"):
 						return rows(3, "article", int64(2), "fixture"), nil
 					case strings.HasPrefix(query, "SELECT translation_group_id") && strings.HasSuffix(query, " FOR UPDATE"):
-						return rows(6, group.String(), "en", int64(1), int64(0), int64(1), false), nil
+						return rows(7, group.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
 					case strings.HasPrefix(query, "SELECT a.title,a.schema_version,a.body,w.source_published_at,") && strings.Contains(query, " FROM article_revisions a"):
 						revisionReads++
 						// The native fixture is feed-eligible. Count a field load only

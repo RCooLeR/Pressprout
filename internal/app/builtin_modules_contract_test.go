@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,8 +15,19 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+func TestSiteInitModulesHelp(t *testing.T) {
+	var out bytes.Buffer
+	if err := Run(t.Context(), []string{"pressprout", "site", "init", "--help"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "First install only") {
+		t.Fatal("site init help omitted the module selection limit")
+	}
+}
 
 // TestBuiltinModuleCLIContract covers how a site picks its modules: site init
 // --modules, module status, enable and disable, and the refusal of a switched-off
@@ -99,6 +111,26 @@ func TestBuiltinModuleCLIContract(t *testing.T) {
 	}
 	if _, err := run("module", "disable", "--module", "api-keys"); err == nil {
 		t.Fatal("api-keys turned off while agents is on")
+	}
+
+	before := status()
+	registry, err := modules.Compile()
+	must(err)
+	var replay, warnings bytes.Buffer
+	command := rootCommand(&replay, registry, nil)
+	command.ErrWriter = &warnings
+	must(command.Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", dsnFile,
+		"site", "init", "--username", "owner", "--password-file", passFile, "--modules", "forms"}))
+	if replay.String() != out || !maps.Equal(before, status()) {
+		t.Fatal("site init replay changed the receipt or module switches")
+	}
+	if !strings.Contains(warnings.String(), "unchanged") || !strings.Contains(warnings.String(), "module enable") {
+		t.Fatalf("missing replay guidance on stderr: %q", warnings.String())
+	}
+	_, err = run("module", "enable", "--module", "forms")
+	must(err)
+	if !status()["forms"] {
+		t.Fatal("module enable did not enable forms")
 	}
 
 	// Public routes of a module that is off answer 404 module_disabled.

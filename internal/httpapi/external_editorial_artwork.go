@@ -42,7 +42,7 @@ func (a *API) approveExternalEditorialArtwork(w http.ResponseWriter, r *http.Req
 		a.externalEditorialArtworkFailure(w, r, binding, err)
 		return
 	}
-	sendImageJobReceipt(w, job, created)
+	a.sendImageJobReceipt(w, job, created)
 }
 
 func (a *API) dismissExternalEditorialArtwork(w http.ResponseWriter, r *http.Request, p access.Principal) {

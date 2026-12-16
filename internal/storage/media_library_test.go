@@ -109,6 +109,10 @@ func TestMediaLibraryContract(t *testing.T) {
 	if _, err := s.CreateDownloadPackage(ctx, DownloadPackageInput{SiteID: site, Versions: []uuid.UUID{plan.ID}, Label: "Plot map"}); err != nil {
 		t.Fatal(err)
 	}
+	versions := list(MediaLibraryQuery{FileID: plan.FileID})
+	if len(versions) != 1 || !versions[0].Attached || !versions[0].UsedByPackage || versions[0].UsedByVideo || versions[0].UsedByRevision {
+		t.Fatalf("package usage %+v", versions)
+	}
 	attached := list(MediaLibraryQuery{Files: true, Type: "document"})
 	if !attached[1].Attached || attached[0].Attached {
 		t.Fatalf("attachment flags: %+v", attached)

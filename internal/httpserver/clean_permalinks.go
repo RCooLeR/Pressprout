@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
@@ -66,6 +67,10 @@ func cleanFeedURL(origin url.URL, layout storage.LanguageLayout, bases storage.P
 	return languageURL(origin, layout, locale, "/"+bases.FeedBase+"."+ext)
 }
 
+func escapedBase(base string) string {
+	return (&url.URL{Path: base}).EscapedPath()
+}
+
 // serveCleanPermalink resolves configurable clean public URLs for categories,
 // tags, site search, and RSS/Atom feeds after exact article lookup and typed
 // archive slugs. Any published article at the same path always takes priority.
@@ -86,29 +91,29 @@ func (h *publicHandler) serveCleanPermalink(w http.ResponseWriter, r *http.Reque
 	if trimmed == "" {
 		return false
 	}
-	if bases.SearchBase != "" && trimmed == bases.SearchBase {
+	if bases.SearchBase != "" && trimmed == escapedBase(bases.SearchBase) {
 		if h.search == nil {
 			return false
 		}
 		return h.serveSearchWithAction(ctx, w, r, locale, cleanSearchURL(h.origin, layout, bases, locale))
 	}
-	if bases.FeedBase != "" {
-		if trimmed == bases.FeedBase+".rss" || trimmed == bases.FeedBase {
+	if feed := escapedBase(bases.FeedBase); feed != "" {
+		if trimmed == feed+".rss" || trimmed == feed {
 			h.serveArticleFeed(w, r, locale, "feed.rss")
 			return true
 		}
-		if trimmed == bases.FeedBase+".atom" {
-			h.serveArticleFeed(w, r, locale, "feed.atom")
+		if trimmed == feed+".atom" {
+			h.serveSyndication(w, r, locale, "feed.atom", cleanFeedURL(h.origin, layout, bases, locale, "feed.atom"), nil)
 			return true
 		}
 	}
 	if bases.CategoryBase != "" {
-		if slug, ok := strings.CutPrefix(trimmed, bases.CategoryBase+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
+		if slug, ok := strings.CutPrefix(trimmed, escapedBase(bases.CategoryBase)+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
 			return h.serveCleanTerm(ctx, w, r, layout, bases, locale, "category", slug, path)
 		}
 	}
 	if bases.TagBase != "" {
-		if slug, ok := strings.CutPrefix(trimmed, bases.TagBase+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
+		if slug, ok := strings.CutPrefix(trimmed, escapedBase(bases.TagBase)+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
 			return h.serveCleanTerm(ctx, w, r, layout, bases, locale, "tag", slug, path)
 		}
 	}
@@ -139,6 +144,7 @@ func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWrite
 		return false
 	}
 	if errors.Is(err, storage.ErrNotFound) {
+		h.captureNotFound(r, rawPath)
 		writeNotFound(ctx, w, r, h.theme, locale)
 		return true
 	}
@@ -159,10 +165,10 @@ func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWrite
 		w.WriteHeader(http.StatusPermanentRedirect)
 		return true
 	}
-	page := rendering.ArchivePage{
+	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(ctx),
 		Locale: term.Locale, Title: term.Label, CanonicalURL: canonical.String(),
 		SiteTitle: profile.SiteTitle, Tagline: profile.Tagline, SiteURL: siteURL(h.origin),
-		Taxonomy: term.Kind, TermSlug: term.Slug, NextLabel: publicText(locale, "Older articles"),
+		Taxonomy: term.Kind, TermSlug: term.Slug, TermDescription: term.Description, NextLabel: publicText(locale, "Older articles"),
 		EmptyLabel: publicText(locale, "No published articles yet."), TranslationsLabel: publicText(locale, "Languages"),
 	}
 	if after == nil && len(archive.Translations) > 1 {

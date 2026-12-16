@@ -1,6 +1,6 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {ListTable, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {api, errorText} from "../../api";
+import {api, APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {toolsMessages} from "./tools-messages";
@@ -18,7 +18,7 @@ interface BackupStatus {
   configured: boolean; directory?: string; available: boolean;
   can_create?: boolean; can_download?: boolean; preflight_error?: string;
   active_job?: BackupJob; recent_jobs?: BackupJob[];
-  items: BackupEntry[]; omitted: number; truncated: boolean;
+  items: BackupEntry[]; next?: string; latest_complete_at?: string;
 }
 
 const engines: Record<string, string> = {postgres: "PostgreSQL", mysql: "MySQL", mariadb: "MariaDB"};
@@ -29,6 +29,7 @@ export function BackupsScreen() {
   const t = useMessages(toolsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
+  const [cursors, setCursors] = useState([""]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; status?: BackupStatus; failed?: boolean}>();
   const [label, setLabel] = useState("");
@@ -37,37 +38,68 @@ export function BackupsScreen() {
   const [confirmDelete, setConfirmDelete] = useState<string>("");
   const [feedback, setFeedback] = useState<{tone: "success" | "error" | "info"; text: string}>();
   const [activeJob, setActiveJob] = useState<BackupJob>();
+  const lostJob = useRef<BackupJob | undefined>(undefined);
   const current = result?.attempt === attempt ? result : undefined;
   const status = current?.status;
 
   useEffect(() => {
     const controller = new AbortController();
-    api<BackupStatus>("/backups", "GET", undefined, undefined, controller.signal).then(
+    const before = cursors.at(-1);
+    api<BackupStatus>("/backups" + (before ? "?before=" + encodeURIComponent(before) : ""), "GET", undefined, undefined, controller.signal).then(
       value => {
         if (controller.signal.aborted) return;
         setResult({attempt, status: value});
-        if (value.active_job) setActiveJob(value.active_job);
+        const lost = lostJob.current;
+        lostJob.current = undefined;
+        if (lost) {
+          const recent = value.recent_jobs?.find(job => job.id === lost.id);
+          if (recent?.state === "complete" || value.items.some(item => item.name === lost.bundle && item.this_site && item.state === "complete")) {
+            setFeedback({tone: "success", text: t("Backup {bundle} completed.", {bundle: lost.bundle})});
+          } else if (recent?.state === "failed") {
+            setFeedback({tone: "error", text: t("Backup {bundle} failed: {error}", {bundle: lost.bundle, error: recent.error || "unknown error"})});
+          }
+        }
+        if (value.active_job && value.active_job.id !== lost?.id) setActiveJob(value.active_job);
       },
       () => { if (!controller.signal.aborted) setResult({attempt, failed: true}); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, cursors]);
 
   // Poll an in-flight backup job every 2 seconds until it finishes.
   useEffect(() => {
     if (!activeJob || activeJob.state !== "running") return;
-    const timer = window.setInterval(() => {
-      void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET").then(job => {
+    const controller = new AbortController();
+    let failures = 0;
+    const poll = () => {
+      void api<BackupJob>(`/backups/jobs/${encodeURIComponent(activeJob.id)}`, "GET", undefined, undefined, controller.signal).then(job => {
+        if (controller.signal.aborted) return;
         setActiveJob(job);
         if (job.state === "complete") {
+          setCursors([""]);
           setFeedback({tone: "success", text: t("Backup {bundle} completed.", {bundle: job.bundle})});
           setAttempt(v => v + 1);
         } else if (job.state === "failed") {
           setFeedback({tone: "error", text: t("Backup {bundle} failed: {error}", {bundle: job.bundle, error: job.error || "unknown error"})});
           setAttempt(v => v + 1);
         }
-      }, () => {});
-    }, 2000);
-    return () => window.clearInterval(timer);
+      }, error => {
+        if (controller.signal.aborted) return;
+        if (!(error instanceof APIError && error.status === 404) && ++failures < 3) {
+          timer = window.setTimeout(poll, 2000);
+          return;
+        }
+        lostJob.current = activeJob;
+        setActiveJob(undefined);
+        setFeedback({tone: "error", text: t("The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.", {bundle: activeJob.bundle})});
+        setCursors([""]);
+        setAttempt(v => v + 1);
+      });
+    };
+    let timer = window.setTimeout(poll, 2000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [activeJob]);
 
   const startBackup = async () => {
@@ -103,7 +135,7 @@ export function BackupsScreen() {
   };
 
   const date = (value: string) => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(new Date(value));
-  const latest = status?.items.find(item => item.state === "complete" && item.this_site && item.created_at);
+  const latest = status?.latest_complete_at ?? status?.items.find(item => item.state === "complete" && item.this_site)?.created_at;
   const folder = status?.directory ?? "";
   const stateLabel = (item: BackupEntry) => item.state === "incomplete" ? t("No manifest") : item.state === "invalid" ? t("Unreadable manifest") :
     item.this_site ? t("Complete") : t("Another site");
@@ -122,14 +154,20 @@ export function BackupsScreen() {
       {status?.configured && status.available && !status.can_create && status.preflight_error && <Notice tone="warning">
         {t("Live desk/MCP backups are not ready on this server: {error}", {error: status.preflight_error})}
       </Notice>}
-      {status?.available && (latest?.created_at
-        ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest.created_at), relative: formatRelative(new Date(latest.created_at), new Date(), locale)})}</Notice>
+      {status?.available && (latest
+        ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest), relative: formatRelative(new Date(latest), new Date(), locale)})}</Notice>
         : <Notice tone="warning">{t("No complete backup of this site is in the backups folder.")}</Notice>)}
     </ScreenHeader>
     {!current && <p role="status">{t("Loading backups…")}</p>}
     {status?.configured && <div className="ps-tools-with-aside">
       <div className="ps-tools-main">
         {status.available && <ListTable<BackupEntry> label={t("Bundles in the backups folder")} rows={status.items} labels={labels.listTable}
+          pagination={{page: cursors.length, hasNext: !!status.next, labels: labels.paginationLabels, disabled: !!deleting,
+            onPage: target => {
+              setConfirmDelete("");
+              setCursors(target > cursors.length && status.next ? [...cursors, status.next] : cursors.slice(0, target));
+              setAttempt(value => value + 1);
+            }}}
           rowKey={item => item.name} empty={t("No bundles in the backups folder.")}
           rowClassName={item => item.state === "complete" && item.this_site ? undefined : "is-muted"}
           columns={[
@@ -150,17 +188,15 @@ export function BackupsScreen() {
             </div> : <span>—</span>},
           ]}/>}
         {status.available && <p className="ps-settings-note">{t("A bundle without a manifest did not finish or is still being written.")}</p>}
-        {status.omitted > 0 && <p className="ps-settings-note">{t("{count} older bundles are not listed.", {count: new Intl.NumberFormat(locale).format(status.omitted)})}</p>}
-        {status.truncated && <p className="ps-settings-note">{t("The folder holds more than 500 entries; only the first 500 were read.")}</p>}
       </div>
       <aside className="ps-tools-aside">
         {status.can_create && <PostBox title={t("Create a new backup")}>
           <p className="ps-settings-note">{t("Creates a full verified bundle (database dump, private files, and installed themes) inside the server backup folder. Also available over Remote MCP (create_backup).")}</p>
           <form onSubmit={e => { e.preventDefault(); void startBackup(); }} style={{display: "flex", flexDirection: "column", gap: "0.55rem", marginTop: "0.5rem"}}>
             <label htmlFor="ps-backup-label" className="ps-settings-note">{t("Optional label (letters, digits, hyphens)")}</label>
-            <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running} onChange={e => setLabel(e.target.value)}/>
+            <input id="ps-backup-label" className="form-control" lang="en" maxLength={48} placeholder="before-upgrade" value={label} disabled={starting || running || Boolean(status.active_job)} onChange={e => setLabel(e.target.value)}/>
             <div>
-              <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running}>
+              <button type="submit" className="ps-primary btn btn-primary" disabled={starting || running || Boolean(status.active_job)}>
                 {running ? t("Backup running…") : starting ? t("Starting…") : t("Create backup")}
               </button>
             </div>

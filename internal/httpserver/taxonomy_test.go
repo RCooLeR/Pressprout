@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/net/html"
 
+	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -32,6 +33,51 @@ func (terms translatedTaxonomyFixture) PublicTaxonomyPage(_ context.Context, q s
 		}
 	}
 	return storage.TaxonomyArchivePage{}, storage.ErrNotFound
+}
+
+func TestTaxonomyArchiveDescriptions(t *testing.T) {
+	const origin = "https://site.example"
+	id := uuid.New()
+	reader := struct {
+		PublicReader
+		translatedTaxonomyFixture
+	}{nil, translatedTaxonomyFixture{
+		{ID: id, Locale: "en", Kind: "tag", Label: "Tea", Slug: "tea", Description: "Black tea"},
+		{ID: id, Locale: "uk", Kind: "tag", Label: "Чай", Slug: "tea", Description: "Чорний чай"},
+	}}
+	theme, err := rendering.LoadEntries(map[string]string{"taxonomy-tag.html": "{{.Archive.TermDescription}}|{{.Archive.Description}}"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := func(context.Context) (*rendering.Renderer, error) { return theme, nil }
+	base, _ := url.Parse(origin)
+	h := publicHandler{siteID: uuid.New(), hostID: uuid.New(), origin: *base, lookup: reader, theme: current}
+	handler, err := newTaxonomyWithThemes(h.siteID, h.hostID, origin, reader, current, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range reader.translatedTaxonomyFixture {
+		for _, clean := range []bool{false, true} {
+			path := TaxonomyPrefix + term.Locale + "/tag/tea"
+			if clean {
+				path = "/" + term.Locale + "/tags/tea"
+			}
+			out := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, origin+path, nil)
+			if clean {
+				h.serveCleanTerm(req.Context(), out, req, storage.LanguageLayout{}, storage.PermalinkBases{TagBase: "tags"}, term.Locale, term.Kind, term.Slug, path)
+			} else {
+				handler.ServeHTTP(out, req)
+			}
+			if out.Code != 200 || out.Body.String() != term.Description+"|" {
+				t.Fatalf("%s: %d %q", path, out.Code, out.Body.String())
+			}
+		}
+	}
+	var output strings.Builder
+	if err := theme.RenderArchive(&output, rendering.ArchivePage{Taxonomy: "tag", TermDescription: "Tea", Description: "SEO"}); err != nil || output.String() != "Tea|SEO" {
+		t.Fatalf("SEO override: %q, %v", output.String(), err)
+	}
 }
 
 func TestTaxonomyArchiveTranslationLinks(t *testing.T) {

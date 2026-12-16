@@ -154,3 +154,134 @@ test("vendor tag options load from saved settings and save with the services", {
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
+
+async function consentDesk() {
+  const desk = await openDesk();
+  const {page} = desk;
+  const value = setting();
+  const writes = [];
+  await page.route(origin + "/api/v1/analytics/integrations", route => route.fulfill({json:{providers:[]}}));
+  await page.route(origin + "/api/v1/consent/settings", route => {
+    if (route.request().method() === "PUT") {
+      writes.push(route.request().postDataJSON());
+      Object.assign(value, writes.at(-1), {version:value.version+1});
+    }
+    return route.fulfill({json:value});
+  });
+  return {...desk, value, writes};
+}
+
+test("consent desk preserves pending services and copy through search and GA saves", async () => {
+  const {page,browser,value,writes} = await consentDesk();
+  try {
+    await page.route(origin + "/api/v1/measurement/settings", route => {
+      if (route.request().method() === "PUT") {
+        value.policy.version++;
+        value.policy.services[0].measurement_id = "G-NEW";
+      }
+      return route.fulfill({json:{enabled:true,measurement_id:value.policy.services[0].measurement_id,version:value.policy.version}});
+    });
+    await page.route(origin + "/api/v1/analytics/integrations/google", route =>
+      route.fulfill({json:{...route.request().postDataJSON(),provider:"google",version:1,has_secrets:{}}}));
+    await page.goto(origin + "/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByLabel("Notice title",{exact:true}).fill("Keep these edits");
+    await page.locator(".ps-consent-add-card").click();
+    await page.locator(".ps-consent-pick").filter({hasText:"YouTube"}).click();
+    await page.getByText("Add to site",{exact:true}).click();
+    await page.locator(".ps-consent-add-card").click();
+    await page.locator(".ps-consent-pick").filter({hasText:"Google Search Console"}).click();
+    await page.getByLabel("Site URL",{exact:true}).fill("https://public.example/");
+    await page.getByText("Save integration",{exact:true}).click();
+    await page.getByText("Integration saved.",{exact:true}).waitFor();
+    await page.locator(".ps-consent-card").filter({hasText:"Google Analytics 4"}).getByText("Configure").click();
+    await page.getByPlaceholder("G-XXXXXXXXXX").fill("G-NEW");
+    await page.getByText("Save Google Analytics",{exact:true}).click();
+    await page.locator(".ps-consent-tile").getByText("v2").waitFor();
+    await page.getByText("Live Preview",{exact:true}).click();
+    await page.getByText("Keep these edits",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.equal(writes[0].notices.en.title,"Keep these edits");
+    assert.equal(writes[0].services[0].kind,"youtube");
+  } finally {await browser.close();}
+});
+
+test("consent desk retries only the failed module switch", async () => {
+  const {page,browser,writes} = await consentDesk();
+  let active = true, attempts = 0, reads = 0;
+  try {
+    await page.route(origin + "/api/v1/site/modules", route => {
+      reads++;
+      return route.fulfill({json:{modules:[{id:"consent",on:active}]}});
+    });
+    await page.route(origin + "/api/v1/site/modules/consent", route => {
+      assert.deepEqual(route.request().postDataJSON(),{on:false});
+      if (++attempts === 1) return route.fulfill({status:409,json:{title:"Failed"}});
+      active = false;
+      return route.fulfill({json:{modules:[{id:"consent",on:false}]}});
+    });
+    await page.goto(origin + "/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByLabel("Enable consent controls",{exact:true}).uncheck();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
+    await page.getByText("Settings saved. Consent controls are still active.",{exact:true}).waitFor();
+    assert.equal(await page.getByText("Settings saved.",{exact:true}).count(),0);
+    await page.getByText("Retry disabling consent").click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.deepEqual([writes.length,reads,attempts,active],[1,1,2,false]);
+  } finally {await browser.close();}
+});
+
+for (const first of ["policies","receipts"]) test("consent desk isolates failures and pages with " + first + " first", async () => {
+  const {page,browser,value} = await consentDesk();
+  let fail = false;
+  try {
+    for (const name of ["policies","receipts"]) {
+      await page.route(origin + "/api/v1/consent/" + name + "**", async route => {
+        if (name !== first) await new Promise(resolve => setTimeout(resolve,100));
+        if (name === "receipts" && fail) return route.fulfill({status:500,json:{title:"Failed"}});
+        const next = new URL(route.request().url()).searchParams.get("cursor");
+        const receipt = {receipt_id:"a",policy_version:9,received_at:new Date().toISOString(),choices:{analytics:true},locale:"en"};
+        return route.fulfill({json:{[name]:next ? [] : [name==="policies" ? value.policy : receipt],next_cursor:next ? undefined : "older"}});
+      });
+    }
+    await page.goto(origin + "/admin/analytics/consent#consent-log");
+    const receipts = page.getByRole("region",{name:"Consent history"});
+    const policies = page.getByRole("region",{name:"Policy history"});
+    await receipts.getByText("v9").waitFor();
+    await policies.getByText("Next page").click();
+    await policies.getByText("No policy history yet.").waitFor();
+    fail = true;
+    await page.getByText("Services & Banner Setup",{exact:true}).click();
+    await page.getByText("Consent Log",{exact:true}).click();
+    await receipts.getByText("Retry").waitFor();
+    await policies.getByText("Next page").waitFor();
+    assert.equal(await receipts.getByText(/v9|No consent records yet/).count(),0);
+    fail = false;
+    await receipts.getByText("Retry").click();
+    await receipts.getByText("Next page").click();
+    await receipts.getByText("No consent records yet.").waitFor();
+    await receipts.getByText("Previous page").click();
+    await receipts.getByText("v9").waitFor();
+  } finally {await browser.close();}
+});
+
+test("consent desk flags concurrent settings changes after GA save", async () => {
+  const {page,browser,value} = await consentDesk();
+  try {
+    await page.route(origin + "/api/v1/measurement/settings", route => {
+      if (route.request().method() === "PUT") value.version++;
+      return route.fulfill({json:{enabled:true,measurement_id:"G-TEST",version:value.version}});
+    });
+    await page.goto(origin + "/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByLabel("Notice title",{exact:true}).fill("Keep this title");
+    await page.locator(".ps-consent-card").filter({hasText:"Google Analytics 4"}).getByText("Configure").click();
+    await page.getByPlaceholder("G-XXXXXXXXXX").fill("G-NEW");
+    await page.getByText("Save Google Analytics",{exact:true}).click();
+    await page.getByText("These settings changed elsewhere. Your edits are still here.").waitFor();
+    assert.equal(await page.getByLabel("Notice title",{exact:true}).inputValue(),"Keep this title");
+    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).first().isDisabled(),true);
+  } finally {await browser.close();}
+});

@@ -17,8 +17,7 @@ import {downloadsMessages} from "./downloads-messages";
 const maxFiles = 50;
 
 // Add new download: a label, one or more file versions from the media library, optional terms,
-// the limits and an optional last day. Limits and expiry cannot change later, so the form says
-// so; terms, password and more versions can be set on the edit screen it opens next.
+// limits and an optional last day. Public access is a separate decision on the edit screen.
 export function DownloadNew({session, onDirty, onBusy, close}: {
   session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {

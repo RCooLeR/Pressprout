@@ -12,7 +12,7 @@ const maxSubtitleBytes = 2 << 20
 var utf8BOM = []byte("\xef\xbb\xbf")
 
 // subtitleCue is the timing line every WebVTT cue starts with.
-var subtitleCue = regexp.MustCompile(`(?m)^(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}[ \t]+-->[ \t]+(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}(?:[ \t].*)?\r?$`)
+var subtitleCue = regexp.MustCompile(`^(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}[ \t]+-->[ \t]+(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}(?:[ \t].*)?$`)
 
 // sniffSubtitles reports the WebVTT signature: "WEBVTT" alone or followed by
 // a space, a tab or a line end.
@@ -23,5 +23,45 @@ func sniffSubtitles(sample []byte) bool {
 
 // validSubtitles accepts a UTF-8 WebVTT document with at least one timed cue.
 func validSubtitles(raw []byte) bool {
-	return sniffSubtitles(raw) && utf8.Valid(raw) && bytes.IndexByte(raw, 0) < 0 && subtitleCue.Match(raw)
+	if !sniffSubtitles(raw) || !utf8.Valid(raw) || bytes.IndexByte(raw, 0) >= 0 {
+		return false
+	}
+	raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
+	raw = bytes.ReplaceAll(raw, []byte("\r"), []byte("\n"))
+	// Ignore the header and NOTE blocks, even if they quote a complete cue.
+	const (
+		skip = iota
+		first
+		timing
+		payload
+	)
+	state := skip
+	for line := range bytes.SplitSeq(raw, []byte("\n")) {
+		if len(line) == 0 {
+			state = first
+			continue
+		}
+		switch state {
+		case first:
+			if bytes.Equal(line, []byte("NOTE")) || bytes.HasPrefix(line, []byte("NOTE ")) || bytes.HasPrefix(line, []byte("NOTE\t")) {
+				state = skip
+				continue
+			}
+			if !bytes.Contains(line, []byte("-->")) {
+				state = timing
+				continue
+			}
+			fallthrough
+		case timing:
+			state = skip
+			if subtitleCue.Match(line) {
+				state = payload
+			}
+		case payload:
+			if len(bytes.TrimSpace(line)) > 0 && !bytes.Contains(line, []byte("-->")) {
+				return true
+			}
+		}
+	}
+	return false
 }

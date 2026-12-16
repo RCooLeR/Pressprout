@@ -62,7 +62,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "동의 기록",
+    "Loading…": "충전 ...",
+    "Previous page": "이전 페이지",
+    "Next page": "다음 페이지",
+    "Page {page} · {count} records": "{page}페이지 · 기록 {count}건",
+    "Settings saved. Consent controls are still active.": "설정을 저장했습니다. 동의 관리 기능은 여전히 활성화되어 있습니다.",
+    "Settings saved. Could not verify whether consent controls are off.": "설정을 저장했습니다. 동의 관리 기능이 꺼졌는지 확인할 수 없습니다.",
+    "Retry disabling consent": "동의 관리 비활성화 다시 시도"
   },
   "features/article-history/messages": {
     "Read revision history": "수정 이력 읽기",
@@ -146,7 +154,6 @@
     "The address could not be confirmed. Try again later.": "주소는 확인할 수 없었다. 나중에 다시 시도해 보세요.",
     "Password saved. Sign in with your username and new password.": "비밀번호를 저장했습니다. 사용자 이름과 새 비밀번호로 로그인하세요.",
     "Choose your password": "비밀번호 선택",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "이 초대 링크가 유효하지 않거나 만료되었습니다. 사이트 관리자에게 다시 초대해 달라고 요청하세요.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "환영합니다! 초대받은 계정의 비밀번호를 선택한 다음, 이메일에 있는 사용자 이름으로 로그인하세요.",
     "Saving…": "저장 중…",
     "Save password": "비밀번호 저장",
@@ -159,7 +166,9 @@
     "Pressprout recovery codes": "Pressprout 복구 코드",
     "Use a recovery code": "복구 코드 사용",
     "Use your authenticator app": "인증 앱 사용",
-    "Recovery code": "복구 코드"
+    "Recovery code": "복구 코드",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "설정 키가 만료되었습니다. 설정을 다시 시작하고 인증 앱의 기존 항목을 교체하세요.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "초대 링크가 유효하지 않거나 만료되었습니다. 로그인 페이지에서 사용자 이름으로 비밀번호 재설정을 요청하거나 사이트 관리자에게 재설정 링크를 보내 달라고 요청하세요."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "변환 WordPress ACF 텍스트",
@@ -305,7 +314,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "요청 복구 저장소는 사용할 수 없습니다.Request recovery storage is not available. 요청 결과가 알려지지 않을 때 이 페이지를 열어두십시오.",
     "Loading approved image request…": "승인된 이미지 요청을 업로드...",
     "Loading recent image requests…": "최근 사진 요청을 업로드...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "다른 요청을 시작하기 전에 불확실한 이미지 요청을 검사하고 해결하거나 명시적으로 포기합니다.Inspect and resolve or explicitly abandon uncertain image requests before starting another.",
     "Image brief": "사진 짧은",
     "Use at most 4096 UTF-8 bytes in the image brief.": "이미지 간단에 최대 4096 UTF-8 바이트를 사용합니다.",
     "Retry same image request": "동일한 이미지 요청을 반환",
@@ -317,7 +325,6 @@
     "Model:": "모델 :",
     "Request": "요청",
     "Result code:": "결과 코드 :",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "공급자의 완성은 알려지지 않습니다. 이 요청을 업데이트하거나 다른 요청을 시작하기 전에 명시적으로 그 요청을 포기하십시오. 포기는 공급자가 중단되었거나 비용이 발생하지 않았음을 증명하지 않습니다.",
     "Abandon uncertain request": "불확실한 요청을 포기",
     "Cancel image request": "사진 요청 취소",
     "The generated version is private.": "생성 된 버전은 개인입니다.",
@@ -347,7 +354,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "이 이미지를 추가하면 2 MiB의 몸 제한을 초과합니다. 먼저 몸을 짧게 한다.",
     "There is no proposed image to add.": "추가할 수 있는 사진은 없습니다.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "이 제안이 검토되는 동안 표시 된 이미지가 변경되었습니다. 현재의 선택은 유지됩니다.",
-    "The request could not be completed.": "요청은 완료할 수 없었습니다."
+    "The request could not be completed.": "요청은 완료할 수 없었습니다.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "일부 이미지 요청의 결과가 불확실합니다. 같은 지시를 다시 보내기 전에 요청 상태를 확인하세요.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "제공업체의 처리 완료 여부를 알 수 없습니다. 같은 지시를 다시 보내기 전에 이 요청을 확인하세요. 요청을 포기해도 처리가 중단되었거나 비용이 발생하지 않았다고 단정할 수 없습니다.",
+    "Load older image requests": "이전 이미지 요청 불러오기",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "이 워커는 다른 제공업체나 레시피를 사용합니다. 작업이 완료되거나 취소가 확인될 때까지 원래 구성의 워커를 계속 실행하세요."
   },
   "ai-phrase-review": {
     "Check exact phrases": "정확한 문장을 확인하십시오.",
@@ -475,7 +486,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "빈 텍스트 제안은 원래 경계 공간을 유지해야 하며 라인 휴식을 추가할 수 없습니다.Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.",
     "This field changed. Keep your edits or request new suggestions after saving.": "이 분야가 바뀌었다. 저장 후에 편집을 유지하거나 새로운 제안을 요청합니다.Keep your edits or request new suggestions after saving.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "빈 텍스트 경계 공간과 구조적 선 격차는 변경되지 않도록 유지합니다.Keep the rich-text boundary spaces and structural line breaks unchanged.",
-    "The request could not be completed.": "요청은 완료할 수 없었습니다."
+    "The request could not be completed.": "요청은 완료할 수 없었습니다.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "본문에 텍스트를 추가하기 전에 본문 HTML을 수정하거나 코드 변경 사항을 되돌리세요."
   },
   "article-messages": {
     "Language": "언어",
@@ -596,7 +608,16 @@
     "This recovery copy is no longer available.": "이 복구 사본은 더 이상 사용할 수 없습니다.",
     "This account cannot recover edits for this locale.": "이 계정은 이 로컬에 대한 편집을 복구할 수 없습니다.This account cannot recover edits for this local.",
     "The content type for this recovery copy is unavailable.": "이 복구 복사본의 콘텐츠 형식은 사용할 수 없습니다.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "비밀번호가 업데이트되었고 프로젝트는 변경되었습니다. 다시 절약하기 전에 현재 프로젝트를 검토하십시오."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "비밀번호가 업데이트되었고 프로젝트는 변경되었습니다. 다시 절약하기 전에 현재 프로젝트를 검토하십시오.",
+    "Review source article ↗": "원본 글 검토 ↗",
+    "Use this source revision": "이 원본 리비전 사용",
+    "Revoke preview link": "미리보기 링크 취소",
+    "Cancel": "취소",
+    "Revision {revision} is scheduled for publication at {time}.": "리비전 {revision}의 발행 예정 시각은 {time}입니다.",
+    "Withdraw and cancel scheduled publication": "공개 철회 및 발행 예약 취소",
+    "Withdraw and keep scheduled publication": "공개 철회 및 발행 예약 유지",
+    "The restored draft omits terms no longer available in this language.": "복원한 초안에서 이 언어로 더 이상 사용할 수 없는 분류 항목을 제외했습니다.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "원래 리비전을 사용할 수 없습니다. 수정 내용은 이 브라우저에 저장되어 있지만 자동으로 병합할 수 없습니다."
   },
   "article-module-actions": {
     "Module actions": "모듈 활동",
@@ -643,7 +664,8 @@
     "Desktop": "데스크톱",
     "Mobile": "모바일",
     "{count} / {limit} characters": "{count} / {limit} 문자",
-    "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다."
+    "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다.",
+    "Suggested snippet from article text": "글 본문에서 추천한 발췌문"
   },
   "block-messages": {
     "Add media": "미디어 추가",
@@ -1136,7 +1158,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "이 흔적은 더 이상이 인스턴스에서 사용할 수 없습니다.This trace is no longer available on this instance. 업그레이드하여 현재 샘플을 보세요.",
     "Retry trace": "흔적을 뒤집어",
     "Loading request traces…": "흔적에 대한 요청을 충전하십시오...",
-    "Sampling is disabled. Set {variable} when starting the server.": "샘플링은 장애가 있습니다. 서버를 시작할 때 {variable}을 설정합니다.",
     "No sampled requests on this instance yet.": "이 인스턴스에 대한 샘플 요청은 아직 없습니다.",
     "Request diagnostics": "진단 요청",
     "Publication events from the site's database, and request traces sampled by this server instance.": "사이트의 데이터베이스에서 게시 이벤트, 그리고 이 서버 인스턴스에 의해 샘플링된 요청 트랙.",
@@ -1169,7 +1190,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "샘플링이 꺼져 있습니다.",
+    "HTML caching is disabled on this instance.": "이 인스턴스에서는 HTML 캐시가 비활성화되어 있습니다."
   },
   "diagnostics": {
     "Module action": "모듈 활동",
@@ -1240,7 +1263,8 @@
     "Discussion policy saved.": "정치적 논의가 구해진다.",
     "Discussion policy changed. Check the current setting and save again.": "논의 정책이 바뀌었다. 현재 설정을 확인하고 다시 저장합니다.",
     "Discussion status updated.": "토론 상태 업데이트 되었습니다.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "이 코멘트는 당신이 그것을 검토하는 동안 변경되었습니다. 다시 시도하기 전에 현재 상태를 확인하십시오."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "이 코멘트는 당신이 그것을 검토하는 동안 변경되었습니다. 다시 시도하기 전에 현재 상태를 확인하십시오.",
+    "Pending comments": "승인 대기 중인 댓글"
   },
   "download-limits": {
     "Grant quota": "혜택 혜택",
@@ -1318,7 +1342,12 @@
     "Withdraw": "퇴장",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "각 작업에 대해 미래 시간을 선택하고 지역 시간이 반복될 때 발생을 선택합니다.",
     "Due at ({timezone})": "십자군 ( {timezone} )",
-    "Campaign authorized": "캠페인 허가"
+    "Campaign authorized": "캠페인 허가",
+    "Pending action to replace": "교체할 대기 중인 작업",
+    "Replace the pending actions shown above": "위에 표시된 대기 중인 작업 교체",
+    "End at (optional)": "End at (Optional) 에서 끝내기",
+    "End time occurrence": "끝시간 이벤트",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "출판 후 유효한 종료 시간을 선택합니다. 현지 시간이 반복되면 발생 시기를 선택합니다.If the local time repeats, select its occurrence."
   },
   "editorial-review": {
     "Decision recorded": "기록된 결정",
@@ -1374,7 +1403,12 @@
     "Comment added.": "어떻게 덧붙였는지",
     "Review requested.": "요청한 리뷰가 있습니다.",
     "Review decision saved.": "재검토 결정은 저장되었습니다.",
-    "The preview server returned an invalid URL.": "미리보기 서버가 무효 URL을 반환했습니다."
+    "The preview server returned an invalid URL.": "미리보기 서버가 무효 URL을 반환했습니다.",
+    "Decision recorded by {username}": "{username} 님이 결정을 기록했습니다",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "검토를 요청하면 이 리비전과 이후 이 글의 모든 리비전을 발행하기 전에 다른 담당자의 승인을 받아야 합니다.",
+    "No independent publisher is available for this language.": "이 언어에는 독립적으로 승인할 다른 발행자가 없습니다.",
+    "Update reviewer": "검토자 변경",
+    "Reviewer updated.": "검토자를 변경했습니다."
   },
   "editorial-tools": {
     "Loading editorial tools…": "편집 도구를 충전하는 ...",
@@ -1447,7 +1481,8 @@
     "The cover image changed in your working draft.": "당신의 작업 프로젝트에서 커버 이미지가 변경되었습니다.",
     "The proposed image is unavailable as a cover.": "제안된 이미지는 커버로 사용할 수 없습니다.",
     "The request could not be completed.": "요청은 완료할 수 없었습니다.",
-    "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다."
+    "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다.",
+    "Discard proposal and replace external access token": "제안 폐기 및 외부 액세스 토큰 교체"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1712,7 +1747,14 @@
     "Body, fields and categories change in Edit.": "몸체, 필드 및 범주가 Edit에서 변경됩니다.",
     "Choose a valid future time in your local time zone.": "현지 시간대에서 유효한 미래 시간을 선택합니다.",
     "Choose which occurrence of this local time to schedule.": "이 지역 시간의 어떤 발생을 스케줄을 선택합니다.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "초안에 태그 추가",
+    "Remove tag from drafts": "초안에서 태그 제거",
+    "Select articles in one language to edit tags.": "태그를 편집하려면 같은 언어의 글을 선택하세요.",
+    "No matching articles in Trash.": "휴지통에 일치하는 글이 없습니다.",
+    "Manage the pending schedule in Edit.": "대기 중인 예약은 ‘편집’에서 관리하세요.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "건너뛰었습니다. 이 글을 비공개로 설정하기 전에 ‘편집’에서 대기 중인 예약을 처리하세요.",
+    "Draft revision {revision} saved. Could not change the status.": "초안 리비전 {revision}을 저장했습니다. 상태를 변경할 수 없습니다."
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -1727,9 +1769,18 @@
     "Article deleted permanently.": "영구적으로 삭제된 글입니다.",
     "{count} articles deleted permanently.": "{count} 상품이 영구적으로 삭제되었습니다.",
     "Menu items removed: {count}.": "삭제된 메뉴 항목: {count}.",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "다른 기사들은 여전히이 섹션을 삽입하거나 노동자가 이벤트를 전달하고 있습니다. 나중에 다시 시도해 보세요."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "보관된 리비전에 이 섹션이 아직 포함되어 있거나 워커가 이 섹션의 이벤트를 전송 중입니다."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "공개 URL",
+    "Publish": "게시",
+    "Unpublish": "게시 취소",
+    "Public": "공개",
+    "Copied": "복사됨",
+    "Load more": "더 불러오기",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "누구나 게시된 버전을 다운로드할 수 있습니다. 비밀번호, 약관 또는 할당량을 추가하면 공개 링크가 비활성화됩니다.",
+    "Download created.": "다운로드가 생성되었습니다.",
+    "The log contains no IP addresses, browsers or reader names.": "로그에는 IP 주소, 브라우저 또는 독자 이름이 기록되지 않습니다.",
     "Downloads": "다운로드",
     "All downloads": "모든 다운로드",
     "Add new": "새로 추가",
@@ -1787,7 +1838,7 @@
     "Expires {date}": "퇴사 {date}",
     "Expired {date}": "퇴사 {date}",
     "Pinned to an article": "Pinned to a Article (에 대한 글)",
-    "Open": "열기",
+    "Private": "비공개",
     "Loading the download…": "다운로드를 다운로드 하려면...",
     "This download does not exist on this site.": "이 다운로드는 이 사이트에 존재하지 않습니다.",
     "Back to all downloads": "모든 다운로드로 돌아갑니다.",
@@ -1886,7 +1937,6 @@
     "Failed responses": "실패한 답변",
     "Unfinished requests": "완료되지 않은 요청",
     "Export CSV": "상품명 CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "로그 레코드는 변경 및 파일 요청만 허용합니다: IP 주소, 브라우저 또는 독자 이름이 없습니다. 각 항목은 그것을 만든 기부금을 지칭합니다.",
     "Filter the log": "Filter the log을 사용하여",
     "All events": "모든 이벤트",
     "Filter": "필터",
@@ -1933,7 +1983,6 @@
     "Save": "저장",
     "Title saved.": "제목이 구해진다",
     "The download changed elsewhere and was reloaded.": "다운로드는 다른 곳에서 변경되었고 다시 로드되었습니다.",
-    "Download created. Issue grants for its versions below or with the command line.": "다운로드 만들기 아래 또는 명령줄을 사용하여 버전에 대한 자금을 발행합니다.Issue grants for its versions below or with the command line.",
     "Enter a whole number from 1 to 9223372036854775807.": "1에서 9223372036854775807까지의 전체 숫자를 입력합니다.",
     "Enter a date and time in UTC.": "UTC에 날짜와 시간을 입력합니다.",
     "Choose a time in the future.": "미래에 시간을 선택하십시오.",
@@ -2001,14 +2050,18 @@
     "Copy": "복사",
     "Token copied.": "⁇ 코피를 쓴다",
     "Could not copy. Select the token and copy it by hand.": "복사할 수가 없었다. 토큰을 선택하고 손으로 복사합니다.",
-    "Download URL": "다운로드 URL",
-    "Terms URL": "URL 견적",
     "Done": "완료",
     "Download changed": "다운로드 변경",
     "Version removed": "버전 삭제",
     "{count} downloads revoked.": {
       "other": "다운로드 {count}개를 철회했습니다."
-    }
+    },
+    "Direct download URL": "직접 다운로드 URL",
+    "Browser link": "브라우저용 링크",
+    "Account ID": "계정 ID",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "연결된 글이 변경되었거나 더 이상 공개되지 않습니다. 현재 공개 리비전의 새 다운로드를 만들고 기존 링크와 접근 권한을 교체하세요.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "{name} 항목을 보관할까요? 기존 권한 부여 내역, 메모, 다운로드 기록은 유지됩니다. 복원하려면 해당 버전을 다시 추가하세요.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "받는 사람에게 브라우저용 링크를 보내고 토큰은 따로 공유하세요. 직접 다운로드 URL에는 인증이 필요합니다."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "편집자",
@@ -2170,7 +2223,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "‘{title}’에 해당되는 글 1건 그것을 사용한 기사는 그들의 블록을 유지합니다.",
     "Save": "저장",
     "Product reference": "상품 참조",
-    "Select an approved product offer.": "승인된 상품 제안을 선택하세요."
+    "Select an approved product offer.": "승인된 상품 제안을 선택하세요.",
+    "Refresh patterns": "패턴 새로고침",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "‘{title}’의 {number}번 블록이 여기서 사용할 수 없는 섹션에 연결되어 있습니다. 패턴을 삽입하려면 대체 섹션을 선택하세요."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2199,7 +2254,13 @@
     "Add media": "미디어 추가",
     "Insert into article": "를 기사에 넣어",
     "This content type has no body text. Use the title and its fields.": "이 콘텐츠 유형에는 몸체 텍스트가 없습니다.This content type has no body text. 제목과 그 필드를 사용하십시오.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "이 글에는 이전의 텍스트가 포함되어 있습니다. 그것을 저장하면 몸을 제거합니다; 이전의 개정은 그것을 유지합니다."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "이 글에는 이전의 텍스트가 포함되어 있습니다. 그것을 저장하면 몸을 제거합니다; 이전의 개정은 그것을 유지합니다.",
+    "Restore from Trash": "휴지통에서 복원",
+    "Choose a language": "언어 선택",
+    "Could not load translations.": "번역을 할 수 없었다.",
+    "Make revision {revision} public": "리비전 {revision} 공개",
+    "Make revision {revision} private": "리비전 {revision} 비공개",
+    "Publish draft revision {revision}": "초안 리비전 {revision} 발행"
   },
   "features/editor/fields/design": {
     "Content": "콘텐츠",
@@ -2317,7 +2378,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} 님이 이 글을 편집 중입니다. 상대가 나가거나 내가 넘겨받을 때까지 편집이 일시 중지됩니다.",
     "You are editing this article. Others can read it until you leave.": "이 글을 편집 중입니다. 내가 나갈 때까지 다른 사람은 읽기만 할 수 있습니다.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "실시간 업데이트를 사용할 수 없습니다. 저장할 때는 계속 더 새로운 개정본을 확인합니다.",
-    "Dismiss": "닫기"
+    "Dismiss": "닫기",
+    "Your editing session expired. Try taking over again.": "편집 세션이 만료되었습니다. 편집 인계를 다시 시도하세요.",
+    "This account cannot edit this article.": "이 계정으로는 이 글을 편집할 수 없습니다.",
+    "Could not take over. Try again.": "편집을 이어받을 수 없습니다. 다시 시도하세요."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO 체크인",
@@ -2562,7 +2626,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "변수를 선택하여 코어에 삽입합니다.Select a variable to insert it at the cursor. 알려지지 않은 변수는 저장할 수 없습니다.",
     "Template saved. New messages use it right away.": "구원받은 성전 새로운 메시지는 즉시 사용합니다.",
     "The template cannot be saved. Correct the marked problems.": "성전은 구원할 수 없다. 표시된 문제를 수정합니다.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "이 성전은 다른 곳에서 바뀌었다. 편집기는 이제 저장된 버전을 표시합니다; 변경 사항을 다시 적용하십시오.",
     "Could not save the template.": "성전을 구할 수 없었다.",
     "The built-in text applies again.": "내장된 텍스트가 다시 적용됩니다.",
     "Could not reset the template.": "성전을 다시 세울 수 없었다.",
@@ -2782,9 +2845,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "다른 곳에서 이 템플릿을 변경했습니다. 초안과 아래에 저장된 텍스트를 비교하세요.",
+    "Reapply draft": "초안 다시 적용",
+    "Keep only one route for {sender}.": "{sender}의 경로를 하나만 남기세요.",
+    "The message content has expired and cannot be resent.": "메시지 내용이 만료되어 다시 보낼 수 없습니다."
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "이 버전은 사용할 수 없습니다.",
     "Media Library": "미디어 도서관",
     "Media rights": "미디어 권리",
     "Add new media file": "새 미디어 파일 추가",
@@ -2920,7 +2988,6 @@
     "Newest": "새로운",
     "Show this version": "이 버전을 보여주기",
     "Upload a new version": "Upload new version 새로운 버전",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "새 버전은 이 파일의 위치를 라이브러리에서 유지하고, 이 버전의 알트 텍스트, 구문, 설명 및 권한으로 시작하여 편집할 수 있습니다.A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. 기사는 편집자가 그것을 대체 할 때까지 이미 사용하는 버전을 유지합니다.Articles retain the version they already use until an editor replaces it.",
     "Drop a file to upload": "파일을 다운로드하여 upload",
     "Select a file": "파일을 선택하기",
     "Replacement file": "파일 교체",
@@ -2954,7 +3021,15 @@
     "Library defaults · {language}": "도서관 옵션 {language}",
     "The library alt text and caption could not be loaded.": "도서관 alt 텍스트와 서명은 로드할 수 없습니다.",
     "The article keeps its own copy; edit it there.": "이 글은 자신의 복사본을 보관하고 있습니다; 그곳에서 편집합니다.",
-    "Select a file to see its details.": "파일을 선택하여 세부 사항을 확인합니다."
+    "Select a file to see its details.": "파일을 선택하여 세부 사항을 확인합니다.",
+    "Article revision": "글 리비전",
+    "Video poster or subtitles": "동영상 포스터 또는 자막",
+    "Some selected files are no longer available. Review your selection and try again.": "선택한 파일 중 일부를 더 이상 사용할 수 없습니다. 선택 항목을 확인하고 다시 시도하세요.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "SEO 이미지는 JPEG, PNG, GIF 또는 WebP 형식이어야 합니다. SVG는 사용할 수 없습니다.",
+    "Approve inline image": "인라인 이미지 승인",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "이 포스터는 방문자에게 표시되지 않습니다. 승인하면 자막 저장에 실패하더라도 사이트 전체에서 즉시 이미지를 사용할 수 있습니다.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "다른 편집자가 포스터나 자막을 변경했습니다. 새로고침하기 전에 수정 내용을 복사하세요.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "새 버전은 라이브러리에서 이 파일의 위치를 유지하고 최신 버전({source})의 대체 텍스트, 캡션, 설명, 권리 정보를 복사합니다. 복사한 정보는 나중에 편집할 수 있습니다. 편집자가 교체할 때까지 글에는 기존 버전이 사용됩니다."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3158,7 +3233,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "이 언어의 메뉴에는 “{key}” 키가 없으므로 이 위치에서는 메뉴가 표시되지 않습니다.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "이전의 주제에서 벗어났습니다. 이 위치를 표시하는 테마에 대 한 그것을 삭제, 또는 그 위치를 보관 합니다.Clear it, or keep it for a theme that shows this location.",
     "Save changes": "변경 사항 저장",
-    "Primary menu": "메뉴 기본"
+    "Primary menu": "메뉴 기본",
+    "Selected locations will change when you save this menu with items.": "이 메뉴에 항목을 추가하고 저장하면 선택한 위치가 변경됩니다.",
+    "Add an item before assigning this menu to a display location.": "이 메뉴의 표시 위치를 지정하기 전에 항목을 추가하세요.",
+    "The menu was saved, but its display locations could not be updated.": "메뉴를 저장했지만 표시 위치를 업데이트할 수 없습니다.",
+    "Retry display locations": "표시 위치 업데이트 다시 시도"
   },
   "features/overview/overview-messages": {
     "Overview": "개요",
@@ -3314,7 +3393,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "페이지를 제거할 수 없습니다. 사이트 섹션의 루트는 섹션이 삭제될 때까지 유지됩니다.",
     "Pages outside the tree": "트리 밖의 페이지",
     "Only pages appear here. Articles of other types join the tree through the API.": "여기에는 페이지만 표시됩니다. 다른 유형의 글은 API를 통해 트리에 추가됩니다.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "500개가 넘는 페이지가 트리 밖에 있습니다. 처음 500개만 표시됩니다.",
     "Every page is in the tree.": "모든 페이지가 트리에 있습니다.",
     "Title": "제목",
     "Languages": "언어",
@@ -3387,7 +3465,15 @@
     "This page is already the root of a site section.": "이 페이지는 이미 사이트 섹션의 루트입니다.",
     "The site section could not be saved.": "사이트 섹션을 저장할 수 없습니다.",
     "Reload": "새로 고침",
-    "Open the page tree": "페이지 트리 열기"
+    "Open the page tree": "페이지 트리 열기",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "이 페이지는 사이트 섹션의 루트입니다. 사이트 관리자가 ‘사이트 섹션’을 다시 활성화하면 관리할 수 있습니다.",
+    "The tree changed. Review the updated tree and try again.": "트리가 변경되었습니다. 업데이트된 트리를 확인하고 다시 시도하세요.",
+    "The page tree is full.": "페이지 트리가 가득 찼습니다.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "전체 {total}페이지 중 {completed}페이지를 추가했습니다. ‘{title}’ 페이지를 추가할 수 없습니다. {cause}",
+    "Spaces left in the tree: {remaining}": "트리의 남은 자리 수: {remaining}",
+    "Select fewer pages to fit the tree.": "트리에 들어가도록 선택한 페이지 수를 줄이세요.",
+    "Menu language": "Menu 언어",
+    "Pages without a menu in their language show no navigation links.": "페이지 언어에 맞는 메뉴가 없으면 탐색 링크가 표시되지 않습니다."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3766,7 +3852,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "통합 로그인이 꺼져 있습니다.",
+    "Settings › Modules": "설정 › 모듈",
+    "Checking sign-in providers…": "로그인 제공업체 확인 중…",
+    "Could not check sign-in providers.": "로그인 제공업체를 확인할 수 없습니다."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "검색 제목",
@@ -4031,7 +4121,13 @@
     "Keep my edits": "내 에디션을 유지",
     "Use saved details": "저장된 세부 사항을 사용하여",
     "Your network access is no longer available.": "네트워크 액세스가 더 이상 사용할 수 없습니다.",
-    "Discard your unsaved directory edits?": "당신의 불구하고 저장되지 않은 디렉토리 에디션을 삭제?"
+    "Discard your unsaved directory edits?": "당신의 불구하고 저장되지 않은 디렉토리 에디션을 삭제?",
+    "Cancel reservation for {name}": "{name} 예약 취소",
+    "Unregister {name}": "{name} 등록 해제",
+    "Cancel the reservation for {name} and release its key and addresses?": "{name} 예약을 취소하고 키와 주소를 해제할까요?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "디렉터리에서 {name} 항목을 제거할까요? 설치 환경과 배포된 경로는 그대로 유지됩니다.",
+    "Directory entry removed.": "디렉터리 항목을 제거했습니다.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "이 항목을 제거할 수 없습니다. 사이트 목록을 새로고침해 변경 사항을 확인하세요. 프로비저닝이 시작되면 예약을 취소할 수 없습니다."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinks에 대한",
@@ -4140,7 +4236,9 @@
     "Use saved settings": "Save Settings 사용하기",
     "Could not save reading settings. Check that each chosen page is still public.": "읽기 설정을 저장할 수 없습니다. 선택한 각 페이지가 여전히 공개되어 있는지 확인합니다.",
     "The default language is served at /. Every other language is served at /<code>/.": "기본 언어는 /에서 제공됩니다.The default language is served at /. 다른 모든 언어는 /<code>/.",
-    "Served at {path}": "{path} 에서 사용"
+    "Served at {path}": "{path} 에서 사용",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "홈페이지와 글 목록 페이지에 서로 다른 페이지를 선택하거나 글 목록 페이지 지정을 해제하세요.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "다른 곳에서 이 언어를 변경했습니다. 수정 내용을 유지하면 이 언어도 유지됩니다. 삭제를 확정하려면 다시 제거하세요."
   },
   "features/settings/search-messages": {
     "Search settings": "검색 설정",
@@ -4162,7 +4260,8 @@
     "Ready": "준비됨",
     "Not ready": "준비되지 않음",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "변경 사항은 모든 서버에 적용됩니다. 연결 자격 증명과 설치된 모델은 서버 운영자가 관리합니다.",
-    "Desired mode: {mode}": "원하는 모드: {mode}"
+    "Desired mode: {mode}": "원하는 모드: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "일부 언어에서는 관련도순 검색이 가능합니다. 다른 언어에서는 키워드 검색을 사용합니다."
   },
   "features/settings/settings-messages": {
     "General": "장군",
@@ -4457,8 +4556,6 @@
     "Unreadable manifest": "불가능한 명언",
     "No bundles in the backups folder.": "백업 폴더에 밴드가 없습니다.No bundles in the backups folder.",
     "A bundle without a manifest did not finish or is still being written.": "선언문이 없는 팩은 아직 완료되지 않았거나 아직 작성 중입니다.A bundle without a manifesto has not finished or is still being written.",
-    "{count} older bundles are not listed.": "{count} 이전 밴드가 목록에 없습니다.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "폴더에는 500 개 이상의 항목이 포함되어 있으며, 처음 500 개만 읽었습니다.",
     "Where backups are read": "Backups 를 읽는 곳",
     "Folder": "폴더",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "데스크톱은 서버에 있는 이 폴더의 선언문만 읽습니다.The desk reads only the manifests in this folder on the server. 백업을 시작, 다운로드 또는 복원할 수 없습니다.It cannot start, download or restore a backup.",
@@ -4553,7 +4650,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "최근 가져오기",
+    "Older imports": "이전 가져오기",
+    "Details omitted from the report: {count}": "보고서에서 생략된 세부 항목: {count}건",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "다른 곳에서 이 규칙을 변경했습니다. 새로고침된 목록에서 ‘편집’을 선택하고 최신 값을 확인한 후 변경 사항을 다시 적용하세요.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "백업 {bundle}의 결과를 알 수 없습니다. 폴더를 새로고침하고 번들을 확인한 후 다시 시도하세요."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "택시",
@@ -4663,7 +4765,10 @@
     "Could not load the terms.": "조건을 쓸 수 없었다.",
     "Could not load the site languages.": "사이트 언어를 로드할 수 없습니다.",
     "Unknown taxonomy": "알려지지 않은 택시",
-    "This address names no taxonomy.": "이 주소는 택시로 이름을 지정하지 않습니다."
+    "This address names no taxonomy.": "이 주소는 택시로 이름을 지정하지 않습니다.",
+    "Current parent": "현재 상위 항목",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "이 언어로 저장된 사용자 정의 필드와 이전 보관함 주소에서 연결되는 리디렉션이 삭제됩니다.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "상위 카테고리의 마지막 번역이 삭제될 때만 하위 카테고리가 한 단계 위로 이동합니다."
   },
   "features/themes/themes-messages": {
     "Themes": "주제",
@@ -4903,7 +5008,9 @@
     "Enter a colour as #rrggbb.": "#rrggbb 색상으로 입력합니다.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "px, rem, em, ch, ex, vw, vh 또는 %와 함께 숫자를 입력합니다.",
     "Enter font families separated by commas; quote names with spaces.": "⁇ 으로 분리된 글꼴 가족을 입력합니다; spaces with names.",
-    "Choose one of the options.": "옵션 중 하나를 선택하십시오."
+    "Choose one of the options.": "옵션 중 하나를 선택하십시오.",
+    "Review restore to default": "기본값 복원 내용 검토",
+    "Save or discard changes before activating a release.": "릴리스를 활성화하기 전에 변경 사항을 저장하거나 버리세요."
   },
   "features/types/types-messages": {
     "All types": "모든 종류",
@@ -5349,7 +5456,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "유형을 만들기 전에 필수 필드를 설계하세요. 이후에는 선택 필드만 추가할 수 있습니다.",
+    "Type created. Settings were not saved.": "유형을 만들었습니다. 설정은 저장되지 않았습니다.",
+    "Retry settings": "설정 저장 다시 시도",
+    "Schema update to version {version} is pending ({phase}).": "스키마를 버전 {version}으로 업데이트하는 작업이 대기 중입니다({phase}).",
+    "Resume": "재개",
+    "Hide from editor": "편집기에서 숨기기",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "테마와 API에서 값은 계속 사용할 수 있습니다. 기본값이 없고 다른 규칙이 참조하지 않는 선택 필드만 숨길 수 있습니다.",
+    "New fields on a registered type must be optional.": "등록된 유형에 추가하는 필드는 선택 사항이어야 합니다.",
+    "A saved optional field can become required only with conditional logic.": "저장된 선택 필드는 조건부 로직을 통해서만 필수로 변경할 수 있습니다."
   },
   "features/users/identity-messages": {
     "Add role": "역할을 추가",
@@ -5462,7 +5578,14 @@
     "Sent {username} a password reset link": "{username} 님에게 비밀번호 재설정 링크를 보냈습니다",
     "{username} made new recovery codes": "{username}님이 새 복구 코드를 만들었습니다",
     "{username} signed in with a recovery code": "{username}님이 복구 코드로 로그인했습니다",
-    "Unused recovery codes left: {count}": "남은 미사용 복구 코드: {count}개"
+    "Unused recovery codes left: {count}": "남은 미사용 복구 코드: {count}개",
+    "You can only manage roles with capabilities you have.": "본인이 가진 권한 범위 내의 역할만 관리할 수 있습니다.",
+    "Transferred article {article} from {previous} to {username}": "글 {article}을 {previous} 님에게서 {username} 님에게 이전했습니다",
+    "Save or undo your grant changes before resetting the authenticator.": "인증 앱을 재설정하기 전에 권한 변경 사항을 저장하거나 되돌리세요.",
+    "Cancel pending change": "대기 중인 변경 취소",
+    "Pending change canceled.": "대기 중인 변경을 취소했습니다.",
+    "There is no pending change. Reload the page.": "대기 중인 변경이 없습니다. 페이지를 새로고침하세요.",
+    "Linked, provider unavailable": "연결됨, 제공업체 사용 불가"
   },
   "features/users/notification-messages": {
     "Notifications": "통지",
@@ -5620,7 +5743,6 @@
     "Scope": "범위",
     "Whole site only": "전체 사이트만",
     "One language required": "필요한 언어 1개",
-    "Any language or article": "언어 또는 기사",
     "Read drafts": "책 읽기",
     "Publish": "발행",
     "Moderate discussion": "Moderate 토론",
@@ -5697,7 +5819,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "사용자를 추가했습니다. 초대 이메일이 전송 중이며 링크는 72시간 동안 유효합니다.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "이 계정의 복구 주소로 비밀번호 재설정 링크를 보냅니다. 링크는 한 번만, 30분 동안 사용할 수 있습니다.",
     "Reset link sent.": "재설정 링크를 보냈습니다.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "최근 30분 이내에 보낸 링크는 아직 유효합니다. 메일을 확인하도록 안내하세요.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "이 계정에는 복구 주소가 없습니다. 계정 소유자에게 프로필에서 추가해 달라고 요청하세요.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "이 서버는 계정 메일을 보내지 않습니다. pressprout user recover로 새 비밀번호를 설정하세요.",
     "Could not send the reset link.": "재설정 링크를 보내지 못했습니다.",
@@ -5738,7 +5859,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "모든 언어 또는 한 언어",
+    "An invitation or password reset link still works. Ask them to check their mail.": "초대 링크 또는 비밀번호 재설정 링크가 아직 유효합니다. 해당 사용자에게 이메일을 확인해 달라고 요청하세요.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "기기를 분실하셨나요? 다른 관리자에게 ‘사용자’에서 인증 앱을 재설정해 달라고 요청하세요. 서버 운영자가 본인 확인 후 pressprout user authenticator-reset 명령을 실행할 수도 있습니다.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "다른 모든 세션에서 로그아웃할 수 없습니다. ‘다른 모든 세션에서 로그아웃’을 선택해 다시 시도하세요."
   },
   "field-default": {
     "Enter valid text without null characters.": "null 문자 없이 유효한 텍스트를 입력합니다.",
@@ -5847,7 +5972,9 @@
     "{label}, saved draft": "{label} 구원받은 책",
     "Revision {revision} · {title} · {date} · {actor}": "리비전 {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, {editor} 대신",
-    "{agent}, on behalf of a removed account": "{agent}, 삭제된 계정 대신"
+    "{agent}, on behalf of a removed account": "{agent}, 삭제된 계정 대신",
+    "Assigned term IDs": "할당된 분류 항목 ID",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "재사용 가능한 섹션이 영구 삭제되어 리비전 {revision}을 복원할 수 없습니다."
   },
   "image-picker-messages": {
     "Preview image": "Preview 이미지",
@@ -5986,7 +6113,9 @@
     "Inspect source revision {rev}": "{rev} 검사본문",
     "Retry source revision": "Retry Source 리뷰",
     "Source blocks and fields": "원본 블록 및 필드",
-    "Acknowledge this source revision": "이 소스 리뷰를 인정하십시오"
+    "Acknowledge this source revision": "이 소스 리뷰를 인정하십시오",
+    "The source edition is in the trash.": "원본 에디션이 휴지통에 있습니다.",
+    "You do not have access to the source edition.": "원본 에디션에 접근할 권한이 없습니다."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Overlapping Edits 비교하기",
@@ -6091,7 +6220,8 @@
     "Inline image": "Inline 이미지",
     "Gallery image": "갤러리 이미지",
     "Publish": "발행",
-    "Withdraw": "퇴장"
+    "Withdraw": "퇴장",
+    "Earlier revisions": "이전 리비전"
   },
   "rich-editor-messages": {
     "Paragraph text": "텍스트의 단락",
@@ -6147,12 +6277,15 @@
     "Visual": "시각적",
     "HTML source": "HTML 출처",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "이 HTML에는 시각 편집자가 보존할 수 없는 콘텐츠가 있습니다. HTML 원본을 편집하여 시각 편집기를 사용합니다.",
-    "Try a smaller edit or switch to HTML source.": "더 작은 편집을 시도하거나 HTML 소스로 전환하십시오."
+    "Try a smaller edit or switch to HTML source.": "더 작은 편집을 시도하거나 HTML 소스로 전환하십시오.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "붙여넣은 링크 중 대상 또는 속성이 지원되지 않는 링크를 제거했습니다."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML은 {size} KiB를 넘을 것입니다.",
     "The field would exceed {count} content nodes.": "필드는 {count}개의 콘텐츠 노드를 초과할 것입니다.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "포맷은 {depth} 레벨의 HTML 둥지보다 더 많을 것입니다."
+    "The formatting would exceed {depth} levels of HTML nesting.": "포맷은 {depth} 레벨의 HTML 둥지보다 더 많을 것입니다.",
+    "The article would exceed {count} blocks.": "글의 블록 수가 {count}개를 초과하게 됩니다.",
+    "The article would exceed {count} list items.": "글의 목록 항목 수가 {count}개를 초과하게 됩니다."
   },
   "schedule-messages": {
     "Publish": "발행",
@@ -6223,7 +6356,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "이 날짜에 일정이 없습니다. 날짜 또는 필터를 변경하거나 기사를 열어 일정을 설정합니다.Change the dates or filters, or open an article to schedule it.",
     "Untitled article": "제목 없는 기사",
     "Ends": "끝내기",
-    "Load more schedules": "더 많은 스케줄을 로드"
+    "Load more schedules": "더 많은 스케줄을 로드",
+    "Load more schedules to see the rest of this day.": "이날의 나머지 일정을 보려면 일정을 더 불러오세요."
   },
   "schema-messages": {
     "text": "텍스트",
@@ -6494,7 +6628,6 @@
     "Signed proposal received.": "받았던 제안서에 서명했다.",
     "Source revocation accepted. The local edition is retained.": "출처 취소가 수락되었습니다. 로컬 에디션은 유지됩니다.",
     "Edition detached. The local edition is retained.": "편집이 분리되어 있습니다. 로컬 에디션은 유지됩니다.",
-    "Detach this edition from future signed proposals?": "이 에디션을 미래의 서명 제안에서 분리합니까?",
     "Source changed": "출처 변경",
     "Local changed": "지역 변경",
     "Active": "활동적",
@@ -6508,7 +6641,11 @@
     "Revocation": "취소",
     "Unchanged": "변함없는",
     "Same content": "동일한 콘텐츠",
-    "Conflict": "분쟁"
+    "Conflict": "분쟁",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "이 에디션의 연결을 해제할까요? 다시 연결하려면 같은 출처에서 서명한 더 최신 업데이트를 받고 다시 동의해야 합니다.",
+    "Local excerpt": "로컬 발췌문",
+    "Incoming excerpt": "수신한 발췌문",
+    "Renew subscription": "구독 갱신"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "⁇ 과 함께 하는 분리된 타이브",
@@ -6865,7 +7002,13 @@
     "Your current account has no capability to give a key.": "현재 계정에는 키에 줄 수 있는 권한이 없습니다.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "초안 읽기와 미리보기는 콘텐츠, SEO 또는 게시 권한에 포함됩니다. 언어를 지정하면 콘텐츠, SEO, 게시, 토론, 양식만 적용됩니다.",
     "Choose at least one permission.": "권한을 하나 이상 선택하세요.",
-    "Leave it empty to use every language your account can.": "비워 두면 계정이 사용할 수 있는 모든 언어를 사용합니다."
+    "Leave it empty to use every language your account can.": "비워 두면 계정이 사용할 수 있는 모든 언어를 사용합니다.",
+    "Clear this permission to use a language.": "언어를 지정하려면 이 권한을 선택 해제하세요.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "MCP 키는 생성 후 30일 이내에 만료되어야 합니다. 키를 교체해도 원래 날짜가 유지됩니다.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "이 만료일은 HTTP에만 적용됩니다. MCP를 사용하려면 유효 기간을 생성일로부터 30일 이내로 줄이세요.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "MCP 유효 기간인 30일이 지났습니다. MCP용 키를 새로 만드세요.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "키 수가 한도에 도달했습니다. 사용하지 않는 키를 폐기해 활성 키 자리를 확보하세요. 보관 한도에도 도달했다면 키 기록이 만료될 때까지 기다리세요.",
+    "This key is inactive. Revoke it and create a replacement.": "이 키는 비활성 상태입니다. 폐기하고 새 키를 만드세요."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "기존 언어판에 연결",
@@ -6911,9 +7054,6 @@
     "Expired": "만료됨",
     "Revoked": "취소됨",
     "Revoke": "연결 취소",
-    "Publishes without approval": "승인 없이 발행",
-    "Allow publishing without approval": "승인 없이 발행 허용",
-    "Require approval for publishing": "발행에 승인 필요",
     "No agent is connected.": "연결된 에이전트가 없습니다.",
     "Next page": "다음 페이지",
     "Requested": "요청 시각",
@@ -6925,6 +7065,7 @@
     "Approve": "승인",
     "Reject": "거부",
     "Reason for rejecting (optional)": "거부 사유(선택 사항)",
+    "Result unconfirmed": "결과 미확인",
     "Pending": "대기 중",
     "Approved": "승인됨",
     "Rejected": "거부됨",
@@ -6972,7 +7113,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "승인 없는 변경",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "이 에이전트는 기존 권한 범위 내에서 승인 없이 글 발행 및 발행 취소, 예약 및 예약 취소, 글을 휴지통으로 이동, 콘텐츠 유형 생성, 스키마 업데이트, 디자인 저장, 캐시 삭제를 수행할 수 있습니다.",
+    "Allow changes without approval": "승인 없는 변경 허용",
+    "Require approval for changes": "변경 시 승인 필수"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7099,10 +7244,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "방문자에게 유지보수 안내(HTTP 503)가 표시됩니다. 직원은 관리 화면에서 계속 편집할 수 있습니다. 로그인한 직원은 관리 화면과 공개 사이트의 호스트 이름이 같을 때만 안내를 건너뛸 수 있습니다.",
+    "The maintenance message cannot exceed 500 characters.": "유지보수 메시지는 500자를 초과할 수 없습니다."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7157,6 +7303,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "더 불러오기",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7226,7 +7373,7 @@
     "Duration": "지속시간"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "더 불러오기",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7246,7 +7393,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "글을 영구 삭제하면 해당 글의 이전 기록이 삭제 기록 한 건으로 대체됩니다.",
+    "Permanently deleted": "영구 삭제됨",
+    "Redirect set": "리디렉션 설정됨",
+    "Redirect removed": "리디렉션 제거됨",
+    "Host ID": "호스트 ID",
+    "Deleted revisions": "삭제된 리비전",
+    "Deleted audit entries": "삭제된 감사 기록"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7284,7 +7437,14 @@
     "Event": "이벤트",
     "Duration": "지속시간",
     "Outcome": "결과",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "편집",
+    "Edit webhook": "웹훅 편집",
+    "Save changes": "변경 사항 저장",
+    "Webhook updated.": "웹훅을 업데이트했습니다.",
+    "Leave blank to keep the current signing secret.": "현재 서명 비밀 키를 유지하려면 비워 두세요.",
+    "Enable the webhook before sending a test.": "테스트를 보내기 전에 웹훅을 활성화하세요.",
+    "Delivery reference": "전송 참조 번호"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7318,7 +7478,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "구성되지 않았습니다. --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE)을 설정하고 다시 시작하세요. 보호가 켜져 있는 동안 설정될 때까지 양식은 모든 제출을 거부합니다.",
     "This is Google's test key: every check passes. Use it only for local development.": "Google의 테스트 키입니다. 모든 확인이 통과합니다. 로컬 개발에만 사용하세요.",
     "Save spam protection": "스팸 방지 저장",
-    "Spam protection saved.": "스팸 방지를 저장했습니다."
+    "Spam protection saved.": "스팸 방지를 저장했습니다.",
+    "Retry": "다시 시도",
+    "Loading fields...": "필드 불러오는 중…",
+    "This type has no writable form fields.": "이 유형에는 작성 가능한 양식 필드가 없습니다.",
+    "Notification action": "알림 작업",
+    "Keep current action": "현재 작업 유지",
+    "Use email addresses": "이메일 주소 사용",
+    "Turn off notifications": "알림 끄기",
+    "Disable": "Disable",
+    "Form disabled.": "양식을 비활성화했습니다.",
+    "Load more": "더 불러오기"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7434,7 +7604,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7559,6 +7728,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "채널별 활성 사용자 수 합계의 {share}",
+    "Google authentication failed.": "Google 인증에 실패했습니다.",
+    "Reconnect Google": "Google 다시 연결",
+    "Disconnect Google": "Google 연결 해제",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Google 연결을 해제하고 저장된 인증 정보와 캐시된 보고서를 삭제할까요? 이 사이트의 측정 태그는 유지됩니다.",
+    "Google disconnected.": "Google 연결을 해제했습니다."
   }
 }

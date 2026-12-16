@@ -158,6 +158,46 @@ func TestOutboxContract(t *testing.T) {
 	}
 	checkPublicationEventPages(t, ctx, store, second, eventID)
 	checkPublicationWithdrawalEvents(t, ctx, store, second, engine, dsn, input, published.Generation)
+	checkPublicationJournalPages(t, ctx, store, journal[0])
+}
+
+func checkPublicationJournalPages(t *testing.T, ctx context.Context, store *Store, original JournalEntry) {
+	t.Helper()
+	copyEvent := store.bind(`INSERT INTO outbox (event_id,event_name,event_version,site_id,content_id,revision,publication_generation,payload,created_at)
+		SELECT ?,event_name,?,site_id,content_id,revision,publication_generation,payload,created_at FROM outbox WHERE event_id=?`)
+	record := store.bind("INSERT INTO publication_event_journal(site_id,event_id,recorded_at) VALUES (?,?,?)")
+	insert := func(version int, at time.Time) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		if _, err := store.db.ExecContext(ctx, copyEvent, store.id(id), version, store.id(original.EventID)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.db.ExecContext(ctx, record, store.id(contractSite), store.id(id), at); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	want := map[uuid.UUID]bool{original.EventID: true}
+	for i := range 100 {
+		want[insert(i+2, original.RecordedAt)] = true
+	}
+	first, err := store.PublicationJournal(ctx, contractSite, 100)
+	if err != nil || len(first) != 100 {
+		t.Fatalf("first journal page has %d entries, %v", len(first), err)
+	}
+	insert(102, original.RecordedAt.Add(time.Second))
+	last := first[len(first)-1]
+	after := last.RecordedAt.Format(time.RFC3339Nano) + "," + last.EventID.String()
+	second, err := store.PublicationJournalAfter(ctx, contractSite, after, 100)
+	if err != nil || len(second) != 1 {
+		t.Fatalf("second journal page has %d entries, %v", len(second), err)
+	}
+	for _, entry := range append(first, second...) {
+		if !want[entry.EventID] {
+			t.Fatalf("unexpected or repeated journal event %s", entry.EventID)
+		}
+		delete(want, entry.EventID)
+	}
 }
 
 func checkPublicationEventPages(t *testing.T, ctx context.Context, store, reader *Store, eventID uuid.UUID) {
@@ -210,6 +250,31 @@ func checkPublicationWithdrawalEvents(t *testing.T, ctx context.Context, store, 
 	if err != nil || status.EventName != "content.unpublished" || status.Revision != input.Revision || status.PublicationGeneration != generation+1 ||
 		status.Deliveries == nil || len(status.Deliveries) != 0 {
 		t.Fatalf("unpublish event status %+v, %v", status, err)
+	}
+	const projection = "library.resource-tools.project"
+	for _, consumer := range []string{projection, PublicationJournalConsumer} {
+		if _, err := store.db.ExecContext(ctx, store.bind(`INSERT INTO outbox_deliveries(site_id,event_id,consumer,state,attempts,available_at,failure_reason)
+ VALUES (?,?,?,'failed',5,?,'fixture')`), store.id(contractSite), store.id(eventID), consumer, time.Now().UTC()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after := ""
+	for _, consumer := range []string{projection, PublicationJournalConsumer} {
+		page, err := reader.FailedOutboxDeliveries(ctx, contractSite, after, 1)
+		if err != nil || len(page.Deliveries) != 1 || page.Deliveries[0] != (OutboxFailure{EventID: eventID, Consumer: consumer, Attempts: 5, FailureReason: "fixture"}) || (page.NextAfter != "") != (consumer == projection) {
+			t.Fatalf("failure page %+v, %v", page, err)
+		}
+		failure := page.Deliveries[0]
+		var replay OutboxDelivery
+		if failure.Consumer == PublicationJournalConsumer {
+			replay, err = store.ReplayOutboxDelivery(ctx, contractSite, failure.EventID, failure.Consumer)
+		} else {
+			replay, err = store.ReplayOwnedOutboxDelivery(ctx, "library.resource-tools", contractSite, failure.EventID, failure.Consumer)
+		}
+		if err != nil || replay.State != "ready" {
+			t.Fatalf("failure replay %+v, %v", replay, err)
+		}
+		after = page.NextAfter
 	}
 	change.ExpectedVersion++
 	if id, err := store.UnpublishWithEvent(ctx, change); !errors.Is(err, ErrNotFound) || id != uuid.Nil {

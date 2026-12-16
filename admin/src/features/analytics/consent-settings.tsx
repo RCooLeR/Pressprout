@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useState, type ReactNode} from "react";
 import {FormActions, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {ConsentPreview, ConsentSettingsEditor, validSettings, type ConsentSettingsValue} from "@rcooler/consent-react";
 import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals, Service} from "@rcooler/consent";
@@ -6,6 +6,7 @@ import {api, APIError, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
+import type {SiteModules} from "../settings/modules";
 import {consentMessages} from "./consent-messages";
 import {ConsentServiceCatalog, consentVendorPresets} from "./consent-service-wizard";
 import {consentWizardMessages} from "./consent-wizard-messages";
@@ -58,6 +59,41 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
   ...(setting.vendors ? {vendors: setting.vendors} : {}),
 });
 
+function HistoryPage<T>({name, label, children}: {
+  name: "policies" | "receipts";
+  label: string;
+  children: (rows: T[]) => ReactNode;
+}) {
+  const t = useMessages(consentMessages);
+  const [cursors, setCursors] = useState([""]);
+  const [page, setPage] = useState<{rows: T[]; next?: string}>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const cursor = cursors[cursors.length - 1];
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    api<Partial<Record<typeof name, T[]>> & {next_cursor?: string}>(`/consent/${name}${query}`, "GET", undefined, undefined, controller.signal).then(value => {
+      if (!controller.signal.aborted) setPage({rows: value[name] ?? [], next: value.next_cursor});
+    }, () => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [name, cursors]);
+
+  const navigate = (next: string[]) => {
+    setPage(undefined); setFailed(false); setCursors(next);
+  };
+  return <section aria-label={label}>
+    <h2>{label}</h2>
+    {failed ? <Notice tone="warning">{t("Could not load consent history.")}
+      <button type="button" className="rc-button" onClick={() => navigate([...cursors])}>{t("Retry")}</button>
+    </Notice> : !page ? <p role="status">{t("Loading…")}</p> : <>
+      <p role="status">{t("Page {page} · {count} records", {page: cursors.length, count: page.rows.length})}</p>
+      {children(page.rows)}
+    </>}
+    {cursors.length > 1 && <button type="button" className="rc-button" onClick={() => navigate(cursors.slice(0, -1))}>{t("Previous page")}</button>}
+    {page?.next && <button type="button" className="rc-button" onClick={() => navigate([...cursors, page.next!])}>{t("Next page")}</button>}
+  </section>;
+}
+
 export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   session?: Session;
   onDirty: (dirty: boolean) => void;
@@ -91,9 +127,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<unknown>();
   const [success, setSuccess] = useState(false);
-  const [history, setHistory] = useState<Policy[]>();
-  const [receipts, setReceipts] = useState<Receipt[]>();
-  const [historyError, setHistoryError] = useState(false);
+  const [disableFailure, setDisableFailure] = useState<"active" | "unknown">();
   const managed = useMemo(() => saved?.policy.services.filter(service => service.id === "ga4") ?? [], [saved]);
   const dirty = Boolean(saved && draft && JSON.stringify(editable(saved)) !== JSON.stringify(draft));
   const gaDirty = Boolean(gaSaved && (gaSaved.enabled !== gaEnabled || gaSaved.measurement_id !== gaID));
@@ -104,7 +138,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
     const controller = new AbortController();
     api<Settings>("/consent/settings", "GET", undefined, undefined, controller.signal).then(value => {
       if (!controller.signal.aborted) {
-        setSaved(value); setDraft(editable(value)); setError(undefined); setConflict(false);
+        setSaved(value); setDraft(editable(value)); setError(undefined); setConflict(false); setDisableFailure(undefined);
       }
     }, problem => { if (!controller.signal.aborted) setError(problem); });
     api<MeasurementSetting>("/measurement/settings", "GET", undefined, undefined, controller.signal).then(value => {
@@ -124,30 +158,32 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   useEffect(() => { onDirty(dirty || gaDirty); }, [dirty, gaDirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
   useEffect(() => () => onBusy(false), [onBusy]);
-  useEffect(() => {
-    if (!saved) return;
-    const controller = new AbortController();
-    api<{policies: Policy[]}>("/consent/policies", "GET", undefined, undefined, controller.signal).then(value => {
-      if (!controller.signal.aborted) { setHistory(value.policies); setHistoryError(false); }
-    }, () => { if (!controller.signal.aborted) setHistoryError(true); });
-    api<{receipts: Receipt[]}>("/consent/receipts", "GET", undefined, undefined, controller.signal).then(value => {
-      if (!controller.signal.aborted) { setReceipts(value.receipts ?? []); }
-    }, () => { if (!controller.signal.aborted) setHistoryError(true); });
-    return () => controller.abort();
-  }, [saved]);
 
   const save = async () => {
-    if (!saved || !draft || !valid || pending || conflict) return;
+    if (!saved || !draft || !valid || pending || gaPending || conflict) return;
     setPending(true); onBusy(true); setError(undefined); setSuccess(false);
     try {
       const {enabled, ...settings} = draft;
-      const value = await api<Settings>("/consent/settings", "PUT", settings, saved.version);
-      setSaved(value); setDraft(editable(value)); setSuccess(true);
+      if (!disableFailure) {
+        const value = await api<Settings>("/consent/settings", "PUT", settings, saved.version);
+        setSaved(value); setDraft({...editable(value), enabled});
+      }
       if (!enabled) {
-        await api("/site/modules/consent", "PUT", {on: false});
+        try {
+          await api("/site/modules/consent", "PUT", {on: false});
+        } catch {
+          const state = await api<SiteModules>("/site/modules", "GET").catch(() => undefined);
+          const active = state?.modules.find(item => item.id === "consent")?.on;
+          if (active !== false) {
+            setDisableFailure(active ? "active" : "unknown");
+            return;
+          }
+        }
+        setDisableFailure(undefined);
         onDirty(false);
       }
       await refreshSession();
+      setSuccess(true);
     } catch (problem) {
       if (problem instanceof APIError && problem.status === 409) { setError(undefined); setConflict(true); }
       else setError(problem);
@@ -155,13 +191,18 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   };
 
   const saveGA = async () => {
-    if (!gaSaved || !gaValid || gaPending || !gaDirty) return;
+    if (!saved || pending || !gaSaved || !gaValid || gaPending || !gaDirty) return;
     setGAPending(true); onBusy(true); setGANotice(undefined);
     try {
       const next = await api<MeasurementSetting>("/measurement/settings", "PUT", {enabled: gaEnabled, measurement_id: gaID.trim()}, gaSaved.version);
       setGASaved(next); setGAEnabled(next.enabled); setGAID(next.measurement_id);
       setGANotice({tone: "success", text: tw("Google Analytics settings saved.")});
-      setAttempt(v => v + 1);
+      const updated = await api<Settings>("/consent/settings", "GET");
+      if (updated.version !== saved.version) {
+        setConflict(true); setSuccess(false);
+      } else {
+        setSaved(updated);
+      }
       await refreshSession();
     } catch (problem) {
       setGANotice({tone: "error", text: errorText(problem)});
@@ -177,12 +218,16 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
 
   return <main id="main" className="ps-main ps-consent" lang={locale}>
     <ScreenHeader title={t("Services & Consent")} actions={<>
-      {saved && draft && <button type="button" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict} onClick={() => void save()}>{t("Save changes")}</button>}
+      {saved && draft && <button type="button" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || gaPending || conflict} onClick={() => void save()}>{t("Save changes")}</button>}
       <a className="rc-button" href={deskHref("menus")}>{t("Footer menus")}</a>
     </>}>
+      {disableFailure && <Notice tone="warning">
+        <p>{t(disableFailure === "active" ? "Settings saved. Consent controls are still active." : "Settings saved. Could not verify whether consent controls are off.")}</p>
+        <button type="button" className="rc-button" disabled={pending || gaPending} onClick={() => void save()}>{t("Retry disabling consent")}</button>
+      </Notice>}
       {success && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setSuccess(false)}>{t("Settings saved.")}</Notice>}
       {conflict && <Notice tone="warning"><p>{t("These settings changed elsewhere. Your edits are still here.")}</p>
-        <button type="button" className="rc-button" disabled={pending} onClick={() => { setAttempt(value => value + 1); setSuccess(false); }}>{t("Reload settings")}</button></Notice>}
+        <button type="button" className="rc-button" disabled={pending || gaPending} onClick={() => { setAttempt(value => value + 1); setSuccess(false); }}>{t("Reload settings")}</button></Notice>}
       {error !== undefined && <Notice tone="error">{t(saved ? "Could not save consent settings." : "Could not load consent settings.")} <span lang="en">{errorText(error)}</span>
         {!saved && <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button>}</Notice>}
     </ScreenHeader>
@@ -191,8 +236,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
 
     {saved && draft && <>
       <ul className="ps-consent-tiles" aria-label={t("Consent overview")}>
-        <li className={`ps-consent-tile ${draft.enabled ? "is-ok" : ""}`}>
-          <strong>{draft.enabled ? t("Active") : t("Paused")}</strong>
+        <li className={`ps-consent-tile ${disableFailure === "active" || draft.enabled ? "is-ok" : ""}`}>
+          <strong>{disableFailure === "unknown" ? t("Unknown") : disableFailure === "active" || draft.enabled ? t("Active") : t("Paused")}</strong>
           <span>{t("Consent prompt")}</span>
         </li>
         <li className="ps-consent-tile">
@@ -212,7 +257,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
       <NavTabs label={t("Consent sections")} items={[
         {key: "setup", label: t("Services & Banner Setup"), current: tab === "setup", onSelect: () => selectTab("setup")},
         {key: "preview", label: t("Live Preview"), current: tab === "preview", onSelect: () => selectTab("preview")},
-        {key: "log", label: t("Consent Log ({count})", {count: receipts?.length ?? 0}), current: tab === "log", onSelect: () => selectTab("log")},
+        {key: "log", label: t("Consent Log"), current: tab === "log", onSelect: () => selectTab("log")},
       ]}/>
 
       {tab === "setup" && <div className="ps-consent-columns">
@@ -225,8 +270,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           <PostBox title={tw("Services")}>
             <ConsentServiceCatalog
               draft={draft}
-              onChange={value => { setDraft(value); setSuccess(false); }}
-              disabled={pending}
+              onChange={value => { setDraft(value); setSuccess(false); setDisableFailure(undefined); }}
+              disabled={pending || gaPending}
               gaEnabled={gaSaved ? gaEnabled : undefined}
               gaID={gaSaved ? gaID : undefined}
               gaDirty={gaDirty}
@@ -239,7 +284,10 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
               dismissLabel={labels.dismiss}
               providers={providers}
               publicOrigin={session?.public_origin}
-              onProviderSaved={async () => { setAttempt(v => v + 1); await refreshSession(); }}
+              onProviderSaved={async provider => {
+                setProviders(current => ({...current, [provider.provider]: provider}));
+                await refreshSession();
+              }}
             />
           </PostBox>
 
@@ -247,9 +295,9 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
             <details className="ps-consent-advanced">
               <summary>{tw("Edit banner copy per language, privacy policy link, regional rules, or custom services.")}</summary>
               <form onSubmit={event => { event.preventDefault(); if (dirty) void save(); }}>
-                <ConsentSettingsEditor value={draft} onChange={value => { setDraft(value); setSuccess(false); }} locale={locale} disabled={pending} managedServices={managed}/>
+                <ConsentSettingsEditor value={draft} onChange={value => { setDraft(value); setSuccess(false); setDisableFailure(undefined); }} locale={locale} disabled={pending || gaPending} managedServices={managed}/>
                 <FormActions>
-                  <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || conflict}>{t("Save changes")}</button>
+                  <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || gaPending || conflict}>{t("Save changes")}</button>
                 </FormActions>
               </form>
             </details>
@@ -286,8 +334,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
       </PostBox>}
 
       {tab === "log" && <div className="ps-consent-log">
-        {historyError && <Notice tone="warning">{t("Could not load consent history.")}</Notice>}
-        <ListTable<Receipt> label={t("Consent history")} rows={receipts ?? []} rowKey={r => r.receipt_id} labels={labels.listTable}
+        <HistoryPage<Receipt> name="receipts" label={t("Consent history")} key={`receipts-${saved.policy.version}`}>{receipts =>
+        <ListTable<Receipt> label={t("Consent history")} rows={receipts} rowKey={r => r.receipt_id} labels={labels.listTable}
           empty={t("No consent records yet.")}
           columns={[
             {key: "received", header: t("Received"), primary: true, render: r => <time dateTime={r.received_at}>{formatDate(r.received_at)}</time>},
@@ -307,12 +355,15 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
               r.restrictions?.sensitive_data && t("Sensitive data"),
             ].filter(Boolean).join(", ") || "—"},
           ]}/>
-        <ListTable<Policy> label={t("Policy history")} rows={history ?? []} rowKey={p => `${p.epoch}:${p.version}`} labels={labels.listTable}
+        }</HistoryPage>
+        <HistoryPage<Policy> name="policies" label={t("Policy history")} key={`policies-${saved.policy.version}`}>{history =>
+        <ListTable<Policy> label={t("Policy history")} rows={history} rowKey={p => `${p.epoch}:${p.version}`} labels={labels.listTable}
           empty={t("No policy history yet.")}
           columns={[
             {key: "version", header: t("Policy version"), primary: true, render: p => <code lang="en">v{p.version}</code>},
             {key: "services", header: t("Services"), render: p => p.services.map(s => s.name).join(", ") || "—"},
           ]}/>
+        }</HistoryPage>
       </div>}
     </>}
   </main>;

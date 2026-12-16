@@ -382,6 +382,12 @@ func TestBackupCLIContract(t *testing.T) {
 	check(err)
 	grant, err := store.IssueDownloadGrant(ctx, site, pkg, private.ID, requestDigest, bearerDigest, time.Hour)
 	check(err)
+	publicPackage, err := store.CreateDownloadPackage(ctx, storage.DownloadPackageInput{SiteID: site, Label: "Public guide", Versions: []uuid.UUID{private.ID}})
+	check(err)
+	check(store.SetPublicDownload(ctx, site, publicPackage, private.ID, 1))
+	publicAsset, err := store.AuthorizePublicDownload(ctx, site, publicPackage, "GET", false)
+	check(err)
+	check(store.RecordDownloadResult(ctx, site, publicAsset.AuditID, http.StatusOK, private.Size))
 	checkDownloadTermsBackup := prepareDownloadTermsBackup(t, store, site, private.ID, grantOperator)
 	checkDownloadBundleBackup := prepareDownloadBundleBackup(t, ctx, store, engine, site, sourceFile, privateDir, private, media)
 	repository, err := themes.Open(library)
@@ -502,6 +508,15 @@ func TestBackupCLIContract(t *testing.T) {
 	checkTaxonomyFieldsBackup := prepareTaxonomyFieldsBackup(t, ctx, store, site, grantOperator)
 	checkUserFieldsBackup := prepareUserFieldsBackup(t, ctx, store, site, grantOperator)
 	checkFieldRowBlockBackup := prepareFieldRowBlockBackup(t, ctx, store, site, host, grantOperator)
+	const recoveryTask = "recovery.nightly"
+	check(store.UpsertScheduledTask(ctx, storage.ScheduledTask{
+		SiteID: site, TaskKey: recoveryTask, JobType: "recovery.sync", IntervalSeconds: 60, Enabled: true,
+	}))
+	readyJob, err := store.TriggerScheduledTaskNow(ctx, site, recoveryTask)
+	check(err)
+	if readyJob.State != "ready" {
+		t.Fatalf("expected ready job, got %s", readyJob.State)
+	}
 	bundle := filepath.Join(root, "bundle")
 	const dumpName = "database.dump"
 	dump := filepath.Join(bundle, dumpName)
@@ -620,10 +635,31 @@ func TestBackupCLIContract(t *testing.T) {
 	if string(sentinel) != "existing data" {
 		t.Fatal("restore changed existing assets")
 	}
-	check(restore(assets))
+	var restoreOutput bytes.Buffer
+	check(Run(ctx, []string{"pressprout", "--engine", string(engine), "--dsn-file", targetFile, "restore", "--input", bundle, "--assets-dir", assets}, &restoreOutput))
+	if !strings.Contains(restoreOutput.String(), "run restore finish. Start the server and review held background jobs and paused schedules in Tools > Queue") {
+		t.Fatal("restore must put Desk review after finish and server startup")
+	}
 	restoredStore, err := storage.Open(ctx, engine, targetDSN)
 	check(err)
 	t.Cleanup(func() { _ = restoredStore.Close() })
+	checkHeldWork := func() {
+		t.Helper()
+		detail, err := restoredStore.GetBackgroundJobDetail(ctx, site, readyJob.JobID)
+		check(err)
+		if detail.Job.State != "held_restore" {
+			t.Fatalf("restored job state = %s", detail.Job.State)
+		}
+		overview, err := restoredStore.QueueOverview(ctx, site)
+		check(err)
+		for _, task := range overview.Schedules {
+			if task.TaskKey == recoveryTask && !task.Enabled {
+				return
+			}
+		}
+		t.Fatal("restored schedule missing or enabled before operator review")
+	}
+	checkHeldWork()
 	checkSourceMCP(restoredStore)
 	checkDumpRemoved := func(dir string) {
 		t.Helper()
@@ -900,6 +936,7 @@ func TestBackupCLIContract(t *testing.T) {
 	check(cli(targetFile, "restore", "finish", "--assets-dir", assets))
 	check(cli(targetFile, "check"))
 	check(cli(targetFile, "worker", "--site-id", site.String(), "--once"))
+	checkHeldWork()
 	checkSourceRecovery(restoredStore)
 	checkSourceKeys(restoredStore, targetDSN)
 	checkSharedMCP(restoredStore)
@@ -924,6 +961,12 @@ func TestBackupCLIContract(t *testing.T) {
 	}
 	if restoredRevision.FeaturedImageVersionID == nil || *restoredRevision.FeaturedImageVersionID != cover.ID || restoredRendition != rendition {
 		t.Fatal("recovery lost the featured image selection or approval")
+	}
+	check(restoredStore.CheckPublicDownload(ctx, site, publicPackage, private.ID))
+	publicDetail, err := restoredStore.DownloadPackage(ctx, site, publicPackage)
+	check(err)
+	if publicDetail.GrantsIssued != 0 || publicDetail.Transfers != 1 || len(publicDetail.Versions) != 1 || publicDetail.Versions[0].Transfers != 1 {
+		t.Fatalf("recovery lost public download history: %+v", publicDetail)
 	}
 	shared, err := restoredStore.EditorialMediaSummaries(ctx, site, []uuid.UUID{private.ID}, false)
 	check(err)

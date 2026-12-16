@@ -36,7 +36,7 @@ func languageURL(origin url.URL, layout storage.LanguageLayout, locale, rest str
 	if rest == "/" {
 		path = layout.Home(locale)
 	}
-	link, ok := seo.AbsoluteURL(origin, (&url.URL{Path: path}).EscapedPath())
+	link, ok := seo.AbsoluteURL(origin, path)
 	if !ok {
 		return ""
 	}

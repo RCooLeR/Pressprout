@@ -73,6 +73,10 @@ server {
 
 ## 3. systemd Units (`serve` + `worker`)
 
+Create `/var/lib/pressprout` with owner `pressprout` and mode `0700` before starting the services. Keep pending Desk imports there across restarts. The web service uses its private temporary directory for scratch files such as audit CSV exports.
+
+Enable and monitor both units independently. The web readiness probe can stay green while scheduled publications and outbox delivery are stalled because the worker stopped.
+
 ```ini
 # /etc/systemd/system/pressprout.service
 [Unit]
@@ -83,6 +87,8 @@ After=network-online.target postgresql.service
 User=pressprout
 Group=pressprout
 EnvironmentFile=/etc/pressprout/env
+Environment=PRESSPROUT_IMPORT_DIR=/var/lib/pressprout/imports
+PrivateTmp=true
 ExecStart=/usr/local/bin/pressprout serve
 Restart=on-failure
 RestartSec=3s
@@ -126,12 +132,16 @@ Change reverse-proxy trust (`Trusted proxies`, `Client IP header`), language fal
 
 When **Maintenance mode** is enabled:
 - Anonymous visitors receive `503 Service Unavailable` with your custom message and `Retry-After` header.
-- Signed-in staff continue accessing `/admin/` and previewing the live public site normally to verify upgrades before reopening.
+- Staff can still edit in the Desk. When the Desk and public site share a hostname, signed-in staff can also view public pages. On a dedicated Desk hostname, the browser sends the session cookie only to the Desk, so staff see the same 503 notice as visitors on the public site.
 
 ### Consistent Backups & Verified Restore
 Configure `--backup-dir /var/lib/pressprout/backups` (and optionally `--backup-allow-download`) to manage backups directly from **Tools › Backups** (`/admin/tools/backups`), via Remote MCP, or via CLI:
 
 ![Tools Backups Screen](../assets/screenshots/desk-operations-backups.png)
+
+The list shows recent bundles first. Use the page controls for older ones. The latest complete backup for this site is calculated across the folder, including bundles on other pages. This summary checks manifests. Backup creation from the command line, Desk and Remote MCP verifies the source data and checks references against the copied files before publishing the completion manifest. Rehearse a restore to verify the recovery point. Keep the authenticator key or `analytics-secrets.key` with the site's separately managed secrets.
+
+Downloads include only the manifest, inventory and listed files. If a transfer stops, inspect the server copy and verify a new download before rotating it. Desk deletion stops if the folder contains extra items. Keep notes and checksums outside the bundle. If Desk loses track of a running job, check the refreshed folder before starting another backup.
 
 ```sh
 # Create a consistent backup bundle (DB dump + private files + installed themes + manifest)
@@ -145,10 +155,13 @@ pressprout restore \
   --input /var/lib/pressprout/backups/2026-12-09 \
   --assets-dir /var/lib/pressprout-restored
 
+# Inspect held mail with pressprout mail list --state unknown and reconcile pending deliveries.
 # Recheck restored integrity and release serving & workers from restore maintenance
 pressprout restore finish \
   --assets-dir /var/lib/pressprout-restored
 ```
+
+After `restore finish`, start the server. Review held jobs and paused schedules in **Tools › Queue** before releasing work or enabling schedules. Check unfinished image requests in **Media**.
 
 `restore finish` also gathers the database's planner statistics before it releases serving: a native import leaves them empty, and the first uncached pages would otherwise run past the five-second lookup deadline and answer 503. After loading a large amount of content another way, run `ANALYZE` (PostgreSQL) or `ANALYZE TABLE` (MySQL, MariaDB) yourself, or wait for the engine's background pass.
 
@@ -160,15 +173,9 @@ A public page that fails on the server answers 503 (500 for a template failure) 
 
 ## 5. Safe Upgrades
 
-1. **Inspect the candidate binary**: Run `./pressprout-new version --sha256` and compare `core_schema`, `theme_api`, and `extension_api`.
-2. **Run read-only preflight**:
-   ```sh
-   ./pressprout-new upgrade plan
-   ```
-3. **Take a backup** (via **Tools › Backups** or `pressprout backup`).
-4. **Enable Maintenance Mode** (optional for major schema changes) and swap the binary.
-5. **Start the new binary**: `--auto-migrate=true` applies pending core and compiled-module migrations under a database lock before serving traffic (or run `./pressprout-new migrate` explicitly first with `PRESSPROUT_AUTO_MIGRATE=false`).
-6. **Verify**: Run `./pressprout-new healthcheck` and inspect **Overview › Site Health** and **Tools › Diagnostics**.
+Follow [Rehearse and deploy](../upgrades-and-deployment.md#rehearse-and-deploy). Freeze writes before taking the final backup with the old binary. Drain traffic, stop all web and worker processes, and block scheduled tasks and CLI writes. Desk maintenance mode still permits staff edits. Keep writers stopped through migration and verification.
+
+Rehearse [recovery](../upgrades-and-deployment.md#readiness-and-recovery) before upgrading. Verify that the last edit before the freeze survives a restore to an empty database and fresh asset roots with the matching old binary. Swapping the executable alone leaves the upgraded schema in place.
 
 ---
 

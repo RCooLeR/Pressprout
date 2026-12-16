@@ -47,6 +47,11 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, styles = 
     const body = method === "PUT" || method === "POST" ? request.postDataJSON() : undefined;
     if (method !== "GET") writes.push({method, path, body, tag:request.headers()["if-match"]});
     if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],   public_origin:"https://public.example"});
+    if (path === "/api/v1/types" && method === "POST") {
+      const {fields, ...type} = body;
+      data.types.set(type.type_id, {type, fields, version:1});
+      return reply({version:1, definition:{...body, site_id:site}}, 201);
+    }
     if (path === "/api/v1/types") return reply({items:[...data.types.values()].map(entry => entry.type)});
     const settings = /^\/api\/v1\/types\/([^/]+)\/settings$/.exec(path);
     if (settings) {
@@ -71,11 +76,12 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, styles = 
           return reply({detail:"This version has changed. Reload it before saving again."}, 412);
         }
         assert.equal(request.headers()["if-match"], `"${entry.version}"`);
-        entry.version++;
+        if (!entry.update) entry.version++;
+        delete entry.update;
         entry.fields = body.fields;
       }
       const {type} = entry;
-      return reply({version:entry.version, definition:{site_id:site, type_id:type.type_id, namespace:type.namespace, key:type.key, label:type.label, fields:entry.fields}});
+      return reply({version:entry.version, update:entry.update, definition:{site_id:site, type_id:type.type_id, namespace:type.namespace, key:type.key, label:type.label, fields:entry.fields}});
     }
     if (path === "/api/v1/options") return reply({items:[...data.groups].filter(([key]) => key.startsWith("options/")).map(([key, group]) => ({key:key.split("/")[1], title:group.title, version:group.version}))});
     const taxonomy = /^\/api\/v1\/taxonomy\/field-groups\/(category|tag)$/.exec(path);
@@ -160,6 +166,76 @@ test("content types: list, settings, per-type menu sections and a stale save", {
   } finally {
     await browser.close();
   }
+});
+
+test("register required fields and retry only settings", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, writes, errors} = await openDesk(browser, {conflicts:{settings:1}});
+    await page.goto(origin + "/admin/types/new");
+    await field(page, "Type label").fill("Product");
+    await button(page, "Next step").click();
+    await page.getByRole("checkbox", {name:"Discussion", exact:true}).uncheck();
+    await button(page, "Next step").click();
+    await button(page, "Add field").first().click();
+    await field(group(page, "New field"), "Field label").fill("SKU");
+    const sku = group(page, "SKU");
+    await sku.getByRole("tab", {name:"Validation"}).click();
+    await field(sku, "Required").click();
+    await button(page, "Create type").click();
+    await button(page, "Retry settings").waitFor();
+    await button(page, "Back").click();
+    assert.equal(await page.getByRole("checkbox", {name:"Discussion", exact:true}).isChecked(), false);
+    await button(page, "Next step").click();
+    await button(page, "Retry settings").click();
+    await page.getByText("Version 1", {exact:true}).waitFor();
+    assert.deepEqual(writes.map(write => write.method), ["POST", "PUT", "PUT"]);
+    assert.equal(writes[0].body.fields[0].required, true);
+    assert.equal(writes[0].body.fields[0].key, "sku");
+    assert.deepEqual(writes[1].body, writes[2].body);
+    assert.equal(writes[2].body.archive_slug, "product");
+    assert.equal(writes[2].body.supports.includes("discussion"), false);
+    await button(page, "Add field").first().click();
+    const added = group(page, "New field");
+    await added.getByRole("tab", {name:"Validation"}).click();
+    assert.equal(await field(added, "Required").isDisabled(), true);
+    await added.getByRole("tab", {name:"General"}).click();
+    await field(added, "Field type").selectOption({label:"Repeater"});
+    await added.getByRole("tab", {name:"Validation"}).click();
+    assert.equal(await field(added, "Minimum rows").isDisabled(), true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("resume pending cleanup then edit conditional and hidden fields", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data, writes, errors} = await openDesk(browser);
+    const entry = data.types.get(id(2));
+    entry.fields.push({id:id(11), key:"format", label:"Format", kind:"text"}, {id:id(12), key:"old", label:"Old", kind:"text"});
+    entry.update = {phase:"cleanup", base_version:6, target_version:7, definition:{...entry.type, site_id:site, fields:entry.fields}};
+    await page.goto(origin + "/admin/types/fields/type/" + id(2));
+    await page.getByText(/pending .*cleanup/).waitFor();
+    await button(page, "Resume").click();
+    await page.getByText("Schema updated.", {exact:true}).waitFor();
+    assert.equal(writes[0].tag, '"7"');
+    const isbn = group(page, "ISBN");
+    await isbn.getByRole("button", {name:/^ISBN/}).click();
+    await isbn.getByRole("tab", {name:"Conditional logic"}).click();
+    await field(isbn, "Show this field only when").check();
+    await field(group(isbn, "Group 1"), "Comparison value").fill("paper");
+    await isbn.getByRole("tab", {name:"Validation"}).click();
+    await field(isbn, "Required").click();
+    const old = group(page, "Old");
+    await old.getByRole("button", {name:/^Old/}).click();
+    await old.getByRole("tab", {name:"Presentation"}).click();
+    await field(old, "Hide from editor").click();
+    await button(page, "Save schema").click();
+    await page.getByText("Version 8", {exact:true}).waitFor();
+    assert.equal(writes[1].body.fields[0].required, true);
+    assert.equal(writes[1].body.fields[2].presentation.hidden, true);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
 });
 
 test("field group builder: types, choices, conditional logic, flexible content, clone and a merge", {timeout:90_000}, async () => {

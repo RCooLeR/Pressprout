@@ -2,7 +2,7 @@ import {api, APIError} from "../../api";
 import type {JSONInteger} from "../../api";
 
 // The Downloads endpoints. Every one requires a site-wide operator; the server checks again on
-// each request. No response carries a grant token, a digest or a reader's account.
+// each request. Only a successful grant issue returns a bearer token.
 
 /** Integer fields stay exact: quotas and limits reach 9223372036854775807. */
 export type Count = JSONInteger;
@@ -23,6 +23,8 @@ export interface DownloadSummary {
   transfers: Count;
   terms_required: boolean;
   password_protected: boolean;
+  public_version_id?: string;
+  publication_unavailable?: boolean;
   content_id?: string;
   created_at?: string;
 }
@@ -37,6 +39,7 @@ export interface DownloadVersion {
   uploaded_at: string;
   grants_issued: Count;
   transfers: Count;
+  archivable?: boolean;
   /** Notes recipients read on the terms page; empty when none. */
   notes: string;
   /** The If-Match value for the notes: 0 before the first edit. */
@@ -44,8 +47,9 @@ export interface DownloadVersion {
 }
 
 export interface DownloadDetail extends DownloadSummary {
-  /** The package revision: the ETag title and limit changes send back as If-Match. */
+  /** The ETag for label, limit and public link changes. */
   revision: Count;
+  public_url?: string;
   terms_version: Count;
   password_version: Count;
   versions: DownloadVersion[];
@@ -170,6 +174,8 @@ export const savePassword = (id: string, version: Count, change: {password: stri
   api<PasswordState>(one(id) + "/password", "PUT", change, version, AbortSignal.timeout(15_000));
 export const renameDownload = (id: string, revision: Count, label: string) =>
   api<DownloadDetail>(one(id) + "/label", "PUT", {label}, revision, AbortSignal.timeout(15_000));
+export const setPublicDownload = (id: string, revision: Count, versionID?: string) =>
+  api<DownloadDetail>(one(id) + "/public", "PUT", versionID ? {version_id: versionID} : {withdraw: true}, revision, AbortSignal.timeout(15_000));
 export const previewLimits = (id: string, input: LimitsInput) =>
   api<LimitsImpact>(one(id) + "/limits/impact", "POST", input, undefined, AbortSignal.timeout(15_000));
 export const saveLimits = (id: string, revision: Count, input: LimitsInput) =>

@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -89,7 +90,14 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	issue := func(scope externalEditorialScope) externalEditorialDeskState {
 		t.Helper()
 		var state externalEditorialDeskState
-		must(json.Unmarshal(call("POST", deskPath, session, tag, scope, 201).Body.Bytes(), &state))
+		var current externalEditorialDeskState
+		must(json.Unmarshal(call("GET", deskPath, session, "", nil, 200).Body.Bytes(), &current))
+		request := externalEditorialIssue{externalEditorialScope: scope}
+		if current.Grant != nil {
+			request.ExpectedID = current.Grant.ID
+			request.DiscardProposal = current.Proposal != nil
+		}
+		must(json.Unmarshal(call("POST", deskPath, session, tag, request, 201).Body.Bytes(), &state))
 		if state.Grant == nil || !state.Grant.Active || state.Grant.ShareArtwork != scope.ShareArtwork {
 			t.Fatal("editorial connection did not reflect artwork consent")
 		}
@@ -190,6 +198,17 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 		}
 		return job
 	}
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, false)
+	must(err)
+	call("POST", approve, session, tag, empty, 503)
+	jobs, err = store.ImageJobs(ctx, site, uuid.Nil, 10)
+	must(err)
+	if len(jobs) != 0 {
+		t.Fatal("disabled approval created a job")
+	}
+	_, err = store.SetModule(ctx, builtinmodules.ImageGeneration, true)
+	must(err)
+	checkDesk("")
 	if readJob(202).State != "queued" || readJob(200).State != "queued" || submissions.Load() != 0 {
 		t.Fatal("approval did not create one queued job")
 	}

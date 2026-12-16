@@ -42,7 +42,7 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 		w.WriteHeader(http.StatusConflict)
 		json.NewEncoder(w).Encode(map[string]any{
 			"type": "urn:pressprout:problem:content-purge-blocked", "status": http.StatusConflict,
-			"title":    "Other articles still embed this section, or a worker is delivering its events. Try again after they change.",
+			"title":    "A retained revision still embeds this section, or a worker is delivering its events.",
 			"sections": blocked.Sections, "leased_deliveries": blocked.LeasedDeliveries,
 		})
 	case errors.Is(err, storage.ErrContentNotTrashed):

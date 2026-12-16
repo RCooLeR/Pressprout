@@ -1,6 +1,8 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError} from "../../api";
-import type {JSONInteger} from "../../api";
+import type {ReadingReceipt as Receipt} from "./settings-api";
+import {profileFields} from "./settings-api";
+import {settingsMessages} from "./settings-messages";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
@@ -26,6 +28,7 @@ const messages = defineMessages("features/settings/reading", [
   "Selected Posts page: {title}",
   "No Posts page assigned.",
   "Clear Posts page",
+  "Choose different pages for the homepage and the Posts page, or clear the Posts page.",
   "The saved Posts page is no longer available. Choose another page or clear the selection.",
   "Could not look up the saved Posts page.",
   "Language tag",
@@ -59,6 +62,7 @@ const messages = defineMessages("features/settings/reading", [
   "Reading settings changed elsewhere. Your edits are still here.",
   "Review saved settings",
   "Latest saved settings",
+  "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.",
   "Keep my changes",
   "Use saved settings",
   "Could not save reading settings. Check that each chosen page is still public.",
@@ -73,13 +77,14 @@ type Settings = {default_locale:string; locales:LocaleHome[]};
 const feedModes = {links:"Links only",excerpt:"Excerpts",full:"Full text"} as const;
 type FeedMode = keyof typeof feedModes;
 type Draft = Settings & {posts_per_page:string; feed_items:string; feed_content:FeedMode};
-type Receipt = Settings & {version:JSONInteger; posts_per_page:number; feed_items?:number; feed_content?:FeedMode};
+
 type Target = {content_id:string; title:string; path:string};
 type Targets = {items:Target[]; next?:string};
 type PickerKind = "homepage" | "posts-page";
 const endpoint = "/site/reading";
 const defaults: Draft = {default_locale:"en", locales:[{locale:"en"}], posts_per_page:"20", feed_items:"20", feed_content:"links"};
 const localeLimit = 32;
+const samePage = (row: LocaleHome) => !!row.content_id && row.content_id === row.posts_page_id;
 const toDraft = ({default_locale, locales, posts_per_page, feed_items, feed_content}: Receipt): Draft =>
   ({default_locale, locales:locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id})),
     posts_per_page:String(posts_per_page ?? defaults.posts_per_page),
@@ -93,6 +98,40 @@ const fingerprint = (settings: Draft) => JSON.stringify({
   locales:settings.locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id}))
     .sort((left,right)=>left.locale.localeCompare(right.locale)),
 });
+
+function mergeReading(draft: Draft, saved: Receipt, latest: Receipt) {
+  const before = toDraft(saved), merged = toDraft(latest);
+  for (const key of ["default_locale","posts_per_page","feed_items"] as const) {
+    if (draft[key] !== before[key]) merged[key] = draft[key];
+  }
+  if (draft.feed_content !== before.feed_content) merged.feed_content = draft.feed_content;
+  const retained = new Set<string>();
+  for (const row of saved.locales) {
+    if (draft.locales.some(entry=>entry.locale === row.locale)) continue;
+    const remote = latest.locales.find(entry=>entry.locale === row.locale);
+    if (!remote) continue;
+    if (remote.content_id !== row.content_id || remote.posts_page_id !== row.posts_page_id ||
+        remote.site_title !== row.site_title || remote.tagline !== row.tagline ||
+        (latest.default_locale === row.locale && saved.default_locale !== row.locale)) {
+      retained.add(row.locale);
+    } else {
+      merged.locales = merged.locales.filter(entry=>entry.locale !== row.locale);
+    }
+  }
+  for (const row of draft.locales) {
+    const prior = before.locales.find(entry=>entry.locale === row.locale);
+    const remote = merged.locales.find(entry=>entry.locale === row.locale);
+    if (!remote) {
+      if (!prior || row.content_id !== prior.content_id || row.posts_page_id !== prior.posts_page_id ||
+          merged.default_locale === row.locale) merged.locales.push(row);
+      continue;
+    }
+    for (const key of ["content_id","posts_page_id"] as const) {
+      if (row[key] !== prior?.[key]) remote[key] = row[key];
+    }
+  }
+  return {merged, retained};
+}
 
 function canonicalTag(raw: string) {
   try { return Intl.getCanonicalLocales(raw.trim())[0] ?? ""; }
@@ -114,10 +153,12 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<Receipt>();
+  const reviewDraft = draft && saved && latest ? mergeReading(draft,saved,latest) : undefined;
+  const profileLabel = useMessages(settingsMessages);
   const dirty = !!draft && !!saved && fingerprint(draft) !== fingerprint(toDraft(saved));
   const pageSizeValid = !!draft && validCount(draft.posts_per_page);
   const feedSizeValid = !!draft && validCount(draft.feed_items);
-  const complete = draft?.locales.every(entry => entry.content_id !== "");
+  const complete = draft && draft.locales.length <= localeLimit && draft.locales.every(entry => entry.content_id !== "" && !samePage(entry));
 
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => onBusy(pending), [pending, onBusy]);
@@ -186,9 +227,9 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
   }
 
   function reconcile(useSaved: boolean) {
-    if (!latest) return;
+    if (!latest || !reviewDraft) return;
     setSaved(latest);
-    if (useSaved) setDraft(toDraft(latest));
+    setDraft(useSaved ? toDraft(latest) : reviewDraft.merged);
     setLatest(undefined);
     setConflict(false);
   }
@@ -259,6 +300,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
                 <legend>{t("Posts page for {language}",{language:row.locale})}</legend>
                 <Picker kind="posts-page" language={row.locale} selected={row.posts_page_id}
                   choose={target=>editLocale(row.locale,{posts_page_id:target.content_id})}/>
+                {samePage(row) && <p role="alert">{t("Choose different pages for the homepage and the Posts page, or clear the Posts page.")}</p>}
                 {row.posts_page_id && <button type="button" className="rc-button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
               </fieldset>
               <div><button type="button" className="rc-button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button></div>
@@ -291,6 +333,8 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
       <p>{t("Feed items")} {latest.feed_items ?? defaults.feed_items} · {t(feedModes[latest.feed_content ?? defaults.feed_content])}</p>
       <ul>{latest.locales.map(row=><li key={row.locale}>
         {row.locale === latest.default_locale ? t("{language} as default",{language:row.locale}) : row.locale}
+        {profileFields.map(field=>row[field.key] && <p key={field.key}>{profileLabel(field.label)} <bdi lang={row.locale}>{row[field.key]}</bdi></p>)}
+        {reviewDraft?.retained.has(row.locale) && <p role="alert">{t("This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.")}</p>}
         <SavedTarget kind="homepage" language={row.locale} selected={row.content_id}/>
         <SavedTarget kind="posts-page" language={row.locale} selected={row.posts_page_id}/>
       </li>)}</ul>

@@ -214,6 +214,7 @@ test("Edit download previews and confirms limit changes, then saves them at the 
     await page.getByRole("status").filter({hasText: "Limits saved. Active grants that stop because they reached the new download limit: 1."}).waitFor();
     assert.deepEqual(data.limits.map(entry => [entry.tag, entry.body]), [['"1"', {quota: 500, download_limit: 1, account_download_limit: 0, expires_at: null}]]);
     assert.equal(await perGrant.inputValue(), "1");
+    await page.getByRole("region", {name: "Grants"}).getByText("Used up").waitFor();
     assert.equal(data.packages[0].revision, 2);
 
     // A quota already used up says so; an expiry that shortens a grant says how many.
@@ -375,11 +376,16 @@ test("Edit download removes a version only when no grant names it and another ve
 test("Edit download issues a grant, shows its token once and never stores it", {timeout: 90_000}, async () => {
   const {browser, page, data, requests, errors} = await openDesk();
   try {
+    Object.assign(data.packages[0].versions[0], {name: "field-guide.pdf", sha256: "b".repeat(64)});
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {origin});
     await page.goto(origin + `/admin/downloads/${id(1)}`);
     const grants = page.getByRole("region", {name: "Grants"});
     await grants.getByRole("button", {name: "Issue grant"}).click();
-    assert.deepEqual(await grants.getByLabel("Version").locator("option").allTextContents(), ["field-guide-v2.pdf", "field-guide.pdf"]);
+    const versions = grants.getByLabel("Version");
+    const options = await versions.locator("option").allTextContents();
+    assert.match(options[0], /^field-guide.pdf · .* UTC · b{12}$/);
+    assert.match(options[1], /^field-guide.pdf · .* UTC · 9f2ca{8}$/);
+    await versions.selectOption(id(10));
     assert.deepEqual(await grants.getByLabel("Lifetime").locator("option").allTextContents(), ["15 minutes", "1 hour", "6 hours", "24 hours"]);
     assert.equal(await grants.getByLabel("Lifetime").inputValue(), "900");
     assert.equal(await grants.getByRole("group", {name: "Account"}).count(), 0, "no account picker without an account limit");
@@ -391,10 +397,10 @@ test("Edit download issues a grant, shows its token once and never stores it", {
     assert.equal(await token.inputValue(), "pp_grant_SECRET-TOKEN-123");
     assert.equal(await token.getAttribute("readonly"), "");
     await grants.getByText("Copy the token now. It is not shown again.").waitFor();
-    assert.match(await grants.getByLabel("Download URL").inputValue(), /^https:\/\/public\.example\/downloads\/grant\//);
-    assert.match(await grants.getByLabel("Terms URL").inputValue(), /^https:\/\/public\.example\/downloads\/terms\//);
+    assert.match(await grants.getByLabel("Direct download URL").inputValue(), /^https:\/\/public\.example\/downloads\/grant\//);
+    assert.match(await grants.getByLabel("Browser link").inputValue(), /^https:\/\/public\.example\/downloads\/terms\//);
     assert.equal(data.issued.length, 1);
-    assert.equal(data.issued[0].version_id, id(11));
+    assert.equal(data.issued[0].version_id, id(10));
     assert.equal(data.issued[0].ttl_seconds, 3600);
     assert.ok(data.issued[0].idempotency_key.length >= 16 && data.issued[0].idempotency_key.length <= 128);
     assert.equal("account_id" in data.issued[0], false);
@@ -411,6 +417,47 @@ test("Edit download issues a grant, shows its token once and never stores it", {
     await page.waitForFunction(() => true);
     assert.ok(requests.filter(request => request.startsWith(`GET /api/v1/downloads/packages/${id(1)}/grants`)).length > listsBefore);
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Downloads-only operators issue an account grant by ID without directory access", async () => {
+  const {browser, page, data, requests} = await openDesk({extra: async (route, url) => {
+    if (url.pathname !== "/api/v1/session") return false;
+    await route.fulfill({json: {username: "operator", role: "custom", site_id: id(98), user_id: id(99),
+      public_origin: "https://public.example", capabilities: ["downloads"]}});
+    return true;
+  }});
+  try {
+    await page.goto(origin + `/admin/downloads/${id(2)}`);
+    const grants = page.getByRole("region", {name: "Grants"});
+    await grants.getByRole("button", {name: "Issue grant"}).click();
+    await grants.getByLabel("Account ID").fill(id(602));
+    await grants.getByRole("button", {name: "Issue grant"}).click();
+    await grants.getByLabel("Browser link").waitFor();
+    assert.equal(data.issued[0].account_id, id(602));
+    assert.equal(requests.some(request => request.startsWith("GET /api/v1/users")), false);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("Ineligible publication hides delivery actions and historical versions can be archived", async () => {
+  const {browser, page, data} = await openDesk();
+  Object.assign(data.packages[0], {publication_unavailable: true, public_version_id: id(11), public_url: "https://public.example/download"});
+  data.packages[0].versions[1].archivable = true;
+  try {
+    await page.goto(origin + `/admin/downloads/${id(1)}`);
+    await page.getByText(/The linked article changed/).first().waitFor();
+    assert.equal(await page.getByRole("textbox", {name: "Public URL", exact: true}).count(), 0);
+    assert.equal(await page.getByRole("button", {name: "Issue grant"}).count(), 0);
+    await page.getByRole("button", {name: "Remove field-guide.pdf"}).click();
+    const dialog = page.getByRole("dialog", {name: "Remove this version?"});
+    await dialog.getByText(/Historical grants/).waitFor();
+    await dialog.getByRole("button", {name: "Remove version"}).click();
+    await page.getByText("Version field-guide.pdf removed.").waitFor();
+    assert.deepEqual(data.removed, [id(10)]);
   } finally {
     await browser.close();
   }
@@ -493,6 +540,53 @@ test("Edit download explains that grants need a server grant key when it has non
     assert.equal(await grants.getByRole("button", {name: "Issue grant"}).count(), 0);
     await page.setViewportSize({width: 390, height: 800});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("A public download keeps its address across version changes and can be withdrawn without a grant key", {timeout: 90_000}, async () => {
+  const data = model();
+  data.canIssue = false;
+  const item = data.packages[0];
+  Object.assign(item, {grant_quota: 0, download_limit: 0, terms_required: false});
+  const address = "https://public.example/download/public/" + item.package_id;
+  const writes = [];
+  const {browser, page, errors} = await openDesk({data, extra: async (route, url, request) => {
+    if (url.pathname !== "/api/v1/downloads/packages/" + item.package_id + "/public") return false;
+    const body = request.postDataJSON();
+    writes.push([request.method(), request.headers()["if-match"], body]);
+    item.revision++;
+    item.public_version_id = body.version_id;
+    item.public_url = body.withdraw ? undefined : address;
+    await route.fulfill({json: item});
+    return true;
+  }});
+  try {
+    await page.goto(origin + "/admin/downloads/" + item.package_id);
+    const box = page.getByRole("region", {name: "Public URL"});
+    const version = box.getByRole("combobox", {name: "Version"});
+    const publish = box.getByRole("button", {name: "Publish", exact: true});
+    const link = box.getByRole("textbox", {name: "Public URL"});
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.ok(await publish.isDisabled());
+    for (const value of [id(11), id(10)]) {
+      await version.selectOption(value);
+      await publish.click();
+      await version.locator('option[value="' + value + '"]').filter({hasText: "Public"}).waitFor({state: "attached"});
+      assert.equal(await link.inputValue(), address);
+    }
+    await page.goto(origin + "/admin/downloads");
+    await page.getByRole("row").filter({hasText: "Field guide"}).getByText("Public", {exact: true}).waitFor();
+    await page.goto(origin + "/admin/downloads/" + item.package_id);
+    await box.getByRole("button", {name: "Unpublish"}).click();
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.equal(await link.count(), 0);
+    assert.deepEqual(writes, [["PUT", '"1"', {version_id: id(11)}], ["PUT", '"2"', {version_id: id(10)}], ["PUT", '"3"', {withdraw: true}]]);
+    await page.goto(origin + "/admin/downloads/" + id(2));
+    await box.getByText("Off", {exact: true}).waitFor();
+    assert.equal(await publish.count(), 0);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

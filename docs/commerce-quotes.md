@@ -12,7 +12,7 @@ The independently built commerce Desk includes **Price quotes** when the exact b
 
 Unsubmitted lines stay in the existing scoped Desk draft memory. An uncertain request freezes the same record UUID, request UUID and lines. Explicitly load that quote or retry the same request; refreshing module availability never submits it. A new quote is a separate deliberate action. The view provides English, Ukrainian and Arabic text with the existing English fallback for other Desk languages. Read-only views can inspect a retained quote and cannot submit or retry creation.
 
-The deployment-owned example consists of `commerce-desk.tsx`, `commerce-manifest.mjs`, its `.d.mts` declaration, `commerce-values.mjs`, its declaration, `commerce-quotes.tsx`, `commerce-quotes-values.mjs`, and its declaration under `admin/examples`. It imports the packable public `pressprout-admin/sdk` package and uses one React instance. It does not fetch uploaded scripts at runtime.
+Copy the [complete commerce example file list](admin-extensions.md#build-a-commerce-desk) into the independent frontend. Even quotes-only deployments need the order values module and its declaration because the shared inspector imports them. It imports the packable public `pressprout-admin/sdk` package and uses one React instance. It does not fetch uploaded scripts at runtime.
 
 ## Request and stored facts
 

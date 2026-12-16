@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 const referenceUsageBatch = 8
@@ -77,11 +79,39 @@ func (s *Store) ReindexReferenceUsageBatch(ctx context.Context, site uuid.UUID) 
 			if err != nil {
 				return err
 			}
-			sectionImages, err := s.inheritedSectionImages(ctx, tx, site, item.snap.ContentID, item.locale, item.snap.Body)
+			sectionImages, purged, err := s.historicalSectionImages(ctx, tx, site, item.snap.ContentID, item.locale, item.snap.Body)
 			if err != nil {
 				return err
 			}
-			if len(sectionImages) > 0 {
+			if purged {
+				// An incomplete expansion cannot replace inherited claims. Keep
+				// both the inline rows and previously indexed section paths.
+				rows, err := tx.QueryContext(ctx, s.bind("SELECT target_id,occurrence_path FROM revision_reference_uses WHERE site_id=? AND content_id=? AND revision=? AND target_kind='media' AND occurrence_path LIKE 'sections/%' ORDER BY ordinal"),
+					s.id(site), s.id(item.snap.ContentID), item.snap.Revision)
+				if err != nil {
+					return err
+				}
+				seen := make(map[string]bool)
+				for _, image := range sectionImages {
+					seen[image.Path] = true
+				}
+				for rows.Next() {
+					var image content.SectionImageUse
+					if err := rows.Scan(&image.VersionID, &image.Path); err != nil {
+						rows.Close()
+						return err
+					}
+					if !seen[image.Path] {
+						sectionImages = append(sectionImages, image)
+					}
+				}
+				if err := rows.Err(); err != nil {
+					return err
+				}
+				if err := rows.Close(); err != nil {
+					return err
+				}
+			} else if len(sectionImages) > 0 {
 				if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM revision_inline_images
 					WHERE site_id=? AND content_id=? AND revision=? AND direct_reference=FALSE`),
 					s.id(site), s.id(item.snap.ContentID), item.snap.Revision); err != nil {

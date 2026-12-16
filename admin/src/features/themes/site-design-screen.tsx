@@ -78,6 +78,7 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
     if (!draft || !visualPartsValid(draft.parts) || mutation.current) return;
     const controller = new AbortController();
     mutation.current = controller;
+    state.cancel();
     setSaving(true);
     setProblem(undefined);
     try {
@@ -195,15 +196,15 @@ export function SiteDesignScreen({context}: {context: DeskScreenContext}) {
           <h3 id="ps-site-design-saved">{t("Saved design version")}</h3>
           <code>{release.version}</code>
           <span className={live ? "ps-theme-chip" : "ps-theme-chip is-quiet"}>{t(live ? "Active" : "Not active")}</span>
-          <p className="ps-theme-muted">{t("Preview the saved release with a real article, then review its activation.")}</p>
+          <p className="ps-theme-muted">{t(dirty ? "Save or discard changes before activating a release." : "Preview the saved release with a real article, then review its activation.")}</p>
           <div className="ps-site-design-saved-actions">
-            <button type="button" className="rc-button" disabled={disabled || live || !state.selection}
+            <button type="button" className="rc-button" disabled={disabled || dirty || live || !state.selection}
               onClick={() => state.review({action: "activate", release})}>{t("Review activation of saved design")}</button>
           </div>
           {session.can_preview && <ThemeLivePreview key={release.digest} release={release}/>}
         </section>}
         {state.approval && <ThemeReview approval={state.approval} name={t("Site design")} busy={state.busy}
-          onApply={() => void state.apply()} onCancel={state.cancel}/>}
+          disableApply={dirty} onApply={() => void state.apply()} onCancel={state.cancel}/>}
       </section>
     </div>}
   </main>;

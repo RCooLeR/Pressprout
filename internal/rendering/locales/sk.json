@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Pridať komentár",
   "discussion.respond": "Odpovedať používateľovi {0}",
   "discussion.display-name": "Zobrazované meno",
+  "discussion.byte-limit": "Limit v bajtoch v kódovaní UTF-8",
+  "discussion.too-long": "Skráťte text tak, aby sa zmestil do limitu v bajtoch.",
   "discussion.comment": "Komentár",
   "discussion.submit": "Odoslať na schválenie",
   "discussion.pending": "Ďakujeme. Váš komentár čaká na schválenie.",

@@ -2,9 +2,9 @@ package analyticsservice
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type SummaryDay struct {
@@ -69,21 +69,22 @@ type Retention struct {
 	TermThreshold int `json:"term_threshold"`
 }
 type Overview struct {
-	NotFoundMonitor bool                            `json:"not_found_monitor"`
-	From            string                          `json:"from"`
-	To              string                          `json:"to"`
-	PreviousFrom    string                          `json:"previous_from"`
-	PreviousTo      string                          `json:"previous_to"`
-	Totals          Totals                          `json:"totals"`
-	Previous        Totals                          `json:"previous"`
-	Days            []Day                           `json:"days"`
-	TopArticles     []storage.AnalyticsArticleTotal `json:"top_articles"`
-	TopReferrers    []Referrer                      `json:"top_referrers"`
-	TopSearches     []storage.AnalyticsSearchCount  `json:"top_searches"`
-	TopListings     []storage.AnalyticsListingTotal `json:"top_listings"`
-	HiddenTerms     int                             `json:"hidden_terms"`
-	HiddenSearches  int64                           `json:"hidden_searches"`
-	Retention       Retention                       `json:"retention"`
+	ComparisonAvailable bool                            `json:"comparison_available"`
+	NotFoundMonitor     bool                            `json:"not_found_monitor"`
+	From                string                          `json:"from"`
+	To                  string                          `json:"to"`
+	PreviousFrom        string                          `json:"previous_from"`
+	PreviousTo          string                          `json:"previous_to"`
+	Totals              Totals                          `json:"totals"`
+	Previous            Totals                          `json:"previous"`
+	Days                []Day                           `json:"days"`
+	TopArticles         []storage.AnalyticsArticleTotal `json:"top_articles"`
+	TopReferrers        []Referrer                      `json:"top_referrers"`
+	TopSearches         []storage.AnalyticsSearchCount  `json:"top_searches"`
+	TopListings         []storage.AnalyticsListingTotal `json:"top_listings"`
+	HiddenTerms         int                             `json:"hidden_terms"`
+	HiddenSearches      int64                           `json:"hidden_searches"`
+	Retention           Retention                       `json:"retention"`
 }
 
 func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Query) (Result[Overview], error) {
@@ -102,8 +103,8 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		}
 		before := p.previous()
 		var previous Totals
-		if oldest := today - storage.AnalyticsRetentionDays + 1; before.to >= oldest {
-			before.from = max(before.from, oldest)
+		available := before.from >= today-storage.AnalyticsRetentionDays+1
+		if available {
 			_, previous, err = s.days(ctx, a.SiteID, before)
 			if err != nil {
 				return Overview{}, err
@@ -117,7 +118,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		if err != nil {
 			return Overview{}, err
 		}
-		searches, err := s.Store.AnalyticsSearches(ctx, a.SiteID, p.from, p.to, false, 5, 0)
+		searches, err := s.searchTerms(ctx, a.SiteID, p.searchTerms(today), false, 5, 0)
 		if err != nil {
 			return Overview{}, err
 		}
@@ -125,7 +126,7 @@ func (s Service) Overview(ctx context.Context, a storage.OperationAuthority, q Q
 		if err != nil {
 			return Overview{}, err
 		}
-		return Overview{setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, 30, storage.AnalyticsTermThreshold}}, nil
+		return Overview{available, setting.NotFoundMonitor, date(p.from), date(p.to), date(before.from), date(before.to), totals, previous, days, nonNil(articles), categorized(referrers), searches.Items, nonNil(listings), searches.HiddenTerms, searches.HiddenSearches, Retention{storage.AnalyticsRetentionDays, storage.AnalyticsSearchRetentionDays, 30, storage.AnalyticsTermThreshold}}, nil
 	})
 }
 
@@ -162,12 +163,13 @@ type ArticleDay struct {
 	ByItem []int64 `json:"by_item"`
 }
 type Article struct {
-	ContentID     uuid.UUID                       `json:"content_id"`
-	From          string                          `json:"from"`
-	To            string                          `json:"to"`
-	Items         []storage.AnalyticsArticleTotal `json:"items"`
-	Days          []ArticleDay                    `json:"days"`
-	PreviousViews int64                           `json:"previous_views"`
+	ComparisonAvailable bool                            `json:"comparison_available"`
+	ContentID           uuid.UUID                       `json:"content_id"`
+	From                string                          `json:"from"`
+	To                  string                          `json:"to"`
+	Items               []storage.AnalyticsArticleTotal `json:"items"`
+	Days                []ArticleDay                    `json:"days"`
+	PreviousViews       int64                           `json:"previous_views"`
 }
 
 func (s Service) Article(ctx context.Context, a storage.OperationAuthority, id uuid.UUID, q Query) (Result[Article], error) {
@@ -207,8 +209,9 @@ func (s Service) Article(ctx context.Context, a storage.OperationAuthority, id u
 			items[index].Views += entry.Views
 		}
 		var previous int64
-		if before := p.previous(); before.to >= today-storage.AnalyticsRetentionDays+1 {
-			before.from = max(before.from, today-storage.AnalyticsRetentionDays+1)
+		before := p.previous()
+		available := before.from >= today-storage.AnalyticsRetentionDays+1
+		if available {
 			earlier, err := s.Store.AnalyticsArticleDays(ctx, a.SiteID, ids, before.from, before.to)
 			if err != nil {
 				return Article{}, err
@@ -217,7 +220,7 @@ func (s Service) Article(ctx context.Context, a storage.OperationAuthority, id u
 				previous += entry.Views
 			}
 		}
-		return Article{id, date(p.from), date(p.to), items, days, previous}, nil
+		return Article{available, id, date(p.from), date(p.to), items, days, previous}, nil
 	})
 }
 
@@ -279,6 +282,18 @@ func (s Service) Listings(ctx context.Context, a storage.OperationAuthority, q Q
 	})
 }
 
+func (p period) searchTerms(today int64) period {
+	p.from = max(p.from, today-storage.AnalyticsSearchRetentionDays+1)
+	return p
+}
+
+func (s Service) searchTerms(ctx context.Context, site uuid.UUID, p period, emptyFirst bool, limit, offset int) (storage.AnalyticsSearchReport, error) {
+	if p.from > p.to {
+		return storage.AnalyticsSearchReport{Items: []storage.AnalyticsSearchCount{}}, nil
+	}
+	return s.Store.AnalyticsSearches(ctx, site, p.from, p.to, emptyFirst, limit, offset)
+}
+
 type Searches struct {
 	Page[storage.AnalyticsSearchCount]
 	HiddenTerms    int   `json:"hidden_terms"`
@@ -292,12 +307,12 @@ type Searches struct {
 
 func (s Service) Searches(ctx context.Context, a storage.OperationAuthority, q Query) (Result[Searches], error) {
 	return prepare(ctx, s, a, "listAnalyticsSearches", func() (Searches, error) {
-		p, _, err := s.dateRange(ctx, a.SiteID, q)
+		p, today, err := s.dateRange(ctx, a.SiteID, q)
 		if err != nil {
 			return Searches{}, err
 		}
 		page, size := q.pagination(50)
-		report, err := s.Store.AnalyticsSearches(ctx, a.SiteID, p.from, p.to, q.Sort == "empty", size, (page-1)*size)
+		report, err := s.searchTerms(ctx, a.SiteID, p.searchTerms(today), q.Sort == "empty", size, (page-1)*size)
 		if err != nil {
 			return Searches{}, err
 		}

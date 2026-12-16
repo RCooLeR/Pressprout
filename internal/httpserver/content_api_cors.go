@@ -13,11 +13,12 @@ const maxContentAPIOrigins = 32
 // ValidateContentAPIOrigins runs before serving or opening the database. CORS
 // is explicit deployment configuration for anonymous public reads only.
 func ValidateContentAPIOrigins(origins []string) error {
-	_, err := contentAPIOrigins(origins)
+	_, err := ContentAPIOrigins(origins)
 	return err
 }
 
-func contentAPIOrigins(origins []string) (map[string]struct{}, error) {
+// ContentAPIOrigins validates and canonicalizes the configured anonymous reader origins.
+func ContentAPIOrigins(origins []string) (map[string]struct{}, error) {
 	if len(origins) > maxContentAPIOrigins {
 		return nil, errors.New("public-content-api-origin accepts at most 32 origins")
 	}

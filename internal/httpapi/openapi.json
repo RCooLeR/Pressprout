@@ -2453,7 +2453,8 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the page tree",
-        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 pages outside the tree, and the site sections. The ETag is the tree version every move expects.",
+        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 unplaced pages per response, and the site sections. Pass outside_next as outside_after to continue. The ETag is the tree version every move expects.",
+        "parameters": [{"name":"outside_after","in":"query","schema":{"type":"string","format":"uuid"}}],
         "responses": {
           "200": {
             "description": "The page tree",
@@ -3184,6 +3185,37 @@
         ],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/NetworkSiteEdit"}}}},
         "responses":{"200":{"$ref":"#/components/responses/NetworkSite"},"409":{"$ref":"#/components/responses/Problem"},"428":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
+      },
+      "delete":{
+        "operationId":"removeNetworkSite",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "network",
+          "module": "network",
+          "credential": "cookie_session",
+          "scope": "network",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary":"Unregister a secondary or cancel an unbound reservation",
+        "description":"Releases both origins and any provision key. The installation and deployed routing configuration remain intact. Remove the site from local backend and upgrade inventories before regenerating them. Pending reservations cannot be cancelled once bound to a destination.",
+        "parameters":[
+          {"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}},
+          {"in":"header","name":"If-Match","required":true,"description":"Quoted version from the current entry.","schema":{"type":"string"}}
+        ],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["host_id"],"additionalProperties":false,"properties":{"host_id":{"type":"string","format":"uuid"}}}}}},
+        "responses":{"204":{"description":"Directory entry removed."},"409":{"$ref":"#/components/responses/Problem"},"428":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/themes/design": {
@@ -3515,10 +3547,10 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary":"Restore the preceding site-wide theme selection",
-        "description":"Requires site-wide theme management access. Rolling back the first activation restores the built-in theme.",
+        "summary":"Restore the preceding site-wide theme selection or the built-in theme",
+        "description":"Requires site-wide theme management access. Send {} to restore the preceding selection or set restore_default to true to restore the built-in theme at any generation.",
         "parameters":[{"$ref":"#/components/parameters/ThemeGeneration"}],
-        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false}}}},
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"restore_default":{"type":"boolean","default":false}},"additionalProperties":false}}}},
         "responses":{"200":{"$ref":"#/components/responses/ThemeSelection"},"409":{"$ref":"#/components/responses/Problem"},"412":{"$ref":"#/components/responses/Problem"},"422":{"$ref":"#/components/responses/Problem"},"428":{"$ref":"#/components/responses/Problem"},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
@@ -3643,7 +3675,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Articles"
+                  "allOf": [{"$ref": "#/components/schemas/Articles"}, {
+                    "type": "object",
+                    "properties": {
+                      "trashed_locales": {
+                        "description": "Languages reserved by readable siblings in Trash. Returned on the first page when present.",
+                        "type": "array",
+                        "items": {"type": "string"}
+                      }
+                    }
+                  }]
                 }
               }
             }
@@ -4400,6 +4441,35 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
+        }
+      }
+    },
+    "/discussion/pending": {
+      "get": {
+        "operationId": "listPendingDiscussion",
+        "security": [{"session":[]},{"loopbackSession":[]}],
+        "x-pressprout-operation": {
+          "version":1,"domain":"comments","module":"discussion","credential":"cookie_session",
+          "scope":"site","interaction":"business","effects":["read"],"preconditions":["scoped_editorial_grant"],
+          "replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"
+        },
+        "summary":"List comments awaiting moderation across accessible articles",
+        "description":"Requires the discussion capability. Returns pending comments on articles in the current moderator's editorial scope. Excludes articles in Trash.",
+        "parameters":[
+          {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":20}},
+          {"name":"after","in":"query","schema":{"type":"string","maxLength":100}}
+        ],
+        "responses":{
+          "200":{"description":"Pending comments with their article ID and optional public title","content":{"application/json":{"schema":{
+            "type":"object","required":["items"],"properties":{
+              "items":{"type":"array","items":{"allOf":[
+                {"$ref":"#/components/schemas/DiscussionItem"},
+                {"type":"object","required":["content_id"],"properties":{"content_id":{"type":"string","format":"uuid"},"title":{"type":"string"}}}
+              ]}},
+              "next":{"type":"string"}
+            }
+          }}}},
+          "default":{"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -5166,6 +5236,37 @@
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReviewRequest"}}}},
         "responses": {
           "201":{"description":"The pending review","headers":{"ETag":{"description":"Version of this review.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReview"}}}},
+          "403":{"$ref":"#/components/responses/Problem"},
+          "404":{"$ref":"#/components/responses/Problem"},
+          "409":{"$ref":"#/components/responses/Problem"},
+          "412":{"$ref":"#/components/responses/Problem"},
+          "422":{"$ref":"#/components/responses/Problem"},
+          "428":{"$ref":"#/components/responses/Problem"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/content/{id}/reviews/{revision}/assignment": {
+      "parameters": [
+        {"$ref":"#/components/parameters/reviewContentID"},
+        {"name":"revision","in":"path","required":true,"schema":{"type":"integer","minimum":1}}
+      ],
+      "post": {
+        "security": [{"session":[]},{"loopbackSession":[]}],
+        "operationId": "reassignEditorialReview",
+        "x-pressprout-operation": {
+          "version":1,"domain":"reviews","credential":"cookie_session","scope":"article","interaction":"business",
+          "effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version",
+          "registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"
+        },
+        "summary":"Reassign a pending review without starting a new discussion",
+        "description":"Only the requester can change a pending review of the current draft. Requires content and draft read access in its language. Use the review version in If-Match. Omitting reviewer_id opens the review to any eligible independent reviewer. Reassignment advances the version and invalidates earlier decisions in flight.",
+        "parameters":[{"$ref":"#/components/parameters/origin"},{"$ref":"#/components/parameters/ifMatch"}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"properties":{"reviewer_id":{"type":"string","format":"uuid"}}
+        }}}},
+        "responses": {
+          "200":{"description":"The updated pending review","headers":{"ETag":{"description":"Version of this review.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialReview"}}}},
           "403":{"$ref":"#/components/responses/Problem"},
           "404":{"$ref":"#/components/responses/Problem"},
           "409":{"$ref":"#/components/responses/Problem"},
@@ -6770,6 +6871,7 @@
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/VideoCompanions"}}}},
         "responses": {
           "200":{"description":"The stored selection.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/VideoCompanions"}}}},
+          "409":{"description":"The saved poster or subtitles changed. Load the selection again before applying edits."},
           "422":{"description":"video-poster: the poster is not an image with an approved inline rendition. video-subtitles: a file is not UTF-8 WebVTT of at most 2 MiB with a timed cue. invalid: the version is not an MP4, or a language or label is invalid or repeated.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default":{"$ref":"#/components/responses/Problem"}
         }
@@ -7183,7 +7285,7 @@
         "parameters":[
           {"name":"from","in":"query","required":true,"schema":{"type":"string","format":"date-time"}},
           {"name":"to","in":"query","required":true,"schema":{"type":"string","format":"date-time"}},
-          {"$ref":"#/components/parameters/ReferenceUsageScope"},
+          {"name":"scope","in":"query","schema":{"type":"string","enum":["draft","scheduled","public"],"default":"draft"}},
           {"name":"territory","in":"query","schema":{"$ref":"#/components/schemas/MediaRightsTerritory"}},
           {"name":"after","in":"query","schema":{"type":"string","maxLength":256},"description":"Cursor returned for the same filters and stage."},
           {"$ref":"#/components/parameters/limit"}
@@ -7863,14 +7965,14 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary":"Unbind a file version that no grant uses",
-        "description":"Operator only. A version stays bound once any grant was issued for it, and a package keeps at least one version. The file itself is not deleted. The change is recorded in the download log as version_removed.",
+        "summary":"Remove or archive an inactive file version",
+        "description":"Operator only. The public version and last available version stay bound. A version with only expired or revoked grants is archived and can be restored by binding it again. The file itself is not deleted. The change is recorded in the download log as version_removed.",
         "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"version","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"}],
         "responses":{
           "200":{"description":"The package after the change","headers":{"ETag":{"description":"The package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
           "403":{"description":"A site-wide operator grant is required"},
           "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
-          "409":{"description":"download-version-granted when a grant references the version; download-last-version for the only version"},
+          "409":{"description":"download-version-public for the public version, download-version-granted for a version with unexpired, unrevoked grants or download-last-version for the only version"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
       }
@@ -7908,6 +8010,45 @@
           "404":{"description":"Package unavailable on this site, or the version is not bound to it"},
           "412":{"description":"The notes changed; the body is the current notes and the ETag their revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadVersionNotes"}}}},
           "422":{"description":"Notes longer than 4096 bytes"},
+          "428":{"description":"If-Match is required"},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      }
+    },
+    "/downloads/packages/{id}/public": {
+      "put": {
+        "operationId":"setPublicDownload",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "downloads",
+          "module": "downloads",
+          "credential": "cookie_session",
+          "scope": "download",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary":"Publish, switch or withdraw a public download link",
+        "description":"Operators select one bound version for a stable, anonymous GET and HEAD link on the public origin. Send withdraw=true to unpublish. Packages with passwords, terms or quotas cannot be published. Adding any of these protections withdraws the link. Expiry, revocation and publication binding still apply.",
+        "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current package revision."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"oneOf":[{"required":["version_id"]},{"required":["withdraw"]}],"properties":{"version_id":{"type":"string","format":"uuid"},"withdraw":{"type":"boolean","enum":[true]}}}}}},
+        "responses":{
+          "200":{"description":"The package after the change","headers":{"ETag":{"description":"The new package revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "403":{"description":"A site-wide operator grant is required"},
+          "404":{"description":"Package unavailable on this site"},
+          "409":{"description":"Closed or restricted package"},
+          "412":{"description":"The package changed; the body is the current package and the ETag its revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadPackageDetail"}}}},
+          "422":{"description":"Choose a version or withdraw the link"},
           "428":{"description":"If-Match is required"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
@@ -8011,7 +8152,7 @@
           "admin_mcp": "unsupported"
         },
         "summary":"Change a package's grant quota, download limits and expiry",
-        "description":"Operator only; the If-Match value is the quoted package revision. Existing grants take the new per-grant limit: a grant at or over it is exhausted, and going from unlimited to a limit counts the grant's completed transfers in the audit. Account balances are capped at a lower account limit. An earlier expiry caps the expiry of grants, and a later one reopens an expired package. The account limit cannot switch between zero and above zero. The change is recorded in the download log as package_changed.",
+        "description":"Operator only; the If-Match value is the quoted package revision. Existing grants take the new per-grant limit: a grant at or over it is exhausted, and raising a limit or switching from unlimited counts prior admitted transfers from the audit, including across grants for an account limit. An earlier expiry caps the expiry of grants, and a later one reopens an expired package. The account limit cannot switch between zero and above zero. The change is recorded in the download log as package_changed.",
         "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"$ref":"#/components/parameters/origin"},{"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Quoted current package revision."}],
         "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/DownloadLimits"}}}},
         "responses":{
@@ -9148,8 +9289,8 @@
     "/analytics/not-found": {"get":{"operationId":"getAnalyticsNotFound","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsNotFound","relation":"shared_authority"}},"summary":"Read the 404 report's last 30 days for Analytics","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Daily hits and the top 100 missing paths of the existing 404 report for this host; enabled reports the stored 404 monitor setting (Analytics settings in the desk; on by default). Days are site days. can_redirect is true for operators. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters.","responses":{"200":{"description":"Missing page statistics","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsNotFound"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/analytics/export.csv": {"get":{"operationId":"exportAnalytics","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"transfer","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"exportAnalytics","relation":"shared_authority"}},"summary":"Download a statistics report as CSV","description":"Requires a site-wide operator, editor or publisher grant (a custom role that edits or publishes counts too). Dates are site days. report=days: date, views, listing_views, entrances, views_from_other_sites, views_from_search_engines, views_from_social_networks, direct_views, internal_views, searches, searches_without_results, bot_requests_filtered, not_found. report=articles: date, content_id, locale, title, path, views. report=listings: date, listing, reference, locale, views. report=referrers: date, referrer_host, category, views. report=searches: locale, term, searches, searches_without_results (range totals, terms with at least 3 searches). One download at a time per instance (503 export-busy). Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. CSV is fully generated before headers, bounded to 100000 data rows and 16 MiB. MCP returns at most 100 ordered CSV-equivalent rows and 64 KiB of encoded cells per page, with a bounded deterministic continuation; it is not an immutable report snapshot.","parameters":[{"name":"report","in":"query","required":true,"schema":{"type":"string","enum":["days","articles","listings","referrers","searches"]}},{"name":"from","in":"query","description":"First site day (YYYY-MM-DD), inclusive. Defaults to 29 days before `to`; clamped to the 730 retained days.","schema":{"type":"string","format":"date"}},{"name":"to","in":"query","description":"Last site day (YYYY-MM-DD), inclusive. Defaults to today; a later day means today.","schema":{"type":"string","format":"date"}}],"responses":{"200":{"description":"UTF-8 CSV with a header row","headers":{"Content-Disposition":{"description":"Attachment with a CSV filename.","schema":{"type":"string"}}},"content":{"text/csv":{"schema":{"type":"string"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/consent/settings": {"get":{"operationId":"getConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read consent settings and policy","description":"Requires a site-wide operator grant. The template diagnostic samples the default article only.","responses":{"200":{"description":"Settings, current policy and template diagnostic","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}},"put":{"operationId":"setConsentSettings","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setConsentSettings","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Update consent settings","description":"Requires a site-wide operator grant and current If-Match revision. Material policy changes require a fresh visitor choice. The reserved ga4 declaration is managed through measurement settings.","parameters":[{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentEditableSettings"}}}},"responses":{"200":{"description":"Updated settings and policy","headers":{"ETag":{"description":"Current settings revision.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ConsentSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/consent/policies": {"get":{"operationId":"getConsentPolicies","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentPolicies","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read retained consent policy snapshots","description":"Requires a site-wide operator grant. Returns at most 128 retained policy snapshots for this site.","responses":{"200":{"description":"Retained policy snapshots","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["policies"],"properties":{"policies":{"type":"array","maxItems":128,"items":{"$ref":"#/components/schemas/ConsentPolicy"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
-    "/consent/receipts": {"get":{"operationId":"getConsentReceipts","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentReceipts","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read recent consent choices","description":"Requires a site-wide operator grant. Returns at most 50 recent records, scoped to this site, without IP addresses, user agents or page URLs.","responses":{"200":{"description":"Recent consent records","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["receipts"],"properties":{"receipts":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ConsentReceiptSummary"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/consent/policies": {"get":{"operationId":"getConsentPolicies","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentPolicies","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read retained consent policy snapshots","description":"Requires a site-wide operator grant. Returns at most 128 retained policy snapshots for this site.","parameters":[{"name":"cursor","in":"query","schema":{"type":"string","maxLength":512}}],"responses":{"200":{"description":"Retained policy snapshots","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["policies"],"properties":{"next_cursor":{"type":"string","maxLength":512},"policies":{"type":"array","maxItems":128,"items":{"$ref":"#/components/schemas/ConsentPolicy"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
+    "/consent/receipts": {"get":{"operationId":"getConsentReceipts","x-pressprout-operation":{"version":1,"domain":"consent","module":"consent","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getConsentReceipts","relation":"shared_authority"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],"summary":"Read recent consent choices","description":"Requires a site-wide operator grant. Returns at most 50 recent records, scoped to this site, without IP addresses, user agents or page URLs.","parameters":[{"name":"cursor","in":"query","schema":{"type":"string","maxLength":512}}],"responses":{"200":{"description":"Recent consent records","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["receipts"],"properties":{"next_cursor":{"type":"string","maxLength":512},"receipts":{"type":"array","maxItems":50,"items":{"$ref":"#/components/schemas/ConsentReceiptSummary"}}}}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/analytics/integrations": {"get":{"operationId":"listAnalyticsIntegrations","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_session","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},"summary":"List linked external analytics providers and connection status","responses":{"200":{"description":"Linked provider list and sanitized connection views","content":{"application/json":{"schema":{"type":"object"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/analytics/integrations/google/oauth/start": {"post":{"operationId":"startGoogleAnalyticsOAuth","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_session","scope":"site","interaction":"authentication_protocol","effects":["provider_redirect"],"preconditions":["admin_origin"],"replay":"one_time_protocol","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},"summary":"Start Google OAuth 2.0 connection flow for GA4 and Search Console","responses":{"200":{"description":"OAuth authorization URL and redirect URI","content":{"application/json":{"schema":{"type":"object"}}}},"default":{"$ref":"#/components/responses/Problem"}}}},
     "/analytics/integrations/google/oauth/callback": {"get":{"operationId":"finishGoogleAnalyticsOAuth","x-pressprout-operation":{"version":1,"domain":"analytics","credential":"cookie_session","scope":"site","interaction":"authentication_protocol","effects":["provider_redirect","credential_write"],"preconditions":["protocol_state"],"replay":"one_time_protocol","registration":"base","dispatch":"direct","machine_http":"unsupported","admin_mcp":"unsupported"},"summary":"Complete Google OAuth 2.0 callback and persist encrypted tokens","responses":{"303":{"description":"Redirects back to the Google analytics dashboard"},"default":{"$ref":"#/components/responses/Problem"}}}},
@@ -9318,7 +9459,7 @@
         ]
       }
     },
-    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server runs the 404 monitor","description":"Requires a site-wide operator grant. Statistics are collected while the analytics module is on; the 404 monitor is on by default (version 0). The ETag carries the version. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"parameters":[{"$ref":"#/components/parameters/sessionOrigin"}],"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds. Statistics collection follows the analytics module (PUT /site/modules/analytics). A stale version returns 409 with the current ETag. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["not_found_monitor"],"additionalProperties":false,"properties":{"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
+    "/analytics/settings": {"get":{"operationId":"getAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["read"],"preconditions":[],"replay":"read_again","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"getAnalyticsSettings","relation":"shared_authority"}},"summary":"Read whether the public server runs the 404 monitor","description":"Requires a site-wide operator grant. Statistics are collected while the analytics module is on; the 404 monitor is on by default (version 0). The ETag carries the version. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","responses":{"200":{"description":"Collection setting","headers":{"ETag":{"description":"The setting version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]},"put":{"parameters":[{"$ref":"#/components/parameters/sessionOrigin"},{"$ref":"#/components/parameters/ifMatch"}],"operationId":"setAnalyticsSettings","x-pressprout-operation":{"version":1,"domain":"analytics","module":"analytics","credential":"cookie_or_personal_key","scope":"site","interaction":"business","effects":["state_write"],"preconditions":["admin_origin","if_match"],"replay":"conditional_version","registration":"base","dispatch":"direct","machine_http":"personal_key","admin_mcp":"remote_oauth","admin_mcp_relation":{"transport":"remote_admin","tool":"setAnalyticsSettings","relation":"shared_authority"}},"summary":"Turn the 404 monitor on or off","description":"Requires a site-wide operator grant and the current version in If-Match (\"0\" before the first save). Serving processes apply the change within 15 seconds. Statistics collection follows the analytics module (PUT /site/modules/analytics). A stale version returns 409 with the current ETag. Personal keys need the analytics capability and no language. Delegated MCP uses an explicitly consented format 4 operation set. Authority is checked again before release; report reads observe live counters. Settings read and write each require the corresponding explicit permission and a live site operator owner.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["not_found_monitor"],"additionalProperties":false,"properties":{"not_found_monitor":{"type":"boolean","description":"Count requests for missing pages."}}}}}},"responses":{"200":{"description":"Saved setting","headers":{"ETag":{"description":"The new version.","schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AnalyticsSettings"}}}},"409":{"description":"Stale settings version.","headers":{"ETag":{"description":"Current settings version.","schema":{"type":"string"}}},"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"$ref":"#/components/responses/Problem"}},"security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}]}},
     "/reports/not-found": {
       "get": {
         "operationId": "listNotFoundReport",
@@ -10593,7 +10734,8 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List backup bundles in the server's local backups folder",
-        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Up to 500 entries are read and 50 bundles listed.",
+        "description": "Requires a site-wide operator grant. Reads the manifest header of each bundle in the folder given by --backup-dir (PRESSPROUT_BACKUP_DIR), newest first, without verifying payloads. It reads nothing else and cannot start, download or restore a backup. configured is false without the flag; available is false when the folder cannot be read. Lists 50 bundles per page. Send next as before to continue. The latest complete backup time for this site covers all pages.",
+        "parameters": [{"name":"before","in":"query","schema":{"type":"string"}}],
         "responses": {
           "200": {
             "description": "Backup status",
@@ -10603,7 +10745,9 @@
                 "configured": {"type": "boolean"},
                 "directory": {"type": "string"},
                 "available": {"type": "boolean"},
-                "omitted": {"type": "integer", "description": "Bundles read but not listed."},
+                "next": {"type": "string"},
+                "latest_complete_at": {"type":"string","format":"date-time"},
+                "omitted": {"type": "integer", "description": "Bundles on remaining pages."},
                 "truncated": {"type": "boolean", "description": "The folder holds more entries than were read."},
                 "items": {"type": "array", "items": {
                   "type": "object", "required": ["name", "state", "modified_at", "this_site", "modules"],
@@ -10711,6 +10855,7 @@
         ],
         "responses": {
           "204": {"description": "Bundle deleted"},
+          "409": {"description": "Unexpected contents outside the backup inventory. Inspect the directory before retrying."},
           "default": {"$ref": "#/components/responses/Problem"}
         }
       }
@@ -11383,13 +11528,15 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary": "List the site's recent background WordPress imports",
+        "summary": "List the site's background WordPress imports",
+        "parameters": [{"name":"after","in":"query","description":"Use the previous response's next cursor to see older jobs.","schema":{"type":"string","format":"uuid"}}],
         "description": "Requires a site-wide operator grant. Returns up to 20 jobs, newest first, whether this server can import attachments from an uploads ZIP, and the ZIP's size limit. 503 when the server runs no import worker.",
         "responses": {
           "200": {"description": "Recent import jobs", "content": {"application/json": {"schema": {
             "type": "object", "required": ["items", "attachments", "max_uploads_bytes"],
             "properties": {
               "items": {"type": "array", "items": {"$ref": "#/components/schemas/ImportJob"}},
+              "next": {"type":"string","format":"uuid"},
               "attachments": {"type": "boolean"},
               "max_uploads_bytes": {"type": "integer", "format": "int64"}
             }
@@ -11635,10 +11782,12 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List configured public form definitions",
-        "responses": {"200": {"description": "Public forms"}, "default": {"$ref": "#/components/responses/Problem"}}
+        "parameters": [{"name":"after","in":"query","schema":{"type":"string"},"description":"Continue after this form key from next_cursor."}],
+        "responses": {"200": {"description": "Up to 200 items by key and next_cursor when another page exists"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/forms/{key}": {
+      "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string"}}],
       "put": {
         "operationId": "savePublicForm",
         "x-pressprout-operation": {
@@ -11647,6 +11796,19 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Create or update a public form definition",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {
+          "type": "object", "additionalProperties": false,
+          "description": "Omitted or blank delivery preserves the current notification. Supply both addresses or an exact action to replace it, or clear_notification=true to remove it.",
+          "required": ["expected_version","title","locale","type_id","field_ids","enabled"],
+          "properties": {
+            "expected_version": {"type":"integer","minimum":0},
+            "title": {"type":"string"}, "locale": {"type":"string"}, "enabled": {"type":"boolean"},
+            "type_id": {"type":"string","format":"uuid"},
+            "field_ids": {"type":"array","minItems":1,"maxItems":32,"items":{"type":"string","format":"uuid"}},
+            "notify_from": {"type":"string"}, "notify_to": {"type":"string"}, "clear_notification": {"type":"boolean"},
+            "notification_action": {"type":"object","additionalProperties":false,"required":["key","version"],"properties":{"key":{"type":"string"},"version":{"type":"integer","minimum":1}}}
+          }
+        }}}},
         "responses": {"200": {"description": "Saved form"}, "default": {"$ref": "#/components/responses/Problem"}}
       },
       "delete": {
@@ -11656,7 +11818,7 @@
           "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
-        "summary": "Delete a public form definition",
+        "summary": "Delete an unused public form. Forms with retained submissions return 409 and may be disabled instead.",
         "responses": {"204": {"description": "Deleted"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11696,7 +11858,9 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List recent site editorial and publication audit entries",
-        "responses": {"200": {"description": "Audit entries"}, "default": {"$ref": "#/components/responses/Problem"}}
+        "description": "Newest first. Pass the next cursor as before to read older entries with the same filters.",
+        "parameters": [{"name":"action","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":500}}],
+        "responses": {"200": {"description": "Audit entries", "content": {"application/json": {"schema": {"$ref":"#/components/schemas/AuditFeedEntryPage"}}}}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/audit.csv": {
@@ -11707,7 +11871,8 @@
           "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
-        "summary": "Download site audit log as CSV",
+        "summary": "Download all matching site audit entries as CSV",
+        "parameters": [{"in":"query","name":"action","schema":{"type":"string"}}],
         "responses": {"200": {"description": "CSV export"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11734,6 +11899,7 @@
       }
     },
     "/webhooks/{id}": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "put": {
         "operationId": "updateWebhook",
         "x-pressprout-operation": {
@@ -11756,6 +11922,7 @@
       }
     },
     "/webhooks/{id}/test": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "post": {
         "operationId": "testWebhook",
         "x-pressprout-operation": {
@@ -11768,6 +11935,7 @@
       }
     },
     "/webhooks/{id}/deliveries": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "get": {
         "operationId": "listWebhookDeliveries",
         "x-pressprout-operation": {
@@ -11800,10 +11968,13 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List durable background jobs",
-        "responses": {"200": {"description": "Job list"}, "default": {"$ref": "#/components/responses/Problem"}}
+        "description": "Newest first. Pass the next cursor as before to read older entries with the same filters.",
+        "parameters": [{"name":"queue","in":"query","schema":{"type":"string"}},{"name":"exact_queue","in":"query","description":"Require a queue and treat all as a literal name.","schema":{"type":"boolean"}},{"name":"state","in":"query","schema":{"type":"string"}},{"name":"job_type","in":"query","schema":{"type":"string"}},{"name":"before","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":200}}],
+        "responses": {"200": {"description": "Job list", "content": {"application/json": {"schema": {"$ref":"#/components/schemas/BackgroundJobPage"}}}}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/queue/jobs/{id}": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "get": {
         "operationId": "getQueueJob",
         "x-pressprout-operation": {
@@ -11816,6 +11987,7 @@
       }
     },
     "/queue/jobs/{id}/retry": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "post": {
         "operationId": "retryQueueJob",
         "x-pressprout-operation": {
@@ -11828,6 +12000,7 @@
       }
     },
     "/queue/jobs/{id}/cancel": {
+      "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
       "post": {
         "operationId": "cancelQueueJob",
         "x-pressprout-operation": {
@@ -11835,7 +12008,7 @@
           "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "no_general_guarantee",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
-        "summary": "Cancel a pending background job",
+        "summary": "Cancel a ready, restore-held, failed or exhausted background job",
         "responses": {"200": {"description": "Job canceled"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11848,6 +12021,7 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Retry all failed or exhausted background jobs",
+        "requestBody": {"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"queue":{"type":"string","description":"Omit or send all to retry across all queues."},"exact_queue":{"type":"boolean","description":"Require a queue and treat all as a literal name."}}}}}},
         "responses": {"200": {"description": "Jobs requeued"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
@@ -11860,10 +12034,12 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Purge settled background jobs",
+        "requestBody": {"required":false,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"older_than_hours":{"type":"integer","minimum":0,"default":0,"description":"Retain completed and canceled jobs newer than this age in hours."}}}}}},
         "responses": {"200": {"description": "Jobs purged"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/queue/controls/{queue}": {
+      "parameters": [{"name":"queue","in":"path","required":true,"schema":{"type":"string"}}],
       "put": {
         "operationId": "setQueueControl",
         "x-pressprout-operation": {
@@ -11872,10 +12048,12 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Pause or resume a named background queue",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["paused"],"properties":{"paused":{"type":"boolean"}}}}}},
         "responses": {"200": {"description": "Queue control updated"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/queue/schedules/{key}": {
+      "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string"}}],
       "put": {
         "operationId": "setQueueSchedule",
         "x-pressprout-operation": {
@@ -11884,10 +12062,12 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "Enable or disable a recurring scheduled task",
+        "requestBody": {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["enabled"],"properties":{"enabled":{"type":"boolean"}}}}}},
         "responses": {"200": {"description": "Schedule updated"}, "default": {"$ref": "#/components/responses/Problem"}}
       }
     },
     "/queue/schedules/{key}/run": {
+      "parameters": [{"name":"key","in":"path","required":true,"schema":{"type":"string"}}],
       "post": {
         "operationId": "runQueueScheduleNow",
         "x-pressprout-operation": {
@@ -13956,13 +14136,13 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Remove the current account's recovery address",
-        "description": "Checks the current password and removes the confirmed and any pending address. An outstanding password reset link stops working.",
+        "description": "Checks the current password. With pending_only set to true, only the pending confirmation is canceled. Otherwise both addresses are removed and any outstanding password reset link stops working.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{"password":{"type":"string","writeOnly":true}}}}}},
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type":"object","required":["password"],"additionalProperties":false,"properties":{"password":{"type":"string","writeOnly":true},"pending_only":{"type":"boolean","default":false}}}}}},
         "responses": {
-          "204":{"description":"Recovery address removed."},
+          "204":{"description":"Recovery address removed or pending change canceled."},
           "403":{"description":"The password is not correct (urn:pressprout:problem:password-check).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
-          "409":{"description":"The account has no recovery address (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
+          "409":{"description":"The account has no matching recovery address (urn:pressprout:problem:not-enrolled).","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "429":{"$ref":"#/components/responses/Problem"},
           "default":{"$ref":"#/components/responses/Problem"}
         }
@@ -14526,7 +14706,12 @@
           "admin_mcp": "unsupported"
         },
         "summary":"Authorize and schedule all proposed actions atomically",
-        "description":"A publisher needs current permission for all members. Each member must pass version, schedule generation, live edition and review checks. Retries return the same receipt.",
+        "description":"A publisher needs current permission for all members. Each member must pass version, schedule generation, live edition and review checks. Explicitly acknowledge each pending schedule being replaced. Retries return the same receipt.",
+        "requestBody":{"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"properties":{
+            "replace_generations":{"type":"object","description":"Content UUIDs mapped to the pending schedule generations the publisher agrees to replace.","additionalProperties":{"type":"integer","minimum":1}}
+          }
+        }}}},
         "parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
         "responses":{
           "200":{"description":"The original campaign and its authorization receipt.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/EditorialCampaign"}}}},
@@ -15499,6 +15684,14 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Withdraw the publication",
+        "description": "A later launch tied to an older publication generation is stale. Desk sessions can acknowledge a pending first launch and cancel it or explicitly retain it in the same operation.",
+        "requestBody": {"content":{"application/json":{"schema":{
+          "type":"object","additionalProperties":false,"required":["expected_generation","cancel_schedule"],
+          "properties":{
+            "expected_generation":{"type":"integer","minimum":1,"description":"Pending schedule generation, independent of the article version."},
+            "cancel_schedule":{"type":"boolean","description":"True cancels the launch. False explicitly rebinds the launch to the withdrawal."}
+          }
+        }}}},
         "parameters": [
           {
             "$ref": "#/components/parameters/sessionOrigin"
@@ -16774,7 +16967,7 @@
         "schema":{"type":"string"}
       },
       "managedUserID":{"name":"id","in":"path","required":true,"description":"Immutable site account ID.","schema":{"type":"string","format":"uuid"}},
-      "ReferenceUsageScope": {"name":"scope","in":"query","schema":{"type":"string","enum":["draft","scheduled","public"],"default":"draft"}},
+      "ReferenceUsageScope": {"name":"scope","in":"query","schema":{"type":"string","enum":["draft","scheduled","public","history"],"default":"draft"}},
       "ReferenceUsageCursor": {"name":"after","in":"query","schema":{"type":"string"},"description":"Opaque next cursor from the preceding page with the same filters."},
       "ReferenceUsageLimit": {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"maximum":100,"default":30}},
       "mailID": {"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},
@@ -16858,6 +17051,63 @@
 }
 },
     "schemas": {
+      "AuditFeedEntryPage": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {"type":"array","items":{"$ref":"#/components/schemas/AuditFeedEntry"}},
+          "next": {"type":"string","description":"Pass as before with the same filters. Omitted on the last page."}
+        }
+      },
+      "AuditFeedEntry": {
+        "type": "object",
+        "required": ["audit_id","content_id","actor_id","action","revision","publication_generation","created_at"],
+        "properties": {
+          "audit_id": {"type":"string","format":"uuid"},
+          "content_id": {"type":"string","format":"uuid"},
+          "actor_id": {"type":"string","format":"uuid"},
+          "actor_username": {"type":"string"},
+          "action": {"type":"string"},
+          "revision": {"type":"integer","format":"int64"},
+          "publication_generation": {"type":"integer","format":"int64"},
+          "created_at": {"type":"string","format":"date-time"}
+        }
+      },
+      "BackgroundJobPage": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {"type":"array","items":{"$ref":"#/components/schemas/BackgroundJob"}},
+          "next": {"type":"string","description":"Pass as before with the same filters. Omitted on the last page."}
+        }
+      },
+      "BackgroundJob": {
+        "type": "object",
+        "required": ["site_id","job_id","queue","job_type","state","priority","attempts","max_attempts","timeout_seconds","available_at","created_at"],
+        "properties": {
+          "site_id": {"type":"string","format":"uuid"},
+          "job_id": {"type":"string","format":"uuid"},
+          "queue": {"type":"string"},
+          "job_type": {"type":"string"},
+          "module_owner": {"type":"string"},
+          "state": {"type":"string"},
+          "priority": {"type":"integer"},
+          "unique_key": {"type":"string"},
+          "payload_summary": {"type":"string"},
+          "attempts": {"type":"integer"},
+          "max_attempts": {"type":"integer"},
+          "timeout_seconds": {"type":"integer"},
+          "available_at": {"type":"string","format":"date-time"},
+          "lease_owner": {"type":"string","format":"uuid"},
+          "lease_expires_at": {"type":"string","format":"date-time"},
+          "trace_id": {"type":"string","format":"uuid"},
+          "last_error_code": {"type":"string"},
+          "last_error_detail": {"type":"string"},
+          "created_at": {"type":"string","format":"date-time"},
+          "started_at": {"type":"string","format":"date-time"},
+          "finished_at": {"type":"string","format":"date-time"}
+        }
+      },
       "PageTreeVersion": {
         "type": "object",
         "required": [
@@ -16969,6 +17219,7 @@
               "$ref": "#/components/schemas/PageTreeNode"
             }
           },
+          "outside_next": {"type":"string","format":"uuid","description":"Last returned unplaced group when another page is available."},
           "outside_truncated": {
             "type": "boolean"
           },
@@ -17693,10 +17944,12 @@
           "account_download_limit":{"type":"integer","format":"int64","minimum":1,"description":"Maximum admitted file responses across all grants issued to the same site user on this package."},
           "revoked":{"type":"boolean"},
           "expires_at":{"type":"string","format":"date-time"},
-          "version_count":{"type":"integer","format":"int64","minimum":0,"description":"Bound file versions"},
+          "version_count":{"type":"integer","format":"int64","minimum":0,"description":"Bound file versions excluding archives"},
           "transfers":{"type":"integer","format":"int64","minimum":0,"description":"Lifetime GET responses with 200 or 206 and recorded bytes"},
           "terms_required":{"type":"boolean"},
           "password_protected":{"type":"boolean"},
+          "publication_unavailable":{"type":"boolean","description":"True when the pinned publication is no longer public and current. Create a replacement package to resume delivery."},
+          "public_version_id":{"type":"string","format":"uuid","description":"The bound version selected for public download. Package expiry and article eligibility still apply."},
           "content_id":{"type":"string","format":"uuid","description":"Article whose current public publication the package is pinned to"},
           "created_at":{"type":"string","format":"date-time","description":"Creation time carried by a time-ordered package ID; omitted for other IDs"}
         }
@@ -17714,7 +17967,8 @@
         "allOf":[{"$ref":"#/components/schemas/DownloadPackageSummary"},{
           "type":"object","required":["revision","terms_version","password_version","versions"],
           "properties":{
-            "revision":{"type":"integer","format":"int64","minimum":1,"description":"Changes with the label and limits; also the ETag."},
+            "revision":{"type":"integer","format":"int64","minimum":1,"description":"Changes with the label, public link and limits. Also the ETag."},
+            "public_url":{"type":"string","format":"uri","description":"The stable package URL on the public origin when a version is selected and its publication remains eligible."},
             "terms_version":{"type":"integer","format":"int64","minimum":0},
             "password_version":{"type":"integer","format":"int64","minimum":0},
             "versions":{"type":"array","maxItems":50,"items":{
@@ -17729,6 +17983,7 @@
                 "uploaded_at":{"type":"string","format":"date-time"},
                 "grants_issued":{"type":"integer","format":"int64","minimum":0},
                 "transfers":{"type":"integer","format":"int64","minimum":0},
+                "archivable":{"type":"boolean","description":"All grants on this version have expired or been revoked. Public and last-version protections still apply."},
                 "notes":{"type":"string","maxLength":4096,"description":"Changelog notes recipients see on the terms page; at most 4096 UTF-8 bytes."},
                 "notes_revision":{"type":"integer","format":"int64","minimum":0}
               }
@@ -17775,7 +18030,7 @@
           "account_id":{"type":"string","format":"uuid","description":"Only for an account-bound grant."},
           "token":{"type":"string","description":"Bearer token; never stored, shown once."},
           "download_url":{"type":"string","format":"uri"},
-          "terms_url":{"type":"string","format":"uri"}
+          "terms_url":{"type":"string","format":"uri","description":"Browser entry point even when terms are optional. Share the token separately."}
         }
       },
       "DownloadGrantSummary":{
@@ -20097,11 +20352,11 @@
       "AnalyticsTotals": {"type":"object","properties":{"views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0,"description":"Views of home, archive, posts, type and term pages."},"search_views":{"type":"integer","minimum":0,"description":"Referred views from search engines."},"social_views":{"type":"integer","minimum":0,"description":"Referred views from social networks."},"referred_views":{"type":"integer","minimum":0},"direct_views":{"type":"integer","minimum":0},"internal_views":{"type":"integer","minimum":0},"other_referrer_views":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"bot_requests":{"type":"integer","minimum":0}}},
       "AnalyticsArticleViews": {"type":"object","required":["content_id","locale","title","status","views"],"properties":{"content_id":{"type":"string","format":"uuid"},"locale":{"type":"string"},"title":{"type":"string"},"path":{"type":"string"},"status":{"type":"string","enum":["published","unpublished","deleted"]},"type_label":{"type":"string"},"views":{"type":"integer","minimum":0}}},
       "AnalyticsSummary": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"previous_views":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0}}}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
-      "AnalyticsOverview": {"type":"object","properties":{"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
+      "AnalyticsOverview": {"type":"object","properties":{"comparison_available":{"type":"boolean","description":"True when the entire preceding period is within retention. Ignore previous values otherwise."},"not_found_monitor":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"previous_from":{"type":"string","format":"date"},"previous_to":{"type":"string","format":"date"},"totals":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"previous":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."},"not_found":{"type":"integer","minimum":0}}}]},"days":{"type":"array","items":{"allOf":[{"$ref":"#/components/schemas/AnalyticsTotals"},{"type":"object","properties":{"date":{"type":"string","format":"date"},"entrances":{"type":"integer","minimum":0},"not_found":{"type":"integer","minimum":0}}}]}},"top_articles":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"top_listings":{"type":"array","maxItems":5,"items":{"$ref":"#/components/schemas/AnalyticsListing"}},"top_referrers":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}},"top_searches":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}},"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"retention":{"type":"object","properties":{"days":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0},"not_found_days":{"type":"integer","minimum":0},"term_threshold":{"type":"integer","minimum":0}}}}},
       "AnalyticsListing": {"type":"object","required":["kind","ref","locale","views"],"properties":{"kind":{"type":"string","enum":["home","archive","posts","type","term"]},"ref":{"type":"string","description":"Empty for home and archive; the posts page UUID; namespace/key for a type; the term UUID."},"locale":{"type":"string"},"views":{"type":"integer","minimum":0},"title":{"type":"string"},"group":{"type":"string","enum":["category","tag"],"description":"The term kind, for term listings."}}},
       "AnalyticsListingPage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"listing_views":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsListing"}}}},
       "AnalyticsArticlePage": {"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}}}},
-      "AnalyticsArticle": {"type":"object","properties":{"content_id":{"type":"string","format":"uuid"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"by_item":{"type":"array","items":{"type":"integer","minimum":0}}}}},"previous_views":{"type":"integer","minimum":0}}},
+      "AnalyticsArticle": {"type":"object","properties":{"comparison_available":{"type":"boolean","description":"True when the entire preceding period is within retention. Ignore previous values otherwise."},"content_id":{"type":"string","format":"uuid"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"items":{"type":"array","items":{"$ref":"#/components/schemas/AnalyticsArticleViews"}},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"views":{"type":"integer","minimum":0},"by_item":{"type":"array","items":{"type":"integer","minimum":0}}}}},"previous_views":{"type":"integer","minimum":0}}},
       "AnalyticsReferrerPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"host":{"type":"string"},"category":{"type":"string","enum":["search","social","other"]},"views":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"totals":{"$ref":"#/components/schemas/AnalyticsTotals"},"categories":{"type":"object","properties":{"search":{"type":"integer","minimum":0},"social":{"type":"integer","minimum":0},"direct":{"type":"integer","minimum":0},"other":{"type":"integer","minimum":0}}},"entrances":{"type":"integer","minimum":0,"description":"direct_views plus referred_views."}}}]},
       "AnalyticsSearchPage": {"allOf":[{"type":"object","properties":{"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"page":{"type":"integer"},"per_page":{"type":"integer"},"total":{"type":"integer","minimum":0},"items":{"type":"array","items":{"type":"object","properties":{"locale":{"type":"string"},"term":{"type":"string"},"searches":{"type":"integer","minimum":0},"empty":{"type":"integer","minimum":0}}}}}},{"type":"object","properties":{"hidden_terms":{"type":"integer","minimum":0},"hidden_searches":{"type":"integer","minimum":0},"searches":{"type":"integer","minimum":0},"empty_searches":{"type":"integer","minimum":0},"other_searches":{"type":"integer","minimum":0},"threshold":{"type":"integer","minimum":0},"search_days":{"type":"integer","minimum":0}}}]},
       "AnalyticsNotFound": {"type":"object","properties":{"enabled":{"type":"boolean"},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"total":{"type":"integer","minimum":0},"days":{"type":"array","items":{"type":"object","properties":{"date":{"type":"string","format":"date"},"hits":{"type":"integer","minimum":0}}}},"items":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"hits":{"type":"integer","minimum":0},"last_seen":{"type":"string","format":"date-time"}}}},"can_redirect":{"type":"boolean"}}},
@@ -20127,7 +20382,7 @@
           "mode": {"type": "string", "enum": ["runtime", "keyword", "hybrid"]},
           "profile_id": {"type": "string", "maxLength": 64},
           "effective_mode": {"type": "string", "enum": ["keyword", "hybrid"], "description": "Hybrid when at least one configured language has a ready index. Individual requests may still fall back."},
-          "reason": {"type": "string", "enum": ["runtime_unavailable", "profile_unavailable", "keyword_only", "index_unready", "index_unavailable", "index_ready"]},
+          "reason": {"type": "string", "enum": ["runtime_unavailable", "profile_unavailable", "keyword_only", "index_unready", "index_unavailable", "index_partial", "index_ready"]},
           "runtime_profile": {"type": "object", "additionalProperties": false, "required": ["id", "model", "dimensions"], "properties": {"id": {"type": "string", "maxLength": 64}, "model": {"type": "string", "maxLength": 64}, "dimensions": {"type": "integer", "minimum": 1, "maximum": 4096}}},
           "indexes": {"type": "array", "maxItems": 32, "items": {"type": "object", "additionalProperties": false, "required": ["locale", "ready"], "properties": {"locale": {"type": "string", "maxLength": 35}, "ready": {"type": "boolean"}}}}
         }
@@ -20762,6 +21017,7 @@
                   "$ref": "#/components/schemas/Value"
                 }
               },
+              "purged_section": {"type":"boolean","description":"A pinned section was purged, preventing restoration."},
               "term_ids": {
                 "type": [
                   "array",
@@ -20841,6 +21097,7 @@
       "VideoCompanions": {
         "type":"object","additionalProperties":false,"required":["subtitles"],
         "properties":{
+          "revision":{"type":"string","pattern":"^[0-9a-f]{64}$","description":"Selection revision returned by the server. Return this value on PUT to reject concurrent changes. Omitting it preserves unconditional writes for existing callers."},
           "poster_version_id":{"type":["string","null"],"format":"uuid","description":"An image version with an approved inline rendition. Omitted or null means no poster."},
           "subtitles":{"type":"array","maxItems":32,"items":{
             "type":"object","additionalProperties":false,"required":["version_id","locale","label"],
@@ -20979,6 +21236,9 @@
           {"$ref": "#/components/schemas/MediaVersion"},
           {"type":"object","required":["attached"],"properties":{
             "attached":{"type":"boolean","description":"An article revision, download package or video references this version, or with view=files any version of the file."},
+            "used_by_revision":{"type":"boolean","description":"Referenced by an article revision. Returned only when true on the file's version list."},
+            "used_by_package":{"type":"boolean","description":"Referenced by a download package. Returned only when true on the file's version list."},
+            "used_by_video":{"type":"boolean","description":"Referenced as a video poster or subtitles. Returned only when true on the file's version list."},
             "version_count":{"type":"integer","description":"Versions of the logical file; only with view=files."}
           }}
         ]
@@ -21294,6 +21554,16 @@
             "description": "The public part of the General settings: the site's time zone, date and time formats and week start.",
             "properties": {"time_zone": {"type": "string"}, "date_format": {"type": "string"}, "time_format": {"type": "string"}, "week_start": {"type": "integer"}}
           },
+          "seo_preview": {
+            "type": "object",
+            "description": "Public text defaults for search and social previews, with site titles keyed by article locale and overrides keyed by content type.",
+            "properties": {
+              "title_pattern": {"type":"string"}, "title_separator": {"type":"string"}, "description": {"type":"string"},
+              "social_title": {"type":"string"}, "social_description": {"type":"string"},
+              "site_titles": {"type":"object","additionalProperties":{"type":"string"}},
+              "types": {"type":"object","additionalProperties":{"type":"object","properties":{"title_pattern":{"type":"string"},"description":{"type":"string"}}}}
+            }
+          },
           "site_languages": {
             "type": "object",
             "description": "The public host's languages from the Reading settings: the default language is served at /, every other language below /<tag>/.",
@@ -21424,7 +21694,9 @@
           {"type":"object","required":["members"],"properties":{
             "members":{"type":"array","items":{"allOf":[
               {"$ref":"#/components/schemas/EditorialCampaignAction"},
-              {"type":"object","required":["title","locale"],"properties":{"title":{"type":"string"},"locale":{"type":"string"}}}
+              {"type":"object","required":["title","locale"],"properties":{
+                "title":{"type":"string"},"locale":{"type":"string"},"pending_schedule":{"$ref":"#/components/schemas/Schedule"}
+              }}
             ]}},
             "receipt":{"type":"array","items":{"type":"object","required":["content_id","schedule_id","generation"],"properties":{
               "content_id":{"type":"string","format":"uuid"},"schedule_id":{"type":"string","format":"uuid"},"generation":{"type":"integer","minimum":1}
@@ -21445,7 +21717,7 @@
       },
       "ScheduleInput": {
         "type": "object",
-        "description": "Register one action for the article's locale edition. Replace and withdraw require the exact current live revision and publication generation. A bounded launch atomically arms withdrawal of only the edition it publishes. A launch that misses its window does not publish.",
+        "description": "Register one action for the article's locale edition. First publication requires that the article stay unpublished until launch. Replace and withdraw require the exact current live revision and publication generation. A bounded launch atomically arms withdrawal of only the edition it publishes. A launch that misses its window does not publish.",
         "properties": {
           "action": {"type": "string", "enum": ["publish", "replace", "withdraw"], "default": "publish"},
           "expected_public_revision": {"type": "integer", "format": "int64", "minimum": 1},

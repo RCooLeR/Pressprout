@@ -81,7 +81,6 @@
     "The address could not be confirmed. Try again later.": "Адресът не може да бъде потвърден. Опитайте отново по-късно",
     "Password saved. Sign in with your username and new password.": "Паролата е запазена. Влезте с потребителското си име и новата парола.",
     "Choose your password": "Изберете парола",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Тази връзка за покана е невалидна или е изтекла. Помолете администратора на сайта да ви покани отново.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Добре дошли! Изберете парола за профила, към който сте поканени, и след това влезте с потребителското име от имейла.",
     "Saving…": "Запазване…",
     "Save password": "Запази паролата",
@@ -94,7 +93,9 @@
     "Pressprout recovery codes": "Кодове за възстановяване на Pressprout",
     "Use a recovery code": "Използване на код за възстановяване",
     "Use your authenticator app": "Използване на приложението за удостоверяване",
-    "Recovery code": "Код за възстановяване"
+    "Recovery code": "Код за възстановяване",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Валидността на този ключ за настройка изтече. Започнете настройката отначало и заменете стария запис в приложението за удостоверяване.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Връзката в поканата е невалидна или е с изтекъл срок. На страницата за вход заявете промяна на паролата с потребителското си име или помолете администратора на сайта да ви изпрати връзка за промяна на паролата."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Конвертиране на WordPress ACF текст",
@@ -240,7 +241,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "Заявка за възстановяване на съхранение не е налична. Дръжте тази страница отворена, докато резултатът от заявката е неизвестен.",
     "Loading approved image request…": "Зареждане на одобрено искане за изображение...",
     "Loading recent image requests…": "За да се зареждат последните искания за изображения...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Проверявайте и разрешавайте или изрично изоставяйте несигурни искания за изображения, преди да започнете друг.",
     "Image brief": "Кратко изображение",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Използвайте най-много 4096 UTF-8 байта в изображението.",
     "Retry same image request": "Повтаряне на същото искане за изображение",
@@ -252,7 +252,6 @@
     "Model:": "Моделът :",
     "Request": "Искане",
     "Result code:": "Код на резултата:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Завършването на доставчика е неизвестно. Обновите това искане или изрично го изоставете, преди да започнете друго. Отказът не доказва, че доставчикът е спрял или че не са направени разходи.",
     "Abandon uncertain request": "Отхвърляне на несигурни искания",
     "Cancel image request": "Отмяна на искане за изображение",
     "The generated version is private.": "Създадената версия е частна.",
@@ -282,7 +281,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "Добавянето на това изображение ще надхвърли границата на тялото от 2 MiB. На първо място, съкратете тялото.",
     "There is no proposed image to add.": "Няма предложение за добавяне на изображение.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "Представената картина се промени, докато това предложение беше преразгледано. Вашата текуща селекция се запазва.",
-    "The request could not be completed.": "Заявлението не може да бъде завършено."
+    "The request could not be completed.": "Заявлението не може да бъде завършено.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Резултатът от някои заявки за изображения е неизвестен. Проверете състоянието им, преди да изпратите заданието отново.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Не е ясно дали доставчикът е приключил работа. Проверете заявката, преди да изпратите заданието отново. Отказът от заявката не гарантира, че доставчикът е спрял работа или че няма начислени разходи.",
+    "Load older image requests": "Зареждане на по-стари заявки за изображения",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Този работен процес използва друг доставчик или друга рецепта. Оставете процес с първоначалната конфигурация да работи, докато задачите му приключат или отмяната им бъде потвърдена."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Проверете точните фрази",
@@ -410,7 +413,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "Съвети за богат текст трябва да запазят първоначалните граници и не могат да добавят прекъсвания на линии.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Това поле се промени. Запазете редактирането си или поискайте нови предложения след записване.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Запазете границите на богатия текст и структурните линии без промяна.",
-    "The request could not be completed.": "Заявлението не може да бъде завършено."
+    "The request could not be completed.": "Заявлението не може да бъде завършено.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Поправете HTML кода на основното съдържание или отменете промените в кода, преди да добавите текст към съдържанието."
   },
   "article-messages": {
     "Language": "Език",
@@ -531,7 +535,16 @@
     "This recovery copy is no longer available.": "Това копие за възстановяване вече не е достъпно.",
     "This account cannot recover edits for this locale.": "Този акаунт не може да възстанови редактиране за този сайт.",
     "The content type for this recovery copy is unavailable.": "Типът на съдържанието за това копие за възстановяване не е наличен.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "Паролата е актуализирана и проектът е променен. Прегледайте текущия проект, преди да спестите отново."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "Паролата е актуализирана и проектът е променен. Прегледайте текущия проект, преди да спестите отново.",
+    "Review source article ↗": "Преглед на изходната статия ↗",
+    "Use this source revision": "Използване на тази редакция на източника",
+    "Revoke preview link": "Отмяна на връзката за предварителен преглед",
+    "Cancel": "Отказ",
+    "Revision {revision} is scheduled for publication at {time}.": "Публикуването на редакция {revision} е насрочено за {time}.",
+    "Withdraw and cancel scheduled publication": "Сваляне от публикация и отмяна на насроченото публикуване",
+    "Withdraw and keep scheduled publication": "Сваляне от публикация и запазване на насроченото публикуване",
+    "The restored draft omits terms no longer available in this language.": "Възстановената чернова не включва термини, които вече не са налични на този език.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Първоначалната редакция не е налична. Промените ви все още се пазят в този браузър, но не могат да се обединят автоматично."
   },
   "article-module-actions": {
     "Module actions": "Модулни дейности",
@@ -578,7 +591,8 @@
     "Desktop": "Десктопът",
     "Mobile": "Мобилен",
     "{count} / {limit} characters": "{count} / {limit} Характеристики",
-    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета."
+    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета.",
+    "Suggested snippet from article text": "Предложен откъс от текста на статията"
   },
   "block-messages": {
     "Add media": "Добавяне на медия",
@@ -1076,7 +1090,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Тази следа вече не е налична в този случай. Освежете, за да видите текущите образци.",
     "Retry trace": "Ретри следа",
     "Loading request traces…": "Заявка за зареждане на следи...",
-    "Sampling is disabled. Set {variable} when starting the server.": "Изпитването е с увреждания. Настройка {variable} при стартиране на сървъра.",
     "No sampled requests on this instance yet.": "Все още няма извадени заявки по този случай.",
     "Request diagnostics": "Заявка за диагностика",
     "Publication events from the site's database, and request traces sampled by this server instance.": "Събития за публикуване от базата данни на сайта и следи от заявки, взети от този сървър.",
@@ -1109,7 +1122,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "Изпитването е изключено.",
+    "HTML caching is disabled on this instance.": "Кеширането на HTML е изключено за тази инсталация."
   },
   "diagnostics": {
     "Module action": "Модул за действие",
@@ -1180,7 +1195,8 @@
     "Discussion policy saved.": "Политическата дискусия е спасена.",
     "Discussion policy changed. Check the current setting and save again.": "Промени се политиката на дискусиите. Проверете текущата настройка и запишете отново.",
     "Discussion status updated.": "Актуализирано състояние на дискусията.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Този коментар се промени, докато го преглеждате. Проверете текущото състояние, преди да опитате отново."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Този коментар се промени, докато го преглеждате. Проверете текущото състояние, преди да опитате отново.",
+    "Pending comments": "Коментари в изчакване"
   },
   "download-limits": {
     "Grant quota": "Квота за субсидиране",
@@ -1258,7 +1274,12 @@
     "Withdraw": "Оттегляне",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Изберете бъдещо време за всяко действие и изберете събитието, когато се повтаря местно време.",
     "Due at ({timezone})": "Връзка към ({timezone})",
-    "Campaign authorized": "Оторизирана кампания"
+    "Campaign authorized": "Оторизирана кампания",
+    "Pending action to replace": "Чакащо действие за замяна",
+    "Replace the pending actions shown above": "Замяна на чакащите действия по-горе",
+    "End at (optional)": "Край на (опционално)",
+    "End time occurrence": "Време на приключване на събитията",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Изберете валидно крайно време след публикуването. Ако местното време се повтаря, изберете неговото възникване."
   },
   "editorial-review": {
     "Decision recorded": "Решението е записано",
@@ -1314,7 +1335,12 @@
     "Comment added.": "Как се добавя.",
     "Review requested.": "Прегледът е поискан.",
     "Review decision saved.": "Решението е спасено.",
-    "The preview server returned an invalid URL.": "Серверът за предварително преглеждане върна невалиден URL."
+    "The preview server returned an invalid URL.": "Серверът за предварително преглеждане върна невалиден URL.",
+    "Decision recorded by {username}": "Решението е записано от {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "След като заявите преглед, тази и всички бъдещи редакции на статията ще изискват независимо одобрение преди публикуване.",
+    "No independent publisher is available for this language.": "Няма независим издател за този език.",
+    "Update reviewer": "Актуализиране на рецензента",
+    "Reviewer updated.": "Рецензентът е актуализиран."
   },
   "editorial-tools": {
     "Loading editorial tools…": "Зареждане на редакционни инструменти...",
@@ -1387,7 +1413,8 @@
     "The cover image changed in your working draft.": "Снимката на корицата се променя в работния ви проект.",
     "The proposed image is unavailable as a cover.": "Предложеното изображение не е достъпно като корица.",
     "The request could not be completed.": "Заявлението не може да бъде завършено.",
-    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета."
+    "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета.",
+    "Discard proposal and replace external access token": "Отхвърляне на предложението и замяна на токена за външен достъп"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1652,7 +1679,14 @@
     "Body, fields and categories change in Edit.": "Тяло, полета и категории се променят в Edit.",
     "Choose a valid future time in your local time zone.": "Изберете валидно бъдещо време в местната си часова зона.",
     "Choose which occurrence of this local time to schedule.": "Изберете кое събитие на това местно време да планирате.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Добавяне на етикет към черновите",
+    "Remove tag from drafts": "Премахване на етикет от черновите",
+    "Select articles in one language to edit tags.": "За да редактирате етикети, изберете статии на един език.",
+    "No matching articles in Trash.": "В кошчето няма съответстващи статии.",
+    "Manage the pending schedule in Edit.": "Управлявайте предстоящото публикуване в „Редактиране“.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Пропуснато. Преди да направите статията частна, уредете предстоящото публикуване в „Редактиране“.",
+    "Draft revision {revision} saved. Could not change the status.": "Редакция {revision} на черновата е запазена. Състоянието не можа да се промени."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",
@@ -1667,9 +1701,18 @@
     "Article deleted permanently.": "Статията е изтрита окончателно.",
     "{count} articles deleted permanently.": "{count} статии са изтрити окончателно.",
     "Menu items removed: {count}.": "Изтрити са следните елементи: {count}.",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Други статии все още вграждат този раздел, или работникът доставя своите събития. Опитайте отново по-късно"
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Запазена редакция все още включва този раздел или работен процес доставя събитията му."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Публичен адрес",
+    "Publish": "Публикуване",
+    "Unpublish": "Спиране на публикацията",
+    "Public": "Публично",
+    "Copied": "Копирано",
+    "Load more": "Зареждане на още",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "Всеки може да изтегли публикуваната версия. Добавянето на парола, условия или квоти деактивира публичната връзка.",
+    "Download created.": "Изтеглянето е създадено.",
+    "The log contains no IP addresses, browsers or reader names.": "Дневникът не съдържа IP адреси, браузъри или имена на читатели.",
     "Downloads": "Изтегляния",
     "All downloads": "Всички изтегляния",
     "Add new": "Добавете нови",
@@ -1727,7 +1770,7 @@
     "Expires {date}": "Изтегляне {date}",
     "Expired {date}": "Изчезнали {date}",
     "Pinned to an article": "Пълен на статия",
-    "Open": "Отваряне",
+    "Private": "Частно",
     "Loading the download…": "За да изтеглите Download...",
     "This download does not exist on this site.": "Този изтегляне не съществува на този сайт.",
     "Back to all downloads": "Назад към всички изтегляния",
@@ -1826,7 +1869,6 @@
     "Failed responses": "Неуспешни отговори",
     "Unfinished requests": "Недовършени заявки",
     "Export CSV": "Износ CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "В дневниците се допускат само промени и искания за файлове: няма IP адреси, браузъри или имена на читатели. Всеки от тях носи името на гранта, който го е направил.",
     "Filter the log": "Филтрирайте лога",
     "All events": "Всички събития",
     "Filter": "Филтриране",
@@ -1873,7 +1915,6 @@
     "Save": "Запазване",
     "Title saved.": "Заглавието е спасено.",
     "The download changed elsewhere and was reloaded.": "Изтеглянето се промени на друго място и беше презаредено.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download създаден от. Издайте безвъзмездни средства за версиите по-долу или с командния ред.",
     "Enter a whole number from 1 to 9223372036854775807.": "Въведете цяло число от 1 до 9223372036854775807.",
     "Enter a date and time in UTC.": "Въведете дата и час в UTC.",
     "Choose a time in the future.": "Изберете време в бъдеще.",
@@ -1941,15 +1982,19 @@
     "Copy": "Копиране",
     "Token copied.": "Токенът е копиран.",
     "Could not copy. Select the token and copy it by hand.": "Не мога да копирам. Изберете токена и го копирайте ръчно.",
-    "Download URL": "Изтегляне URL",
-    "Terms URL": "Съвпадение за: URL",
     "Done": "Готово",
     "Download changed": "Промени в Download",
     "Version removed": "Версия премахната",
     "{count} downloads revoked.": {
       "one": "Достъпът до {count} изтегляне е отменен.",
       "other": "Достъпът до {count} изтегляния е отменен."
-    }
+    },
+    "Direct download URL": "URL за директно изтегляне",
+    "Browser link": "Връзка за браузър",
+    "Account ID": "ID на профила",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "Свързаната статия е променена или вече не е публична. Създайте ново изтегляне за текущата публична редакция и заменете старите връзки и разрешения за достъп.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Да се архивира ли {name}? Предишните разрешения, бележки и изтегляния ще останат в историята. За да възстановите версията, добавете я отново.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Изпратете на получателя връзката за браузър и споделете токена отделно. Директният URL изисква удостоверяване."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "Редакторът",
@@ -2111,7 +2156,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "Искате да изтриете “{title}”? Статии, които го използват запазват блоковете си.",
     "Save": "Запазване",
     "Product reference": "Препратка към продукт",
-    "Select an approved product offer.": "Изберете одобрена продуктова оферта."
+    "Select an approved product offer.": "Изберете одобрена продуктова оферта.",
+    "Refresh patterns": "Обновяване на образците",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Блок {number} в „{title}“ сочи към раздел, който не е наличен тук. Изберете заместител, за да вмъкнете образеца."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2140,7 +2187,13 @@
     "Add media": "Добавяне на медия",
     "Insert into article": "Включете в статията",
     "This content type has no body text. Use the title and its fields.": "Този тип съдържание няма текст на тялото. Използвайте заглавието и неговите полета.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Тази статия все още има текст на тялото от преди. Спасяването му премахва тялото; предишните ревизии го запазват."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Тази статия все още има текст на тялото от преди. Спасяването му премахва тялото; предишните ревизии го запазват.",
+    "Restore from Trash": "Възстановяване от кошчето",
+    "Choose a language": "Изберете език",
+    "Could not load translations.": "Не мога да превеждам преводи.",
+    "Make revision {revision} public": "Редакция {revision} да стане публична",
+    "Make revision {revision} private": "Редакция {revision} да стане частна",
+    "Publish draft revision {revision}": "Публикуване на редакция {revision} на черновата"
   },
   "features/editor/fields/design": {
     "Content": "Съдържание",
@@ -2258,7 +2311,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} редактира тази статия. Редактирането е на пауза, докато напусне или го поемете вие.",
     "You are editing this article. Others can read it until you leave.": "Редактирате тази статия. Другите могат да я четат, докато не напуснете.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Актуализациите на живо не са налични. Запазването пак проверява за по-нови ревизии.",
-    "Dismiss": "Затваряне"
+    "Dismiss": "Затваряне",
+    "Your editing session expired. Try taking over again.": "Сесията ви за редактиране изтече. Опитайте отново да поемете контрола.",
+    "This account cannot edit this article.": "Този профил няма право да редактира статията.",
+    "Could not take over. Try again.": "Неуспешно поемане на контрола. Опитайте отново."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO проверка",
@@ -2503,7 +2559,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Изберете променлива, за да я поставите в курсора. Неизвестните променливи не могат да бъдат запазени.",
     "Template saved. New messages use it right away.": "Храмът е спасен. Нови съобщения го използват веднага.",
     "The template cannot be saved. Correct the marked problems.": "Храмът не може да бъде спасен. Корекция на отбелязаните проблеми.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Този храм се променя другаде. Сега редакторът показва запазената версия; прилагайте промените си отново.",
     "Could not save the template.": "Не може да спаси храма.",
     "The built-in text applies again.": "Вграденият текст се прилага отново.",
     "Could not reset the template.": "Не можех да възстановя храма.",
@@ -2723,9 +2778,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Шаблонът е променен другаде. Сравнете черновата си със запазения текст по-долу.",
+    "Reapply draft": "Повторно прилагане на черновата",
+    "Keep only one route for {sender}.": "Оставете само един маршрут за {sender}.",
+    "The message content has expired and cannot be resent.": "Срокът за съхранение на съдържанието на съобщението изтече и то не може да се изпрати отново."
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Тази версия не е налична.",
     "Media Library": "Медийна библиотека",
     "Media rights": "Права на медиите",
     "Add new media file": "Добавяне на нови медийни файлове",
@@ -2861,7 +2921,6 @@
     "Newest": "НОВИН",
     "Show this version": "Покажи тази версия",
     "Upload a new version": "Качване на нова версия",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Новата версия запазва мястото на този файл в библиотеката и започва с алт-текста, заглавията, описанието и правата на тази версия, които след това можете да редактирате. Статиите запазват версията, която вече използват, докато редакторът не я замени.",
     "Drop a file to upload": "Изтеглете файл за качване",
     "Select a file": "Изберете файл",
     "Replacement file": "Заместващи файлове",
@@ -2895,7 +2954,15 @@
     "Library defaults · {language}": "Библиотека на библиотеката - {language}",
     "The library alt text and caption could not be loaded.": "Алт текстът и подзаглавието на библиотеката не може да се зареждат.",
     "The article keeps its own copy; edit it there.": "Статията запазва собствено копие; редактирайте го там.",
-    "Select a file to see its details.": "Изберете файл, за да видите подробностите му."
+    "Select a file to see its details.": "Изберете файл, за да видите подробностите му.",
+    "Article revision": "Редакция на статията",
+    "Video poster or subtitles": "Обложка на видеото или субтитри",
+    "Some selected files are no longer available. Review your selection and try again.": "Някои избрани файлове вече не са налични. Проверете избора си и опитайте отново.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "Изображенията за SEO трябва да са във формат JPEG, PNG, GIF или WebP. SVG не е наличен.",
+    "Approve inline image": "Одобряване на изображението в текста",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Обложката е скрита от посетителите. След одобрение изображението веднага става достъпно в целия сайт, дори ако субтитрите не се запазят.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Друг редактор промени обложката или субтитрите. Копирайте промените си преди презареждане.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Новата версия запазва мястото на файла в библиотеката и копира алтернативния текст, надписите, описанието и правата от най-новата версия ({source}). След това можете да ги редактирате. Статиите запазват версията, която използват, докато редактор не я замени."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3099,7 +3166,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Нито едно меню на този език няма ключ „{key}“, така че това място не показва меню.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Откъснато от предишна тема. Изчистете го или го запазете за тема, която показва това местоположение.",
     "Save changes": "Запазване на промените",
-    "Primary menu": "Основно меню"
+    "Primary menu": "Основно меню",
+    "Selected locations will change when you save this menu with items.": "Избраните места за показване ще се променят, когато запазите менюто с елементи.",
+    "Add an item before assigning this menu to a display location.": "Добавете елемент, преди да зададете място за показване на менюто.",
+    "The menu was saved, but its display locations could not be updated.": "Менюто е запазено, но местата му за показване не можаха да се актуализират.",
+    "Retry display locations": "Нов опит за актуализиране на местата за показване"
   },
   "features/overview/overview-messages": {
     "Overview": "Общ преглед",
@@ -3255,7 +3326,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Страницата не можа да се премахне. Коренът на раздел на сайта остава, докато разделът не бъде изтрит.",
     "Pages outside the tree": "Страници извън дървото",
     "Only pages appear here. Articles of other types join the tree through the API.": "Тук се показват само страници. Статиите от други типове влизат в дървото чрез API.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Повече от 500 страници са извън дървото; показани са първите 500.",
     "Every page is in the tree.": "Всички страници са в дървото.",
     "Title": "Заглавие",
     "Languages": "Езици",
@@ -3328,7 +3398,15 @@
     "This page is already the root of a site section.": "Тази страница вече е корен на раздел на сайта.",
     "The site section could not be saved.": "Разделът на сайта не можа да се запази.",
     "Reload": "Презареждане",
-    "Open the page tree": "Отваряне на дървото на страниците"
+    "Open the page tree": "Отваряне на дървото на страниците",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Тази страница е корен на раздел от сайта. Администратор на сайта може да включи отново „Раздели на сайта“, за да я управлява.",
+    "The tree changed. Review the updated tree and try again.": "Дървото е променено. Прегледайте обновеното дърво и опитайте отново.",
+    "The page tree is full.": "Дървото на страниците е пълно.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Добавени страници: {completed} от {total}. Неуспешно добавяне на „{title}“. {cause}",
+    "Spaces left in the tree: {remaining}": "Свободни места в дървото: {remaining}",
+    "Select fewer pages to fit the tree.": "Изберете по-малко страници, за да се поберат в дървото.",
+    "Menu language": "Езиково меню",
+    "Pages without a menu in their language show no navigation links.": "Страниците без меню на своя език не показват връзки за навигация."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3711,7 +3789,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Единният вход е изключен.",
+    "Settings › Modules": "Настройки › Модули",
+    "Checking sign-in providers…": "Проверка на доставчиците на услуги за вход…",
+    "Could not check sign-in providers.": "Неуспешна проверка на доставчиците на услуги за вход."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Търсене заглавие",
@@ -3976,7 +4058,13 @@
     "Keep my edits": "Запази моите издания",
     "Use saved details": "Използвайте запазените детайли",
     "Your network access is no longer available.": "Достъпът до мрежата ви вече не е наличен.",
-    "Discard your unsaved directory edits?": "Изхвърлете незапазените си директории?"
+    "Discard your unsaved directory edits?": "Изхвърлете незапазените си директории?",
+    "Cancel reservation for {name}": "Отмяна на резервацията за {name}",
+    "Unregister {name}": "Отмяна на регистрацията на {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Да се отмени ли резервацията за {name} и да се освободят ли ключът и адресите ѝ?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Да се премахне ли {name} от указателя? Инсталацията и внедрените маршрути ще останат непроменени.",
+    "Directory entry removed.": "Записът е премахнат от указателя.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Записът не можа да се премахне. Обновете списъка със сайтове, за да проверите за промени. Резервациите не могат да се отменят след началото на подготовката на ресурсите."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Пермалинките",
@@ -4085,7 +4173,9 @@
     "Use saved settings": "Използвайте запазените настройки",
     "Could not save reading settings. Check that each chosen page is still public.": "Не можете да запишете настройките за четене. Проверете дали всяка избрана страница все още е публична.",
     "The default language is served at /. Every other language is served at /<code>/.": "Езикът по подразбиране се обслужва на /. Всички останали езици се обслужват на /<code>/.",
-    "Served at {path}": "Почивка на {path}"
+    "Served at {path}": "Почивка на {path}",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Изберете различни страници за началната страница и страницата с публикации или изчистете избора за страницата с публикации.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Езикът е променен другаде. Ако запазите промените си, езикът ще остане. Премахнете го отново, за да потвърдите изтриването."
   },
   "features/settings/search-messages": {
     "Search settings": "Настройки на търсенето",
@@ -4107,7 +4197,8 @@
     "Ready": "Готов",
     "Not ready": "Не е готов",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Промените важат за всички сървъри. Данните за връзка и инсталираните модели се управляват от оператора на сървъра.",
-    "Desired mode: {mode}": "Желан режим: {mode}"
+    "Desired mode: {mode}": "Желан режим: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "За някои езици е налично търсене с класиране на резултатите. За останалите се използва търсене по ключови думи."
   },
   "features/settings/settings-messages": {
     "General": "Генералът",
@@ -4402,8 +4493,6 @@
     "Unreadable manifest": "Неразбираемият манифест",
     "No bundles in the backups folder.": "Няма бутони в папката за резервни копия.",
     "A bundle without a manifest did not finish or is still being written.": "Бутон без манифест не е завършен или все още се пише.",
-    "{count} older bundles are not listed.": "{count} не са включени в списъка.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "В папката има над 500 записи; само първите 500 са прочетени.",
     "Where backups are read": "Къде се четат резервните копия",
     "Folder": "Фолдера",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Десктопът чете само манифестите в тази папка на сървъра. Тя не може да стартира, изтегли или възстанови резервно копие.",
@@ -4498,7 +4587,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Последни импортирания",
+    "Older imports": "По-стари импортирания",
+    "Details omitted from the report: {count}": "Пропуснати подробности в отчета: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Правилото е променено другаде. Изберете „Редактиране“ в обновения списък, прегледайте последните стойности и приложете промените си отново.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Резултатът от архивирането на {bundle} е неизвестен. Обновете папката и проверете пакета, преди да опитате отново."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Таксиномия",
@@ -4608,7 +4702,10 @@
     "Could not load the terms.": "Не можех да напълня условията.",
     "Could not load the site languages.": "Не може да се зарежда езиците на сайта.",
     "Unknown taxonomy": "Неизвестна таксономия",
-    "This address names no taxonomy.": "Този адрес не се нарича таксономия."
+    "This address names no taxonomy.": "Този адрес не се нарича таксономия.",
+    "Current parent": "Текущ родителски елемент",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Запазените потребителски полета и пренасочванията от предишни адреси на архива на този език ще бъдат изтрити.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Подкатегориите се преместват едно ниво нагоре само при изтриване на последния превод на родителската категория."
   },
   "features/themes/themes-messages": {
     "Themes": "Теми",
@@ -4848,7 +4945,9 @@
     "Enter a colour as #rrggbb.": "Въведете цвят като #rrggbb.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Въведете число с px, rem, em, ch, ex, vw, vh или %.",
     "Enter font families separated by commas; quote names with spaces.": "Въведете семейства от шрифтове, разделени с комади; цитиране на имена с пространства.",
-    "Choose one of the options.": "Изберете една от опциите."
+    "Choose one of the options.": "Изберете една от опциите.",
+    "Review restore to default": "Преглед на възстановяването на стойностите по подразбиране",
+    "Save or discard changes before activating a release.": "Запазете или отхвърлете промените, преди да активирате издание."
   },
   "features/types/types-messages": {
     "All types": "Всички видове",
@@ -5294,7 +5393,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "Определете задължителните полета преди създаването на типа. След това можете да добавяте само незадължителни полета.",
+    "Type created. Settings were not saved.": "Типът е създаден. Настройките не са запазени.",
+    "Retry settings": "Нов опит за запазване на настройките",
+    "Schema update to version {version} is pending ({phase}).": "Предстои актуализация на схемата до версия {version} ({phase}).",
+    "Resume": "Продължаване",
+    "Hide from editor": "Скриване от редактора",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Стойностите остават достъпни за темите и API. Могат да се скриват само незадължителни полета без стойности по подразбиране и без зависими правила.",
+    "New fields on a registered type must be optional.": "Новите полета на регистриран тип трябва да са незадължителни.",
+    "A saved optional field can become required only with conditional logic.": "Запазено незадължително поле може да стане задължително само чрез условна логика."
   },
   "features/users/identity-messages": {
     "Add role": "Добавете роля",
@@ -5409,7 +5517,14 @@
     "Sent {username} a password reset link": "На {username} е изпратена връзка за нулиране на паролата",
     "{username} made new recovery codes": "{username} създаде нови кодове за възстановяване",
     "{username} signed in with a recovery code": "{username} влезе с код за възстановяване",
-    "Unused recovery codes left: {count}": "Оставащи неизползвани кодове за възстановяване: {count}"
+    "Unused recovery codes left: {count}": "Оставащи неизползвани кодове за възстановяване: {count}",
+    "You can only manage roles with capabilities you have.": "Можете да управлявате само роли с права, които имате и вие.",
+    "Transferred article {article} from {previous} to {username}": "Статията {article} е прехвърлена от {previous} на {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "Запазете или отменете промените в разрешенията, преди да нулирате приложението за удостоверяване.",
+    "Cancel pending change": "Отмяна на чакащата промяна",
+    "Pending change canceled.": "Чакащата промяна е отменена.",
+    "There is no pending change. Reload the page.": "Няма чакаща промяна. Презаредете страницата.",
+    "Linked, provider unavailable": "Свързано, доставчикът е недостъпен"
   },
   "features/users/notification-messages": {
     "Notifications": "Известия",
@@ -5567,7 +5682,6 @@
     "Scope": "Обхватът",
     "Whole site only": "Само целият сайт",
     "One language required": "Езикът, който се изисква",
-    "Any language or article": "Всеки език или статия",
     "Read drafts": "Прочетете проектите",
     "Publish": "Публикуване",
     "Moderate discussion": "Умерено обсъждане",
@@ -5647,7 +5761,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "Потребителят е добавен. Имейлът с покана е на път; връзката в него работи 72 часа.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Изпратете връзка за нулиране на паролата до адреса за възстановяване на този профил. Връзката работи веднъж, 30 минути.",
     "Reset link sent.": "Връзката за нулиране е изпратена.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Връзка, изпратена през последните 30 минути, все още работи. Помолете потребителя да провери пощата си.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Този профил няма адрес за възстановяване. Помолете титуляря да добави такъв в профила си.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Този сървър не изпраща имейли за профили. Задайте нова парола с pressprout user recover.",
     "Could not send the reset link.": "Връзката за нулиране не можа да бъде изпратена.",
@@ -5688,7 +5801,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Всички езици или един език",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Връзката за покана или промяна на паролата все още е валидна. Помолете потребителя да провери пощата си.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Загубихте устройството си? Помолете друг администратор да нулира приложението ви за удостоверяване в „Потребители“. След като потвърди самоличността ви, оператор на сървъра може също да изпълни pressprout user authenticator-reset.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Неуспешно излизане от всички други сесии. Изберете „Изход от всички други сесии“, за да опитате отново."
   },
   "field-default": {
     "Enter valid text without null characters.": "Въведете валиден текст без нулеви знаци.",
@@ -5797,7 +5914,9 @@
     "{label}, saved draft": "{label}, спасен проект",
     "Revision {revision} · {title} · {date} · {actor}": "Редакция {revision} · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, от името на {editor}",
-    "{agent}, on behalf of a removed account": "{agent}, от името на премахнат акаунт"
+    "{agent}, on behalf of a removed account": "{agent}, от името на премахнат акаунт",
+    "Assigned term IDs": "ID на зададените термини",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Редакция {revision} не може да се възстанови, защото раздел за многократна употреба е окончателно изтрит."
   },
   "image-picker-messages": {
     "Preview image": "Предварително изображение",
@@ -5936,7 +6055,9 @@
     "Inspect source revision {rev}": "Проверка на източника {rev}",
     "Retry source revision": "Ревизия на източника",
     "Source blocks and fields": "Източни блокове и полета",
-    "Acknowledge this source revision": "Приемете тази преглед на източника"
+    "Acknowledge this source revision": "Приемете тази преглед на източника",
+    "The source edition is in the trash.": "Изходното издание е в кошчето.",
+    "You do not have access to the source edition.": "Нямате достъп до изходното издание."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Сравнение на преобладаващите издания",
@@ -6041,7 +6162,8 @@
     "Inline image": "Интерактивно изображение",
     "Gallery image": "Галерия Снимки",
     "Publish": "Публикуване",
-    "Withdraw": "Оттегляне"
+    "Withdraw": "Оттегляне",
+    "Earlier revisions": "Предишни редакции"
   },
   "rich-editor-messages": {
     "Paragraph text": "Текст на параграф",
@@ -6097,12 +6219,15 @@
     "Visual": "Визуалният",
     "HTML source": "HTML Източник",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Този HTML има съдържание, което визуалният редактор не може да запази. Редактирайте HTML източника, за да използвате визуалния редактор.",
-    "Try a smaller edit or switch to HTML source.": "Опитайте по-малки редактиране или превключване на HTML източник."
+    "Try a smaller edit or switch to HTML source.": "Опитайте по-малки редактиране или превключване на HTML източник.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Някои поставени връзки са премахнати, защото целевите им адреси или атрибути не се поддържат."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "HTML ще надхвърли {size} KiB.",
     "The field would exceed {count} content nodes.": "Полето ще надхвърли {count} съдържание възли.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "Форматирането ще надхвърли {depth} нива от HTML гнезди."
+    "The formatting would exceed {depth} levels of HTML nesting.": "Форматирането ще надхвърли {depth} нива от HTML гнезди.",
+    "The article would exceed {count} blocks.": "Броят на блоковете в статията би надвишил лимита ({count}).",
+    "The article would exceed {count} list items.": "Броят на елементите на списъци в статията би надвишил лимита ({count})."
   },
   "schedule-messages": {
     "Publish": "Публикуване",
@@ -6173,7 +6298,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Няма планове за тези дати. Променете датите или филтрите или отворете статия, за да я планирате.",
     "Untitled article": "Беззаглавна статия",
     "Ends": "Край",
-    "Load more schedules": "Повече графици за зареждане"
+    "Load more schedules": "Повече графици за зареждане",
+    "Load more schedules to see the rest of this day.": "Заредете още насрочени публикации, за да видите останалите събития за деня."
   },
   "schema-messages": {
     "text": "текстът",
@@ -6444,7 +6570,6 @@
     "Signed proposal received.": "Получаване на подписано предложение.",
     "Source revocation accepted. The local edition is retained.": "Източник оттегляне е прието. Местното издание се запазва.",
     "Edition detached. The local edition is retained.": "Изданието е откъснато. Местното издание се запазва.",
-    "Detach this edition from future signed proposals?": "Отделяте ли това издание от бъдещите подписани предложения?",
     "Source changed": "Източникът се променя",
     "Local changed": "Местни промени",
     "Active": "Активна",
@@ -6458,7 +6583,11 @@
     "Revocation": "Отмяна",
     "Unchanged": "Неизменна",
     "Same content": "Същото съдържание",
-    "Conflict": "конфликт"
+    "Conflict": "конфликт",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Да се прекъсне ли връзката с това издание? За повторно свързване са нужни по-нова подписана актуализация от същия източник и повторно съгласие.",
+    "Local excerpt": "Местен откъс",
+    "Incoming excerpt": "Входящ откъс",
+    "Renew subscription": "Подновяване на абонамента"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Разделни табели с комари.",
@@ -6816,7 +6945,13 @@
     "Your current account has no capability to give a key.": "Текущият ви профил няма възможност, която да даде на ключ.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "Четенето и прегледът на чернови идват със съдържание, SEO или публикуване. С език важат само съдържание, SEO, публикуване, дискусии и формуляри.",
     "Choose at least one permission.": "Изберете поне едно разрешение.",
-    "Leave it empty to use every language your account can.": "Оставете празно, за да използвате всеки език, достъпен за профила ви."
+    "Leave it empty to use every language your account can.": "Оставете празно, за да използвате всеки език, достъпен за профила ви.",
+    "Clear this permission to use a language.": "Махнете отметката за това разрешение, за да използвате език.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "За MCP срокът трябва да изтече до 30 дни от създаването. При ротация се запазват първоначалните дати.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Този срок е валиден само за HTTP. За MCP го съкратете до 30 дни или по-малко от създаването.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "Срокът от 30 дни за MCP изтече. Създайте нов ключ за MCP.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Достигнат е лимитът за ключове. Отменете неизползваните ключове, за да освободите място за активни. Ако е достигнат лимитът за съхранени ключове, изчакайте да изтече срокът за съхранение на историята им.",
+    "This key is inactive. Revoke it and create a replacement.": "Този ключ е неактивен. Отменете го и създайте нов."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Свързване към съществуващо езиково издание",
@@ -6894,7 +7029,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Дневник на съгласията",
+    "Loading…": "Натоварване...",
+    "Previous page": "Предишна страница",
+    "Next page": "Следваща страница",
+    "Page {page} · {count} records": "Страница {page} · Брой записи: {count}",
+    "Settings saved. Consent controls are still active.": "Настройките са запазени. Контролите за съгласие все още са активни.",
+    "Settings saved. Could not verify whether consent controls are off.": "Настройките са запазени. Неуспешна проверка дали контролите за съгласие са изключени.",
+    "Retry disabling consent": "Нов опит за изключване на заявката за съгласие"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Свързани агенти",
@@ -6927,9 +7070,6 @@
     "Expired": "Изтекла",
     "Revoked": "Отменена",
     "Revoke": "Отмяна",
-    "Publishes without approval": "Публикува без одобрение",
-    "Allow publishing without approval": "Разрешаване на публикуване без одобрение",
-    "Require approval for publishing": "Изискване на одобрение за публикуване",
     "No agent is connected.": "Няма свързан агент.",
     "Next page": "Следваща страница",
     "Requested": "Заявена",
@@ -6941,6 +7081,7 @@
     "Approve": "Одобряване",
     "Reject": "Отхвърляне",
     "Reason for rejecting (optional)": "Причина за отхвърляне (по избор)",
+    "Result unconfirmed": "Непотвърден резултат",
     "Pending": "Чакаща",
     "Approved": "Одобрена",
     "Rejected": "Отхвърлена",
@@ -6988,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Промени без одобрение",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "В рамките на разрешенията си този агент може без одобрение да публикува статии, да ги сваля от публикация, да насрочва и отменя публикации, да премества статии в кошчето, да създава типове съдържание, да актуализира схеми, да запазва дизайни и да изчиства кешове.",
+    "Allow changes without approval": "Разрешаване на промени без одобрение",
+    "Require approval for changes": "Изискване на одобрение за промени"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7115,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "Посетителите виждат съобщение за поддръжка (HTTP 503). Екипът може да продължи да редактира в административния панел. Влезлите в системата членове на екипа могат да заобиколят съобщението само ако административният панел и публичният сайт използват едно и също име на хост.",
+    "The maintenance message cannot exceed 500 characters.": "Съобщението за поддръжка не може да надвишава 500 знака."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7173,6 +7319,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Зареждане на още",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,7 +7389,7 @@
     "Duration": "Продължителност"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "Зареждане на още",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7262,7 +7409,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "При окончателно изтриване предишните записи за статията се заменят с един запис за изтриването.",
+    "Permanently deleted": "Изтрито окончателно",
+    "Redirect set": "Пренасочването е зададено",
+    "Redirect removed": "Пренасочването е премахнато",
+    "Host ID": "Къща ID",
+    "Deleted revisions": "Изтрити редакции",
+    "Deleted audit entries": "Изтрити записи от одитния дневник"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7300,7 +7453,14 @@
     "Event": "Събитието",
     "Duration": "Продължителност",
     "Outcome": "Резултатът",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Редактиране",
+    "Edit webhook": "Редактиране на уебхука",
+    "Save changes": "Запазване на промените",
+    "Webhook updated.": "Уебхукът е актуализиран.",
+    "Leave blank to keep the current signing secret.": "Оставете полето празно, за да запазите текущия таен ключ за подписване.",
+    "Enable the webhook before sending a test.": "Включете уебхука, преди да изпратите тест.",
+    "Delivery reference": "Идентификатор на доставката"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7334,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Не е настроен. Задайте --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) и рестартирайте. Докато защитата е включена, формулярите отказват всяко изпращане, докато не бъде зададен.",
     "This is Google's test key: every check passes. Use it only for local development.": "Това е тестовият ключ на Google: всяка проверка минава. Използвайте го само за локална разработка.",
     "Save spam protection": "Запазване на защитата от спам",
-    "Spam protection saved.": "Защитата от спам е запазена."
+    "Spam protection saved.": "Защитата от спам е запазена.",
+    "Retry": "Нов опит",
+    "Loading fields...": "Зареждане на полетата…",
+    "This type has no writable form fields.": "Този тип няма полета на формуляра, в които може да се пише.",
+    "Notification action": "Действие за известията",
+    "Keep current action": "Запазване на текущото действие",
+    "Use email addresses": "Използване на имейл адреси",
+    "Turn off notifications": "Изключване на известията",
+    "Disable": "Disable",
+    "Form disabled.": "Формулярът е изключен.",
+    "Load more": "Зареждане на още"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7450,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7575,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "{share} от сбора на активните потребители по всички канали",
+    "Google authentication failed.": "Неуспешно удостоверяване в Google.",
+    "Reconnect Google": "Повторно свързване с Google",
+    "Disconnect Google": "Прекъсване на връзката с Google",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Да се прекъсне ли връзката с Google и да се изтрият ли запазените данни за вход и кешираните отчети? Маркерите за измерване ще останат на сайта.",
+    "Google disconnected.": "Връзката с Google е прекъсната."
   }
 }

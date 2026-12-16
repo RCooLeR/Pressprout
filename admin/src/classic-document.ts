@@ -1,6 +1,9 @@
+import type {Transaction} from "@tiptap/pm/state";
 import type {JSONContent} from "@tiptap/core";
 import {plainHeadingDocument, toEditorDocument, toEditorHeading, toEditorRuns, fromEditorDocument, fromEditorRuns} from "./rich-document";
 import {formatRichHTML, richHTMLLimits, validRichHTMLImage, type RichHTMLDocument, type RichHTMLImage} from "./rich-html";
+
+export const classicBlockLimit = 1000, classicItemLimit = 1000;
 
 type Block = Record<string, unknown>;
 interface Entry {block:Block; nodes:JSONContent[];}
@@ -13,7 +16,7 @@ function readList(value:unknown, depth=0, budget={items:0}):JSONContent|undefine
   const list = object(value);
   if (!list || depth > 7 || !keys(list,["ordered","start","items"]) || typeof list.ordered !== "boolean" || !Array.isArray(list.items)) return;
   budget.items += list.items.length;
-  if (budget.items > 24) return;
+  if (budget.items > classicItemLimit) return;
   const items:JSONContent[] = [];
   for (const raw of list.items) {
     const item = object(raw), label = item && toEditorRuns(item.content)?.content?.[0];
@@ -27,8 +30,9 @@ function readList(value:unknown, depth=0, budget={items:0}):JSONContent|undefine
 }
 
 export function readClassicDocument(blocks:unknown[], listIDs:string[]=[]):ClassicDocument|undefined {
-  if (blocks.length > 300) return;
+  if (blocks.length > classicBlockLimit) return;
   const entries:Entry[] = [];
+  let nodeCount = 0;
   const listBudget = {items:0};
   for (const raw of blocks) {
     const block = object(raw), attrs = object(block?.attrs);
@@ -57,11 +61,12 @@ export function readClassicDocument(blocks:unknown[], listIDs:string[]=[]):Class
     }
     if (!nodes) return;
     entries.push({block,nodes});
-    if (entries.reduce((count,entry)=>count+entry.nodes.length,0)>300) return;
+    nodeCount += nodes.length;
+    if (nodeCount > richHTMLLimits.maxNodes) return;
   }
   const document:RichHTMLDocument = {type:"doc",content:entries.flatMap(entry=>entry.nodes) as RichHTMLDocument["content"]};
   const count = (node:JSONContent):number => 1+(node.content ?? []).reduce((total,child)=>total+count(child),0);
-  if (count(document)>richHTMLLimits.maxNodes || new TextEncoder().encode(formatRichHTML(document)).length>richHTMLLimits.maxSourceBytes) return;
+  if (count(document)-1>richHTMLLimits.maxNodes || new TextEncoder().encode(formatRichHTML(document)).length>richHTMLLimits.maxSourceBytes) return;
   return {document,entries};
 }
 
@@ -139,20 +144,59 @@ export function canWriteClassicDocument(document:JSONContent):boolean {
 }
 
 // Reuse untouched native blocks verbatim, including their IDs and original text spelling.
-export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocument, makeID:()=>string):{blocks:Block[]; listIDs:string[]}|undefined {
+export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocument, makeID:()=>string, transaction?:Transaction):{blocks:Block[]; listIDs:string[]}|undefined {
   const nodes = next.content as JSONContent[], reserved = new Map<number,Entry>(), used = new Set<Entry>();
-  const candidates = new Map<string,{entry:Entry; signature:string}[]>();
+  // Native rich text may span several editor paragraphs. Track each block's first node.
+  const starts = new Map<number,Entry>();
+  let offset = 0;
   for (const entry of original.entries) {
+    starts.set(offset,entry);
+    offset += entry.nodes.length;
+  }
+  const edited = new Map<number,Entry>(), occupied = new Set<number>();
+  const reserve = (index:number,entry:Entry) => {
+    reserved.set(index,entry);
+    entry.nodes.forEach((_,i)=>occupied.add(index+i));
+    used.add(entry);
+  };
+  const matches = (index:number,entry:Entry) => signature(nodes.slice(index,index+entry.nodes.length))===signature(entry.nodes);
+  if (transaction) {
+    transaction.before.forEach((_node,pos,index)=>{
+      const entry = starts.get(index);
+      if (!entry) return;
+      const mapped = transaction.mapping.mapResult(pos,1);
+      if (mapped.deleted) return;
+      const target = transaction.doc.resolve(mapped.pos).index();
+      if (target>=nodes.length || occupied.has(target)) return;
+      if (matches(target,entry)) reserve(target,entry);
+      else {
+        edited.set(target,entry);
+        occupied.add(target);
+        used.add(entry);
+      }
+    });
+  } else if (offset===nodes.length) {
+    // Code has no position map. Keep exact matches at their old positions before looking for moves.
+    for (const [index,entry] of starts) {
+      if (!matches(index,entry)) continue;
+      reserve(index,entry);
+    }
+  }
+  const candidates = new Map<string,Entry[]>();
+  for (const entry of original.entries) {
+    if (used.has(entry)) continue;
     const key=signature(entry.nodes[0]), choices=candidates.get(key) ?? [];
-    choices.push({entry,signature:signature(entry.nodes)});
+    choices.push(entry);
     candidates.set(key,choices);
   }
   for (let index=0;index<nodes.length;index++) {
+    if (occupied.has(index)) continue;
     const choices=candidates.get(signature(nodes[index]));
-    const position=choices?.findIndex(choice=>signature(nodes.slice(index,index+choice.entry.nodes.length))===choice.signature) ?? -1;
+    const position=choices?.findIndex(entry=>matches(index,entry) &&
+      entry.nodes.every((_,i)=>!occupied.has(index+i))) ?? -1;
     if (choices && position>=0) {
-      const {entry}=choices.splice(position,1)[0];
-      reserved.set(index,entry);used.add(entry);index+=entry.nodes.length-1;
+      const entry=choices.splice(position,1)[0];
+      reserve(index,entry);
     }
   }
   const available = original.entries.filter(entry=>!used.has(entry));
@@ -160,9 +204,10 @@ export function writeClassicDocument(next:RichHTMLDocument, original:ClassicDocu
   for (let index=0;index<nodes.length;index++) {
     const unchanged = reserved.get(index);
     if (unchanged) {blocks.push(unchanged.block);index+=unchanged.nodes.length-1;continue;}
-    const block = writeNode(nodes[index],available.shift()?.block,makeID);
+    const block = writeNode(nodes[index],(edited.get(index) ?? available.shift())?.block,makeID);
     if (!block) return;
     blocks.push(block);
   }
-  return {blocks,listIDs:blocks.filter(block=>block.type === "core.list").map(block=>String(block.id))};
+  const listIDs = blocks.filter(block=>block.type === "core.list").map(block=>String(block.id));
+  if (readClassicDocument(blocks,listIDs)) return {blocks,listIDs};
 }

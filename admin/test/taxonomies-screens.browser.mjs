@@ -78,8 +78,8 @@ async function openScreens(browser, {viewport = {width:1280, height:900}, langua
       if (conflict) {
         conflict = false;
         current.label = `${current.label} (renamed)`;
-        return reply({type:"urn:pressprout:problem:taxonomy-localization-changed", status:409, title:"Changed",
-          current:{label:current.label, slug:current.slug}}, 409);
+        term.parent_id = id(4);
+        return reply({current:{...current, parent_id:term.parent_id}}, 409);
       }
       if (body.expected && (body.expected.label !== current.label || body.expected.slug !== current.slug)) return reply({title:"stale expectation"}, 500);
       term.localizations.set(body.locale, {label:body.label, slug, description:body.description ?? current.description});
@@ -206,7 +206,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     accept(page, questions);
     await page.locator(".ps-terms-list").getByRole("button", {name:"Apply", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Terms deleted: 1."}).waitFor();
-    assert.deepEqual(questions, ["Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 3). Menu items removed: 0. Earlier revisions keep them. Scheduled publications that get a new version without them: 1."]);
+    assert.deepEqual(questions, ["Delete the selected terms (2, English)? New article revisions without them: 3 (live on the site: 3). Menu items removed: 0. Earlier revisions keep them. Scheduled publications that get a new version without them: 1. Saved custom fields and redirects from earlier archive addresses in this language will be deleted. Child categories move up one level only when the last translation of their parent is deleted."]);
     const inUse = page.getByRole("alert").filter({hasText:"“Notices” stays: some articles could not get a revision without it (articles: 2)."});
     await inUse.waitFor();
     assert.equal(await inUse.getByRole("link", {name:"Show these articles", exact:true}).getAttribute("href"), `/admin/articles?category=${id(4)}&lang=en`);
@@ -218,7 +218,7 @@ test("categories: add with parent and translation, search, sort, pages, quick ed
     const dismissed = new Promise(resolve => page.once("dialog", dialog => { resolve(dialog.message()); return dialog.dismiss(); }));
     await page.getByRole("button", {name:"Delete Seeds", exact:true}).click();
     assert.equal(await dismissed, "Delete “Seeds” in English? Articles that get a new revision without it: 6 (live on the site: 5). " +
-      "Menu items removed: 2. Earlier revisions keep it. Scheduled publications that get a new version without it: 2.");
+      "Menu items removed: 2. Earlier revisions keep it. Scheduled publications that get a new version without it: 2. Saved custom fields and redirects from earlier archive addresses in this language will be deleted. Child categories move up one level only when the last translation of their parent is deleted.");
     await page.getByRole("button", {name:"Delete Seeds", exact:true}).and(page.locator(":enabled")).waitFor();
     assert.equal(writes.length, before);
     assert.deepEqual(errors, []);
@@ -249,13 +249,15 @@ test("edit screen: parent choices, conflict review, translations and delete", {t
     await parent.selectOption({label:"Soil"});
     await editor.getByRole("button", {name:"Update", exact:true}).click();
     const review = page.getByRole("region", {name:"Review the current term", exact:true});
+    assert.equal(writes.at(-1).body.expected_state.parent_id, "00000000-0000-0000-0000-000000000000");
+    await review.getByText("Notices", {exact:true}).waitFor();
     await review.getByText("Growing (renamed)", {exact:true}).waitFor();
     await review.getByRole("button", {name:"Keep my edits", exact:true}).click();
     assert.equal(await editor.getByLabel("Name", {exact:true}).inputValue(), "Growing (renamed)");
     await editor.getByRole("button", {name:"Update", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Category updated."}).waitFor();
     assert.deepEqual(writes.at(-1).body, {kind:"category", locale:"en", label:"Growing (renamed)", slug:"growing", term_id:id(1),
-      description:"Planting\nand seasons", parent_id:id(3), expected:{label:"Growing (renamed)", slug:"growing", description:""}});
+      description:"Planting\nand seasons", parent_id:id(3), expected_state:{parent_id:id(4), label:"Growing (renamed)", slug:"growing", description:""}});
 
     // A missing language is added from the Languages box.
     await page.goto(origin + `/admin/taxonomies/category/${id(2)}?locale=en`);
@@ -290,7 +292,7 @@ test("edit screen: parent choices, conflict review, translations and delete", {t
     await page.getByRole("button", {name:"Delete", exact:true}).click();
     await page.waitForURL(/\/admin\/taxonomies\/category\?locale=en$/);
     await page.getByRole("status").filter({hasText:"Category deleted."}).waitFor();
-    assert.equal(questions[1], "Delete “Soil” in English? No article or menu uses it in this language.");
+    assert.equal(questions[1], "Delete “Soil” in English? No article or menu uses it in this language. Saved custom fields and redirects from earlier archive addresses in this language will be deleted. Child categories move up one level only when the last translation of their parent is deleted.");
     // The notice can come before the list reloads.
     await page.getByRole("link", {name:"Edit Soil", exact:true}).waitFor({state:"detached"});
     assert.deepEqual(errors, []);

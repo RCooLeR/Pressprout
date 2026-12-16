@@ -16,9 +16,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestContentSyndicationCLIContract(t *testing.T) {
@@ -270,9 +270,28 @@ func TestContentSyndicationCLIContract(t *testing.T) {
 	save(dest, targetArticle.ContentID, "Local title", "original")
 	conflict := post(storage.SyndicationInput{Operation: "preview", Mappings: mappings}, 200).Plan
 	if !slices.ContainsFunc(conflict.Entries[0].Changes, func(change storage.ContentPromotionChange) bool {
-		return change.Path == "title" && change.SourceChanged && change.LocalChanged
+		return change.Path == "title" && change.SourceChanged && change.LocalChanged &&
+			change.LocalExcerpt == "Local title" && change.IncomingExcerpt == "Source title 3"
 	}) || len(conflict.Entries[0].Conflicts) == 0 {
 		t.Fatalf("missing competing title edits: %+v", conflict)
+	}
+	editorInput = storage.SyndicationInput{SiteID: dest.site, ActorID: editor, ContentID: targetArticle.ContentID, Operation: "preview", Mappings: mappings}
+	beforePreview, err := dest.store.ContentStatus(ctx, dest.site, targetArticle.ContentID)
+	must(err)
+	for _, choice := range []string{"source", "local"} {
+		editorInput.Choices = map[string]string{"title": choice}
+		preview, err := dest.store.Syndication(ctx, editorInput)
+		must(err)
+		if !slices.ContainsFunc(preview.Plan.Entries[0].Changes, func(change storage.ContentPromotionChange) bool {
+			return change.Path == "title" && change.Resolution == choice && change.LocalExcerpt == "Local title" && change.IncomingExcerpt == "Source title 3"
+		}) {
+			t.Fatalf("second editor could not compare title edits: %+v", preview.Plan)
+		}
+	}
+	afterPreview, err := dest.store.ContentStatus(ctx, dest.site, targetArticle.ContentID)
+	must(err)
+	if beforePreview.Version != afterPreview.Version || beforePreview.DraftRevision != afterPreview.DraftRevision {
+		t.Fatal("preview wrote a draft")
 	}
 	choices := map[string]string{"title": "local"}
 	plan = post(storage.SyndicationInput{Operation: "preview", Choices: choices, Mappings: mappings}, 200).Plan
@@ -361,6 +380,10 @@ func TestContentSyndicationCLIContract(t *testing.T) {
 	must(os.WriteFile(receiveFile, raw, 0o600))
 	var received storage.SyndicationResult
 	must(json.Unmarshal(run(dest, "review", "--content-id", targetArticle.ContentID.String(), "--file", receiveFile), &received))
+	post(storage.SyndicationInput{Operation: "accept", ExpectedVersion: received.Subscription.Version, ExpectedPlan: plan.Fingerprint}, 412)
+	if call(http.MethodGet, endpoint, nil, 200).Subscription.ProposalState != "pending" {
+		t.Fatal("stale draft decision accepted a revocation")
+	}
 	revocation := post(storage.SyndicationInput{Operation: "accept", ExpectedVersion: received.Subscription.Version}, 200)
 	if revocation.Subscription.State != "revoked" || revocation.Draft != nil {
 		t.Fatal("revocation mutated the local draft")
@@ -370,6 +393,26 @@ func TestContentSyndicationCLIContract(t *testing.T) {
 		t.Fatal("detach did not close the subscription")
 	}
 	post(storage.SyndicationInput{Operation: "receive", Update: &revoked}, 409)
+	renew := storage.SyndicationInput{Operation: "preview-consent", Update: &fourth, TrustedKeyID: key.KeyID, ExpectedVersion: detached.Subscription.Version, Mappings: mappings}
+	post(renew, 412)
+	publish(source, save(source, sourceArticle.ContentID, "Source title 5", "shared-5"), sourcePath)
+	fifth := export("fifth")
+	renew.Update = &fifth
+	renewalPlan := post(renew, 200).Plan
+	renew.Operation = "consent"
+	renew.ExpectedPlan = plan.Fingerprint
+	post(renew, 412)
+	renew.ExpectedPlan = renewalPlan.Fingerprint
+	renewed := post(renew, 200)
+	if renewed.Subscription.Version != detached.Subscription.Version+1 || renewed.Subscription.State != "active" || renewed.Draft == nil {
+		t.Fatal("renewal did not reactivate subscription")
+	}
+	renewedDraft, err := dest.store.GetRevision(ctx, targetArticle.ContentID, dest.kind, renewed.Draft.Revision)
+	must(err)
+	if renewedDraft.Title != expectedTitle || renewedDraft.Slug != "shared-5" {
+		t.Fatal("renewal lost local override or missed incoming edit")
+	}
+	post(storage.SyndicationInput{Operation: "receive", Update: &revoked}, 412)
 	live, _, err := dest.store.ResolvePublic(ctx, dest.site, dest.host, targetPath)
 	must(err)
 	if live.Revision != targetArticle.Revision {

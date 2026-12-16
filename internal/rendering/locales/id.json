@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Tinggalkan komentar",
   "discussion.respond": "Balas {0}",
   "discussion.display-name": "Nama tampilan",
+  "discussion.byte-limit": "Batas bita UTF-8",
+  "discussion.too-long": "Persingkat teks ini agar tidak melebihi batas bita.",
   "discussion.comment": "Komentar",
   "discussion.submit": "Kirim untuk moderasi",
   "discussion.pending": "Terima kasih. Komentar Anda menunggu moderasi.",

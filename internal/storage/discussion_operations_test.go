@@ -41,6 +41,29 @@ func TestDiscussionOperationsContract(t *testing.T) {
 	comment := discussionCommentID(article.ContentID, 11)
 	moderator := analyticsOperationSession(t, s, contractSite, "discussion-moderator", UserGrant{Role: agentRole(t, s, contractSite, "editor"), Locale: "en"}, false)
 	translator := analyticsOperationSession(t, s, contractSite, "discussion-reader", UserGrant{Role: "translator", Locale: "en"}, false)
+	// WordPress comment IDs are unique across all articles from the same site.
+	otherChild := child
+	otherChild.ExternalID, otherChild.ParentExternalID = 12, 0
+	_, err = s.ImportDiscussion(ctx, DiscussionSnapshot{SiteID: contractSite, SourceKey: input.SourceKey, ExternalID: 2, Comments: []DiscussionSourceComment{otherChild}})
+	must(err)
+	queue, proof, err := s.PendingDiscussion(ctx, OperationAuthority(moderator), DiscussionQuery{Limit: 1})
+	must(err)
+	must(s.FenceOperationRelease(ctx, proof))
+	if len(queue.Comments) != 1 || queue.Comments[0].ID != comment || queue.Comments[0].ContentID != article.ContentID || queue.Next != nil {
+		t.Fatal("pending queue did not filter by locale and status before paging")
+	}
+	all, _, err := s.PendingDiscussion(ctx, OperationAuthority(admin), DiscussionQuery{Limit: 1})
+	must(err)
+	if len(all.Comments) != 1 || all.Next == nil {
+		t.Fatal("missing pending continuation")
+	}
+	last, _, err := s.PendingDiscussion(ctx, OperationAuthority(admin), DiscussionQuery{After: all.Next})
+	must(err)
+	if len(last.Comments) != 1 || last.Comments[0].ContentID == all.Comments[0].ContentID || last.Next != nil {
+		t.Fatal("pending continuation skipped or repeated an article")
+	}
+	_, _, err = s.PendingDiscussion(ctx, OperationAuthority(translator), DiscussionQuery{})
+	denied(err)
 	for _, op := range []string{"listDiscussion", "getDiscussionPolicy", "setDiscussionPolicy", "moderateDiscussion"} {
 		release, err := s.PrepareDiscussionOperation(ctx, OperationAuthority(moderator), op, article.ContentID)
 		must(err)

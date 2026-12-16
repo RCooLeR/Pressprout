@@ -65,11 +65,12 @@ func (a *API) moduleAction(w http.ResponseWriter, r *http.Request, principal acc
 		return
 	}
 	ctx := r.Context()
-	if a.traces != nil && a.traceEvery > 0 && (a.traceEvery == 1 || a.moduleActionRequests.Add(1)%a.traceEvery == 0) {
+	every := a.activeTraceEvery()
+	if a.traces != nil && every > 0 && (every == 1 || a.moduleActionRequests.Add(1)%every == 0) {
 		ctx = a.traces.BeginModuleAction(ctx, a.siteID)
 	}
 	receipt, err := a.modules.Run(ctx, a.siteID, token, r.PathValue("id"), request)
-	if a.traces != nil && a.traceEvery > 0 {
+	if a.traces != nil && every > 0 {
 		a.traces.FinishModuleAction(ctx, err)
 	}
 	if err != nil {

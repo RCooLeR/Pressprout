@@ -90,9 +90,15 @@ func (b EditorialMCPBinding) valid() bool {
 	return b.SiteID != uuid.Nil && b.ActorID != uuid.Nil && b.ContentID != uuid.Nil && b.SessionDigest != [32]byte{}
 }
 
-// IssueEditorialMCP replaces any existing connection after checking the acting
-// session, its live grant and the exact saved draft. The bearer is returned once.
+// IssueEditorialMCP creates a connection only when none already exists.
+// It checks the acting session, its live grant and the exact saved draft.
 func (s *Store) IssueEditorialMCP(ctx context.Context, b EditorialMCPBinding, scope EditorialMCPScope) (EditorialMCPConnection, string, error) {
+	return s.ReplaceEditorialMCP(ctx, b, scope, uuid.Nil, false)
+}
+
+// ReplaceEditorialMCP compares the last reviewed connection under the same
+// locks used by submission. A grant can hold only one immutable proposal.
+func (s *Store) ReplaceEditorialMCP(ctx context.Context, b EditorialMCPBinding, scope EditorialMCPScope, expected uuid.UUID, discard bool) (EditorialMCPConnection, string, error) {
 	if !b.valid() || b.Version < 1 || b.DraftRevision < 1 || scope == (EditorialMCPScope{}) || scope.ShareFullRead || scope.ShareSave || scope.ShareHistory {
 		return EditorialMCPConnection{}, "", ErrInvalid
 	}
@@ -116,6 +122,13 @@ func (s *Store) IssueEditorialMCP(ctx context.Context, b EditorialMCPBinding, sc
 			return ErrForbidden
 		}
 		if article.version != b.Version || article.revision != b.DraftRevision {
+			return ErrConflict
+		}
+		previous, err := scanEditorialMCP(tx.QueryRowContext(ctx, s.bind(editorialMCPSelect+` AND actor_id=? AND content_id=? FOR UPDATE`), s.id(b.SiteID), s.id(b.ActorID), s.id(b.ContentID)))
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		if previous.ID != expected || (previous.Proposal != nil) != discard {
 			return ErrConflict
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)
@@ -412,19 +425,54 @@ func (s *Store) ReadEditorialMCP(ctx context.Context, site uuid.UUID, token stri
 // ListEditorialMCPImages returns the same placement-ready, editorial image
 // candidates as the desk assistant, within the validated site and grant.
 func (s *Store) ListEditorialMCPImages(ctx context.Context, site uuid.UUID, token, prefix string, limit int) ([]AssistantImage, error) {
+	page, err := s.EditorialMCPImagePage(ctx, site, token, prefix, "", limit)
+	return page.Items, err
+}
+
+type EditorialMCPImagePage struct {
+	Items      []AssistantImage `json:"items"`
+	NextCursor string           `json:"next_cursor,omitempty"`
+}
+
+func editorialImageCursor(grant, last uuid.UUID, prefix string) string {
+	hash := sha256.Sum256([]byte(grant.String() + last.String() + prefix))
+	return last.String() + "." + base64.RawURLEncoding.EncodeToString(hash[:])
+}
+
+func (s *Store) EditorialMCPImagePage(ctx context.Context, site uuid.UUID, token, prefix, cursor string, limit int) (EditorialMCPImagePage, error) {
+	var page EditorialMCPImagePage
 	if limit < 1 || limit > 12 || (prefix != "" && (!fileText(prefix, 255) || strings.ContainsAny(prefix, "/\\"))) {
-		return nil, ErrInvalid
+		return page, ErrInvalid
 	}
-	var images []AssistantImage
 	err := s.withEditorialMCP(ctx, site, token, func(tx *sql.Tx, record editorialMCPRecord, _ editorialMCPArticle) error {
 		if !record.Scope.ShareMedia {
 			return ErrEditorialMCPScope
 		}
-		var err error
-		images, err = s.assistantMediaCandidates(ctx, tx, site, prefix, "featured", false, limit)
-		return err
+		query, args, err := s.assistantMediaQuery(site, prefix, "", "featured", false)
+		if err != nil {
+			return err
+		}
+		if cursor != "" {
+			raw, _, _ := strings.Cut(cursor, ".")
+			last, err := uuid.Parse(raw)
+			if err != nil || cursor != editorialImageCursor(record.ID, last, prefix) {
+				return ErrInvalid
+			}
+			query += " AND r.version_id < ?"
+			args = append(args, s.id(last))
+		}
+		items, err := s.readAssistantImages(ctx, tx, query, args, false, limit+1)
+		if err != nil {
+			return err
+		}
+		if len(items) > limit {
+			page.NextCursor = editorialImageCursor(record.ID, items[limit-1].VersionID, prefix)
+			items = items[:limit]
+		}
+		page.Items = items
+		return nil
 	})
-	return images, err
+	return page, err
 }
 
 func (s *Store) editorialMCPCover(ctx context.Context, tx *sql.Tx, site, id uuid.UUID) (FeaturedRendition, error) {

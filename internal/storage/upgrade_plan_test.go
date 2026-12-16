@@ -1,12 +1,16 @@
 package storage
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/golang-migrate/migrate/v4"
+	"github.com/golang-migrate/migrate/v4/database"
 
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
@@ -36,25 +40,22 @@ func TestCoreUpgradeInventory(t *testing.T) {
 		if err != nil || len(last) != 1 || last[0] != all[len(all)-1] {
 			t.Fatal("last migration differs from complete inventory")
 		}
-		family := "mysql"
-		if engine == PostgreSQL {
-			family = "postgres"
+		executed, err := loadCoreUpMigrations(engine)
+		if err != nil || len(executed) != len(all) {
+			t.Fatalf("%s execution inventory: %d %v", engine, len(executed), err)
 		}
-		name := all[0].Name
-		raw, err := coreMigrations.ReadFile(fmt.Sprintf("migrations/%s/%06d_%s.up.sql", family, coreBaselineVersion, name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		digest := sha256.Sum256(raw)
-		if all[0].SHA256 != hex.EncodeToString(digest[:]) {
-			t.Fatal("inventory digest differs from embedded bytes")
+		for i, migration := range executed {
+			digest := sha256.Sum256([]byte(migration.sql))
+			if all[i].Version != int(migration.version) || all[i].SHA256 != hex.EncodeToString(digest[:]) {
+				t.Fatalf("%s migration %d differs from executed SQL", engine, migration.version)
+			}
 		}
 		current, err := coreUpgradeSteps(engine, int64(RequiredSchemaVersion()))
 		if err != nil || current == nil || len(current) != 0 {
 			t.Fatal("current schema must have an empty inventory")
 		}
 	}
-	// MariaDB runs the MySQL family's migrations; its own baseline replaces only the inventory's bytes.
+	// MariaDB runs the MySQL family's migrations; overrides replace the SQL bytes.
 	my, _ := coreUpgradeSteps(MySQL, 0)
 	maria, _ := coreUpgradeSteps(MariaDB, 0)
 	if len(my) != len(maria) || my[0].Version != maria[0].Version || my[0].Name != maria[0].Name {
@@ -120,7 +121,49 @@ func TestStorageUpgradePlan(t *testing.T) {
 	if _, _, _, err := readCoreJournal(ctx, s.db); !missingMigrationJournal(err) {
 		t.Fatal("inspection created a core journal")
 	}
+	if engine == PostgreSQL {
+		var schema string
+		check(s.db.QueryRowContext(ctx, "SELECT CURRENT_SCHEMA()").Scan(&schema))
+		id, err := database.GenerateAdvisoryLockId("schema_migrations", schema)
+		check(err)
+		testPostgresLockWait(t, ctx, s, id, "core migration", func(wait context.Context) error { return MigrateAtStartup(wait, engine, dsn) })
+		if _, _, _, err := readCoreJournal(ctx, s.db); !missingMigrationJournal(err) {
+			t.Fatal("blocked migration created a core journal")
+		}
+	}
+	// Stop at 366 so the dirty step and all later migrations are genuinely absent.
+	db, err := openPool(engine, dsn, true)
+	check(err)
+	defer db.Close()
+	source, err := newCoreMigrationSource(engine)
+	check(err)
+	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
+	check(err)
+	runner, err := migrate.NewWithInstance("iofs", source, string(engine), driver)
+	check(err)
+	defer runner.Close()
+	check(runner.Migrate(366))
+	check(driver.SetVersion(367, true))
+	if err := MigrateAtStartup(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "is dirty") {
+		t.Fatalf("startup did not refuse dirty migration: %v", err)
+	}
+	version, dirty, count, err := readCoreJournal(ctx, s.db)
+	check(err)
+	if version != 367 || !dirty || count != 1 {
+		t.Fatalf("startup changed dirty journal: %d %t %d", version, dirty, count)
+	}
+	schema := "DATABASE()"
+	if engine == PostgreSQL {
+		schema = "current_schema()"
+	}
+	column := "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=" + schema + " AND table_name='download_packages' AND column_name='public_version_id'"
+	restoredScaleCount(t, ctx, s, column, 0)
 	check(Migrate(ctx, engine, dsn))
+	restoredScaleCount(t, ctx, s, column, 1)
+	if engine == PostgreSQL {
+		testPostgresLockWait(t, ctx, s, "5787781328400121", "provisioning", s.UpgradeHybrid)
+		check(s.UpgradeHybrid(ctx))
+	}
 	registry := upgradePlanRegistry(t)
 	owned := func(plans []ModuleUpgradePlan) ModuleUpgradePlan {
 		t.Helper()
@@ -209,5 +252,22 @@ func TestStorageUpgradePlan(t *testing.T) {
 	check(err)
 	if owned(blocked).Status != "blocked" || owned(blocked).Reason != "module_history_or_shape_unverified" || len(owned(blocked).Pending) != 0 {
 		t.Fatalf("tampered history: %+v", blocked)
+	}
+}
+
+func testPostgresLockWait(t *testing.T, ctx context.Context, s *Store, id, name string, run func(context.Context) error) {
+	t.Helper()
+	holder, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Rollback()
+	if _, err := holder.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", id); err != nil {
+		t.Fatal(err)
+	}
+	wait, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	if err := run(wait); !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), name+" lock") {
+		t.Fatalf("expected bounded %s lock wait: %v", name, err)
 	}
 }

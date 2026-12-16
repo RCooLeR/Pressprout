@@ -58,9 +58,11 @@ func TestEditorialMCPArtworkContract(t *testing.T) {
 	scope := EditorialMCPScope{ShareArtwork: true}
 	_, _, err = store.IssueEditorialMCP(ctx, editorBinding, scope)
 	want(err, ErrForbidden)
+	var previous uuid.UUID
 	issue := func() (EditorialMCPConnection, string) {
 		t.Helper()
-		connection, token, err := store.IssueEditorialMCP(ctx, owner, scope)
+		connection, token, err := store.ReplaceEditorialMCP(ctx, owner, scope, previous, previous != uuid.Nil)
+		previous = connection.ID
 		check(err)
 		return connection, token
 	}

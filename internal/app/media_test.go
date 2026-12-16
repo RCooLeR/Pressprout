@@ -193,3 +193,37 @@ func TestMediaContract(t *testing.T) {
 	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(ref(fileField, first.ID), nil), author, 422, version)
 	call(http.MethodPut, location, jsonType, adminOrigin.String(), body(selected, nil), author, 200, version)
 }
+
+func TestMaintenanceCommandsHelp(t *testing.T) {
+	for _, group := range []struct {
+		args, commands string
+	}{
+		{"media", "prune retire-version"},
+		{"discussion", "limits"},
+		{"discussion limits", "show set"},
+		{"outbox journal", "--after recorded_at,event_id"},
+	} {
+		var output bytes.Buffer
+		args := append([]string{"pressprout"}, strings.Fields(group.args)...)
+		if err := Run(t.Context(), append(args, "--help"), &output); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range strings.Fields(group.commands) {
+			if !strings.Contains(output.String(), name) {
+				t.Fatalf("missing %q in %s", name, output.String())
+			}
+		}
+	}
+}
+
+func TestMediaPruneHelp(t *testing.T) {
+	var output bytes.Buffer
+	if err := Run(t.Context(), []string{"pressprout", "media", "prune", "--help"}, &output); err != nil {
+		t.Fatal(err)
+	}
+	for _, phrase := range []string{"--apply", "dry run restores", "temporary names"} {
+		if !strings.Contains(output.String(), phrase) {
+			t.Fatalf("missing %q in %s", phrase, output.String())
+		}
+	}
+}

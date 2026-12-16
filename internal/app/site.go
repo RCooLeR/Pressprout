@@ -47,6 +47,7 @@ import (
 )
 
 type siteConfig struct {
+	publicVideoCORS         bool
 	publicContentAPIOrigins []string
 	publicFormOrigins       []string
 	// recaptcha verifies public form tokens; nil refuses submissions while reCAPTCHA is on.
@@ -118,9 +119,14 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err := httpserver.ValidateAgentDiscovery(c.llmsPaths); err != nil {
 		return nil, err
 	}
-	if err := httpserver.ValidateContentAPIOrigins(c.publicContentAPIOrigins); err != nil {
-		return nil, err
+	videoOrigins, originErr := httpserver.ContentAPIOrigins(c.publicContentAPIOrigins)
+	if originErr != nil {
+		return nil, originErr
 	}
+	if !c.publicVideoCORS {
+		videoOrigins = nil
+	}
+
 	if err := forms.ValidateOrigins(c.publicFormOrigins); err != nil {
 		return nil, err
 	}
@@ -276,7 +282,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		featured = downloads.FeaturedHandler(siteID, hostID, store, c.privateFiles)
 		inline = downloads.InlineHandler(siteID, hostID, store, c.privateFiles)
 		gallery = downloads.GalleryHandler(siteID, hostID, store, c.privateFiles)
-		video = downloads.VideoHandler(siteID, hostID, store, c.privateFiles)
+		video = downloads.VideoHandler(siteID, hostID, store, c.privateFiles, videoOrigins)
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
 	// The public content API and /llms.txt are the headless-api module; the
@@ -416,7 +422,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		}
 		pages.ServeHTTP(w, r)
 	})
-	pagesWithTraces := httpserver.TraceArchives(siteID, traces, c.traceEvery, public)
+	pagesWithTraces := liveOpts.TraceArchives(siteID, traces, public)
 	qualityPublic := httpserver.AtOrigin(publicOrigin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Every public request carries the module state its renderers read
 		// (.Modules.<id>, consent slots).
@@ -605,22 +611,18 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		}
 	}
 	if c.backupDir != "" {
-		inventory, _, _ := backupModules(registry)
 		backupJobs = backupjob.New(backupjob.Config{
-			SiteID:          siteID,
-			Engine:          c.dbEngine,
-			DSN:             c.dbDSN,
-			BackupDir:       c.backupDir,
-			PrivateFilesDir: c.privateFiles,
-			ThemesDir:       c.themesDir,
-			Modules:         inventory,
-			AllowDownload:   c.backupAllowDownload,
+			SiteID: siteID, Engine: c.dbEngine, DSN: c.dbDSN, BackupDir: c.backupDir,
+			AllowDownload: c.backupAllowDownload,
+			Create: func(ctx context.Context, output string) error {
+				return createSiteBackup(ctx, store, registry, siteID, c.dbEngine, c.dbDSN, output, c.privateFiles, c.themesDir)
+			},
 		})
 	}
 	if remote != nil {
 		remote.BackupJobs = backupJobs
 	}
-	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, JobPool: c.jobPool, Cache: cacheCtrl, Environment: c.environment, TraceEvery: c.traceEvery, Themes: managedThemes,
+	api, err := httpapi.New(httpapi.Config{CrawlerReadiness: &httpapi.CrawlerReadinessConfig{SelectedPaths: c.llmsPaths}, ModuleConfigured: c.moduleConfig.configured, SiteID: siteID, HostID: hostID, Store: store, AdminOrigin: adminOrigin, PublicOrigin: publicOrigin, Previews: previews, Traces: traces, Logs: c.logs, JobPool: c.jobPool, Cache: cacheCtrl, Environment: c.environment, LiveOptions: liveOpts, Themes: managedThemes,
 		Modules: modules.NewService(registry, store), PrivateFilesDir: c.privateFiles, CurrentTheme: currentTheme,
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
@@ -652,7 +654,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	mux.Handle("/api/v1/", api)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
 	editor := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 		if c.gate != nil {
 			w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+"; frame-src 'self'")
 		}

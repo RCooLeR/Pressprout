@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,6 +22,11 @@ import (
 // JobHandler executes one durable BackgroundJob. Returning an error triggers
 // exponential backoff retries up to MaxAttempts.
 type JobHandler func(ctx context.Context, job storage.BackgroundJob) error
+
+type registeredJob struct {
+	handler JobHandler
+	module  storage.ModulePackage
+}
 
 // DefaultQueues defines the out-of-the-box queue lanes and goroutine concurrency
 // when no custom queue flags are provided.
@@ -45,7 +52,7 @@ type Pool struct {
 
 	mu            sync.RWMutex
 	queues        map[string]int
-	handlers      map[string]JobHandler
+	handlers      map[string]registeredJob
 	wake          map[string]chan struct{}
 	webhookClient *http.Client
 
@@ -68,19 +75,24 @@ func NewPool(store *storage.Store, siteID uuid.UUID, buildVersion string) *Pool 
 		buildVersion: buildVersion,
 		startedAt:    time.Now().UTC(),
 		queues:       queues,
-		handlers:     make(map[string]JobHandler),
+		handlers:     make(map[string]registeredJob),
 		wake:         wake,
 	}
 }
 
 // Register binds a job type to its handler and ensures its queue has a worker lane.
 func (p *Pool) Register(jobType, queue string, handler JobHandler) {
+	p.RegisterModule(jobType, queue, storage.ModulePackage{}, handler)
+}
+
+// RegisterModule binds the handler to the compiled release that owns it.
+func (p *Pool) RegisterModule(jobType, queue string, pkg storage.ModulePackage, handler JobHandler) {
 	if p == nil || jobType == "" || handler == nil {
 		return
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.handlers[jobType] = handler
+	p.handlers[jobType] = registeredJob{handler, pkg}
 	if queue != "" {
 		if _, ok := p.queues[queue]; !ok {
 			p.queues[queue] = 2
@@ -140,7 +152,9 @@ func (p *Pool) Run(ctx context.Context) {
 	if p == nil || p.store == nil || p.siteID == uuid.Nil {
 		return
 	}
-	p.registerBuiltinTasks(ctx)
+	if err := p.registerBuiltinTasks(ctx); err != nil {
+		slog.WarnContext(ctx, "scheduled task registration failed", "error", err)
+	}
 
 	p.mu.RLock()
 	snapshot := make(map[string]int, len(p.queues))
@@ -168,13 +182,41 @@ func (p *Pool) Run(ctx context.Context) {
 	wg.Wait()
 }
 
-func (p *Pool) registerBuiltinTasks(ctx context.Context) {
+// RunOnce dispatches due schedules and runs one batch of ready jobs. Use
+// each queue's lane count as its budget so a producer cannot keep the
+// one-shot command alive. Claims, pauses, leases and retries work as in Run.
+func (p *Pool) RunOnce(ctx context.Context) error {
+	if err := p.registerBuiltinTasks(ctx); err != nil {
+		return err
+	}
+	if _, err := p.store.DispatchDueScheduledTasks(ctx, p.siteID); err != nil {
+		return err
+	}
+	p.mu.RLock()
+	queues := maps.Clone(p.queues)
+	p.mu.RUnlock()
+	for _, queue := range slices.Sorted(maps.Keys(queues)) {
+		for range max(1, queues[queue]) {
+			job, err := p.claim(ctx, queue)
+			if errors.Is(err, storage.ErrNotFound) {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			p.execute(ctx, job, jobLease)
+		}
+	}
+	return nil
+}
+
+func (p *Pool) registerBuiltinTasks(ctx context.Context) error {
 	p.RegisterWebhooks()
 	p.Register("core.jobs.purge_settled", "bulk", func(ctx context.Context, _ storage.BackgroundJob) error {
 		_, err := p.store.PurgeBackgroundJobs(ctx, p.siteID, 7*24*time.Hour)
 		return err
 	})
-	_ = p.store.UpsertScheduledTask(ctx, storage.ScheduledTask{
+	return p.store.UpsertScheduledTask(ctx, storage.ScheduledTask{
 		SiteID:          p.siteID,
 		TaskKey:         "core.jobs.purge_settled",
 		JobType:         "core.jobs.purge_settled",
@@ -233,20 +275,25 @@ func (p *Pool) runCoordinator(ctx context.Context, queues map[string]int, maxCon
 	}
 }
 
+const jobLease = 60 * time.Second
+
+func (p *Pool) claim(ctx context.Context, queue string) (storage.BackgroundJob, error) {
+	claimCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	return p.store.ClaimBackgroundJob(claimCtx, p.siteID, p.workerID, queue, jobLease)
+}
+
 func (p *Pool) runQueueWorker(ctx context.Context, queue string) {
 	p.mu.RLock()
 	wake := p.wake[queue]
 	p.mu.RUnlock()
 
-	const leaseDuration = 60 * time.Second
 	const idlePoll = 2 * time.Second
 
 	for ctx.Err() == nil {
-		claimCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		job, err := p.store.ClaimBackgroundJob(claimCtx, p.siteID, p.workerID, queue, leaseDuration)
-		cancel()
+		job, err := p.claim(ctx, queue)
 		if err == nil {
-			p.execute(ctx, job, leaseDuration)
+			p.execute(ctx, job, jobLease)
 			continue
 		}
 		if !errors.Is(err, storage.ErrNotFound) && ctx.Err() == nil {
@@ -269,11 +316,11 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	defer p.active.Add(-1)
 
 	p.mu.RLock()
-	handler := p.handlers[job.JobType]
+	binding := p.handlers[job.JobType]
 	p.mu.RUnlock()
 
 	started := time.Now().UTC()
-	if handler == nil {
+	if binding.handler == nil {
 		finishCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = p.store.FailBackgroundJob(finishCtx, job, started, 0, "unknown_job_type", fmt.Sprintf("no handler registered for %q", job.JobType))
@@ -327,13 +374,20 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	}()
 
 	var runErr error
+	dispatched := false
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
 				runErr = fmt.Errorf("job panic: %v", rec)
 			}
 		}()
-		runErr = handler(runCtx, job)
+		if binding.module.ID != "" {
+			if runErr = p.store.PinModuleJob(runCtx, &job, binding.module); runErr != nil {
+				return
+			}
+		}
+		dispatched = true
+		runErr = binding.handler(runCtx, job)
 	}()
 	close(stopRenew)
 
@@ -351,7 +405,7 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 		}
 		return
 	}
-	if errors.Is(runErr, storage.ErrModuleDisabled) && job.ModuleOwner != "" {
+	if errors.Is(runErr, storage.ErrModuleDisabled) && binding.module.ID != "" && !dispatched {
 		_ = p.store.ReleaseDisabledJobClaim(finishCtx, job)
 		return
 	}

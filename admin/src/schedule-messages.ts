@@ -59,6 +59,7 @@ export const scheduleMessages = defineMessages("schedule-messages", [
   "Locale",
   "All languages",
   "Nothing scheduled",
+  "Load more schedules to see the rest of this day.",
   "Only articles I own",
   "Show dates",
   "Previous dates",

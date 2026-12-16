@@ -50,6 +50,10 @@ export function DownloadLog({location, close}: {location: DeskLocation; close: (
   const [draft, setDraft] = useState({pack, event, from: period.fromDay, through: period.throughDay});
   const [invalid, setInvalid] = useState(false);
   const [choices, setChoices] = useState<DownloadSummary[]>([]);
+  const [moreChoices, setMoreChoices] = useState("");
+  const [choicesBusy, setChoicesBusy] = useState(false);
+  const [choicesFailed, setChoicesFailed] = useState(false);
+  const choiceRead = useRef<AbortController | null>(null);
   const [items, setItems] = useState<DownloadLogEntry[]>([]);
   const [cursors, setCursors] = useState<string[]>([""]);
   const [page, setPage] = useState(1);
@@ -90,12 +94,25 @@ export function DownloadLog({location, close}: {location: DeskLocation; close: (
     void load(1, [""]);
     return () => read.current?.abort();
   }, [pack, event, period.from, period.until, revision]);
-  useEffect(() => {
-    // The download filter lists the newest hundred; an older one still filters through its address.
+  const loadChoices = async (after = "") => {
     const request = new AbortController();
-    listDownloads({limit: 100}, request.signal).then(found => { if (!request.signal.aborted) setChoices(found.items); })
-      .catch(error => { if (!request.signal.aborted) deny(error); });
-    return () => request.abort();
+    choiceRead.current = request;
+    setChoicesBusy(true);
+    setChoicesFailed(false);
+    try {
+      const found = await listDownloads({limit: 100, after}, request.signal);
+      if (request.signal.aborted) return;
+      setChoices(previous => after ? [...previous, ...found.items] : found.items);
+      setMoreChoices(found.next ?? "");
+    } catch (error) {
+      if (!request.signal.aborted && !deny(error)) setChoicesFailed(true);
+    } finally {
+      if (!request.signal.aborted) setChoicesBusy(false);
+    }
+  };
+  useEffect(() => {
+    void loadChoices();
+    return () => choiceRead.current?.abort();
   }, []);
 
   const apply = (submitted: FormEvent) => {
@@ -131,13 +148,13 @@ export function DownloadLog({location, close}: {location: DeskLocation; close: (
     {key: "event", header: t("Event"), render: entry => <>{eventLabel[entry.event]}{entry.range_requested && <span className="ps-dl-meta"> · {t("range")}</span>}</>},
     {key: "result", header: t("Result"), render: result},
     {key: "bytes", header: t("Bytes"), className: "ps-dl-number", render: entry => entry.bytes_written === undefined ? <span className="ps-muted">—</span> : formatCount(entry.bytes_written, locale)},
-    {key: "grant", header: t("Grant"), render: entry => entry.grant_id ? <code title={entry.grant_id}>{shortID(entry.grant_id)}…</code> : <span className="ps-muted">—</span>},
+    {key: "grant", header: t("Grant"), render: entry => entry.grant_id ? <code title={entry.grant_id}>{shortID(entry.grant_id)}…</code> : entry.event === "get" || entry.event === "head" ? t("Public") : <span className="ps-muted">—</span>},
   ];
   const known = choices.some(choice => choice.package_id === draft.pack);
 
   return <main className="ps-main ps-download-log" id="main">
     <ScreenHeader title={t("Download log")} actions={<a className="rc-button" href={logExportHref(filter)} download>{t("Export CSV")}</a>}>
-      <p className="ps-dl-lead">{t("The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.")}</p>
+      <p className="ps-dl-lead">{t("The log contains no IP addresses, browsers or reader names.")}</p>
     </ScreenHeader>
     <ListTable label={t("Download log")} rows={rows} rowKey={entry => entry.row}
       columns={columns} className="ps-dl-table ps-dl-log-table"
@@ -147,6 +164,9 @@ export function DownloadLog({location, close}: {location: DeskLocation; close: (
           {draft.pack && !known && <option value={draft.pack}>{shortID(draft.pack)}…</option>}
           {choices.map(choice => <option key={choice.package_id} value={choice.package_id}>{choice.label}</option>)}
         </select></label>
+        {(moreChoices || choicesFailed) && <button type="button" className="rc-button" disabled={choicesBusy}
+          onClick={() => void loadChoices(moreChoices)}>{choicesFailed ? t("Retry") : t("Load more")}</button>}
+        {choicesFailed && <span role="alert">{t("Could not load downloads.")}</span>}
         <label>{t("Event")}<select value={draft.event} onChange={change => setDraft(previous => ({...previous, event: change.target.value as DownloadEvent | ""}))}>
           <option value="">{t("All events")}</option>
           {downloadEvents.map(name => <option key={name} value={name}>{filterEventLabel[name]}</option>)}

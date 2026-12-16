@@ -41,6 +41,7 @@ type DiscussionComment struct {
 	ParentID         uuid.UUID
 	SiteID           uuid.UUID
 	ContentID        uuid.UUID
+	ArticleTitle     string
 	Status           DiscussionStatus
 	Kind             DiscussionKind
 	AuthorName       string
@@ -83,27 +84,59 @@ type DiscussionModeration struct {
 
 const discussionColumns = "d.comment_id,d.parent_id,d.status,d.kind,d.author_name,d.body,d.created_at,d.version"
 
-func scanDiscussion(row interface{ Scan(...any) error }, siteID, contentID uuid.UUID) (DiscussionComment, error) {
-	comment := DiscussionComment{SiteID: siteID, ContentID: contentID}
+func scanDiscussion(row interface{ Scan(...any) error }, siteID uuid.UUID) (DiscussionComment, error) {
+	comment := DiscussionComment{SiteID: siteID}
 	err := row.Scan(&comment.ID, &comment.ParentID, &comment.Status, &comment.Kind, &comment.AuthorName,
-		&comment.Body, &comment.CreatedAt, &comment.Version, &comment.ParentAuthorName)
+		&comment.Body, &comment.CreatedAt, &comment.Version, &comment.ParentAuthorName, &comment.ContentID, &comment.ArticleTitle)
 	comment.CreatedAt = comment.CreatedAt.UTC()
 	return comment, err
 }
 
 // ListDiscussion returns newest comments first, scoped to one article edition.
 func (s *Store) ListDiscussion(ctx context.Context, in DiscussionQuery) (DiscussionPage, error) {
+	return s.listDiscussion(ctx, in, nil)
+}
+
+// PendingDiscussion is a Desk session collection. Machine credentials retain
+// their per-article binding. Pin the session grant through response release.
+func (s *Store) PendingDiscussion(ctx context.Context, a OperationAuthority, in DiscussionQuery) (DiscussionPage, OperationRelease, error) {
+	if a.Kind != EditorialSession {
+		return DiscussionPage{}, OperationRelease{}, ErrEditorialCredentials
+	}
+	release, err := s.PrepareSiteOperation(ctx, a, "listDiscussion")
+	if err != nil {
+		return DiscussionPage{}, OperationRelease{}, err
+	}
+	in.SiteID, in.ContentID, in.Status = a.SiteID, uuid.Nil, DiscussionPending
+	page, err := s.listDiscussion(ctx, in, &release.grant)
+	return page, release, err
+}
+
+func (s *Store) listDiscussion(ctx context.Context, in DiscussionQuery, queue *UserGrant) (DiscussionPage, error) {
 	if in.Limit == 0 {
 		in.Limit = 20
 	}
-	if in.SiteID == uuid.Nil || in.ContentID == uuid.Nil || in.Limit < 1 || in.Limit > 100 ||
+	if in.SiteID == uuid.Nil || (queue == nil && in.ContentID == uuid.Nil) || in.Limit < 1 || in.Limit > 100 ||
 		(in.Status != "" && !in.Status.valid()) {
 		return DiscussionPage{}, ErrInvalid
 	}
-	query := "SELECT " + discussionColumns + `,COALESCE(p.author_name,'') FROM discussion_comments d
+	projection, joins := "''", ""
+	if queue != nil {
+		projection = "COALESCE(pub.title,'')"
+		joins = ` JOIN content_items i ON i.site_id=d.site_id AND i.content_id=d.content_id AND i.trashed=FALSE
+			LEFT JOIN published_items pub ON pub.site_id=d.site_id AND pub.content_id=d.content_id AND pub.visibility='public'`
+	}
+	query := "SELECT " + discussionColumns + ",COALESCE(p.author_name,''),d.content_id," + projection + " FROM discussion_comments d" + joins + `
 		LEFT JOIN discussion_comments p ON p.site_id=d.site_id AND p.content_id=d.content_id AND p.comment_id=d.parent_id
-		WHERE d.site_id=? AND d.content_id=?`
-	args := []any{s.id(in.SiteID), s.id(in.ContentID)}
+		WHERE d.site_id=?`
+	args := []any{s.id(in.SiteID)}
+	if queue == nil {
+		query += " AND d.content_id=?"
+		args = append(args, s.id(in.ContentID))
+	} else if queue.Locale != "" {
+		query += " AND i.locale=?"
+		args = append(args, queue.Locale)
+	}
 	if in.Status != "" {
 		query += " AND d.status=?"
 		args = append(args, in.Status)
@@ -125,11 +158,11 @@ func (s *Store) ListDiscussion(ctx context.Context, in DiscussionQuery) (Discuss
 	page := DiscussionPage{Comments: make([]DiscussionComment, 0, in.Limit)}
 	textBytes := 0
 	for rows.Next() {
-		comment, err := scanDiscussion(rows, in.SiteID, in.ContentID)
+		comment, err := scanDiscussion(rows, in.SiteID)
 		if err != nil {
 			return DiscussionPage{}, err
 		}
-		textBytes += len(comment.Body) + len(comment.AuthorName) + len(comment.ParentAuthorName)
+		textBytes += len(comment.Body) + len(comment.AuthorName) + len(comment.ParentAuthorName) + len(comment.ArticleTitle)
 		if len(page.Comments) == in.Limit || (len(page.Comments) > 0 && textBytes > maxDiscussionPageTextBytes) {
 			last := page.Comments[len(page.Comments)-1]
 			page.Next = &DiscussionCursor{CreatedAt: last.CreatedAt, ID: last.ID}
@@ -153,9 +186,9 @@ func (s *Store) getDiscussionComment(ctx context.Context, db interface {
 	// A scalar lookup returns the same parent label as the editorial list.
 	// The moderation lock covers only the selected comment on all three engines.
 	query := "SELECT " + discussionColumns + `,COALESCE((SELECT p.author_name FROM discussion_comments p
-		WHERE p.site_id=d.site_id AND p.content_id=d.content_id AND p.comment_id=d.parent_id),'')
+		WHERE p.site_id=d.site_id AND p.content_id=d.content_id AND p.comment_id=d.parent_id),''),d.content_id,''
 		FROM discussion_comments d WHERE d.site_id=? AND d.content_id=? AND d.comment_id=?` + lock
-	comment, err := scanDiscussion(db.QueryRowContext(ctx, s.bind(query), s.id(siteID), s.id(contentID), s.id(id)), siteID, contentID)
+	comment, err := scanDiscussion(db.QueryRowContext(ctx, s.bind(query), s.id(siteID), s.id(contentID), s.id(id)), siteID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DiscussionComment{}, ErrNotFound
 	}

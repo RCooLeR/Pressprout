@@ -85,18 +85,28 @@ flowchart LR
 
 ![Content Types and Custom Fields builder](../assets/screenshots/desk-content-types.png)
 
-- **Taxonomies (`Content › Taxonomies`)**: Manage Categories, Tags, and custom hierarchical or flat taxonomies with localized labels, custom term fields, and archive pages.
-- **Content Quality (`quality` module)**: Automatically flags broken internal links, informative images missing alt text (with an explicit decorative-image toggle), overdue review dates, and stale translations. Run continuous background checks with `pressprout quality sweep --changed-only --every 1m`.
+- **Taxonomies (`Content › Taxonomies`)**: Use hierarchical Categories and flat Tags. Custom fields describe terms in these two vocabularies. For Events, create a **Locations** category with child categories for cities. Add labels and slugs in each site language, assign the corresponding city to each translated event and link to its category archive. The branch shares the category tree and archives with other content types. Independent vocabularies and separate Locations archives are unavailable.
+- **Bulk tags**. Select articles in one language, choose **Add tag to drafts** or **Remove tag from drafts**, then **Apply**. Choose an existing tag and select **Update**. Each changed draft gets a new revision. Live articles keep their published revision. Check any reported conflicts before retrying those rows.
+- **Content Quality (`quality` module)**: Automatically flags broken internal links, informative images missing alt text (with an explicit decorative-image toggle), overdue review dates, and stale translations. With the site ID, host ID and public origin configured, run `pressprout quality sweep --actor-id <editor-uuid> --every 1h` to revisit all editions in the account’s scope as deadlines pass and source editions change. For faster checks after draft saves, also run `pressprout quality sweep --actor-id <editor-uuid> --changed-only --every 1m`. The second worker only checks queued drafts. Saving a review date or acknowledging a source immediately updates both policy findings.
 
 ---
 
-## 7. Media Library, Rights & Protected Downloads
+## 7. Media Library, Rights & Downloads
 
 - **Media Library (`Media`)**: Upload images and files into private storage, generate and approve responsive public renditions (`srcset` / WebP / AVIF-ready sizing), attach localized alt text and captions, and inspect **Where used** across drafts, scheduled revisions, and live pages before replacing an asset.
 - **SVG images**: Upload an SVG cover or diagram as it is; there is no need to convert it to PNG first. **Preview image** shows the cleaned copy, and **Prepare public featured image** or **Prepare public inline image** publishes that copy, never the original. Cleaning removes scripts, links, animation, embedded HTML, comments, editor metadata and every reference to another file or site (fonts and style sheets included); a file that cannot be cleaned safely is refused with the reason. Text keeps the font names in the file and renders with the reader's fonts, so convert text to paths when the exact typeface matters. An SVG works as a cover, in an image block and in a gallery, but not as a social card image: link previews use the site's default social image instead. [Details](../storage.md#svg-renditions)
 - **Videos**: Upload an MP4 and place it on a page with subtitles and a poster. [Playing a video on a page](#playing-a-video-on-a-page)
 - **Media Rights**: Record creator, credit, license, permitted usage, territory, and expiration dates (with revision history and an expiration report).
-- **Protected Downloads (`downloads` module)**: Bundle private files into versioned download packages with optional passwords, versioned click-through terms of use, per-grant and per-account transfer quotas, signed URLs, and optional S3 mirroring.
+- **Downloads** stores immutable file versions in private storage. Enable the `downloads` module to make a package from one or more versions.
+
+### Share a permanent download link
+
+1. Open **Downloads › All downloads** and choose the package. For a permanent link, leave the expiry empty and the quotas at zero. A package with a password or required terms is ineligible.
+2. In **Public URL**, choose the file version and click **Publish**. Copy the displayed address into the page, email or menu where readers need it. Anyone with the address can download that version without signing in.
+3. To replace the file, add the new version, select it and click **Publish** again. The address stays the same. Uploading a new version alone leaves the previous one online.
+4. Click **Unpublish** to stop new public requests. Previously issued private grants keep their own rules. Setting a password, requiring terms or adding a quota also withdraws the public link. Removing the restriction does not publish it again.
+
+An expiry date, revocation or loss of the linked article's publication eligibility stops delivery. For controlled access, issue a private grant for up to 24 hours. The server needs `--download-grant-key-file` to issue grants. A public-only site needs only `--private-files-dir` for this module.
 
 ### Playing a video on a page
 

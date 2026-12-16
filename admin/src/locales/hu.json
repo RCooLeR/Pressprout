@@ -81,7 +81,6 @@
     "The address could not be confirmed. Try again later.": "A címet nem lehetett megerősíteni. Próbálkozzon újra később.",
     "Password saved. Sign in with your username and new password.": "A jelszó mentve. Jelentkezzen be a felhasználónevével és az új jelszavával.",
     "Choose your password": "Válassza ki a jelszavát",
-    "This invitation link is invalid or has expired. Ask the site administrator to invite you again.": "Ez a meghívólink érvénytelen vagy lejárt. Kérje meg a webhely adminisztrátorát, hogy hívja meg újra.",
     "Welcome! Choose the password for the account you were invited to, then sign in with the username from the email.": "Üdvözöljük! Válasszon jelszót ahhoz a fiókhoz, amelyre meghívták, majd jelentkezzen be az e-mailben szereplő felhasználónévvel.",
     "Saving…": "Mentés…",
     "Save password": "Jelszó mentése",
@@ -94,7 +93,9 @@
     "Pressprout recovery codes": "Pressprout helyreállítási kódok",
     "Use a recovery code": "Helyreállítási kód használata",
     "Use your authenticator app": "Hitelesítő alkalmazás használata",
-    "Recovery code": "Helyreállítási kód"
+    "Recovery code": "Helyreállítási kód",
+    "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "A beállítási kulcs lejárt. Indítsd újra a beállítást, és cseréld le a régi bejegyzést a hitelesítő alkalmazásban.",
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "A meghívó hivatkozása érvénytelen vagy lejárt. A bejelentkezési oldalon a felhasználóneveddel kérheted a jelszó visszaállítását, vagy megkérheted a webhely rendszergazdáját, hogy küldjön visszaállítási hivatkozást."
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "WordPress ACF szöveg átalakítása",
@@ -240,7 +241,6 @@
     "Request recovery storage is unavailable. Keep this page open while the request outcome is unknown.": "A helyreállítási kérés tárolása nem elérhető. Tartsa nyitva ezt az oldalt, amíg a kérés eredménye ismeretlen.",
     "Loading approved image request…": "A jóváhagyott képkérelem feltöltéséhez...",
     "Loading recent image requests…": "A legutóbbi képkérések feltöltésével...",
-    "Inspect and resolve or explicitly abandon uncertain image requests before starting another.": "Ellenőrizze és megoldja, vagy kifejezetten elhagyja a bizonytalan képkérelmeket, mielőtt egy másik kezdeményezné.",
     "Image brief": "Kép rövid",
     "Use at most 4096 UTF-8 bytes in the image brief.": "Használjon maximum 4096 UTF-8 bajtot a kép rövidítésében.",
     "Retry same image request": "Ugyanaz a kép kérése",
@@ -252,7 +252,6 @@
     "Model:": "A modell:",
     "Request": "kérés",
     "Result code:": "Eredmény kódja:",
-    "Provider completion is unknown. Refresh this request or explicitly abandon it before starting another. Abandonment does not prove that the provider stopped or that no cost was incurred.": "A szolgáltató befejezése ismeretlen. Frissítse ezt a kérést, vagy kifejezetten hagyja abba, mielőtt elkezdené egy másik. A lemondás nem bizonyítja, hogy a szolgáltató leállt, vagy hogy nem keletkeztek költségek.",
     "Abandon uncertain request": "Bizonytalan kérés elutasítása",
     "Cancel image request": "Képkérelem törlése",
     "The generated version is private.": "A generált verzió privát.",
@@ -282,7 +281,11 @@
     "Adding this image would exceed the 2 MiB body limit. Shorten the body first.": "A kép hozzáadása meghaladja a 2 MiB testhatárt. Először rövidítse meg a testet.",
     "There is no proposed image to add.": "Nincs hozzáadandó kép.",
     "The featured image changed while this suggestion was being reviewed. Your current selection is kept.": "A bemutatott kép megváltozott, miközben ezt a javaslatot felülvizsgálták. Az aktuális kiválasztás megmarad.",
-    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni."
+    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni.",
+    "Some image requests have uncertain outcomes. Check their status before repeating a brief.": "Néhány képkérés eredménye bizonytalan. A leírás újbóli elküldése előtt ellenőrizd az állapotukat.",
+    "Provider completion is unknown. Check this request before repeating the brief. Abandonment does not prove that the provider stopped or that no cost was incurred.": "Nem tudni, hogy a szolgáltató befejezte-e a feldolgozást. A leírás újbóli elküldése előtt ellenőrizd a kérést. A kérésről való lemondás nem jelenti azt, hogy a szolgáltató leállt vagy hogy nem merült fel költség.",
+    "Load older image requests": "Korábbi képkérések betöltése",
+    "This worker uses a different provider or recipe. Keep a worker with the original configuration running until its jobs finish or cancellation is confirmed.": "Ez a háttérfolyamat más szolgáltatót vagy receptet használ. Tarts futásban egy háttérfolyamatot az eredeti beállításokkal, amíg a feladatai be nem fejeződnek, vagy vissza nem igazolják a megszakításukat."
   },
   "ai-phrase-review": {
     "Check exact phrases": "Ellenőrizze a pontos mondatokat",
@@ -410,7 +413,8 @@
     "Rich-text suggestions must keep the original boundary spaces and cannot add line breaks.": "A gazdag szövegű javaslatoknak meg kell őrizniük az eredeti határterületeket, és nem adhatnak vonalszakadékot.",
     "This field changed. Keep your edits or request new suggestions after saving.": "Ez a mező megváltozott. Tartsa a szerkesztéseket, vagy kérjen új javaslatokat a mentés után.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "A gazdag szövegű határterek és a szerkezeti vonalszakadások változatlanok maradnak.",
-    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni."
+    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni.",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Mielőtt szöveget adnál a törzshöz, javítsd ki a törzs HTML-kódját, vagy vond vissza a kód módosításait."
   },
   "article-messages": {
     "Language": "Nyelv",
@@ -531,7 +535,16 @@
     "This recovery copy is no longer available.": "Ez a helyreállítási másolat már nem elérhető.",
     "This account cannot recover edits for this locale.": "Ez a fiók nem tudja visszaállítani a szerkesztéseket erre a helyre.",
     "The content type for this recovery copy is unavailable.": "A helyreállítási másolat tartalmi típusa nem érhető el.",
-    "The password was updated and the draft changed. Review the current draft before saving again.": "A jelszót frissítették és a tervezetet megváltoztatták. Ellenőrizze az aktuális tervezetet, mielőtt újra megtakarítaná."
+    "The password was updated and the draft changed. Review the current draft before saving again.": "A jelszót frissítették és a tervezetet megváltoztatták. Ellenőrizze az aktuális tervezetet, mielőtt újra megtakarítaná.",
+    "Review source article ↗": "Forráscikk áttekintése ↗",
+    "Use this source revision": "A forrás ezen változatának használata",
+    "Revoke preview link": "Előnézeti hivatkozás visszavonása",
+    "Cancel": "Mégse",
+    "Revision {revision} is scheduled for publication at {time}.": "A(z) {revision}. változat közzétételének tervezett időpontja: {time}.",
+    "Withdraw and cancel scheduled publication": "Visszavonás és az ütemezett közzététel törlése",
+    "Withdraw and keep scheduled publication": "Visszavonás az ütemezett közzététel megtartásával",
+    "The restored draft omits terms no longer available in this language.": "A visszaállított vázlatból kimaradtak az ezen a nyelven már nem elérhető kifejezések.",
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Az eredeti változat nem érhető el. A módosításaid továbbra is megvannak ebben a böngészőben, de nem egyesíthetők automatikusan."
   },
   "article-module-actions": {
     "Module actions": "Modulok tevékenységek",
@@ -578,7 +591,8 @@
     "Desktop": "Desktop székhely",
     "Mobile": "mobilitással",
     "{count} / {limit} characters": "{count} / {limit} karakter",
-    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják."
+    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják.",
+    "Suggested snippet from article text": "Javasolt részlet a cikk szövegéből"
   },
   "block-messages": {
     "Add media": "Média hozzáadása",
@@ -1076,7 +1090,6 @@
     "This trace is no longer available on this instance. Refresh to see current samples.": "Ez a nyom már nem áll rendelkezésre ebben az esetben. Frissítse meg a jelenlegi mintákat.",
     "Retry trace": "Visszatérő nyomok",
     "Loading request traces…": "A keresés nyomkövetése...",
-    "Sampling is disabled. Set {variable} when starting the server.": "A minta fogyatékos. A {variable} beállítása a szerver indításakor.",
     "No sampled requests on this instance yet.": "Egyelőre nincsenek mintavételi kérelmek ebben az esetben.",
     "Request diagnostics": "Diagnosztikai kérelem",
     "Publication events from the site's database, and request traces sampled by this server instance.": "A webhely adatbázisából származó közzétételi események, és a szerveres példány által mintavételezett kérelmek.",
@@ -1109,7 +1122,9 @@
     "Site cache purged.": "Site cache purged.",
     "Filter requests": "Filter requests",
     "Log level": "Log level",
-    "Search logs": "Search logs"
+    "Search logs": "Search logs",
+    "Sampling is off.": "A minta leáll.",
+    "HTML caching is disabled on this instance.": "Ezen a példányon a HTML gyorsítótárazása le van tiltva."
   },
   "diagnostics": {
     "Module action": "Modulok akció",
@@ -1180,7 +1195,8 @@
     "Discussion policy saved.": "Politikai viták mentették meg.",
     "Discussion policy changed. Check the current setting and save again.": "Változott a viták politikája. Ellenőrizze az aktuális beállítást, és mentse újra.",
     "Discussion status updated.": "Frissítve a vita állapota.",
-    "This comment changed while you were reviewing it. Check the current status before trying again.": "Ez a megjegyzés megváltozott, miközben Ön felülvizsgálta. Ellenőrizze az aktuális állapotot, mielőtt újra megpróbálná."
+    "This comment changed while you were reviewing it. Check the current status before trying again.": "Ez a megjegyzés megváltozott, miközben Ön felülvizsgálta. Ellenőrizze az aktuális állapotot, mielőtt újra megpróbálná.",
+    "Pending comments": "Függőben lévő hozzászólások"
   },
   "download-limits": {
     "Grant quota": "Kvantumok támogatása",
@@ -1258,7 +1274,12 @@
     "Withdraw": "visszavonul",
     "Choose a future time for every action and select the occurrence when a local time repeats.": "Válasszon ki egy jövőbeli időt minden egyes művelethez, és válassza ki azt az eseményt, amikor a helyi idő megismétlődik.",
     "Due at ({timezone})": "Székesfehérvár ({timezone})",
-    "Campaign authorized": "engedélyezett kampány"
+    "Campaign authorized": "engedélyezett kampány",
+    "Pending action to replace": "Lecserélendő függő művelet",
+    "Replace the pending actions shown above": "A fenti függő műveletek lecserélése",
+    "End at (optional)": "A vég (opcionális)",
+    "End time occurrence": "Végső idő előfordulása",
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Válasszon ki egy érvényes befejezési időt a közzététel után. Ha a helyi idő megismétlődik, válassza ki annak előfordulását."
   },
   "editorial-review": {
     "Decision recorded": "A döntés rögzített",
@@ -1314,7 +1335,12 @@
     "Comment added.": "Hogyan adjunk hozzá.",
     "Review requested.": "felülvizsgálatát kéri.",
     "Review decision saved.": "A felülvizsgálati határozatot megmentették.",
-    "The preview server returned an invalid URL.": "A szerver visszaadta az érvénytelen URL számot."
+    "The preview server returned an invalid URL.": "A szerver visszaadta az érvénytelen URL számot.",
+    "Decision recorded by {username}": "A döntést rögzítette: {username}",
+    "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Ha ellenőrzést kérsz, a cikk ezen és minden későbbi változatának közzétételéhez független jóváhagyás szükséges.",
+    "No independent publisher is available for this language.": "Ezen a nyelven nincs elérhető független közzétevő.",
+    "Update reviewer": "Ellenőrző módosítása",
+    "Reviewer updated.": "Az ellenőrző módosítva."
   },
   "editorial-tools": {
     "Loading editorial tools…": "A szerkesztői eszközök betöltésével...",
@@ -1387,7 +1413,8 @@
     "The cover image changed in your working draft.": "A borító kép megváltozott a munkaprojektumban.",
     "The proposed image is unavailable as a cover.": "A javasolt kép nem elérhető borítékként.",
     "The request could not be completed.": "A kérelmet nem lehetett teljesíteni.",
-    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják."
+    "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják.",
+    "Discard proposal and replace external access token": "Javaslat elvetése és külső hozzáférési token cseréje"
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1652,7 +1679,14 @@
     "Body, fields and categories change in Edit.": "Test, mezők és kategóriák változnak a Edit.",
     "Choose a valid future time in your local time zone.": "Válasszon egy érvényes jövőbeli időt a helyi időzónában.",
     "Choose which occurrence of this local time to schedule.": "Válassza ki, hogy melyik helyi időt szeretné megrendezni.",
-    "New {type}": "New {type}"
+    "New {type}": "New {type}",
+    "Add tag to drafts": "Címke hozzáadása a vázlatokhoz",
+    "Remove tag from drafts": "Címke eltávolítása a vázlatokból",
+    "Select articles in one language to edit tags.": "A címkék szerkesztéséhez azonos nyelvű cikkeket válassz.",
+    "No matching articles in Trash.": "Nincs találat a kukában lévő cikkek között.",
+    "Manage the pending schedule in Edit.": "A függőben lévő ütemezést a Szerkesztés nézetben kezelheted.",
+    "Skipped. Manage the pending schedule in Edit before making this article private.": "Kihagyva. Mielőtt priváttá tennéd a cikket, kezeld a függőben lévő ütemezést a Szerkesztés nézetben.",
+    "Draft revision {revision} saved. Could not change the status.": "A vázlat {revision}. változata mentve. Az állapotot nem sikerült módosítani."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -1667,9 +1701,18 @@
     "Article deleted permanently.": "A cikk véglegesen törölt.",
     "{count} articles deleted permanently.": "{count} cikk véglegesen törölt.",
     "Menu items removed: {count}.": "A megrendelt tételek száma: {count}.",
-    "Other articles still embed this section, or a worker is delivering its events. Try again later.": "Más cikkek még mindig beágyazzák ezt a szakaszt, vagy egy munkavállaló szállítja eseményeit. Próbálkozzon újra később."
+    "A retained revision still embeds this section, or a worker is delivering its events.": "Egy megőrzött változat még tartalmazza ezt a szakaszt, vagy egy háttérfolyamat éppen továbbítja az eseményeit."
   },
   "features/downloads/downloads-messages": {
+    "Public URL": "Nyilvános URL",
+    "Publish": "Közzététel",
+    "Unpublish": "Közzététel visszavonása",
+    "Public": "Nyilvános",
+    "Copied": "Másolva",
+    "Load more": "Továbbiak betöltése",
+    "Anyone can download the published version. Adding a password, terms or quotas disables the public link.": "A közzétett verziót bárki letöltheti. Jelszó, feltételek vagy kvóták beállításakor a nyilvános hivatkozás megszűnik.",
+    "Download created.": "A letöltés létrejött.",
+    "The log contains no IP addresses, browsers or reader names.": "A napló nem tartalmaz IP-címeket, böngészőadatokat vagy olvasói neveket.",
     "Downloads": "Letöltések",
     "All downloads": "Minden letöltés",
     "Add new": "Add új",
@@ -1727,7 +1770,7 @@
     "Expires {date}": "Eltűnt {date}",
     "Expired {date}": "A {date}",
     "Pinned to an article": "Csatlakoztam egy cikkhez",
-    "Open": "Megnyitás",
+    "Private": "Privát",
     "Loading the download…": "A letöltéshez a...",
     "This download does not exist on this site.": "Ez a letöltés nem létezik ezen a weboldalon.",
     "Back to all downloads": "Vissza az összes letöltéshez",
@@ -1826,7 +1869,6 @@
     "Failed responses": "Kudarc válaszok",
     "Unfinished requests": "Befejezetlen kérelmek",
     "Export CSV": "Értékesítés CSV",
-    "The log records grant changes and file requests only: no IP addresses, browsers or reader names. Each entry names the grant that made it.": "A naplófájlok csak módosításokat és fájlkéréseket engedélyeznek: nincs IP cím, böngésző vagy olvasó neve. Minden egyes bejegyzés megnevezte azt a támogatást, amely létrehozta.",
     "Filter the log": "Filter a napló",
     "All events": "Összes esemény",
     "Filter": "szűrő",
@@ -1873,7 +1915,6 @@
     "Save": "Mentés",
     "Title saved.": "A cím megmentett.",
     "The download changed elsewhere and was reloaded.": "A letöltés máshol változott, és újra betöltötték.",
-    "Download created. Issue grants for its versions below or with the command line.": "Download létrehozott Adjon ki támogatást az alábbi verziókra vagy a parancssorral.",
     "Enter a whole number from 1 to 9223372036854775807.": "Adjon meg egy egész számot az 1-től a 9223372036854775807-ig.",
     "Enter a date and time in UTC.": "Adjon meg dátumot és időt a UTC számban.",
     "Choose a time in the future.": "Válasszon időt a jövőben.",
@@ -1941,15 +1982,19 @@
     "Copy": "Másolás",
     "Token copied.": "A kopírozott token.",
     "Could not copy. Select the token and copy it by hand.": "Nem tudok másolni. Válassza ki a token, és másolja kézzel.",
-    "Download URL": "Letöltés URL",
-    "Terms URL": "Székelyföld URL",
     "Done": "Kész",
     "Download changed": "Download Változás",
     "Version removed": "Eltávolított változat",
     "{count} downloads revoked.": {
       "one": "{count} letöltés visszavonva.",
       "other": "{count} letöltés visszavonva."
-    }
+    },
+    "Direct download URL": "Közvetlen letöltési URL",
+    "Browser link": "Böngészőben megnyitható hivatkozás",
+    "Account ID": "Fiókazonosító",
+    "The linked article changed or is no longer public. Create a new download for the current public revision and replace the old links and grants.": "A hivatkozott cikk megváltozott, vagy már nem nyilvános. Hozz létre új letöltést a jelenlegi nyilvános változathoz, és cseréld le a régi hivatkozásokat és engedélyeket.",
+    "Archive {name}? Historical grants, notes and downloads stay on record. Add the version again to restore it.": "Archiválod ezt: {name}? A korábbi engedélyek, megjegyzések és letöltések a nyilvántartásban maradnak. A visszaállításhoz add hozzá újra a verziót.",
+    "Send the browser link to the recipient and share the token separately. The direct URL requires authentication.": "Küldd el a címzettnek a böngészőben megnyitható hivatkozást, a tokent pedig külön oszd meg. A közvetlen URL hitelesítést igényel."
   },
   "features/editor/blocks/block-editor-messages": {
     "Editor": "szerkesztő",
@@ -2111,7 +2156,9 @@
     "Delete “{title}”? Articles that used it keep their blocks.": "A „{title}” elnevezés? Azok a cikkek, amelyek ezt használják, megtartják a blokkokat.",
     "Save": "Mentés",
     "Product reference": "Termékhivatkozás",
-    "Select an approved product offer.": "Válasszon jóváhagyott termékajánlatot."
+    "Select an approved product offer.": "Válasszon jóváhagyott termékajánlatot.",
+    "Refresh patterns": "Minták frissítése",
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "A(z) „{title}” {number}. blokkja itt nem elérhető szakaszra hivatkozik. A minta beszúrásához válassz másik szakaszt."
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2140,7 +2187,13 @@
     "Add media": "Média hozzáadása",
     "Insert into article": "Csatlakozz a cikkhez",
     "This content type has no body text. Use the title and its fields.": "Ez a tartalomtípusnak nincs testszövege. Használja a címet és a mezőket.",
-    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ez a cikk még mindig tartalmaz test szöveget a korábban. A mentés eltávolítja a testet; korábbi felülvizsgálatok megtartják."
+    "This article still has body text from before. Saving it removes the body; earlier revisions keep it.": "Ez a cikk még mindig tartalmaz test szöveget a korábban. A mentés eltávolítja a testet; korábbi felülvizsgálatok megtartják.",
+    "Restore from Trash": "Visszaállítás a kukából",
+    "Choose a language": "Válassz nyelvet",
+    "Could not load translations.": "A fordításokat nem tudjuk feltölteni.",
+    "Make revision {revision} public": "A(z) {revision}. változat nyilvánossá tétele",
+    "Make revision {revision} private": "A(z) {revision}. változat priváttá tétele",
+    "Publish draft revision {revision}": "A vázlat {revision}. változatának közzététele"
   },
   "features/editor/fields/design": {
     "Content": "Tartalom",
@@ -2258,7 +2311,10 @@
     "{name} is editing this article. Editing is paused until they leave or you take over.": "{name} ezt a cikket szerkeszti. A szerkesztés szünetel, amíg el nem hagyja, vagy át nem veszi.",
     "You are editing this article. Others can read it until you leave.": "Ön szerkeszti ezt a cikket. Mások olvashatják, amíg el nem hagyja.",
     "Live updates are unavailable. Saving still checks for newer revisions.": "Az élő frissítések nem érhetők el. A mentés továbbra is ellenőrzi az újabb revíziókat.",
-    "Dismiss": "Elvetés"
+    "Dismiss": "Elvetés",
+    "Your editing session expired. Try taking over again.": "A szerkesztési munkameneted lejárt. Próbáld újra átvenni a szerkesztést.",
+    "This account cannot edit this article.": "Ezzel a fiókkal nem szerkeszthető ez a cikk.",
+    "Could not take over. Try again.": "Nem sikerült átvenni a szerkesztést. Próbáld újra."
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO ellenőrzés",
@@ -2503,7 +2559,6 @@
     "Select a variable to insert it at the cursor. Unknown variables cannot be saved.": "Válasszon ki egy változót, hogy a kurzorba helyezze. Ismeretlen változók nem menthetők.",
     "Template saved. New messages use it right away.": "A templom megmenekült. Az új üzenetek azonnal használják.",
     "The template cannot be saved. Correct the marked problems.": "A templomot nem lehet megmenteni. Javítsa ki a megjelölt problémákat.",
-    "This template changed elsewhere. The editor now shows the saved version; apply your changes again.": "Ez a templom máshol is megváltozott. A szerkesztő most megjeleníti a mentett verziót; alkalmazza újra a módosításokat.",
     "Could not save the template.": "Nem tudták megmenteni a templomot.",
     "The built-in text applies again.": "A beépített szöveg ismét érvényes.",
     "Could not reset the template.": "Nem tudták visszaállítani a templomot.",
@@ -2723,9 +2778,14 @@
     "All languages": "All languages",
     "Account invitation": "Account invitation",
     "Sent when an administrator invites someone to set a password and activate a new account.": "Sent when an administrator invites someone to set a password and activate a new account.",
-    "Setup wizard": "Setup wizard"
+    "Setup wizard": "Setup wizard",
+    "This template changed elsewhere. Compare your draft with the saved text below.": "Ezt a sablont máshol módosították. Hasonlítsd össze a vázlatodat az alább látható mentett szöveggel.",
+    "Reapply draft": "Vázlat újbóli alkalmazása",
+    "Keep only one route for {sender}.": "Csak egy útvonalat tarts meg ehhez a feladóhoz: {sender}.",
+    "The message content has expired and cannot be resent.": "Az üzenet tartalma lejárt, így nem küldhető el újra."
   },
   "features/media/media-messages": {
+    "This version is unavailable.": "Ez a verzió nem érhető el.",
     "Media Library": "Média könyvtár",
     "Media rights": "Média jogok",
     "Add new media file": "Új médiafájl hozzáadása",
@@ -2861,7 +2921,6 @@
     "Newest": "Újabb",
     "Show this version": "Mutassa meg ezt a verziót",
     "Upload a new version": "Új verzió feltöltés",
-    "A new version keeps this file's place in the library and starts with this version's alt text, captions, description and rights, which you can then edit. Articles keep the version they already use until an editor replaces it.": "Az új verzió megtartja a fájl helyét a könyvtárban, és az adott verzió alt szövegével, feliratokkal, leírásokkal és jogosultságokkal kezdődik, amelyeket ezután szerkeszthet. A cikkek megtartják a már használt verziót, amíg egy szerkesztő nem helyettesíti azt.",
     "Drop a file to upload": "Letöltés letöltése fájl feltöltéséhez",
     "Select a file": "Válasszon egy fájlt",
     "Replacement file": "Fájl helyettesítése",
@@ -2895,7 +2954,15 @@
     "Library defaults · {language}": "Könyvtárak száma: {language}",
     "The library alt text and caption could not be loaded.": "A könyvtár alt szövege és felirata nem tölthető be.",
     "The article keeps its own copy; edit it there.": "A cikk saját példányt tart; szerkessze azt ott.",
-    "Select a file to see its details.": "Válasszon egy fájlt, hogy megtekinthesse a részleteket."
+    "Select a file to see its details.": "Válasszon egy fájlt, hogy megtekinthesse a részleteket.",
+    "Article revision": "Cikkváltozat",
+    "Video poster or subtitles": "Videó borítóképe vagy feliratai",
+    "Some selected files are no longer available. Review your selection and try again.": "Néhány kijelölt fájl már nem érhető el. Ellenőrizd a kijelölést, és próbáld újra.",
+    "SEO images must be JPEG, PNG, GIF or WebP. SVG is unavailable.": "A SEO-képek formátuma JPEG, PNG, GIF vagy WebP lehet. Az SVG nem használható.",
+    "Approve inline image": "Szövegközi kép jóváhagyása",
+    "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "A borítókép rejtve van a látogatók elől. Jóváhagyáskor a kép azonnal elérhetővé válik az egész webhelyen, akkor is, ha a feliratok mentése sikertelen.",
+    "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Egy másik szerkesztő módosította a borítóképet vagy a feliratokat. Újratöltés előtt másold ki a módosításaidat.",
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Az új verzió megőrzi a fájl helyét a médiatárban, és átveszi a legújabb verzióból ({source}) a helyettesítő szöveget, a képaláírásokat, a leírást és a jogokat. Ezeket utólag szerkesztheted. A cikkekben a jelenlegi verzió marad, amíg egy szerkesztő le nem cseréli."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3099,7 +3166,11 @@
     "No menu in this language has the key “{key}”, so this location shows no menu.": "Ebben a nyelven nincs menü, amelyen a „{key} ” kulcs szerepelne, így ez a hely nem jelenít meg menüt.",
     "Kept from an earlier theme. Clear it, or keep it for a theme that shows this location.": "Egy korábbi témáról írtam. Távolítsa el, vagy tartsa meg a témát, amely ezt a helyet jeleníti meg.",
     "Save changes": "Módosítások mentése",
-    "Primary menu": "Fő menü"
+    "Primary menu": "Fő menü",
+    "Selected locations will change when you save this menu with items.": "A kijelölt helyek akkor módosulnak, amikor a menüt elemekkel együtt mented.",
+    "Add an item before assigning this menu to a display location.": "Adj hozzá egy elemet, mielőtt megjelenítési helyhez rendelnéd a menüt.",
+    "The menu was saved, but its display locations could not be updated.": "A menü mentése sikerült, de a megjelenítési helyeket nem sikerült frissíteni.",
+    "Retry display locations": "Megjelenítési helyek frissítése újra"
   },
   "features/overview/overview-messages": {
     "Overview": "Áttekintés",
@@ -3255,7 +3326,6 @@
     "The page could not be removed. A site section's root stays until the section is deleted.": "Az oldalt nem sikerült eltávolítani. A webhelyszakasz gyökéroldala a szakasz törléséig megmarad.",
     "Pages outside the tree": "A fán kívüli oldalak",
     "Only pages appear here. Articles of other types join the tree through the API.": "Itt csak oldalak jelennek meg. Más típusú cikkek az API-n keresztül kerülnek a fába.",
-    "More than 500 pages are outside the tree; the first 500 are listed.": "Több mint 500 oldal van a fán kívül; az első 500 látható.",
     "Every page is in the tree.": "Minden oldal a fában van.",
     "Title": "Cím",
     "Languages": "Nyelvek",
@@ -3328,7 +3398,15 @@
     "This page is already the root of a site section.": "Ez az oldal már egy webhelyszakasz gyökéroldala.",
     "The site section could not be saved.": "A webhelyszakaszt nem sikerült menteni.",
     "Reload": "Újratöltés",
-    "Open the page tree": "Az oldalfa megnyitása"
+    "Open the page tree": "Az oldalfa megnyitása",
+    "This page is a site section root. A site administrator can re-enable Site sections to manage it.": "Ez az oldal egy webhelyszakasz gyökéroldala. A kezeléséhez a webhely rendszergazdája újra bekapcsolhatja a Webhelyszakaszok funkciót.",
+    "The tree changed. Review the updated tree and try again.": "A fa megváltozott. Ellenőrizd a frissített fát, és próbáld újra.",
+    "The page tree is full.": "Az oldalfa megtelt.",
+    "Added {completed} of {total} pages. Could not add “{title}”. {cause}": "Hozzáadott oldalak: {completed}/{total}. Nem sikerült hozzáadni a következő oldalt: „{title}”. {cause}",
+    "Spaces left in the tree: {remaining}": "Szabad helyek a fában: {remaining}",
+    "Select fewer pages to fit the tree.": "Válassz kevesebb oldalt, hogy elférjenek a fában.",
+    "Menu language": "Menü nyelvek",
+    "Pages without a menu in their language show no navigation links.": "Azokon az oldalakon, amelyek nyelvén nincs menü, nem jelennek meg navigációs hivatkozások."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3711,7 +3789,11 @@
     "Restore": "Restore",
     "Restore firewall policy from revision v{version}?": "Restore firewall policy from revision v{version}?",
     "Restore revision": "Restore revision",
-    "Current": "Current"
+    "Current": "Current",
+    "Single sign-on is off.": "Az egyszeri bejelentkezés ki van kapcsolva.",
+    "Settings › Modules": "Beállítások › Modulok",
+    "Checking sign-in providers…": "Bejelentkezési szolgáltatók ellenőrzése…",
+    "Could not check sign-in providers.": "Nem sikerült ellenőrizni a bejelentkezési szolgáltatókat."
   },
   "features/seo/seo-drafts#screen": {
     "Search title": "Keresés cím",
@@ -3976,7 +4058,13 @@
     "Keep my edits": "Tartsd meg a szerkesztésemet",
     "Use saved details": "Használja a mentett részleteket",
     "Your network access is no longer available.": "A hálózati hozzáférés már nem elérhető.",
-    "Discard your unsaved directory edits?": "Eltávolítod a menthetetlen címtárszerkesztőket?"
+    "Discard your unsaved directory edits?": "Eltávolítod a menthetetlen címtárszerkesztőket?",
+    "Cancel reservation for {name}": "Foglalás lemondása: {name}",
+    "Unregister {name}": "Regisztráció törlése: {name}",
+    "Cancel the reservation for {name} and release its key and addresses?": "Lemondod a foglalást, és felszabadítod a hozzá tartozó kulcsot és címeket ({name})?",
+    "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Eltávolítod a címtárból a következő bejegyzést: {name}? A telepítés és az üzembe helyezett útvonalak változatlanok maradnak.",
+    "Directory entry removed.": "Címtárbejegyzés eltávolítva.",
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Nem sikerült eltávolítani a bejegyzést. A változások ellenőrzéséhez frissítsd a webhelyek listáját. A kiépítés megkezdése után a foglalás már nem mondható le."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalincs",
@@ -4085,7 +4173,9 @@
     "Use saved settings": "Mentett beállítások használata",
     "Could not save reading settings. Check that each chosen page is still public.": "Olvasási beállítások mentése nem lehetséges. Ellenőrizze, hogy minden kiválasztott oldal nyilvános-e.",
     "The default language is served at /. Every other language is served at /<code>/.": "Az alapértelmezett nyelvet a /. Minden más nyelvet a /<code>/.",
-    "Served at {path}": "{path} Szállás"
+    "Served at {path}": "{path} Szállás",
+    "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Válassz külön oldalt a kezdőlapnak és a bejegyzéseknek, vagy töröld a bejegyzések oldalának kijelölését.",
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ezt a nyelvet máshol módosították. Ha megtartod a módosításaidat, a nyelv is megmarad. A törlés megerősítéséhez távolítsd el újra."
   },
   "features/settings/search-messages": {
     "Search settings": "Keresési beállítások",
@@ -4107,7 +4197,8 @@
     "Ready": "Kész",
     "Not ready": "Nem kész",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "A módosítások minden kiszolgálón érvényesek. A kapcsolódási adatokat és a telepített modelleket a kiszolgáló üzemeltetője kezeli.",
-    "Desired mode: {mode}": "Kívánt mód: {mode}"
+    "Desired mode: {mode}": "Kívánt mód: {mode}",
+    "Ranked search is available in some languages. Other languages use keyword search.": "Egyes nyelveken a keresés relevancia szerint rangsorolja a találatokat. Más nyelveken kulcsszavas keresés működik."
   },
   "features/settings/settings-messages": {
     "General": "tábornok",
@@ -4402,8 +4493,6 @@
     "Unreadable manifest": "A nem-nyilvános manifesztum",
     "No bundles in the backups folder.": "Nincs csomag a Backups mappában.",
     "A bundle without a manifest did not finish or is still being written.": "A manifesztum nélküli köteg nem fejeződött be, vagy még mindig íródik.",
-    "{count} older bundles are not listed.": "{count} A régi kötegek nem szerepelnek a listán.",
-    "The folder holds more than 500 entries; only the first 500 were read.": "A mappában több mint 500 bejegyzés található, csak az első 500-at olvasták el.",
     "Where backups are read": "Ahol a backupokat olvassák",
     "Folder": "Folderek",
     "The desk reads only the manifests in this folder on the server. It cannot start, download or restore a backup.": "Az asztal csak a mappában lévő manifesztumokat olvassa el a szerveren. Nem tudja elindítani, letölteni vagy visszaállítani a biztonsági mentést.",
@@ -4498,7 +4587,12 @@
     "Archive downloads are disabled. Enable them in Settings › Operations.": "Archive downloads are disabled. Enable them in Settings › Operations.",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
     "Hide common bot probes": "Hide common bot probes",
-    "From the command line": "From the command line"
+    "From the command line": "From the command line",
+    "Latest imports": "Legutóbbi importálások",
+    "Older imports": "Korábbi importálások",
+    "Details omitted from the report: {count}": "A jelentésből kihagyott részletek száma: {count}",
+    "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Ezt a szabályt máshol módosították. A frissített listában válaszd a Szerkesztés lehetőséget, ellenőrizd a legújabb értékeket, majd alkalmazd újra a módosításaidat.",
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "A(z) {bundle} biztonsági mentés eredménye ismeretlen. Újabb próbálkozás előtt frissítsd a mappát, és ellenőrizd a csomagot."
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxikártyák",
@@ -4608,7 +4702,10 @@
     "Could not load the terms.": "Nem tudtam feltölteni a feltételeket.",
     "Could not load the site languages.": "Nem tudta feltölteni a webhely nyelveit.",
     "Unknown taxonomy": "Ismeretlen taxonómia",
-    "This address names no taxonomy.": "Ez a cím nem nevez taxonómia."
+    "This address names no taxonomy.": "Ez a cím nem nevez taxonómia.",
+    "Current parent": "Jelenlegi szülő",
+    "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Ezen a nyelven törlődnek a mentett egyéni mezők és a korábbi archívumcímekről induló átirányítások.",
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Az alkategóriák csak a szülőkategória utolsó fordításának törlésekor kerülnek egy szinttel feljebb."
   },
   "features/themes/themes-messages": {
     "Themes": "témák",
@@ -4848,7 +4945,9 @@
     "Enter a colour as #rrggbb.": "Adjon meg egy #rrggbb színt.",
     "Enter a number with px, rem, em, ch, ex, vw, vh or %.": "Adjon meg egy számot px, rem, em, ch, ex, vw, vh vagy %-os számmal.",
     "Enter font families separated by commas; quote names with spaces.": "Írja be a komposztokkal elválasztott betűtípuscsaládokat; idézi a neveket térrel.",
-    "Choose one of the options.": "Válasszunk egyet az opciók közül."
+    "Choose one of the options.": "Válasszunk egyet az opciók közül.",
+    "Review restore to default": "Alapérték visszaállításának áttekintése",
+    "Save or discard changes before activating a release.": "A kiadás aktiválása előtt mentsd vagy vesd el a módosításokat."
   },
   "features/types/types-messages": {
     "All types": "Minden típus",
@@ -5294,7 +5393,16 @@
     "Back": "Back",
     "Create type": "Create type",
     "Creating type…": "Creating type…",
-    "Archive URL": "Archive URL"
+    "Archive URL": "Archive URL",
+    "Design required fields before creating the type. Later additions must be optional.": "A típus létrehozása előtt tervezd meg a kötelező mezőket. Később csak választható mezőket adhatsz hozzá.",
+    "Type created. Settings were not saved.": "A típus létrejött. A beállításokat nem sikerült menteni.",
+    "Retry settings": "Beállítások mentése újra",
+    "Schema update to version {version} is pending ({phase}).": "A séma frissítése a(z) {version} verzióra függőben van ({phase}).",
+    "Resume": "Folytatás",
+    "Hide from editor": "Elrejtés a szerkesztőben",
+    "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Az értékek továbbra is elérhetők a témák és az API számára. Csak olyan választható mezőket rejthetsz el, amelyeknek nincs alapértékük, és nem függ tőlük szabály.",
+    "New fields on a registered type must be optional.": "Regisztrált típushoz csak választható mezőket adhatsz hozzá.",
+    "A saved optional field can become required only with conditional logic.": "Mentett választható mezőt csak feltételes logikával tehetsz kötelezővé."
   },
   "features/users/identity-messages": {
     "Add role": "Add hozzá a szerepet",
@@ -5409,7 +5517,14 @@
     "Sent {username} a password reset link": "Jelszó-visszaállítási hivatkozás elküldve neki: {username}",
     "{username} made new recovery codes": "{username} új helyreállítási kódokat készített",
     "{username} signed in with a recovery code": "{username} helyreállítási kóddal jelentkezett be",
-    "Unused recovery codes left: {count}": "Hátralévő fel nem használt helyreállítási kódok: {count}"
+    "Unused recovery codes left: {count}": "Hátralévő fel nem használt helyreállítási kódok: {count}",
+    "You can only manage roles with capabilities you have.": "Csak olyan szerepköröket kezelhetsz, amelyek minden jogosultságával te is rendelkezel.",
+    "Transferred article {article} from {previous} to {username}": "Cikk átadva: {article}. Korábbi tulajdonos: {previous}. Új tulajdonos: {username}",
+    "Save or undo your grant changes before resetting the authenticator.": "A hitelesítő visszaállítása előtt mentsd vagy vond vissza az engedélyek módosításait.",
+    "Cancel pending change": "Függőben lévő módosítás visszavonása",
+    "Pending change canceled.": "Függőben lévő módosítás visszavonva.",
+    "There is no pending change. Reload the page.": "Nincs függőben lévő módosítás. Töltsd újra az oldalt.",
+    "Linked, provider unavailable": "Összekapcsolva, a szolgáltató nem érhető el"
   },
   "features/users/notification-messages": {
     "Notifications": "értesítések",
@@ -5567,7 +5682,6 @@
     "Scope": "terjedelmét",
     "Whole site only": "Egész weboldal csak",
     "One language required": "Egy nyelv szükséges",
-    "Any language or article": "Bármilyen nyelv vagy cikk",
     "Read drafts": "Olvasd a tervezeteket",
     "Publish": "Közzététel",
     "Moderate discussion": "Mérsékelt vita",
@@ -5647,7 +5761,6 @@
     "User added. The invitation email is on its way; its link works for 72 hours.": "A felhasználó hozzáadva. A meghívó e-mail úton van; a benne lévő hivatkozás 72 óráig működik.",
     "Mail a password reset link to this account's recovery address. The link works once, for 30 minutes.": "Küldjön jelszó-visszaállítási hivatkozást a fiók helyreállítási címére. A hivatkozás egyszer használható, 30 percig.",
     "Reset link sent.": "Visszaállítási hivatkozás elküldve.",
-    "A link sent in the last 30 minutes still works. Ask them to check their mail.": "Az elmúlt 30 percben küldött hivatkozás még működik. Kérje meg a felhasználót, hogy nézze meg a leveleit.",
     "This account has no recovery address. Ask its holder to add one on their profile.": "Ennek a fióknak nincs helyreállítási címe. Kérje meg a tulajdonosát, hogy adjon meg egyet a profiljában.",
     "This server does not send account mail. Set a new password with pressprout user recover.": "Ez a kiszolgáló nem küld fiókokkal kapcsolatos e-maileket. Állítson be új jelszót a pressprout user recover paranccsal.",
     "Could not send the reset link.": "A visszaállítási hivatkozást nem sikerült elküldeni.",
@@ -5688,7 +5801,11 @@
     "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.": "Capture request diagnostics for all of your requests and display the live Debug Bar drawer with SQL queries, cache status, templates, and warning/error logs.",
     "Enable debug bar on all my requests": "Enable debug bar on all my requests",
     "Toolbar preferences saved.": "Toolbar preferences saved.",
-    "Could not save toolbar preferences.": "Could not save toolbar preferences."
+    "Could not save toolbar preferences.": "Could not save toolbar preferences.",
+    "All languages or one language": "Minden nyelv vagy egy nyelv",
+    "An invitation or password reset link still works. Ask them to check their mail.": "Egy meghívó vagy jelszó-visszaállítási hivatkozás még érvényes. Kérd meg a felhasználót, hogy ellenőrizze a leveleit.",
+    "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Elvesztetted az eszközödet? Kérj meg egy másik rendszergazdát, hogy a Felhasználók menüben állítsa vissza a hitelesítődet. Személyazonosságod ellenőrzése után a kiszolgáló üzemeltetője is futtathatja a pressprout user authenticator-reset parancsot.",
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Nem sikerült minden más eszközről kijelentkezni. Az újrapróbálkozáshoz válaszd a „Kijelentkezés minden más eszközről” lehetőséget."
   },
   "field-default": {
     "Enter valid text without null characters.": "Írja be a null karakterek nélküli érvényes szöveget.",
@@ -5797,7 +5914,9 @@
     "{label}, saved draft": "{label} Megmentett szöveg",
     "Revision {revision} · {title} · {date} · {actor}": "{revision}. változat · {title} · {date} · {actor}",
     "{agent}, on behalf of {editor}": "{agent}, {editor} nevében",
-    "{agent}, on behalf of a removed account": "{agent}, egy eltávolított fiók nevében"
+    "{agent}, on behalf of a removed account": "{agent}, egy eltávolított fiók nevében",
+    "Assigned term IDs": "Hozzárendelt kifejezések azonosítói",
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "A(z) {revision}. változat nem állítható vissza, mert egy újrafelhasználható szakaszt véglegesen töröltek."
   },
   "image-picker-messages": {
     "Preview image": "Előzetes kép",
@@ -5936,7 +6055,9 @@
     "Inspect source revision {rev}": "{rev}-es forrásvizsgálat",
     "Retry source revision": "Retry forrás felülvizsgálata",
     "Source blocks and fields": "Forrásblokkok és mezők",
-    "Acknowledge this source revision": "A forrás felülvizsgálata"
+    "Acknowledge this source revision": "A forrás felülvizsgálata",
+    "The source edition is in the trash.": "A forráskiadás a kukában van.",
+    "You do not have access to the source edition.": "Nincs hozzáférésed a forráskiadáshoz."
   },
   "recovery-conflicts#screen": {
     "Compare overlapping edits": "Összehasonlítsa az átfedő edits",
@@ -6041,7 +6162,8 @@
     "Inline image": "Inline kép",
     "Gallery image": "Galéria képek",
     "Publish": "Közzététel",
-    "Withdraw": "visszavonul"
+    "Withdraw": "visszavonul",
+    "Earlier revisions": "Korábbi változatok"
   },
   "rich-editor-messages": {
     "Paragraph text": "A bekezdés szövegét",
@@ -6097,12 +6219,15 @@
     "Visual": "vizuális",
     "HTML source": "HTML forrás",
     "This HTML has content that the visual editor cannot preserve. Edit the HTML source to use the visual editor.": "Ez a HTML tartalmaz olyan tartalmat, amelyet a vizuális szerkesztő nem tudja megőrizni. A HTML forrás szerkesztése a vizuális szerkesztő használatához.",
-    "Try a smaller edit or switch to HTML source.": "Próbáljon kisebb szerkesztést vagy váltani a HTML forrásra."
+    "Try a smaller edit or switch to HTML source.": "Próbáljon kisebb szerkesztést vagy váltani a HTML forrásra.",
+    "Some pasted links were removed because their destinations or attributes are unsupported.": "Néhány beillesztett hivatkozást eltávolítottunk, mert a céljuk vagy az attribútumaik nem támogatottak."
   },
   "rich-editor-messages#richHTMLLimitMessages": {
     "The HTML would exceed {size} KiB.": "A HTML meghaladja a {size} KiB-t.",
     "The field would exceed {count} content nodes.": "A mező meghaladja a {count} tartalomcsomópontot.",
-    "The formatting would exceed {depth} levels of HTML nesting.": "A formázás meghaladja a {depth} szintet, a HTML fészket."
+    "The formatting would exceed {depth} levels of HTML nesting.": "A formázás meghaladja a {depth} szintet, a HTML fészket.",
+    "The article would exceed {count} blocks.": "A cikkben a blokkok száma meghaladná a megengedett határt ({count}).",
+    "The article would exceed {count} list items.": "A cikkben a listaelemek száma meghaladná a megengedett határt ({count})."
   },
   "schedule-messages": {
     "Publish": "Közzététel",
@@ -6173,7 +6298,8 @@
     "No schedules in these dates. Change the dates or filters, or open an article to schedule it.": "Ezen időpontokban nincsenek ütemtervek. Módosítsa a dátumokat vagy szűrőket, vagy nyissa meg a cikket annak ütemezéséhez.",
     "Untitled article": "Címtelen cikk",
     "Ends": "véget ér",
-    "Load more schedules": "Több ütemtervet tölthetünk fel"
+    "Load more schedules": "Több ütemtervet tölthetünk fel",
+    "Load more schedules to see the rest of this day.": "A nap hátralévő részének megtekintéséhez tölts be további ütemezéseket."
   },
   "schema-messages": {
     "text": "szöveg",
@@ -6444,7 +6570,6 @@
     "Signed proposal received.": "A beérkezett aláírt javaslat.",
     "Source revocation accepted. The local edition is retained.": "A forrás visszavonása elfogadott. A helyi kiadás megmaradt.",
     "Edition detached. The local edition is retained.": "A kiadvány eltávolításra került. A helyi kiadás megmaradt.",
-    "Detach this edition from future signed proposals?": "Elválasztja ezt a kiadást a jövőbeli aláírt javaslatoktól?",
     "Source changed": "A forrás megváltozott",
     "Local changed": "Helyi változások",
     "Active": "aktív",
@@ -6458,7 +6583,11 @@
     "Revocation": "visszavonás",
     "Unchanged": "Változatlan",
     "Same content": "Ugyanaz a tartalom",
-    "Conflict": "Konfliktus"
+    "Conflict": "Konfliktus",
+    "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Leválasztod ezt a kiadást? Az újbóli összekapcsoláshoz ugyanabból a forrásból származó újabb, aláírt frissítés és ismételt hozzájárulás szükséges.",
+    "Local excerpt": "Helyi kivonat",
+    "Incoming excerpt": "Beérkező kivonat",
+    "Renew subscription": "Előfizetés megújítása"
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Különálló tagok a komposztokkal.",
@@ -6816,7 +6945,13 @@
     "Your current account has no capability to give a key.": "A jelenlegi fiókodnak nincs olyan jogosultsága, amelyet kulcsnak adhatna.",
     "Reading and previewing drafts come with content, SEO or publishing. With a language, only content, SEO, publishing, discussion and forms apply.": "A piszkozatok olvasása és előnézete a tartalommal, a SEO-val vagy a közzététellel jár. Nyelvvel csak a tartalom, a SEO, a közzététel, a hozzászólások és az űrlapok érvényesek.",
     "Choose at least one permission.": "Válasszon legalább egy jogosultságot.",
-    "Leave it empty to use every language your account can.": "Hagyd üresen, hogy minden nyelvet használhass, amelyet a fiókod megenged."
+    "Leave it empty to use every language your account can.": "Hagyd üresen, hogy minden nyelvet használhass, amelyet a fiókod megenged.",
+    "Clear this permission to use a language.": "Nyelv használatához töröld az engedély jelölését.",
+    "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.": "Az MCP esetén a kulcsnak a létrehozástól számított 30 napon belül le kell járnia. Kulcscserekor az eredeti dátumok megmaradnak.",
+    "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Ez a lejárat csak HTTP esetén használható. Az MCP használatához rövidítsd az érvényességet a létrehozástól számított legfeljebb 30 napra.",
+    "The 30-day MCP window has closed. Create a new key for MCP.": "Az MCP 30 napos időszaka lejárt. Hozz létre új kulcsot az MCP használatához.",
+    "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Elérted a kulcsok számának felső határát. Új aktív kulcsokhoz vond vissza a nem használt kulcsokat. Ha a megőrzött kulcsok száma is elérte a határt, várd meg a kulcselőzmények lejártát.",
+    "This key is inactive. Revoke it and create a replacement.": "Ez a kulcs inaktív. Vond vissza, és hozz létre helyette újat."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Kapcsolás meglévő nyelvi kiadáshoz",
@@ -6894,7 +7029,15 @@
     "Viewport width": "Viewport width",
     "Desktop": "Desktop",
     "Phone": "Phone",
-    "Services & Consent": "Services & Consent"
+    "Services & Consent": "Services & Consent",
+    "Consent Log": "Hozzájárulási napló",
+    "Loading…": "Töltés...",
+    "Previous page": "Előző oldal",
+    "Next page": "Következő oldal",
+    "Page {page} · {count} records": "{page}. oldal · {count} bejegyzés",
+    "Settings saved. Consent controls are still active.": "Beállítások mentve. A hozzájárulás kezelése továbbra is aktív.",
+    "Settings saved. Could not verify whether consent controls are off.": "Beállítások mentve. Nem sikerült ellenőrizni, hogy ki van-e kapcsolva a hozzájárulás kezelése.",
+    "Retry disabling consent": "Hozzájárulás-kezelés kikapcsolásának újrapróbálása"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Csatlakoztatott ügynökök",
@@ -6927,9 +7070,6 @@
     "Expired": "Lejárt",
     "Revoked": "Visszavonva",
     "Revoke": "Visszavonás",
-    "Publishes without approval": "Jóváhagyás nélkül tesz közzé",
-    "Allow publishing without approval": "Közzététel engedélyezése jóváhagyás nélkül",
-    "Require approval for publishing": "Jóváhagyás megkövetelése a közzétételhez",
     "No agent is connected.": "Nincs csatlakoztatott ügynök.",
     "Next page": "Következő oldal",
     "Requested": "Kérve",
@@ -6941,6 +7081,7 @@
     "Approve": "Jóváhagyás",
     "Reject": "Elutasítás",
     "Reason for rejecting (optional)": "Az elutasítás oka (nem kötelező)",
+    "Result unconfirmed": "Nem megerősített eredmény",
     "Pending": "Függőben",
     "Approved": "Jóváhagyva",
     "Rejected": "Elutasítva",
@@ -6988,7 +7129,11 @@
     "Site-wide": "Site-wide",
     "Local client registration": "Local client registration",
     "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)": "Allow native desktop and CLI agents on localhost to register automatically (RFC 7591)",
-    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen."
+    "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.": "Public PKCE-only clients with localhost/127.0.0.1 callbacks only. Every connection still requires user approval in the consent screen.",
+    "Changes without approval": "Módosítások jóváhagyás nélkül",
+    "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Meglévő jogosultságai keretében ez az ügynök jóváhagyás nélkül tehet közzé cikkeket, vonhatja vissza a közzétételt, állíthat be és törölhet ütemezéseket, helyezhet cikkeket a kukába, hozhat létre tartalomtípusokat, frissíthet sémákat, menthet terveket és üríthet gyorsítótárakat.",
+    "Allow changes without approval": "Módosítások engedélyezése jóváhagyás nélkül",
+    "Require approval for changes": "Jóváhagyás megkövetelése a módosításokhoz"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7115,10 +7260,11 @@
     "Allow downloading backup bundles (.tar.gz) from the desk": "Allow downloading backup bundles (.tar.gz) from the desk",
     "Save operational settings": "Save operational settings",
     "Maintenance mode": "Maintenance mode",
-    "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.": "Return HTTP 503 with a maintenance notice to anonymous visitors while signed-in staff can still view and edit the site.",
     "Enable maintenance mode for anonymous visitors": "Enable maintenance mode for anonymous visitors",
     "Maintenance message": "Maintenance message",
-    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters)."
+    "Optional message shown on the 503 maintenance page (up to 500 characters).": "Optional message shown on the 503 maintenance page (up to 500 characters).",
+    "Visitors receive a maintenance notice (HTTP 503). Staff can still edit in the Desk. Signed-in staff can bypass the notice only when the Desk and public site share a hostname.": "A látogatók karbantartási értesítést kapnak (HTTP 503). A munkatársak továbbra is szerkeszthetnek az adminisztrációs felületen. A bejelentkezett munkatársak csak akkor kerülhetik meg az értesítést, ha az adminisztrációs felület és a nyilvános webhely gépneve megegyezik.",
+    "The maintenance message cannot exceed 500 characters.": "A karbantartási üzenet legfeljebb 500 karakterből állhat."
   },
   "features/analytics/consent-wizard-messages": {
     "Services": "Services",
@@ -7173,6 +7319,7 @@
     "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
   },
   "queue#screen": {
+    "Load more": "Továbbiak betöltése",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
     "Retry all failed": "Retry all failed",
@@ -7242,7 +7389,7 @@
     "Duration": "Időtartam"
   },
   "audit#screen": {
-    "Immutable record of publication and editorial actions on this site.": "Immutable record of publication and editorial actions on this site.",
+    "Load more": "Továbbiak betöltése",
     "Recent entries": "Recent entries",
     "Refresh": "Refresh",
     "Export CSV": "Export CSV",
@@ -7262,7 +7409,13 @@
     "Article password set": "Article password set",
     "Article password removed": "Article password removed",
     "SEO focus updated": "SEO focus updated",
-    "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries.": "Showing up to 200 recent entries on screen; CSV export includes up to 500 matching entries."
+    "Permanent deletion replaces earlier entries for that article with a single deletion record.": "Végleges törléskor a cikk korábbi bejegyzéseit egyetlen törlési bejegyzés váltja fel.",
+    "Permanently deleted": "Véglegesen törölve",
+    "Redirect set": "Átirányítás beállítva",
+    "Redirect removed": "Átirányítás eltávolítva",
+    "Host ID": "Vendég ID",
+    "Deleted revisions": "Törölt változatok",
+    "Deleted audit entries": "Törölt auditnapló-bejegyzések"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7300,7 +7453,14 @@
     "Event": "Események",
     "Duration": "Időtartam",
     "Outcome": "eredménye",
-    "Error": "Error"
+    "Error": "Error",
+    "Edit": "Szerkesztés",
+    "Edit webhook": "Webhook szerkesztése",
+    "Save changes": "Módosítások mentése",
+    "Webhook updated.": "Webhook frissítve.",
+    "Leave blank to keep the current signing secret.": "A jelenlegi titkos aláírókulcs megtartásához hagyd üresen.",
+    "Enable the webhook before sending a test.": "Teszt küldése előtt engedélyezd a webhookot.",
+    "Delivery reference": "Kézbesítési hivatkozás"
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7334,7 +7494,17 @@
     "Not configured. Set --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) and restart. While protection is on, forms refuse every submission until it is set.": "Nincs beállítva. Állítsd be a --recaptcha-secret-file (PRESSPROUT_RECAPTCHA_SECRET_FILE) kapcsolót, és indítsd újra. Amíg a védelem be van kapcsolva, az űrlapok minden beküldést elutasítanak, amíg nincs beállítva.",
     "This is Google's test key: every check passes. Use it only for local development.": "Ez a Google tesztkulcsa: minden ellenőrzés sikeres. Csak helyi fejlesztéshez használd.",
     "Save spam protection": "Spamvédelem mentése",
-    "Spam protection saved.": "Spamvédelem mentve."
+    "Spam protection saved.": "Spamvédelem mentve.",
+    "Retry": "Újra",
+    "Loading fields...": "Mezők betöltése...",
+    "This type has no writable form fields.": "Ennek a típusnak nincs írható űrlapmezője.",
+    "Notification action": "Értesítési művelet",
+    "Keep current action": "Jelenlegi művelet megtartása",
+    "Use email addresses": "E-mail-címek használata",
+    "Turn off notifications": "Értesítések kikapcsolása",
+    "Disable": "Disable",
+    "Form disabled.": "Űrlap letiltva.",
+    "Load more": "Továbbiak betöltése"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7450,7 +7620,6 @@
     "Returning: {count}": "Returning: {count}",
     "CTR {rate}": "CTR {rate}",
     "Connect Search Console to see top search queries.": "Connect Search Console to see top search queries.",
-    "{share} of all traffic": "{share} of all traffic",
     "Google referrals recorded by this site, last {days} days": "Google referrals recorded by this site, last {days} days",
     "{share} of {sessions} engaged sessions": "{share} of {sessions} engaged sessions",
     "Engagement rate: {rate}": "Engagement rate: {rate}",
@@ -7575,6 +7744,12 @@
     "Quick backs": "Quick backs",
     "Excessive scrolling": "Excessive scrolling",
     "JavaScript errors": "JavaScript errors",
-    "Error clicks": "Error clicks"
+    "Error clicks": "Error clicks",
+    "{share} of active users summed across channels": "Arány az aktív felhasználók csatornánként összesített számához képest: {share}",
+    "Google authentication failed.": "A Google-hitelesítés sikertelen.",
+    "Reconnect Google": "Google újracsatlakoztatása",
+    "Disconnect Google": "Google leválasztása",
+    "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Leválasztod a Google-t, és törlöd a mentett hitelesítő adatokat és a gyorsítótárazott jelentéseket? A mérési címkék a webhelyen maradnak.",
+    "Google disconnected.": "Google leválasztva."
   }
 }

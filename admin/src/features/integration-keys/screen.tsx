@@ -6,7 +6,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
 import {referenceID} from "../../reference-picker";
 import {integrationKeyMessages} from "./messages";
-import {editKey, keyCapabilityAllowed, keyPolicy, localDateTime, validKeyForm} from "./model";
+import {editKey, keyCapabilityAllowed, keyPolicy, localDateTime, mcpLifetime, validKeyForm} from "./model";
 import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 import {customCapabilities} from "../users/roles-model";
 import {useCapabilityLabel} from "../users/use-roles";
@@ -30,7 +30,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const [action, setAction] = useState<Action>();
   const [pending, setPending] = useState(false);
   const [blocked, setBlocked] = useState<"" | "conflict" | "uncertain">("");
-  const [refused, setRefused] = useState(false);
+  const [refused, setRefused] = useState<"" | "quota" | "inactive" | "other">("");
   const [saved, setSaved] = useState(false);
   const [issued, setIssued] = useState<IssuedKey>();
   const [copy, setCopy] = useState<"" | "copied" | "failed">("");
@@ -46,6 +46,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const canCreate = ownCapabilities.length > 0;
   const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
     (!!form.original || !!keyPolicy(form)?.capabilities.every(capability => ownCapabilities.includes(capability)));
+  const lifetime = form && mcpLifetime(form);
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
   const date = (value?: string) => value ? <time dateTime={value}>{time.format(new Date(value))}</time> : t("Never");
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -69,14 +70,14 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   }, [base, after, revision, permitted]);
   function reload() {
     if (pending || issued) return;
-    setForm(undefined); setAction(undefined); setRefused(false); setSaved(false);
+    setForm(undefined); setAction(undefined); setRefused(""); setSaved(false);
     setAfter(""); setRevision(value => value + 1);
   }
   async function mutate(kind: "create" | "reduce" | "rotate" | "revoke", key?: IntegrationKey) {
     if (writing.current || locked || !page || kind !== "revoke" && !own) return;
     if ((kind === "create" || kind === "reduce") && !canSubmit) return;
     if ((kind === "create" || kind === "rotate") && !page.available) return;
-    writing.current = true; setPending(true); setRefused(false); setSaved(false);
+    writing.current = true; setPending(true); setRefused(""); setSaved(false);
     try {
       const path = kind === "create" ? base : `${base}/${key!.id}${kind === "reduce" ? "/policy" : kind === "rotate" ? "/rotate" : ""}`;
       const body = kind === "create" ? {name: form!.name, ...keyPolicy(form!)} : kind === "reduce" ? keyPolicy(form!) : kind === "rotate" ? {} : undefined;
@@ -91,7 +92,11 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       if (!mounted.current) return;
       if (error instanceof APIError && error.status === 401) { setIssued(undefined); close(t("Your session ended. Sign in again.")); }
       else if (error instanceof APIError && error.status === 412) setBlocked("conflict");
-      else if (error instanceof APIError && [400, 403, 404, 409, 422, 429].includes(error.status)) setRefused(true);
+      else if (error instanceof APIError && [400, 403, 404, 409, 422, 429].includes(error.status)) {
+        const type = (error.payload as {type?: unknown} | null)?.type;
+        setRefused(type === "urn:pressprout:problem:integration-key-quota" ? "quota" :
+          type === "urn:pressprout:problem:integration-key-inactive" ? "inactive" : "other");
+      }
       else setBlocked("uncertain");
     } finally {
       writing.current = false;
@@ -116,7 +121,9 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       {own && <p className="ps-users-lead">{t("Inactive keys also count toward the retained limits: {retainedOwner} per owner and {retainedSite} per site.", {retainedOwner: page.limits.max_retained_per_owner, retainedSite: page.limits.max_retained_per_site})}</p>}
     </>}
     {blocked && <Notice tone="warning">{t(blocked === "conflict" ? "This key changed. Reload the keys and review its current permissions before trying again." : "The request may have completed. Reload keys before acting again. If a secret was lost, revoke or rotate its key.")}</Notice>}
-    {refused && <Notice tone="error">{t("The request was refused. Review the permissions, expiry and available key limits.")}</Notice>}
+    {refused && <Notice tone="error">{t(refused === "quota" ? "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire." :
+      refused === "inactive" ? "This key is inactive. Revoke it and create a replacement." :
+      "The request was refused. Review the permissions, expiry and available key limits.")}</Notice>}
     {saved && <Notice tone="success">{t("Key updated.")}</Notice>}
     {issued && <PostBox title={t("Save this secret now. It will not be shown again.")} className="ps-key-secret">
       <p><strong id="ps-key-secret-heading"><bdi>{issued.key.name}</bdi></strong></p>
@@ -134,7 +141,7 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
     {permitted && <div className="ps-users-actions">
       <button type="button" className="rc-button" disabled={pending || loading || !!issued} onClick={reload}>{t(form || action ? "Reload keys and discard edits" : "Reload keys")}</button>
       {own && page && <button type="button" className="ps-primary btn btn-primary" disabled={locked || !!form || !!action || !page.available || !canCreate}
-        onClick={() => { setForm(editKey()); setRefused(false); setSaved(false); }}>{t("Create key")}</button>}
+        onClick={() => { setForm(editKey()); setRefused(""); setSaved(false); }}>{t("Create key")}</button>}
     </div>}
     {form && page && <PostBox title={form.original ? t("Reduce access") : t("Create key")}>
       {form.original && <p className="ps-muted">{t("Permissions can only be reduced. Create a separate key if more access is needed.")}</p>}
@@ -145,9 +152,13 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
             {() => <div className="ps-key-permissions">
               {customCapabilities.map(capability => {
                 const allowed = form.original ? form.original.policy.capabilities.includes(capability) : ownCapabilities.includes(capability);
-                return <label key={capability} style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}><input type="checkbox" className="form-check-input" checked={form.capabilities.includes(capability)}
-                  disabled={locked || !allowed || !keyCapabilityAllowed(capability, form.locale.trim())}
-                  onChange={event => setForm({...form, capabilities: event.target.checked ? [...form.capabilities, capability] : form.capabilities.filter(selected => selected !== capability)})}/>{" "}{capabilityLabel(capability)}</label>;
+                const checked = form.capabilities.includes(capability);
+                const incompatible = !keyCapabilityAllowed(capability, form.locale.trim());
+                return <div key={capability}><label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem"}}><input type="checkbox" className="form-check-input" checked={checked} aria-invalid={checked && incompatible} aria-describedby={checked && incompatible ? "ps-key-" + capability : undefined}
+                  disabled={locked || !checked && (!allowed || incompatible)}
+                  onChange={event => setForm({...form, capabilities: event.target.checked ? [...form.capabilities, capability] : form.capabilities.filter(selected => selected !== capability)})}/>{" "}{capabilityLabel(capability)}</label>
+                  {checked && incompatible && <span id={"ps-key-" + capability} className="text-danger" role="status"> {t("Clear this permission to use a language.")}</span>}
+                </div>;
               })}
               {!form.capabilities.length && <p role="status">{t("Choose at least one permission.")}</p>}
             </div>}
@@ -155,7 +166,10 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
           <FormTableRow label={t("Language")} description={t("Leave it empty to use every language your account can.")}>
             {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || !!form.original?.policy.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
           </FormTableRow>
-          <FormTableRow label={t("Expiry (your time zone)")}>{control => <input {...control} className="form-control ps-users-short" type="datetime-local" required disabled={locked} value={form.expires}
+          <FormTableRow label={t("Expiry (your time zone)")} description={t(lifetime === "closed" ?
+            "The 30-day MCP window has closed. Create a new key for MCP." : lifetime === "long" ?
+            "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation." :
+            "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.")}>{control => <input {...control} className="form-control ps-users-short" type="datetime-local" required disabled={locked} value={form.expires}
             max={localDateTime(form.original?.policy.expires_at ?? new Date(Date.now() + page.limits.max_expiry_days * 86400000).toISOString())} onChange={event => setForm({...form, expires: event.target.value})}/>}</FormTableRow>
         </FormTable>
         <FormActions><button type="submit" className="ps-primary btn btn-primary" disabled={locked || !canSubmit}>{t(form.original ? "Save reduced access" : "Create key")}</button>
@@ -177,9 +191,9 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
         <p><bdi>{scope(key)}</bdi></p>
         <dl><div><dt>{t("Created")}</dt><dd>{date(key.created_at)}</dd></div><div><dt>{t("Expires")}</dt><dd>{date(key.policy.expires_at)}</dd></div><div><dt>{t("Last used")}</dt><dd>{date(key.last_used_at)}</dd></div></dl>
         <div className="ps-users-actions">
-          {own && key.status === "active" && <><button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setForm(editKey(key)); setRefused(false);}}>{t("Reduce access")}</button>
-            <button type="button" className="rc-button" disabled={locked || !!form || !!action || !page.available} onClick={() => {setAction({kind: "rotate", key}); setRefused(false);}}>{t("Rotate secret")}</button></>}
-          {!key.revoked_at && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setAction({kind: "revoke", key}); setRefused(false);}}>{t("Revoke key")}</button>}
+          {own && key.status === "active" && <><button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setForm(editKey(key)); setRefused("");}}>{t("Reduce access")}</button>
+            <button type="button" className="rc-button" disabled={locked || !!form || !!action || !page.available} onClick={() => {setAction({kind: "rotate", key}); setRefused("");}}>{t("Rotate secret")}</button></>}
+          {!key.revoked_at && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setAction({kind: "revoke", key}); setRefused("");}}>{t("Revoke key")}</button>}
         </div>
       </li>)}</ul>
       <div className="ps-users-actions">{after && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => setAfter("")}>{t("First page")}</button>}

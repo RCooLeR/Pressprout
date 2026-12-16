@@ -111,7 +111,12 @@ func (s *Search) SearchHybrid(ctx context.Context, q storage.ArchiveQuery, text 
 	if err != nil {
 		return nil, false, err
 	}
-	return rankArticles(text, identifier, words, vectors, current, q.Limit), true, nil
+	ranked := rankArticles(text, identifier, words, vectors, current, q.Limit)
+	if len(ranked) == 0 && storage.HasDefinitionSubject(text) {
+		items, err := s.store.SearchPublished(ctx, q, text)
+		return items, false, err
+	}
+	return ranked, true, nil
 }
 
 func (s *Search) candidates(ctx context.Context, scope Scope, text string, limit int) ([]storage.PublishedItem, bool) {

@@ -108,7 +108,7 @@ func (f *postsPageFixture) ReadPostsPage(_ context.Context, _, _ uuid.UUID, _ st
 			items = f.posts[1:]
 		}
 	}
-	return storage.PostsPage{Page: f.page.PublishedItem, SiteProfile: f.page.SiteProfile, SEO: content.ReadSEO(f.page.Body),
+	return storage.PostsPage{Page: f.page.PublishedItem, SiteProfile: f.page.SiteProfile, SEOSettings: f.page.SEOSettings, SEO: content.ReadSEO(f.page.Body),
 		NoIndex: f.page.NoIndex, Items: items, PostsPerPage: 1}, f.failure
 }
 
@@ -119,8 +119,10 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 			const path = "/en/journal"
 			page := storage.PublicPage{PublishedArticle: storage.PublishedArticle{
 				PublishedItem: storage.PublishedItem{ContentID: uuid.New(), Locale: "en", Title: "Journal", Path: path, Revision: 1},
-				Body:          []byte(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-8000-8000-00000000ed01","type":"core.paragraph","version":1,"attrs":{"text":"Original Page body"}}],"seo":{"title":"Journal in search","description":"The Page description"}}`),
+				Body:          []byte(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-8000-8000-00000000ed01","type":"core.paragraph","version":1,"attrs":{"text":"Original Page body"}}],"seo":{"title":"Journal in search","description":"The Page description","nofollow":true}}`),
 			}, TypeKey: "page", SiteProfile: storage.SiteProfile{SiteTitle: "Edition", Tagline: "Site tagline"}}
+			page.SEOSettings.Types = map[string]content.TypeSEO{"page": {Robots: content.TypeRobots{NoIndex: true, NoSnippet: true}}}
+			const robots = "noindex, nofollow, nosnippet"
 			f := &postsPageFixture{page: page, posts: []storage.PublishedItem{
 				{Title: "Newest Post", Path: "/en/new", ContentID: uuid.New(), PublishedAt: time.Unix(100, 0)},
 				{Title: "Previous Post", Path: "/en/old", ContentID: uuid.New(), PublishedAt: time.Unix(90, 0)},
@@ -142,21 +144,21 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 				}
 			}
 			before := publicRequest(handler, http.MethodGet, path, nil)
-			if before.Code != 200 || !strings.Contains(before.Body.String(), "Original Page body") ||
+			if before.Code != 200 || before.Header().Get("X-Robots-Tag") != robots || !strings.Contains(before.Body.String(), robots) || !strings.Contains(before.Body.String(), "Original Page body") ||
 				!strings.Contains(before.Body.String(), `<meta name="description" content="The Page description">`) {
 				t.Fatal("ordinary Page body missing before assignment")
 			}
-			f.page.IsPostsPage, f.page.NoIndex = true, true
+			f.page.IsPostsPage = true
 			first := publicRequest(handler, http.MethodGet, path, http.Header{"If-None-Match": {before.Header().Get("ETag")}})
 			cursor := "?after=" + encodeArchiveCursor(f.posts[0])
 			const canonical = "https://public.example:8443" + path
 			body, etag := first.Body.String(), first.Header().Get("ETag")
 			if first.Code != 200 || !strings.Contains(body, "Newest Post") || strings.Contains(body, "Previous Post") ||
 				strings.Contains(body, "Original Page body") || !strings.Contains(body, canonical+cursor) ||
-				!strings.Contains(body, `<h1>Journal</h1>`) || !strings.Contains(body, `content="noindex, follow"`) ||
+				!strings.Contains(body, `<h1>Journal</h1>`) || !strings.Contains(body, `content="`+robots+`"`) ||
 				!strings.Contains(body, `<title>Journal in search</title>`) || !strings.Contains(body, `<meta name="description" content="The Page description">`) ||
 				!strings.Contains(body, `<meta property="og:site_name" content="Edition">`) || strings.Contains(body, "Site tagline") ||
-				first.Header().Get("X-Robots-Tag") != "noindex, follow" || etag == "" {
+				first.Header().Get("X-Robots-Tag") != robots || etag == "" {
 				t.Fatalf("unexpected posts page: HTTP %d, %s", first.Code, body)
 			}
 			head := publicRequest(handler, http.MethodHead, path, http.Header{"If-None-Match": {etag}})
@@ -165,7 +167,7 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 			}
 			second := publicRequest(handler, http.MethodGet, path+cursor+"&utm_source=test", nil)
 			body = second.Body.String()
-			if second.Code != 200 || !strings.Contains(body, "Previous Post") || strings.Contains(body, "Newest Post") ||
+			if second.Code != 200 || second.Header().Get("X-Robots-Tag") != robots || !strings.Contains(body, robots) || !strings.Contains(body, "Previous Post") || strings.Contains(body, "Newest Post") ||
 				strings.Contains(body, `rel="next"`) || strings.Contains(body, "utm_source") ||
 				!strings.Contains(body, `rel="canonical" href="`+canonical+cursor+`"`) {
 				t.Fatalf("unexpected continuation: HTTP %d, %s", second.Code, body)

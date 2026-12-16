@@ -3,6 +3,7 @@ package storage
 import (
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -79,5 +80,41 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 	auditEntries, err := store.ListAuditEntries(ctx, site, "", 20)
 	if err != nil || len(auditEntries) != 0 {
 		t.Fatalf("ListAuditEntries = %d, err=%v", len(auditEntries), err)
+	}
+	if err := store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: contractType, Namespace: "contract", Key: "audit", Label: "Audit"}); err != nil {
+		t.Fatal(err)
+	}
+	draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: contractType, OwnerID: contractActor, EditorID: contractActor,
+		Locale: "en", Title: "Audit", Slug: "audit", Body: []byte("[]")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every entry has the same timestamp to exercise the ID tie-breaker.
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	err = store.runWrite(ctx, func(tx *sql.Tx) error {
+		for range 501 {
+			_, err := tx.ExecContext(ctx, store.bind(`INSERT INTO audit_entries
+				(audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at)
+				VALUES (?,?,?,?,'content.published',1,1,?)`), store.id(uuid.New()), store.id(site), store.id(draft.ContentID), store.id(contractActor), at)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.AuditEntriesPage(ctx, site, "content.published", "", 500)
+	if err != nil || len(first.Items) != 500 || first.Next == "" {
+		t.Fatalf("first audit page %d, %v", len(first.Items), err)
+	}
+	last, err := store.AuditEntriesPage(ctx, site, "content.published", first.Next, 500)
+	if err != nil || len(last.Items) != 1 || last.Next != "" || last.Items[0].AuditID.String() >= first.Items[499].AuditID.String() {
+		t.Fatalf("second audit page %+v, %v", last, err)
+	}
+	count := 0
+	if err := store.VisitAuditEntries(ctx, site, "content.published", func(AuditFeedEntry) error { count++; return nil }); err != nil || count != 501 {
+		t.Fatalf("exported %d rows, %v", count, err)
 	}
 }

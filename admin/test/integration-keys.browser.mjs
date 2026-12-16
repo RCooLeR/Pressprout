@@ -15,6 +15,52 @@ async function snapshot(page,name) {
   await page.screenshot({path:join(process.env.PRESSPROUT_KEY_SCREENSHOT_DIR,name+".png"),fullPage:true});
 }
 
+async function narrowLanguage(form,submit) {
+  const media=form.getByLabel("Manage media",{exact:true}), language=form.getByLabel("Language",{exact:true});
+  await language.fill("uk");
+  await form.getByText("Clear this permission to use a language.").waitFor();
+  assert.equal(await form.getByRole("button",{name:submit,exact:true}).isDisabled(),true);
+  await media.uncheck();
+  assert.equal(await language.inputValue(),"uk");
+  assert.equal(await media.isDisabled(),true);
+  await language.fill("");
+  assert.equal(await media.isEnabled(),true);
+  await language.fill("uk");
+}
+
+test("key owners can narrow language and recover from quota and inactive errors",{timeout:60000},async()=>{
+  const {browser,page,errors}=await openDesk();
+  const key={...keyFixture(operatorSession.user_id),created_at:instant(-31),policy:{capabilities:["content","media"],expires_at:instant(7)}};
+  try {
+    await page.route(origin+"/api/v1/session/integration-keys**",route=>{
+      if(route.request().method()==="GET")return route.fulfill({json:{available:true,items:[key],limits}});
+      const code=route.request().url().endsWith("/rotate")?"inactive":"quota";
+      return route.fulfill({status:409,json:{type:"urn:pressprout:problem:integration-key-"+code}});
+    });
+    await page.goto(origin+"/admin/integration-keys");
+    const button=name=>page.getByRole("button",{name,exact:true});
+    const form=page.locator("main form");
+    await button("Reduce access").click();
+    assert.equal(await button("Save reduced access").isDisabled(),true);
+    await form.getByText(/30-day MCP window has closed/).waitFor();
+    await narrowLanguage(form,"Save reduced access");
+    assert.equal(await button("Save reduced access").isEnabled(),true);
+    await button("Cancel").click();
+    await button("Create key").click();
+    await form.getByLabel("Key name",{exact:true}).fill("Service");
+    await form.getByLabel("Edit content",{exact:true}).check();
+    await form.getByLabel("Expiry (your time zone)",{exact:true}).fill(instant(60).slice(0,16));
+    await form.getByText(/HTTP only/).waitFor();
+    await form.getByRole("button",{name:"Create key",exact:true}).click();
+    await page.getByText(/Revoke unused keys.*history to expire/).waitFor();
+    await button("Cancel").click();
+    await button("Rotate secret").click();
+    await button("Confirm rotation").click();
+    await page.getByText(/inactive.*create a replacement/).waitFor();
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
 test("owner key controls preserve consent, exact CAS, one-time secrets and uncertain outcomes", {timeout:120000}, async () => {
   const {browser,page,errors}=await openDesk({viewport:{width:1440,height:1000}});
   let key, conflict=true, readFailure=false, loseRotation=false;
@@ -48,13 +94,8 @@ test("owner key controls preserve consent, exact CAS, one-time secrets and uncer
     const form=page.locator("main form");
     await form.getByLabel("Key name",{exact:true}).fill("Editorial service");
     await form.getByLabel("Edit content",{exact:true}).check();
-    await form.getByLabel("Manage settings",{exact:true}).check();
-    await form.getByLabel("Language",{exact:true}).fill("uk");
-    // A language leaves only the capabilities used inside one.
-    assert.equal(await form.getByLabel("Manage settings",{exact:true}).isDisabled(),true);
-    assert.equal(await form.getByRole("button",{name:"Create key",exact:true}).isDisabled(),true);
-    await form.getByLabel("Language",{exact:true}).fill("");
-    await form.getByLabel("Manage settings",{exact:true}).uncheck();
+    await form.getByLabel("Manage media",{exact:true}).check();
+    await narrowLanguage(form,"Create key");
     await form.getByLabel("Edit SEO",{exact:true}).check();
     await form.getByLabel("Language",{exact:true}).fill("uk");
     const local=await page.evaluate(()=>{const d=new Date(Date.now()+7*86400000);d.setSeconds(0,0);const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;});

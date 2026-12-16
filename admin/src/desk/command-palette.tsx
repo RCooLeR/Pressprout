@@ -1,6 +1,6 @@
 // Global command palette (Ctrl+K / Cmd+K) for jumping to any visible admin screen,
 // quick action, or matching article from anywhere in the desk.
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {KeyboardEvent as ReactKeyboardEvent} from "react";
 import {createPortal} from "react-dom";
 import {api} from "../api";
@@ -31,7 +31,9 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [articles, setArticles] = useState<ArticleHit[]>([]);
+  const [hits, setHits] = useState<{query: string; items: ArticleHit[]}>();
+  const listID = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -46,21 +48,23 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) {
       setQuery("");
-      setArticles([]);
+      setHits(undefined);
       setActiveIndex(0);
       return;
     }
-    requestAnimationFrame(() => inputRef.current?.focus());
+    const previous = document.activeElement;
+    inputRef.current?.focus();
+    return () => { if (previous instanceof HTMLElement) previous.focus(); };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      setArticles([]);
+      setHits(undefined);
       setSearching(false);
       return;
     }
@@ -69,12 +73,12 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
       setSearching(true);
       api<{items?: ArticleHit[]}>(`/content?q=${encodeURIComponent(trimmed)}&limit=8`, "GET", undefined, undefined, controller.signal).then(res => {
         if (!controller.signal.aborted) {
-          setArticles(Array.isArray(res?.items) ? res.items : []);
+          setHits({query: trimmed, items: Array.isArray(res?.items) ? res.items : []});
           setSearching(false);
         }
       }, () => {
         if (!controller.signal.aborted) {
-          setArticles([]);
+          setHits(undefined);
           setSearching(false);
         }
       });
@@ -98,7 +102,7 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
     for (const cmd of matchedCommands) {
       list.push({key: `cmd:${cmd.key}`, label: cmd.label, meta: cmd.section, href: cmd.href, icon: cmd.icon, group: "screen"});
     }
-    for (const item of articles) {
+    for (const item of hits?.query === query.trim() ? hits.items : []) {
       list.push({
         key: `art:${item.content_id}`,
         label: item.title || item.content_id,
@@ -109,22 +113,35 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
       });
     }
     return list;
-  }, [matchedCommands, articles]);
+  }, [matchedCommands, hits, query]);
 
   useEffect(() => {
     setActiveIndex(0);
   }, [query, allItems.length]);
+
+  const activeID = allItems[activeIndex] ? `${listID}-${activeIndex}` : undefined;
+  useLayoutEffect(() => {
+    if (open && activeID) document.getElementById(activeID)?.scrollIntoView({block: "nearest"});
+  }, [open, activeID, allItems]);
 
   const choose = (href: string) => {
     setOpen(false);
     navigate(href);
   };
 
-  const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+  const onDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
-    } else if (event.key === "ArrowDown") {
+    } else if (event.key === "Tab") {
+      // Only the combobox and Close are tab stops, so both directions switch controls.
+      event.preventDefault();
+      (event.target === inputRef.current ? closeRef : inputRef).current?.focus();
+    }
+  };
+
+  const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex(i => (allItems.length ? (i + 1) % allItems.length : 0));
     } else if (event.key === "ArrowUp") {
@@ -147,21 +164,22 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
     </button>
     {/* Rendered on <body> (the .ps-admin root) so the top bar's button styles do not reach the results. */}
     {open && createPortal(<div className="ps-palette-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <div className="ps-palette-dialog" role="dialog" aria-modal="true" aria-label={t("Quick jump")} lang={locale}>
+      <div className="ps-palette-dialog" role="dialog" aria-modal="true" aria-label={t("Quick jump")} lang={locale} onKeyDown={onDialogKeyDown}>
         <div className="ps-palette-search">
           <DeskIcon name="search" size={16}/>
-          <input ref={inputRef} type="search" value={query} placeholder={t("Search screens, actions, and articles…")}
+          <input ref={inputRef} type="search" role="combobox" aria-expanded="true" aria-autocomplete="list"
+            aria-controls={listID} aria-activedescendant={activeID} value={query} placeholder={t("Search screens, actions, and articles…")}
             aria-label={t("Search screens, actions, and articles…")} onChange={event => setQuery(event.target.value)} onKeyDown={onInputKeyDown}/>
-          <button type="button" className="ps-palette-close" aria-label={t("Close menu")} onClick={() => setOpen(false)}>
+          <button type="button" ref={closeRef} className="ps-palette-close" aria-label={t("Close menu")} onClick={() => setOpen(false)}>
             <DeskIcon name="close" size={16}/>
           </button>
         </div>
-        <div className="ps-palette-results" role="listbox" aria-label={t("Quick jump")}>
+        <div id={listID} className="ps-palette-results" role="listbox" aria-label={t("Quick jump")}>
           {screenItems.length > 0 && <div className="ps-palette-group">
             <div className="ps-palette-group-label">{t("Screens & actions")}</div>
-            {screenItems.map((item, idx) => <button key={item.key} type="button" role="option" aria-selected={activeIndex === idx}
+            {screenItems.map((item, idx) => <button key={item.key} type="button" role="option" id={`${listID}-${idx}`} tabIndex={-1} aria-selected={activeIndex === idx}
               className={`ps-palette-option${activeIndex === idx ? " is-active" : ""}`}
-              onMouseEnter={() => setActiveIndex(idx)} onClick={() => choose(item.href)}>
+              onMouseMove={() => setActiveIndex(idx)} onClick={() => choose(item.href)}>
               <DeskIcon name={item.icon} size={15}/>
               <span className="ps-palette-option-label">{item.label}</span>
               <span className="ps-palette-option-meta">{item.meta}</span>
@@ -171,9 +189,9 @@ export function CommandPalette({commands}: {commands: readonly PaletteCommand[]}
             <div className="ps-palette-group-label">{t("Articles")}</div>
             {articleItems.map((item, offset) => {
               const idx = screenItems.length + offset;
-              return <button key={item.key} type="button" role="option" aria-selected={activeIndex === idx}
+              return <button key={item.key} type="button" role="option" id={`${listID}-${idx}`} tabIndex={-1} aria-selected={activeIndex === idx}
                 className={`ps-palette-option${activeIndex === idx ? " is-active" : ""}`}
-                onMouseEnter={() => setActiveIndex(idx)} onClick={() => choose(item.href)}>
+                onMouseMove={() => setActiveIndex(idx)} onClick={() => choose(item.href)}>
                 <DeskIcon name={item.icon} size={15}/>
                 <span className="ps-palette-option-label">{item.label}</span>
                 <span className="ps-palette-option-meta">{item.meta}</span>

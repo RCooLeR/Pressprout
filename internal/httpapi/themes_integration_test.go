@@ -403,6 +403,20 @@ func TestThemeManagementHTTPContract(t *testing.T) {
 		history.Items[1].Generation != 1 || *history.Items[1].Release != one {
 		t.Fatalf("last history page: %+v", history)
 	}
+	// Restore the built-in theme independently of the preceding release, then undo it.
+	restore := map[string]bool{"restore_default": true}
+	request(http.MethodPost, rollback, translator, `"10"`, restore, 403)
+	request(http.MethodPost, rollback, operator, `"9"`, restore, 412)
+	expect(http.MethodPost, rollback, `"10"`, restore, 11, nil, &picture.Reference)
+	expect(http.MethodPost, rollback, `"11"`, empty, 12, &picture.Reference, nil)
+	history = themeActivationPage{}
+	check(json.Unmarshal(request(http.MethodGet, selection+"/history?limit=4", manager, "", nil, 200).Body.Bytes(), &history))
+	if len(history.Items) != 4 || history.Items[0].Generation != 12 || *history.Items[0].Release != picture.Reference ||
+		history.Items[1].Generation != 11 || history.Items[1].Release != nil ||
+		*history.Items[2].Release != picture.Reference || *history.Items[3].Release != three {
+		t.Fatalf("restore and rollback history: %+v", history)
+	}
+
 	request(http.MethodGet, selection+"/history", translator, "", nil, 403)
 	request(http.MethodGet, selection+"/history", scopedManager, "", nil, 403)
 	for _, suffix := range []string{"?limit=0", "?limit=101", "?before=0", "?before=x", "?before=1&before=2"} {

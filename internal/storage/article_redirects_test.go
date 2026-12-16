@@ -3,6 +3,8 @@ package storage
 import (
 	"crypto/sha256"
 	"errors"
+	"io"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -213,6 +215,24 @@ func TestArticleRedirectContract(t *testing.T) {
 	must(err)
 	if _, err := peer.PublicGate(ctx, contractSite, contractHost, "/legacy"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("trashed article left an alias accessible: %v", err)
+	}
+
+	// A rollback must refuse to discard redirect history, even after trashing the target.
+	source, err := newCoreMigrationSource(engine)
+	must(err)
+	defer source.Close()
+	down, _, err := source.ReadDown(372)
+	must(err)
+	defer down.Close()
+	if engine == PostgreSQL {
+		script, readErr := io.ReadAll(down)
+		must(readErr)
+		_, err = store.db.ExecContext(ctx, string(script))
+	} else {
+		err = (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(down)
+	}
+	if err == nil || !strings.Contains(err.Error(), "redirect audit details require") {
+		t.Fatalf("downgrade with retained redirect changes: %v", err)
 	}
 }
 

@@ -141,6 +141,9 @@ func (s *Store) checkReferenceUsageReady(ctx context.Context, tx *sql.Tx, site u
 // grants apply before the limit, and the target-prefixed index drives the scan.
 func (s *Store) ReferenceUsage(ctx context.Context, q ReferenceUsageQuery) ([]ReferenceUse, error) {
 	selected := referenceUsageSelection(q.Stage)
+	if q.Stage == "history" {
+		selected = " AND u.revision<>i.draft_revision"
+	}
 	if selected == "" || q.Scope.SiteID == uuid.Nil || q.TargetID == uuid.Nil || q.Limit < 1 || q.Limit > 101 ||
 		(q.Kind != "media" && q.Kind != "article") {
 		return nil, ErrInvalid

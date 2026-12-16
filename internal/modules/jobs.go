@@ -2,6 +2,7 @@ package modules
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 
@@ -12,9 +13,13 @@ import (
 
 // RegisterPoolJobs binds every compiled module's declared durable jobs and
 // recurring schedules to the runtime job pool with module activation gating.
-func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *storage.Store, siteID uuid.UUID, pool *jobs.Pool) {
+func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *storage.Store, siteID uuid.UUID, pool *jobs.Pool) error {
 	if registry == nil || store == nil || pool == nil {
-		return
+		return nil
+	}
+	packages := map[string]storage.ModulePackage{}
+	for _, pkg := range registry.Packages() {
+		packages[pkg.ID] = pkg
 	}
 	jobsByID := make(map[string]extension.JobSpec, len(registry.Jobs()))
 	for _, spec := range registry.Jobs() {
@@ -25,16 +30,11 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 		if queue == "" {
 			queue = "default"
 		}
-		pool.Register(jobSpec.ID, queue, func(ctx context.Context, job storage.BackgroundJob) error {
-			if owner != "" {
-				enabled, err := store.ModuleEnabled(ctx, owner)
-				if err != nil {
-					return err
-				}
-				if !enabled {
-					return storage.ErrModuleDisabled
-				}
-			}
+		pkg, ok := packages[owner]
+		if !ok {
+			return storage.ErrModulePackageMismatch
+		}
+		pool.RegisterModule(jobSpec.ID, queue, pkg, func(ctx context.Context, job storage.BackgroundJob) error {
 			input := extension.JobInput{
 				SiteID:    job.SiteID,
 				JobID:     job.JobID,
@@ -52,6 +52,7 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 			return registry.RunJob(ctx, jobSpec.ID, input)
 		})
 	}
+	tasks := make(map[string][]storage.ScheduledTask)
 	for _, sched := range registry.Schedules() {
 		owner, _ := registry.ScheduleOwner(sched.ID)
 		jobSpec := jobsByID[sched.Job]
@@ -63,7 +64,7 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 			queue = "default"
 		}
 		pool.EnsureQueue(queue)
-		_ = store.UpsertScheduledTask(ctx, storage.ScheduledTask{
+		tasks[owner] = append(tasks[owner], storage.ScheduledTask{
 			SiteID:          siteID,
 			TaskKey:         sched.ID,
 			ModuleOwner:     owner,
@@ -75,4 +76,10 @@ func RegisterPoolJobs(ctx context.Context, registry *extension.Registry, store *
 			Enabled:         true,
 		})
 	}
+	for _, pkg := range registry.Packages() {
+		if err := store.ReconcileModuleSchedules(ctx, siteID, pkg, tasks[pkg.ID]); err != nil {
+			return fmt.Errorf("register schedules for module %s: %w", pkg.ID, err)
+		}
+	}
+	return nil
 }

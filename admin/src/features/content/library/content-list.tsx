@@ -14,7 +14,7 @@ import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, purgeArticles, restoreArticles, setArticleStatus, trashArticles} from "./library-actions";
+import {conflictMessage, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, trashArticles} from "./library-actions";
 import type {ActionResult, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
@@ -57,7 +57,7 @@ export interface ContentListProps {
   notice?: ReactNode;
 }
 
-type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "quick"; title?: string; menuItems?: number};
+type Outcome = ActionResult & {action: "trash" | "restore" | "purge" | "status" | "tags" | "quick"; title?: string; savedRevision?: number; menuItems?: number};
 type FilterDraft = Pick<LibraryQuery, "type" | "lang" | "category" | "author" | "month">;
 
 const perPageKey = "pressprout.desk.articles.per-page";
@@ -100,7 +100,7 @@ export function ContentList(props: ContentListProps) {
   const [searchText, setSearchText] = useState(query.s);
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
-  const [bulkEditing, setBulkEditing] = useState(false);
+  const [bulkEditing, setBulkEditing] = useState<false | "edit" | "add-tag" | "remove-tag">(false);
   const [purging, setPurging] = useState<LibraryItem[]>();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -185,7 +185,7 @@ export function ContentList(props: ContentListProps) {
     setBulkEditing(false);
     setOutcome({...result, action});
     if (result.done.length && (action === "trash" || action === "restore" || action === "purge")) props.onChanged();
-    else if (result.done.length || result.failed.some(failure => failure.reason === conflictMessage)) setReload(value => value + 1);
+    else if (result.done.length || result.failed.some(failure => [conflictMessage, pendingMessage, skippedMessage].includes(failure.reason))) setReload(value => value + 1);
   };
   const selectedItems = items.filter(item => selection.selected.has(item.content_id));
   const confirmTrash = (chosen: LibraryItem[]) => {
@@ -201,7 +201,7 @@ export function ContentList(props: ContentListProps) {
     if (action === "restore") void run("restore", () => restoreArticles(selectedItems));
     else if (action === "purge") { if (selectedItems.length) setPurging(selectedItems); }
     else if (action === "trash") trashSome(selectedItems);
-    else if (action === "edit") { setEditing(undefined); setBulkEditing(true); }
+    else if (action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
   };
   const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
   const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target, paths));
@@ -209,7 +209,7 @@ export function ContentList(props: ContentListProps) {
   const confirmPurge = () => {
     const chosen = purging ?? [];
     void run("purge", () => purgeArticles(chosen,
-      tt("Other articles still embed this section, or a worker is delivering its events. Try again later."))).then(() => setPurging(undefined));
+      tt("A retained revision still embeds this section, or a worker is delivering its events."))).then(() => setPurging(undefined));
   };
 
   const columns = libraryColumns({t, locale, types, typeName: type => typeLabels(type).singular, trash, currentID: props.currentID, locales: filters.locales,
@@ -275,12 +275,15 @@ export function ContentList(props: ContentListProps) {
   const bulkActions = trash ?
     [...(can(session, "publish") ? [{value: "restore", label: t("Restore as drafts")}] : []),
       ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
-    can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : [];
+    [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : []),
+      ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
+  const emptyMessage = trash ? t(filtered ? "No matching articles in Trash." : "Trash is empty.") :
+    filtered ? t("No articles found.") : t("No articles yet.");
   const empty = <div className="ps-list-empty">
     <DeskIcon name={trash ? "trash" : "articles"} size={28}/>
-    <p>{trash ? t("Trash is empty.") : filtered ? t("No articles found.") : t("No articles yet.")}</p>
+    <p>{emptyMessage}</p>
     {!trash && !filtered && <p className="ps-muted">{t(props.onNew ? "Use New article to write your first draft." : "No articles are available with your access.")}</p>}
     <div className="ps-actions">
       {!trash && props.onNew && (!filtered || Boolean(activeType)) && <button type="button" className="ps-primary btn btn-primary" onClick={() => props.onNew?.(activeType?.key)}>
@@ -289,7 +292,7 @@ export function ContentList(props: ContentListProps) {
       {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
     </div>
   </div>;
-  const failureText = (reason: string) => reason === conflictMessage ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
+  const failureText = (reason: string) => [conflictMessage, pendingMessage, skippedMessage].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
     const count = current.done.length;
     switch (current.action) {
@@ -333,7 +336,8 @@ export function ContentList(props: ContentListProps) {
           onClick={() => props.onOpen(outcome.done[0].content_id)}>{t("Open restored draft")}</button>}
       </Notice>}
       {outcome && outcome.failed.length > 0 && <Notice tone="error">
-        <p>{outcome.failed.length === 1 && !outcome.done.length ?
+        <p>{outcome.savedRevision ? t("Draft revision {revision} saved. Could not change the status.", {revision: outcome.savedRevision}) :
+          outcome.failed.length === 1 && !outcome.done.length ?
           t("Could not update “{title}”.", {title: articleTitle(outcome.failed[0].item, t)}) :
           t("Could not update {count} articles:", {count: outcome.failed.length})}</p>
         <ul>{outcome.failed.map(failure => <li key={failure.item.content_id}>
@@ -342,7 +346,7 @@ export function ContentList(props: ContentListProps) {
       </Notice>}
     </ScreenHeader>
     <p className="rc-visually-hidden" role="status">{pending || problem ? "" : items.length > 0 ? displayedArticleCount(locale, items.length) :
-      trash ? t("Trash is empty.") : filtered ? t("No articles found.") : t("No articles yet.")}</p>
+      emptyMessage}</p>
     <EditableListTable label={trash ? t("Trash") : t("Articles")} rows={items} rowKey={item => item.content_id}
       rowLabel={item => articleTitle(item, t)} columns={columns} hiddenColumns={hidden} rowActions={rowActions}
       selection={bulkActions.length ? selection : undefined}
@@ -363,13 +367,15 @@ export function ContentList(props: ContentListProps) {
         hrefFor: page => href({paged: page}), disabled: busy}}
       editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} paths={paths} canPublish={can(session, "publish")}
         onCancel={() => { focusAfter.current = item.content_id; setEditing(undefined); }}
-        onSaved={title => {
+        onSaved={(title, partial) => {
           focusAfter.current = item.content_id;
           setEditing(undefined);
-          setOutcome({action: "quick", title, done: [item], failed: []});
+          setOutcome(partial ? {action: "quick", savedRevision: partial.revision, done: [], failed: [{item: {...item, title}, reason: partial.reason}]} :
+            {action: "quick", title, done: [item], failed: []});
           setReload(value => value + 1);
         }}/>} : undefined}
-      panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit items={selectedItems} types={types} busy={busy}
+      panel={bulkEditing && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
+        onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag"))} items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}

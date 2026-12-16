@@ -64,6 +64,15 @@ func TestEditorialChecks(t *testing.T) {
 	if seen["/uk/missing"] != 1 || seen["/live"] != 1 || seen["/uk/current"] != 1 || seen[term] != 1 {
 		t.Fatalf("expected one HEAD per distinct path: %v", seen)
 	}
+	partial, err := AnalyzeAll(t.Context(), doc("missing", "/offline"), page, func(_ context.Context, u *url.URL) (int, error) {
+		if u.Path == "/offline" {
+			return 503, nil
+		}
+		return 200, nil
+	})
+	if err != nil || partial.UncheckedLinks != 1 || !slices.Equal(partial.ClearedLinks, []string{report.Findings[1].Occurrence}) {
+		t.Fatalf("partial check lost a repaired occurrence: %+v, %v", partial, err)
+	}
 	origin, _ := url.Parse("https://public.example")
 	unpublished, err := Analyze(t.Context(), doc("relative"), origin, nil)
 	if err != nil || unpublished.UncheckedLinks != 1 || slices.Contains(unpublished.CompleteRules, BrokenLocalLink) {

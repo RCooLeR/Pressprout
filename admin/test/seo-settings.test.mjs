@@ -74,6 +74,7 @@ test("checks values as the server does", () => {
   assert.equal(seo.hasIssues(seo.draftIssues(valid)), false);
   assert.equal(seo.applyPattern("{title} — Library", "Water"), "Water — Library");
   assert.equal(seo.applyPattern("", "Water"), "Water");
+  assert.equal(seo.applyPattern("{title} {sep} {site}", "$&", "$& {sep}", "|"), "$& | $& {sep}");
 });
 
 test("every reported problem has a catalog message", () => {

@@ -47,7 +47,9 @@ export function dayCount(range: Range): number {
 }
 
 function validDay(day: string) {
-  return dayPattern.test(day) && utcDay(Date.parse(day + "T00:00:00Z")) === day;
+  if (!dayPattern.test(day)) return false;
+  const time = Date.parse(day + "T00:00:00Z");
+  return Number.isFinite(time) && utcDay(time) === day;
 }
 
 /** Chosen days, if they are real days in order within the retained window up to today. */

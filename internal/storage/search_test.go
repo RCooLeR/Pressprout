@@ -62,6 +62,36 @@ func TestSearchTermsArePortableWholeWords(t *testing.T) {
 	}
 }
 
+func TestSearchFieldPrefix(t *testing.T) {
+	for _, text := range []string{"cartography", "cart’s", "carté"} {
+		got := searchFieldPrefix("keep "+text, 9)
+		if terms := documentSearchTerms(got, nil); !slices.Equal(terms, []string{"keep"}) {
+			t.Fatalf("%q produced %v", text, terms)
+		}
+	}
+	if got := searchFieldPrefix("keep cart next", 9); got != "keep cart" {
+		t.Fatalf("lost complete term in %q", got)
+	}
+}
+
+func TestSearchJapaneseTerms(t *testing.T) {
+	terms := documentSearchTerms("Tokyo"+strings.Repeat("旅", 100)+"東京都の観光案内とカフェ", nil)
+	for _, query := range []string{"東京", "京", "観光", "都の", "旅東京都", "カフェ", "Tokyo東京"} {
+		words, err := querySearchTerms(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range words {
+			if !slices.Contains(terms, word) {
+				t.Fatalf("%q missing %q", query, word)
+			}
+		}
+	}
+	if slices.Contains(terms, "京東") {
+		t.Fatal("reversed pair indexed")
+	}
+}
+
 func TestSearchIndexesSelectedListText(t *testing.T) {
 	const listID = "019ab080-0000-7000-8000-000000000001"
 	const legacyID = "019ab080-0000-7000-8000-000000000002"

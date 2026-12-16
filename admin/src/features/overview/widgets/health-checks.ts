@@ -34,7 +34,7 @@ export function databaseCheck({database}: SiteHealth): HealthResult {
 export function backupsCheck(status: BackupStatus, now: number): HealthResult {
   if (!status.configured) return {level: "recommended", message: "No backup folder is set for the desk."};
   if (!status.available) return {level: "critical", message: "The backup folder cannot be read."};
-  const latest = status.items.filter(item => item.state === "complete" && item.this_site && item.created_at)
+  const latest = status.latest_complete_at ?? status.items.filter(item => item.state === "complete" && item.this_site && item.created_at)
     .map(item => item.created_at as string).sort().at(-1);
   if (!latest) return {level: "recommended", message: "No complete backup of this site yet."};
   const old = now - Date.parse(latest) > backupAgeDays * 86_400_000;

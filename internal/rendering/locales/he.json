@@ -17,6 +17,8 @@
   "discussion.leave-comment": "כתיבת תגובה",
   "discussion.respond": "תגובה ל־{0}",
   "discussion.display-name": "שם תצוגה",
+  "discussion.byte-limit": "מגבלת בתים בקידוד UTF-8",
+  "discussion.too-long": "יש לקצר את הטקסט כדי לעמוד במגבלת הבתים.",
   "discussion.comment": "תגובה",
   "discussion.submit": "שליחה לבדיקה",
   "discussion.pending": "תודה. התגובה שלך ממתינה לבדיקה.",

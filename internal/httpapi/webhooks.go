@@ -107,8 +107,13 @@ func (a *API) testWebhook(w http.ResponseWriter, r *http.Request, p access.Princ
 	if !ok {
 		return
 	}
-	if _, _, err := a.store.ReadWebhookWithSecret(r.Context(), a.siteID, id); err != nil {
+	hook, _, err := a.store.ReadWebhookWithSecret(r.Context(), a.siteID, id)
+	if err != nil {
 		failure(w, err)
+		return
+	}
+	if !hook.Enabled {
+		problem(w, http.StatusConflict, "webhook_disabled", "Enable the webhook before sending a test.")
 		return
 	}
 	job, err := jobs.EnqueueWebhookTest(r.Context(), a.store, a.jobPool, a.siteID, id)

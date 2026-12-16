@@ -13,10 +13,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 var quoteProductID = uuid.MustParse("10000000-0000-4000-8000-000000000101")
@@ -108,6 +108,7 @@ func TestCommerceQuoteContract(t *testing.T) {
 	must(store.UseModuleRegistry(previous))
 	actor, err := store.CreateSiteUser(ctx, contractSite, "quote-operator", "fixture-verifier", UserGrant{Role: "admin"}, true)
 	must(err)
+	addSuccessorAdmin(t, store, contractSite)
 	authority := ModuleManagementAuthority{SiteID: contractSite, ActorID: actor}
 	must(store.SetModulePackageEnabled(ctx, oldBinding.Package, true, []string{"core.content"}, nil))
 	product := catalog.Product{ID: quoteProductID, Kind: catalog.Physical, Currency: "UAH", Exponent: 2, Variants: []catalog.Variant{{ID: quoteVariantID, SKU: "APPROVED-QUOTE", SaleAmount: 9007199254740993}}}

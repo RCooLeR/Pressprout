@@ -169,4 +169,27 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	if len(linked) != 1 || linked[0].ContentID == nil || *linked[0].ContentID != draft.ContentID {
 		t.Fatalf("linked page = %+v", linked)
 	}
+
+	conflict := request(http.MethodDelete, "/api/v1/forms/a-trail", operator, "", nil, http.StatusConflict)
+	if !strings.Contains(conflict.Body.String(), "form_has_submissions") {
+		t.Fatal(conflict.Body.String())
+	}
+	request(http.MethodGet, target, reviewer, "", nil, http.StatusOK)
+	action, err := store.DefineFormNotification(ctx, site, 0, storage.FormNotification{
+		FormNotificationRef: storage.FormNotificationRef{Key: "counts"}, From: "forms@example.org", To: "desk@example.org", Subject: "New count",
+	})
+	must(err)
+	_, err = store.SaveForm(ctx, site, 0, storage.FormDefinition{Key: "counts", Title: "Counts", Locale: "en", TypeID: typ, FieldIDs: []uuid.UUID{fieldID}, Enabled: true, Notification: &action.FormNotificationRef})
+	must(err)
+	edited := request(http.MethodPut, "/api/v1/forms/counts", operator, "", map[string]any{
+		"expected_version": 1, "title": "New title", "locale": "en", "type_id": typ, "field_ids": []uuid.UUID{fieldID}, "enabled": true,
+		"notify_from": "", "notify_to": "",
+	}, http.StatusOK)
+	var saved storage.SiteFormSummary
+	must(json.Unmarshal(edited.Body.Bytes(), &saved))
+	if ref := saved.Definition.Notification; ref == nil || *ref != action.FormNotificationRef {
+		t.Fatal("lost notification action")
+	}
+	_, err = store.SubmitForm(ctx, site, "counts", saved.Version, uuid.New(), map[uuid.UUID]string{fieldID: "1"})
+	must(err)
 }

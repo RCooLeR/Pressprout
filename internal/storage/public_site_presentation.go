@@ -3,13 +3,16 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/google/uuid"
 )
 
-// PublicSitePresentation contains only the branding and date conventions a
+// PublicSitePresentation contains the homepage, branding and date conventions a
 // headless frontend may show. It deliberately excludes private General settings.
 type PublicSitePresentation struct {
+	HomepagePath                     string
+	LatestArticles                   bool
 	SiteTitle, Tagline               string
 	TimeZone, DateFormat, TimeFormat string
 	WeekStart                        int
@@ -46,8 +49,38 @@ func (s *Store) ReadPublicSitePresentation(ctx context.Context, site, host uuid.
 	for _, entry := range settings.Locales {
 		if entry.Locale == locale {
 			result.SiteTitle, result.Tagline = entry.SiteProfile.SiteTitle, entry.SiteProfile.Tagline
+			result.HomepagePath, result.LatestArticles, err = s.publicHomepage(ctx, tx, site, host, settings, entry)
+			if err != nil {
+				return PublicSitePresentation{}, err
+			}
 			break
 		}
 	}
 	return result, tx.Commit()
+}
+
+// Native routing checks explicit routes and password gates before Reading settings.
+func (s *Store) publicHomepage(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, settings ReadingSettings, entry HomepageLocale) (string, bool, error) {
+	root := "/"
+	if entry.Locale != settings.DefaultLocale {
+		root += entry.Locale
+	}
+	gate, err := s.readPublicGate(ctx, tx, site, host, root, nil, true)
+	if err == nil {
+		if settings.layout().Includes(gate.Item.Locale) {
+			return gate.Item.Path, false, nil
+		}
+		return "", false, nil
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return "", false, err
+	}
+	var protected int
+	err = tx.QueryRowContext(ctx, s.bind("SELECT 1"+currentArticlePassword+
+		" WHERE p.site_id=? AND p.host_id=? AND p.canonical_path=? AND p.type_id<>? AND p.visibility='private'"), s.id(site), s.id(host), root, s.id(SectionTypeID(site))).Scan(&protected)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", false, err
+	}
+	paths, err := s.homepagePaths(ctx, tx, site, host, []HomepageLocale{entry}, false)
+	return paths[entry.Locale], paths[entry.Locale] == "", err
 }

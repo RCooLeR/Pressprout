@@ -2,10 +2,10 @@
 // Registers the type via POST /types, saves its optional settings (clean archive slug, menu icon,
 // supported editor boxes), and opens the field group builder.
 import {useEffect, useState} from "react";
-import type {FormEvent} from "react";
+import {FieldGroupEditor} from "./builder/field-group-editor";
 import {FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText} from "../../api";
-import type {TypeSchema, TypeSettings} from "../../api";
+import type {Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
 import {newID} from "../../blocks";
 import {DeskIcon} from "../../desk-icons";
 import type {DeskIconName} from "../../desk-icons";
@@ -51,7 +51,10 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
-  const dirty = Boolean(label.trim() || key.trim());
+  const [typeID] = useState(() => newID());
+  const [registered, setRegistered] = useState(false);
+  const [fieldsDirty, setFieldsDirty] = useState(false);
+  const dirty = fieldsDirty || Boolean(label.trim() || key.trim());
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
 
   const effectiveSlug = (slugTouched ? archiveSlug : key.replace(/_/g, "-")).trim();
@@ -70,35 +73,31 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
     setSupports(previous => previous.includes(box) ? previous.filter(item => item !== box) : [...previous, box]);
   };
 
-  const create = async (event?: FormEvent) => {
-    event?.preventDefault();
+  const create = async (fields: Field[] = [], groups: SchemaFieldGroup[] = []) => {
     if (!step1Valid || busy) return;
     setBusy(true);
     setProblem("");
     try {
-      const schema = await api<TypeSchema>("/types", "POST", {
-        type_id: newID(),
-        label: label.trim(),
-        namespace: namespace.trim(),
-        key: key.trim(),
-        fields: [],
-      });
+      if (!registered) {
+        await api<TypeSchema>("/types", "POST", {
+          type_id: typeID, label: label.trim(), namespace: namespace.trim(), key: key.trim(),
+          fields, groups: groups.length ? groups : undefined,
+        });
+        setRegistered(true);
+      }
       const settings: TypeSettings = {};
       if (menuIcon !== "articles") settings.menu_icon = menuIcon;
       if (cleanArchive && effectiveSlug) settings.archive_slug = effectiveSlug;
       if (supports.length < typeSupports.length) settings.supports = supports;
       if (Object.keys(settings).length > 0) {
-        try {
-          const current = await readTypeSettings(schema.definition.type_id);
-          await saveTypeSettings(schema.definition.type_id, current.version, {...current.settings, ...settings});
-        } catch {
-          // Type itself was created; operator can adjust settings from the edit screen.
-        }
+        const current = await readTypeSettings(typeID);
+        await saveTypeSettings(typeID, current.version, {...current.settings, ...settings});
       }
       onDirty(false);
       reloadTypes();
-      navigate(deskHref(groupPath({location: "type", key: schema.definition.type_id}), {created: 1}), {force: true});
+      navigate(deskHref(groupPath({location: "type", key: typeID}), {created: 1}), {force: true});
     } catch (error) {
+      setStep(3);
       setProblem(errorText(error));
     } finally {
       setBusy(false);
@@ -114,7 +113,7 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
   return <main className="ps-main ps-types" id="main" lang={locale}>
     <ScreenHeader title={t("Add new type")}>
       <p className="ps-muted">{t("The namespace and key name the type's public archive and cannot change later.")}</p>
-      {problem && <Notice tone="error"><span lang="en">{problem}</span></Notice>}
+      {problem && <Notice tone="error">{registered && <p>{t("Type created. Settings were not saved.")}</p>}<span lang="en">{problem}</span></Notice>}
     </ScreenHeader>
     <div className="ps-wizard">
       <ol className="ps-wizard-steps" aria-label={t("Add new type")}>
@@ -133,19 +132,18 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
       <form onSubmit={event => {
         event.preventDefault();
         if (step < 3) setStep((step + 1) as 2 | 3);
-        else void create();
       }}>
         {step === 1 && <FormTable>
           <FormTableRow label={t("Type label")}>
-            {control => <input {...control} className="form-control" required maxLength={255} value={label} disabled={busy}
+            {control => <input {...control} className="form-control" required maxLength={255} value={label} disabled={busy || registered}
               placeholder="Case study" onChange={event => onLabelChange(event.target.value)}/>}
           </FormTableRow>
           <FormTableRow label={t("Type key")}>
-            {control => <input {...control} className="form-control" required maxLength={64} spellCheck={false} value={key} disabled={busy}
+            {control => <input {...control} className="form-control" required maxLength={64} spellCheck={false} value={key} disabled={busy || registered}
               placeholder="case_study" onChange={event => { setKeyTouched(true); setKey(event.target.value); }}/>}
           </FormTableRow>
           <FormTableRow label={t("Namespace")}>
-            {control => <input {...control} className="form-control" required maxLength={64} spellCheck={false} value={namespace} disabled={busy}
+            {control => <input {...control} className="form-control" required maxLength={64} spellCheck={false} value={namespace} disabled={busy || registered}
               onChange={event => setNamespace(event.target.value)}/>}
           </FormTableRow>
           <FormTableRow label={t("Clean archive URL")}
@@ -201,12 +199,16 @@ export function TypeNewScreen({reloadTypes, onDirty}: {reloadTypes: () => void; 
           {step > 1 && <button type="button" className="rc-button" disabled={busy} onClick={() => setStep((step - 1) as 1 | 2)}>{t("Back")}</button>}
           {step < 3 ? <>
             <button type="submit" className="ps-primary btn btn-primary" disabled={busy || !step1Valid}>{t("Next step")}</button>
-            {step === 1 && <button type="button" className="rc-button" disabled={busy || !step1Valid} onClick={() => void create()}>{t("Create type")}</button>}
-          </> : <button type="submit" className="ps-primary btn btn-primary" disabled={busy || !step1Valid}>
-            {busy ? t("Creating type…") : t("Create type")}
+            {step === 1 && !registered && !fieldsDirty && <button type="button" className="rc-button" disabled={busy || !step1Valid} onClick={() => void create()}>{t("Create type")}</button>}
+          </> : registered && <button type="button" className="ps-primary btn btn-primary" disabled={busy} onClick={() => void create()}>
+            {t("Retry settings")}
           </button>}
         </div>
       </form>
+      {step !== 3 && !registered && <p className="ps-muted">{t("Design required fields before creating the type. Later additions must be optional.")}</p>}
     </div>
+    {!registered && <div hidden={step !== 3}>
+      <FieldGroupEditor group={{location: "type", key: typeID}} registration={{title: label.trim(), busy, create}} onDirty={setFieldsDirty}/>
+    </div>}
   </main>;
 }

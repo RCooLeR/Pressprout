@@ -96,7 +96,8 @@ func TestPublicVideoContract(t *testing.T) {
 		t.Helper()
 		return registerEditorialTestMedia(t, ctx, s, contractSite, file, name, kind)
 	}
-	film := register(uuid.Nil, "film.mp4", mp4.MediaType)
+	obsolete := register(uuid.Nil, "outtake.mp4", mp4.MediaType)
+	film := register(obsolete.FileID, "film.mp4", mp4.MediaType)
 	newer := register(film.FileID, "film-2.mp4", mp4.MediaType)
 	renamed := register(uuid.Nil, "notes.mp4", "text/plain; charset=utf-8")
 	poster := register(uuid.Nil, "poster.png", "image/png")
@@ -196,6 +197,16 @@ func TestPublicVideoContract(t *testing.T) {
 		t.Fatalf("subtitles served as a poster: %v", err)
 	}
 
+	if err := s.RetireMediaVersion(ctx, contractSite, film.FileID, newer.ID, true); !errors.Is(err, ErrMediaInUse) {
+		t.Fatalf("retire newest video: %v", err)
+	}
+	must(s.RetireMediaVersion(ctx, contractSite, film.FileID, obsolete.ID, false))
+	must(s.RetireMediaVersion(ctx, contractSite, film.FileID, obsolete.ID, true))
+	if _, err := s.PrivateFileBlob(ctx, contractSite, obsolete.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("obsolete video still available: %v", err)
+	}
+	check(contractHost, film.ID, nil)
+
 	// Every change reaches cached pages through the settings generation.
 	var generation int64
 	page := func(changed bool, want any) {
@@ -277,6 +288,10 @@ func TestPublicVideoContract(t *testing.T) {
 	check(contractHost, film.ID, ErrNotFound)
 	companions(ErrNotFound)
 
+	if err := s.RetireMediaVersion(ctx, contractSite, film.FileID, film.ID, true); !errors.Is(err, ErrMediaInUse) {
+		t.Fatalf("retire unpublished video retained by revisions: %v", err)
+	}
+
 	// Deleting an unused video releases its poster and subtitles.
 	spare := register(uuid.Nil, "spare.mp4", mp4.MediaType)
 	captions := register(uuid.Nil, "spare.vtt", SubtitlesMediaType)
@@ -299,11 +314,15 @@ func TestPublicVideoContract(t *testing.T) {
 		defer body.Close()
 		statement, err := io.ReadAll(body)
 		must(err)
-		if engine != PostgreSQL {
+		if engine != PostgreSQL && strings.HasPrefix(string(statement), "-- require") {
 			return (mysqlMigrationDriver{db: s.db, ctx: ctx}).Run(strings.NewReader(string(statement)))
 		}
 		_, err = s.db.ExecContext(ctx, string(statement))
 		return err
+	}
+	// Recreate the actual predecessor, including columns added after video.
+	for v := uint(coreSchemaVersion); v > 365; v-- {
+		must(run(v, source.ReadDown))
 	}
 	if err := run(365, source.ReadDown); err == nil || !strings.Contains(err.Error(), "remove video posters and subtitles") {
 		t.Fatalf("companions dropped while in use: %v", err)

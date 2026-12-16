@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 365
+const coreSchemaVersion = 372
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -39,9 +39,18 @@ func Migrate(ctx context.Context, engine Engine, dsn string) error {
 	return MigrateWithStatementTimeout(ctx, engine, dsn, DefaultMigrationStatementTimeout)
 }
 
+// MigrateAtStartup applies pending migrations but never retries a dirty journal.
+func MigrateAtStartup(ctx context.Context, engine Engine, dsn string) error {
+	return migrateCore(ctx, engine, dsn, DefaultMigrationStatementTimeout, false)
+}
+
 // MigrateWithStatementTimeout controls execution time for individual core SQL
 // migrations. Each driver holds its own session-level schema lock.
 func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string, statementTimeout time.Duration) error {
+	return migrateCore(ctx, engine, dsn, statementTimeout, true)
+}
+
+func migrateCore(ctx context.Context, engine Engine, dsn string, statementTimeout time.Duration, recoverDirty bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -78,11 +87,11 @@ func MigrateWithStatementTimeout(ctx context.Context, engine Engine, dsn string,
 		}
 	}
 	if engine == PostgreSQL {
-		if err := migratePostgresAtomic(ctx, db, statementTimeout); err != nil {
+		if err := migratePostgresAtomic(ctx, db, statementTimeout, recoverDirty); err != nil {
 			return err
 		}
 	} else {
-		if err := migrateMySQLFamily(ctx, db, engine, statementTimeout); err != nil {
+		if err := migrateMySQLFamily(ctx, db, engine, statementTimeout, recoverDirty); err != nil {
 			return err
 		}
 	}
@@ -140,7 +149,7 @@ func loadCoreUpMigrations(engine Engine) ([]coreUpMigration, error) {
 // interrupted migration rolls back completely and never leaves the journal dirty.
 // If an earlier binary left a dirty version in [coreBaselineVersion, coreSchemaVersion],
 // retrying that version inside an atomic transaction heals it cleanly.
-func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout time.Duration) error {
+func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout time.Duration, recoverDirty bool) error {
 	migrations, err := loadCoreUpMigrations(PostgreSQL)
 	if err != nil {
 		return errors.New("open embedded migrations failed")
@@ -161,8 +170,8 @@ func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout tim
 	if err != nil {
 		return errors.New("generate migration lock id failed")
 	}
-	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", lockID); err != nil {
-		return fmt.Errorf("acquire migration lock failed: %s", sanitizeMigrationError(err))
+	if err := acquirePostgresLock(ctx, conn, "core migration", lockID); err != nil {
+		return err
 	}
 	defer func() {
 		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock($1)", lockID)
@@ -179,7 +188,7 @@ func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout tim
 		return errors.New("core migration journal contains multiple versions; repair explicitly")
 	}
 	if count == 1 {
-		if err := migrationVersionAllowed(version, false); err != nil {
+		if err := migrationVersionAllowed(version, dirty && !recoverDirty); err != nil {
 			return err
 		}
 	}
@@ -234,7 +243,7 @@ func migratePostgresAtomic(ctx context.Context, db *sql.DB, statementTimeout tim
 // TestMySQLMigrationsHaveOneStatement), so on failure we leave the journal at
 // the previous clean version instead of stranding it in a dirty state, and an
 // already-dirty post-baseline version is cleanly retried.
-func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statementTimeout time.Duration) error {
+func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statementTimeout time.Duration, recoverDirty bool) error {
 	migrations, err := loadCoreUpMigrations(engine)
 	if err != nil {
 		return errors.New("open embedded migrations failed")
@@ -252,8 +261,8 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 	if err != nil {
 		return fmt.Errorf("read core migration version failed: %s", sanitizeMigrationError(err))
 	}
-	if ver > 0 {
-		if err := migrationVersionAllowed(int64(ver), false); err != nil {
+	if ver >= 0 || dirty {
+		if err := migrationVersionAllowed(int64(ver), dirty && !recoverDirty); err != nil {
 			return err
 		}
 	}
@@ -280,14 +289,63 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 		if int64(m.version) > coreSchemaVersion {
 			break
 		}
-		if err := driver.Run(strings.NewReader(m.sql)); err != nil {
+		applied, err := migrationColumnApplied(ctx, db, m.version)
+		if err != nil {
 			return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
+		}
+		if !applied {
+			if err := driver.Run(strings.NewReader(m.sql)); err != nil {
+				return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
+			}
 		}
 		if err := driver.SetVersion(int(m.version), false); err != nil {
 			return fmt.Errorf("core migration %d journal update failed: %s", m.version, sanitizeMigrationError(err))
 		}
 	}
 	return nil
+}
+
+// MySQL commits ALTER separately from SetVersion. Under the migration lock,
+// recover only the exact columns these statements would have added.
+func migrationColumnApplied(ctx context.Context, db *sql.DB, version uint) (bool, error) {
+	var table string
+	column, expected := "public_version_id", "binary(16)"
+	switch version {
+	case 366:
+		table = "download_audit"
+	case 367:
+		table = "download_packages"
+	case 368:
+		table, column, expected = "content_items", "original_published_at", "datetime(6)"
+	case 370:
+		table, column, expected = "download_package_files", "archived", "tinyint(1)"
+	case 372:
+		table, column, expected = "audit_entries", "redirect_details", "varbinary(4096)"
+	default:
+		return false, nil
+	}
+	var columnType, nullable, extra string
+	var def sql.NullString
+	err := db.QueryRowContext(ctx, `SELECT COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA
+		FROM information_schema.columns WHERE table_schema=DATABASE()
+		AND table_name=? AND column_name=?`, table, column).Scan(&columnType, &nullable, &def, &extra)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if version == 370 {
+		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
+			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT FALSE", table, column)
+		}
+		return true, nil
+	}
+	// MariaDB reports the SQL NULL default as the unquoted text NULL.
+	if columnType != expected || nullable != "YES" || extra != "" || (def.Valid && def.String != "NULL") {
+		return false, fmt.Errorf("unexpected definition of %s.%s; expected %s NULL DEFAULT NULL", table, column, strings.ToUpper(expected))
+	}
+	return true, nil
 }
 
 func sanitizeMigrationError(err error) string {
@@ -342,6 +400,11 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_no_redirect_details":        {"audit_entries WRITE", "audit_entries WHERE redirect_details IS NOT NULL", "redirect audit details require a verified pre-update backup"},
+	"-- require_no_review_reassignments":    {"editorial_reviews WRITE", "editorial_reviews WHERE version > CASE WHEN state='pending' THEN 1 ELSE 2 END", "reassigned reviews require a verified pre-update backup"},
+	"-- require_no_download_archives":       {"download_package_files WRITE", "download_package_files WHERE archived", "restore archived download versions before downgrading"},
+	"-- require_no_public_downloads":        {"download_packages WRITE", "download_packages WHERE public_version_id IS NOT NULL", "withdraw public download links before downgrading"},
+	"-- require_no_public_download_audit":   {"download_audit WRITE", "download_audit WHERE public_version_id IS NOT NULL", "retained public download history requires a verified pre-update backup"},
 	"-- require_empty_page_tree":            {"page_tree WRITE", "page_tree", "retained page tree positions require a verified pre-update backup"},
 	"-- require_empty_site_sections":        {"site_sections WRITE", "site_sections", "retained site sections require a verified pre-update backup"},
 	"-- require_empty_site_section_types":   {"site_section_types WRITE", "site_section_types", "retained site section types require a verified pre-update backup"},
@@ -483,11 +546,11 @@ func (s *Store) CheckSchema(ctx context.Context) error {
 	if complete != 1 {
 		return errors.New("search data upgrade incomplete; run migrate offline before serving")
 	}
-	if err := s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM storage_upgrades WHERE upgrade_key=? AND completed_at IS NOT NULL"), searchExcerptUpgradeKey).Scan(&complete); err != nil {
-		return errors.New("read authored excerpt search upgrade journal failed; run migrate")
+	if err := s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM storage_upgrades WHERE upgrade_key=? AND completed_at IS NOT NULL"), searchKeywordsUpgradeKey).Scan(&complete); err != nil {
+		return errors.New("read keyword search upgrade journal failed; run migrate")
 	}
 	if complete != 1 {
-		return errors.New("authored excerpt search upgrade incomplete; run migrate offline before serving")
+		return errors.New("keyword search upgrade incomplete; run migrate offline before serving")
 	}
 	var pending bool
 	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM published_items WHERE noimageindex IS NULL)").Scan(&pending); err != nil {

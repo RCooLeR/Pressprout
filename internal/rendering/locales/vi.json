@@ -17,6 +17,8 @@
   "discussion.leave-comment": "Để lại bình luận",
   "discussion.respond": "Trả lời {0}",
   "discussion.display-name": "Tên hiển thị",
+  "discussion.byte-limit": "Giới hạn byte UTF-8",
+  "discussion.too-long": "Rút ngắn văn bản để không vượt quá giới hạn byte.",
   "discussion.comment": "Bình luận",
   "discussion.submit": "Gửi để kiểm duyệt",
   "discussion.pending": "Cảm ơn bạn. Bình luận của bạn đang chờ kiểm duyệt.",

@@ -30,7 +30,7 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       {term_id:category(3), kind:"category", locale:"en", label:"Herbs", slug:"herbs", parent_id:category(2)}],
     tag:[{term_id:tag(1), kind:"tag", locale:"en", label:"sowing", slug:"sowing"}],
   };
-  const media = {file_id:id(5), version_id:imageID, name:"seed-packet.jpg", bytes:48211, detected_type:"image/jpeg", editorial:true,
+  const media = {file_id:id(5), version_id:imageID, name:"seed-packet.svg", bytes:48211, detected_type:"image/svg+xml", editorial:true,
     featured_rendition:true, inline_rendition:true};
   const writes = [], termWrites = [], textReads = [], errors = [];
   // The account's editor preferences live on the server: a versioned document like the real API.
@@ -63,6 +63,12 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
           article = {...article, ...changes, featured_image_version_id:changes.featured_image_version_id ?? article.featured_image_version_id,
             version:article.version + 1, draft_revision:article.draft_revision + 1};
         }
+        return reply(article);
+      }
+      if (path === `/api/v1/content/${contentID}/publication` && method === "POST") {
+        if (request.headers()["if-match"] !== `"${article.version}"`) return reply({title:"stale"}, 412);
+        const {revision, path, visibility} = request.postDataJSON();
+        article = {...article, published_revision:revision, path, visibility, version:article.version + 1, generation:article.generation + 1};
         return reply(article);
       }
       if (path === `/api/v1/content/${contentID}/translations`) return reply({items:[{content_id:siblingID, locale:"uk", title:"Як читати пакет насіння",
@@ -140,10 +146,10 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     const featured = page.getByRole("group", {name:"Featured image", exact:true});
     await button("Set featured image", featured).click();
     const featuredDialog = page.getByRole("dialog", {name:"Featured image", exact:true});
-    await button("seed-packet.jpg", featuredDialog).click();
+    await button("seed-packet.svg", featuredDialog).click();
     await button("Set featured image", featuredDialog).click();
     await featuredDialog.waitFor({state:"detached"});
-    await featured.getByText("seed-packet.jpg", {exact:true}).waitFor();
+    await featured.getByText("seed-packet.svg", {exact:true}).waitFor();
     await button("Remove featured image", featured).waitFor();
 
     // Images in the text come from the picker with the library's alt text and caption for the article's language.
@@ -152,12 +158,12 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     await mediaDialog.getByLabel("Search media", {exact:true}).fill("seed");
     await button("Search", mediaDialog).click();
     await mediaDialog.getByLabel("Search media", {exact:true}).press("Enter");
-    await button("seed-packet.jpg", mediaDialog).click();
+    await button("seed-packet.svg", mediaDialog).click();
     assert.equal(writes.length, 0, "searching the library inside the draft form saves nothing");
     await button("Insert into article", mediaDialog).click();
     await mediaDialog.waitFor({state:"detached"});
     // The image joins the classic editor's text (at the end: the caret was never placed) with its own copy of the texts.
-    const inline = page.getByRole("group", {name:"Image: seed-packet.jpg", exact:true});
+    const inline = page.getByRole("group", {name:"Image: seed-packet.svg", exact:true});
     await inline.getByText("Spring sowing", {exact:true}).waitFor();
     assert.equal(await page.getByRole("group", {name:"Editor", exact:true}).getByRole("button", {name:"Classic editor", exact:true}).getAttribute("aria-pressed"), "true");
     await box("Publish").waitFor();
@@ -188,21 +194,107 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     assert.deepEqual([...writes[0].term_ids].sort(), [category(1), category(9)].sort());
     assert.deepEqual(writes[0].body.blocks.at(-1).attrs, {version_id:imageID, alt:"Seed packet front", caption:"Spring sowing"});
     await publish.getByText("Unpublished changes", {exact:true}).waitFor();
-    assert.equal(await publish.getByRole("button", {name:"Publish", exact:true}).evaluate(element => element.form.id), "article-publication-form");
+    const release = button("Publish draft revision 5", publish);
+    assert.equal(await release.evaluate(element => element.form.id), "article-publication-form");
+    const visibility = publish.getByRole("combobox", {name:"Visibility", exact:true});
+    const address = publish.locator(".ps-publish-path input");
+    await address.fill("/en/next");
+    for (const choice of ["private", "public"]) {
+      await visibility.selectOption(choice);
+      await button(`Make revision 4 ${choice}`, publish).click();
+      await publish.locator(".ps-publish-status").getByText(choice === "private" ? "Private" : "Published", {exact:true}).waitFor();
+      assert.equal(article.visibility, choice);
+      assert.equal(article.path, "/en/how-to-read-a-seed-packet");
+      assert.equal(article.published_revision, 4);
+      assert.equal(article.draft_revision, 5);
+      assert.equal(await address.inputValue(), "/en/next");
+    }
+    await release.click();
+    await button("Update", publish).waitFor();
+    assert.equal(article.published_revision, 5);
+    assert.equal(article.path, "/en/next");
 
     // Browse opens the Revisions box and its history once the box is shown again.
     await button("Screen options").click();
     await page.getByRole("checkbox", {name:"Revisions", exact:true}).check();
     await button("Browse", publish).click();
-    assert.equal(await box("Revisions").locator("details").first().evaluate(details => details.open), true);
+    await box("Revisions").getByRole("combobox", {name:"Compare against", exact:true}).waitFor();
 
     // Choosing a missing language starts a translation in that language.
     await languages.selectOption("new:pl");
     await page.getByRole("heading", {name:"New translation", exact:true}).waitFor();
-    assert.equal(await page.getByLabel("Locale", {exact:true}).inputValue(), "pl");
+    assert.equal(await box("Language").locator("select[form=article-draft-form]").inputValue(), "pl");
 
     await page.setViewportSize({width:390, height:844});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    await page.setViewportSize({width:1440, height:1000});
+    const classic = page.locator(".ps-classic-body");
+    const editor = classic.locator("[contenteditable=true]");
+    const saveAndReload = async () => {
+      await button("Save draft", publish).click();
+      await page.getByText("Draft saved.", {exact:true}).waitFor();
+      await page.reload();
+      await editor.waitFor();
+    };
+    for (const visual of [true,false]) {
+      article.body = {format:"pressprout.blocks", version:1, design:{[id(301)]:{anchor:"first"}},
+        blocks:[301,302].map(number=>({id:id(number), type:"core.paragraph", version:1, attrs:{text:"Same"}}))};
+      await page.goto(origin + "/admin/articles/" + contentID);
+      await editor.waitFor();
+      if (visual) {
+        await editor.press("Control+Home");
+        await page.keyboard.press("Shift+End");
+        await button("Link", classic).click();
+        await classic.locator(".rich-editor-link").waitFor();
+        await editor.press("Control+Home");
+        await page.keyboard.type("New ");
+        assert.equal(await classic.locator(".rich-editor-link").count(), 0);
+        await button("Link", classic).click();
+        await button("Undo", classic).click();
+        assert.equal(await classic.locator(".rich-editor-link").count(), 0);
+        await button("Redo", classic).click();
+      } else {
+        await button("Code", classic.locator(".ps-classic-tabs")).click();
+        await classic.getByLabel("Body HTML").fill("<p>New Same</p><p>Same</p>");
+      }
+      await saveAndReload();
+      assert.deepEqual(article.body.blocks.map(block=>[block.id,block.attrs.text]), [[id(301),"New Same"],[id(302),"Same"]]);
+      assert.equal(article.body.design[id(301)].anchor,"first");
+      assert.deepEqual(await editor.locator("p").allTextContents(), ["New Same","Same"]);
+    }
+    const paste = async html => {
+      await editor.press("Control+a");
+      await editor.evaluate((element,html)=>{
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/html", html);
+        element.dispatchEvent(new ClipboardEvent("paste",{clipboardData,bubbles:true,cancelable:true}));
+      },html);
+    };
+    await paste('<p><a href="mailto:a@example.org">Email</a> <a href="tel:+12345">Call</a></p>');
+    await classic.getByText(/Some pasted links were removed/).waitFor();
+    assert.equal(await editor.locator("a").count(),0);
+    assert.equal(await editor.innerText(),"Email Call");
+    await button("Undo",classic).click();
+    for (const [html,selector,count] of [
+      ["<ul>"+"<li>a</li>".repeat(13)+"</ul><ol>"+"<li>b</li>".repeat(12)+"</ol>","li",25],
+      ["<p>Text</p>".repeat(301),"p",301],
+    ]) {
+      const before = await editor.innerText();
+      await paste(html);
+      assert.equal(await editor.locator(selector).count(),count);
+      await button("Undo",classic).click();
+      assert.equal(await editor.innerText(),before);
+      await button("Redo",classic).click();
+      await saveAndReload();
+      assert.equal(await editor.locator(selector).count(),count);
+    }
+    await paste("<p>Text</p>".repeat(1001));
+    await classic.getByText(/would exceed 1,000 blocks/).waitFor();
+    assert.equal(await editor.locator("p").count(),301);
+    await button("Code", classic.locator(".ps-classic-tabs")).click();
+    await classic.getByLabel("Body HTML").fill("<ul>"+"<li>x</li>".repeat(1001)+"</ul>");
+    await classic.getByRole("alert").filter({hasText:/would exceed 1,000 list items/}).waitFor();
+    await button("Revert code changes",classic).click();
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

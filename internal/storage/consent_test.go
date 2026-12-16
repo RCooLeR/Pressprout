@@ -233,3 +233,77 @@ func TestConsentStorageContract(t *testing.T) {
 		t.Fatal("restore accepted malformed historical receipt")
 	}
 }
+
+func TestConsentHistoryPages(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	_, policy, err := s.ConsentPolicy(ctx, contractSite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		for i := range 129 {
+			snapshot := policy
+			snapshot.Version += int64(i)
+			if err := s.saveConsentPolicyTx(ctx, tx, contractSite, snapshot, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	location := consent.Location{Source: "unknown", ResolutionVersion: "storage-test"}
+	selection, err := consent.ResolveRegion(policy, location)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = consent.WithRequestPrivacy(ctx, location, false)
+	adapter := ConsentReceiptStore{Store: s, Site: contractSite}
+	for range 51 {
+		in := consent.Submission{EventID: uuid.NewString(), Site: policy.Site, Epoch: policy.Epoch, PolicyVersion: policy.Version, Locale: "uk", DecidedAt: now, Sequence: 1, Region: &selection, PrivacySignals: &consent.PrivacySignals{}, Restrictions: &consent.Processing{}}
+		if _, err = adapter.Record(ctx, policy, in, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	policies, next, err := s.ConsentPoliciesPage(ctx, contractSite, "")
+	if err != nil || len(policies) != 128 || next == "" {
+		t.Fatalf("policy page: %d %v", len(policies), err)
+	}
+	tail, next, err := s.ConsentPoliciesPage(ctx, contractSite, next)
+	if err != nil || len(tail) != 1 || next != "" {
+		t.Fatalf("policy tail: %d %v", len(tail), err)
+	}
+	for i, p := range append(policies, tail...) {
+		if p.Version != policy.Version+128-int64(i) {
+			t.Fatal("policy skipped or repeated")
+		}
+	}
+	receipts, next, err := s.ConsentReceiptsPage(ctx, contractSite, "")
+	if err != nil || len(receipts) != 50 || next == "" {
+		t.Fatalf("receipt page: %d %v", len(receipts), err)
+	}
+	rest, next, err := s.ConsentReceiptsPage(ctx, contractSite, next)
+	if err != nil || len(rest) != 1 || next != "" {
+		t.Fatalf("receipt tail: %d %v", len(rest), err)
+	}
+	for i, r := range append(receipts, rest...) {
+		if i > 0 && receipts[i-1].EventID <= r.EventID {
+			t.Fatal("receipt skipped or repeated")
+		}
+	}
+}
+
+func TestConsentHistoryCursor(t *testing.T) {
+	c := consentCursor{At: time.Now().UTC(), Epoch: uuid.NewString(), Event: uuid.NewString()}
+	if decoded, err := decodeConsentCursor(c.encode(), true); err != nil || decoded != c {
+		t.Fatal("receipt cursor round trip failed")
+	}
+	if _, err := decodeConsentCursor(c.encode(), false); err == nil {
+		t.Fatal("accepted receipt cursor as policy cursor")
+	}
+	if _, err := decodeConsentCursor("invalid", true); err == nil {
+		t.Fatal("accepted malformed cursor")
+	}
+}

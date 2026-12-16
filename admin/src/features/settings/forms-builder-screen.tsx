@@ -1,6 +1,7 @@
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {loadFormFields} from "./form-fields";
 import {api, errorText, type ContentType, type Field} from "../../api";
 import {useMessages} from "../../desk-language";
 import {defineMessages} from "../../desk-language-packs";
@@ -40,6 +41,16 @@ const formBuilderMessages = defineMessages("forms-builder#screen", [
   "This is Google's test key: every check passes. Use it only for local development.",
   "Save spam protection",
   "Spam protection saved.",
+  "Retry",
+  "Loading fields...",
+  "This type has no writable form fields.",
+  "Notification action",
+  "Keep current action",
+  "Use email addresses",
+  "Turn off notifications",
+  "Disable",
+  "Form disabled.",
+  "Load more",
 ]);
 
 interface RecaptchaView {
@@ -105,6 +116,7 @@ interface SiteFormSummary {
   version: number;
   definition: {
     key: string; title: string; locale: string; type_id: string;
+    notification_action?: {key: string; version: number};
     field_ids: string[]; enabled: boolean; notify_from?: string; notify_to?: string;
   };
 }
@@ -113,12 +125,19 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const t = useMessages(formBuilderMessages);
   const tw = useMessages(workspaceMessages);
   const [forms, setForms] = useState<SiteFormSummary[]>([]);
+  const [nextCursor, setNextCursor] = useState("");
+  const [loading, setLoading] = useState(false);
+  const listRequest = useRef(0);
+  const [action, setAction] = useState<SiteFormSummary["definition"]["notification_action"]>();
+  const [delivery, setDelivery] = useState("inline");
+  const [fieldError, setFieldError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [key, setKey] = useState("");
   const [version, setVersion] = useState(0);
   const [title, setTitle] = useState("");
   const [locale, setLocale] = useState("en");
   const [typeID, setTypeID] = useState("");
-  const [fields, setFields] = useState<Field[]>([]);
+  const [fields, setFields] = useState<Field[] | null>(null);
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [enabled, setEnabled] = useState(true);
   const [notifyFrom, setNotifyFrom] = useState("");
@@ -126,36 +145,44 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (after = "") => {
+    const request = ++listRequest.current;
+    setLoading(true);
     setError("");
     try {
-      const res = await api<{items: SiteFormSummary[]}>("/forms");
-      setForms(res.items ?? []);
-    } catch (e) { setError(errorText(e)); }
+      const res = await api<{items: SiteFormSummary[]; next_cursor?: string}>(after ? `/forms?after=${encodeURIComponent(after)}` : "/forms");
+      if (request !== listRequest.current) return;
+      setForms(prev => after ? [...prev, ...res.items] : res.items);
+      setNextCursor(res.next_cursor ?? "");
+    } catch (e) {
+      if (request === listRequest.current) setError(errorText(e));
+    } finally {
+      if (request === listRequest.current) setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!typeID) { setFields([]); return; }
+    setFields(null);
+    setFieldError("");
+    if (!typeID) return;
     let active = true;
-    api<{fields?: Field[]}>(`/types/${encodeURIComponent(typeID)}/schema`).then(
-      res => {
-        if (!active) return;
-        const supported = (res.fields ?? []).filter(f => !f.parent_id && ["text", "integer", "decimal", "date", "boolean"].includes(f.kind));
-        setFields(supported);
-      },
-      () => { if (active) setFields([]); },
+    loadFormFields(typeID).then(
+      fields => { if (active) setFields(fields); },
+      e => { if (active) setFieldError(errorText(e)); },
     );
     return () => { active = false; };
-  }, [typeID]);
+  }, [typeID, retry]);
 
   const reset = () => {
+    setAction(undefined); setDelivery("inline");
     setKey(""); setVersion(0); setTitle(""); setLocale("en"); setTypeID("");
     setSelectedFields([]); setEnabled(true); setNotifyFrom(""); setNotifyTo("");
   };
 
   const loadForEdit = (f: SiteFormSummary) => {
+    setAction(f.definition.notification_action); setDelivery(f.definition.notification_action ? "keep" : "inline");
     setKey(f.key); setVersion(f.version); setTitle(f.definition.title);
     setLocale(f.definition.locale); setTypeID(f.definition.type_id);
     setSelectedFields(f.definition.field_ids ?? []); setEnabled(f.definition.enabled);
@@ -177,8 +204,9 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
         type_id: typeID,
         field_ids: selectedFields,
         enabled,
-        notify_from: notifyFrom.trim(),
-        notify_to: notifyTo.trim(),
+        notify_from: delivery === "inline" ? notifyFrom.trim() : undefined,
+        notify_to: delivery === "inline" ? notifyTo.trim() : undefined,
+        clear_notification: delivery === "off" || (delivery === "inline" && !notifyFrom.trim() && !notifyTo.trim()),
       });
       setNotice(t("Form saved."));
       reset();
@@ -186,10 +214,27 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
     } catch (err) { setError(errorText(err)); }
   };
 
+  const disable = async (form: SiteFormSummary) => {
+    setError(""); setNotice("");
+    try {
+      const {title, locale, type_id, field_ids} = form.definition;
+      const saved = await api<SiteFormSummary>(`/forms/${encodeURIComponent(form.key)}`, "PUT", {
+        expected_version: form.version, title, locale, type_id, field_ids, enabled: false,
+      });
+      setForms(prev => prev.map(item => item.key === form.key ? saved : item));
+      if (key === form.key && version === form.version) {
+        setVersion(saved.version);
+        setEnabled(false);
+      }
+      setNotice(t("Form disabled."));
+    } catch (err) { setError(errorText(err)); }
+  };
+
   const remove = async (formKey: string) => {
     setError(""); setNotice("");
     try {
       await api(`/forms/${encodeURIComponent(formKey)}`, "DELETE");
+      if (key === formKey) reset();
       setNotice(t("Form deleted."));
       await load();
     } catch (err) { setError(errorText(err)); }
@@ -221,7 +266,12 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
             </select>}
           </FormTableRow>
           <FormTableRow label={t("Writable fields")}>
-            {() => fields.length === 0 ? <p className="ps-muted">{t("Choose a content type to pick writable fields.")}</p> :
+            {() => !typeID ? <p className="ps-muted">{t("Choose a content type to pick writable fields.")}</p> :
+              fieldError ? <Notice tone="error"><p>{fieldError}</p>
+                <button type="button" className="rc-button" onClick={() => setRetry(n => n + 1)}>{t("Retry")}</button>
+              </Notice> :
+              !fields ? <p>{t("Loading fields...")}</p> :
+              !fields.length ? <p>{t("This type has no writable form fields.")}</p> :
               <div style={{display: "flex", flexDirection: "column", gap: "6px"}}>
                 {fields.map(f => <label key={f.id} className="ps-check">
                   <input type="checkbox" checked={selectedFields.includes(f.id)} onChange={() => toggleField(f.id)}/>
@@ -232,15 +282,22 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
           <FormTableRow label={t("Enabled")}>
             {c => <input {...c} type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/>}
           </FormTableRow>
-          <FormTableRow label={t("Notify from")}>
-            {c => <input {...c} type="email" className="form-control" value={notifyFrom} onChange={e => setNotifyFrom(e.target.value)} placeholder="Optional sender email"/>}
-          </FormTableRow>
-          <FormTableRow label={t("Notify to")}>
-            {c => <input {...c} type="email" className="form-control" value={notifyTo} onChange={e => setNotifyTo(e.target.value)} placeholder="Optional recipient email"/>}
-          </FormTableRow>
+          {action && <FormTableRow label={t("Notification action")}>
+            {c => <select {...c} className="form-select" value={delivery} onChange={e => setDelivery(e.target.value)}>
+              <option value="keep">{t("Keep current action")} ({action.key} v{String(action.version)})</option>
+              <option value="inline">{t("Use email addresses")}</option>
+              <option value="off">{t("Turn off notifications")}</option>
+            </select>}
+          </FormTableRow>}
+          {delivery === "inline" && <FormTableRow label={t("Notify from")}>
+            {c => <input {...c} type="email" required={!!action || !!notifyFrom || !!notifyTo} className="form-control" value={notifyFrom} onChange={e => setNotifyFrom(e.target.value)} placeholder="Optional sender email"/>}
+          </FormTableRow>}
+          {delivery === "inline" && <FormTableRow label={t("Notify to")}>
+            {c => <input {...c} type="email" required={!!action || !!notifyFrom || !!notifyTo} className="form-control" value={notifyTo} onChange={e => setNotifyTo(e.target.value)} placeholder="Optional recipient email"/>}
+          </FormTableRow>}
         </FormTable>
         <div style={{display: "flex", gap: "8px", marginTop: "12px"}}>
-          <button type="submit" className="rc-button rc-button-primary">{t("Save form")}</button>
+          <button type="submit" className="rc-button rc-button-primary" disabled={!fields || !selectedFields.length || selectedFields.some(id => !fields.some(f => f.id === id))}>{t("Save form")}</button>
           {version > 0 && <button type="button" className="rc-button" onClick={reset}>{t("Reset")}</button>}
         </div>
       </form>
@@ -259,11 +316,13 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
             <td>
               <div style={{display: "flex", gap: "6px"}}>
                 <button type="button" className="rc-button" onClick={() => loadForEdit(f)}>{t("Edit")}</button>
+                {f.definition.enabled && <button type="button" className="rc-button" onClick={() => void disable(f)}>{t("Disable")}</button>}
                 <button type="button" className="rc-button" onClick={() => void remove(f.key)}>{t("Delete")}</button>
               </div>
             </td>
           </tr>)}</tbody>
         </table>}
+      {nextCursor && <button type="button" className="rc-button" disabled={loading} onClick={() => void load(nextCursor)}>{t("Load more")}</button>}
     </PostBox>
 
     <RecaptchaBox/>

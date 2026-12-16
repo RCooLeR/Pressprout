@@ -112,17 +112,19 @@ test("Arabic agent consent reads right to left on a phone without overflow", asy
 });
 
 const connection = {id: id(30), actor_id: id(99), account: "operator", client_id: pending.client_id, client_name: "Claude", redirect_uri: callback,
-  scopes: ["content", "seo"], direct_publication: false, status: "active", approved_at: "2030-01-01T08:00:00Z", expires_at: "2030-01-01T16:00:00Z",
+  scopes: ["content", "seo", "publish", "settings"], direct_publication: false, status: "active", approved_at: "2030-01-01T08:00:00Z", expires_at: "2030-01-01T16:00:00Z",
   last_used_at: "2030-01-01T09:00:00Z"};
 
 async function agents(deskSession) {
   const desk = await openDesk({session: deskSession});
   const lists = [], writes = [];
+  let direct = false;
   await desk.page.route(origin + "/api/v1/agents/connections?**", route => {
     lists.push(new URL(route.request().url()).searchParams.toString());
-    return route.fulfill({json: {items: [connection, {...connection, id: id(31), client_name: "Copilot", status: "revoked"}]}});
+    return route.fulfill({json: {items: [{...connection, direct_publication: direct}, {...connection, id: id(31), client_name: "Copilot", status: "revoked"}]}});
   });
   await desk.page.route(origin + "/api/v1/agents/connections/*/*", route => {
+    if (route.request().method() === "PUT") direct = route.request().postDataJSON().direct;
     writes.push({method: route.request().method(), path: new URL(route.request().url()).pathname, body: route.request().postDataJSON()});
     return route.fulfill({json: {ok: true}});
   });
@@ -130,17 +132,35 @@ async function agents(deskSession) {
 }
 const listed = page => page.waitForRequest(request => request.url().includes("/api/v1/agents/connections?"));
 
-test("connected agents show their access and revoke, and only a user manager sets direct publication", async () => {
+test("connected agents let users-only managers list and revoke without changing approval", async () => {
+  const {browser, page, writes, errors} = await agents({...session, role: "manager", capabilities: ["users", "agents"]});
+  try {
+    await page.goto(origin + "/admin/agents");
+    await page.getByLabel("All connections on this site").check();
+    await page.getByRole("columnheader", {name: "Account", exact: true}).waitFor();
+    await page.getByRole("button", {name: "Revoke"}).waitFor();
+    assert.equal(await page.getByRole("button", {name: /approval/}).count(), 0);
+    await Promise.all([listed(page), page.getByRole("button", {name: "Revoke"}).click()]);
+    assert.equal(writes[0].path, `/api/v1/agents/connections/${connection.id}/revoke`);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("connected agents show their access and revoke, and only managers with site-wide publishing can bypass approval", async () => {
   const {browser, page, lists, writes, errors} = await agents(session);
   try {
     await page.goto(origin + "/admin/agents");
     await page.getByRole("heading", {name: "Connected agents", exact: true}).waitFor();
     await page.getByRole("cell", {name: "Edit content, Edit SEO"}).first().waitFor();
     assert.equal(await page.getByRole("button", {name: "Revoke", exact: true}).count(), 1);
-    await Promise.all([listed(page), page.getByRole("button", {name: "Allow publishing without approval", exact: true}).click()]);
+    await page.getByText(/publishing.*trashing articles.*updating schemas.*purging caches/).waitFor();
+    await Promise.all([listed(page), page.getByRole("button", {name: "Allow changes without approval", exact: true}).click()]);
+    await page.getByText("Changes without approval", {exact: true}).waitFor();
+    await Promise.all([listed(page), page.getByRole("button", {name: "Require approval for changes", exact: true}).click()]);
     await Promise.all([listed(page), page.getByRole("button", {name: "Revoke", exact: true}).click()]);
     assert.deepEqual(writes, [
       {method: "PUT", path: `/api/v1/agents/connections/${connection.id}/direct-publication`, body: {direct: true}},
+      {method: "PUT", path: `/api/v1/agents/connections/${connection.id}/direct-publication`, body: {direct: false}},
       {method: "POST", path: `/api/v1/agents/connections/${connection.id}/revoke`, body: {}},
     ]);
     await Promise.all([page.waitForRequest(request => request.url().includes("all=1")), page.getByLabel("All connections on this site").check()]);
@@ -153,7 +173,7 @@ test("connected agents show their access and revoke, and only a user manager set
     await editor.page.goto(origin + "/admin/agents");
     await editor.page.getByRole("cell", {name: "Edit content, Edit SEO"}).first().waitFor();
     assert.equal(await editor.page.getByRole("button", {name: "Revoke", exact: true}).count(), 1);
-    assert.equal(await editor.page.getByRole("button", {name: "Allow publishing without approval", exact: true}).count(), 0);
+    assert.equal(await editor.page.getByRole("button", {name: "Allow changes without approval", exact: true}).count(), 0);
     assert.equal(await editor.page.getByLabel("All connections on this site").count(), 0);
     assert.deepEqual(editor.errors, []);
   } finally { await editor.browser.close(); }
@@ -164,12 +184,13 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
   const request = {id: id(40), account: "olena", client_name: "Claude", operation: "publish", content_id: id(1), locale: "uk", title: "Компост за шість тижнів",
     arguments: {content_id: id(1), revision: 11}, status: "pending", created_at: "2030-01-01T09:00:00Z", expires_at: "2030-01-02T09:00:00Z", can_decide: true};
   const lists = [], writes = [];
+  let direct = false;
   let decision = {status: "failed", outcome: "revision_changed"};
   const reloaded = () => page.waitForRequest(item => item.url().includes("/api/v1/agents/requests?"));
   try {
     await page.route(origin + "/api/v1/agents/requests?**", route => {
       lists.push(new URL(route.request().url()).searchParams.toString());
-      return route.fulfill({json: {items: [request, {...request, id: id(41), operation: "trashArticle", title: "Seed swap draft", can_decide: false}]}});
+      return route.fulfill({json: {items: [request, {...request, id: id(41), operation: "trashArticle", title: "Seed swap draft", status: "unconfirmed", can_decide: false}]}});
     });
     await page.route(origin + "/api/v1/agents/requests/*/*", route => {
       writes.push({path: new URL(route.request().url()).pathname, body: route.request().postDataJSON()});
@@ -178,15 +199,16 @@ test("the approval inbox shows the exact arguments, approves and sends a rejecti
     await page.goto(origin + "/admin/agents/requests");
     await page.getByRole("heading", {name: "Publish: Компост за шість тижнів", exact: true}).waitFor();
     await page.getByRole("heading", {name: "Move to trash: Seed swap draft", exact: true}).waitFor();
+    await page.getByText("Result unconfirmed", {exact: true}).waitFor();
     await page.getByText("Claude, on behalf of olena", {exact: true}).first().waitFor();
     const args = page.locator(".ps-agent-request-arguments").first();
-    assert.equal(await args.getByText("revision", {exact: true}).count(), 1);
+    assert.equal(await args.getByText("Revision", {exact: true}).count(), 1);
     assert.equal(await args.getByText("content_id", {exact: true}).count(), 0);
     assert.equal(await page.getByRole("button", {name: "Approve", exact: true}).count(), 1);
     await Promise.all([reloaded(), page.getByRole("button", {name: "Approve", exact: true}).click()]);
     await page.getByRole("alert").filter({hasText: "Failed: revision_changed"}).waitFor();
     decision = {status: "rejected"};
-    await page.getByLabel("Reason for rejecting (optional)").fill("Wait for the photos");
+    await page.getByPlaceholder("Reason for rejecting (optional)").fill("Wait for the photos");
     await Promise.all([reloaded(), page.getByRole("button", {name: "Reject", exact: true}).click()]);
     assert.deepEqual(writes, [
       {path: `/api/v1/agents/requests/${request.id}/approve`, body: {}},

@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // authorityPublication uses the same credential-locked transaction for native
@@ -38,6 +38,11 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 			return
 		}
 		input.Revision, input.Path, input.Visibility = body.Revision, body.Path, body.Visibility
+	} else if authority.Kind == storage.EditorialSession && r.ContentLength != 0 {
+		input.Schedule = &storage.WithdrawalSchedule{}
+		if !decode(w, r, input.Schedule, 1024) {
+			return
+		}
 	}
 	ctx, capture := a.beginPublicationTrace(r)
 	result, err := a.store.WritePublicationOperation(ctx, authority, op, input)

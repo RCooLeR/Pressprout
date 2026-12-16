@@ -98,6 +98,7 @@ func TestEditorialWritingGuideContract(t *testing.T) {
 	_, err = store.SetEditorialWritingGuide(ctx, site, operator, "UK-ua", limit, 0)
 	must(err)
 	read(site, "uk-UA", limit, 1)
+	create(site, "successor", UserGrant{Role: "admin"}, false)
 	must(store.ChangeSiteUserGrant(ctx, site, "operator", UserGrant{Role: "editor"}))
 	_, err = store.SetEditorialWritingGuide(ctx, site, operator, "uk-UA", "Former operator", 1)
 	want(err, ErrForbidden)

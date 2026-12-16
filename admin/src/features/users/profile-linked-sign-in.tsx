@@ -35,7 +35,7 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
   const [failure, setFailure] = useState("");
   const [saving, setSaving] = useState(false);
   const [shownOutcome, setShownOutcome] = useState(outcome);
-  const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
+  const [selection, setSelectedProvider] = useState<string | null>(null);
   const [linkingOpen, setLinkingOpen] = useState(outcome !== "");
   useEffect(() => {
     const request = new AbortController();
@@ -93,6 +93,7 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
 
   const social = status?.social_providers ?? [];
   const direct = status?.direct_provider;
+  const selectedProvider = selection ?? direct;
   const providers = status ? [...(status.enabled && !direct ? [t("organization")] : []), ...social.map(name => providerNames[name] ?? name)] : [];
   const problems = <>
     {problem === "check" && <Notice tone="error" inline><p>{t("Check your current password and try again.")}</p></Notice>}
@@ -115,8 +116,10 @@ export function ProfileLinkedSignIn({outcome, onDirty, onBusy, close}: {
             <p className="ps-muted">Site administrators can configure Google or OpenID Connect sign-in using the guide in <a href={deskHref("security/login")}>Security › Login security</a>.</p>
           </>}
           {status && (status.enabled || status.linked) && <>
-            <p><StatusBadge on={status.linked}>{status.linked ? t("Linked") : t("Not linked")}</StatusBadge>{" "}
-              {status.linked ? t("You can sign in with your organization or a social account.") : t("You sign in with your username and password.")}</p>
+            <p><StatusBadge on={status.enabled && status.linked}>
+              {!status.enabled ? ti("Linked, provider unavailable") : status.linked ? t("Linked") : t("Not linked")}
+            </StatusBadge>{" "}
+              {status.enabled && status.linked ? t("You can sign in with your organization or a social account.") : t("You sign in with your username and password.")}</p>
             {!!providers.length && <p className="ps-muted">{t("Available on this site: {providers}.", {providers: providers.join(", ")})}</p>}
           </>}
           {status?.enabled && !status.linked && <div className="ps-users-link-zone">

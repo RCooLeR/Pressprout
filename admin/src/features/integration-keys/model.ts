@@ -40,6 +40,13 @@ export function keyPolicy(form: KeyForm): KeyPolicy | undefined {
     ? form.original.policy.expires_at : parsed.toISOString();
   return {capabilities, ...(locale ? {locale} : {}), expires_at: expires};
 }
+export function mcpLifetime(form: KeyForm, now = Date.now()) {
+  const deadline = (form.original ? Date.parse(form.original.created_at) : now) + 30 * 86400000;
+  if (deadline <= now) return "closed";
+  const expiry = form.original && form.expires === localDateTime(form.original.policy.expires_at)
+    ? form.original.policy.expires_at : form.expires;
+  return Date.parse(expiry) > deadline ? "long" : "within";
+}
 export function validKeyForm(form: KeyForm, days: number, now = Date.now()): boolean {
   const policy = keyPolicy(form);
   if (!policy || !Number.isFinite(days) || days < 1 || days > 90) return false;
@@ -48,5 +55,7 @@ export function validKeyForm(form: KeyForm, days: number, now = Date.now()): boo
   const old = form.original?.policy;
   if (old && (expiry > new Date(old.expires_at).getTime() || policy.capabilities.some(capability => !old.capabilities.includes(capability)) ||
     old.locale && old.locale !== (policy.locale ?? ""))) return false;
+  if (old && policy.capabilities.length === old.capabilities.length && policy.locale === (old.locale || undefined) &&
+    expiry === Date.parse(old.expires_at)) return false;
   return !!form.name && form.name.trim() === form.name && [...form.name].length <= 80 && !/[\p{Cc}\u2028\u2029]/u.test(form.name);
 }

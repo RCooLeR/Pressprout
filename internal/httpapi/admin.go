@@ -55,65 +55,67 @@ type editorialMux interface {
 }
 
 type API struct {
-	personalKeys         *personalKeyRequests
-	presence             *presence.Hub
-	crawlerReadinessInfo crawlerReadinessResponse
-	securityAdmin        http.Handler
-	ipAccess             *ipaccess.Guard
-	siteID, hostID       uuid.UUID
-	store                *storage.Store
-	identity             *access.Service
-	origin               *url.URL
-	publicOrigin         *url.URL
-	cookie               string
-	preview              *preview.Service
-	traces               *diagnostics.Store
-	logs                 *diagnostics.LogStore
-	jobPool              *jobs.Pool
-	cache                httpserver.CacheController
-	environment          string
-	traceEvery           uint64
-	publicationRequests  atomic.Uint64
-	assistantRequests    atomic.Uint64
-	moduleActionRequests atomic.Uint64
-	notFoundExport       atomic.Bool
-	analyticsExport      atomic.Bool
-	downloadLogExport    atomic.Bool
-	downloadGrantKey     []byte
-	importRunning        atomic.Bool
-	backupDir            string
-	backupJobs           *backupjob.Runner
-	importJobs           *importjob.Runner
-	modules              *modules.Service
-	privateFilesDir      string
-	imageGeneration      *imagegen.Service
-	providerAnalytics    *provideranalytics.Service
-	currentTheme         func(context.Context) (*rendering.Renderer, error)
-	themes               *themes.Repository
-	publicHandler        http.Handler
-	textAssistant        TextAssistant
-	draftComposer        draftComposer
-	blockProposer        blockProposer
-	mediaRecommender     mediaRecommender
-	assistantSlots       chan struct{}
-	remoteMCP            *remotemcp.Server
-	moduleConfigured     func(string) bool
-	search               *semantic.Search
-	recoveryKey          *mail.RecoveryKey
-	recoveryFrom         string
-	mailFrom             string
-	mailSecretsDir       string
-	federation           FederatedProvider
-	securityEvents       SecurityEventSink
+	personalKeys                 *personalKeyRequests
+	presence                     *presence.Hub
+	crawlerReadinessInfo         crawlerReadinessResponse
+	securityAdmin                http.Handler
+	ipAccess                     *ipaccess.Guard
+	siteID, hostID               uuid.UUID
+	store                        *storage.Store
+	identity                     *access.Service
+	origin                       *url.URL
+	publicOrigin                 *url.URL
+	cookie                       string
+	preview                      *preview.Service
+	traces                       *diagnostics.Store
+	logs                         *diagnostics.LogStore
+	jobPool                      *jobs.Pool
+	cache                        httpserver.CacheController
+	environment                  string
+	traceEvery                   uint64
+	liveOptions                  *httpserver.LiveOptions
+	publicationRequests          atomic.Uint64
+	assistantRequests            atomic.Uint64
+	moduleActionRequests         atomic.Uint64
+	notFoundExport               atomic.Bool
+	analyticsExport              atomic.Bool
+	downloadLogExport            atomic.Bool
+	auditExport                  atomic.Bool
+	downloadGrantKey             []byte
+	importRunning                atomic.Bool
+	backupDir                    string
+	backupJobs                   *backupjob.Runner
+	importJobs                   *importjob.Runner
+	modules                      *modules.Service
+	privateFilesDir              string
+	imageGeneration              *imagegen.Service
+	providerAnalytics            *provideranalytics.Service
+	currentTheme                 func(context.Context) (*rendering.Renderer, error)
+	themes                       *themes.Repository
+	publicHandler                http.Handler
+	textAssistant                TextAssistant
+	draftComposer                draftComposer
+	blockProposer                blockProposer
+	mediaRecommender             mediaRecommender
+	assistantSlots               chan struct{}
+	remoteMCP                    *remotemcp.Server
+	moduleConfigured             func(string) bool
+	search                       *semantic.Search
+	recoveryKey                  *mail.RecoveryKey
+	recoveryFrom                 string
+	mailFrom                     string
+	mailSecretsDir               string
+	federation                   FederatedProvider
+	securityEvents               SecurityEventSink
 	trustedProxies               httpserver.TrustedProxies
 	proxyConfig                  *httpserver.DynamicProxyConfig
 	operationalEnvDefaults       storage.OperationalSettings
 	onOperationalSettingsChanged func(storage.OperationalSettings)
 	geoIP                        *geoip.Database
-	geoIPUpdater            *geoip.Updater
-	geoIPLicenseKeyFile     string
-	geoIPLicenseKeyWritable bool
-	mux                     editorialMux
+	geoIPUpdater                 *geoip.Updater
+	geoIPLicenseKeyFile          string
+	geoIPLicenseKeyWritable      bool
+	mux                          editorialMux
 
 	// recaptchaSecretConfigured is shown in the Desk; the secret stays with the forms handler.
 	recaptchaSecretConfigured bool
@@ -135,6 +137,7 @@ type Config struct {
 	Cache                     httpserver.CacheController
 	Environment               string
 	TraceEvery                uint64
+	LiveOptions               *httpserver.LiveOptions
 	Modules                   *modules.Service
 	PrivateFilesDir           string
 	ImageGeneration           *imagegen.Service
@@ -216,7 +219,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	media, _ := c.TextAssistant.(mediaRecommender)
 	api := &API{siteID: siteID, hostID: hostID, store: store, identity: access.NewWithAuthenticator(store, c.AuthenticatorKey), origin: origin.Clone(), publicOrigin: publicOrigin.Clone(),
 		textAssistant: c.TextAssistant, draftComposer: composer, blockProposer: inserter, mediaRecommender: media, assistantSlots: make(chan struct{}, 2), imageGeneration: c.ImageGeneration,
-		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, logs: c.Logs, jobPool: c.JobPool, cache: c.Cache, environment: c.Environment, traceEvery: c.TraceEvery, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
+		cookie: "__Host-pressprout", preview: c.Previews, traces: c.Traces, logs: c.Logs, jobPool: c.JobPool, cache: c.Cache, environment: c.Environment, traceEvery: c.TraceEvery, liveOptions: c.LiveOptions, backupDir: c.BackupDir, backupJobs: c.BackupJobs, modules: c.Modules, privateFilesDir: c.PrivateFilesDir, currentTheme: c.CurrentTheme, publicHandler: c.PublicHandler, mux: mux}
 	var err error
 	api.crawlerReadinessInfo, err = prepareCrawlerReadiness(c.CrawlerReadiness, publicOrigin)
 	if err != nil {
@@ -275,6 +278,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("POST /api/v1/network/sites", api.auth(api.addNetworkSite))
 	api.mux.HandleFunc("POST /api/v1/network/provisions", api.auth(api.prepareNetworkSite))
 	api.mux.HandleFunc("PUT /api/v1/network/sites/{id}", api.auth(api.updateNetworkSite))
+	api.mux.HandleFunc("DELETE /api/v1/network/sites/{id}", api.auth(api.removeNetworkSite))
 	api.mux.HandleFunc("GET /api/v1/themes/design", api.auth(api.readVisualDesign))
 	api.mux.HandleFunc("POST /api/v1/themes/design", api.auth(api.saveVisualDesign))
 	api.mux.HandleFunc("GET /api/v1/themes/design/menus/{locale}", api.auth(api.listVisualMenus))
@@ -429,6 +433,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/sections/{id}/revisions/{revision}/copy", api.auth(api.copySection))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/section-approval", api.auth(api.sectionApproval))
 	api.mux.HandleFunc("PUT /api/v1/content/{id}/section-approval", api.auth(api.sectionApproval))
+	api.mux.HandleFunc("GET /api/v1/discussion/pending", api.auth(api.pendingDiscussion))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/discussion", api.auth(api.discussion))
 	api.mux.HandleFunc("PUT /api/v1/content/{id}/discussion/{comment}", api.auth(api.moderateDiscussion))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/discussion/policy", api.auth(api.discussionPolicy))
@@ -439,6 +444,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/reviews", api.auth(api.reviewQueue))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/reviews", api.auth(api.articleReviews))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews", api.auth(api.requestReview))
+	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews/{revision}/assignment", api.auth(api.assignReview))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews/{revision}/decision", api.auth(api.decideReview))
 	api.mux.HandleFunc("GET /api/v1/content/{id}/reviews/{revision}/comments", api.auth(api.reviewComments))
 	api.mux.HandleFunc("POST /api/v1/content/{id}/reviews/{revision}/comments", api.auth(api.reviewComments))
@@ -862,6 +868,11 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["site_languages"] = a.siteLanguagesInfo(r)
+	if p.Allows(access.ReadDraft, p.Locale) {
+		if preview := a.seoPreviewInfo(r, p.Locale); preview != nil {
+			info["seo_preview"] = preview
+		}
+	}
 	if a.providerAnalytics != nil && (modules.On(builtinmodules.Consent) || modules.On(builtinmodules.Analytics)) &&
 		(settings || p.Allows(access.Analytics, "")) {
 		if linked := a.providerAnalytics.LinkedProviders(r.Context(), a.siteID); len(linked) > 0 {
@@ -1000,6 +1011,13 @@ func scope(p access.Principal) storage.EditorialScope {
 	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale}
 }
 
+func (a *API) activeTraceEvery() uint64 {
+	if a.liveOptions != nil {
+		return a.liveOptions.Snapshot().TraceEvery
+	}
+	return a.traceEvery
+}
+
 func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.CanUseDebugBar() {
 		problem(w, 403, "forbidden", "Request traces require the debug_bar or settings capability.")
@@ -1036,14 +1054,14 @@ func (a *API) diagnostics(w http.ResponseWriter, r *http.Request, p access.Princ
 		if a.traces != nil {
 			list = a.traces.LatestSummaries(a.siteID, limit)
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil, "items": list})
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil && a.activeTraceEvery() > 0, "items": list})
 		return
 	}
 	list := []diagnostics.Trace{}
 	if a.traces != nil {
 		list = a.traces.Latest(a.siteID, limit)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil, "items": list})
+	writeJSON(w, http.StatusOK, map[string]any{"enabled": a.traces != nil && a.activeTraceEvery() > 0, "items": list})
 }
 
 func pageParams(w http.ResponseWriter, query url.Values) (uuid.UUID, int, bool) {
