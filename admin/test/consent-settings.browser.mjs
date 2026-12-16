@@ -30,11 +30,13 @@ test("consent settings save localized notices while preview stays isolated", {ti
       return route.fulfill({json:value});
     });
     await page.goto(origin+"/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
     await page.getByLabel("Notice language").selectOption("uk");
     await page.getByLabel("Notice title",{exact:true}).fill("Оновлена приватність");
-    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
     await page.getByText("Settings saved.",{exact:true}).waitFor();
     assert.equal(writes,1);
+    await page.getByText("Live Preview",{exact:true}).click();
     await page.getByRole("button",{name:"Accept all",exact:true}).click();
     await page.waitForTimeout(100);
     assert.equal(providers,0);
@@ -61,11 +63,12 @@ test("consent conflict preserves unsaved edits until explicit reload", {timeout:
       return route.fulfill({status:409,json:{error:{code:"stale",message:"Changed"}}});
     });
     await page.goto(origin+"/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
     await page.getByLabel("Notice title",{exact:true}).fill("Unsaved notice");
-    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
     await page.getByText("These settings changed elsewhere. Your edits are still here.",{exact:true}).waitFor();
     assert.equal(await page.getByLabel("Notice title",{exact:true}).inputValue(),"Unsaved notice");
-    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).isDisabled(),true);
+    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).first().isDisabled(),true);
     assert.equal(reads,1);
     await page.getByRole("button",{name:"Reload settings",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('input[maxlength="120"]')?.value==="Choose your privacy");
@@ -100,19 +103,23 @@ test("consent regional settings and preview preserve operator scope without netw
       return route.fulfill({json:value});
     });
     await page.goto(origin+"/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
     await page.getByLabel("Region profile",{exact:true}).selectOption("us-ca");
     await page.getByLabel("Additional applicable profile",{exact:true}).check();
     await page.getByRole("button",{name:"Add regional notice",exact:true}).click();
     await page.getByLabel("Regional notice title",{exact:true}).fill("California privacy choices");
     await page.getByLabel("Privacy rights request URL",{exact:true}).fill("/privacy/requests");
     await page.getByLabel("Privacy rights appeal URL",{exact:true}).fill("/privacy/appeal");
-    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
     await page.getByText("Settings saved.",{exact:true}).waitFor();
     assert.deepEqual(submitted.regional.applicable_profiles,["us-ca"]);
     assert.equal(submitted.regional.notices["us-ca"].en.title,"California privacy choices");
-    assert.equal(submitted.regional.rights.en.request_url,"/privacy/requests");
+    const rights = submitted.regional.profile_rights["us-ca"].en;
+    assert.equal(rights.request_url,"/privacy/requests");
+    assert.equal(rights.appeal_url,"/privacy/appeal");
+    assert.equal(submitted.regional.rights,undefined);
+    await page.getByText("Live Preview",{exact:true}).click();
     await page.getByLabel("Preview profile",{exact:true}).selectOption("us-ca");
-    await page.getByLabel("Preview country code",{exact:true}).fill("US");
     await page.getByLabel("Preview Global Privacy Control",{exact:true}).check();
     await page.getByRole("heading",{name:"California privacy choices",exact:true}).waitFor();
     await page.getByRole("button",{name:"Privacy preferences",exact:true}).click();
@@ -141,12 +148,13 @@ test("vendor tag options load from saved settings and save with the services", {
       return route.fulfill({json:value});
     });
     await page.goto(origin+"/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
     const delivery=page.getByLabel("GA4 delivery beside Tag Manager",{exact:true});
     await delivery.waitFor();
     assert.equal(await delivery.inputValue(),"direct");
-    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).isDisabled(),true);
+    assert.equal(await page.getByRole("button",{name:"Save changes",exact:true}).first().isDisabled(),true);
     await delivery.selectOption("gtm");
-    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
     await page.getByText("Settings saved.",{exact:true}).waitFor();
     assert.deepEqual(submitted.vendors,{mode:"basic",google:{ga4_delivery:"gtm"}});
     assert.equal(submitted.services[0].tag_id,"GTM-ABC123");
@@ -171,6 +179,42 @@ async function consentDesk() {
   return {...desk, value, writes};
 }
 
+test("consent duration survives a save and reload", {timeout:60000}, async () => {
+  const {page,browser,writes} = await consentDesk();
+  try {
+    await page.goto(origin + "/admin/analytics/consent");
+    const option = page.getByLabel("Remember choices until changed or the policy is replaced");
+    await page.locator(".ps-consent-advanced summary").click();
+    await option.check();
+    await page.getByRole("button",{name:"Save changes",exact:true}).first().click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.equal(writes[0].remember_until_change,true);
+    await page.reload();
+    await page.locator(".ps-consent-advanced summary").click();
+    assert.equal(await option.isChecked(),true);
+  } finally {await browser.close();}
+});
+
+test("regional exclusions follow renamed services and clear on removal", {timeout:60000}, async () => {
+  const {page,browser,value,writes} = await consentDesk();
+  try {
+    value.services = [{id:"video",kind:"youtube",name:"Training video",provider:"Example",category:"marketing",
+      description:"Watch a video",policy_url:"https://example.com/privacy",storage:[]}];
+    value.regional = {rules_version:"2026-12-16",applicable_profiles:[],blocked_services:{"us-ca":["video"]}};
+    await page.goto(origin + "/admin/analytics/consent");
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByLabel("Service ID",{exact:true}).fill("training");
+    const save = page.getByRole("button",{name:"Save changes",exact:true}).first();
+    await save.click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.deepEqual(writes[0].regional.blocked_services,{"us-ca":["training"]});
+    await page.locator(".ps-consent-card").filter({hasText:"Training video"}).getByRole("button",{name:"Remove"}).click();
+    await save.click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    assert.deepEqual(writes[1].regional.blocked_services,{});
+  } finally {await browser.close();}
+});
+
 test("consent presets keep existing service identifiers and distinguish tag loading from embeds", {timeout:90000}, async () => {
   const {page,browser,value,writes} = await consentDesk();
   try {
@@ -187,15 +231,20 @@ test("consent presets keep existing service identifiers and distinguish tag load
       if (name === "Microsoft Clarity") await page.getByPlaceholder("k2m9x7q1ab").fill("abc123");
       await page.getByText("Add to site",{exact:true}).click();
     }
-    await page.locator(".ps-consent-advanced summary").click();
+    await card("YouTube").getByRole("button",{name:"Banner texts, regions & advanced policy"}).click();
     await page.getByLabel("Loading mode",{exact:true}).selectOption("advanced");
     await card("Google Analytics 4").getByText("Can load before a choice").waitFor();
+    await card("YouTube").getByText("Paused",{exact:true}).waitFor();
+    await page.getByLabel("Data uses reviewed",{exact:true}).last().check();
+    await card("YouTube").getByText("Paused",{exact:true}).waitFor();
+    await page.getByLabel("Sensitive data",{exact:true}).last().uncheck();
     await card("YouTube").getByText("Placeholder until consent").waitFor();
     await page.locator(".ps-consent-advanced summary").click();
     await page.getByRole("button",{name:"Save changes",exact:true}).click();
     await page.getByText("Settings saved.",{exact:true}).waitFor();
     assert.deepEqual(writes[0].services[0],custom);
     assert.equal(writes[0].services[1].id,"clarity-2");
+    assert.equal(writes[0].services[2].processing.sensitive_data,false);
     assert.notEqual(writes[0].services[1].description,custom.description);
     await page.reload();
     await card("Original counter").waitFor();

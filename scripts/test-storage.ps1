@@ -321,7 +321,7 @@ function Build-TestBinary([string]$Package, [string]$Output, [string]$Failure, [
         if ($LASTEXITCODE -ne 0) { throw $Failure }
         return
     }
-    docker compose -p devhelper exec -T -u dev -w $devRepository -e GOOS=linux -e "GOARCH=$env:GOARCH" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false -e GOPRIVATE=github.com/RCooLeR/AegrailGate dev go @goArgs | Out-Host
+    docker compose -p devhelper exec -T -u dev -w $devRepository -e GOOS=linux -e "GOARCH=$env:GOARCH" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false dev go @goArgs | Out-Host
     if ($LASTEXITCODE -ne 0) { throw $Failure }
     docker cp "${devContainer}:$target" $Output | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not copy the $Package build out of the dev container." }
@@ -973,6 +973,7 @@ try {
                 if ($MeasurementPart -in @('all','storage')) {
                     Invoke-ManagedDatabaseContract storage.test TestMeasurementSettingsContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestConsentStorageContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestConsentUntilChangeContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSharedRestoreEpochContract -Required
                 }
                 if ($MeasurementPart -in @('all','host')) {
@@ -1217,6 +1218,8 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestPublicHeadlessNavigationContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestPublicContentSearchContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestConsentHistoryPages -Required
+                    Invoke-ManagedDatabaseContract storage.test TestConsentUntilChangeContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestConsentPublicContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsRetention -Required
                     Invoke-ManagedDatabaseContract storage.test TestTransferOwnerContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestImportJobsContract -Required
@@ -1228,6 +1231,8 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestPublicationOperationsHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestTaxonomyDeleteHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestWebhookSubscriptionRetryContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestWebhookSecretUpgradeContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestWebhookDeploymentKeyContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestContentLibraryContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestContentOverviewContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestGeneralSettingsConcurrentFirstSaveContract -Required

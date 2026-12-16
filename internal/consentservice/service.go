@@ -20,6 +20,7 @@ type Service struct {
 type Input struct {
 	Notices              map[string]consent.Notice `json:"notices"`
 	ChoiceTTLDays        int                       `json:"choice_ttl_days"`
+	RememberUntilChange  bool                      `json:"remember_until_change,omitempty"`
 	ReceiptRetentionDays int                       `json:"receipt_retention_days"`
 	Services             []consent.Service         `json:"services"`
 	Regional             *consent.RegionalPolicy   `json:"regional"`
@@ -31,7 +32,7 @@ func (i Input) Setting() (storage.ConsentSetting, error) {
 	if i.Notices == nil {
 		return storage.ConsentSetting{}, storage.ErrInvalid
 	}
-	return storage.ConsentSetting{Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional, Vendors: i.Vendors}, nil
+	return storage.ConsentSetting{Notices: i.Notices, ChoiceTTLDays: i.ChoiceTTLDays, RememberUntilChange: i.RememberUntilChange, ReceiptRetentionDays: i.ReceiptRetentionDays, Services: i.Services, Regional: i.Regional, Vendors: i.Vendors}, nil
 }
 
 type Settings struct {

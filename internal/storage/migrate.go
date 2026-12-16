@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 380
+const coreSchemaVersion = 381
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -368,6 +368,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "publication_subscriptions", migration.sql)
 	case 379:
 		return migrationTableApplied(ctx, db, "feed_changes", migration.sql)
+	case 381:
+		table, column, expected = "consent_settings", "remember_until_change", "tinyint(1)"
 	default:
 		return false, nil
 	}
@@ -382,7 +384,7 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 	if err != nil {
 		return false, err
 	}
-	if version == 370 || version == 374 {
+	if version == 370 || version == 374 || version == 381 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
 			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT FALSE", table, column)
 		}
@@ -447,6 +449,7 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_timed_consent":              {"consent_settings WRITE", "consent_settings WHERE remember_until_change", "switch to timed consent before downgrading"},
 	"-- require_no_sealed_webhooks":         {"outbound_webhooks WRITE", "outbound_webhooks WHERE secret_hmac LIKE 'enc:v1:%' OR CHAR_LENGTH(secret_hmac)>128", "sealed webhooks require a verified pre-update backup"},
 	"-- require_no_redirect_details":        {"audit_entries WRITE", "audit_entries WHERE redirect_details IS NOT NULL", "redirect audit details require a verified pre-update backup"},
 	"-- require_no_review_reassignments":    {"editorial_reviews WRITE", "editorial_reviews WHERE version > CASE WHEN state='pending' THEN 1 ELSE 2 END", "reassigned reviews require a verified pre-update backup"},
