@@ -1,15 +1,21 @@
 #!/bin/sh
-# Lets Go read the private github.com/RCooLeR/AegrailGate module in CI. The Actions secret
-# AEGRAIL_GATE_DEPLOY_KEY holds the private half of a read-only deploy key of that repository;
-# only that module's URL is routed through SSH, so every other module still comes from the proxy.
+# Download just the pinned private dependency on a trusted master push.
 set -eu
-: "${AEGRAIL_GATE_DEPLOY_KEY:?set the AEGRAIL_GATE_DEPLOY_KEY secret}"
+[ "${GITHUB_EVENT_NAME:-}" = push ] && [ "${GITHUB_REF:-}" = refs/heads/master ] || exit 1
+: "${AEGRAIL_GATE_READ_KEY:?configure the private-modules environment read key}"
 : "${GITHUB_ENV:?run this in GitHub Actions}"
-install -d -m 700 "$HOME/.ssh"
 umask 077
-printf '%s\n' "$AEGRAIL_GATE_DEPLOY_KEY" > "$HOME/.ssh/aegrail_gate"
+key=$(mktemp "${RUNNER_TEMP:?}/gate.XXXXXXXX")
+trap 'rm -f -- "$key" "$key.hosts"' EXIT
+trap 'exit 1' HUP INT TERM
+printf '%s\n' "$AEGRAIL_GATE_READ_KEY" > "$key"
+unset AEGRAIL_GATE_READ_KEY
 # GitHub's published Ed25519 host key.
-echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> "$HOME/.ssh/known_hosts"
-git config --global url."git@github.com:RCooLeR/AegrailGate".insteadOf "https://github.com/RCooLeR/AegrailGate"
-git config --global core.sshCommand "ssh -i $HOME/.ssh/aegrail_gate -o IdentitiesOnly=yes"
-echo "GOPRIVATE=github.com/RCooLeR/AegrailGate" >> "$GITHUB_ENV"
+echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$key.hosts"
+export GOPRIVATE=github.com/RCooLeR/AegrailGate
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="url.git@github.com:RCooLeR/AegrailGate.insteadOf"
+export GIT_CONFIG_VALUE_0="https://$GOPRIVATE"
+export GIT_SSH_COMMAND="ssh -F /dev/null -i '$key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$key.hosts'"
+go mod download "$GOPRIVATE"
+printf 'GOPRIVATE=%s\n' "$GOPRIVATE" >> "$GITHUB_ENV"
