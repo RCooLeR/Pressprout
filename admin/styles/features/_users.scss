@@ -195,7 +195,21 @@
   // Custom role editing: the edited column is highlighted and carries its fields and checkboxes.
   // With more columns the table grows and scrolls in its box instead of squeezing the labels.
   .ps-users-matrix {
-    .ps-users-matrix-capability, tbody th, tfoot th { min-width: 12rem; }
+    .ps-users-matrix-capability, tbody th, tfoot th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      min-width: min(12rem, 30vw);
+      max-width: min(12rem, 30vw);
+      overflow-wrap: anywhere;
+    }
+    tbody th { background: var(--ps-paper); }
+    @media (max-width: 32rem) {
+      .ps-users-role-fields {
+        width: 40vw;
+        min-width: 0;
+      }
+    }
     .is-editing {
       background: var(--ps-soft);
       box-shadow: inset 1px 0 0 var(--ps-green), inset -1px 0 0 var(--ps-green);

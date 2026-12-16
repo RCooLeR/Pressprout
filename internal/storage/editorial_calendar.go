@@ -37,6 +37,7 @@ type EditorialCalendarItem struct {
 	State                         string     `json:"state"`
 	Visibility                    string     `json:"visibility"`
 	Action                        string     `json:"action"`
+	Projected                     bool       `json:"projected,omitempty"`
 	EndAt                         *time.Time `json:"end_at,omitempty"`
 	WindowStartedAt               *time.Time `json:"window_started_at,omitempty"`
 	ExpectedPublicRevision        int64      `json:"expected_public_revision,omitempty"`
@@ -123,7 +124,7 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 	if len(intervals) == 0 {
 		return items, nil
 	}
-	page := "SELECT s.schedule_id,s.due_at FROM publication_schedules s WHERE s.site_id=? AND s.state=? AND ("
+	page := "SELECT s.schedule_id,s.due_at AS event_at,0 AS projected FROM publication_schedules s WHERE s.site_id=? AND s.state=? AND ("
 	args := []any{s.id(q.Scope.SiteID), q.State}
 	var ranges []string
 	for _, span := range intervals {
@@ -157,14 +158,23 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		page += " AND i.owner_id=?"
 		args = append(args, s.id(q.OwnerID))
 	}
-	page += ") IS NOT NULL ORDER BY s.due_at,s.schedule_id LIMIT ?"
+	page += ") IS NOT NULL"
+	if q.State == "pending" {
+		// A window ends strictly after its launch. Event time and schedule ID
+		// therefore uniquely identify each occurrence, including across pages.
+		ends := strings.ReplaceAll(page, "s.due_at", "s.end_at")
+		ends = strings.Replace(ends, "0 AS projected", "1 AS projected", 1)
+		page += " UNION ALL " + ends + " AND s.action<>'withdraw'"
+		args = append(args, args...)
+	}
+	page += " ORDER BY event_at,schedule_id LIMIT ?"
 	args = append(args, q.Limit)
-	query := `SELECT s.schedule_id,s.content_id,a.title,s.locale,s.revision,s.due_at,s.display_timezone,s.state,s.visibility,
-		s.action,s.end_at,s.window_started_at,s.expected_public_revision,s.expected_publication_generation
+	query := `SELECT s.schedule_id,s.content_id,a.title,s.locale,s.revision,selected.event_at,s.display_timezone,s.state,s.visibility,
+		s.action,selected.projected,s.end_at,s.window_started_at,s.expected_public_revision,s.expected_publication_generation
 		FROM (` + page + `) selected
 		JOIN publication_schedules s ON s.schedule_id=selected.schedule_id
 		JOIN article_revisions a ON a.content_id=s.content_id AND a.revision=s.revision
-		ORDER BY selected.due_at,selected.schedule_id`
+		ORDER BY selected.event_at,selected.schedule_id`
 	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return nil, err
@@ -174,12 +184,14 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		var item EditorialCalendarItem
 		var end, started sql.NullTime
 		if err := rows.Scan(&item.ScheduleID, &item.ContentID, &item.Title, &item.Locale, &item.Revision,
-			&item.DueAt, &item.Timezone, &item.State, &item.Visibility, &item.Action, &end, &started,
+			&item.DueAt, &item.Timezone, &item.State, &item.Visibility, &item.Action, &item.Projected, &end, &started,
 			&item.ExpectedPublicRevision, &item.ExpectedPublicationGeneration); err != nil {
 			return nil, err
 		}
 		item.DueAt = item.DueAt.UTC()
-		if end.Valid {
+		if item.Projected {
+			item.Action = "withdraw"
+		} else if end.Valid {
 			instant := end.Time.UTC()
 			item.EndAt = &instant
 		}

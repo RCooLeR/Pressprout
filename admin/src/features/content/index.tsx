@@ -15,7 +15,7 @@ export const contentFeature = defineDeskFeature({
     {id: articlesScreen, path: "articles", aliases: [""], prefix: true, title: deskMessage(workspaceMessages, "Articles"),
       visible: () => true, keepsArticle: true, render: () => <ArticlesScreen/>},
     {id: "pending-comments", path: "pending-comments", title: deskMessage(discussionMessages, "Pending comments"),
-      visible: session => can(session, "discussion") && moduleOn(session, "discussion"), render: () => <PendingDiscussion/>},
+      visible: session => can(session, "discussion") && moduleOn(session, "discussion"), render: ({location}) => <PendingDiscussion query={location.query}/>},
     {id: "packages", path: "packages", title: deskMessage(workspaceMessages, "Content packages"), visible: session => can(session, "content"),
       render: ({types, articles}) => <ContentPromotionDesk types={types} onOpen={id => articles.open(id)}/>},
     {id: "trash", path: "trash", title: deskMessage(workspaceMessages, "Trash"), visible: session => can(session, "publish"),

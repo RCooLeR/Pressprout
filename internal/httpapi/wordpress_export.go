@@ -24,8 +24,8 @@ func (a *API) wordpressExport(w http.ResponseWriter, r *http.Request, p access.P
 	}
 	query := storage.WordPressExportQuery{SiteID: a.siteID, Status: r.URL.Query().Get("status")}
 	for name, values := range r.URL.Query() {
-		if (name != "types" && name != "type_id" && name != "status") || len(values) != 1 {
-			problem(w, http.StatusBadRequest, "export-query", "Use types, type_id and status at most once each.")
+		if (name != "types" && name != "type_id" && name != "status" && name != "preview") || len(values) != 1 {
+			problem(w, http.StatusBadRequest, "export-query", "Use types, type_id, status and preview at most once each.")
 			return
 		}
 	}
@@ -44,6 +44,20 @@ func (a *API) wordpressExport(w http.ResponseWriter, r *http.Request, p access.P
 	}
 	if !storage.ValidWordPressExportStatus(query.Status) || len(query.TypeKeys) > 100 {
 		problem(w, http.StatusBadRequest, "export-query", "Choose content type keys and a status of all, publish or draft.")
+		return
+	}
+	if r.URL.Query().Has("preview") {
+		if r.URL.Query().Get("preview") != "1" {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+		preview, err := exporter.PreviewWordPress(r.Context(), a.store, query)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		writeJSON(w, http.StatusOK, preview)
 		return
 	}
 	// Check the selection before the first byte: afterwards a failure can only end the stream.

@@ -38,6 +38,8 @@ func pageTreeWritable(w http.ResponseWriter, p access.Principal) bool {
 func pageTreeFailure(w http.ResponseWriter, err error) {
 	var claimed *storage.SiteSectionTypeConflict
 	switch {
+	case errors.Is(err, storage.ErrSectionTreeChanged):
+		problem(w, http.StatusConflict, "section-tree-changed", "Review the updated page tree before saving this section.")
 	case errors.As(err, &claimed):
 		problem(w, http.StatusConflict, "site-section-type", "A selected type already belongs to site section "+claimed.Section+".")
 	case errors.Is(err, storage.ErrSiteSectionRoot):
@@ -205,13 +207,14 @@ func (a *API) siteSections(w http.ResponseWriter, r *http.Request, p access.Prin
 
 // siteSectionInput is a section's settings; creation also names the key and root.
 type siteSectionInput struct {
-	Key         string      `json:"key"`
-	RootGroupID uuid.UUID   `json:"root_group_id"`
-	Layout      string      `json:"layout"`
-	TokenSet    string      `json:"token_set"`
-	Navigation  string      `json:"navigation"`
-	MenuKey     string      `json:"menu_key"`
-	TypeIDs     []uuid.UUID `json:"type_ids"`
+	ExpectedTreeVersion int64       `json:"expected_tree_version"`
+	Key                 string      `json:"key"`
+	RootGroupID         uuid.UUID   `json:"root_group_id"`
+	Layout              string      `json:"layout"`
+	TokenSet            string      `json:"token_set"`
+	Navigation          string      `json:"navigation"`
+	MenuKey             string      `json:"menu_key"`
+	TypeIDs             []uuid.UUID `json:"type_ids"`
 }
 
 func (in siteSectionInput) settings() storage.SiteSectionSettings {
@@ -247,8 +250,8 @@ func (a *API) createSiteSection(w http.ResponseWriter, r *http.Request, p access
 		siteSectionMenuForbidden(w)
 		return
 	}
-	section, _, err := a.store.CreateSiteSection(r.Context(), a.siteID, p.UserID, input.Key, input.RootGroupID, input.settings())
-	if errors.Is(err, storage.ErrConflict) && !errors.Is(err, storage.ErrSiteSectionRootTaken) && !isTypeConflict(err) {
+	section, _, err := a.store.CreateSiteSection(r.Context(), a.siteID, p.UserID, input.Key, input.RootGroupID, input.ExpectedTreeVersion, input.settings())
+	if errors.Is(err, storage.ErrConflict) && !errors.Is(err, storage.ErrSectionTreeChanged) && !errors.Is(err, storage.ErrSiteSectionRootTaken) && !isTypeConflict(err) {
 		problem(w, http.StatusConflict, "site-section-key", "Another site section already uses this key.")
 		return
 	}
@@ -311,7 +314,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 		siteSectionMenuForbidden(w)
 		return
 	}
-	updated, _, err := a.store.UpdateSiteSection(ctx, a.siteID, p.UserID, key, current.Version, input.settings())
+	updated, _, err := a.store.UpdateSiteSection(ctx, a.siteID, p.UserID, key, current.Version, input.ExpectedTreeVersion, input.settings())
 	if err != nil {
 		a.siteSectionWriteFailure(w, r, key, err)
 		return

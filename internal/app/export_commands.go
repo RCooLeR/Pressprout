@@ -22,7 +22,7 @@ func exportCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "site-id", Required: true, Usage: "Site UUID"},
 			&cli.StringFlag{Name: "public-origin", Required: true, Sources: cli.EnvVars("PRESSPROUT_PUBLIC_ORIGIN"), Usage: "Public origin for article links and media URLs"},
 			&cli.StringFlag{Name: "types", Usage: "Comma-separated content type keys (default: every type)"},
-			&cli.StringFlag{Name: "status", Value: storage.WordPressExportAll, Usage: "all, publish (published revisions) or draft (never published)"},
+			&cli.StringFlag{Name: "status", Value: storage.WordPressExportAll, Usage: "all, publish (published revisions) or draft (currently unpublished)"},
 			&cli.StringFlag{Name: "title", Usage: "Channel title (default: the public host)"},
 			&cli.StringFlag{Name: "output", Usage: "File to write; standard output when empty"},
 		},

@@ -317,6 +317,12 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 					t.Fatalf("expected %s, got %s", state, detail.Job.State)
 				}
 			}
+			blocked := enqueue("blocked")
+			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='failed',last_error_code='module_activation_changed' WHERE job_id=", blocked)
+			if result := post("retry-failed", `{"queue":"blocked"}`, 200); result["retried"] != 0 || result["skipped"] != 1 {
+				t.Fatalf("blocked retry: %v", result)
+			}
+			request("POST", "/api/v1/queue/jobs/"+blocked.String()+"/cancel", operator, "", nil, 200)
 			bulk := enqueue("bulk")
 			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='exhausted' WHERE job_id=", bulk)
 			updateExternalEditorialFixture(t, "UPDATE background_jobs SET state='failed' WHERE job_id=", enqueue("default"))
@@ -329,8 +335,11 @@ func TestSettingsToolsHTTPContract(t *testing.T) {
 			}
 			detail, err := store.GetBackgroundJobDetail(ctx, site, bulk)
 			must(err)
-			if detail.Job.State != "ready" || post("retry-failed", "", 200)["retried"] != 1 || post("purge", "", 200)["deleted"] != 1 {
-				t.Fatalf("stream=%v unexpected remaining jobs", stream)
+			retried := post("retry-failed", "", 200)["retried"]
+			deleted := post("purge", "", 200)["deleted"]
+			// Both retired and blocked were canceled in this iteration.
+			if detail.Job.State != "ready" || retried != 1 || deleted != 2 {
+				t.Fatalf("stream=%v remaining jobs state=%s retried=%d deleted=%d", stream, detail.Job.State, retried, deleted)
 			}
 		}
 	})

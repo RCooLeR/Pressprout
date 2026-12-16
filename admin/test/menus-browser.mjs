@@ -118,7 +118,9 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
         store.failAssignment = false;
         return reply({title:"Unavailable", detail:"Try again later."}, 503);
       }
-      if (method === "PUT") for (const {location, menu_key} of body.assignments) {
+      if (method === "PUT") for (const {location, menu_key, expected_menu_key} of body.assignments) {
+        const current = store.assigned.get(`${located[1]}/${location}`) ?? "";
+        if (expected_menu_key !== current && menu_key !== current) return reply({title:"Location changed"}, 409);
         if (menu_key) store.assigned.set(`${located[1]}/${location}`, menu_key); else store.assigned.delete(`${located[1]}/${location}`);
       }
       return reply(store.locations(located[1]));
@@ -386,7 +388,7 @@ test("menus: create with a location, conflicts, display locations, delete and Ma
     await page.getByLabel("aside", {exact:true}).selectOption("");
     await page.getByRole("button", {name:"Save changes", exact:true}).click();
     await saved(page, "Menu locations saved.");
-    assert.deepEqual(writes.at(-1).body, {assignments:[{location:"primary", menu_key:"main"}, {location:"aside", menu_key:""}]});
+    assert.deepEqual(writes.at(-1).body, {assignments:[{location:"primary", expected_menu_key:"", menu_key:"main"}, {location:"aside", expected_menu_key:"links", menu_key:""}]});
     assert.equal(await page.getByLabel("aside", {exact:true}).count(), 0, "a cleared stale location leaves the list");
     assert.equal(await page.getByRole("row").filter({hasText:"primary"}).getByRole("link", {name:"Edit", exact:true}).getAttribute("href"), "/admin/menus?locale=en&menu=main");
     // Use new menu preselects the location in the create form.
@@ -425,6 +427,30 @@ test("menus: cancelling a pending replacement leaves the occupied location alone
   }
 });
 
+test("menus: stale location clears preserve a replacement and same-key fallback is visible", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes} = await openDesk(browser);
+    store.menus.set("en/primary", {...store.menus.get("en/main"), key:"primary", name:"Summer"});
+    store.assigned.set("en/primary", "primary");
+    await page.goto(origin + "/admin/menus?locale=en&menu=primary");
+    const primary = page.getByRole("checkbox", {name:/^Primary menu/});
+    await page.getByText(/Without an assignment this location still shows/).waitFor();
+    await primary.uncheck();
+    store.assigned.set("en/primary", "links");
+    await page.getByRole("button", {name:"Save menu"}).first().click();
+    await page.getByText(/Location changed/).waitFor();
+    assert.deepEqual(writes.at(-1).body.assignments, [{location:"primary", expected_menu_key:"primary", menu_key:""}]);
+    assert.equal(store.assigned.get("en/primary"), "links");
+    store.assigned.delete("en/primary");
+    page.once("dialog", dialog => dialog.accept());
+    await page.reload();
+    await page.getByText(/Without an assignment this location still shows/).waitFor();
+    assert.equal(await primary.isDisabled(), true);
+    assert.equal(await primary.isChecked(), true);
+  } finally { await browser.close(); }
+});
+
 test("menus: discard location edits on conflict and restore cancelled CSS classes", async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -436,6 +462,9 @@ test("menus: discard location edits on conflict and restore cancelled CSS classe
     await page.getByLabel("Menu name", {exact:true}).fill("Changed");
     const save = page.getByRole("button", {name:"Save menu"}).first();
     await save.click();
+    await page.getByText("Review the current menu", {exact:true}).click();
+    await page.locator(".ps-menus-conflict").getByText("Main menu", {exact:true}).waitFor();
+    await page.locator(".ps-menus-conflict").getByText("original", {exact:true}).waitFor();
     await page.getByRole("button", {name:"Use the current menu"}).click();
     assert.equal(await footer.isChecked(), false);
     assert.equal(await save.isDisabled(), true);

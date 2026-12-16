@@ -217,6 +217,14 @@ func TestEditorialCampaignContract(t *testing.T) {
 		Actions: []CampaignAction{intent(early, "publish", "/en/another"), intent(late, "publish", "/en/planned")}}
 	second := CampaignProposal{ID: uuid.New(), Title: "Second competing proposal", Actions: slices.Clone(first.Actions)}
 	slices.Reverse(second.Actions)
+	collision := first
+	collision.Actions = slices.Clone(first.Actions)
+	collision.Actions[1].Path = collision.Actions[0].Path
+	_, err = store.ProposeCampaign(ctx, site, host, editor, collision)
+	var conflict *CampaignPathConflict
+	if !errors.As(err, &conflict) || conflict.First != early.Title || conflict.Second != late.Title {
+		t.Fatalf("missing campaign collision details: %v", err)
+	}
 	propose(first)
 	propose(second)
 	for i, id := range []uuid.UUID{first.ID, second.ID} {
@@ -263,6 +271,23 @@ func TestEditorialCampaignContract(t *testing.T) {
 	check(err)
 	_, err = store.AuthorizeCampaignReplacing(ctx, scope, host, publisher, next.ID, consent)
 	want(err, ErrConflict)
+	details, err = store.EditorialCampaign(ctx, scope, next.ID)
+	check(err)
+	changedGeneration := details.Members[0].ChangedGeneration
+	if changedGeneration == nil || *changedGeneration != pinned.Generation+1 {
+		t.Fatal("stale proposal did not flag its changed schedule")
+	}
+	consent[replace.ContentID] = *changedGeneration
+	_, err = store.AuthorizeCampaignReplacing(ctx, scope, host, publisher, next.ID, consent)
+	want(err, ErrConflict)
+	next.ID = uuid.New()
+	next.Actions[0].ExpectedGeneration = *changedGeneration
+	for i := range next.Actions {
+		next.Actions[i].DueAt = due.Add(3 * time.Hour)
+	}
+	propose(next)
+	_, err = store.AuthorizeCampaignReplacing(ctx, scope, host, publisher, next.ID, consent)
+	check(err)
 	publish(late, "/en/manual")
 	now = due.Add(time.Second)
 	failuresByItem := make(map[uuid.UUID]string)
@@ -278,4 +303,19 @@ func TestEditorialCampaignContract(t *testing.T) {
 	check(err)
 	_, _, err = store.ResolvePublic(ctx, site, host, "/en/planned")
 	want(err, ErrNotFound)
+	details, err = store.EditorialCampaign(ctx, scope, done[0].ID)
+	check(err)
+	if details.Members[0].Outcome != "completed" || details.Members[1].Outcome != "failed" || details.Members[1].FailureReason != "edition_changed" {
+		t.Fatalf("missing execution outcomes: %+v", details.Members)
+	}
+	due = now.Add(time.Hour)
+	manual := intent(early, "replace", "/en/another").schedule(site, host, publisher)
+	manual.ExpectedGeneration = 1
+	_, err = store.SchedulePublication(ctx, manual)
+	check(err)
+	details, err = store.EditorialCampaign(ctx, scope, done[0].ID)
+	check(err)
+	if details.Members[0].Outcome != "superseded" {
+		t.Fatal("attributed a later replacement to the campaign")
+	}
 }

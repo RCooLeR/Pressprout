@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -59,7 +60,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 	editor := signed.Token
 	sink := &eventSink{}
 	origin, _ := url.Parse("https://desk.example")
-	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin, SecurityEvents: sink})
+	api, err := New(Config{SiteID: site, HostID: host, Store: store, AdminOrigin: origin, PublicOrigin: origin, SecurityEvents: sink, MailSecretsDir: t.TempDir()})
 	must(err)
 	request := editorialAIRequest(t, &api, origin)
 	decodeBody := func(reply *httptest.ResponseRecorder, value any) {
@@ -145,6 +146,40 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 		request("POST", "/api/v1/mail/routes/reload", operator, "", map[string]any{"expected_version": 2}, 409)
 	})
 
+	t.Run("managed backup lifecycle", func(t *testing.T) {
+		const endpoint = "/api/v1/mail/secrets/backup"
+		put := func(path string) mailSecretMeta {
+			var meta mailSecretMeta
+			decodeBody(request("PUT", path, operator, "", map[string]string{"value": uuid.NewString()}, 200), &meta)
+			return meta
+		}
+		backup := put(endpoint)
+		primary := map[string]any{"address": "smtp.example.test:587"}
+		document := map[string]any{"version": 1, "default": "primary", "fallback": "backup", "connections": map[string]any{
+			"primary": primary, "backup": map[string]any{"address": "backup.example.test:587", "username": "mailer", "password_file": backup.Path},
+		}}
+		var routes storage.MailRoutes
+		save := func(version int64) {
+			decodeBody(request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": version, "document": document}, 200), &routes)
+		}
+		save(0)
+		put("/api/v1/mail/secrets/unused")
+		rotation := put(endpoint)
+		if rotation.BaseVersion != routes.Version || rotation.RoutesVersion <= routes.Version {
+			t.Fatal("only rotation of a referenced file should advance the routes version")
+		}
+		request("DELETE", endpoint, operator, "", nil, 409)
+		restarted, err := mail.LoadSiteRoutes(routes.Document, nil)
+		must(err)
+		if key, _ := restarted.Route("sender@example.test"); key != "primary" {
+			t.Fatal("primary route unavailable on restart")
+		}
+		delete(document, "fallback")
+		document["connections"] = map[string]any{"primary": primary}
+		save(rotation.RoutesVersion)
+		request("DELETE", endpoint, operator, "", nil, 200)
+	})
+
 	t.Run("search and resend", func(t *testing.T) {
 		request("POST", "/api/v1/mail/search", operator, "", map[string]any{"recipient": recipient}, 409)
 		var raw [32]byte
@@ -192,6 +227,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			Available       bool   `json:"available"`
 			Version         int64  `json:"version"`
 			Email           string `json:"email"`
+			Locale          string `json:"locale"`
 			RecoveryAddress bool   `json:"recovery_address"`
 			Notifications   []struct {
 				Key     string `json:"key"`
@@ -199,7 +235,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			} `json:"notifications"`
 		}
 		decodeBody(reply, &view)
-		if !view.Available || view.Version != 0 || view.RecoveryAddress || len(view.Notifications) != 3 || !view.Notifications[1].Enabled {
+		if !view.Available || view.Version != 0 || view.Locale != "en" || view.RecoveryAddress || len(view.Notifications) != 4 || !view.Notifications[1].Enabled {
 			t.Fatalf("notifications: %+v", view)
 		}
 		save := map[string]any{"expected_version": 0, "email": "editor-news@example.test", "locale": "uk",

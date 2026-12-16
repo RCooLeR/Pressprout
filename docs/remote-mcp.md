@@ -169,7 +169,7 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
   `set_type_settings`, `list_theme_releases`, `get_theme_selection`, `get_site_design`, `save_site_design`,
   `list_option_pages`, `get_option_edition`, `save_option_edition`, `get_permalink_bases`,
   `save_permalink_bases`, `get_operational_settings`, `list_public_forms`, `save_public_form`,
-  `delete_public_form`.
+  `delete_public_form`. Deleting requires the `key` and `expected_version` from `list_public_forms` and fails if the form has retained submissions.
 - **Redirects & 404 triage:** `list_not_found_report`, `list_article_redirects`, `set_article_redirect`,
   `delete_article_redirect`, `set_prefix_redirect`, `remove_prefix_redirect`.
 - **Operations, diagnostics, queue, webhooks, mail, downloads & backups:** `list_diagnostic_logs`,

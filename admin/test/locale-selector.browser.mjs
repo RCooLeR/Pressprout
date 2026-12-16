@@ -21,6 +21,7 @@ async function fixture(tags=locales,session=operatorSession) {
     if(selected) return route.fulfill({json:selected});
     if(path.endsWith("/translations")) return route.fulfill({json:{items:articles}});
     if(path.endsWith("/schedule")) return route.fulfill({status:404,json:{title:"No schedule"}});
+    if(path!=="/api/v1/content") return route.fulfill({json:{items:[]}});
     return route.fulfill({json:{items:articles,total:articles.length}});
   });
   return {...desk,articles,writes};
@@ -67,6 +68,99 @@ for(const manual of [false,true]) test(`translation recovery restores the record
     assert.equal(await titleField(page).inputValue(),"Bonjour");
     assert.equal(await titleField(page).getAttribute("lang"),"fr");
     assert.equal(await slugField(page).inputValue(),manual?"bonjour":"article-en");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+for(const conflict of [false,true]) test(`edition adoption locks typing until ${conflict?"conflict resolution":"success"}`,async()=>{
+  const {browser,page,articles,errors}=await fixture(["en"]);
+  const article=articles[0], endpoint=origin+`/api/v1/content/${article.content_id}/shared-editions`;
+  article.body={format:"pressprout.blocks",version:1,blocks:[{id:id(901),type:"core.paragraph",version:1,attrs:{text:"Original text"}}]};
+  let resume;
+  const held=new Promise(resolve=>{resume=resolve;});
+  try {
+    await page.route(endpoint,async route=>{
+      if(route.request().method()==="GET") return route.fulfill({json:{items:[{edition_id:id(902),created_at:"2026-01-01T00:00:00Z",schema_version:1}]}});
+      await held;
+      Object.assign(article,{version:2,draft_revision:2});
+      if(conflict) return route.fulfill({status:412,json:{title:"Article changed"}});
+      article.shared_edition_id=id(902);
+      return route.fulfill({json:article});
+    });
+    await page.goto(origin+`/admin/articles/${article.content_id}`);
+    const editable=page.locator('.ps-article-editor [contenteditable="true"]');
+    await editable.first().waitFor();
+    await page.locator(".ps-language-box summary").click();
+    await page.getByLabel("Shared field edition").selectOption(id(902));
+    const requested=page.waitForRequest(request=>request.url()===endpoint && request.method()==="POST");
+    await page.getByRole("button",{name:"Adopt in this draft"}).click();
+    const request=await requested;
+    assert.equal(request.headers()["if-match"],'"1"');
+    assert.deepEqual(request.postDataJSON(),{edition_id:id(902)});
+    assert.equal(await titleField(page).isDisabled(),true);
+    assert.equal(await editable.count(),0);
+    resume();
+    if(conflict) {
+      const latest=page.getByRole("button",{name:"Use latest revision"});
+      await latest.waitFor();
+      assert.equal(await titleField(page).isDisabled(),true);
+      assert.equal(await editable.count(),0);
+      await latest.click();
+    } else await page.getByText("Shared edition adopted in this draft.").waitFor();
+    await editable.first().fill("New paragraph");
+    await titleField(page).fill("New title");
+    assert.deepEqual(errors,[]);
+  } finally {resume();await browser.close();}
+});
+
+test("translation creation applies root field policies and permits local changes after copying",async()=>{
+  const {browser,page,articles,errors}=await fixture(["en"]);
+  const source=articles[0],attempts=[];
+  const fields=[
+    {id:id(11),key:"details",label:"Details",kind:"container",layout:"group",max_rows:1},
+    {id:id(12),key:"description",label:"Product description",kind:"text",parent_id:id(11)},
+    {id:id(13),key:"sku",label:"SKU",kind:"text",translation_policy:"copy_once"},
+    {id:id(14),key:"specs",label:"Specs",kind:"container",layout:"group",max_rows:1,translation_policy:"shared"},
+    {id:id(15),key:"size",label:"Product size",kind:"text",parent_id:id(14)},
+    {id:id(16),key:"code",label:"Internal code",kind:"text",translation_policy:"excluded"},
+  ];
+  const sku={value_id:id(91),field_id:id(13),kind:"text",state:"scalar",ordinal:0,text_value:"P-1"};
+  source.values=[sku];
+  try {
+    await page.route(origin+"/api/v1/types/"+type.type_id,route=>route.fulfill({json:{version:1,definition:{...type,fields}}}));
+    await page.route(origin+`/api/v1/content/${source.content_id}/translations`,route=>{
+      if(route.request().method()!=="POST") return route.fallback();
+      const body=route.request().postDataJSON();
+      attempts.push(body.values);
+      const created={...edition("fr"),...body,values:[...body.values,sku]};
+      articles.push(created);
+      return route.fulfill({json:created});
+    });
+    await startTranslation(page,"fr");
+    await titleField(page).fill("Bonjour");
+    await page.getByText(/Copied fields become editable/).waitFor();
+    await page.getByLabel("Product description",{exact:true}).fill("Chaise");
+    for(const name of ["SKU","Product size","Internal code"]) assert.equal(await page.getByLabel(name,{exact:true}).count(),0);
+    const options=page.getByRole("button",{name:"Screen options"});
+    await options.click();
+    await page.getByRole("checkbox",{name:"Custom field values JSON"}).check();
+    await options.click();
+    const json=page.locator(".ps-field-data-box textarea");
+    if(!await json.isVisible()) await page.getByRole("button",{name:"Toggle panel: Custom field values JSON"}).click();
+    const valid=await json.inputValue();
+    await json.fill(JSON.stringify([...JSON.parse(valid),{...sku,field_id:id(15)}]));
+    await createDraft(page);
+    await page.getByText(/Check custom field JSON entry 3/).waitFor();
+    assert.deepEqual(attempts,[]);
+    await json.fill(valid);
+    await createDraft(page);
+    await page.waitForURL("**/articles/"+edition("fr").content_id);
+    assert.deepEqual(attempts.map(values=>values.map(value=>value.field_id)),[[id(11),id(12)]]);
+    assert.equal(attempts[0][1].text_value,"Chaise");
+    const copied=page.getByLabel("SKU",{exact:true});
+    assert.equal(await copied.inputValue(),"P-1");
+    await copied.fill("P-FR");
+    assert.equal(source.values[0].text_value,"P-1");
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
@@ -331,6 +425,68 @@ test("missing recovery base keeps the browser copy and server draft separate",as
     assert.equal(await titleField(page).inputValue(),"Server title");
     assert.equal(await recover.count(),1);
     assert.deepEqual(writes,[]);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("new draft recovery keeps field defaults and clears an interrupted recovery chain",async()=>{
+  const {browser,page,errors}=await fixture(["en"]);
+  try {
+    const fields=[{id:id(777),key:"caption",label:"Caption",kind:"text",editor_default:"Default caption"}];
+    await page.route(origin+"/api/v1/types/"+type.type_id,route=>route.fulfill({json:{version:1,definition:{...type,fields}}}));
+    let created;
+    await page.route(origin+"/api/v1/content",route=>{
+      if(route.request().method()!=="POST") return route.fallback();
+      created=route.request().postDataJSON();
+      return route.fulfill({status:201,json:{...edition("en"),...created}});
+    });
+    const waitForCopies=title=>page.waitForFunction(async title=>{
+      const db=await new Promise(resolve=>{
+        const request=indexedDB.open("pressprout-draft-recovery",1);
+        request.onsuccess=()=>resolve(request.result);
+      });
+      try {
+        if(!db.objectStoreNames.contains("copies")) return false;
+        const copies=await new Promise(resolve=>{
+          const read=db.transaction("copies").objectStore("copies").getAll();
+          read.onsuccess=()=>resolve(read.result);
+        });
+        return title?copies.some(copy=>copy.edits.title===title && copy.edits.values?.includes("Default caption")):copies.length===0;
+      } finally {db.close();}
+    },title);
+    await page.goto(origin+"/admin/articles/new");
+    for(const title of ["Initial title","Recovered title"]) {
+      await titleField(page).fill(title);
+      await waitForCopies(title);
+      await page.reload();
+      await page.getByRole("button",{name:"Recover edits"}).first().click();
+      await page.getByText("Edits recovered. Review them before saving.").waitFor();
+      assert.equal(await titleField(page).inputValue(),title);
+    }
+    await slugField(page).fill("recovered");
+    await createDraft(page);
+    await page.getByText("Draft created.",{exact:true}).waitFor();
+    assert.equal(created.values[0].text_value,"Default caption");
+    await waitForCopies("");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test("publication subscription follows only the open article and can be cleared",async()=>{
+  const {browser,page,articles,errors}=await fixture(["en","fr"]);
+  const article=articles[0],values=[];
+  try {
+    await page.route(origin+`/api/v1/content/${article.content_id}/publication-subscription`,route=>{
+      if(route.request().method()==="PUT") values.push(route.request().postDataJSON().following);
+      return route.fulfill({json:{following:values.at(-1)??false}});
+    });
+    await page.goto(origin+`/admin/articles/${article.content_id}`);
+    await page.getByText("Publication notifications",{exact:true}).click();
+    const follow=page.getByLabel("Follow this article",{exact:true});
+    await follow.click();
+    await follow.click();
+    await page.waitForFunction(()=>document.querySelector(".ps-workflow-box details[open] input:enabled:not(:checked)"));
+    assert.deepEqual(values,[true,false]);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });

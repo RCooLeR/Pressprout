@@ -87,9 +87,9 @@ export function GalleryAdd({label, selected, room, locale, session, onAdd}: {
   const button = useRef<HTMLButtonElement>(null);
   return <>
     <button type="button" ref={button} className="ps-gallery-add" disabled={room <= 0} onClick={() => setOpen(true)}>{t("Add image to {label}", {label})}</button>
-    {open && <PickerHost><MediaPicker session={session} title={t("Add image to {label}", {label})} kind="image" multiple locale={locale} disabledIDs={selected}
+    {open && <PickerHost><MediaPicker session={session} title={t("Add image to {label}", {label})} kind="image" multiple limit={room} locale={locale} disabledIDs={selected}
       confirmLabel={t("Add to gallery")}
-      onSelect={picks => { setOpen(false); onAdd(picks.map(pick => pick.version.version_id).filter(id => !selected.has(id)).slice(0, room)); }}
+      onSelect={picks => { setOpen(false); onAdd(picks.map(pick => pick.version.version_id).filter(id => !selected.has(id))); }}
       onClose={() => { setOpen(false); requestAnimationFrame(() => button.current?.focus()); }}/></PickerHost>}
   </>;
 }

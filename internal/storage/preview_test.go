@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/google/uuid"
 )
 
 func TestPreviewContract(t *testing.T) {
@@ -209,6 +209,21 @@ func TestPreviewContract(t *testing.T) {
 	if _, err := store.PreviewPage(ctx, contractSite, contractHost, grant.TokenDigest, grant.ExpiresAt); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("preview stayed available at expiry: %v", err)
 	}
+	for _, check := range []struct {
+		digest [32]byte
+		at     time.Time
+		count  int
+	}{{session, now, 2}, {session, grant.ExpiresAt, 0}, {[32]byte{9}, now, 0}} {
+		items, err := store.ListPreviews(ctx, contractSite, check.digest, contractContent, check.at)
+		if err != nil || len(items) != check.count {
+			t.Fatalf("preview list count %d want %d: %v", len(items), check.count, err)
+		}
+		for _, item := range items {
+			if item.Revision != grant.Revision || item.ThemeID != theme.ID || item.ThemeVersion != theme.Version || item.FlexibleRowID != nil {
+				t.Fatalf("wrong preview metadata: %+v", item)
+			}
+		}
+	}
 	if err := store.RevokePreview(ctx, contractSite, [32]byte{9}, contractContent, grant.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -220,6 +235,12 @@ func TestPreviewContract(t *testing.T) {
 	}
 	if _, err := store.PreviewPage(ctx, contractSite, contractHost, grant.TokenDigest, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("revoked preview stayed available: %v", err)
+	}
+	if items, err := store.ListPreviews(ctx, contractSite, session, contractContent, now); err != nil || len(items) != 1 || items[0].ID != unconfigured.ID {
+		t.Fatalf("other preview missing after revoke: %v", err)
+	}
+	if _, err := store.PreviewPage(ctx, contractSite, contractHost, unconfigured.TokenDigest, now); err != nil {
+		t.Fatalf("other preview no longer opens: %v", err)
 	}
 	if err := store.CreatePreview(ctx, grant, now); err != nil {
 		t.Fatal(err)

@@ -119,9 +119,14 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 			const path = "/en/journal"
 			page := storage.PublicPage{PublishedArticle: storage.PublishedArticle{
 				PublishedItem: storage.PublishedItem{ContentID: uuid.New(), Locale: "en", Title: "Journal", Path: path, Revision: 1},
-				Body:          []byte(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-8000-8000-00000000ed01","type":"core.paragraph","version":1,"attrs":{"text":"Original Page body"}}],"seo":{"title":"Journal in search","description":"The Page description","nofollow":true}}`),
+				Body:          []byte(`{"format":"pressprout.blocks","version":1,"blocks":[{"id":"019ab080-0000-8000-8000-00000000ed01","type":"core.paragraph","version":1,"attrs":{"text":"Original Page body"}}],"seo":{"title":"Journal in search","social_title":"Journal social","twitter_title":"Short title","nofollow":true}}`),
 			}, TypeKey: "page", SiteProfile: storage.SiteProfile{SiteTitle: "Edition", Tagline: "Site tagline"}}
-			page.SEOSettings.Types = map[string]content.TypeSEO{"page": {Robots: content.TypeRobots{NoIndex: true, NoSnippet: true}}}
+			page.SEOSettings.Types = map[string]content.TypeSEO{"page": {Description: "The Page description", Robots: content.TypeRobots{NoIndex: true, NoSnippet: true}}}
+			sharing := func(body string) bool {
+				return strings.Contains(body, `property="og:title" content="Journal social"`) &&
+					strings.Contains(body, `property="og:description" content="The Page description"`) &&
+					strings.Contains(body, `name="twitter:title" content="Short title"`)
+			}
 			const robots = "noindex, nofollow, nosnippet"
 			f := &postsPageFixture{page: page, posts: []storage.PublishedItem{
 				{Title: "Newest Post", Path: "/en/new", ContentID: uuid.New(), PublishedAt: time.Unix(100, 0)},
@@ -153,7 +158,7 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 			cursor := "?after=" + encodeArchiveCursor(f.posts[0])
 			const canonical = "https://public.example:8443" + path
 			body, etag := first.Body.String(), first.Header().Get("ETag")
-			if first.Code != 200 || !strings.Contains(body, "Newest Post") || strings.Contains(body, "Previous Post") ||
+			if first.Code != 200 || !sharing(body) || !strings.Contains(body, "Newest Post") || strings.Contains(body, "Previous Post") ||
 				strings.Contains(body, "Original Page body") || !strings.Contains(body, canonical+cursor) ||
 				!strings.Contains(body, `<h1>Journal</h1>`) || !strings.Contains(body, `content="`+robots+`"`) ||
 				!strings.Contains(body, `<title>Journal in search</title>`) || !strings.Contains(body, `<meta name="description" content="The Page description">`) ||
@@ -167,7 +172,7 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 			}
 			second := publicRequest(handler, http.MethodGet, path+cursor+"&utm_source=test", nil)
 			body = second.Body.String()
-			if second.Code != 200 || second.Header().Get("X-Robots-Tag") != robots || !strings.Contains(body, robots) || !strings.Contains(body, "Previous Post") || strings.Contains(body, "Newest Post") ||
+			if second.Code != 200 || !sharing(body) || second.Header().Get("X-Robots-Tag") != robots || !strings.Contains(body, robots) || !strings.Contains(body, "Previous Post") || strings.Contains(body, "Newest Post") ||
 				strings.Contains(body, `rel="next"`) || strings.Contains(body, "utm_source") ||
 				!strings.Contains(body, `rel="canonical" href="`+canonical+cursor+`"`) {
 				t.Fatalf("unexpected continuation: HTTP %d, %s", second.Code, body)
@@ -192,5 +197,35 @@ func TestPostsPageReassignmentAndRevalidation(t *testing.T) {
 				t.Fatal("cleared assignment did not restore the Page")
 			}
 		})
+	}
+}
+
+type canonicalPageFixture struct {
+	postsPageFixture
+	target uuid.UUID
+	path   string
+}
+
+func (f *canonicalPageFixture) PublicCanonicalTarget(_ context.Context, _, _, id uuid.UUID) (string, error) {
+	if id != f.target {
+		return "", nil
+	}
+	return f.path, nil
+}
+
+func TestCanonicalPageFollowsMoves(t *testing.T) {
+	f := &canonicalPageFixture{target: uuid.New()}
+	article := storage.PublishedItem{ContentID: uuid.New(), Locale: "en", Title: "Copy", Path: "/en/copy", Revision: 1}
+	f.page = storage.PublicPage{PublishedArticle: storage.PublishedArticle{PublishedItem: article, Body: []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"canonical_content_id":"` + f.target.String() + `"}}`)}, TypeKey: "page"}
+	handler := newTestPublic(t, uuid.New(), uuid.New(), f)
+	for _, tc := range []struct{ target, want string }{{"/en/first", "/en/first"}, {"/en/moved", "/en/moved"}, {"", article.Path}, {"/en/cleared", article.Path}} {
+		if tc.target == "/en/cleared" {
+			f.page.Body = []byte(`{"format":"pressprout.blocks","version":1,"blocks":[]}`)
+		}
+		f.path = tc.target
+		response := publicRequest(handler, http.MethodGet, article.Path, nil)
+		if response.Code != 200 || !strings.Contains(response.Body.String(), `rel="canonical" href="https://public.example:8443`+tc.want+`"`) {
+			t.Fatalf("target %q got HTTP %d, %s", tc.target, response.Code, response.Body.String())
+		}
 	}
 }

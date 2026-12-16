@@ -128,6 +128,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
         categories: {search: 220, social: 30, direct: 520, other: 30}, entrances: 800});
     }
     if (url.pathname === "/api/v1/analytics/searches") {
+      if (data.expired) return json({from, to, search_from: "2099-01-01", page: 1, per_page: 50, total: 0, items: [], hidden_terms: 0, hidden_searches: 0, searches: 10, empty_searches: 10, other_searches: 0, threshold: 3, search_days: 90});
       const emptyFirst = url.searchParams.get("sort") === "empty";
       const items = [{locale: "en", term: "tomatoes", searches: 58, empty: 0}, {locale: "en", term: "greywater", searches: 17, empty: 17}];
       return json({from, to, page: 1, per_page: 50, total: 2, items: emptyFirst ? items.reverse() : items, hidden_terms: 160, hidden_searches: 214,
@@ -137,7 +138,7 @@ export async function openDesk({data = model(), session = operatorSession, viewp
       const end = isoDay(todayStart());
       const start = isoDay(todayStart() - 29 * dayMs);
       return json({enabled: data.setting.not_found_monitor, from: start, to: end, total: 90, days: days(start, end, date => ({date, hits: 3})),
-        items: [{path: "/wp-login.php", hits: 60, last_seen: new Date().toISOString()}, {path: "/old/guide", hits: 30, last_seen: new Date().toISOString()}],
+        items: data.probes ? Array.from({length:100}, (_, i) => ({path:`/probe/${i}.php`, hits:9, last_seen:new Date().toISOString()})) : [{path: "/wp-login.php", hits: 60, last_seen: new Date().toISOString()}, {path: "/old/guide", hits: 30, last_seen: new Date().toISOString()}],
         can_redirect: !!session.capabilities?.includes("seo")});
     }
     if (url.pathname === "/api/v1/analytics/settings") {

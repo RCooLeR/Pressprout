@@ -81,6 +81,16 @@ func TestPublicTypeLabelsInArchivesAndBreadcrumbs(t *testing.T) {
 				t.Fatalf("missing structured breadcrumb %q for %s: %s", tc.want, archiveURL, data)
 			}
 			archive := publicRequest(handler, http.MethodGet, archivePath, nil)
+			for _, kind := range []string{"feed.atom", "feed.rss"} {
+				path := strings.Replace(archivePath, "/archive/", "/"+kind+"/", 1)
+				if !strings.Contains(archive.Body.String(), path) {
+					t.Fatalf("no discovery for %s", path)
+				}
+				feed := publicRequest(handler, http.MethodGet, path, nil)
+				if feed.Code != 200 || !strings.Contains(feed.Body.String(), tc.want) || kind == "feed.atom" && !strings.Contains(feed.Body.String(), "<id>https://public.example:8443"+path+"</id>") {
+					t.Fatalf("invalid localized feed %s: %s", path, feed.Body.String())
+				}
+			}
 			title := tc.archiveTitle + ": " + tc.want
 			if archive.Code != http.StatusOK || !strings.Contains(archive.Body.String(), "<h1>"+title+"</h1>") ||
 				!strings.Contains(archive.Body.String(), "<title>"+title+"</title>") {

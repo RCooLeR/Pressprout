@@ -98,7 +98,7 @@ func networkProvisionCommand(output io.Writer) *cli.Command {
 					if err := installedSiteReady(ctx, target, registry); err != nil {
 						return err
 					}
-				case bound.ProvisionState == "ready":
+				case bound.ProvisionState == "ready" || bound.ProvisionState == "installed":
 					return errors.New("the registered installation is missing; restore its backup")
 				default:
 					if err := prepareSiteSchema(ctx, target, engine, dsn, registry); err != nil {

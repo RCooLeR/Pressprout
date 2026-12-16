@@ -1,4 +1,5 @@
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {formatDeskDateTime} from "../../desk-time";
 import {errorText} from "../../api";
 import type {JSONInteger} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -15,7 +16,7 @@ interface SearchReceipt extends Draft {
   runtime_profile?: {id: string; model: string; dimensions: number};
   effective_mode: "keyword" | "hybrid";
   reason: string;
-  indexes: {locale: string; ready: boolean}[];
+  indexes: {locale: string; ready: boolean; last_successful_build?: string}[];
 }
 const toDraft = (saved: SearchReceipt): Draft => ({mode: saved.mode, profile_id: saved.profile_id});
 const fingerprint = (draft: Draft) => `${draft.mode}/${draft.profile_id}`;
@@ -78,7 +79,7 @@ export function SearchSettings({onDirty, onBusy}: {onDirty: (dirty: boolean) => 
           {() => <div><p>{saved.effective_mode === "hybrid" ? t("Ranked search") : t("Keyword search")}</p><p role="status">{diagnostic(saved.reason)}</p></div>}
         </FormTableRow>}
         {saved && saved.indexes.length > 0 && <FormTableRow label={t("Index readiness")}>
-          {() => <ul>{saved.indexes.map(index => <li key={index.locale}>{index.locale}: {index.ready ? t("Ready") : t("Not ready")}</li>)}</ul>}
+          {() => <ul>{saved.indexes.map(index => <li key={index.locale}>{index.locale}: {index.ready ? t("Ready") : t("Not ready")}{index.ready && <> · {t("Last successful build")} {index.last_successful_build ? <time dateTime={index.last_successful_build}>{formatDeskDateTime(index.last_successful_build, locale)}</time> : "—"}</>}</li>)}</ul>}
         </FormTableRow>}
       </FormTable>
       <p className="ps-settings-note">{t("Changes apply on every server. Connection credentials and installed models are managed by the server operator.")}</p>

@@ -33,7 +33,7 @@ export function article(number, title, {type = 0, locale = "en", state = "draft"
     version:1, draft_revision:1, trashed:false, owner_id:owner, author:owner === marta ? "marta" : "andrii", modified_at:at,
     ...(live ? {published_revision:1, visibility:state === "published" ? "public" : "private", path:path ?? `/${locale}/entry-${number}`,
       published_at:at, generation:1} : {}),
-    ...(state === "scheduled" ? {scheduled_at:`2026-12-${String(day).padStart(2, "0")}T08:00:00Z`, schedule_action:"publish"} : {}),
+    ...(state === "scheduled" ? {scheduled_at:`2026-12-${String(day).padStart(2, "0")}T08:00:00Z`, schedule_action:"publish", schedule_generation:3} : {}),
     categories:categories.map(term => ({term_id:term, label:term === growing ? (locale === "uk" ? "Вирощування" : "Growing") : "Soil"})),
     group, schema_version:1, body:{format:"pressprout.blocks", version:1, blocks:[]}, values:[], term_ids:categories,
   };
@@ -141,7 +141,12 @@ export function libraryRoutes(desk, state) {
           (state.publications ??= []).push({id:item.content_id, ...body});
           Object.assign(item, {published_revision:body.revision, visibility:body.visibility, path:body.path,
             published_at:"2026-11-28T10:00:00Z", scheduled_at:undefined, generation:(item.generation ?? 0) + 1});
-        } else Object.assign(item, {published_revision:undefined, visibility:undefined, path:undefined, published_at:undefined});
+        } else {
+          if (request.postDataJSON()?.draft_schedule_generation !== (item.schedule_generation ?? 0)) return reply({title:"Schedule changed."}, 409);
+          Object.assign(item, {scheduled_at:undefined, schedule_generation:undefined, schedule_action:undefined});
+          if (!item.published_revision) return reply(item);
+          Object.assign(item, {published_revision:undefined, visibility:undefined, path:undefined, published_at:undefined});
+        }
         item.version += 1;
         return reply(item);
       }
@@ -151,7 +156,7 @@ export function libraryRoutes(desk, state) {
           if (version !== `"${item.version}"`) return reply({title:"The article changed."}, 412);
           const body = request.postDataJSON();
           (state.schedules ??= []).push({id:item.content_id, ...body});
-          Object.assign(item, {scheduled_at:body.due_at, schedule_action:body.action});
+          Object.assign(item, {scheduled_at:body.due_at, schedule_action:body.action, schedule_generation:body.expected_generation + 1});
           return reply({...body, generation:1, state:"pending"});
         }
         item.scheduled_at = undefined;

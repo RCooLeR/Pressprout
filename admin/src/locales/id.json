@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "Halaman {page} · {count} entri",
     "Settings saved. Consent controls are still active.": "Pengaturan disimpan. Kontrol persetujuan masih aktif.",
     "Settings saved. Could not verify whether consent controls are off.": "Pengaturan disimpan. Tidak dapat memastikan apakah kontrol persetujuan sudah nonaktif.",
-    "Retry disabling consent": "Coba lagi menonaktifkan persetujuan"
+    "Retry disabling consent": "Coba lagi menonaktifkan persetujuan",
+    "Receipt ID": "Pengenalan ID",
+    "View policy": "Lihat kebijakan",
+    "Policy unavailable": "Kebijakan tidak tersedia"
   },
   "features/article-history/messages": {
     "Read revision history": "Baca riwayat revisi",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "Gunakan aplikasi autentikator Anda",
     "Recovery code": "Kode pemulihan",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Kunci penyiapan ini sudah kedaluwarsa. Mulai lagi penyiapan dan ganti entri lama di aplikasi autentikator Anda.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Tautan undangan ini tidak valid atau sudah kedaluwarsa. Minta pengaturan ulang kata sandi dengan nama pengguna Anda di halaman masuk atau minta administrator situs mengirimkan tautan pengaturan ulang."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Tautan undangan ini tidak valid atau sudah kedaluwarsa. Minta pengaturan ulang kata sandi dengan nama pengguna Anda di halaman masuk atau minta administrator situs mengirimkan tautan pengaturan ulang.",
+    "Loading sign-in options…": "Memuat opsi masuk…",
+    "Could not load sign-in options.": "Tidak dapat memuat opsi masuk.",
+    "Opening organization sign-in…": "Membuka halaman masuk organisasi…",
+    "Opening {provider}…": "Membuka {provider}…",
+    "Retry": "Coba lagi"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konversi WordPress ACF teks",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Bidang ini berubah. Simpan edisi Anda atau minta saran baru setelah menyimpan.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Menjaga ruang batas teks kaya dan garis struktural tidak berubah.",
     "The request could not be completed.": "Permohonan tidak dapat diselesaikan.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Perbaiki HTML isi artikel atau batalkan perubahan kode sebelum menambahkan teks ke isi artikel."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Perbaiki HTML isi artikel atau batalkan perubahan kode sebelum menambahkan teks ke isi artikel.",
+    "Stop": "Stopkan"
   },
   "article-messages": {
     "Language": "Bahasa",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "Tarik dan batalkan jadwal penerbitan",
     "Withdraw and keep scheduled publication": "Tarik dan pertahankan jadwal penerbitan",
     "The restored draft omits terms no longer available in this language.": "Draf yang dipulihkan tidak menyertakan istilah yang sudah tidak tersedia dalam bahasa ini.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Revisi awal tidak tersedia. Suntingan Anda masih tersimpan di peramban ini, tetapi tidak dapat digabungkan secara otomatis."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Revisi awal tidak tersedia. Suntingan Anda masih tersimpan di peramban ini, tetapi tidak dapat digabungkan secara otomatis.",
+    "Publication notifications": "Notifikasi penerbitan",
+    "Follow this article": "Ikuti artikel ini",
+    "Enable Publications in your profile to receive email about articles you follow.": "Aktifkan Penerbitan di profil Anda untuk menerima email tentang artikel yang Anda ikuti.",
+    "Manage preview links": "Kelola tautan pratinjau",
+    "Loading preview links…": "Memuat tautan pratinjau…",
+    "No active preview links for this article in this session.": "Tidak ada tautan pratinjau aktif untuk artikel ini dalam sesi ini.",
+    "Revision {revision} · expires {time}": "Revisi {revision} · kedaluwarsa {time}",
+    "Row {id}": "Baris {id}",
+    "After publishing privately, set a publication password to give readers access.": "Setelah menerbitkan secara privat, tetapkan kata sandi publikasi agar pembaca dapat mengaksesnya.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Bagian usulan eksternal yang masih perlu ditinjau: {parts}. Jika disimpan sekarang, perubahan ini tidak lagi tersedia. Tetap simpan atau batalkan untuk kembali meninjau.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Hanya bidang terjemahan yang dapat dikirim. Periksa entri JSON bidang kustom",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hanya bidang terjemahan yang muncul di sini. Bidang yang disalin dapat diedit setelah dibuat. Bidang bersama menggunakan edisi sumber. Bidang yang dikecualikan diabaikan."
   },
   "article-module-actions": {
     "Module actions": "Modul kegiatan",
@@ -650,7 +671,9 @@
     "New publication password": "Password Publikasi Baru",
     "Change password": "Mengubah Password",
     "Set password": "Mengatur password",
-    "Remove password": "Hapus kata sandi"
+    "Remove password": "Hapus kata sandi",
+    "The published edition changed.": "Edisi terbitan telah berubah.",
+    "Refresh publication details": "Segarkan detail penerbitan"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "Mobile yang",
     "{count} / {limit} characters": "{count} / {limit} Karakteristik",
     "Only accounts with the SEO capability change these fields.": "Hanya akun dengan kemampuan SEO yang mengubah kolom ini.",
-    "Suggested snippet from article text": "Saran cuplikan dari teks artikel"
+    "Suggested snippet from article text": "Saran cuplikan dari teks artikel",
+    "Canonical page": "Halaman kanonis",
+    "Use this page": "Gunakan halaman ini"
   },
   "block-messages": {
     "Add media": "Tambah media",
@@ -766,7 +791,9 @@
     "Body HTML": "Rumah HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "HTML ini tidak dapat disimpan sebagai konten asli. Lanjutkan mengedit kode atau membalikkan perubahan kode ini.",
     "Revert code changes": "Mengubah Kode Kembali",
-    "Words: {count}": "Jumlah : {count}"
+    "Words: {count}": "Jumlah : {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Kode tidak menampilkan penanda blok atau pengaturan desain. Periksa keduanya di editor blok setelah menata ulang konten.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Beberapa penanda mungkin terkait dengan lebih dari satu blok. Periksa posisinya di editor blok sebelum menyimpan."
   },
   "classic-images": {
     "Image: {name}": "Gambar : {name}",
@@ -912,7 +939,9 @@
     "Kept local · {path}": "Rumah Tangga {path}",
     "Detach edition": "Edisi Detach",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Draf lokal",
+    "Incoming text": "Teks masuk"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Pengawasan untuk pemeriksaan otomatis",
@@ -1085,7 +1114,10 @@
   "desk-language": {
     "Pressprout Admin": "Administrasi Pressprout",
     "Interface language": "Bahasa antarmuka",
-    "Browser default": "Bahasa peramban"
+    "Browser default": "Bahasa peramban",
+    "Loading {language}…": "Memuat {language}…",
+    "Could not load {language}.": "Tidak dapat memuat {language}.",
+    "Retry": "Coba lagi"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Beralih ke tema gelap",
@@ -1110,7 +1142,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Mencari artikel...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Gunakan hingga delapan kata berbeda dan maksimal 256 bita untuk mencari artikel.",
+    "Could not search articles.": "Tidak bisa mencari artikel.",
+    "Retry article search": "Ulangi pencarian artikel",
+    "View all matching articles": "Lihat semua artikel yang cocok"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul Block render panggilan: {count} .",
@@ -1176,7 +1213,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1192,7 +1228,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling sudah habis.",
-    "HTML caching is disabled on this instance.": "Penyimpanan cache HTML dinonaktifkan pada instans ini."
+    "HTML caching is disabled on this instance.": "Penyimpanan cache HTML dinonaktifkan pada instans ini.",
+    "Clear all instance logs": "Hapus semua log instans",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Hapus semua log instans? Entri yang disembunyikan oleh filter dan entri lama di luar tampilan ini juga akan dihapus."
   },
   "diagnostics": {
     "Module action": "Modul Aksi",
@@ -1264,7 +1302,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Kebijakan diskusi berubah. Periksa pengaturan saat ini dan simpan lagi.",
     "Discussion status updated.": "Status diskusi diperbarui.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Komentar ini berubah saat Anda meninjau. Periksa status saat ini sebelum mencoba lagi.",
-    "Pending comments": "Komentar tertunda"
+    "Pending comments": "Komentar tertunda",
+    "Open discussion for {title}": "Buka diskusi untuk {title}"
   },
   "download-limits": {
     "Grant quota": "Kode Keuangan",
@@ -1347,7 +1386,11 @@
     "Replace the pending actions shown above": "Ganti tindakan tertunda di atas",
     "End at (optional)": "Akhirnya pada (optional)",
     "End time occurrence": "Akhir waktu terjadi",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Pilih waktu akhir yang valid setelah publikasi. Jika waktu lokal berulang, pilih waktu yang terjadi."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Pilih waktu akhir yang valid setelah publikasi. Jika waktu lokal berulang, pilih waktu yang terjadi.",
+    "Schedule changed. Review this action before proposing a copy.": "Jadwal berubah. Tinjau tindakan ini sebelum mengusulkan salinan.",
+    "Propose refreshed copy": "Usulkan salinan terbaru",
+    "Superseded": "penggantian",
+    "Published, awaiting withdrawal": "Diterbitkan, menunggu penarikan"
   },
   "editorial-review": {
     "Decision recorded": "Keputusan yang tercatat",
@@ -1408,7 +1451,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Setelah Anda meminta peninjauan, revisi ini dan semua revisi artikel berikutnya harus disetujui oleh pihak lain sebelum diterbitkan.",
     "No independent publisher is available for this language.": "Tidak ada penerbit independen yang tersedia untuk bahasa ini.",
     "Update reviewer": "Perbarui peninjau",
-    "Reviewer updated.": "Peninjau diperbarui."
+    "Reviewer updated.": "Peninjau diperbarui.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Draf saat ini berbeda dari yang ditampilkan. Muat ulang sebelum meninjau.",
+    "Reload draft": "Muat ulang draf"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Menggunakan alat editing...",
@@ -1482,7 +1527,8 @@
     "The proposed image is unavailable as a cover.": "Gambar yang diusulkan tidak tersedia sebagai cover.",
     "The request could not be completed.": "Permohonan tidak dapat diselesaikan.",
     "Only accounts with the SEO capability change these fields.": "Hanya akun dengan kemampuan SEO yang mengubah kolom ini.",
-    "Discard proposal and replace external access token": "Buang usulan dan ganti token akses eksternal"
+    "Discard proposal and replace external access token": "Buang usulan dan ganti token akses eksternal",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Perbaiki HTML isi artikel atau batalkan perubahan kode sebelum menambahkan teks ke isi artikel."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1635,7 +1681,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Tayangan artikel dan pencarian situs dihitung selama modul Analisis aktif. Menonaktifkannya di Pengaturan › Modul mempertahankan statistik yang sudah dihitung.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Masa penyimpanan istilah pencarian untuk periode ini telah berakhir.",
+    "Search terms cover {from} to {to}.": "Istilah pencarian mencakup periode {from} hingga {to}.",
+    "404 counts cover {from} to {to}.": "Jumlah kesalahan 404 mencakup periode {from} hingga {to}.",
+    "All listed paths are hidden by the bot filter.": "Filter bot menyembunyikan semua jalur dalam daftar.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Daftar ini memeringkat hingga 100 jalur. Berkas CSV di Alat mencakup semua jalur yang disimpan.",
+    "404 history has expired for this period.": "Masa penyimpanan riwayat 404 untuk periode ini telah berakhir."
   },
   "features/content/library/library-messages": {
     "All": "Semua",
@@ -1664,14 +1716,10 @@
     "All languages": "Semua bahasa",
     "Filter by category": "Filter oleh kategori",
     "All categories": "Semua kategori",
-    "Filter by author": "Filter oleh penulis",
-    "All authors": "Semua penulis",
     "Filter by date": "Filter dengan tanggal",
     "All dates": "Semua tanggal",
     "Filter": "Filter yang",
-    "Unknown author": "Penulis yang tidak dikenal",
     "Title": "Judul",
-    "Author": "Penulis",
     "Type": "Jenis",
     "Categories": "Kategori",
     "Languages": "Daftar bahasa",
@@ -1754,7 +1802,18 @@
     "No matching articles in Trash.": "Tidak ada artikel yang cocok di Sampah.",
     "Manage the pending schedule in Edit.": "Kelola jadwal tertunda di Sunting.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Dilewati. Kelola jadwal tertunda di Sunting sebelum menjadikan artikel ini privat.",
-    "Draft revision {revision} saved. Could not change the status.": "Draf revisi {revision} disimpan. Status tidak dapat diubah."
+    "Draft revision {revision} saved. Could not change the status.": "Draf revisi {revision} disimpan. Status tidak dapat diubah.",
+    "Filter by owner": "Filter berdasarkan pemilik",
+    "All owners": "Semua pemilik",
+    "Unknown owner": "Pemilik tidak diketahui",
+    "Owner": "Pemilik",
+    "Transfer ownership": "Alihkan kepemilikan",
+    "New owner": "Pemilik baru",
+    "Transfer {count} selected to {owner}": "Alihkan {count} item terpilih ke {owner}",
+    "Show more users": "Tampilkan lebih banyak pengguna",
+    "Complete the pending review before changing the owner.": "Selesaikan tinjauan yang tertunda sebelum mengganti pemilik.",
+    "This account already owns the article.": "Akun ini sudah memiliki artikel tersebut.",
+    "Check that the new owner can edit content in this language.": "Pastikan pemilik baru dapat mengedit konten dalam bahasa ini."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -2225,7 +2284,11 @@
     "Product reference": "Referensi produk",
     "Select an approved product offer.": "Pilih penawaran produk yang disetujui.",
     "Refresh patterns": "Segarkan pola",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} dalam “{title}” tertaut ke bagian yang tidak tersedia di sini. Pilih pengganti untuk menyisipkan pola."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} dalam “{title}” tertaut ke bagian yang tidak tersedia di sini. Pilih pengganti untuk menyisipkan pola.",
+    "Detach section": "Bagian Depan",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Konversi ini memerlukan {needed} butir daftar. Kapasitas tersisa: {remaining}.",
+    "Current name: {title}": "Nama saat ini: {title}",
+    "Overwrite current name": "Timpa nama saat ini"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2381,7 +2444,9 @@
     "Dismiss": "Tutup",
     "Your editing session expired. Try taking over again.": "Sesi penyuntingan Anda kedaluwarsa. Coba ambil alih lagi.",
     "This account cannot edit this article.": "Akun ini tidak dapat menyunting artikel ini.",
-    "Could not take over. Try again.": "Tidak dapat mengambil alih. Coba lagi."
+    "Could not take over. Try again.": "Tidak dapat mengambil alih. Coba lagi.",
+    "Could not refresh the draft. Newer edits may be missing.": "Draf tidak dapat disegarkan. Perubahan terbaru mungkin belum muncul.",
+    "Retry live update": "Coba lagi pembaruan langsung"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO yang diperiksa",
@@ -2849,7 +2914,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Templat ini diubah di tempat lain. Bandingkan draf Anda dengan teks tersimpan di bawah.",
     "Reapply draft": "Terapkan kembali draf",
     "Keep only one route for {sender}.": "Sisakan satu rute saja untuk {sender}.",
-    "The message content has expired and cannot be resent.": "Isi pesan sudah kedaluwarsa dan tidak dapat dikirim ulang."
+    "The message content has expired and cannot be resent.": "Isi pesan sudah kedaluwarsa dan tidak dapat dikirim ulang.",
+    "Review decision": "Revisi Keputusan",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Dikirim kepada pemohon tinjauan saat peninjau menyetujui revisi atau meminta perubahan.",
+    "Reviewed revision number": "Nomor revisi yang ditinjau"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Versi ini tidak tersedia.",
@@ -2977,7 +3045,6 @@
     "Remove {name}": "Hapus {name}",
     "Save poster and subtitles": "Simpan poster dan takarir",
     "Poster and subtitles saved.": "Poster dan takarir disimpan.",
-    "Use each language only once.": "Gunakan setiap bahasa hanya sekali.",
     "Version retracted from editors.": "Versi yang diambil dari editor.",
     "Public featured image prepared.": "Publik yang sudah siapkan gambar.",
     "Public featured image revoked.": "Gambar yang diunggah publik dibatalkan.",
@@ -3029,7 +3096,14 @@
     "Approve inline image": "Setujui gambar dalam teks",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Gambar sampul ini disembunyikan dari pengunjung. Setelah disetujui, gambar langsung tersedia di seluruh situs meskipun subtitel gagal disimpan.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Penyunting lain mengubah gambar sampul atau subtitel. Salin perubahan Anda sebelum memuat ulang.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Versi baru mempertahankan posisi berkas ini di pustaka dan menyalin teks alternatif, keterangan, deskripsi, serta hak dari versi terbaru ({source}). Anda kemudian dapat menyuntingnya. Artikel tetap menggunakan versi yang ada hingga penyunting menggantinya."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Versi baru mempertahankan posisi berkas ini di pustaka dan menyalin teks alternatif, keterangan, deskripsi, serta hak dari versi terbaru ({source}). Anda kemudian dapat menyuntingnya. Artikel tetap menggunakan versi yang ada hingga penyunting menggantinya.",
+    "{count} of {limit} selected": "{count} dari {limit} dipilih",
+    "Deselect extra files before continuing.": "Batalkan pilihan berkas yang berlebih sebelum melanjutkan.",
+    "Continue without unavailable defaults": "Lanjutkan tanpa nilai bawaan yang tidak tersedia",
+    "Track type": "Jenis trek",
+    "Captions": "Teks tertutup",
+    "Tracks remaining: {count}": "Sisa trek: {count}",
+    "Use each language only once per track type.": "Gunakan setiap bahasa hanya sekali untuk tiap jenis trek."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3237,7 +3311,8 @@
     "Selected locations will change when you save this menu with items.": "Lokasi yang dipilih akan berubah saat Anda menyimpan menu ini beserta itemnya.",
     "Add an item before assigning this menu to a display location.": "Tambahkan item sebelum menetapkan lokasi tampilan menu ini.",
     "The menu was saved, but its display locations could not be updated.": "Menu disimpan, tetapi lokasi tampilannya tidak dapat diperbarui.",
-    "Retry display locations": "Coba perbarui lagi lokasi tampilan"
+    "Retry display locations": "Coba perbarui lagi lokasi tampilan",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Tanpa penetapan, lokasi ini tetap menampilkan menu dengan kunci yang sama. Pilih pengganti di Kelola lokasi."
   },
   "features/overview/overview-messages": {
     "Overview": "Ringkasan",
@@ -3324,8 +3399,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Tidak ada folder cadangan yang ditetapkan untuk meja.",
     "The backup folder cannot be read.": "Backup folder tidak dapat dibaca.",
-    "No complete backup of this site yet.": "Belum ada backup lengkap dari situs ini.",
-    "Latest complete backup: {date}": "Jumlah Penambahan Jumlah: {date}",
     "No mail worker has reported recently.": "Tidak ada karyawan surat yang melaporkan baru-baru ini.",
     "The mail workers have no transport configured.": "Karyawan pos tidak memiliki transportasi yang dikonfigurasi.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Hasil yang tidak diketahui: {unknown} · Gagal: {failed}",
@@ -3349,7 +3422,11 @@
     "Top articles": "Artikel Top",
     "No views in the last 7 days.": "Tidak ada komentar dalam 7 hari terakhir.",
     "View all statistics": "Lihat semua statistik",
-    "Could not load the statistics.": "Tidak bisa mengisi statistik."
+    "Could not load the statistics.": "Tidak bisa mengisi statistik.",
+    "Overdue publications": "Penerbitan yang terlambat",
+    "Still pending since {date}": "Masih tertunda sejak {date}",
+    "No backup manifest for this site yet.": "Belum ada manifes cadangan untuk situs ini.",
+    "Latest backup manifest: {date}": "Manifes cadangan terbaru: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Pohon halaman",
@@ -3473,7 +3550,9 @@
     "Spaces left in the tree: {remaining}": "Sisa tempat dalam hierarki: {remaining}",
     "Select fewer pages to fit the tree.": "Pilih lebih sedikit halaman agar muat dalam hierarki.",
     "Menu language": "Menu Bahasa",
-    "Pages without a menu in their language show no navigation links.": "Halaman tanpa menu dalam bahasanya tidak menampilkan tautan navigasi."
+    "Pages without a menu in their language show no navigation links.": "Halaman tanpa menu dalam bahasanya tidak menampilkan tautan navigasi.",
+    "Position {position}.": "Posisi {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Struktur halaman berubah. Tinjau pengaturan turunan yang diperbarui sebelum menyimpan lagi."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3918,7 +3997,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Diwarisi"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4127,7 +4207,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Batalkan reservasi untuk {name} dan bebaskan kunci serta alamatnya?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Hapus {name} dari direktori? Instalasi dan rute yang sudah diterapkan akan tetap utuh.",
     "Directory entry removed.": "Entri direktori dihapus.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Entri ini tidak dapat dihapus. Segarkan daftar situs untuk memeriksa perubahan. Reservasi tidak dapat dibatalkan setelah penyediaan dimulai."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Entri ini tidak dapat dihapus. Segarkan daftar situs untuk memeriksa perubahan. Reservasi tidak dapat dibatalkan setelah penyediaan dimulai.",
+    "Installed, awaiting routing": "Terpasang, menunggu perutean",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Terapkan rute untuk kedua alamat dengan pemetaan backend atau perute eksternal Anda. Periksa halaman publik dan proses masuk ke panel admin sebelum mengaktifkan.",
+    "Activate {name}": "Aktivitas {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Sudahkah Anda memeriksa halaman publik dan proses masuk ke panel admin untuk {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Situs ini tidak dapat diaktifkan. Segarkan daftar situs dan periksa alamatnya.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Lanjutkan penyiapan dengan basis data asal. Reservasi ini sudah terikat.",
+    "The reservation changed. Review its updated status.": "Reservasi berubah. Tinjau status terbarunya."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permanen yang tertutup",
@@ -4261,7 +4348,8 @@
     "Not ready": "Belum siap",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Perubahan berlaku di semua server. Kredensial koneksi dan model terpasang dikelola oleh operator server.",
     "Desired mode: {mode}": "Mode yang diinginkan: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Pencarian dengan pemeringkatan tersedia dalam beberapa bahasa. Bahasa lain menggunakan pencarian kata kunci."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Pencarian dengan pemeringkatan tersedia dalam beberapa bahasa. Bahasa lain menggunakan pencarian kata kunci.",
+    "Last successful build": "Pembuatan indeks terakhir yang berhasil"
   },
   "features/settings/settings-messages": {
     "General": "Jenderal",
@@ -4315,7 +4403,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Komentar baru menunggu di filter pendukung kotak Diskusi artikel sampai seseorang menyetujui mereka.",
     "Comments per group: {client} · across the site: {site}": "Komentar per kelompok: {client} · di seluruh situs: {site}",
     "Administration email address": "Administrasi Email",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Ditampilkan kepada operator sebagai kontak situs. Pressprout tidak mengirimkan surat kepadanya; setiap pemberitahuan menamai penerima sendiri.",
     "Enter one address such as owner@example.com, or leave it empty.": "Masukkan satu alamat seperti owner@example.com, atau biarkan kosong.",
     "Timezone": "Sabuk Waktu",
     "Universal time is {time}.": "Waktu universal adalah {time}.",
@@ -4331,7 +4418,18 @@
     "Custom {format}": "Koperasi {format}",
     "Preview:": "Untuk preview:",
     "Use at least one format letter, on one line, up to 64 characters.": "Gunakan setidaknya satu huruf format, pada satu baris, hingga 64 karakter.",
-    "Latest saved date and time settings": "Pengaturan tanggal dan waktu yang terakhir disimpan"
+    "Latest saved date and time settings": "Pengaturan tanggal dan waktu yang terakhir disimpan",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Pengaturan email dan tanggal disimpan. Judul dan slogan situs tidak disimpan.",
+    "Removed language: {language}": "Bahasa yang dihapus: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Bahasa ini telah dihapus. Salin teks yang Anda perlukan sebelum membuang perubahan ini.",
+    "Discard edits for {language}": "Buang perubahan untuk {language}",
+    "Pending administration email": "Email administrasi yang menunggu konfirmasi",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Masukkan kode yang dikirim ke {email} dalam 24 jam. Alamat saat ini tetap aktif hingga dikonfirmasi.",
+    "Confirmation code": "Kode konfirmasi",
+    "Confirm address": "Konfirmasi alamat",
+    "Resend code": "Kirim ulang kode",
+    "Cancel address change": "Batalkan perubahan alamat",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Pemberitahuan situs dikirim ke alamat ini. Jika notifikasi diaktifkan, alamat baru harus dikonfirmasi sebelum dapat menerima pemberitahuan."
   },
   "features/settings/modules-messages": {
     "Modules": "Modul",
@@ -4533,7 +4631,6 @@
     "Which articles": "Artikel apa yang",
     "Published and drafts": "Publikasi dan Rencana",
     "Published only": "Publikasi Hanya",
-    "Never published drafts": "Tidak pernah diterbitkan rancangan",
     "All content types": "Semua jenis konten",
     "Content types to export": "Jenis Konten untuk Ekspor",
     "Download WXR": "Download dari WXR",
@@ -4541,8 +4638,6 @@
     "The backups folder could not be read.": "Backup folder tidak dapat dibaca.",
     "Loading backups…": "Menggunakan Backup...",
     "Could not load the backup status.": "Tidak dapat mengisi status backup.",
-    "Latest complete backup of this site: {date} ({relative}).": "Backup lengkap terbaru dari situs ini: {date} ( {relative} ).",
-    "No complete backup of this site is in the backups folder.": "Tidak ada backup lengkap dari situs ini dalam folder backup.",
     "Bundles in the backups folder": "Bundle dalam folder backup",
     "Bundle": "Bundel",
     "Created at": "Dibuat di",
@@ -4550,7 +4645,6 @@
     "Modules": "Modulasi",
     "Inventory": "Penemuan",
     "State": "Negara",
-    "Complete": "lengkap",
     "Another site": "Situs lain",
     "No manifest": "Tidak ada manifestasi",
     "Unreadable manifest": "Manifesto yang tidak dapat dibaca",
@@ -4655,7 +4749,25 @@
     "Older imports": "Impor terdahulu",
     "Details omitted from the report: {count}": "Detail yang tidak disertakan dalam laporan: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Aturan ini diubah di tempat lain. Pilih Sunting di daftar yang telah disegarkan, tinjau nilai terbaru, lalu terapkan kembali perubahan Anda.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Hasil pencadangan {bundle} belum diketahui. Segarkan folder dan periksa paket sebelum mencoba lagi."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Hasil pencadangan {bundle} belum diketahui. Segarkan folder dan periksa paket sebelum mencoba lagi.",
+    "Currently unpublished": "Saat ini tidak diterbitkan",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Hanya gambar publik dalam teks yang disertakan. Pastikan situs asal tetap dapat diakses saat mengimpor lampiran. Gunakan paket konten untuk memindahkan bidang antarsitus Pressprout.",
+    "Retry export preview": "Ulangi pratinjau ekspor",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Artikel: {articles}. Posisi halaman hilang: {positions}. Baris bidang diabaikan: {fields}. Gambar dalam teks diabaikan: {images}.",
+    "Preparing export preview…": "Menyiapkan pratinjau ekspor…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Manifes cadangan terbaru untuk situs ini: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "Tidak ada manifes cadangan untuk situs ini di folder cadangan.",
+    "Manifest only": "Hanya manifes",
+    "Verify files": "Verifikasi berkas",
+    "Checking backup {name}…": "Memeriksa cadangan {name}…",
+    "Inventory and files verified for {name}.": "Inventaris dan berkas untuk {name} telah diverifikasi.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Tidak dapat memverifikasi {name}. Simpan cadangan lama hingga Anda memeriksa berkasnya.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Ganti nama folder ini di server dengan nama seperti Before-upgrade, lalu segarkan.",
+    "This redirect already exists. Use Change status to edit it.": "Pengalihan ini sudah ada. Gunakan Ubah status untuk mengeditnya.",
+    "This address is already in use. Choose a different source path.": "Alamat ini sudah digunakan. Pilih jalur sumber lain.",
+    "All listed paths are hidden by the bot filter.": "Filter bot menyembunyikan semua jalur dalam daftar.",
+    "Next 100 paths": "100 jalur berikutnya",
+    "Previous 100 paths": "100 jalur sebelumnya"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomisasi",
@@ -4768,7 +4880,12 @@
     "This address names no taxonomy.": "Nama ini tidak memiliki taksonomi.",
     "Current parent": "Induk saat ini",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Kolom khusus yang disimpan dan pengalihan dari alamat arsip sebelumnya dalam bahasa ini akan dihapus.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Kategori anak hanya naik satu tingkat saat terjemahan terakhir kategori induknya dihapus."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Kategori anak hanya naik satu tingkat saat terjemahan terakhir kategori induknya dihapus.",
+    "Tags merged.": "Tag digabungkan.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Gabungkan “{source}” ke “{target}” dalam bahasa {language}? Artikel: {articles}. Jadwal: {schedules}. Tautan menu: {links}. Tag sumber beserta alamat arsipnya akan dihapus.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Tag tidak dapat digabungkan. Tinjau tag saat ini dan penggunaannya sebelum mencoba lagi.",
+    "Merge into": "Gabungkan ke",
+    "Merge tags": "Gabungkan tag"
   },
   "features/themes/themes-messages": {
     "Themes": "Tema yang",
@@ -5010,7 +5127,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Masukkan keluarga font yang dipisahkan oleh kompas; kutipan nama dengan ruang.",
     "Choose one of the options.": "Pilih salah satu opsi.",
     "Review restore to default": "Tinjau pemulihan ke nilai bawaan",
-    "Save or discard changes before activating a release.": "Simpan atau buang perubahan sebelum mengaktifkan rilis."
+    "Save or discard changes before activating a release.": "Simpan atau buang perubahan sebelum mengaktifkan rilis.",
+    "View release {version}": "Lihat rilis {version}",
+    "Reinstall this exact release to roll back.": "Pasang ulang rilis yang sama persis ini untuk mengembalikan versi."
   },
   "features/types/types-messages": {
     "All types": "Semua jenis",
@@ -5465,7 +5584,11 @@
     "Hide from editor": "Sembunyikan dari penyunting",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Nilai tetap tersedia untuk tema dan API. Hanya kolom opsional tanpa nilai bawaan atau aturan yang bergantung padanya yang dapat disembunyikan.",
     "New fields on a registered type must be optional.": "Kolom baru pada jenis terdaftar harus bersifat opsional.",
-    "A saved optional field can become required only with conditional logic.": "Kolom opsional yang sudah disimpan hanya dapat diwajibkan melalui logika bersyarat."
+    "A saved optional field can become required only with conditional logic.": "Kolom opsional yang sudah disimpan hanya dapat diwajibkan melalui logika bersyarat.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Kedua editor mengubah judul. Jika Anda mempertahankan perubahan, “{title}” akan diganti.",
+    "Author credits": "Kredit penulis",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Masukkan satu nama per baris sesuai urutan tampilan. Kredit publik ini tidak bergantung pada pemilik artikel.",
+    "Add author credits": "Tambahkan kredit penulis"
   },
   "features/users/identity-messages": {
     "Add role": "Tambahkan peran",
@@ -5605,7 +5728,6 @@
     "Review requests": "Permohonan Revisi",
     "When someone asks you, or everyone who may publish, to review a draft.": "Ketika seseorang meminta Anda, atau siapa pun yang mungkin menerbitkan, untuk meninjau draft.",
     "Publications": "Publikasi",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Ketika orang lain menerbitkan artikel Anda, atau publikasi yang dijadwalkan berjalan langsung.",
     "Save notifications": "Simpan Notifikasi",
     "Notifications saved.": "Pemberitahuan yang diselamatkan.",
     "Check your current password and try again.": "Periksa password Anda saat ini dan coba lagi.",
@@ -5613,7 +5735,10 @@
     "Your notifications changed in another window. Reload the page.": "Pemberitahuan Anda berubah di jendela lain. mengisi ulang halaman.",
     "Too many attempts. Wait a while and try again.": "Terlalu banyak upaya. Tunggu sebentar dan coba lagi.",
     "Could not save your notifications.": "Tidak bisa menyimpan pemberitahuan Anda.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Pemberitahuan keamanan tentang alamat pemulihan dan autentikator Anda selalu pergi ke alamat pemulihan Anda."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Pemberitahuan keamanan tentang alamat pemulihan dan autentikator Anda selalu pergi ke alamat pemulihan Anda.",
+    "Review decisions": "Keputusan tinjauan",
+    "When a reviewer approves your revision or requests changes.": "Saat peninjau menyetujui revisi Anda atau meminta perubahan.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Saat orang lain menerbitkan artikel milik Anda atau yang Anda ikuti, atau saat artikel itu terbit sesuai jadwal."
   },
   "features/users/users-messages": {
     "Users": "Pengguna",
@@ -5863,7 +5988,13 @@
     "All languages or one language": "Semua bahasa atau satu bahasa",
     "An invitation or password reset link still works. Ask them to check their mail.": "Tautan undangan atau pengaturan ulang kata sandi masih berlaku. Minta pengguna memeriksa emailnya.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Perangkat Anda hilang? Minta administrator lain mengatur ulang autentikator Anda di menu Pengguna. Operator server juga dapat menjalankan pressprout user authenticator-reset setelah memverifikasi identitas Anda.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Tidak dapat keluar dari semua sesi lain. Pilih “Keluar dari semua sesi lain” untuk mencoba lagi."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Tidak dapat keluar dari semua sesi lain. Pilih “Keluar dari semua sesi lain” untuk mencoba lagi.",
+    "Use up to 128 characters without control characters.": "Gunakan maksimal 128 karakter tanpa karakter kontrol.",
+    "View owned articles": "Lihat artikel yang dimiliki",
+    "Staff display name": "Nama tampilan staf",
+    "Leave blank to use your username in the staff directory.": "Kosongkan untuk menggunakan nama pengguna Anda di direktori staf.",
+    "Save display name": "Simpan nama tampilan",
+    "Display name saved.": "Nama tampilan disimpan."
   },
   "field-default": {
     "Enter valid text without null characters.": "Masukkan teks yang valid tanpa karakter null.",
@@ -5974,7 +6105,15 @@
     "{agent}, on behalf of {editor}": "{agent}, atas nama {editor}",
     "{agent}, on behalf of a removed account": "{agent}, atas nama akun yang dihapus",
     "Assigned term IDs": "ID istilah yang ditetapkan",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revisi {revision} tidak dapat dipulihkan karena bagian yang dapat digunakan kembali telah dihapus permanen."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revisi {revision} tidak dapat dipulihkan karena bagian yang dapat digunakan kembali telah dihapus permanen.",
+    "Selected historical shared edition": "Edisi bersama terdahulu yang dipilih",
+    "Comparison historical shared edition": "Edisi bersama terdahulu untuk perbandingan",
+    "Saved draft shared edition": "Edisi bersama draf tersimpan",
+    "The shared editions differ.": "Edisi bersama berbeda.",
+    "Text changes from the selected revision": "Perubahan teks sejak revisi yang dipilih",
+    "Block {number}": "Blok {number}",
+    "Removed": "Dihapus",
+    "Added": "Ditambahkan"
   },
   "image-picker-messages": {
     "Preview image": "Preview gambar",
@@ -6357,7 +6496,10 @@
     "Untitled article": "Artikel yang tidak terdaftar",
     "Ends": "Akhirnya",
     "Load more schedules": "Menampilkan lebih banyak jadwal",
-    "Load more schedules to see the rest of this day.": "Muat jadwal lainnya untuk melihat sisa jadwal hari ini."
+    "Load more schedules to see the rest of this day.": "Muat jadwal lainnya untuk melihat sisa jadwal hari ini.",
+    "Change time": "Ubah waktu",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Hanya waktu terjadwal yang berubah. Tindakan, revisi, jalur, visibilitas, dan waktu selesai yang disimpan tetap sama.",
+    "Withdrawal if publication succeeds": "Penarikan jika penerbitan berhasil"
   },
   "schema-messages": {
     "text": "Teks",
@@ -6645,7 +6787,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Lepaskan edisi ini? Untuk menghubungkan kembali, diperlukan pembaruan bertanda tangan yang lebih baru dari sumber yang sama dan persetujuan baru.",
     "Local excerpt": "Kutipan lokal",
     "Incoming excerpt": "Kutipan masuk",
-    "Renew subscription": "Perpanjang langganan"
+    "Renew subscription": "Perpanjang langganan",
+    "The proposal changed. Review generation {generation} before continuing.": "Usulan berubah. Tinjau generasi {generation} sebelum melanjutkan."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Tanda-tanda terpisah dengan kompas.",
@@ -6874,7 +7017,9 @@
     "Refresh extension availability": "Perbarui ketersediaan ekstensi",
     "The operation did not complete. Review your preserved draft before trying again.": "Operasi tidak selesai. Tinjau draf yang dipertahankan sebelum mencoba lagi.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Waktu operasi habis. Draf Anda dipertahankan. Coba lagi saat Anda siap.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Catatan ini telah berubah. Draf Anda dipertahankan. Tinjau sebelum mencoba lagi."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Catatan ini telah berubah. Draf Anda dipertahankan. Tinjau sebelum mencoba lagi.",
+    "Loading installed extensions…": "Memuat ekstensi terpasang…",
+    "Could not load installed extensions.": "Tidak dapat memuat ekstensi terpasang."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Kesiapan perayap",
@@ -7008,7 +7153,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Masa berlaku ini hanya sesuai untuk HTTP. Untuk MCP, persingkat masa berlaku menjadi maksimal 30 hari sejak pembuatan.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Periode 30 hari untuk MCP telah berakhir. Buat kunci baru untuk MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Batas jumlah kunci tercapai. Cabut kunci yang tidak digunakan agar tersedia ruang untuk kunci aktif. Jika batas penyimpanan tercapai, tunggu hingga riwayat kunci kedaluwarsa.",
-    "This key is inactive. Revoke it and create a replacement.": "Kunci ini tidak aktif. Cabut dan buat kunci pengganti."
+    "This key is inactive. Revoke it and create a replacement.": "Kunci ini tidak aktif. Cabut dan buat kunci pengganti.",
+    "Use {language}": "Gunakan {language}",
+    "Enter a language tag such as en-US.": "Masukkan tag bahasa seperti en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Tautkan ke edisi bahasa yang sudah ada",
@@ -7117,7 +7264,9 @@
     "Changes without approval": "Perubahan tanpa persetujuan",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Sesuai izin yang dimiliki, agen ini dapat melewati persetujuan untuk menerbitkan, membatalkan penerbitan, menjadwalkan, membatalkan jadwal, memindahkan artikel ke Sampah, membuat jenis konten, memperbarui skema, menyimpan desain, dan membersihkan cache.",
     "Allow changes without approval": "Izinkan perubahan tanpa persetujuan",
-    "Require approval for changes": "Wajibkan persetujuan untuk perubahan"
+    "Require approval for changes": "Wajibkan persetujuan untuk perubahan",
+    "Publication may have changed. Check the article before retrying.": "Publikasi mungkin berubah. Periksa artikel sebelum mencoba lagi.",
+    "Show full value": "Tampilkan nilai lengkap"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7300,13 +7449,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Mode lanjutan dapat memuat tag Google dan Microsoft sebelum pengunjung memilih. Izin penyimpanan mengikuti sinyal persetujuan yang dikonfigurasi.",
+    "Can load before a choice": "Dapat dimuat sebelum pengunjung memilih"
   },
   "queue#screen": {
     "Load more": "Muat lagi",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7370,7 +7520,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Hasilnya",
-    "Duration": "Durasi"
+    "Duration": "Durasi",
+    "Retry failed jobs in {queue}": "Ulangi pekerjaan yang gagal di {queue}",
+    "Retried {retried} · Skipped {skipped}": "Diulang {retried} · Dilewati {skipped}",
+    "Delayed": "Ditunda",
+    "Available at": "Tersedia pada",
+    "Previous page": "Halaman sebelumnya",
+    "Next page": "Halaman berikutnya",
+    "Ready or delayed": "Siap atau ditunda"
   },
   "audit#screen": {
     "Load more": "Muat lagi",
@@ -7399,7 +7556,12 @@
     "Redirect removed": "Pengalihan dihapus",
     "Host ID": "Pengunjung ID",
     "Deleted revisions": "Revisi yang dihapus",
-    "Deleted audit entries": "Entri audit yang dihapus"
+    "Deleted audit entries": "Entri audit yang dihapus",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Periksa kotak masuk persetujuan untuk melihat permintaan dan keputusan agen. Pembersihan dapat menghapus permintaan tujuh hari setelah keputusan dibuat.",
+    "Custom action": "Tindakan kustom",
+    "Exact action": "Nama tindakan persis",
+    "From site date": "Mulai tanggal situs",
+    "Before site date": "Sebelum tanggal situs"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7444,7 +7606,8 @@
     "Webhook updated.": "Webhook diperbarui.",
     "Leave blank to keep the current signing secret.": "Kosongkan untuk mempertahankan rahasia penandatanganan saat ini.",
     "Enable the webhook before sending a test.": "Aktifkan webhook sebelum mengirim pengujian.",
-    "Delivery reference": "Referensi pengiriman"
+    "Delivery reference": "Referensi pengiriman",
+    "This webhook changed. Refresh the list and choose Edit again.": "Webhook ini berubah. Segarkan daftar dan pilih Edit lagi."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7488,7 +7651,8 @@
     "Turn off notifications": "Nonaktifkan notifikasi",
     "Disable": "Disable",
     "Form disabled.": "Formulir dinonaktifkan.",
-    "Load more": "Muat lainnya"
+    "Load more": "Muat lainnya",
+    "Delete the form “{title}”?": "Hapus formulir “{title}”?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7734,6 +7898,8 @@
     "Reconnect Google": "Hubungkan kembali Google",
     "Disconnect Google": "Putuskan koneksi Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Putuskan koneksi Google serta hapus kredensial tersimpan dan laporan dalam cache? Tag pengukuran di situs ini akan tetap terpasang.",
-    "Google disconnected.": "Koneksi Google diputus."
+    "Google disconnected.": "Koneksi Google diputus.",
+    "Showing the previous report for {days} days.": "Menampilkan laporan sebelumnya untuk {days} hari.",
+    "Referral counts are unavailable.": "Jumlah rujukan tidak tersedia."
   }
 }

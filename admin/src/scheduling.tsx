@@ -1,5 +1,4 @@
 import {useEffect, useMemo, useState} from "react";
-import type {FormEvent} from "react";
 import {api, APIError, errorText} from "./api";
 import type {Article} from "./api";
 import {PublicationEventLink} from "./publication-events";
@@ -15,6 +14,7 @@ export interface Schedule {
   generation: number; state: string; revision: number; path: string;
   visibility: string; due_at: string; timezone: string; failure_reason?: string; publication_event_id?: string;
   action: ScheduleAction; end_at?: string; window_started_at?: string; window_publication_event_id?: string;
+  expected_public_revision?: number; expected_publication_generation?: number;
   warnings?: string[];
 }
 
@@ -25,7 +25,7 @@ export function instantLabel(instant: string, zone: string, locale: string) {
 }
 
 const actionLabels = {publish: "Publish", replace: "Replace live edition", withdraw: "Withdraw live edition"} as const;
-const scheduleIssues: Record<string, ScheduleMessage> = {
+export const scheduleIssues: Record<string, ScheduleMessage> = {
   edition_changed: "The pinned edition changed before this action ran.",
   window_elapsed: "The publication window ended before launch.",
   grant_revoked: "The scheduler’s publication permission changed before this action ran.",
@@ -109,9 +109,8 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
     } finally { setBusy(false); }
   };
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!withdrawing && !path) { setProblem("Enter a publication path before scheduling."); return; }
+  const submit = (move?: Schedule) => {
+    if (!move && !withdrawing && !path) { setProblem("Enter a publication path before scheduling."); return; }
     const date = chooseInstant(instants, selectedInstant);
     if (instants.length > 1 && !date) {
       setProblem("Choose which occurrence of this local time to schedule.");
@@ -119,6 +118,17 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
     }
     if (!date || date <= new Date()) {
       setProblem("Choose a valid future time in your local time zone.");
+      return;
+    }
+    if (move) {
+      if (move.end_at && date >= new Date(move.end_at)) {
+        setProblem("Choose a valid end time after publication. If the local time repeats, choose its occurrence.");
+        return;
+      }
+      const {action, generation, timezone, revision, path, visibility, end_at, expected_public_revision, expected_publication_generation} = move;
+      const edition = action === "publish" ? {} : {expected_public_revision, expected_publication_generation};
+      void update("PUT", {action, expected_generation:generation, timezone, due_at:date.toISOString(), ...edition,
+        ...(action === "withdraw" ? {} : {revision, path, visibility, end_at})});
       return;
     }
     const endDate = withdrawing || !end ? undefined : chooseInstant(endInstants, selectedEnd);
@@ -154,7 +164,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
         if (window.confirm(t("Cancel this scheduled action?"))) void update("DELETE", {expected_generation: schedule.generation});
       }}>{t("Cancel schedule")}</button>}
     </>}
-    <form onSubmit={submit}>
+    <form onSubmit={event => { event.preventDefault(); submit(); }}>
       {liveEdition && <label>{t("Scheduled action")}<select value={action} onChange={event => {
         setSelectedAction(event.target.value === "withdraw" ? "withdraw" : "replace");
         setProblem("");
@@ -170,6 +180,10 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       <ScheduleOccurrence label={t("Occurrence")} instants={instants} value={selectedInstant} disabled={disabled} onChange={instant => {
         setOccurrence({instant, version: article.version}); setProblem("");
       }} />
+      {schedule?.state === "pending" && <>
+        <button type="button" disabled={disabled} onClick={() => submit(schedule)}>{t("Change time")}</button>
+        <p className="ps-muted">{t("Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.")}</p>
+      </>}
       {!withdrawing && <>
         <label>{t("End at (optional)")}<input type="datetime-local" value={end} onChange={event => {
           setEnd(event.target.value); setEndOccurrence(undefined); setProblem("");

@@ -18,6 +18,10 @@ test("server HTML revalidates current publications, keeps credentials private an
     if (endpoint === "navigation") return send({ items: [{ label: "Story", url: cms + "/en/story" }] });
     if (endpoint === "content" || endpoint === "search") {
       if (invalidCursor) { res.statusCode = 400; return send({ error: "invalid cursor" }); }
+      if (url.searchParams.get("q") === "missing") return send({ items: [] });
+      if (url.searchParams.get("after") === "second+page" && url.searchParams.get("type") === "post") {
+        return send({ items: [{ id: "second", title: "Typed post", canonical_url: cms + "/en/second" }] });
+      }
       return send({ items: [], next_cursor: "second+page" });
     }
     if (endpoint === "content/resolve") {
@@ -48,6 +52,16 @@ test("server HTML revalidates current publications, keeps credentials private an
     for (const query of ["path=", "path=%2Fen%2Fstory&collection=http%3A%2F%2F%5B", "locale=en&locale=ar", "software_release=", "collection=", "path=%2Fen%2Fstory&q=x", "path=%2Fen%2Fstory&collection=" + encodeURIComponent(cms + "/api/v1/settings")]) {
       response = await fetch(reader + "/?" + query); assert.equal(response.status, 400, query); assert.equal(response.headers.get("Cache-Control"), "no-store"); await response.text();
     }
+    response = await fetch(reader + "/?locale=en&type=post&q=story"); html = await response.text();
+    assert.doesNotMatch(html, /No stories/);
+    assert.match(html, /name="type"[^>]*checked[^>]*value="post"|checked[^>]*name="type"[^>]*value="post"/);
+    assert.match(html, /type=post&amp;q=story&amp;after=second%2Bpage/);
+    html = await (await fetch(reader + "/?locale=en&type=post&q=story&after=second%2Bpage")).text();
+    assert.match(html, /Typed post/);
+    assert.doesNotMatch(html.match(/<form.*?<\/form>/s)[0], /name="after"/);
+    html = await (await fetch(reader + "/?locale=en&q=missing")).text();
+    assert.match(html, /No stories match your search/);
+    assert.doesNotMatch(html, /name="type"/);
     response = await fetch(reader + "/?locale=en&software_release=v1.0.0&topic_id=install"); html = await response.text(); assert.equal(response.status, 200); assert.match(html, /software_release=v1.0.0&amp;topic_id=install&amp;after=second%2Bpage/);
     invalidCursor = true; response = await fetch(reader + "/?after=old"); assert.equal(response.status, 400); await response.text(); invalidCursor = false;
     futureBody = true; response = await fetch(target); assert.equal(response.status, 200); html = await response.text(); assert.match(html, /Some parts of this story/); assert.match(html, /Read on the original site/);

@@ -87,7 +87,11 @@ export async function boundedRequest(
     }
     if (!response.ok) {
       throw new ExtensionProblem(
-        response.status === 401
+        response.status === 422 && (payload as {type?: unknown} | null)?.type === "urn:pressprout:problem:public-view-too-large"
+          ? "public-view-too-large"
+          : response.status === 400 || response.status === 422
+          ? "rejected"
+          : response.status === 401
           ? "unauthorized"
           : response.status === 403
           ? "forbidden"

@@ -4,6 +4,52 @@ import {id, isoDay, model, openDesk, origin, today} from "./downloads-fixture.mj
 
 const day = 86_400_000;
 
+for (const creating of [false, true]) test(`Download last slot during ${creating ? "creation" : "a concurrent limits edit"}`, {timeout: 90_000}, async () => {
+  const {browser, page, errors, data} = await openDesk();
+  const item = data.packages[0];
+  const files = Array.from({length:49}, (_, index) => ({...data.library[0], version_id:id(101 + index), name:`test-${index}.pdf`}));
+  const picker = page.getByRole("dialog");
+  const pick = name => picker.getByRole("button", {name, exact:true}).press("Space");
+  try {
+    if (creating) {
+      data.library.push(...files);
+      await page.goto(origin + "/admin/downloads/new");
+      await page.getByRole("button", {name:"Choose files from the media library"}).click();
+      for (const file of files) await pick(file.name);
+      await picker.getByRole("button", {name:"Use these files"}).click();
+      await page.getByRole("button", {name:"Add more files"}).click();
+    } else {
+      Object.assign(item, {versions:files, version_count:49, grant_quota:0, grants_issued:0, download_limit:0});
+      data.grants = [];
+      await page.goto(origin + "/admin/downloads/" + item.package_id);
+      await page.getByLabel("Grant quota", {exact:true}).fill("100");
+      Object.assign(item, {revision:2, download_limit:5});
+      await page.getByRole("button", {name:"Add version from the media library"}).click();
+    }
+    await pick("field-guide-v3.pdf");
+    await pick("seed-list.csv");
+    await picker.getByRole("alert").filter({hasText:"Deselect extra files"}).waitFor();
+    const confirm = picker.getByRole("button", {name:creating ? "Use these files" : "Add to download"});
+    assert.equal(await confirm.isDisabled(), true);
+    await pick("field-guide-v3.pdf");
+    await confirm.click();
+    if (creating) {
+      await page.getByRole("button", {name:"Create download"}).click();
+      await page.waitForURL(origin + "/admin/downloads/" + id(50) + "?created=1");
+      assert.deepEqual(data.created.version_ids, [...files.map(file => file.version_id), id(21)]);
+    } else {
+      await page.getByRole("status").filter({hasText:"Version added."}).waitFor();
+      assert.deepEqual(data.added, [id(21)]);
+      await page.getByRole("button", {name:"Save limits"}).click();
+      await page.getByText("The download changed elsewhere and was reloaded.").waitFor();
+      assert.equal(data.limits[0].tag, '"1"');
+      assert.equal(item.download_limit, 5);
+      assert.equal(await page.getByLabel("Download limit per grant", {exact:true}).inputValue(), "5");
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("Edit download adds versions, revokes grants, sets the password and shows statistics", {timeout: 90_000}, async () => {
   const {browser, page, requests, errors, data} = await openDesk();
   try {

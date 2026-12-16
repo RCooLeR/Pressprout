@@ -93,7 +93,7 @@ export function NotificationSettings({onDirty, onBusy}: {onDirty: (dirty: boolea
       </div>
       <aside className="ps-mail-aside">
         <PostBox title={t("Sending")}>
-          <form onSubmit={event => { event.preventDefault(); if (dirty || settings.version === 0) void save(); }}>
+          <form onSubmit={event => { event.preventDefault(); if (dirty || moved || settings.version === 0) void save(); }}>
             <FormTable className="ps-mail-form">
               <FormTableRow label={t("Sender address")} description={t("Notifications come from this address. The mail routes must accept it. Empty sends no notifications.")}>
                 {control => <input {...control} className="form-control" type="email" lang="en" autoComplete="off" maxLength={254} value={sender}
@@ -106,7 +106,7 @@ export function NotificationSettings({onDirty, onBusy}: {onDirty: (dirty: boolea
               </FormTableRow>
             </FormTable>
             <FormActions>
-              <button type="submit" className="ps-primary btn btn-primary" disabled={pending || (!dirty && settings.version > 0)}>{t("Save notification settings")}</button>
+              <button type="submit" className="ps-primary btn btn-primary" disabled={pending || (!dirty && !moved && settings.version > 0)}>{t("Save notification settings")}</button>
             </FormActions>
           </form>
         </PostBox>

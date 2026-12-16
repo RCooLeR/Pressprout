@@ -19,10 +19,12 @@ const maxManagedSecretBytes = 1024
 var managedSecretKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,47}$`)
 
 type mailSecretMeta struct {
-	Key       string `json:"key"`
-	Path      string `json:"path"`
-	Exists    bool   `json:"exists"`
-	UpdatedAt string `json:"updated_at,omitempty"`
+	BaseVersion   int64  `json:"base_version,omitempty"`
+	RoutesVersion int64  `json:"routes_version,omitempty"`
+	Key           string `json:"key"`
+	Path          string `json:"path"`
+	Exists        bool   `json:"exists"`
+	UpdatedAt     string `json:"updated_at,omitempty"`
 }
 
 func validManagedSecretKey(key string) bool {
@@ -125,16 +127,29 @@ func (a *API) saveMailSecret(w http.ResponseWriter, r *http.Request, p access.Pr
 		failure(w, err)
 		return
 	}
-	// Best-effort bump of stored routes version if routes already exist so workers reload promptly.
-	if routes, err := a.store.MailRoutes(r.Context(), a.siteID); err == nil && routes.Version > 0 {
-		_, _ = a.store.ReloadMailRoutes(r.Context(), a.siteID, p.UserID, routes.Version)
-	}
-	writeJSON(w, http.StatusOK, mailSecretMeta{
-		Key:       key,
-		Path:      filepath.Join(a.mailSecretsDir, key),
-		Exists:    true,
+	meta := mailSecretMeta{
+		Key: key, Path: filepath.Join(a.mailSecretsDir, key), Exists: true,
 		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
-	})
+	}
+	routes, err := a.store.MailRoutes(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	used, err := mail.RoutesReferenceFile(routes.Document, meta.Path)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if used {
+		updated, err := a.store.ReloadMailRoutes(r.Context(), a.siteID, p.UserID, routes.Version)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		meta.BaseVersion, meta.RoutesVersion = routes.Version, updated.Version
+	}
+	writeJSON(w, http.StatusOK, meta)
 }
 
 func (a *API) deleteMailSecret(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -156,6 +171,20 @@ func (a *API) deleteMailSecret(w http.ResponseWriter, r *http.Request, p access.
 		return
 	}
 	defer func() { _ = root.Close() }()
+	routes, err := a.store.MailRoutes(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	used, err := mail.RoutesReferenceFile(routes.Document, filepath.Join(a.mailSecretsDir, key))
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if used {
+		problem(w, http.StatusConflict, "mail-file-in-use", "Detach this file from all connections and save the routes before deleting it.")
+		return
+	}
 	if err := root.Remove(key); err != nil && !errors.Is(err, os.ErrNotExist) {
 		failure(w, err)
 		return

@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "Stránka {page} · Počet záznamov: {count}",
     "Settings saved. Consent controls are still active.": "Nastavenia sa uložili. Správa súhlasov je stále aktívna.",
     "Settings saved. Could not verify whether consent controls are off.": "Nastavenia sa uložili. Nepodarilo sa overiť, či je správa súhlasov vypnutá.",
-    "Retry disabling consent": "Znova skúsiť vypnúť správu súhlasov"
+    "Retry disabling consent": "Znova skúsiť vypnúť správu súhlasov",
+    "Receipt ID": "Príjem ID",
+    "View policy": "Zobraziť pravidlá",
+    "Policy unavailable": "Pravidlá nie sú dostupné"
   },
   "features/article-history/messages": {
     "Read revision history": "Čítať históriu revízií",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "Použiť overovaciu aplikáciu",
     "Recovery code": "Záložný kód",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Platnosť tohto kľúča na nastavenie vypršala. Spustite nastavenie znova a nahraďte starý záznam v overovacej aplikácii.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Odkaz v pozvánke je neplatný alebo jeho platnosť vypršala. Na prihlasovacej stránke zadajte svoje používateľské meno a požiadajte o obnovenie hesla alebo požiadajte správcu webu o zaslanie odkazu na obnovenie hesla."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Odkaz v pozvánke je neplatný alebo jeho platnosť vypršala. Na prihlasovacej stránke zadajte svoje používateľské meno a požiadajte o obnovenie hesla alebo požiadajte správcu webu o zaslanie odkazu na obnovenie hesla.",
+    "Loading sign-in options…": "Načítavajú sa možnosti prihlásenia…",
+    "Could not load sign-in options.": "Možnosti prihlásenia sa nepodarilo načítať.",
+    "Opening organization sign-in…": "Otvára sa prihlásenie cez organizáciu…",
+    "Opening {provider}…": "Otvára sa služba {provider}…",
+    "Retry": "Skúsiť znova"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Previesť WordPress ACF text",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Toto pole sa zmenilo. Uložte svoje úpravy alebo požiadajte o nové návrhy po uložení.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Udržiavajte hraničné priestory s bohatým textom a štrukturálne prerušenia čiar nezmenené.",
     "The request could not be completed.": "Žiadosť sa nedalo dokončiť.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Pred pridaním textu do tela článku opravte jeho HTML alebo vráťte zmeny v kóde."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Pred pridaním textu do tela článku opravte jeho HTML alebo vráťte zmeny v kóde.",
+    "Stop": "Zastaviť"
   },
   "article-messages": {
     "Language": "Jazyk",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "Stiahnuť a zrušiť plánované zverejnenie",
     "Withdraw and keep scheduled publication": "Stiahnuť a zachovať plánované zverejnenie",
     "The restored draft omits terms no longer available in this language.": "Obnovený koncept neobsahuje termíny, ktoré už v tomto jazyku nie sú dostupné.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Pôvodná revízia nie je dostupná. Vaše úpravy sú stále uložené v tomto prehliadači, ale nemožno ich automaticky zlúčiť."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Pôvodná revízia nie je dostupná. Vaše úpravy sú stále uložené v tomto prehliadači, ale nemožno ich automaticky zlúčiť.",
+    "Publication notifications": "Oznámenia o publikovaní",
+    "Follow this article": "Sledovať tento článok",
+    "Enable Publications in your profile to receive email about articles you follow.": "Ak chcete dostávať e-maily o sledovaných článkoch, zapnite v profile možnosť Publikácie.",
+    "Manage preview links": "Spravovať odkazy na ukážku",
+    "Loading preview links…": "Načítavajú sa odkazy na ukážku…",
+    "No active preview links for this article in this session.": "V tejto relácii nie sú žiadne aktívne odkazy na ukážku tohto článku.",
+    "Revision {revision} · expires {time}": "Revízia {revision} · platí do {time}",
+    "Row {id}": "Riadok {id}",
+    "After publishing privately, set a publication password to give readers access.": "Po súkromnom publikovaní nastavte heslo publikácie, aby k nej mali čitatelia prístup.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "V externom návrhu zostáva skontrolovať: {parts}. Po uložení už tieto zmeny nebudú dostupné. Napriek tomu uložte alebo akciu zrušte a vráťte sa ku kontrole.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Odoslať možno iba prekladané polia. Skontrolujte položku JSON vlastných polí",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tu sa zobrazujú iba prekladané polia. Skopírované polia možno upraviť po vytvorení. Zdieľané polia používajú zdrojové vydanie. Vylúčené polia sa vynechajú."
   },
   "article-module-actions": {
     "Module actions": "Modulové akcie",
@@ -650,7 +671,9 @@
     "New publication password": "Nové heslo publikácie",
     "Change password": "Zmeniť heslo",
     "Set password": "Nastaviť heslo",
-    "Remove password": "Odstrániť heslo"
+    "Remove password": "Odstrániť heslo",
+    "The published edition changed.": "Publikované vydanie sa zmenilo.",
+    "Refresh publication details": "Obnoviť podrobnosti publikácie"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "mobilný",
     "{count} / {limit} characters": "{count} / {limit} znakov",
     "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO.",
-    "Suggested snippet from article text": "Navrhovaný úryvok z textu článku"
+    "Suggested snippet from article text": "Navrhovaný úryvok z textu článku",
+    "Canonical page": "Kanonická stránka",
+    "Use this page": "Použiť túto stránku"
   },
   "block-messages": {
     "Add media": "Pridať médiá",
@@ -766,7 +791,9 @@
     "Body HTML": "Telo HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Tento HTML nemôže byť zachovaný ako pôvodný obsah. Pokračujte v úprave kódu alebo obráťte tieto zmeny kódu.",
     "Revert code changes": "Zmeniť kód",
-    "Words: {count}": "Počet slov: {count}"
+    "Words: {count}": "Počet slov: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Kód nezobrazuje kotvy blokov ani nastavenia vzhľadu. Po preskupení obsahu ich skontrolujte v editore blokov.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Niektoré kotvy môžu patriť viacerým blokom. Pred uložením skontrolujte ich umiestnenie v editore blokov."
   },
   "classic-images": {
     "Image: {name}": "Obrázok: {name}",
@@ -915,7 +942,9 @@
     "Kept local · {path}": "Miestny domček {path}",
     "Detach edition": "Detach edícia",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Miestny koncept",
+    "Incoming text": "Prichádzajúci text"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Príslušenstvo pre automatickú kontrolu",
@@ -1100,7 +1129,10 @@
   "desk-language": {
     "Pressprout Admin": "Správa Pressprout",
     "Interface language": "Jazyk rozhrania",
-    "Browser default": "Jazyk prehliadača"
+    "Browser default": "Jazyk prehliadača",
+    "Loading {language}…": "Načítava sa jazyk {language}…",
+    "Could not load {language}.": "Jazyk {language} sa nepodarilo načítať.",
+    "Retry": "Skúsiť znova"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Prejsť na temnú tému",
@@ -1125,7 +1157,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Hľadanie článkov...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Na vyhľadávanie článkov použite najviac osem rôznych slov a 256 bajtov.",
+    "Could not search articles.": "Nedokázal som hľadať články.",
+    "Retry article search": "Znova vyhľadať články",
+    "View all matching articles": "Zobraziť všetky zodpovedajúce články"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulové blokové vysielanie hovorov: {count} .",
@@ -1191,7 +1228,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1207,7 +1243,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling je vypnutý.",
-    "HTML caching is disabled on this instance.": "V tejto inštancii je ukladanie HTML do vyrovnávacej pamäte vypnuté."
+    "HTML caching is disabled on this instance.": "V tejto inštancii je ukladanie HTML do vyrovnávacej pamäte vypnuté.",
+    "Clear all instance logs": "Vymazať všetky denníky inštancie",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Vymazať všetky denníky inštancie? Odstránia sa aj záznamy skryté filtrami a staršie záznamy mimo tohto zobrazenia."
   },
   "diagnostics": {
     "Module action": "Modul akcie",
@@ -1279,7 +1317,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Politika diskusie sa zmenila. Skontrolujte aktuálne nastavenie a uložte znova.",
     "Discussion status updated.": "Aktualizovaný stav diskusie.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Tento komentár sa zmenil, keď ste ho prehodnocovali. Skontrolujte aktuálny stav predtým, ako sa pokúsite znova.",
-    "Pending comments": "Čakajúce komentáre"
+    "Pending comments": "Čakajúce komentáre",
+    "Open discussion for {title}": "Otvoriť diskusiu k „{title}“"
   },
   "download-limits": {
     "Grant quota": "Grantová kvóta",
@@ -1362,7 +1401,11 @@
     "Replace the pending actions shown above": "Nahradiť vyššie uvedené čakajúce akcie",
     "End at (optional)": "Koniec na (voliteľné)",
     "End time occurrence": "Koniec času udalosti",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Vyberte platný dátum ukončenia po publikácii. Ak sa lokálny čas opakuje, vyberte jeho výskyt."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Vyberte platný dátum ukončenia po publikácii. Ak sa lokálny čas opakuje, vyberte jeho výskyt.",
+    "Schedule changed. Review this action before proposing a copy.": "Plán sa zmenil. Pred navrhnutím kópie skontrolujte túto akciu.",
+    "Propose refreshed copy": "Navrhnúť aktualizovanú kópiu",
+    "Superseded": "nahradené",
+    "Published, awaiting withdrawal": "Publikované, čaká na stiahnutie"
   },
   "editorial-review": {
     "Decision recorded": "Rozhodnutie zaznamenané",
@@ -1423,7 +1466,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Keď požiadate o kontrolu, táto aj každá ďalšia revízia článku bude pred zverejnením vyžadovať nezávislé schválenie.",
     "No independent publisher is available for this language.": "Pre tento jazyk nie je dostupný nezávislý vydavateľ.",
     "Update reviewer": "Zmeniť recenzenta",
-    "Reviewer updated.": "Recenzent bol zmenený."
+    "Reviewer updated.": "Recenzent bol zmenený.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Aktuálny koncept sa líši od zobrazeného. Pred kontrolou ho znova načítajte.",
+    "Reload draft": "Znova načítať koncept"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Nástroje na nakladanie s nástrojmi...",
@@ -1497,7 +1542,8 @@
     "The proposed image is unavailable as a cover.": "Navrhovaný obrázok nie je k dispozícii ako obal.",
     "The request could not be completed.": "Žiadosť sa nedalo dokončiť.",
     "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO.",
-    "Discard proposal and replace external access token": "Zahodiť návrh a nahradiť token na externý prístup"
+    "Discard proposal and replace external access token": "Zahodiť návrh a nahradiť token na externý prístup",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Pred pridaním textu do tela článku opravte jeho HTML alebo vráťte zmeny v kóde."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1650,7 +1696,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Zobrazenia článkov a vyhľadávania na webe sa počítajú, kým je zapnutý modul Analytika. Vypnutím v Nastaveniach › Moduly zostanú zachované už započítané štatistiky.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Lehota uchovávania vyhľadávaných výrazov za toto obdobie uplynula.",
+    "Search terms cover {from} to {to}.": "Vyhľadávané výrazy pokrývajú obdobie od {from} do {to}.",
+    "404 counts cover {from} to {to}.": "Počty chýb 404 pokrývajú obdobie od {from} do {to}.",
+    "All listed paths are hidden by the bot filter.": "Filter robotov skrýva všetky cesty v zozname.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Rebríček obsahuje najviac 100 ciest. Súbor CSV v Nástrojoch obsahuje všetky uchované cesty.",
+    "404 history has expired for this period.": "Lehota uchovávania histórie chýb 404 za toto obdobie uplynula."
   },
   "features/content/library/library-messages": {
     "All": "Všetky",
@@ -1679,14 +1731,10 @@
     "All languages": "Všetky jazyky",
     "Filter by category": "Filter podľa kategórie",
     "All categories": "Všetky kategórie",
-    "Filter by author": "Filter podľa autora",
-    "All authors": "Všetci autori",
     "Filter by date": "Filter podľa dátumu",
     "All dates": "Všetky dátumy",
     "Filter": "Filterový",
-    "Unknown author": "Neznámy autor",
     "Title": "Názov",
-    "Author": "Autorka",
     "Type": "Typ",
     "Categories": "Kategórie",
     "Languages": "Jazyky",
@@ -1769,7 +1817,18 @@
     "No matching articles in Trash.": "V koši nie sú žiadne zodpovedajúce články.",
     "Manage the pending schedule in Edit.": "Naplánované zverejnenie spravujte v ponuke „Upraviť“.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Preskočené. Pred nastavením článku ako súkromného upravte plánované zverejnenie v ponuke „Upraviť“.",
-    "Draft revision {revision} saved. Could not change the status.": "Koncept revízie {revision} sa uložil. Stav sa nepodarilo zmeniť."
+    "Draft revision {revision} saved. Could not change the status.": "Koncept revízie {revision} sa uložil. Stav sa nepodarilo zmeniť.",
+    "Filter by owner": "Filtrovať podľa vlastníka",
+    "All owners": "Všetci vlastníci",
+    "Unknown owner": "Neznámy vlastník",
+    "Owner": "Vlastník",
+    "Transfer ownership": "Previesť vlastníctvo",
+    "New owner": "Nový vlastník",
+    "Transfer {count} selected to {owner}": "Previesť vybrané ({count}) na používateľa {owner}",
+    "Show more users": "Zobraziť ďalších používateľov",
+    "Complete the pending review before changing the owner.": "Pred zmenou vlastníka dokončite čakajúcu kontrolu.",
+    "This account already owns the article.": "Tento účet už článok vlastní.",
+    "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",
@@ -2243,7 +2302,11 @@
     "Product reference": "Odkaz na produkt",
     "Select an approved product offer.": "Vyberte schválenú ponuku produktu.",
     "Refresh patterns": "Obnoviť vzory",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} vo vzore „{title}“ odkazuje na sekciu, ktorá tu nie je dostupná. Ak chcete vložiť vzor, vyberte náhradnú sekciu."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blok {number} vo vzore „{title}“ odkazuje na sekciu, ktorá tu nie je dostupná. Ak chcete vložiť vzor, vyberte náhradnú sekciu.",
+    "Detach section": "Oddelenie sekcie",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Prevod vyžaduje tento počet položiek zoznamu: {needed}. Zostávajúca kapacita: {remaining}.",
+    "Current name: {title}": "Aktuálny názov: {title}",
+    "Overwrite current name": "Prepísať aktuálny názov"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2399,7 +2462,9 @@
     "Dismiss": "Zavrieť",
     "Your editing session expired. Try taking over again.": "Platnosť relácie úprav vypršala. Skúste znova prevziať úpravy.",
     "This account cannot edit this article.": "Tento účet nemôže upravovať tento článok.",
-    "Could not take over. Try again.": "Úpravy sa nepodarilo prevziať. Skúste to znova."
+    "Could not take over. Try again.": "Úpravy sa nepodarilo prevziať. Skúste to znova.",
+    "Could not refresh the draft. Newer edits may be missing.": "Koncept sa nepodarilo obnoviť. Novšie úpravy môžu chýbať.",
+    "Retry live update": "Zopakovať aktualizáciu v reálnom čase"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO kontroly",
@@ -2867,7 +2932,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Táto šablóna sa zmenila inde. Porovnajte svoj koncept s uloženým textom nižšie.",
     "Reapply draft": "Znova použiť koncept",
     "Keep only one route for {sender}.": "Pre odosielateľa {sender} ponechajte iba jednu trasu.",
-    "The message content has expired and cannot be resent.": "Platnosť obsahu správy vypršala a správu nemožno znova odoslať."
+    "The message content has expired and cannot be resent.": "Platnosť obsahu správy vypršala a správu nemožno znova odoslať.",
+    "Review decision": "Preskúmanie rozhodnutia",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Odošle sa žiadateľovi o kontrolu, keď recenzent revíziu schváli alebo požiada o zmeny.",
+    "Reviewed revision number": "Číslo skontrolovanej revízie"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Táto verzia nie je dostupná.",
@@ -2995,7 +3063,6 @@
     "Remove {name}": "Odstrániť {name}",
     "Save poster and subtitles": "Uložiť úvodný obrázok a titulky",
     "Poster and subtitles saved.": "Úvodný obrázok a titulky boli uložené.",
-    "Use each language only once.": "Každý jazyk použite iba raz.",
     "Version retracted from editors.": "Verzia stiahnutá od vydavateľov.",
     "Public featured image prepared.": "Verejnosť pripravila obrázok.",
     "Public featured image revoked.": "Verejný obraz zrušený.",
@@ -3047,7 +3114,14 @@
     "Approve inline image": "Schváliť obrázok vložený do textu",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Tento náhľadový obrázok je pred návštevníkmi skrytý. Schválením ho okamžite sprístupníte na celom webe, aj keď sa titulky nepodarí uložiť.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Iný redaktor zmenil náhľadový obrázok alebo titulky. Pred opätovným načítaním skopírujte svoje zmeny.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nová verzia zachová umiestnenie súboru v knižnici a prevezme alternatívny text, popisky, opis a informácie o právach z najnovšej verzie ({source}). Tieto údaje potom môžete upraviť. Články budú naďalej používať doterajšiu verziu, kým ju redaktor nenahradí."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Nová verzia zachová umiestnenie súboru v knižnici a prevezme alternatívny text, popisky, opis a informácie o právach z najnovšej verzie ({source}). Tieto údaje potom môžete upraviť. Články budú naďalej používať doterajšiu verziu, kým ju redaktor nenahradí.",
+    "{count} of {limit} selected": "Vybrané: {count} z {limit}",
+    "Deselect extra files before continuing.": "Pred pokračovaním zrušte výber nadbytočných súborov.",
+    "Continue without unavailable defaults": "Pokračovať bez nedostupných predvolených hodnôt",
+    "Track type": "Typ stopy",
+    "Captions": "Titulky pre nepočujúcich",
+    "Tracks remaining: {count}": "Zostávajúce stopy: {count}",
+    "Use each language only once per track type.": "Pre každý typ stopy použite každý jazyk iba raz."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3255,7 +3329,8 @@
     "Selected locations will change when you save this menu with items.": "Vybrané umiestnenia sa zmenia po uložení tejto ponuky s položkami.",
     "Add an item before assigning this menu to a display location.": "Pred priradením ponuky k miestu zobrazenia pridajte položku.",
     "The menu was saved, but its display locations could not be updated.": "Ponuka sa uložila, ale miesta zobrazenia sa nepodarilo aktualizovať.",
-    "Retry display locations": "Znova skúsiť aktualizovať miesta zobrazenia"
+    "Retry display locations": "Znova skúsiť aktualizovať miesta zobrazenia",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez priradenia sa tu stále zobrazuje menu s rovnakým kľúčom. Náhradu vyberte v časti Správa umiestnení."
   },
   "features/overview/overview-messages": {
     "Overview": "Prehľad",
@@ -3342,8 +3417,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Pre pracovný stôl nie je nastavený žiadny záložný priečinok.",
     "The backup folder cannot be read.": "Záložný priečinok nie je možné čítať.",
-    "No complete backup of this site yet.": "Zatiaľ nie je k dispozícii úplná záloha tejto stránky.",
-    "Latest complete backup: {date}": "Posledná úplná záloha: {date}",
     "No mail worker has reported recently.": "Nedávno o tom neinformoval žiadny poštový úradník.",
     "The mail workers have no transport configured.": "Poštové pracovníci nemajú konfigurované dopravu.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Neznámy výsledok: {unknown} · Zlyhaný: {failed}",
@@ -3367,7 +3440,11 @@
     "Top articles": "Top články",
     "No views in the last 7 days.": "Žiadne názory za posledných 7 dní.",
     "View all statistics": "Zobraziť všetky štatistiky",
-    "Could not load the statistics.": "Nemohol som si vybrať štatistiku."
+    "Could not load the statistics.": "Nemohol som si vybrať štatistiku.",
+    "Overdue publications": "Publikácie po termíne",
+    "Still pending since {date}": "Stále čaká od {date}",
+    "No backup manifest for this site yet.": "Táto lokalita zatiaľ nemá manifest zálohy.",
+    "Latest backup manifest: {date}": "Najnovší manifest zálohy: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Strom stránok",
@@ -3491,7 +3568,9 @@
     "Spaces left in the tree: {remaining}": "Voľné miesta v strome: {remaining}",
     "Select fewer pages to fit the tree.": "Vyberte menej stránok, aby sa zmestili do stromu.",
     "Menu language": "Menu jazyka",
-    "Pages without a menu in their language show no navigation links.": "Na stránkach bez ponuky v ich jazyku sa nezobrazujú navigačné odkazy."
+    "Pages without a menu in their language show no navigation links.": "Na stránkach bez ponuky v ich jazyku sa nezobrazujú navigačné odkazy.",
+    "Position {position}.": "Pozícia {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Strom stránok sa zmenil. Pred ďalším uložením skontrolujte aktualizované zdedené nastavenia."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3948,7 +4027,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Zdedené"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4157,7 +4237,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Zrušiť rezerváciu pre {name} a uvoľniť jej kľúč a adresy?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Odstrániť {name} z adresára? Inštalácia a nasadené trasy zostanú bez zmeny.",
     "Directory entry removed.": "Záznam sa odstránil z adresára.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Tento záznam sa nepodarilo odstrániť. Obnovte zoznam webov a skontrolujte zmeny. Po začatí prípravy prostredia už rezerváciu nemožno zrušiť."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Tento záznam sa nepodarilo odstrániť. Obnovte zoznam webov a skontrolujte zmeny. Po začatí prípravy prostredia už rezerváciu nemožno zrušiť.",
+    "Installed, awaiting routing": "Nainštalované, čaká na smerovanie",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Nasaďte trasy pre obe adresy pomocou mapy backendov alebo externého smerovača. Pred aktiváciou skontrolujte verejnú stránku a prihlásenie do administrácie.",
+    "Activate {name}": "Aktivácia {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Overili ste verejnú stránku aj prihlásenie do administrácie lokality {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Lokalitu sa nepodarilo aktivovať. Obnovte zoznam lokalít a skontrolujte adresy.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Pokračujte v príprave s pôvodnou databázou. Táto rezervácia je už priradená.",
+    "The reservation changed. Review its updated status.": "Rezervácia sa zmenila. Skontrolujte jej aktuálny stav."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinky",
@@ -4291,7 +4378,8 @@
     "Not ready": "Nepripravený",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Zmeny platia na všetkých serveroch. Prihlasovacie údaje pripojenia a nainštalované modely spravuje prevádzkovateľ servera.",
     "Desired mode: {mode}": "Požadovaný režim: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "V niektorých jazykoch je dostupné vyhľadávanie so zoradením podľa relevantnosti. Ostatné jazyky používajú vyhľadávanie podľa kľúčových slov."
+    "Ranked search is available in some languages. Other languages use keyword search.": "V niektorých jazykoch je dostupné vyhľadávanie so zoradením podľa relevantnosti. Ostatné jazyky používajú vyhľadávanie podľa kľúčových slov.",
+    "Last successful build": "Posledné úspešné zostavenie"
   },
   "features/settings/settings-messages": {
     "General": "Generál",
@@ -4345,7 +4433,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Nové komentáre čakajú v filtri Čakanie v okne Diskusia článku, kým ich niekto schváli.",
     "Comments per group: {client} · across the site: {site}": "Komentáre podľa skupiny: {client} · na celom webe: {site}",
     "Administration email address": "Administratívna e-mailová adresa",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Prevádzkovateľom sa zobrazuje ako kontakt lokality. Pressprout neposkytuje žiadnu poštu; každé oznámenie menuje svojich vlastných príjemcov.",
     "Enter one address such as owner@example.com, or leave it empty.": "Zadajte jednu adresu, napríklad owner@example.com, alebo ju nechajte prázdnu.",
     "Timezone": "časovku",
     "Universal time is {time}.": "Univerzálny čas je {time}.",
@@ -4361,7 +4448,18 @@
     "Custom {format}": "Kúpeľňa {format}",
     "Preview:": "Predbežný pohľad :",
     "Use at least one format letter, on one line, up to 64 characters.": "Použite aspoň jedno písmeno formátu, na jednom riadku, až do 64 znakov.",
-    "Latest saved date and time settings": "Posledné uložené dátum a časové nastavenia"
+    "Latest saved date and time settings": "Posledné uložené dátum a časové nastavenia",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Nastavenia e-mailu a dátumu sa uložili. Názvy a slogany lokality sa neuložili.",
+    "Removed language: {language}": "Odstránený jazyk: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Tento jazyk bol odstránený. Pred zahodením úprav skopírujte potrebný text.",
+    "Discard edits for {language}": "Zahodiť úpravy pre jazyk {language}",
+    "Pending administration email": "E-mail správcu čakajúci na potvrdenie",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Do 24 hodín zadajte kód zaslaný na adresu {email}. Do potvrdenia zostáva aktívna súčasná adresa.",
+    "Confirmation code": "Potvrdzovací kód",
+    "Confirm address": "Potvrdiť adresu",
+    "Resend code": "Znova odoslať kód",
+    "Cancel address change": "Zrušiť zmenu adresy",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Na túto adresu sa odosielajú oznámenia lokality. Ak sú oznámenia zapnuté, novú adresu musíte pred ich prijímaním potvrdiť."
   },
   "features/settings/modules-messages": {
     "Modules": "Moduly",
@@ -4563,7 +4661,6 @@
     "Which articles": "Ktoré články",
     "Published and drafts": "Publikované a návrhy",
     "Published only": "Publikované iba",
-    "Never published drafts": "Nikdy nepublikované projekty",
     "All content types": "Všetky typy obsahu",
     "Content types to export": "Obsahové typy na export",
     "Download WXR": "Stiahnuť WXR",
@@ -4571,8 +4668,6 @@
     "The backups folder could not be read.": "Záložný priečinok sa nedá čítať.",
     "Loading backups…": "Loading backups ...",
     "Could not load the backup status.": "Nemohol sa načítať stav zálohy.",
-    "Latest complete backup of this site: {date} ({relative}).": "Posledná úplná záloha tejto stránky: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Žiadna úplná záloha tejto stránky nie je v priečinku záloh.",
     "Bundles in the backups folder": "Zväzky v priečinku Backups",
     "Bundle": "Bundle →",
     "Created at": "Vytvorené na",
@@ -4580,7 +4675,6 @@
     "Modules": "modulárne",
     "Inventory": "inventár",
     "State": "štát",
-    "Complete": "kompletný",
     "Another site": "Ďalšie stránky",
     "No manifest": "Žiadny manifest",
     "Unreadable manifest": "Nečitateľný manifest",
@@ -4685,7 +4779,25 @@
     "Older imports": "Staršie importy",
     "Details omitted from the report: {count}": "Počet podrobností vynechaných zo správy: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Toto pravidlo sa zmenilo inde. V obnovenom zozname vyberte „Upraviť“, skontrolujte najnovšie hodnoty a znova použite svoje zmeny.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Výsledok zálohovania {bundle} nie je známy. Pred ďalším pokusom obnovte priečinok a skontrolujte balík."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Výsledok zálohovania {bundle} nie je známy. Pred ďalším pokusom obnovte priečinok a skontrolujte balík.",
+    "Currently unpublished": "Momentálne nepublikované",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Zahrnuté sú iba verejné obrázky vložené v texte. Počas importu príloh ponechajte zdrojovú lokalitu dostupnú. Na prenos polí medzi lokalitami Pressprout použite balíky obsahu.",
+    "Retry export preview": "Znova zobraziť ukážku exportu",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Články: {articles}. Stratené pozície stránok: {positions}. Vynechané riadky polí: {fields}. Vynechané vložené obrázky: {images}.",
+    "Preparing export preview…": "Pripravuje sa ukážka exportu…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Najnovší manifest zálohy tejto lokality: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "V priečinku záloh nie je žiadny manifest zálohy tejto lokality.",
+    "Manifest only": "Iba manifest",
+    "Verify files": "Overiť súbory",
+    "Checking backup {name}…": "Kontroluje sa záloha {name}…",
+    "Inventory and files verified for {name}.": "Zoznam aj súbory zálohy {name} boli overené.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Zálohu {name} sa nepodarilo overiť. Staršie zálohy ponechajte, kým neskontrolujete súbory.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Premenujte tento priečinok na serveri napríklad na Before-upgrade a potom obnovte zobrazenie.",
+    "This redirect already exists. Use Change status to edit it.": "Toto presmerovanie už existuje. Upravte ho voľbou Zmeniť stav.",
+    "This address is already in use. Choose a different source path.": "Táto adresa sa už používa. Vyberte inú zdrojovú cestu.",
+    "All listed paths are hidden by the bot filter.": "Filter robotov skrýva všetky cesty v zozname.",
+    "Next 100 paths": "Ďalších 100 ciest",
+    "Previous 100 paths": "Predchádzajúcich 100 ciest"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomické",
@@ -4798,7 +4910,12 @@
     "This address names no taxonomy.": "Táto adresa neobsahuje žiadnu taxonómiu.",
     "Current parent": "Aktuálna nadradená kategória",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Uložené vlastné polia a presmerovania zo starších adries archívu v tomto jazyku sa odstránia.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Podradené kategórie sa presunú o úroveň vyššie až po odstránení posledného prekladu nadradenej kategórie."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Podradené kategórie sa presunú o úroveň vyššie až po odstránení posledného prekladu nadradenej kategórie.",
+    "Tags merged.": "Značky sa zlúčili.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Zlúčiť „{source}“ do „{target}“ pre jazyk {language}? Články: {articles}. Plány: {schedules}. Odkazy v menu: {links}. Odstráni sa zdrojová značka aj adresy jej archívu.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Značky sa nepodarilo zlúčiť. Pred ďalším pokusom skontrolujte aktuálne značky a ich použitie.",
+    "Merge into": "Zlúčiť do",
+    "Merge tags": "Zlúčiť značky"
   },
   "features/themes/themes-messages": {
     "Themes": "témy",
@@ -5040,7 +5157,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Zadajte rodinu písma oddelené komorami; citovať mená s medzerami.",
     "Choose one of the options.": "Vyberte si jednu z možností.",
     "Review restore to default": "Skontrolovať obnovenie predvolených nastavení",
-    "Save or discard changes before activating a release.": "Pred aktiváciou vydania zmeny uložte alebo zahoďte."
+    "Save or discard changes before activating a release.": "Pred aktiváciou vydania zmeny uložte alebo zahoďte.",
+    "View release {version}": "Zobraziť vydanie {version}",
+    "Reinstall this exact release to roll back.": "Na návrat k tejto verzii znova nainštalujte presne toto vydanie."
   },
   "features/types/types-messages": {
     "All types": "Všetky typy",
@@ -5495,7 +5614,11 @@
     "Hide from editor": "Skryť v editore",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Hodnoty zostanú dostupné pre témy a API. Skryť možno iba nepovinné polia bez predvolených hodnôt, od ktorých nezávisia žiadne pravidlá.",
     "New fields on a registered type must be optional.": "Nové polia registrovaného typu musia byť nepovinné.",
-    "A saved optional field can become required only with conditional logic.": "Uložené nepovinné pole možno nastaviť ako povinné iba pomocou podmienenej logiky."
+    "A saved optional field can become required only with conditional logic.": "Uložené nepovinné pole možno nastaviť ako povinné iba pomocou podmienenej logiky.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Obaja redaktori zmenili názov. Zachovaním svojich úprav nahradíte „{title}“.",
+    "Author credits": "Údaje o autoroch",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Zadajte jedno meno na riadok v poradí zobrazenia. Tento verejný zoznam autorov je nezávislý od vlastníka článku.",
+    "Add author credits": "Pridať údaje o autoroch"
   },
   "features/users/identity-messages": {
     "Add role": "Pridať úlohu",
@@ -5641,7 +5764,6 @@
     "Review requests": "Revízia žiadosti",
     "When someone asks you, or everyone who may publish, to review a draft.": "Keď vás niekto požiada, alebo každého, kto môže publikovať, aby ste preskúmali návrh.",
     "Publications": "publikácie",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Keď niekto iný publikuje váš článok alebo plánovaná publikácia prebieha naživo.",
     "Save notifications": "Uložiť oznámenia",
     "Notifications saved.": "Notifikácie sú uložené.",
     "Check your current password and try again.": "Skontrolujte si aktuálne heslo a skúste to znova.",
@@ -5649,7 +5771,10 @@
     "Your notifications changed in another window. Reload the page.": "Vaše oznámenia sa zmenili v inom okne. Opäť načítajte stránku.",
     "Too many attempts. Wait a while and try again.": "Príliš veľa pokusov. Počkajte chvíľu a skúste to znova.",
     "Could not save your notifications.": "Nemôžem uložiť vaše oznámenia.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Bezpečnostné upozornenia o vašej adrese obnovenia a autentizátore vždy idú na vašu adresu obnovenia."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Bezpečnostné upozornenia o vašej adrese obnovenia a autentizátore vždy idú na vašu adresu obnovenia.",
+    "Review decisions": "Rozhodnutia recenzentov",
+    "When a reviewer approves your revision or requests changes.": "Keď recenzent vašu revíziu schváli alebo požiada o zmeny.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Keď niekto iný zverejní článok, ktorý vlastníte alebo sledujete, alebo keď vyjde podľa plánu."
   },
   "features/users/users-messages": {
     "Users": "Používatelia",
@@ -5908,7 +6033,13 @@
     "All languages or one language": "Všetky jazyky alebo jeden jazyk",
     "An invitation or password reset link still works. Ask them to check their mail.": "Odkaz v pozvánke alebo odkaz na obnovenie hesla stále funguje. Požiadajte používateľa, aby skontroloval poštu.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Stratili ste zariadenie? Požiadajte iného správcu o resetovanie overovacej aplikácie v časti „Používatelia“. Po overení vašej totožnosti môže aj správca servera spustiť príkaz pressprout user authenticator-reset.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Odhlásenie zo všetkých ostatných relácií zlyhalo. Skúste to znova výberom možnosti „Odhlásiť zo všetkých ostatných relácií“."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Odhlásenie zo všetkých ostatných relácií zlyhalo. Skúste to znova výberom možnosti „Odhlásiť zo všetkých ostatných relácií“.",
+    "Use up to 128 characters without control characters.": "Použite najviac 128 znakov bez riadiacich znakov.",
+    "View owned articles": "Zobraziť články tohto vlastníka",
+    "Staff display name": "Zobrazované meno v tíme",
+    "Leave blank to use your username in the staff directory.": "Nechajte prázdne, ak chcete v adresári tímu používať používateľské meno.",
+    "Save display name": "Uložiť zobrazované meno",
+    "Display name saved.": "Zobrazované meno sa uložilo."
   },
   "field-default": {
     "Enter valid text without null characters.": "Zadajte platný text bez nulových znakov.",
@@ -6019,7 +6150,15 @@
     "{agent}, on behalf of {editor}": "{agent} v mene používateľa {editor}",
     "{agent}, on behalf of a removed account": "{agent} v mene odstráneného účtu",
     "Assigned term IDs": "ID priradených termínov",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revíziu {revision} nemožno obnoviť, pretože opakovane použiteľná sekcia bola trvalo odstránená."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Revíziu {revision} nemožno obnoviť, pretože opakovane použiteľná sekcia bola trvalo odstránená.",
+    "Selected historical shared edition": "Vybrané historické zdieľané vydanie",
+    "Comparison historical shared edition": "Historické zdieľané vydanie na porovnanie",
+    "Saved draft shared edition": "Zdieľané vydanie uloženého konceptu",
+    "The shared editions differ.": "Zdieľané vydania sa líšia.",
+    "Text changes from the selected revision": "Zmeny textu z vybranej revízie",
+    "Block {number}": "Blok {number}",
+    "Removed": "Odstránené",
+    "Added": "Pridané"
   },
   "image-picker-messages": {
     "Preview image": "Predbežný obrázok",
@@ -6402,7 +6541,10 @@
     "Untitled article": "Neznáme články",
     "Ends": "Končí",
     "Load more schedules": "Zobraziť viac harmonogramov",
-    "Load more schedules to see the rest of this day.": "Zvyšok dňa zobrazíte načítaním ďalších plánovaných zverejnení."
+    "Load more schedules to see the rest of this day.": "Zvyšok dňa zobrazíte načítaním ďalších plánovaných zverejnení.",
+    "Change time": "Zmeniť čas",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Zmení sa iba plánovaný čas. Uložená akcia, revízia, cesta, viditeľnosť a čas ukončenia zostanú rovnaké.",
+    "Withdrawal if publication succeeds": "Stiahnutie pri úspešnom publikovaní"
   },
   "schema-messages": {
     "text": "Texty",
@@ -6690,7 +6832,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Odpojiť toto vydanie? Opätovné pripojenie vyžaduje novšiu podpísanú aktualizáciu z rovnakého zdroja a opätovné udelenie súhlasu.",
     "Local excerpt": "Miestny úryvok",
     "Incoming excerpt": "Prichádzajúci úryvok",
-    "Renew subscription": "Obnoviť odber"
+    "Renew subscription": "Obnoviť odber",
+    "The proposal changed. Review generation {generation} before continuing.": "Návrh sa zmenil. Pred pokračovaním skontrolujte generáciu {generation}."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Samostatné zábery s komárom.",
@@ -6922,7 +7065,9 @@
     "Refresh extension availability": "Obnoviť dostupnosť rozšírenia",
     "The operation did not complete. Review your preserved draft before trying again.": "Operácia sa nedokončila. Pred ďalším pokusom skontrolujte zachovaný koncept.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Časový limit operácie uplynul. Koncept bol zachovaný. Keď budete pripravení, skúste to znova.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Tento záznam sa zmenil. Koncept bol zachovaný. Pred ďalším pokusom ho skontrolujte."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Tento záznam sa zmenil. Koncept bol zachovaný. Pred ďalším pokusom ho skontrolujte.",
+    "Loading installed extensions…": "Načítavajú sa nainštalované rozšírenia…",
+    "Could not load installed extensions.": "Nainštalované rozšírenia sa nepodarilo načítať."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Pripravenosť pre roboty",
@@ -7056,7 +7201,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Táto doba platnosti vyhovuje iba pre HTTP. Pre MCP ju skráťte na najviac 30 dní od vytvorenia.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Lehota 30 dní pre MCP uplynula. Vytvorte nový kľúč pre MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Dosiahli ste limit kľúčov. Zneplatnením nepoužívaných kľúčov uvoľníte miesto pre aktívne kľúče. Ak ste dosiahli limit uchovávaných kľúčov, počkajte, kým uplynie doba uchovávania histórie kľúčov.",
-    "This key is inactive. Revoke it and create a replacement.": "Tento kľúč je neaktívny. Zneplatnite ho a vytvorte nový."
+    "This key is inactive. Revoke it and create a replacement.": "Tento kľúč je neaktívny. Zneplatnite ho a vytvorte nový.",
+    "Use {language}": "Použiť {language}",
+    "Enter a language tag such as en-US.": "Zadajte značku jazyka, napríklad en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Prepojiť s existujúcim jazykovým vydaním",
@@ -7165,7 +7312,9 @@
     "Changes without approval": "Zmeny bez schválenia",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "V rámci svojich oprávnení môže tento agent bez schválenia zverejňovať obsah, rušiť zverejnenie, plánovať zverejnenie, rušiť plány, presúvať články do koša, vytvárať typy obsahu, aktualizovať schémy, ukladať návrhy a vymazávať vyrovnávaciu pamäť.",
     "Allow changes without approval": "Povoliť zmeny bez schválenia",
-    "Require approval for changes": "Vyžadovať schválenie zmien"
+    "Require approval for changes": "Vyžadovať schválenie zmien",
+    "Publication may have changed. Check the article before retrying.": "Publikácia sa mohla zmeniť. Pred ďalším pokusom skontrolujte článok.",
+    "Show full value": "Zobraziť celú hodnotu"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7348,13 +7497,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Rozšírený režim môže načítať značky Google a Microsoft ešte pred voľbou návštevníkov. Povolenia na ukladanie údajov sa riadia nastavenými signálmi súhlasu.",
+    "Can load before a choice": "Možno načítať pred voľbou"
   },
   "queue#screen": {
     "Load more": "Načítať ďalšie",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7418,7 +7568,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Výsledok",
-    "Duration": "trvanie"
+    "Duration": "trvanie",
+    "Retry failed jobs in {queue}": "Zopakovať neúspešné úlohy vo fronte {queue}",
+    "Retried {retried} · Skipped {skipped}": "Zopakované: {retried} · Preskočené: {skipped}",
+    "Delayed": "Odložené",
+    "Available at": "Dostupné od",
+    "Previous page": "Predchádzajúca stránka",
+    "Next page": "Ďalšia strana",
+    "Ready or delayed": "Pripravené alebo odložené"
   },
   "audit#screen": {
     "Load more": "Načítať ďalšie",
@@ -7447,7 +7604,12 @@
     "Redirect removed": "Presmerovanie odstránené",
     "Host ID": "Hostiteľský ID",
     "Deleted revisions": "Odstránené revízie",
-    "Deleted audit entries": "Odstránené záznamy auditu"
+    "Deleted audit entries": "Odstránené záznamy auditu",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Žiadosti agentov a rozhodnutia nájdete v schránke na schválenie. Pri čistení možno vybavené žiadosti po siedmich dňoch odstrániť.",
+    "Custom action": "Vlastná akcia",
+    "Exact action": "Presná akcia",
+    "From site date": "Od dátumu lokality",
+    "Before site date": "Pred dátumom lokality"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7492,7 +7654,8 @@
     "Webhook updated.": "Webhook sa aktualizoval.",
     "Leave blank to keep the current signing secret.": "Ponechajte prázdne, ak chcete zachovať aktuálny tajný kľúč na podpisovanie.",
     "Enable the webhook before sending a test.": "Pred odoslaním testu zapnite webhook.",
-    "Delivery reference": "Identifikátor doručenia"
+    "Delivery reference": "Identifikátor doručenia",
+    "This webhook changed. Refresh the list and choose Edit again.": "Tento webhook sa zmenil. Obnovte zoznam a znova vyberte Upraviť."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7536,7 +7699,8 @@
     "Turn off notifications": "Vypnúť oznámenia",
     "Disable": "Disable",
     "Form disabled.": "Formulár bol vypnutý.",
-    "Load more": "Načítať ďalšie"
+    "Load more": "Načítať ďalšie",
+    "Delete the form “{title}”?": "Odstrániť formulár „{title}“?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7782,6 +7946,8 @@
     "Reconnect Google": "Znova pripojiť Google",
     "Disconnect Google": "Odpojiť Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Odpojiť Google a odstrániť uložené prihlasovacie údaje a prehľady z vyrovnávacej pamäte? Meracie značky na webe zostanú.",
-    "Google disconnected.": "Google bol odpojený."
+    "Google disconnected.": "Google bol odpojený.",
+    "Showing the previous report for {days} days.": "Zobrazuje sa predchádzajúci prehľad za {days} dní.",
+    "Referral counts are unavailable.": "Počty návštev z odkazov nie sú dostupné."
   }
 }

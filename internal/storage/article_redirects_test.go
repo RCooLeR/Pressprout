@@ -346,6 +346,19 @@ func TestArticleRedirectRemovalContract(t *testing.T) {
 	must(store.Unpublish(ctx, other))
 	other.ExpectedVersion++
 	publish(&other, otherPath)
+	version, err = store.AddArticleRedirect(ctx, other, contractHost, alias, 302)
+	must(err)
+	other.ExpectedVersion = version
+	if same, err := peer.AddArticleRedirect(ctx, other, contractHost, alias, 302); err != nil || same != version {
+		t.Fatalf("identical Add changed the alias: %v", err)
+	}
+	if _, err := peer.AddArticleRedirect(ctx, other, contractHost, alias, 301); !errors.Is(err, ErrArticleRedirectExists) {
+		t.Fatalf("Add replaced another status: %v", err)
+	}
+	gate, err = peer.PublicGate(ctx, contractSite, contractHost, alias)
+	if err != nil || gate.RedirectStatus != 302 {
+		t.Fatal("Add replaced a temporary status")
+	}
 	version, err = store.SetArticleRedirect(ctx, other, contractHost, alias, 307)
 	must(err)
 	other.ExpectedVersion = version

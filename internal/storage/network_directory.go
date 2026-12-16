@@ -24,6 +24,7 @@ type NetworkSite struct {
 	Version        int64     `json:"version"`
 	ProvisionKey   string    `json:"provision_key,omitempty"`
 	ProvisionState string    `json:"provision_state,omitempty"`
+	CanCancel      bool      `json:"can_cancel"`
 }
 
 func (entry NetworkSite) normalized() (NetworkSite, error) {
@@ -171,7 +172,7 @@ func (s *Store) lockEnabledNetworkDirectory(ctx context.Context, tx *sql.Tx, pri
 	return installed, operator, err
 }
 
-const networkSitesSelect = `SELECT e.site_id,e.host_id,e.display_name,e.version,p.origin,COALESCE(d.origin,p.origin),n.provision_key,n.completed FROM network_sites e
+const networkSitesSelect = `SELECT e.site_id,e.host_id,e.display_name,e.version,p.origin,COALESCE(d.origin,p.origin),n.provision_key,n.completed,n.awaiting_routing,n.destination_fingerprint IS NULL FROM network_sites e
 	LEFT JOIN network_site_origins p ON p.primary_site_id=e.primary_site_id AND p.site_id=e.site_id AND p.origin_role='public'
 	LEFT JOIN network_site_origins d ON d.primary_site_id=e.primary_site_id AND d.site_id=e.site_id AND d.origin_role='desk'
 	LEFT JOIN network_provisions n ON n.primary_site_id=e.primary_site_id AND n.site_id=e.site_id`
@@ -179,8 +180,9 @@ const networkSitesSelect = `SELECT e.site_id,e.host_id,e.display_name,e.version,
 func scanNetworkSite(row interface{ Scan(...any) error }) (NetworkSite, error) {
 	var out NetworkSite
 	var public, desk, key sql.NullString
-	var completed sql.NullBool
-	err := row.Scan(&out.SiteID, &out.HostID, &out.DisplayName, &out.Version, &public, &desk, &key, &completed)
+	var completed, awaiting sql.NullBool
+	var unbound bool
+	err := row.Scan(&out.SiteID, &out.HostID, &out.DisplayName, &out.Version, &public, &desk, &key, &completed, &awaiting, &unbound)
 	if errors.Is(err, sql.ErrNoRows) {
 		return NetworkSite{}, ErrNotFound
 	}
@@ -192,11 +194,14 @@ func scanNetworkSite(row interface{ Scan(...any) error }) (NetworkSite, error) {
 	}
 	out.PublicOrigin, out.DeskOrigin = public.String, desk.String
 	if key.Valid {
-		if !completed.Valid || !networkProvisionKey.MatchString(key.String) {
+		if !completed.Valid || !awaiting.Valid || awaiting.Bool && !completed.Bool || !networkProvisionKey.MatchString(key.String) {
 			return NetworkSite{}, errors.New("stored network provision is invalid")
 		}
 		out.ProvisionKey, out.ProvisionState = key.String, provisionPending
-		if completed.Bool {
+		out.CanCancel = !completed.Bool && unbound
+		if awaiting.Bool {
+			out.ProvisionState = provisionInstalled
+		} else if completed.Bool {
 			out.ProvisionState = provisionReady
 		}
 	}
@@ -348,7 +353,7 @@ func (s *Store) saveNetworkSite(ctx context.Context, primarySite uuid.UUID, dige
 	if err != nil {
 		return NetworkSite{}, err
 	}
-	entry.ProvisionKey, entry.ProvisionState = "", ""
+	entry.ProvisionKey, entry.ProvisionState, entry.CanCancel = "", "", false
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		installed, err := s.lockNetworkOperator(ctx, tx, primarySite, digest)
 		if err != nil {

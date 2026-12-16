@@ -23,7 +23,7 @@ export function useDraftRecovery(account: string, scope: string, snapshot: Snaps
   const latest = useRef<Omit<RecoveryCopy, "bytes"> | undefined>(undefined);
   const queue = useRef(Promise.resolve());
   const generation = useRef(0);
-  const recovered = useRef<{id: string; saved: number} | undefined>(undefined);
+  const recovered = useRef<NonNullable<RecoveryCopy["ancestors"]>>([]);
 
   useEffect(() => {
     if (!account || !scope) return;
@@ -44,7 +44,7 @@ export function useDraftRecovery(account: string, scope: string, snapshot: Snaps
     if (!account || !scope || loaded?.id !== id) return;
     const prior = latest.current;
     const saved = Math.max(Date.now(), prior?.id === id ? prior.saved + 1 : 0);
-    latest.current = snapshot && {...snapshot, id, account, scope, saved};
+    latest.current = snapshot && {...snapshot, id, account, scope, saved, ancestors:recovered.current};
     if (!latest.current) {
       if (prior?.id === id) enqueue(() => removeRecoveryCopies(account, [{id}]));
       return;
@@ -73,11 +73,12 @@ export function useDraftRecovery(account: string, scope: string, snapshot: Snaps
       await removeRecoveryCopies(account, [discarded]);
       const current = await loadRecoveryCopies(account, scope);
       setLoaded(previous => previous?.id === id && previous.epoch === current.epoch
-        ? {...previous, copies: current.copies.filter(copy => copy.id !== id && copy.id !== recovered.current?.id)} : previous);
+        ? {...previous, copies: current.copies.filter(copy => copy.id !== id && !recovered.current.some(parent => parent.id === copy.id && parent.saved === copy.saved))} : previous);
     });
   };
-  const markRecovered = ({id: copyID, saved}: RecoveryCopy) => {
-    recovered.current = {id:copyID, saved};
+  const markRecovered = ({id: copyID, saved, ancestors = []}: RecoveryCopy) => {
+    recovered.current = [{id:copyID, saved}, ...ancestors.filter(parent =>
+      parent.id.startsWith(account + "/" + scope + "/") && Number.isFinite(parent.saved))];
     setLoaded(previous => previous?.id === id ? {...previous, copies: previous.copies.filter(copy => copy.id !== copyID)} : previous);
   };
   const currentCopy = async (copyID: string) => {
@@ -95,8 +96,8 @@ export function useDraftRecovery(account: string, scope: string, snapshot: Snaps
     generation.current++;
     latest.current = undefined;
     // A tab may have continued editing the recovered copy since selection.
-    const targets = recovered.current ? [{id}, recovered.current] : [{id}];
-    recovered.current = undefined;
+    const targets = [{id}, ...recovered.current];
+    recovered.current = [];
     enqueue(() => removeRecoveryCopies(account, targets));
   };
   return {copies: loaded?.id === id ? loaded.copies.filter(isFreshRecovery) : [], unavailable: unavailable === id,

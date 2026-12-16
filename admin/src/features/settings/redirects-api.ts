@@ -27,7 +27,7 @@ const articleRedirects = (id: string) => `/content/${encodeURIComponent(id)}/red
 /** Adds or changes an article redirect; with no version it reads the article's current one. */
 export async function saveArticleRedirect(id: string, path: string, status: number, version?: number) {
   const expected = version ?? (await api<Article>(`/content/${encodeURIComponent(id)}`)).version;
-  return api<{version: number}>(articleRedirects(id), "PUT", {path, status, expected_version: expected});
+  return api<{version: number}>(articleRedirects(id), "PUT", {path, status, expected_version: expected, create_only: version === undefined || undefined});
 }
 
 export const removeArticleRedirect = (id: string, path: string, version: number) =>

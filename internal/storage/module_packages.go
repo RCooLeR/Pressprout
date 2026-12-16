@@ -141,17 +141,17 @@ func (s *Store) ActivateMigratedModule(ctx context.Context, pkg ModulePackage, d
 // CheckModulePackageUpdate validates all package identities before module DDL.
 // The migration caller holds the provisioning lock through registration.
 func (s *Store) CheckModulePackageUpdate(ctx context.Context, packages []ModulePackage) error {
-	return s.updateModulePackages(ctx, packages, nil, false)
+	return s.updateModulePackages(ctx, packages, nil, nil, false)
 }
 
 // RegisterModulePackages commits verified package identities as one batch.
 // Existing activation flags are preserved and packages absent from the batch
 // retain their installation records and storage.
 func (s *Store) RegisterModulePackages(ctx context.Context, packages []ModulePackage) error {
-	return s.updateModulePackages(ctx, packages, nil, true)
+	return s.updateModulePackages(ctx, packages, nil, nil, true)
 }
 
-func (s *Store) updateModulePackages(ctx context.Context, packages []ModulePackage, graph moduleDependencyGraph, register bool) error {
+func (s *Store) updateModulePackages(ctx context.Context, packages []ModulePackage, graph moduleDependencyGraph, consumers map[string][]string, register bool) error {
 	if _, err := modulePackageMap(packages); err != nil {
 		return err
 	}
@@ -216,6 +216,21 @@ func (s *Store) updateModulePackages(ctx context.Context, packages []ModulePacka
 					if err != nil {
 						return err
 					}
+				}
+			}
+			if register && len(consumers[pkg.ID]) != 0 {
+				lifecycle, err := s.moduleLifecycle(ctx, tx, pkg.ID)
+				if err != nil {
+					return err
+				}
+				for _, consumer := range consumers[pkg.ID] {
+					if !slices.Contains(lifecycle.Consumers, consumer) {
+						lifecycle.Consumers = append(lifecycle.Consumers, consumer)
+					}
+				}
+				slices.Sort(lifecycle.Consumers)
+				if err := s.saveModuleLifecycle(ctx, tx, pkg.ID, lifecycle); err != nil {
+					return err
 				}
 			}
 		}

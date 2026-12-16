@@ -51,8 +51,8 @@ func TestVideoFieldPolicy(t *testing.T) {
 
 func TestVideoCompanionsNormalized(t *testing.T) {
 	id := uuid.New()
-	got, err := VideoCompanions{Subtitles: []VideoSubtitles{{id, "uk", " Українська "}, {id, "EN-gb", "English"}}}.Normalized()
-	if err != nil || !reflect.DeepEqual(got.Subtitles, []VideoSubtitles{{id, "en-GB", "English"}, {id, "uk", "Українська"}}) {
+	got, err := VideoCompanions{Subtitles: []VideoSubtitles{{id, "uk", " Українська ", "subtitles"}, {id, "EN-gb", "English", "subtitles"}}}.Normalized()
+	if err != nil || !reflect.DeepEqual(got.Subtitles, []VideoSubtitles{{id, "en-GB", "English", "subtitles"}, {id, "uk", "Українська", "subtitles"}}) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if empty, err := (VideoCompanions{}).Normalized(); err != nil || empty.Subtitles == nil {
@@ -61,13 +61,13 @@ func TestVideoCompanionsNormalized(t *testing.T) {
 	none := uuid.Nil
 	for name, invalid := range map[string]VideoCompanions{
 		"empty poster ID":    {PosterVersionID: &none},
-		"empty file ID":      {Subtitles: []VideoSubtitles{{uuid.Nil, "uk", "a"}}},
-		"no language":        {Subtitles: []VideoSubtitles{{id, "", "a"}}},
-		"bad language":       {Subtitles: []VideoSubtitles{{id, "not a language", "a"}}},
-		"repeated language":  {Subtitles: []VideoSubtitles{{id, "uk", "a"}, {id, "UK", "b"}}},
-		"blank label":        {Subtitles: []VideoSubtitles{{id, "uk", "  "}}},
-		"control character":  {Subtitles: []VideoSubtitles{{id, "uk", "a\nb"}}},
-		"long label":         {Subtitles: []VideoSubtitles{{id, "uk", strings.Repeat("ї", MaxVideoLabel+1)}}},
+		"empty file ID":      {Subtitles: []VideoSubtitles{{uuid.Nil, "uk", "a", "subtitles"}}},
+		"no language":        {Subtitles: []VideoSubtitles{{id, "", "a", "subtitles"}}},
+		"bad language":       {Subtitles: []VideoSubtitles{{id, "not a language", "a", "subtitles"}}},
+		"repeated language":  {Subtitles: []VideoSubtitles{{id, "uk", "a", "subtitles"}, {id, "UK", "b", "subtitles"}}},
+		"blank label":        {Subtitles: []VideoSubtitles{{id, "uk", "  ", "subtitles"}}},
+		"control character":  {Subtitles: []VideoSubtitles{{id, "uk", "a\nb", "subtitles"}}},
+		"long label":         {Subtitles: []VideoSubtitles{{id, "uk", strings.Repeat("ї", MaxVideoLabel+1), "subtitles"}}},
 		"too many languages": {Subtitles: make([]VideoSubtitles, MaxVideoSubtitles+1)},
 	} {
 		if _, err := invalid.Normalized(); !errors.Is(err, ErrInvalid) {
@@ -136,16 +136,21 @@ func TestPublicVideoContract(t *testing.T) {
 	}
 	rendition := FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 99, Width: 1280, Height: 853, MediaType: content.JPEGRendition}
 	must(s.SetInlineRendition(ctx, contractSite, poster.ID, &rendition))
-	if err := set(&poster.ID, VideoSubtitles{renamed.ID, "en", "English"}); !errors.Is(err, ErrVideoSubtitles) {
+	if err := set(&poster.ID, VideoSubtitles{renamed.ID, "en", "English", "subtitles"}); !errors.Is(err, ErrVideoSubtitles) {
 		t.Fatalf("text file accepted as subtitles: %v", err)
 	}
-	if err := set(nil, VideoSubtitles{uuid.New(), "en", "English"}); !errors.Is(err, ErrVideoSubtitles) {
+	if err := set(nil, VideoSubtitles{uuid.New(), "en", "English", "subtitles"}); !errors.Is(err, ErrVideoSubtitles) {
 		t.Fatalf("unknown subtitle file: %v", err)
 	}
 	if err := s.SetVideoCompanions(ctx, contractSite, poster.ID, VideoCompanions{}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("companions set on an image: %v", err)
 	}
-	tracks := []VideoSubtitles{{english.ID, "en", "English"}, {ukrainian.ID, "uk", "Українська"}}
+	tracks := []VideoSubtitles{{english.ID, "en", "English", "subtitles"}, {ukrainian.ID, "uk", "Українська", "subtitles"}}
+	must(set(&poster.ID, tracks[0], VideoSubtitles{english.ID, "en", "English CC", "captions"}))
+	both, err := s.VideoCompanions(ctx, contractSite, film.ID)
+	if err != nil || len(both.Subtitles) != 2 || both.Subtitles[0].Kind != "captions" || both.Subtitles[1].Kind != "subtitles" {
+		t.Fatalf("same-language captions lost: %+v %v", both, err)
+	}
 	must(set(&poster.ID, tracks...))
 	saved, err := s.VideoCompanions(ctx, contractSite, film.ID)
 	if err != nil || saved.PosterVersionID == nil || *saved.PosterVersionID != poster.ID || !reflect.DeepEqual(saved.Subtitles, tracks) {
@@ -228,8 +233,8 @@ func TestPublicVideoContract(t *testing.T) {
 	shown := content.BlockVideo{URL: content.VideoPath(contractContent, film.ID), Width: 1620, Height: 1080, Duration: 849 * time.Second,
 		PosterURL: content.VideoPosterPath(contractContent, film.ID, poster.ID, content.JPEGRendition),
 		Subtitles: []content.VideoSubtitles{ // The page's own language comes first.
-			{URL: content.VideoSubtitlesPath(contractContent, film.ID, ukrainian.ID), Locale: "uk", Label: "Українська"},
-			{URL: content.VideoSubtitlesPath(contractContent, film.ID, english.ID), Locale: "en", Label: "English"},
+			{Kind: "subtitles", URL: content.VideoSubtitlesPath(contractContent, film.ID, ukrainian.ID), Locale: "uk", Label: "Українська"},
+			{Kind: "subtitles", URL: content.VideoSubtitlesPath(contractContent, film.ID, english.ID), Locale: "en", Label: "English"},
 		}}
 	page(true, shown)
 	must(set(&poster.ID, tracks...))
@@ -296,7 +301,7 @@ func TestPublicVideoContract(t *testing.T) {
 	spare := register(uuid.Nil, "spare.mp4", mp4.MediaType)
 	captions := register(uuid.Nil, "spare.vtt", SubtitlesMediaType)
 	must(s.SetPublicVideo(ctx, contractSite, spare.ID, header))
-	must(s.SetVideoCompanions(ctx, contractSite, spare.ID, VideoCompanions{Subtitles: []VideoSubtitles{{captions.ID, "uk", "Українська"}}}))
+	must(s.SetVideoCompanions(ctx, contractSite, spare.ID, VideoCompanions{Subtitles: []VideoSubtitles{{captions.ID, "uk", "Українська", "subtitles"}}}))
 	if err := s.DeleteMediaFile(ctx, contractSite, captions.FileID); !errors.Is(err, ErrMediaInUse) {
 		t.Fatal(err)
 	}

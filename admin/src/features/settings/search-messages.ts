@@ -8,7 +8,7 @@ export const searchMessages = defineMessages("features/settings/search-messages"
   "The vector index is unavailable. Readers receive keyword results.",
   "Ranked search is available in some languages. Other languages use keyword search.",
   "The index is ready. Model failures and busy requests still use keyword results.",
-  "Keyword search is enabled for this host.", "Index readiness", "Ready", "Not ready",
+  "Keyword search is enabled for this host.", "Index readiness", "Last successful build", "Ready", "Not ready",
   "Changes apply on every server. Connection credentials and installed models are managed by the server operator.",
   "Desired mode: {mode}",
 ]);

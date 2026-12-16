@@ -49,7 +49,7 @@ export function NetworkSites({session}: {session: Session}) {
       <tbody>{sites.map(site => {
         const here = site.site_id === session.site_id;
         const desk = safeOrigin(site.desk_origin);
-        const pending = site.provision_state === "pending";
+        const pending = site.provision_state === "pending" || site.provision_state === "installed";
         return <tr key={site.site_id}>
           <td><strong>{site.display_name}</strong>{here && <> {t("(this site)")}</>}</td>
           <td><bdi>{site.public_origin}</bdi></td>

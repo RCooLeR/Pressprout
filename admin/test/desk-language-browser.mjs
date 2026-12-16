@@ -330,3 +330,62 @@ test("the publishing desk switches interface language without changing the curre
     await browser.close();
   }
 });
+
+test("language catalog failure retains the current language and supports keyboard retry", {timeout:120_000}, async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const {outputFiles} = await build({
+    absWorkingDir:root, bundle:true, write:false, jsx:"automatic", format:"esm", splitting:true, outdir:"out",
+    stdin:{resolveDir:root, loader:"tsx", contents:`
+      import {createRoot} from "react-dom/client";
+      import {DeskLanguageProvider, DeskLanguageSelect} from "./src/desk-language";
+      import {ArticleSyndication} from "./src/syndication";
+      createRoot(document.getElementById("root")).render(<DeskLanguageProvider>
+        <DeskLanguageSelect/>
+        <ArticleSyndication id="article" locale="en" canEdit disabled={false} onChanged={async () => {}}/>
+      </DeskLanguageProvider>);`},
+  });
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const failed = new Set();
+    await page.context().route("http://desk.localhost/**", async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/") return route.fulfill({contentType:"text/html", body:'<div id="root"></div><script type="module" src="/stdin.js"></script>'});
+      if (path.endsWith("/syndication")) return route.fulfill({json:{}});
+      if (/^\/(ar|uk)-/.test(path) && !failed.has(path)) {
+        failed.add(path);
+        return route.fulfill({status:503, body:"Unavailable"});
+      }
+      const file = outputFiles.find(file => file.path.endsWith(path));
+      return file ? route.fulfill({contentType:"text/javascript", body:file.text}) : route.fulfill({status:404});
+    });
+    await page.goto("http://desk.localhost/");
+    const select = page.locator("select").first();
+    const retry = async (tag, dir) => {
+      const before = await page.locator("html").getAttribute("lang");
+      await select.selectOption(tag);
+      const button = page.locator('[role="alert"] button');
+      await button.waitFor();
+      assert.equal(await select.inputValue(), before);
+      await button.press("Enter");
+      await page.locator(`html[lang="${tag}"][dir="${dir}"]`).waitFor();
+      assert.equal(await select.inputValue(), tag);
+      assert.equal(await select.evaluate(input => document.activeElement === input), true);
+    };
+    await retry("ar", "rtl");
+    await select.selectOption("en");
+    await page.getByText("Signed syndication", {exact:true}).click();
+    await page.getByLabel("Signed proposal", {exact:true}).setInputFiles({name:"test.json", mimeType:"application/json", buffer:Buffer.from("{}")});
+    await page.getByText("Choose a version 1 Pressprout signed proposal.").waitFor();
+    await retry("uk", "ltr");
+    const other = await page.context().newPage();
+    await other.goto("http://desk.localhost/");
+    await other.locator("select").first().selectOption("en");
+    await page.getByText("Choose a version 1 Pressprout signed proposal.").waitFor();
+    await other.locator("select").first().selectOption("uk");
+    await page.getByText("Виберіть підписану пропозицію Pressprout версії 1.").waitFor();
+    await page.getByText("Підписана синдикація").waitFor();
+  } finally { await browser.close(); }
+});

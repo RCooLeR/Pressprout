@@ -3,6 +3,7 @@ import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} fro
 import {api, APIError, can} from "../../api";
 import type {Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
+import {canonicalLocale} from "../../canonical-locale";
 import {deskHref} from "../../desk/router";
 import {referenceID} from "../../reference-picker";
 import {integrationKeyMessages} from "./messages";
@@ -11,7 +12,7 @@ import type {IntegrationKey, IssuedKey, KeyForm, KeyPage} from "./model";
 import {customCapabilities} from "../users/roles-model";
 import {useCapabilityLabel} from "../users/use-roles";
 
-type Action = {kind: "rotate" | "revoke"; key: IntegrationKey};
+type Action = {kind: "rotate" | "revoke"; key: IntegrationKey; trigger: HTMLButtonElement};
 const statuses = {active: "Active", expired: "Expired", revoked: "Revoked", owner_changed: "Owner permissions changed", restore_disarmed: "Disabled by restore", owner_erased: "Owner erased"} as const;
 
 export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
@@ -36,6 +37,8 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   const [copy, setCopy] = useState<"" | "copied" | "failed">("");
   const [after, setAfter] = useState("");
   const [revision, setRevision] = useState(0);
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (action) confirmation.current?.focus(); }, [action]);
   const writing = useRef(false);
   const mounted = useRef(true);
   const secret = useRef<HTMLTextAreaElement>(null);
@@ -44,7 +47,10 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
   // A key takes capabilities its owner holds; the server checks the owner's grant again.
   const ownCapabilities: readonly string[] = customCapabilities.filter(capability => can(session, capability));
   const canCreate = ownCapabilities.length > 0;
-  const canSubmit = !!form && !!page && validKeyForm(form, page.limits.max_expiry_days) &&
+  const enteredLocale = form?.locale.trim() ?? "";
+  const suggestedLocale = canonicalLocale(enteredLocale);
+  const localeIssue = !form?.original?.policy.locale && enteredLocale !== suggestedLocale;
+  const canSubmit = !!form && !!page && !localeIssue && validKeyForm(form, page.limits.max_expiry_days) &&
     (!!form.original || !!keyPolicy(form)?.capabilities.every(capability => ownCapabilities.includes(capability)));
   const lifetime = form && mcpLifetime(form);
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
@@ -164,7 +170,13 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
             </div>}
           </FormTableRow>
           <FormTableRow label={t("Language")} description={t("Leave it empty to use every language your account can.")}>
-            {control => <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || !!form.original?.policy.locale} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>}
+            {control => <>
+              <input {...control} className="form-control ps-users-short" maxLength={64} autoCapitalize="none" spellCheck={false} disabled={locked || !!form.original?.policy.locale}
+                aria-invalid={localeIssue} aria-errormessage={localeIssue ? "ps-key-language-error" : undefined} value={form.locale} onChange={event => setForm({...form, locale: event.target.value})}/>
+              {localeIssue && <div id="ps-key-language-error" role="status">{suggestedLocale
+                ? <button type="button" className="rc-button" disabled={locked} onClick={() => setForm({...form, locale: suggestedLocale})}>{t("Use {language}", {language: suggestedLocale})}</button>
+                : t("Enter a language tag such as en-US.")}</div>}
+            </>}
           </FormTableRow>
           <FormTableRow label={t("Expiry (your time zone)")} description={t(lifetime === "closed" ?
             "The 30-day MCP window has closed. Create a new key for MCP." : lifetime === "long" ?
@@ -177,9 +189,15 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
       </form>
     </PostBox>}
     {action && <PostBox title={`${t(action.kind === "rotate" ? "Rotate secret" : "Revoke key")} · ${action.key.name}`}>
+      <div ref={confirmation} tabIndex={-1} role="group" aria-labelledby="ps-key-target" aria-describedby="ps-key-action">
+        <p id="ps-key-target"><bdi>{action.key.name}</bdi> · <code dir="ltr">{action.key.id}</code> · {t("Created")} {date(action.key.created_at)}</p>
       <p id="ps-key-action" className="ps-muted">{t(action.kind === "rotate" ? "Rotating immediately replaces the secret. The old secret stops working; permissions and expiry stay the same." : "Revoking ends this key’s access. This cannot be undone.")}</p>
       <div className="ps-users-actions"><button type="button" className={action.kind === "revoke" ? "btn btn-outline-danger" : "ps-primary btn btn-primary"} disabled={locked} onClick={() => void mutate(action.kind, action.key)}>{t(action.kind === "rotate" ? "Confirm rotation" : "Confirm revocation")}</button>
-        <button type="button" className="rc-button" disabled={pending} onClick={() => setAction(undefined)}>{t("Cancel")}</button></div>
+        <button type="button" className="rc-button" disabled={pending} onClick={() => {
+          setAction(undefined);
+          requestAnimationFrame(() => action.trigger.focus());
+        }}>{t("Cancel")}</button></div>
+      </div>
     </PostBox>}
     {page && <section className="ps-users-section" aria-labelledby="ps-key-list">
       <h2 id="ps-key-list" tabIndex={-1} ref={heading}>{t("Integration keys")}</h2>
@@ -192,8 +210,8 @@ export function IntegrationKeys({session, userID, onDirty, onBusy, close}: {
         <dl><div><dt>{t("Created")}</dt><dd>{date(key.created_at)}</dd></div><div><dt>{t("Expires")}</dt><dd>{date(key.policy.expires_at)}</dd></div><div><dt>{t("Last used")}</dt><dd>{date(key.last_used_at)}</dd></div></dl>
         <div className="ps-users-actions">
           {own && key.status === "active" && <><button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setForm(editKey(key)); setRefused("");}}>{t("Reduce access")}</button>
-            <button type="button" className="rc-button" disabled={locked || !!form || !!action || !page.available} onClick={() => {setAction({kind: "rotate", key}); setRefused("");}}>{t("Rotate secret")}</button></>}
-          {!key.revoked_at && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => {setAction({kind: "revoke", key}); setRefused("");}}>{t("Revoke key")}</button>}
+            <button type="button" className="rc-button" disabled={locked || !!form || !!action || !page.available} onClick={event => {setAction({kind: "rotate", key, trigger: event.currentTarget}); setRefused("");}}>{t("Rotate secret")}</button></>}
+          {!key.revoked_at && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={event => {setAction({kind: "revoke", key, trigger: event.currentTarget}); setRefused("");}}>{t("Revoke key")}</button>}
         </div>
       </li>)}</ul>
       <div className="ps-users-actions">{after && <button type="button" className="rc-button" disabled={locked || !!form || !!action} onClick={() => setAfter("")}>{t("First page")}</button>}

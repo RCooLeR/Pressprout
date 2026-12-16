@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 372
+const coreSchemaVersion = 379
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -261,6 +261,9 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 	if err != nil {
 		return fmt.Errorf("read core migration version failed: %s", sanitizeMigrationError(err))
 	}
+	if dirty && ver == coreBaselineVersion {
+		return errors.New("incomplete initial schema: inspect the interrupted installation and restart in an empty database or restore a verified backup")
+	}
 	if ver >= 0 || dirty {
 		if err := migrationVersionAllowed(int64(ver), dirty && !recoverDirty); err != nil {
 			return err
@@ -289,7 +292,14 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 		if int64(m.version) > coreSchemaVersion {
 			break
 		}
-		applied, err := migrationColumnApplied(ctx, db, m.version)
+		if m.version == coreBaselineVersion {
+			// The baseline contains multiple implicitly committed statements.
+			// Its dirty marker must survive an interruption after any of them.
+			if err := driver.SetVersion(int(m.version), true); err != nil {
+				return fmt.Errorf("mark initial schema in progress: %s", sanitizeMigrationError(err))
+			}
+		}
+		applied, err := migrationAlreadyApplied(ctx, db, m)
 		if err != nil {
 			return fmt.Errorf("core migration %d failed: %s", m.version, sanitizeMigrationError(err))
 		}
@@ -305,12 +315,19 @@ func migrateMySQLFamily(ctx context.Context, db *sql.DB, engine Engine, statemen
 	return nil
 }
 
-// MySQL commits ALTER separately from SetVersion. Under the migration lock,
-// recover only the exact columns these statements would have added.
-func migrationColumnApplied(ctx context.Context, db *sql.DB, version uint) (bool, error) {
+// A MySQL DDL commit and its journal receipt are separate. Reconcile known
+// shapes under the migration lock. Any drift must stop the upgrade.
+func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMigration) (bool, error) {
+	version := migration.version
 	var table string
 	column, expected := "public_version_id", "binary(16)"
 	switch version {
+	case 318:
+		return migrationTableApplied(ctx, db, "page_tree", migration.sql)
+	case 364:
+		return migrationTableApplied(ctx, db, "public_video_media", migration.sql)
+	case 365:
+		return migrationTableApplied(ctx, db, "video_companions", migration.sql)
 	case 366:
 		table = "download_audit"
 	case 367:
@@ -321,6 +338,36 @@ func migrationColumnApplied(ctx context.Context, db *sql.DB, version uint) (bool
 		table, column, expected = "download_package_files", "archived", "tinyint(1)"
 	case 372:
 		table, column, expected = "audit_entries", "redirect_details", "varbinary(4096)"
+	case 373:
+		return migrationTableApplied(ctx, db, "deleted_form_versions", migration.sql)
+	case 374:
+		table, column, expected = "network_provisions", "awaiting_routing", "tinyint(1)"
+	case 375:
+		return migrationTableApplied(ctx, db, "pending_admin_emails", migration.sql)
+	case 376:
+		// MariaDB's MODIFY is repeatable. MySQL replaces a named check.
+		if strings.Contains(migration.sql, "MODIFY COLUMN") {
+			return false, nil
+		}
+		var check string
+		err := db.QueryRowContext(ctx, `SELECT CHECK_CLAUSE FROM information_schema.check_constraints
+            WHERE constraint_schema=DATABASE() AND constraint_name='video_companions_track_kind'`).Scan(&check)
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		if normalizedCheck(mysqlCatalogCheck(check)) != normalizedCheck("kind IN ('poster', 'subtitles', 'captions')") {
+			return false, errors.New("unexpected definition of video_companions_track_kind")
+		}
+		return true, nil
+	case 377:
+		table, column, expected = "module_states", "data_lifecycle", "text"
+	case 378:
+		return migrationTableApplied(ctx, db, "publication_subscriptions", migration.sql)
+	case 379:
+		return migrationTableApplied(ctx, db, "feed_changes", migration.sql)
 	default:
 		return false, nil
 	}
@@ -335,7 +382,7 @@ func migrationColumnApplied(ctx context.Context, db *sql.DB, version uint) (bool
 	if err != nil {
 		return false, err
 	}
-	if version == 370 {
+	if version == 370 || version == 374 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
 			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT FALSE", table, column)
 		}

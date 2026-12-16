@@ -45,6 +45,7 @@ export function AnalyticsNotFound({session}: {session: Session}) {
           labels={{...chartLabels, total: t("404 errors")}} format={format.count}/>
       </PostBox>
       <PostBox title={t("Most requested missing paths")} className="ps-an-box">
+        <p>{t("The list ranks up to 100 paths. The CSV in Tools includes all retained paths.")}</p>
         {hiddenBotCount > 0 && <p style={{marginBottom: "0.75rem"}}>
           <label style={{display: "inline-flex", alignItems: "center", gap: "0.45rem", fontWeight: 500}}>
             <input type="checkbox" className="form-check-input" checked={hideBots} onChange={event => setHideBots(event.target.checked)}/>
@@ -58,7 +59,7 @@ export function AnalyticsNotFound({session}: {session: Session}) {
             <td className="ps-an-number">{format.count(item.hits)}</td>
             <td><time dateTime={item.last_seen}>{formatLongDay(item.last_seen.slice(0, 10), format.locale)}</time></td>
           </tr>)}</tbody>
-        </table> : <p className="ps-an-empty">{t("No missing pages were counted in the last 30 days.")}</p>}
+        </table> : <p className="ps-an-empty">{data.items.length ? t("All listed paths are hidden by the bot filter.") : t("No missing pages were counted in the last 30 days.")}</p>}
         {paged.pageCount > 1 && <Pagination page={paged.page} pageCount={paged.pageCount} total={paged.total} labels={labels.paginationLabels} onPage={paged.setPage}/>}
       </PostBox>
     </>}

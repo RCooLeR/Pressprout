@@ -155,7 +155,7 @@ func testTaxonomyHierarchy(t *testing.T, ctx context.Context, store *Store, engi
 
 	// Deleting works like WordPress: the confirmation counts what changes.
 	usage, err := store.TaxonomyTermUsage(ctx, contractSite, seeds.ID, "en")
-	if err != nil || usage != (TaxonomyTermUsage{Articles: 2, Published: 1}) {
+	if err != nil || usage.Revision == "" || usage != (TaxonomyTermUsage{Articles: 2, Published: 1, Revision: usage.Revision}) {
 		t.Fatalf("usage before deletion returned %+v, %v", usage, err)
 	}
 	if _, err := store.DeleteTaxonomyLocalization(ctx, contractSite, contractActor, seeds.ID, "pl"); !errors.Is(err, ErrNotFound) {

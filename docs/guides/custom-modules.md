@@ -9,7 +9,7 @@ Pressprout supports two clean extension tiers so you never have to choose betwee
 
 ## 1. Scaffold a Module in One Command
 
-Generate a ready-to-compile Go module skeleton with tests:
+From the root of a Pressprout checkout, generate the starter files.
 
 ```sh
 pressprout module scaffold \
@@ -21,13 +21,9 @@ This creates:
 
 ```text
 modules/newsletter/
-├── manifest.json          # Declares module ID, version, extension_api ("^1.3.0"), capabilities, jobs & schedules
-├── module.go              # Register(b *extension.Builder) wiring handlers, migrations, blocks, jobs & schedules
-├── migrations/
-│   ├── postgres/
-│   ├── mysql/
-│   └── mariadb/
-└── module_test.go         # Contract test verifying manifest & registry compilation
+├── module.json            # Manifest, capabilities, job and hourly schedule
+├── module.go              # Embedded manifest, Register function and starter job handler
+└── README.md              # Build and activation steps
 ```
 
 > **Naming rule:** Built-in module IDs are single segments (`forms`, `agents`). Compiled module IDs always use a dot (`vendor.name`, e.g. `acme.newsletter`, `pressprout.commerce`).
@@ -52,138 +48,77 @@ Every compiled module must explicitly list every capability it uses in its `Mani
 
 ---
 
-## 3. Complete Go Module Example (Jobs, Schedules & MCP Bridge)
+## 3. Register the newsletter job and schedule
 
-Here is a compact compiled module registering a durable background job (also exposed to AI agents via Remote MCP!) and an hourly recurring schedule:
+Work from the root of your Pressprout checkout. Keep the generated package, imports, embedded `module.json` and `handleSync` function in `modules/newsletter/module.go`. The starter handler logs each run. You can run this example without connecting to a mail service.
+
+In `module.json`, replace both occurrences of `acme.newsletter.sync` with `acme.newsletter.send-digest`. Change the schedule ID from `acme.newsletter.hourly` to `acme.newsletter.hourly-sync`. The job and schedule IDs use hyphens. Leave the generated queues, interval and capabilities in place.
+
+Update the registration function in `module.go` to match the job ID.
 
 ```go
-package newsletter
-
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-
-	"github.com/RCooLeR/Pressprout/pkg/extension"
-)
-
-const ModuleID = "acme.newsletter"
-
 func Register(b *extension.Builder) error {
-	manifest := extension.Manifest{
-		ID:           ModuleID,
-		Version:      "1.0.0",
-		ExtensionAPI: "^1.3.0",
-		Capabilities: []string{
-			extension.JobsEnqueue,
-			extension.JobsSchedule,
-		},
-		Jobs: []extension.JobSpec{
-			{
-				ID:             ModuleID + ".send_digest",
-				Queue:          "default",
-				MaxAttempts:    5,
-				TimeoutSeconds: 120,
-				MCPExpose:      true, // Exposed in Remote MCP as module_acme_newsletter_send_digest.
-				Description:    "Compile and enqueue the weekly subscriber digest for a locale.",
-			},
-		},
-		Schedules: []extension.ScheduleSpec{
-			{
-				ID:              ModuleID + ".hourly_sync",
-				Job:             ModuleID + ".send_digest",
-				Queue:           "bulk",
-				IntervalSeconds: 3600,
-			},
-		},
-	}
-
-	return b.Register(extension.Module{
-		Manifest: manifest,
-		JobHandlers: map[string]extension.JobHandler{
-			ModuleID + ".send_digest": handleSendDigest,
-		},
-	})
-}
-
-type digestPayload struct {
-	Locale string `json:"locale"`
-	DryRun bool   `json:"dry_run,omitempty"`
-}
-
-func handleSendDigest(ctx context.Context, in extension.JobInput) error {
-	var p digestPayload
-	if len(in.Payload) > 0 {
-		if err := json.Unmarshal(in.Payload, &p); err != nil {
-			return fmt.Errorf("invalid digest payload: %w", err)
-		}
-	}
-	if p.Locale == "" {
-		p.Locale = "en"
-	}
-	// Perform idempotent work using ctx, in.SiteID, in.JobID, and in.Attempt.
-	return nil
+    return b.ModuleWithHandlers(files, extension.Handlers{
+        Jobs: map[string]extension.JobHandler{
+            "acme.newsletter.send-digest": handleSync,
+        },
+    })
 }
 ```
 
-### How the Compiled Module MCP Bridge Works
-When a `JobSpec` sets `MCPExpose: true`:
-- Remote MCP advertises one tool per job, named `module_<job_id>` with dots and hyphens turned into underscores (`acme.newsletter.send_digest` becomes `module_acme_newsletter_send_digest`), to agent connections with a site-wide `settings` grant while the owning module is enabled. There is no separate listing tool: the jobs appear in `tools/list`.
-- Invoking the tool validates the optional JSON object `payload` (and optional `unique_key`) and enqueues a durable job into `background_jobs`, returning the job immediately — fully observable in **Tools › Queue** and **Tools › Audit log**.
+The schedule refers to the job by ID and needs no separate Go handler. To expose this job to Remote MCP, add `"mcp_expose": true` to the job object in the manifest. Review the grants before enabling it.
 
----
+## 4. Build your host executable
 
-## 4. Build Your Custom Host Executable (`pkg/host`)
-
-Create a tiny `cmd/site/main.go` in your own repository that imports `github.com/RCooLeR/Pressprout/pkg/host` and registers your modules:
+Create `cmd/mysite/main.go` in the same checkout.
 
 ```go
 package main
 
 import (
-	"context"
-	"os"
-	"os/signal"
-	"syscall"
+    "context"
+    "fmt"
+    "os"
+    "os/signal"
+    "syscall"
 
-	"github.com/RCooLeR/Pressprout/pkg/host"
-	"example.com/mysite/modules/newsletter"
+    "github.com/RCooLeR/Pressprout/modules/newsletter"
+    "github.com/RCooLeR/Pressprout/pkg/host"
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	if err := host.Run(ctx, os.Args, os.Stdout, newsletter.Register); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+    if err := host.Run(ctx, os.Args, os.Stdout, newsletter.Register); err != nil {
+        fmt.Fprintln(os.Stderr, err)
+        os.Exit(1)
+    }
 }
 ```
 
-Build and verify provenance:
-
 ```sh
-CGO_ENABLED=0 go build -trimpath -o ./mysite ./cmd/site
-./mysite version --sha256
+go build -o mysite ./cmd/mysite
+./mysite module check
+./mysite module list
 ```
 
-`version` records your site's Git revision alongside the exact `core_module` and `kit_module` versions.
+The check validates the compiled registrations. The list includes `acme.newsletter` on every installation using this executable.
 
----
+## 5. Activate the module per installation
 
-## 5. Module Lifecycle Commands
+Select the intended database in your installation environment, back it up and run the custom executable.
 
 ```sh
-# Apply core + compiled module SQL migrations
 ./mysite migrate
+./mysite module enable --module acme.newsletter
+./mysite module status
+```
 
-# Inspect registered modules and activation status
-./mysite module list
+Use this executable for the web server and worker. Repeat the migration for each installation and enable the module wherever you want the schedule to run. Compare `module status` in each environment to confirm activation. To stop this module while keeping its data, run the following in that installation.
 
-# Enable or disable a compiled module for a site
-./mysite module enable --id acme.newsletter
-./mysite module disable --id acme.newsletter
+```sh
+./mysite module disable --module acme.newsletter
+./mysite module status
 ```
 
 For full reference examples, inspect:

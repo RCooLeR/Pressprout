@@ -25,7 +25,12 @@ func (a *API) listAuditEntries(w http.ResponseWriter, r *http.Request, p access.
 		}
 		limit = n
 	}
-	entries, err := a.store.AuditEntriesPage(r.Context(), a.siteID, q.Get("action"), q.Get("before"), limit)
+	filter, err := a.store.AuditPeriod(r.Context(), a.siteID, q.Get("action"), q.Get("start"), q.Get("end"))
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	entries, err := a.store.AuditEntriesPage(r.Context(), a.siteID, filter, q.Get("before"), limit)
 	if err != nil {
 		failure(w, err)
 		return
@@ -44,12 +49,18 @@ func (a *API) exportAuditEntriesCSV(w http.ResponseWriter, r *http.Request, p ac
 		return
 	}
 	defer a.auditExport.Store(false)
+	q := r.URL.Query()
+	filter, err := a.store.AuditPeriod(r.Context(), a.siteID, q.Get("action"), q.Get("start"), q.Get("end"))
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	writeCSVExport(w, r, "pressprout-audit-log", func(cw *csv.Writer) error {
 		if err := cw.Write([]string{"created_at", "action", "actor_username", "actor_id", "content_id", "revision", "publication_generation", "audit_id",
 			"redirect_host_id", "redirect_path", "old_status", "new_status", "purged_revisions", "purged_audit_entries"}); err != nil {
 			return err
 		}
-		return a.store.VisitAuditEntries(r.Context(), a.siteID, r.URL.Query().Get("action"), func(e storage.AuditFeedEntry) error {
+		return a.store.VisitAuditEntries(r.Context(), a.siteID, filter, func(e storage.AuditFeedEntry) error {
 			return cw.Write(auditCSVRow(e))
 		})
 	})

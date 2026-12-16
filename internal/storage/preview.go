@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/google/uuid"
 )
 
 // PreviewTarget is an exact revision scoped to an authenticated editorial session.
@@ -33,22 +33,23 @@ type PreviewGrant struct {
 // PreviewPage contains only the scoped revision's prepared presentation inputs.
 type PreviewPage struct {
 	SiteProfile
-	ContentID       uuid.UUID
-	User            SiteUser
-	Locale          string
-	Title           string
-	TypeKey         string
-	LayoutKey       string
-	Body            json.RawMessage
-	Revision        int64
-	ThemeGeneration int64
-	Theme           *ThemeReference
-	SEOSettings     content.SiteSEO
-	Fields          content.ThemeFields
-	FlexibleRow     *content.FlexibleRow
-	ModuleFields    map[string]int64
-	FeaturedImage   *PreviewFeaturedImage
-	InlineImages    map[uuid.UUID]FeaturedRendition
+	ContentID                               uuid.UUID
+	User                                    SiteUser
+	Locale                                  string
+	Title                                   string
+	TypeKey, TypeLabel, TypeNamespace, Path string
+	TypeID                                  uuid.UUID
+	LayoutKey                               string
+	Body                                    json.RawMessage
+	Revision                                int64
+	ThemeGeneration                         int64
+	Theme                                   *ThemeReference
+	SEOSettings                             content.SiteSEO
+	Fields                                  content.ThemeFields
+	FlexibleRow                             *content.FlexibleRow
+	ModuleFields                            map[string]int64
+	FeaturedImage                           *PreviewFeaturedImage
+	InlineImages                            map[uuid.UUID]FeaturedRendition
 	// PublishedAt is the edition's publication time, zero before the first.
 	PublishedAt time.Time
 }
@@ -311,17 +312,18 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	var hasInline bool
 	var publishedAt sql.NullTime
 	var overrides sql.NullString
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,a.title,t.api_key,COALESCE(a.layout_key,''),
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,a.title,t.api_key,t.label,t.namespace,COALESCE(pi.canonical_path,''),COALESCE(a.layout_key,''),
 		CASE WHEN p.flexible_row_id IS NULL THEN a.body END,a.revision,p.flexible_row_id,
 		i.type_id,a.schema_version,t.active_schema_version,a.module_overrides,
 		p.site_title,p.tagline,
 		p.theme_generation,p.theme_id,p.theme_version,p.theme_digest,u.user_id,u.username,u.locale,seo.definition,
 		f.version_id,f.checksum,f.byte_length,f.width,f.height,f.media_type,
-		(SELECT pi.published_at FROM published_items pi WHERE pi.content_id=i.content_id AND pi.site_id=i.site_id),
+		pi.published_at,
 		EXISTS (SELECT 1 FROM revision_inline_images im WHERE im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id),
 		`+effectiveRole+" "+previewGrantFrom+previewFeaturedJoin+`
-		LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScope), s.id(siteID), digest[:], now.UTC(), now.UTC()).
-		Scan(&result.ContentID, &result.Locale, &result.Title, &result.TypeKey, &result.LayoutKey, &body, &result.Revision, &rowID,
+		LEFT JOIN published_items pi ON pi.content_id=i.content_id AND pi.site_id=i.site_id
+LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScope), s.id(siteID), digest[:], now.UTC(), now.UTC()).
+		Scan(&result.ContentID, &result.Locale, &result.Title, &result.TypeKey, &result.TypeLabel, &result.TypeNamespace, &result.Path, &result.LayoutKey, &body, &result.Revision, &rowID,
 			&typeID, &schemaVersion, &policyVersion, &overrides,
 			&result.SiteTitle, &result.Tagline,
 			&result.ThemeGeneration, &theme.ID, &theme.Version, &theme.Digest,
@@ -336,6 +338,7 @@ func (s *Store) PreviewPage(ctx context.Context, siteID, hostID uuid.UUID, diges
 	if err := result.SiteProfile.validate(); err != nil {
 		return PreviewPage{}, err
 	}
+	result.TypeID = typeID
 	if theme.ID != "" {
 		result.Theme = &theme
 	}
@@ -408,6 +411,39 @@ func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, 
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	return result, err
+}
+
+// PreviewSummary identifies an issued preview without exposing its bearer URL.
+type PreviewSummary struct {
+	ID            uuid.UUID  `json:"id"`
+	Revision      int64      `json:"revision"`
+	FlexibleRowID *uuid.UUID `json:"flexible_row_id,omitempty"`
+	ThemeID       string     `json:"theme_id,omitempty"`
+	ThemeVersion  string     `json:"theme_version,omitempty"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+}
+
+func (s *Store) ListPreviews(ctx context.Context, siteID uuid.UUID, session [32]byte, contentID uuid.UUID, now time.Time) ([]PreviewSummary, error) {
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT preview_id,revision,flexible_row_id,theme_id,theme_version,expires_at
+ FROM preview_grants WHERE site_id=? AND session_digest=? AND content_id=? AND expires_at>?
+ ORDER BY expires_at,preview_id`), s.id(siteID), session[:], s.id(contentID), now.UTC())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PreviewSummary{}
+	for rows.Next() {
+		var item PreviewSummary
+		var row uuid.NullUUID
+		if err := rows.Scan(&item.ID, &item.Revision, &row, &item.ThemeID, &item.ThemeVersion, &item.ExpiresAt); err != nil {
+			return nil, err
+		}
+		if row.Valid {
+			item.FlexibleRowID = &row.UUID
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
 }
 
 // RevokePreview deletes one grant owned by this session and content item.

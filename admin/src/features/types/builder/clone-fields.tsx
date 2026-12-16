@@ -49,7 +49,8 @@ export function CloneFields({sources, references, target, limit, onClone, onCanc
     return () => request.abort();
   }, [chosen]);
   const topLevel = (fields ?? []).filter(field => parentOf(field) === nilID);
-  const skipped = !references && topLevel.some(field => selected.includes(field.id) && field.kind === "reference");
+  const chosenIDs = !references && fields ? new Set(selected.flatMap(root => [...subtreeIDs(fields, root)])) : undefined;
+  const skipped = fields?.filter(field => field.kind === "reference" && chosenIDs?.has(field.id)) ?? [];
   const copies = fields ? cloneSelection(fields, selected, target, references) : [];
   return <section className="ps-fg-clone" aria-labelledby={`${id}-title`}>
     <h3 id={`${id}-title`}>{t("Clone fields from another group")}</h3>
@@ -67,7 +68,8 @@ export function CloneFields({sources, references, target, limit, onClone, onCanc
         {field.label || field.key} <code>{field.key}</code>
       </label>)}
       <p className="ps-muted">{t("Sub-fields come along with their parent.")}</p>
-      {skipped && <p className="ps-muted">{t("References are left out: this group keeps its fields private.")}</p>}
+      {skipped.length > 0 && <p className="ps-muted" role="status">{t("References are left out: this group keeps its fields private.")}{" "}
+        {skipped.map(field => field.label || field.key).join(", ")}</p>}
     </fieldset> : <p className="ps-muted">{t("This group has no fields to clone.")}</p>)}
     <div className="ps-actions">
       <button type="button" className="ps-primary" disabled={!copies.length || copies.length > limit} onClick={() => onClone(copies)}>{t("Clone selected fields")}</button>

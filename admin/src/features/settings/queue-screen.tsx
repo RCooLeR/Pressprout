@@ -18,7 +18,13 @@ const queueMessages = defineMessages("queue#screen", [
   "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
   "Refresh",
   "Load more",
-  "Retry all failed",
+  "Retry failed jobs in {queue}",
+  "Retried {retried} · Skipped {skipped}",
+  "Delayed",
+  "Available at",
+  "Previous page",
+  "Next page",
+  "Ready or delayed",
   "Purge settled jobs",
   "Confirm purge",
   "Purging deletes all completed and canceled jobs and their execution attempt history immediately.",
@@ -86,7 +92,7 @@ const queueMessages = defineMessages("queue#screen", [
 ]);
 
 interface QueueSummary {
-  queue: string; paused: boolean; ready: number; leased: number;
+  queue: string; paused: boolean; ready: number; delayed: number; leased: number;
   failed: number; exhausted: number; held_restore?: number; completed_24h: number; oldest_ready_age_sec: number;
 }
 interface WorkerHeartbeat {
@@ -98,6 +104,7 @@ interface ScheduledTask {
   interval_seconds: number; enabled: boolean; next_run_at: string; last_run_at?: string; last_outcome?: string;
 }
 interface QueueOverview {
+  checked_at: string; schedule_count: number; schedule_next?: string;
   queues: QueueSummary[]; workers: WorkerHeartbeat[]; schedules: ScheduledTask[];
   pending_mail: number; failed_mail: number; unknown_mail?: number;
   outbox_ready: number; outbox_failed: number; outbox_pending_discovery?: number;
@@ -105,7 +112,7 @@ interface QueueOverview {
 interface BackgroundJob {
   job_id: string; queue: string; job_type: string; module_owner?: string; state: string;
   payload_summary?: string; attempts: number; max_attempts: number;
-  last_error_code?: string; last_error_detail?: string; created_at: string;
+  last_error_code?: string; last_error_detail?: string; created_at: string; available_at: string;
 }
 interface BackgroundJobDetail {
   job: BackgroundJob;
@@ -140,16 +147,21 @@ export function QueueScreen() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const loadSeq = useRef(0);
+  const detailSeq = useRef(0);
+  const [schedulePages, setSchedulePages] = useState([""]);
+  const after = schedulePages.at(-1);
 
   const load = useCallback(async (before = "") => {
     const seq = ++loadSeq.current;
+    detailSeq.current++;
+    setSelected(null);
     setError("");
     setLoading(true);
     if (!before) { setNext(""); setJobs([]); }
     try {
       const cursor = before ? "&before=" + encodeURIComponent(before) : "";
       const [ov, jb] = await Promise.all([
-        api<QueueOverview>("/queue/overview"),
+        api<QueueOverview>("/queue/overview" + (after ? "?schedule_after=" + encodeURIComponent(after) : "")),
         api<{items: BackgroundJob[]; next?: string}>(`/queue/jobs?queue=${encodeURIComponent(queueFilter)}&exact_queue=${!!queueFilter}&state=${encodeURIComponent(stateFilter)}&limit=100${cursor}`),
       ]);
       if (seq !== loadSeq.current) return;
@@ -161,7 +173,7 @@ export function QueueScreen() {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [queueFilter, stateFilter]);
+  }, [queueFilter, stateFilter, after]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -183,11 +195,13 @@ export function QueueScreen() {
   };
 
   const openDetail = async (id: string) => {
+    const seq = ++detailSeq.current;
+    setSelected(null);
     try {
       const d = await api<BackgroundJobDetail>(`/queue/jobs/${encodeURIComponent(id)}`);
-      setSelected(d);
+      if (seq === detailSeq.current) setSelected(d);
     } catch (e) {
-      setError(errorText(e));
+      if (seq === detailSeq.current) setError(errorText(e));
     }
   };
 
@@ -204,6 +218,8 @@ export function QueueScreen() {
     }
   };
 
+  const jobLabel = (job: BackgroundJob) => job.state === "ready" && overview && Date.parse(job.available_at) > Date.parse(overview.checked_at)
+    ? t("Delayed") : stateLabel(job.state);
   const {locale} = useDeskLanguage();
   const fmtTime = (iso?: string) => formatDeskDateTime(iso, locale);
 
@@ -212,7 +228,8 @@ export function QueueScreen() {
       title={tw("Queue")}
       actions={<div className="ps-button-group" style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" disabled={busy} onClick={() => void load()}>{t("Refresh")}</button>
-        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api("/queue/jobs/retry-failed", "POST", {queue: queueFilter, exact_queue: !!queueFilter}), t("Retry all failed"))}>{t("Retry all failed")}</button>
+        <button type="button" className="rc-button" disabled={busy} onClick={() => void act(() => api<{retried:number; skipped:number}>("/queue/jobs/retry-failed", "POST", {queue: queueFilter, exact_queue: !!queueFilter}),
+          result => t("Retried {retried} · Skipped {skipped}", result))}>{t("Retry failed jobs in {queue}", {queue: queueFilter || t("All queues")})}</button>
         {!confirmPurge && <button type="button" className="rc-button" disabled={busy} onClick={() => setConfirmPurge(true)}>{t("Purge settled jobs")}</button>}
       </div>}
     >
@@ -234,7 +251,7 @@ export function QueueScreen() {
     <NavTabs label={tw("Queue")} items={[
       {key: "overview", label: t("Overview"), current: tab === "overview", onSelect: () => selectTab("overview")},
       {key: "jobs", label: `${t("Jobs")} (${jobs.length}${next ? "+" : ""})`, current: tab === "jobs", onSelect: () => selectTab("jobs")},
-      {key: "schedules", label: `${t("Schedules")} (${overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
+      {key: "schedules", label: `${t("Schedules")} (${overview?.schedule_count ?? overview?.schedules.length ?? 0})`, current: tab === "schedules", onSelect: () => selectTab("schedules")},
     ]}/>
 
     {tab === "overview" && overview && <>
@@ -261,14 +278,14 @@ export function QueueScreen() {
         <div className="table-responsive ps-table-scroll">
           <table className="widefat striped">
             <thead><tr>
-              <th>{t("Queue")}</th><th>{t("Status")}</th><th>{t("Ready")}</th><th>{t("Running")}</th>
+              <th>{t("Queue")}</th><th>{t("Status")}</th><th>{t("Ready")}</th><th>{t("Delayed")}</th><th>{t("Running")}</th>
               <th>{t("Failed")}</th><th>{t("Exhausted")}</th><th>{t("Held after restore")}</th>
               <th>{t("Completed (24h)")}</th><th>{t("Oldest pending")}</th><th>{t("Actions")}</th>
             </tr></thead>
             <tbody>{[...overview.queues].sort(byQueue).map(q => <tr key={q.queue}>
               <td><code>{q.queue}</code></td>
               <td>{q.paused ? t("Paused") : t("Active")}</td>
-              <td>{q.ready}</td>
+              <td>{q.ready}</td><td>{q.delayed}</td>
               <td>{q.leased}</td>
               <td>{q.failed}</td>
               <td>{q.exhausted}</td>
@@ -309,7 +326,7 @@ export function QueueScreen() {
           <label htmlFor="ps-state-filter">{t("Filter by state")}</label>
           <select id="ps-state-filter" value={stateFilter} onChange={e => setStateFilter(e.target.value)}>
             <option value="all">{t("All states")}</option>
-            <option value="ready">{t("Ready")}</option>
+            <option value="ready">{t("Ready or delayed")}</option>
             <option value="leased">{t("Running")}</option>
             <option value="completed">{t("Completed")}</option>
             <option value="failed">{t("Failed")}</option>
@@ -325,14 +342,14 @@ export function QueueScreen() {
             <table className="widefat striped">
               <thead><tr>
                 <th>{t("Job type")}</th><th>{t("Queue")}</th><th>{t("Status")}</th>
-                <th>{t("Attempts")}</th><th>{t("Created")}</th><th>{t("Error")}</th><th>{t("Actions")}</th>
+                <th>{t("Attempts")}</th><th>{t("Created")}</th><th>{t("Available at")}</th><th>{t("Error")}</th><th>{t("Actions")}</th>
               </tr></thead>
               <tbody>{jobs.map(j => <tr key={j.job_id}>
                 <td><code>{j.job_type}</code>{j.payload_summary ? <div><small>{j.payload_summary}</small></div> : null}</td>
                 <td><code>{j.queue}</code></td>
-                <td>{stateLabel(j.state)}</td>
+                <td>{jobLabel(j)}</td>
                 <td>{j.attempts}/{j.max_attempts}</td>
-                <td>{fmtTime(j.created_at)}</td>
+                <td>{fmtTime(j.created_at)}</td><td>{j.state === "ready" ? fmtTime(j.available_at) : "—"}</td>
                 <td>{j.last_error_code ? <code>{j.last_error_code}</code> : "—"}</td>
                 <td>
                   <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
@@ -349,7 +366,7 @@ export function QueueScreen() {
         {next && <button type="button" className="rc-button" disabled={loading || busy} onClick={() => void load(next)}>{t("Load more")}</button>}
       </PostBox>
       {selected && <PostBox title={`${t("Job details")}: ${selected.job.job_type}`}>
-        <p><code>{selected.job.job_id}</code> · {selected.job.queue} · {stateLabel(selected.job.state)}</p>
+        <p><code>{selected.job.job_id}</code> · {selected.job.queue} · {jobLabel(selected.job)}</p>
         {selected.job.last_error_detail && <Notice tone="error"><p>{selected.job.last_error_detail}</p></Notice>}
         <h3>{t("Execution attempts")}</h3>
         {selected.attempts.length === 0 ? <p>{t("No execution attempts recorded yet.")}</p> :
@@ -369,6 +386,8 @@ export function QueueScreen() {
     </>}
 
     {tab === "schedules" && overview && <PostBox title={t("Schedules")}>
+      {schedulePages.length > 1 && <button type="button" className="rc-button" disabled={busy || loading} onClick={() => setSchedulePages(pages => pages.slice(0,-1))}>{t("Previous page")}</button>}
+      {overview.schedule_next && <button type="button" className="rc-button" disabled={busy || loading} onClick={() => setSchedulePages(pages => [...pages, overview.schedule_next!])}>{t("Next page")}</button>}
       {overview.schedules.length === 0 ? <p>{t("No scheduled tasks registered.")}</p> :
         <div className="table-responsive ps-table-scroll">
           <table className="widefat striped">

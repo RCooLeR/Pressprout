@@ -27,16 +27,16 @@ func BenchmarkReadSEOImportedRevision(b *testing.B) {
 }
 
 func TestNativeSEORevision(t *testing.T) {
-	good := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"title":"Мета","social_description":"Description","noindex":true}}`)
+	good := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"title":"Мета","social_description":"Description","noindex":true,"canonical_content_id":"c0473094-89e8-441a-90df-62bf865adea7"}}`)
 	if _, native, err := ParseBlocks(good); !native || err != nil {
 		t.Fatalf("native metadata returned %t, %v", native, err)
 	}
-	if m := ReadSEO(good); m.Title != "Мета" || m.SocialDescription != "Description" || !m.NoIndex {
+	if m := ReadSEO(good); m.Title != "Мета" || m.SocialDescription != "Description" || m.CanonicalContentID.String() != "c0473094-89e8-441a-90df-62bf865adea7" || !m.NoIndex {
 		t.Fatalf("metadata did not round trip: %+v", m)
 	}
 	for _, bad := range []string{
 		`{"noindex":"true"}`, `{"noindex":null}`, `{"title":false}`, `{"title":null}`, `{"title":"a\nb"}`,
-		`{"canonical":"https://other.test"}`, `{"title":"` + strings.Repeat("г", 129) + `"}`,
+		`{"canonical_content_id":"other"}`, `{"canonical_content_id":null}`, `{"canonical":"https://other.test"}`, `{"title":"` + strings.Repeat("г", 129) + `"}`,
 	} {
 		raw := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":` + bad + `}`)
 		if _, _, err := ParseBlocks(raw); err == nil {

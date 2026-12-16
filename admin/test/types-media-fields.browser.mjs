@@ -101,6 +101,21 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
       await button(dialog, "reading-room.png").waitFor({state:"detached"});
       await button(dialog, name).click();
     }
+    await dialog.getByText("2 of 2 selected").waitFor();
+    const search = async name => {
+      await dialog.getByLabel("Search media").fill(name);
+      await button(dialog, "Search").click();
+      await button(dialog, name).waitFor();
+    };
+    await search("trail.png");
+    assert.equal(await button(dialog, "trail.png").isDisabled(), true);
+    await search("east-wing.png");
+    await button(dialog, "east-wing.png").click();
+    await search("trail.png");
+    await button(dialog, "trail.png").click();
+    await button(dialog, "trail.png").click();
+    await search("east-wing.png");
+    await button(dialog, "east-wing.png").click();
     await button(dialog, "Add to gallery").click();
     await dialog.waitFor({state:"detached"});
     const images = (await wire()).filter(value => value.field_id === gallery.id).sort((a, b) => Number(a.ordinal) - Number(b.ordinal));

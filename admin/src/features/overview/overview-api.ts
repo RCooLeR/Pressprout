@@ -26,6 +26,7 @@ export interface Page<T> {items?: T[]; next?: string}
 export interface UserCounts {total: number}
 export interface MediaMonths {items?: {month: string; files: number}[]}
 export interface MailHealth {
+  checked_at: string;
   counts: Partial<Record<"queued" | "leased" | "accepted" | "failed" | "unknown", number>>;
   oldest_due_at?: string;
   workers: {worker_id: string; reported_at: string; transport?: {configuration?: string}}[];
@@ -44,6 +45,7 @@ export interface AnalyticsSummary {
   top_articles: {content_id: string; locale: string; title: string; path?: string; status: "published" | "unpublished" | "deleted"; type_label?: string; views: number}[];
 }
 export interface SiteHealth {
+  overdue_publication?: string;
   database: {engine: "postgres" | "mysql" | "mariadb"; server_version: string};
   schema: {version: number; required: number; dirty: boolean};
 }

@@ -50,6 +50,8 @@ type AgentRequest struct {
 	CanDecide bool `json:"can_decide"`
 }
 
+const PublicationUnconfirmed = "Publication may have changed. Check the article before retrying."
+
 const agentRequestColumns = "r.request_id,r.connection_id,r.actor_id,u.username,r.client_name,r.operation,r.content_id,r.locale,r.arguments,r.status,r.created_at,r.expires_at,r.decided_at,d.username,r.outcome"
 const agentRequestFrom = " FROM agent_requests r LEFT JOIN site_users u ON u.site_id=r.site_id AND u.user_id=r.actor_id LEFT JOIN site_users d ON d.site_id=r.site_id AND d.user_id=r.decided_by"
 
@@ -72,6 +74,9 @@ func scanAgentRequest(scan func(...any) error, now time.Time) (AgentRequest, err
 	// An interrupted attempt has no receipt and cannot prove success.
 	if r.Status == "approved" && !outcome.Valid {
 		r.Status = "unconfirmed"
+		if r.Operation == "publish" || r.Operation == "unpublish" {
+			r.Outcome = PublicationUnconfirmed
+		}
 	}
 	if r.Status == "pending" && !now.Before(r.ExpiresAt) {
 		r.Status = "expired"

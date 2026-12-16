@@ -330,7 +330,12 @@ test("external editorial review stages selected changes and protects the saved d
     await panel.click();
     await text(image.name).waitFor();
     await field("Title").fill("Ручна назва");
-    await field("Article body").fill("Ручна правка.");
+    await page.locator(".ps-classic-tabs").getByRole("button",{name:"Code",exact:true}).click();
+    await field("Body HTML").fill("<p>unfinished<");
+    await text("Fix the body HTML or revert your code changes before adding text to the body.").first().waitFor();
+    assert.equal(await acceptParagraph.isDisabled(),true);
+    await field("Body HTML").fill("<p>Ручна правка.</p>");
+    await page.locator(".ps-classic-tabs").getByRole("button",{name:"Visual",exact:true}).click();
     await acceptParagraph.click();
     await text("Proposed paragraph staged. Use Save draft to keep it.").waitFor();
     await panel.click();
@@ -342,6 +347,13 @@ test("external editorial review stages selected changes and protects the saved d
     await text("The search description changed in your working draft.").waitFor();
     assert.equal(await button("Use proposed search description").isDisabled(),true);
     await button("Dismiss proposed search description").click();
+    const warning = page.waitForEvent("dialog");
+    const saving = button("Save draft").click();
+    const dialog = await warning;
+    assert.match(dialog.message(),/Cover image/);
+    await dialog.dismiss();
+    await saving;
+    assert.equal(writes.length,1);
     const coverCheck = holdCoverCheck();
     const saveDraft = button("Save draft");
     assert.equal(await saveDraft.isEnabled(),true);

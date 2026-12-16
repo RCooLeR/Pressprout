@@ -55,7 +55,7 @@ func TestContentQualityWorkContract(t *testing.T) {
 		return updated
 	}
 	complete := func(work QualityWork, retry bool, findings ...QualityCandidate) error {
-		return store.ReconcileContentQualityWork(ctx, work, []string{"missing_alt"}, findings, nil, retry)
+		return store.ReconcileContentQualityWork(ctx, work, []string{"missing_alt"}, findings, nil, nil, retry)
 	}
 	setAvailable := func(at time.Time) {
 		t.Helper()

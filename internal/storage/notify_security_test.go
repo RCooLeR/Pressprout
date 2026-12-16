@@ -252,6 +252,63 @@ func TestNotificationContract(t *testing.T) {
 		t.Fatalf("publication notices: %+v", published)
 	}
 
+	decisions := queuedNotices(t, ctx, store, site, templates.ReviewDecided)
+	if len(decisions) != 1 || decisions[0].to != "writer-news@example.test" || !strings.Contains(decisions[0].body, article.String()+"?review=1") {
+		t.Fatalf("review decision notices: %+v", decisions)
+	}
+	feedback, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: writer, EditorID: writer,
+		Locale: "en", Title: "Second story", Body: []byte("[]")})
+	must(err)
+	_, err = store.SubmitEditorialReview(ctx, EditorialReviewRequest{SiteID: site, ContentID: feedback.ContentID, ActorID: writer,
+		Revision: feedback.Revision, ExpectedVersion: feedback.Version})
+	must(err)
+	decision := EditorialReviewDecision{SiteID: site, ContentID: feedback.ContentID, ActorID: reviewer,
+		Revision: feedback.Revision, ExpectedVersion: 1, Decision: "changes_requested", Note: "Please revise."}
+	_, err = store.DecideEditorialReview(ctx, decision)
+	must(err)
+	if _, err = store.DecideEditorialReview(ctx, decision); !errors.Is(err, ErrReviewStale) {
+		t.Fatalf("stale review: %v", err)
+	}
+	if got := queuedNotices(t, ctx, store, site, templates.ReviewDecided); len(got) != 2 {
+		t.Fatalf("expected one notice per decision: %+v", got)
+	}
+
+	// Replaying a scheduled launch sends one notice to this article's follower.
+	moved, err := store.MailSettings(ctx, site)
+	must(err)
+	moved.DeskOrigin = "https://new.example.test"
+	_, err = store.SaveMailSettings(ctx, site, owner, moved.Version, moved)
+	must(err)
+	_, err = store.SaveAccountNotifications(ctx, site, reviewer, 0, AccountNotifications{Locale: "uk"})
+	must(err)
+	must(store.SetPublicationSubscription(ctx, site, article, reviewer, true))
+	must(store.SetPublicationSubscription(ctx, site, article, reviewer, true))
+	if following, err := store.PublicationSubscription(ctx, site, article, reviewer); err != nil || !following {
+		t.Fatalf("read subscription: %t, %v", following, err)
+	}
+	launch := func(id uuid.UUID, generation int64) {
+		must(store.runWrite(ctx, func(tx *sql.Tx) error {
+			return store.notifyPublishedTx(ctx, tx, PublishedItem{SiteID: site, ContentID: id, Title: "Seed library", Locale: "en", Path: "/en/seed", Generation: generation}, owner, true)
+		}))
+	}
+	launch(feedback.ContentID, 2)
+	launch(article, 2)
+	launch(article, 2)
+	must(store.SetPublicationSubscription(ctx, site, article, reviewer, false))
+	launch(article, 3)
+	count := 0
+	for _, n := range queuedNotices(t, ctx, store, site, templates.ContentPublished) {
+		if n.to == "reviewer@example.test" {
+			count++
+			if n.locale != "uk" || !strings.Contains(n.body, moved.DeskOrigin+"/admin/articles/"+article.String()) {
+				t.Fatalf("unexpected follower notice: %+v", n)
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("got %d follower notices, want 1", count)
+	}
+
 	// Turning a notification off stops it; erasure forgets choices and browsers.
 	_, err = store.SaveAccountNotifications(ctx, site, writer, prefs.Version, AccountNotifications{Off: []string{templates.NewDeviceSignIn}})
 	must(err)

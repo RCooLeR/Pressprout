@@ -23,6 +23,8 @@
   "discussion.submit": "Versturen ter moderatie",
   "discussion.pending": "Bedankt. Je reactie wacht op moderatie.",
   "discussion.restart": "Terug naar discussie",
+  "discussion.parent-unavailable": "De reactie waarop u antwoordt, is niet beschikbaar. U kunt uw concept hieronder als afzonderlijke reactie versturen.",
+  "discussion.duplicate": "We hebben deze reactie al ontvangen. U hoeft deze niet opnieuw te versturen.",
   "discussion.conflict": "Deze inzending is in strijd met een eerdere. Ga terug naar de discussie om opnieuw te beginnen.",
   "discussion.invalid": "Controleer je naam en reactie, of ga terug naar de discussie om een beschikbare reactie te kiezen om op te antwoorden.",
   "discussion.rate-limit": "Er zijn te veel reacties verstuurd. Probeer het later opnieuw.",

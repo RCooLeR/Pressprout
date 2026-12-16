@@ -240,6 +240,9 @@ func TestSubtitleDetection(t *testing.T) {
 	}
 	for raw, want := range map[string]bool{
 		testSubtitles: true,
+		"WEBVTT\n\n00:10.000 --> 00:05.000\nBackwards":                                        false,
+		"WEBVTT\n\n00:05.000 --> 00:00:05.000\nEmpty":                                         false,
+		"WEBVTT\n\n00:59.999 --> 01:00.000\nForward":                                          true,
 		"WEBVTT\n\nNOTE example\n00:00.000 --> 00:01.000\nHidden":                             false,
 		"WEBVTT\n\nNOTE\n00:00.000 --> 00:01.000\nHidden\n\n00:02.000 --> 00:03.000\nVisible": true,
 		"WEBVTT\n\n00:00.000 --> 00:01.000\n  \n":                                             false,

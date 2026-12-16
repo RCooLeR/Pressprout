@@ -11,6 +11,8 @@ export const presenceMessages = defineMessages("features/editor/presence/presenc
   "Agent",
   "Editing {place}",
   "Viewing the article",
+  "Could not refresh the draft. Newer edits may be missing.",
+  "Retry live update",
   "Saved revision {revision}",
   "the title",
   "the slug",

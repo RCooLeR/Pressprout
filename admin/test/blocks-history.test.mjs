@@ -116,3 +116,17 @@ test("saved patterns keep registered lists and insert as copies with new IDs", (
   assert.equal(copy.blocks[0].attrs.text, "Intro");
   assert.equal(savedPatternBlocks({format:"pressprout.blocks", version:1, blocks:[{id:id(3), type:"core.field-row", version:1, attrs:{}}]}, () => id(4)), undefined);
 });
+
+test("detaching after moving restores only the pin or its edited local copy and design", () => {
+  const pin = {id:id(3), type:"core.section", attrs:{revision:1}};
+  const original = {...doc([paragraph(1,"First"),pin]), design:{[id(3)]:{anchor:"pin"}}};
+  const moved = {...original, blocks:[pin,original.blocks[0]]};
+  const detached = {...doc([paragraph(4,"Hours"),list(5,["Sunday"]),original.blocks[0]],[id(5)]), design:{[id(4)]:{anchor:"hours"}}};
+  const edited = {...edit(detached,4,"New hours"),design:{[id(4)]:{anchor:"edited"}}};
+  const undoDetach = undoStep(historyStep("detach",moved,detached),edited);
+  assert.deepEqual(undoDetach.document,moved);
+  const undoMove = undoStep(historyStep("move",original,moved),undoDetach.document);
+  assert.deepEqual(undoMove.document,original);
+  const redoMove = redoStep(undoMove.step,undoMove.document);
+  assert.deepEqual(redoStep(undoDetach.step,redoMove.document).document,edited);
+});

@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "الصفحة {page} · عدد السجلات: {count}",
     "Settings saved. Consent controls are still active.": "تم حفظ الإعدادات. لا تزال عناصر التحكم في الموافقة نشطة.",
     "Settings saved. Could not verify whether consent controls are off.": "تم حفظ الإعدادات. تعذّر التحقق مما إذا كانت عناصر التحكم في الموافقة معطّلة.",
-    "Retry disabling consent": "إعادة محاولة تعطيل الموافقة"
+    "Retry disabling consent": "إعادة محاولة تعطيل الموافقة",
+    "Receipt ID": "إدخال ID",
+    "View policy": "عرض السياسة",
+    "Policy unavailable": "السياسة غير متاحة"
   },
   "features/article-history/messages": {
     "Read revision history": "قراءة سجل المراجعات",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "استخدام تطبيق المصادقة",
     "Recovery code": "رمز الاسترداد",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "انتهت صلاحية مفتاح الإعداد هذا. ابدأ الإعداد من جديد واستبدل الإدخال القديم في تطبيق المصادقة.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "رابط الدعوة هذا غير صالح أو انتهت صلاحيته. اطلب إعادة تعيين كلمة المرور باستخدام اسم المستخدم في صفحة تسجيل الدخول أو اطلب من مسؤول الموقع إرسال رابط إعادة التعيين."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "رابط الدعوة هذا غير صالح أو انتهت صلاحيته. اطلب إعادة تعيين كلمة المرور باستخدام اسم المستخدم في صفحة تسجيل الدخول أو اطلب من مسؤول الموقع إرسال رابط إعادة التعيين.",
+    "Loading sign-in options…": "جارٍ تحميل خيارات تسجيل الدخول…",
+    "Could not load sign-in options.": "تعذر تحميل خيارات تسجيل الدخول.",
+    "Opening organization sign-in…": "جارٍ فتح صفحة تسجيل الدخول للمؤسسة…",
+    "Opening {provider}…": "جارٍ فتح {provider}…",
+    "Retry": "إعادة المحاولة"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تحويل WordPress ACF النص",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "هذا المجال تغير. الحفاظ على التعديلات أو طلب نصائح جديدة بعد تخزين.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "الحفاظ على مساحة حدود النص الغني والخلافات في خط البنية التحتية دون تغيير.",
     "The request could not be completed.": "لا يمكن إكمال الطلب.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "أصلح شفرة HTML في متن المقال أو تراجع عن تعديلات الشفرة قبل إضافة نص إلى المتن."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "أصلح شفرة HTML في متن المقال أو تراجع عن تعديلات الشفرة قبل إضافة نص إلى المتن.",
+    "Stop": "توقف"
   },
   "article-messages": {
     "Language": "اللغة",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "سحب المقال وإلغاء النشر المجدول",
     "Withdraw and keep scheduled publication": "سحب المقال والإبقاء على النشر المجدول",
     "The restored draft omits terms no longer available in this language.": "لا تتضمن المسودة المستعادة المصطلحات التي لم تعد متاحة بهذه اللغة.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "المراجعة الأصلية غير متاحة. لا تزال تعديلاتك محفوظة في هذا المتصفح، لكن يتعذر دمجها تلقائيًا."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "المراجعة الأصلية غير متاحة. لا تزال تعديلاتك محفوظة في هذا المتصفح، لكن يتعذر دمجها تلقائيًا.",
+    "Publication notifications": "إشعارات النشر",
+    "Follow this article": "متابعة هذه المقالة",
+    "Enable Publications in your profile to receive email about articles you follow.": "فعّل إشعارات النشر في ملفك الشخصي لتتلقى رسائل بريد إلكتروني عن المقالات التي تتابعها.",
+    "Manage preview links": "إدارة روابط المعاينة",
+    "Loading preview links…": "جارٍ تحميل روابط المعاينة…",
+    "No active preview links for this article in this session.": "لا توجد روابط معاينة نشطة لهذه المقالة في هذه الجلسة.",
+    "Revision {revision} · expires {time}": "المراجعة {revision} · تنتهي صلاحيتها في {time}",
+    "Row {id}": "الصف {id}",
+    "After publishing privately, set a publication password to give readers access.": "بعد النشر الخاص، عيّن كلمة مرور للمنشور ليتمكن القراء من الوصول إليه.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ما زال عليك مراجعة هذه الأجزاء من المقترح الخارجي: {parts}. لن تتاح هذه التغييرات إذا حفظت الآن. احفظ على أي حال أو ألغِ للعودة إلى المراجعة.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "لا يمكن إرسال سوى الحقول المترجمة. تحقق من بيانات JSON للحقل المخصص",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة."
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",
@@ -650,7 +671,9 @@
     "New publication password": "رمز إعلان جديد",
     "Change password": "تغيير كلمة المرور",
     "Set password": "إعداد كلمة المرور",
-    "Remove password": "إزالة كلمة المرور"
+    "Remove password": "إزالة كلمة المرور",
+    "The published edition changed.": "تغيرت النسخة المنشورة.",
+    "Refresh publication details": "تحديث تفاصيل النشر"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "الهاتف",
     "{count} / {limit} characters": "{count} / {limit} شخصية",
     "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط.",
-    "Suggested snippet from article text": "مقتطف مقترح من نص المقال"
+    "Suggested snippet from article text": "مقتطف مقترح من نص المقال",
+    "Canonical page": "الصفحة الأساسية",
+    "Use this page": "استخدام هذه الصفحة"
   },
   "block-messages": {
     "Add media": "إضافة وسائط",
@@ -766,7 +791,9 @@
     "Body HTML": "السيارة HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "لا يمكن الحفاظ على هذا المحتوى HTML كالمحتوى الأصلي. استمر في تعديل الكود أو إعادة تغيير هذه التغييرات.",
     "Revert code changes": "تغيير الكود في التغيير",
-    "Words: {count}": "الكلمات : {count}"
+    "Words: {count}": "الكلمات : {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "لا تعرض الشفرة مراسي الكتل أو إعدادات التصميم. تحقق منها في محرر الكتل بعد إعادة ترتيب المحتوى.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "قد تنتمي بعض المراسي إلى أكثر من كتلة. تحقق من مواضعها في محرر الكتل قبل الحفظ."
   },
   "classic-images": {
     "Image: {name}": "صورة: {name}",
@@ -917,7 +944,9 @@
     "Kept local · {path}": "أطلس {path}",
     "Detach edition": "التعديل الإصدار",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "مسودة محلية",
+    "Incoming text": "النص الوارد"
   },
   "content-quality#screen": {
     "Queued for automatic check": "إشارة إلى التحقق التلقائي",
@@ -1110,7 +1139,10 @@
   "desk-language": {
     "Pressprout Admin": "إدارة Pressprout",
     "Interface language": "لغة الواجهة",
-    "Browser default": "لغة المتصفح"
+    "Browser default": "لغة المتصفح",
+    "Loading {language}…": "جارٍ تحميل {language}…",
+    "Could not load {language}.": "تعذر تحميل {language}.",
+    "Retry": "إعادة المحاولة"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "تغيير إلى موضوع الشمس",
@@ -1135,7 +1167,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "البحث عن المواد...",
+    "Use up to eight distinct words and 256 bytes for article search.": "استخدم ثماني كلمات مختلفة على الأكثر وبحد أقصى 256 بايت للبحث عن المقالات.",
+    "Could not search articles.": "لا يمكنني البحث عن المواد.",
+    "Retry article search": "إعادة محاولة البحث عن المقالات",
+    "View all matching articles": "عرض كل المقالات المطابقة"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "أندرويد بلاي ستيشن {count}.",
@@ -1201,7 +1238,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1217,7 +1253,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "نموذج يختفي",
-    "HTML caching is disabled on this instance.": "التخزين المؤقت لصفحات HTML معطّل في هذا المثيل."
+    "HTML caching is disabled on this instance.": "التخزين المؤقت لصفحات HTML معطّل في هذا المثيل.",
+    "Clear all instance logs": "مسح كل سجلات هذا المثيل",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "هل تريد مسح كل سجلات هذا المثيل؟ سيؤدي ذلك أيضًا إلى إزالة الإدخالات التي تخفيها عوامل التصفية والإدخالات الأقدم خارج هذا العرض."
   },
   "diagnostics": {
     "Module action": "-مشروع عمل",
@@ -1289,7 +1327,8 @@
     "Discussion policy changed. Check the current setting and save again.": "سياسة التفاوض تتغير. تحقق من الإعدادات الحالية واستخدامه مرة أخرى.",
     "Discussion status updated.": "تحديث الوضع في الحوار",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "هذا التعليق تغير أثناء مراجعتك له. تحقق من الوضع الحالي قبل محاولة مرة أخرى.",
-    "Pending comments": "تعليقات معلّقة"
+    "Pending comments": "تعليقات معلّقة",
+    "Open discussion for {title}": "فتح نقاش «{title}»"
   },
   "download-limits": {
     "Grant quota": "المبلغ المالي",
@@ -1372,7 +1411,11 @@
     "Replace the pending actions shown above": "استبدال الإجراءات المعلّقة الموضحة أعلاه",
     "End at (optional)": "نهاية في (مختصرة)",
     "End time occurrence": "نهاية الوقت الحالي",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "اختر وقت انتهاء صحيح بعد نشره. إذا تكرر الوقت المحلي ، قم بتحديد موعده."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "اختر وقت انتهاء صحيح بعد نشره. إذا تكرر الوقت المحلي ، قم بتحديد موعده.",
+    "Schedule changed. Review this action before proposing a copy.": "تغير الجدول. راجع هذا الإجراء قبل اقتراح نسخة.",
+    "Propose refreshed copy": "اقتراح نسخة محدثة",
+    "Superseded": "استبدال",
+    "Published, awaiting withdrawal": "نُشرت، بانتظار سحب النشر"
   },
   "editorial-review": {
     "Decision recorded": "القرار المكتوب",
@@ -1433,7 +1476,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "بمجرد طلب المراجعة، ستحتاج هذه المراجعة وكل مراجعة لاحقة لهذا المقال إلى موافقة مستقلة قبل النشر.",
     "No independent publisher is available for this language.": "لا يوجد ناشر مستقل متاح لهذه اللغة.",
     "Update reviewer": "تحديث المراجع",
-    "Reviewer updated.": "تم تحديث المراجع."
+    "Reviewer updated.": "تم تحديث المراجع.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "تختلف المسودة الحالية عن المعروضة هنا. أعد التحميل قبل المراجعة.",
+    "Reload draft": "إعادة تحميل المسودة"
   },
   "editorial-tools": {
     "Loading editorial tools…": "تحميل أدوات الإصدارات ...",
@@ -1507,7 +1552,8 @@
     "The proposed image is unavailable as a cover.": "الصورة المُقدمة غير متوفرة كملف.",
     "The request could not be completed.": "لا يمكن إكمال الطلب.",
     "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط.",
-    "Discard proposal and replace external access token": "تجاهل المقترح واستبدال رمز الوصول الخارجي"
+    "Discard proposal and replace external access token": "تجاهل المقترح واستبدال رمز الوصول الخارجي",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "أصلح شفرة HTML في متن المقال أو تراجع عن تعديلات الشفرة قبل إضافة نص إلى المتن."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1660,7 +1706,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "تُحسب مشاهدات المقالات وعمليات البحث في الموقع ما دامت وحدة التحليلات مفعّلة. تعطيلها من الإعدادات › الوحدات يُبقي الإحصاءات التي سبق احتسابها.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "انتهت مدة الاحتفاظ بعبارات البحث لهذه الفترة.",
+    "Search terms cover {from} to {to}.": "تغطي عبارات البحث الفترة من {from} إلى {to}.",
+    "404 counts cover {from} to {to}.": "تغطي أعداد أخطاء 404 الفترة من {from} إلى {to}.",
+    "All listed paths are hidden by the bot filter.": "يخفي مرشح الروبوتات كل المسارات المدرجة.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "ترتب القائمة 100 مسار على الأكثر. يتضمن ملف CSV في الأدوات كل المسارات المحفوظة.",
+    "404 history has expired for this period.": "انتهت مدة الاحتفاظ بسجل أخطاء 404 لهذه الفترة."
   },
   "features/content/library/library-messages": {
     "All": "الكل",
@@ -1689,14 +1741,10 @@
     "All languages": "جميع اللغات",
     "Filter by category": "Filter بواسطة الفئة",
     "All categories": "جميع الفئات",
-    "Filter by author": "Filter بواسطة المؤلف",
-    "All authors": "جميع المؤلفين",
     "Filter by date": "ملفات التاريخ",
     "All dates": "جميع المواسم",
     "Filter": "فلتر",
-    "Unknown author": "المؤلف غير معروف",
     "Title": "العنوان",
-    "Author": "المؤلف",
     "Type": "النوع",
     "Categories": "الفئة",
     "Languages": "اللغات",
@@ -1779,7 +1827,18 @@
     "No matching articles in Trash.": "لا توجد مقالات مطابقة في سلة المهملات.",
     "Manage the pending schedule in Edit.": "أدر جدول النشر المعلّق من «تحرير».",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "تم التخطي. أدر جدول النشر المعلّق من «تحرير» قبل جعل هذا المقال خاصًا.",
-    "Draft revision {revision} saved. Could not change the status.": "تم حفظ مراجعة المسودة {revision}. تعذّر تغيير الحالة."
+    "Draft revision {revision} saved. Could not change the status.": "تم حفظ مراجعة المسودة {revision}. تعذّر تغيير الحالة.",
+    "Filter by owner": "تصفية حسب المالك",
+    "All owners": "كل المالكين",
+    "Unknown owner": "مالك غير معروف",
+    "Owner": "المالك",
+    "Transfer ownership": "نقل الملكية",
+    "New owner": "المالك الجديد",
+    "Transfer {count} selected to {owner}": "نقل العناصر المحددة وعددها {count} إلى {owner}",
+    "Show more users": "عرض المزيد من المستخدمين",
+    "Complete the pending review before changing the owner.": "أكمل المراجعة المعلقة قبل تغيير المالك.",
+    "This account already owns the article.": "هذا الحساب يملك المقالة بالفعل.",
+    "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -2255,7 +2314,11 @@
     "Product reference": "مرجع المنتج",
     "Select an approved product offer.": "اختر عرض منتج معتمدًا.",
     "Refresh patterns": "تحديث الأنماط",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "ترتبط الكتلة {number} في «{title}» بقسم غير متاح هنا. اختر بديلًا لإدراج النمط."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "ترتبط الكتلة {number} في «{title}» بقسم غير متاح هنا. اختر بديلًا لإدراج النمط.",
+    "Detach section": "القسم الوحيد",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "يتطلب هذا التحويل {needed} من عناصر القائمة. السعة المتبقية: {remaining}.",
+    "Current name: {title}": "الاسم الحالي: {title}",
+    "Overwrite current name": "استبدال الاسم الحالي"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2411,7 +2474,9 @@
     "Dismiss": "إغلاق",
     "Your editing session expired. Try taking over again.": "انتهت صلاحية جلسة التحرير. حاول تولّي التحرير مجددًا.",
     "This account cannot edit this article.": "لا يمكن لهذا الحساب تحرير هذا المقال.",
-    "Could not take over. Try again.": "تعذّر تولّي التحرير. حاول مجددًا."
+    "Could not take over. Try again.": "تعذّر تولّي التحرير. حاول مجددًا.",
+    "Could not refresh the draft. Newer edits may be missing.": "تعذر تحديث المسودة. قد تكون بعض التعديلات الأحدث مفقودة.",
+    "Retry live update": "إعادة محاولة التحديث المباشر"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO التحقق",
@@ -2879,7 +2944,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "تغيّر هذا القالب في مكان آخر. قارن مسودتك بالنص المحفوظ أدناه.",
     "Reapply draft": "إعادة تطبيق المسودة",
     "Keep only one route for {sender}.": "احتفظ بمسار واحد فقط لـ {sender}.",
-    "The message content has expired and cannot be resent.": "انتهت صلاحية محتوى الرسالة ولا يمكن إعادة إرساله."
+    "The message content has expired and cannot be resent.": "انتهت صلاحية محتوى الرسالة ولا يمكن إعادة إرساله.",
+    "Review decision": "مراجعة القرار",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "يُرسل إلى من طلب المراجعة حين يوافق المراجع على النسخة أو يطلب تغييرات.",
+    "Reviewed revision number": "رقم النسخة التي تمت مراجعتها"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "هذا الإصدار غير متاح.",
@@ -3007,7 +3075,6 @@
     "Remove {name}": "إزالة {name}",
     "Save poster and subtitles": "حفظ صورة الغلاف والترجمة",
     "Poster and subtitles saved.": "تم حفظ صورة الغلاف والترجمة.",
-    "Use each language only once.": "استخدم كل لغة مرة واحدة فقط.",
     "Version retracted from editors.": "إصدار من المخرجين.",
     "Public featured image prepared.": "صورة عامة من قبل المختصين.",
     "Public featured image revoked.": "صورة عامة من قبل الجمهور تم إلغاءها.",
@@ -3059,7 +3126,14 @@
     "Approve inline image": "الموافقة على الصورة المضمّنة",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "صورة الغلاف هذه مخفية عن الزوار. ستصبح الصورة متاحة فور الموافقة عليها في جميع أنحاء الموقع، حتى إن فشل حفظ الترجمة النصية.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "غيّر محرر آخر صورة الغلاف أو الترجمة النصية. انسخ تغييراتك قبل إعادة التحميل.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "يحافظ الإصدار الجديد على موضع هذا الملف في المكتبة وينسخ النص البديل والتسميات التوضيحية والوصف والحقوق من أحدث إصدار ({source}). يمكنك تعديل هذه البيانات لاحقًا. تستمر المقالات في استخدام الإصدار الحالي لكل منها إلى أن يستبدله محرر."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "يحافظ الإصدار الجديد على موضع هذا الملف في المكتبة وينسخ النص البديل والتسميات التوضيحية والوصف والحقوق من أحدث إصدار ({source}). يمكنك تعديل هذه البيانات لاحقًا. تستمر المقالات في استخدام الإصدار الحالي لكل منها إلى أن يستبدله محرر.",
+    "{count} of {limit} selected": "تم تحديد {count} من {limit}",
+    "Deselect extra files before continuing.": "ألغِ تحديد الملفات الزائدة قبل المتابعة.",
+    "Continue without unavailable defaults": "المتابعة دون القيم الافتراضية غير المتاحة",
+    "Track type": "نوع المسار",
+    "Captions": "الترجمة الوصفية",
+    "Tracks remaining: {count}": "المسارات المتبقية: {count}",
+    "Use each language only once per track type.": "استخدم كل لغة مرة واحدة فقط لكل نوع من المسارات."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3267,7 +3341,8 @@
     "Selected locations will change when you save this menu with items.": "ستتغير المواضع المحددة عند حفظ هذه القائمة مع عناصرها.",
     "Add an item before assigning this menu to a display location.": "أضف عنصرًا قبل تعيين هذه القائمة لموضع عرض.",
     "The menu was saved, but its display locations could not be updated.": "تم حفظ القائمة، لكن تعذّر تحديث مواضع عرضها.",
-    "Retry display locations": "إعادة محاولة تحديث مواضع العرض"
+    "Retry display locations": "إعادة محاولة تحديث مواضع العرض",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "إذا لم تعيّن قائمة، يستمر هذا الموضع في عرض القائمة ذات المفتاح نفسه. اختر بديلًا في إدارة المواضع."
   },
   "features/overview/overview-messages": {
     "Overview": "نظرة عامة",
@@ -3354,8 +3429,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "لا يوجد أي ملف إرشاد للكتابة على المكتب.",
     "The backup folder cannot be read.": "لا يمكن قراءة ملف المساعدة.",
-    "No complete backup of this site yet.": "لا يوجد أي دعم كامل لهذا الموقع حتى الآن.",
-    "Latest complete backup: {date}": "آخر تحديث كامل: {date}",
     "No mail worker has reported recently.": "لم يذكر أحد من العاملين في البريد في الآونة الأخيرة.",
     "The mail workers have no transport configured.": "لا يوجد موظفون البريدية لديهم نقل مخصص.",
     "Unknown outcome: {unknown} · Failed: {failed}": "نتائج لا تعرف: {unknown} · لا يصدق: {failed}",
@@ -3379,7 +3452,11 @@
     "Top articles": "مقالات أعلى",
     "No views in the last 7 days.": "لا يوجد تعليقات في السنوات السبع الأخيرة.",
     "View all statistics": "مشاهدة جميع الإحصائيات",
-    "Could not load the statistics.": "لم يتمكن من تحميل الإحصائيات."
+    "Could not load the statistics.": "لم يتمكن من تحميل الإحصائيات.",
+    "Overdue publications": "منشورات تجاوزت موعدها",
+    "Still pending since {date}": "لا تزال معلقة منذ {date}",
+    "No backup manifest for this site yet.": "لا يوجد بعد ملف بيان لنسخة احتياطية لهذا الموقع.",
+    "Latest backup manifest: {date}": "أحدث بيان نسخة احتياطية: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "شجرة الصفحات",
@@ -3503,7 +3580,9 @@
     "Spaces left in the tree: {remaining}": "الأماكن المتبقية في الشجرة: {remaining}",
     "Select fewer pages to fit the tree.": "حدّد صفحات أقل لتناسب سعة الشجرة.",
     "Menu language": "لغة Menu",
-    "Pages without a menu in their language show no navigation links.": "لا تعرض الصفحات روابط تنقّل إذا لم تتوفر قائمة بلغتها."
+    "Pages without a menu in their language show no navigation links.": "لا تعرض الصفحات روابط تنقّل إذا لم تتوفر قائمة بلغتها.",
+    "Position {position}.": "الموضع {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "تغيرت شجرة الصفحات. راجع الإعدادات الموروثة المحدثة قبل الحفظ مجددًا."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3968,7 +4047,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "موروث"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4177,7 +4257,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "هل تريد إلغاء حجز {name} وإتاحة مفتاحه وعناوينه مجددًا؟",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "هل تريد إزالة {name} من الدليل؟ سيبقى التثبيت والمسارات المنشورة دون تغيير.",
     "Directory entry removed.": "تمت إزالة الإدخال من الدليل.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "تعذّرت إزالة هذا الإدخال. حدّث قائمة المواقع للتحقق من التغييرات. لا يمكن إلغاء الحجوزات بعد بدء تجهيز الموقع."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "تعذّرت إزالة هذا الإدخال. حدّث قائمة المواقع للتحقق من التغييرات. لا يمكن إلغاء الحجوزات بعد بدء تجهيز الموقع.",
+    "Installed, awaiting routing": "تم التثبيت، بانتظار التوجيه",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "انشر المسارات لكلا العنوانين باستخدام خريطة الخوادم الخلفية أو الموجّه الخارجي. تحقق من الصفحة العامة وتسجيل الدخول إلى لوحة الإدارة قبل التفعيل.",
+    "Activate {name}": "إعادة تشغيل {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "هل تحققت من الصفحة العامة وتسجيل الدخول إلى لوحة الإدارة لموقع {name}؟",
+    "Could not activate this site. Refresh sites and check the addresses.": "تعذر تفعيل هذا الموقع. حدّث قائمة المواقع وتحقق من العناوين.",
+    "Resume provisioning against the original database. This reservation is already bound.": "استأنف الإعداد باستخدام قاعدة البيانات الأصلية. هذا الحجز مرتبط بالفعل.",
+    "The reservation changed. Review its updated status.": "تغير الحجز. راجع حالته المحدثة."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "المفاصل",
@@ -4311,7 +4398,8 @@
     "Not ready": "غير جاهز",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "تسري التغييرات على كل الخوادم. يتولى مسؤول الخادم إدارة بيانات الاتصال والنماذج المثبتة.",
     "Desired mode: {mode}": "الوضع المطلوب: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "يتوفر البحث مع ترتيب النتائج حسب الصلة ببعض اللغات. تستخدم اللغات الأخرى البحث بالكلمات المفتاحية."
+    "Ranked search is available in some languages. Other languages use keyword search.": "يتوفر البحث مع ترتيب النتائج حسب الصلة ببعض اللغات. تستخدم اللغات الأخرى البحث بالكلمات المفتاحية.",
+    "Last successful build": "آخر بناء ناجح للفهرس"
   },
   "features/settings/settings-messages": {
     "General": "جندي",
@@ -4365,7 +4453,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "تنتظر تعليقات جديدة في ملف المراقبة في حزمة التحدث في المقال حتى يصدق عليها شخص ما.",
     "Comments per group: {client} · across the site: {site}": "تعليقات على مجموعة: {client} · عبر الموقع: {site}",
     "Administration email address": "عنوان البريد الإلكتروني الإدارية",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "يظهر للمستخدمين كواحدة من اتصال الموقع. Pressprout لا يُرسِل رسالة إلىها؛ كل إشعار يُسمَّى موظفوه.",
     "Enter one address such as owner@example.com, or leave it empty.": "أدخل عنوان واحد مثل owner@example.com، أو تركها فارغة.",
     "Timezone": "وقتل",
     "Universal time is {time}.": "الوقت العالمي هو {time} .",
@@ -4381,7 +4468,18 @@
     "Custom {format}": "الوسوم {format}",
     "Preview:": "التقييم :",
     "Use at least one format letter, on one line, up to 64 characters.": "استخدام كلمة واحدة على الأقل في خط واحد، حتى 64 علامة.",
-    "Latest saved date and time settings": "آخر تحديثات التاريخ والمرحلة"
+    "Latest saved date and time settings": "آخر تحديثات التاريخ والمرحلة",
+    "Email and date settings saved. Site titles and taglines were not saved.": "حُفظت إعدادات البريد الإلكتروني والتاريخ. لم تُحفظ عناوين الموقع وشعاراته النصية.",
+    "Removed language: {language}": "اللغة المحذوفة: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "أُزيلت هذه اللغة. انسخ أي نص تحتاج إليه قبل تجاهل هذه التعديلات.",
+    "Discard edits for {language}": "تجاهل تعديلات {language}",
+    "Pending administration email": "بريد الإدارة الإلكتروني بانتظار التأكيد",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "أدخل الرمز المُرسل إلى {email} خلال 24 ساعة. يظل العنوان الحالي نشطًا حتى التأكيد.",
+    "Confirmation code": "رمز التأكيد",
+    "Confirm address": "تأكيد العنوان",
+    "Resend code": "إعادة إرسال الرمز",
+    "Cancel address change": "إلغاء تغيير العنوان",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "تُرسل إشعارات الموقع إلى هذا العنوان. عند تفعيل الإشعارات، يجب تأكيد أي عنوان جديد قبل أن يتلقاها."
   },
   "features/settings/modules-messages": {
     "Modules": "الوحدات",
@@ -4583,7 +4681,6 @@
     "Which articles": "ما هي المواد",
     "Published and drafts": "نشر وتصنيف",
     "Published only": "نشر فقط",
-    "Never published drafts": "لا توجد أية مشاريع إعلانية",
     "All content types": "جميع أنواع المحتوى",
     "Content types to export": "أنواع المحتوى للتصدير",
     "Download WXR": "تحميل WXR",
@@ -4591,8 +4688,6 @@
     "The backups folder could not be read.": "لا يمكن قراءة ملف Backups.",
     "Loading backups…": "تحميل Backups...",
     "Could not load the backup status.": "لا يمكن تحميل حالة المساعدة.",
-    "Latest complete backup of this site: {date} ({relative}).": "آخر تحديث كامل لهذا الموقع: {date} ( {relative} ).",
-    "No complete backup of this site is in the backups folder.": "لا يوجد نسخة كاملة من هذا الموقع في ملف المساعدة.",
     "Bundles in the backups folder": "برامج في ملف Backups",
     "Bundle": "بنك",
     "Created at": "تم إنشاؤها في",
@@ -4600,7 +4695,6 @@
     "Modules": "الموديلات",
     "Inventory": "اختراع",
     "State": "الدولة",
-    "Complete": "الكامل",
     "Another site": "الموقع الآخر",
     "No manifest": "لا نشارك",
     "Unreadable manifest": "ملاحظة غير مسبوقة",
@@ -4705,7 +4799,25 @@
     "Older imports": "عمليات استيراد أقدم",
     "Details omitted from the report: {count}": "عدد التفاصيل المحذوفة من التقرير: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "تغيّرت هذه القاعدة في مكان آخر. اختر «تحرير» في القائمة المحدّثة، وراجع أحدث القيم ثم أعد تطبيق تغييراتك.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "نتيجة النسخ الاحتياطي للحزمة {bundle} غير معروفة. حدّث المجلد وتحقّق من الحزمة قبل إعادة المحاولة."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "نتيجة النسخ الاحتياطي للحزمة {bundle} غير معروفة. حدّث المجلد وتحقّق من الحزمة قبل إعادة المحاولة.",
+    "Currently unpublished": "غير منشورة حاليًا",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "تُدرج فقط الصور العامة المضمنة في النص. أبقِ الموقع المصدر متاحًا أثناء استيراد المرفقات. استخدم حزم المحتوى لنقل الحقول بين مواقع Pressprout.",
+    "Retry export preview": "إعادة محاولة معاينة التصدير",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "المقالات: {articles}. مواضع الصفحات المفقودة: {positions}. صفوف الحقول المحذوفة من التصدير: {fields}. الصور المضمنة المستبعدة: {images}.",
+    "Preparing export preview…": "جارٍ تحضير معاينة التصدير…",
+    "Latest backup manifest for this site: {date} ({relative}).": "أحدث بيان نسخة احتياطية لهذا الموقع: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "لا يوجد بيان نسخة احتياطية لهذا الموقع في مجلد النسخ الاحتياطية.",
+    "Manifest only": "البيان فقط",
+    "Verify files": "التحقق من الملفات",
+    "Checking backup {name}…": "جارٍ فحص النسخة الاحتياطية {name}…",
+    "Inventory and files verified for {name}.": "تم التحقق من قائمة المحتويات والملفات للنسخة {name}.",
+    "Could not verify {name}. Keep older backups until you check the files.": "تعذر التحقق من {name}. احتفظ بالنسخ الاحتياطية الأقدم حتى تفحص الملفات.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "أعد تسمية هذا المجلد على الخادم باسم مثل Before-upgrade، ثم حدّث الصفحة.",
+    "This redirect already exists. Use Change status to edit it.": "إعادة التوجيه هذه موجودة بالفعل. استخدم «تغيير الحالة» لتعديلها.",
+    "This address is already in use. Choose a different source path.": "هذا العنوان مستخدم بالفعل. اختر مسار مصدر آخر.",
+    "All listed paths are hidden by the bot filter.": "يخفي مرشح الروبوتات كل المسارات المدرجة.",
+    "Next 100 paths": "المسارات الـ100 التالية",
+    "Previous 100 paths": "المسارات الـ100 السابقة"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "تقييمات",
@@ -4818,7 +4930,12 @@
     "This address names no taxonomy.": "هذا الموقع لا يُسمى تكسيريا.",
     "Current parent": "العنصر الأب الحالي",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "ستُحذف الحقول المخصصة المحفوظة وعمليات إعادة التوجيه من عناوين الأرشيف السابقة بهذه اللغة.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "لا تنتقل التصنيفات الفرعية إلى مستوى أعلى إلا عند حذف آخر ترجمة للتصنيف الأب."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "لا تنتقل التصنيفات الفرعية إلى مستوى أعلى إلا عند حذف آخر ترجمة للتصنيف الأب.",
+    "Tags merged.": "تم دمج الوسوم.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "هل تريد دمج «{source}» في «{target}» باللغة {language}؟ المقالات: {articles}. الجداول: {schedules}. روابط القائمة: {links}. سيُحذف وسم المصدر وعناوين أرشيفه.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "تعذر دمج الوسوم. راجع الوسوم الحالية واستخدامها قبل إعادة المحاولة.",
+    "Merge into": "دمج في",
+    "Merge tags": "دمج الوسوم"
   },
   "features/themes/themes-messages": {
     "Themes": "الموضوعات",
@@ -5060,7 +5177,9 @@
     "Enter font families separated by commas; quote names with spaces.": "أدخل الأسماء على الأسماء التي تختلف عن بعضها مع كلمات، وأدعو أسماء مع الفصول.",
     "Choose one of the options.": "اختر واحدة من الخيارات.",
     "Review restore to default": "مراجعة الاستعادة إلى الوضع الافتراضي",
-    "Save or discard changes before activating a release.": "احفظ التغييرات أو تجاهلها قبل تفعيل إصدار."
+    "Save or discard changes before activating a release.": "احفظ التغييرات أو تجاهلها قبل تفعيل إصدار.",
+    "View release {version}": "عرض الإصدار {version}",
+    "Reinstall this exact release to roll back.": "أعد تثبيت هذا الإصدار بعينه للرجوع إليه."
   },
   "features/types/types-messages": {
     "All types": "جميع أنواع",
@@ -5515,7 +5634,11 @@
     "Hide from editor": "إخفاء من المحرر",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "تبقى القيم متاحة للقوالب وواجهة API. لا يمكن إخفاء سوى الحقول الاختيارية التي لا قيم افتراضية لها ولا قواعد تعتمد عليها.",
     "New fields on a registered type must be optional.": "يجب أن تكون الحقول الجديدة في أي نوع مسجّل اختيارية.",
-    "A saved optional field can become required only with conditional logic.": "لا يمكن جعل حقل اختياري محفوظ إلزاميًا إلا باستخدام منطق شرطي."
+    "A saved optional field can become required only with conditional logic.": "لا يمكن جعل حقل اختياري محفوظ إلزاميًا إلا باستخدام منطق شرطي.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "عدّل كلا المحررين العنوان. إذا أبقيت تعديلاتك فستستبدل «{title}».",
+    "Author credits": "أسماء المؤلفين",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "أدخل اسمًا واحدًا في كل سطر بترتيب العرض. أسماء المؤلفين المعروضة للعامة مستقلة عن مالك المقالة.",
+    "Add author credits": "إضافة أسماء المؤلفين"
   },
   "features/users/identity-messages": {
     "Add role": "ارفع دورك",
@@ -5665,7 +5788,6 @@
     "Review requests": "مراجعة الطلبات",
     "When someone asks you, or everyone who may publish, to review a draft.": "عندما يطلب منك شخص ما أو أي شخص يمكن أن يكتب، لترقية مشروع.",
     "Publications": "الإعلانات",
-    "When someone else publishes your article, or a scheduled publication goes live.": "عندما يُعلن شخص آخر مقالك أو يتم نشر مقال مرخص.",
     "Save notifications": "حفظ الإشعارات",
     "Notifications saved.": "إعلامات حراسة",
     "Check your current password and try again.": "تحقق من كلمة المرور الحالية وحاول مرة أخرى.",
@@ -5673,7 +5795,10 @@
     "Your notifications changed in another window. Reload the page.": "تغيرت إشعاراتك في نافذة أخرى. إعادة تحميل الصفحة.",
     "Too many attempts. Wait a while and try again.": "الكثير من المحاولات انتظر بضع دقائق وحاول مرة أخرى.",
     "Could not save your notifications.": "لا يمكن أن تخزين إشعارك.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "تتم الإشعارات الأمنية حول عنوان إعادة التأهيل ووصف الإدماج دائما إلى عنوان إعادة التأهيل."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "تتم الإشعارات الأمنية حول عنوان إعادة التأهيل ووصف الإدماج دائما إلى عنوان إعادة التأهيل.",
+    "Review decisions": "قرارات المراجعة",
+    "When a reviewer approves your revision or requests changes.": "عندما يوافق المراجع على نسختك أو يطلب تغييرات.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "عندما ينشر شخص آخر مقالة تملكها أو تتابعها، أو تُنشر في موعدها المحدد."
   },
   "features/users/users-messages": {
     "Users": "المستخدمون",
@@ -5938,7 +6063,13 @@
     "All languages or one language": "جميع اللغات أو لغة واحدة",
     "An invitation or password reset link still works. Ask them to check their mail.": "لا يزال رابط الدعوة أو إعادة تعيين كلمة المرور صالحًا. اطلب من المستخدم التحقق من بريده الإلكتروني.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "هل فقدت جهازك؟ اطلب من مسؤول آخر إعادة تعيين أداة المصادقة الخاصة بك من «المستخدمون». يمكن لمشغّل الخادم أيضًا تشغيل الأمر pressprout user authenticator-reset بعد التحقق من هويتك.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "تعذّر تسجيل الخروج من جميع الأماكن الأخرى. اختر «تسجيل الخروج من جميع الأماكن الأخرى» لإعادة المحاولة."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "تعذّر تسجيل الخروج من جميع الأماكن الأخرى. اختر «تسجيل الخروج من جميع الأماكن الأخرى» لإعادة المحاولة.",
+    "Use up to 128 characters without control characters.": "استخدم 128 حرفًا على الأكثر دون محارف تحكم.",
+    "View owned articles": "عرض المقالات المملوكة",
+    "Staff display name": "اسم العرض في دليل الموظفين",
+    "Leave blank to use your username in the staff directory.": "اتركه فارغًا لاستخدام اسم المستخدم في دليل الموظفين.",
+    "Save display name": "حفظ اسم العرض",
+    "Display name saved.": "حُفظ اسم العرض."
   },
   "field-default": {
     "Enter valid text without null characters.": "أدخل النص السائد دون علامات صفر.",
@@ -6049,7 +6180,15 @@
     "{agent}, on behalf of {editor}": "{agent}، نيابةً عن {editor}",
     "{agent}, on behalf of a removed account": "{agent}، نيابةً عن حساب محذوف",
     "Assigned term IDs": "معرّفات المصطلحات المعيّنة",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "تعذّرت استعادة المراجعة {revision} لأن قسمًا قابلًا لإعادة الاستخدام حُذف نهائيًا."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "تعذّرت استعادة المراجعة {revision} لأن قسمًا قابلًا لإعادة الاستخدام حُذف نهائيًا.",
+    "Selected historical shared edition": "النسخة المشتركة السابقة المحددة",
+    "Comparison historical shared edition": "النسخة المشتركة السابقة للمقارنة",
+    "Saved draft shared edition": "النسخة المشتركة للمسودة المحفوظة",
+    "The shared editions differ.": "النسخ المشتركة مختلفة.",
+    "Text changes from the selected revision": "تغييرات النص منذ المراجعة المحددة",
+    "Block {number}": "الكتلة {number}",
+    "Removed": "تمت الإزالة",
+    "Added": "تمت الإضافة"
   },
   "image-picker-messages": {
     "Preview image": "مشاهدة Preview",
@@ -6432,7 +6571,10 @@
     "Untitled article": "المقالة غير المكتوبة",
     "Ends": "انتهاء",
     "Load more schedules": "تحميل المزيد من التخطيطات",
-    "Load more schedules to see the rest of this day.": "حمّل المزيد من المواعيد المجدولة لرؤية بقية هذا اليوم."
+    "Load more schedules to see the rest of this day.": "حمّل المزيد من المواعيد المجدولة لرؤية بقية هذا اليوم.",
+    "Change time": "تغيير الوقت",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "يتغير الموعد المجدول فقط. يبقى الإجراء المحفوظ والمراجعة والمسار وإعداد الظهور ووقت الانتهاء كما هي.",
+    "Withdrawal if publication succeeds": "سحب النشر إذا نجح النشر"
   },
   "schema-messages": {
     "text": "النص",
@@ -6720,7 +6862,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "هل تريد فصل هذه النسخة؟ تتطلب إعادة الربط تحديثًا موقّعًا أحدث من المصدر نفسه وتجديد الموافقة.",
     "Local excerpt": "مقتطف محلي",
     "Incoming excerpt": "مقتطف وارد",
-    "Renew subscription": "تجديد الاشتراك"
+    "Renew subscription": "تجديد الاشتراك",
+    "The proposal changed. Review generation {generation} before continuing.": "تغير المقترح. راجع الجيل {generation} قبل المتابعة."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "تقييمات منفصلة مع كومبيا.",
@@ -6954,7 +7097,9 @@
     "Refresh extension availability": "تحديث توفر الإضافة",
     "The operation did not complete. Review your preserved draft before trying again.": "لم تكتمل العملية. راجع مسودتك المحفوظة قبل المحاولة مجددًا.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "انتهت مهلة العملية. احتُفظ بمسودتك. حاول مجددًا عندما تكون مستعدًا.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "تغيّر هذا السجل. احتُفظ بمسودتك. راجعها قبل المحاولة مجددًا."
+    "This record changed. Your draft was preserved. Review it before trying again.": "تغيّر هذا السجل. احتُفظ بمسودتك. راجعها قبل المحاولة مجددًا.",
+    "Loading installed extensions…": "جارٍ تحميل الإضافات المثبتة…",
+    "Could not load installed extensions.": "تعذر تحميل الإضافات المثبتة."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "الجاهزية لبرامج الزحف",
@@ -7088,7 +7233,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "تاريخ انتهاء الصلاحية هذا صالح لـ HTTP فقط. لاستخدام MCP، قلّص مدة الصلاحية إلى 30 يومًا أو أقل من تاريخ الإنشاء.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "انتهت مهلة MCP البالغة 30 يومًا. أنشئ مفتاحًا جديدًا لـ MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "بلغت الحد الأقصى للمفاتيح. أبطِل المفاتيح غير المستخدمة لإتاحة مساحة لمفاتيح نشطة. إذا بلغت حد المفاتيح المحتفظ بها، فانتظر انتهاء صلاحية سجل المفاتيح.",
-    "This key is inactive. Revoke it and create a replacement.": "هذا المفتاح غير نشط. أبطله وأنشئ مفتاحًا بديلًا."
+    "This key is inactive. Revoke it and create a replacement.": "هذا المفتاح غير نشط. أبطله وأنشئ مفتاحًا بديلًا.",
+    "Use {language}": "استخدام {language}",
+    "Enter a language tag such as en-US.": "أدخل وسم لغة مثل en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "ربط بإصدار لغوي موجود",
@@ -7197,7 +7344,9 @@
     "Changes without approval": "تغييرات دون موافقة",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "ضمن صلاحياته الحالية، يمكن لهذا الوكيل تجاوز الموافقة عند النشر وإلغاء النشر والجدولة وإلغاء الجدولة ونقل المقالات إلى سلة المهملات وإنشاء أنواع المحتوى وتحديث المخططات وحفظ التصاميم ومسح ذاكرات التخزين المؤقت.",
     "Allow changes without approval": "السماح بالتغييرات دون موافقة",
-    "Require approval for changes": "اشتراط الموافقة على التغييرات"
+    "Require approval for changes": "اشتراط الموافقة على التغييرات",
+    "Publication may have changed. Check the article before retrying.": "ربما تغير النشر. تحقق من المقالة قبل إعادة المحاولة.",
+    "Show full value": "عرض القيمة كاملة"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7380,13 +7529,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "قد يُحمّل الوضع المتقدم علامات Google وMicrosoft قبل أن يختار الزوار. تتبع أذونات التخزين إشارات الموافقة التي أعددتها.",
+    "Can load before a choice": "قد يُحمّل قبل الاختيار"
   },
   "queue#screen": {
     "Load more": "تحميل المزيد",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7450,7 +7600,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "النتيجة",
-    "Duration": "مدة"
+    "Duration": "مدة",
+    "Retry failed jobs in {queue}": "إعادة محاولة المهام الفاشلة في {queue}",
+    "Retried {retried} · Skipped {skipped}": "أُعيدت المحاولة {retried} · تم التخطي {skipped}",
+    "Delayed": "مؤجلة",
+    "Available at": "وقت الإتاحة",
+    "Previous page": "الصفحة السابقة",
+    "Next page": "الصفحة التالية",
+    "Ready or delayed": "جاهزة أو مؤجلة"
   },
   "audit#screen": {
     "Load more": "تحميل المزيد",
@@ -7479,7 +7636,12 @@
     "Redirect removed": "تمت إزالة إعادة التوجيه",
     "Host ID": "مستخدم ID",
     "Deleted revisions": "المراجعات المحذوفة",
-    "Deleted audit entries": "إدخالات التدقيق المحذوفة"
+    "Deleted audit entries": "إدخالات التدقيق المحذوفة",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "راجع صندوق الموافقات للاطلاع على طلبات الوكلاء والقرارات بشأنها. قد تزيل عملية التنظيف الطلبات بعد سبعة أيام من البت فيها.",
+    "Custom action": "إجراء مخصص",
+    "Exact action": "اسم الإجراء بالضبط",
+    "From site date": "من تاريخ حسب توقيت الموقع",
+    "Before site date": "قبل تاريخ حسب توقيت الموقع"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7524,7 +7686,8 @@
     "Webhook updated.": "تم تحديث خطاف الويب.",
     "Leave blank to keep the current signing secret.": "اترك الحقل فارغًا للاحتفاظ بسرّ التوقيع الحالي.",
     "Enable the webhook before sending a test.": "فعّل خطاف الويب قبل إرسال اختبار.",
-    "Delivery reference": "مرجع التسليم"
+    "Delivery reference": "مرجع التسليم",
+    "This webhook changed. Refresh the list and choose Edit again.": "تغير هذا الخطاف الشبكي. حدّث القائمة واختر «تعديل» مجددًا."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7568,7 +7731,8 @@
     "Turn off notifications": "إيقاف الإشعارات",
     "Disable": "Disable",
     "Form disabled.": "تم تعطيل النموذج.",
-    "Load more": "تحميل المزيد"
+    "Load more": "تحميل المزيد",
+    "Delete the form “{title}”?": "هل تريد حذف النموذج «{title}»؟"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7814,6 +7978,8 @@
     "Reconnect Google": "إعادة ربط Google",
     "Disconnect Google": "قطع الاتصال بخدمة Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "هل تريد قطع الاتصال بخدمة Google وإزالة بيانات الاعتماد المحفوظة والتقارير المخزّنة مؤقتًا؟ ستبقى علامات القياس على هذا الموقع في مكانها.",
-    "Google disconnected.": "تم قطع الاتصال بخدمة Google."
+    "Google disconnected.": "تم قطع الاتصال بخدمة Google.",
+    "Showing the previous report for {days} days.": "يُعرض التقرير السابق لمدة {days} يومًا.",
+    "Referral counts are unavailable.": "أعداد الإحالات غير متاحة."
   }
 }

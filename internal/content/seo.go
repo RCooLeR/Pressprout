@@ -9,25 +9,28 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // SEO contains localized metadata overrides within a native revision.
 type SEO struct {
-	Title              string `json:"title,omitempty"`
-	Description        string `json:"description,omitempty"`
-	SocialTitle        string `json:"social_title,omitempty"`
-	SocialDescription  string `json:"social_description,omitempty"`
-	TwitterTitle       string `json:"twitter_title,omitempty"`
-	TwitterDescription string `json:"twitter_description,omitempty"`
-	NoIndex            bool   `json:"noindex,omitempty"`
-	NoFollow           bool   `json:"nofollow,omitempty"`
-	NoArchive          bool   `json:"noarchive,omitempty"`
-	NoSnippet          bool   `json:"nosnippet,omitempty"`
-	NoImageIndex       bool   `json:"noimageindex,omitempty"`
-	NoTranslate        bool   `json:"notranslate,omitempty"`
-	MaxSnippet         *int   `json:"max_snippet,omitempty"`
-	MaxVideoPreview    *int   `json:"max_video_preview,omitempty"`
-	MaxImagePreview    string `json:"max_image_preview,omitempty"`
+	CanonicalContentID uuid.UUID `json:"canonical_content_id,omitzero"`
+	Title              string    `json:"title,omitempty"`
+	Description        string    `json:"description,omitempty"`
+	SocialTitle        string    `json:"social_title,omitempty"`
+	SocialDescription  string    `json:"social_description,omitempty"`
+	TwitterTitle       string    `json:"twitter_title,omitempty"`
+	TwitterDescription string    `json:"twitter_description,omitempty"`
+	NoIndex            bool      `json:"noindex,omitempty"`
+	NoFollow           bool      `json:"nofollow,omitempty"`
+	NoArchive          bool      `json:"noarchive,omitempty"`
+	NoSnippet          bool      `json:"nosnippet,omitempty"`
+	NoImageIndex       bool      `json:"noimageindex,omitempty"`
+	NoTranslate        bool      `json:"notranslate,omitempty"`
+	MaxSnippet         *int      `json:"max_snippet,omitempty"`
+	MaxVideoPreview    *int      `json:"max_video_preview,omitempty"`
+	MaxImagePreview    string    `json:"max_image_preview,omitempty"`
 }
 
 // ReadSEO reads SEO overrides from a version 1 native revision. Historical
@@ -55,6 +58,7 @@ func ReadSEO(raw json.RawMessage) SEO {
 	}
 	value, err := parseSEO(fields.SEO)
 	if err != nil {
+		value.CanonicalContentID = uuid.Nil
 		value.Title, value.Description = "", ""
 		value.SocialTitle, value.SocialDescription = "", ""
 		value.TwitterTitle, value.TwitterDescription = "", ""
@@ -76,6 +80,19 @@ func parseSEO(raw json.RawMessage) (SEO, error) {
 		if firstError == nil {
 			firstError = fmt.Errorf("seo.%s: expected %s", key, expectation)
 		}
+	}
+	if value, found := fields["canonical_content_id"]; found {
+		var rawID string
+		id := uuid.Nil
+		if json.Unmarshal(value, &rawID) == nil {
+			id, _ = uuid.Parse(rawID)
+		}
+		if id == uuid.Nil || id.String() != rawID {
+			invalid("canonical_content_id", "a content UUID")
+		} else {
+			result.CanonicalContentID = id
+		}
+		delete(fields, "canonical_content_id")
 	}
 	// Keep checking after the first error so historical revisions can still
 	// retain every well-formed restriction in the same metadata object.

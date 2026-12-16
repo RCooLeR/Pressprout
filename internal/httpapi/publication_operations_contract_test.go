@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -223,8 +224,16 @@ func TestPublicationOperationsHTTPMCPContract(t *testing.T) {
 	_, keyDigest, err := storage.ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	machineAuthority := storage.OperationAuthority{Kind: storage.EditorialPersonalKey, SiteID: site, ActorID: actor, ExpectedEpoch: epoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: keyDigest, Operation: "publish"}
+	beforeWrite, err := s.PreparePublicationOperation(ctx, machineAuthority, "publish", items[1].ContentID)
+	must(err)
 	committed, err := s.WritePublicationOperation(ctx, machineAuthority, "publish", storage.PublicationOperationInput{ContentID: items[1].ContentID, ExpectedVersion: 3, HostID: host, Revision: 1, Path: "/en/fenced-publication", Visibility: "private"})
 	must(err)
+	conflict, err := (editorialservice.Service{Store: s}).WritePublication(ctx, machineAuthority, "publish", beforeWrite, storage.PublicationOperationInput{
+		ContentID: items[1].ContentID, ExpectedVersion: 3, HostID: host, Revision: 1, Path: "/en/fenced-publication", Visibility: "private"})
+	var stale *editorialservice.StalePublication
+	if !errors.As(err, &stale) || stale.Version != 4 || conflict.EventID != uuid.Nil {
+		t.Fatalf("late conflict: %+v %v", conflict, err)
+	}
 	_, err = s.RevokePersonalKey(ctx, authority, issued.Key.ID, 1)
 	must(err)
 	if body, err := (editorialservice.Service{Store: s}).EncodePublicationAndFence(ctx, committed); err == nil || len(body) != 0 {

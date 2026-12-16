@@ -87,10 +87,11 @@ type ContentLibraryItem struct {
 	ModifiedAt  time.Time  `json:"modified_at"`
 	PublishedAt *time.Time `json:"published_at,omitempty"`
 	// ScheduledAt and ScheduleAction describe a pending schedule.
-	ScheduledAt    *time.Time           `json:"scheduled_at,omitempty"`
-	ScheduleAction string               `json:"schedule_action,omitempty"`
-	Categories     []LibraryTerm        `json:"categories"`
-	Translations   []LibraryTranslation `json:"translations"`
+	ScheduledAt        *time.Time           `json:"scheduled_at,omitempty"`
+	ScheduleGeneration int64                `json:"schedule_generation,omitempty"`
+	ScheduleAction     string               `json:"schedule_action,omitempty"`
+	Categories         []LibraryTerm        `json:"categories"`
+	Translations       []LibraryTranslation `json:"translations"`
 
 	translationGroup uuid.UUID
 }
@@ -294,7 +295,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	}
 	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 		p.revision,p.visibility,p.canonical_path,t.api_key,a.title,a.slug,i.owner_id,COALESCE(u.username,''),a.created_at,
-		p.published_at,sc.due_at,sc.action,i.translation_group_id` + libraryFromSQL +
+		p.published_at,sc.due_at,sc.action,COALESCE(sc.generation,0),i.translation_group_id` + libraryFromSQL +
 		` LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=i.owner_id` + where + order + " LIMIT ? OFFSET ?"
 	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, q.Limit, q.Offset)...)
 	if err != nil {
@@ -307,7 +308,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 		var action sql.NullString
 		if err = rows.Scan(&item.ContentID, &item.TypeID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
 			&item.PublishedRevision, &item.Visibility, &item.Path, &item.TypeKey, &item.Title, &item.Slug, &item.OwnerID, &item.Author,
-			&item.ModifiedAt, &published, &due, &action, &item.translationGroup); err != nil {
+			&item.ModifiedAt, &published, &due, &action, &item.ScheduleGeneration, &item.translationGroup); err != nil {
 			return page, err
 		}
 		item.ModifiedAt = item.ModifiedAt.UTC()

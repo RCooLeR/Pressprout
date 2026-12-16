@@ -19,7 +19,10 @@ interface CalendarItem {
   visibility: string;
   action: "publish" | "replace" | "withdraw";
   end_at?: string;
+  projected?: boolean;
 }
+
+const calendarKey = (item: CalendarItem) => item.schedule_id + "/" + item.due_at;
 
 interface CalendarPage {items: CalendarItem[]; next?: string}
 interface CalendarFilters {from: string; through: string; timezone: string; state: string; locale: string; mine: boolean}
@@ -64,10 +67,15 @@ export function defaultFilters(timeZone = deskTimeZone()): CalendarFilters {
   return {from:today, through:offsetDate(today, 6), timezone:timeZone, state:"pending", locale:"", mine:false};
 }
 
-export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
+export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone, due}: {due?: string | null; onOpen: (id: string) => void; canEdit: boolean; canPublish: boolean; timeZone?: string}) {
   const t = useMessages(scheduleMessages);
   const {locale} = useDeskLanguage();
-  const [filters, setFilters] = useState(() => defaultFilters(knownZone(timeZone) ?? deskTimeZone()));
+  const [filters, setFilters] = useState(() => {
+    const initial = defaultFilters(knownZone(timeZone) ?? deskTimeZone());
+    if (!due || !Number.isFinite(Date.parse(due))) return initial;
+    const date = civilDate(new Date(due), civilDateFormatter(initial.timezone));
+    return {...initial, from:date, through:date};
+  });
   const [request, setRequest] = useState<{filters: CalendarFilters; after?: string}>(() => ({filters}));
   const [result, setResult] = useState<CalendarPage & {filters?: CalendarFilters}>({items:[]});
   const [pending, setPending] = useState(true);
@@ -92,7 +100,7 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       if (abort.signal.aborted) return;
       setResult(previous => {
         const items = request.after ? [...previous.items, ...page.items] : page.items;
-        return {...page, filters:request.filters, items:[...new Map(items.map(item => [item.schedule_id, item])).values()]};
+        return {...page, filters:request.filters, items:[...new Map(items.map(item => [calendarKey(item), item])).values()]};
       });
     }).catch(error => {
       if (abort.signal.aborted) return;
@@ -172,10 +180,10 @@ export function EditorialCalendar({onOpen, canEdit, canPublish, timeZone}: {onOp
       return <section key={date} className={`ps-calendar-day${date === today ? " is-today" : ""}`} aria-label={dayName.format(civilInstant(date))}>
       <h2><time dateTime={date}>{dayHeading.format(civilInstant(date))}</time></h2>
       {incompleteFrom && date >= incompleteFrom ? <p className="ps-muted">{t("Load more schedules to see the rest of this day.")}</p> : !items.length && <p className="ps-muted ps-calendar-empty">{t("Nothing scheduled")}</p>}
-      {items.length > 0 && <ul className="ps-list">{items.map(item => <li key={item.schedule_id}>
+      {items.length > 0 && <ul className="ps-list">{items.map(item => <li key={calendarKey(item)}>
         <time dateTime={item.due_at}>{zonedTime(item.due_at)}</time>{" · "}
         <button type="button" lang={item.title ? item.locale : locale} className="ps-quiet" onClick={() => onOpen(item.content_id)}>{item.title || t("Untitled article")}</button>
-        <span className="ps-muted"> {t(actionLabel[item.action])} · {item.locale} · {t("Revision")} {String(item.revision)} · {isScheduleMessage(item.visibility) ? t(item.visibility) : item.visibility}</span>
+        <span className="ps-muted"> {item.projected ? t("Withdrawal if publication succeeds") : t(actionLabel[item.action])} · {item.locale} · {t("Revision")} {String(item.revision)} · {isScheduleMessage(item.visibility) ? t(item.visibility) : item.visibility}</span>
         {item.action !== "withdraw" && item.end_at && <span className="ps-muted"> · {t("Ends")}{" "}
           <time dateTime={item.end_at}>{zonedDate(item.end_at)} {zonedTime(item.end_at)}</time></span>}
       </li>)}</ul>}

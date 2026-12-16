@@ -26,11 +26,13 @@ import (
 // fakeS3 is a path-style bucket with ListObjectsV2 paging, conditional PUT,
 // GET and DELETE. It only checks that requests are signed.
 type fakeS3 struct {
-	mu       sync.Mutex
-	bucket   string
-	pageSize int
-	objects  map[string]fakeObject
-	deletes  []string
+	mu           sync.Mutex
+	bucket       string
+	pageSize     int
+	objects      map[string]fakeObject
+	deletes      []string
+	failNextPage bool
+	noncurrent   map[string]fakeObject
 }
 
 type fakeObject struct {
@@ -62,6 +64,10 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// listed objects between pages skips nothing.
 		start := 0
 		if token := query.Get("continuation-token"); token != "" {
+			if f.failNextPage {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
 			start, _ = slices.BinarySearch(keys, token)
 			if start < len(keys) && keys[start] == token {
 				start++
@@ -113,6 +119,10 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write(object.data)
 	case http.MethodDelete:
 		f.deletes = append(f.deletes, key)
+		if f.noncurrent != nil {
+			f.noncurrent[key] = f.objects[key]
+			w.Header().Set("X-Amz-Delete-Marker", "true")
+		}
 		delete(f.objects, key)
 		w.WriteHeader(http.StatusNoContent)
 	default:
@@ -349,6 +359,78 @@ func TestMediaPruneContract(t *testing.T) {
 	}
 	if _, kept := fake.objects["elsewhere/"+site.String()+"/"+orphan]; !kept {
 		t.Fatal("an object outside the mirror prefix was deleted")
+	}
+
+	fake.objects = map[string]fakeObject{}
+	fake.pageSize, fake.failNextPage, fake.noncurrent = 1, true, map[string]fakeObject{}
+	for _, text := range []string{"first page", "other page"} {
+		fake.objects[key(site, digest(text))] = fakeObject{data: []byte(text), modified: old}
+		if err := store.ObservePrivateBlobs(ctx, []string{digest(text)}, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	partial, err := Prune(ctx, dir, store, PruneOptions{Grace: DefaultPruneGrace, Mirror: mirror, Apply: true, Now: later})
+	if err == nil || partial.Mirror == nil || partial.Mirror.Deleted != (PruneCount{1, 10}) || len(fake.noncurrent) != 1 {
+		t.Fatalf("partial versioned prune %+v, %v", partial.Mirror, err)
+	}
+	for _, previous := range fake.noncurrent {
+		if len(previous.data) != 10 {
+			t.Fatal("delete marker removed a previous payload")
+		}
+	}
+
+	// Pause registration after verification while a second transaction
+	// tries to remove the same eligible object.
+	const text = "concurrent import"
+	checksum := digest(text)
+	fake.objects[key(site, checksum)] = fakeObject{data: []byte(text), modified: old}
+	if err := store.ObservePrivateBlobs(ctx, []string{checksum}, old); err != nil {
+		t.Fatal(err)
+	}
+	file := storage.PrivateFileVersion{Checksum: checksum, Name: "import.txt", ContentType: "text/plain", Size: size(text)}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	put(text, 0)
+	verified, resume, imported := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		_, err := store.RegisterMirroredFileVersion(ctx, site, file, func() error {
+			if err := mirror.upload(ctx, root, site, file); err != nil {
+				return err
+			}
+			close(verified)
+			<-resume
+			return nil
+		})
+		imported <- err
+	}()
+	select {
+	case <-verified:
+	case err := <-imported:
+		t.Fatalf("verification failed: %v", err)
+	}
+	pruned := make(chan error, 1)
+	go func() {
+		_, err := store.PruneMirrorCopy(ctx, site, checksum, old, func() error {
+			return mirror.deleteObject(ctx, site, checksum)
+		})
+		pruned <- err
+	}()
+	select {
+	case err := <-pruned:
+		close(resume)
+		<-imported
+		t.Fatalf("prune passed suspended verification: %v", err)
+	case <-time.After(100 * time.Millisecond):
+		close(resume)
+	}
+	if err := errors.Join(<-imported, <-pruned); err != nil {
+		t.Fatal(err)
+	}
+	if err := mirror.Recover(ctx, t.TempDir(), site, file); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -9,6 +9,7 @@ export const consentMessages = defineMessages("features/analytics/consent-messag
   "The sample article has no consent slot. Add .Consent to your theme.",
   "Could not check the default article template.",
   "Google Analytics remains configured in Analytics → Google Analytics.",
+  "Receipt ID", "View policy", "Policy unavailable",
   "Policy history", "Policy version", "Services", "Consent history", "No consent records yet.",
   "Received", "Choices", "Language", "No policy history yet.", "Could not load consent history.",
   "Region", "Privacy restrictions", "Global Privacy Control", "Sale", "Sharing",

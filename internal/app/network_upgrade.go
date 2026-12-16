@@ -128,7 +128,7 @@ func selectNetworkUpgradeSites(entries []storage.NetworkSite, primary uuid.UUID,
 		if entry.SiteID == primary || entry.ProvisionState == "pending" {
 			continue
 		}
-		if entry.ProvisionState != "" && entry.ProvisionState != "ready" {
+		if entry.ProvisionState != "" && entry.ProvisionState != "installed" && entry.ProvisionState != "ready" {
 			return nil, errors.New("the network directory contains an unsupported site state")
 		}
 		if _, listed := targets[entry.SiteID]; !listed {

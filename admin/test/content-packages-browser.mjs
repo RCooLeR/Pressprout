@@ -32,7 +32,7 @@ test("content packages keep revision groups readable and preview before applying
         if (path === "/api/v1/content-packages/export") {exports.push(route.request().postDataJSON());return route.fulfill({json:artifact});}
         if (path === "/api/v1/content-packages/preview") {
           previews.push(route.request().postDataJSON());
-          return route.fulfill({json:{fingerprint:"reviewed-plan",entries:[{source_content_id:sourceID,content_id:targetID,action:"update",current_revision:3,changes:[{path:"document.title",source_changed:true,local_changed:true,resolution:"review"}]}]}});
+          return route.fulfill({json:{fingerprint:"reviewed-plan",entries:[{source_content_id:sourceID,content_id:targetID,action:"update",current_revision:3,changes:[{path:"document.title",source_changed:true,local_changed:true,resolution:"conflict",local_excerpt:"Local title",incoming_excerpt:"Source title"}]}]}});
         }
         if (path === "/api/v1/content-packages/apply") {applies.push(route.request().postDataJSON());return route.fulfill({json:{entries:[{source_content_id:sourceID,content_id:targetID,revision:4}]}});}
         return route.fulfill({json:{items:[]}});
@@ -52,6 +52,8 @@ test("content packages keep revision groups readable and preview before applying
       const preview = page.getByRole("button",{name:"Preview package",exact:true});
       await preview.click();
       const choice = page.getByRole("combobox",{name:/^Choice for document\.title/});
+      await page.locator("dd").filter({hasText:"Local title"}).waitFor();
+      await page.locator("dd").filter({hasText:"Source title"}).waitFor();
       await choice.selectOption("local");
       await preview.click();
       await page.getByRole("button",{name:"Apply drafts",exact:true}).click();

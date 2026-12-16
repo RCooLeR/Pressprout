@@ -19,8 +19,9 @@ Every operational, administrative, migration, scaffolding, and verification task
 
 | Command | Description |
 | --- | --- |
-| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema (`372`), Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
+| `pressprout version [--sha256]` | Print JSON provenance: Go version, OS/arch, required core schema, Theme API (`1.0.0`), Extension API (`1.3.0`), VCS revision, custom-host module versions, and optional binary SHA-256. Works offline. |
 | `pressprout site init --username <name> --password-file <file> [--modules <list>]` | Idempotently migrates the database, creates the installation site/host/default `Post` and `Page` types, enables default modules (`analytics,collaboration,aegrail-gate`), and creates the initial owner account. |
+| `pressprout site show --receipt-only` | Report `{"installed":true}` or `{"installed":false}` without migration or a readiness check. A read error exits nonzero. An absent receipt alone does not establish that the database is empty. |
 | `pressprout site show` | Print the installed site ID, publication host ID, and built-in content type UUIDs. |
 | `pressprout serve [flags]` | Start the public HTTP server (`:8080`), embedded Desk (`/admin/`), previews (`/preview/`), Remote MCP (`/mcp`), and private ops/metrics listener (`127.0.0.1:8081`). |
 | `pressprout worker [--once] [flags]` | Run the continuous worker, including semantic search indexing when configured. With `--once`, process due publications, outbox and mail, then dispatch due schedules and run one batch of ready jobs per queue. Each batch takes up to the queue's configured number of worker lanes. |
@@ -46,7 +47,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout seo ...` | Inspect and manage site SEO settings and redirects. |
 | `pressprout navigation ...` | Inspect and manage navigation menus and locations. |
 | `pressprout taxonomy ...` | Manage taxonomies, terms, and localized term labels. |
-| `pressprout media prune [--apply]` | Preview unreferenced private files eligible for deletion. Only `--apply` deletes eligible files. Even a dry run restores files set aside by an interrupted prune and removes their temporary names. |
+| `pressprout media prune [--apply]` | Preview unreferenced private files eligible for deletion. Only `--apply` deletes eligible files. A failed run returns a nonzero exit code and partial counts with `complete: false`. Mirror bytes are logical object sizes. In versioned S3 buckets a delete marker can hide a key while previous payloads remain billable. The bucket owner controls noncurrent version expiration. Even a dry run restores files set aside by an interrupted prune and removes their temporary names. |
 | `pressprout media retire-version` | [Preview the retirement of one media version](../storage.md). The operation refuses current or referenced versions. |
 | `pressprout content prune-revisions --file cleanup.json` | [Preview obsolete revisions](../storage.md#draft-revision-cleanup) for one article. Applying a plan requires the matching article version and exact eligible revision IDs. |
 | `pressprout download ...` | Upload private file versions, assemble download packages, set passwords/terms/quotas, and issue signed grants (`downloads` module). |

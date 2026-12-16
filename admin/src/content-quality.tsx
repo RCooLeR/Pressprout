@@ -1,4 +1,5 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
+import {blockText, excerpt, object} from "./features/editor/blocks/block-model";
 import type {FormEvent} from "react";
 import {api, errorText} from "./api";
 import type {Article} from "./api";
@@ -119,7 +120,35 @@ function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
   </details>;
 }
 
-function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: number; openArticle?: (id: string) => void}) {
+function draftExcerpts(body: unknown) {
+  const labels = new Map<string, string>();
+  function rows(list: unknown) {
+    const items = object(list)?.items;
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      const row = object(item);
+      if (!row) continue;
+      if (typeof row.id === "string" && Array.isArray(row.content)) {
+        const text = row.content.map(run => object(run)?.text).filter(value => typeof value === "string").join("");
+        labels.set(row.id, excerpt(text, 96));
+      }
+      rows(row.list);
+    }
+  }
+  const blocks = object(body)?.blocks;
+  if (Array.isArray(blocks)) for (const value of blocks) {
+    const block = object(value);
+    if (!block || typeof block.id !== "string") continue;
+    if (block.type === "core.list") rows(block.attrs);
+    const kind = typeof block.type === "string" ? block.type.replace(/^core\./, "") : "";
+    if (kind === "paragraph" || kind === "rich-text" || kind === "heading" || kind === "quote") {
+      labels.set(block.id, excerpt(blockText(block, kind), 96));
+    }
+  }
+  return labels;
+}
+
+function Findings({endpoint, refresh, openArticle, body}: {body?: unknown; endpoint: string; refresh: number; openArticle?: (id: string) => void}) {
   const t = useMessages(screenMessages);
   const [state, setState] = useState("open");
   const [rule, setRule] = useState("");
@@ -129,6 +158,7 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
   const [page, setPage] = useState<FindingPage>(emptyPage);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const labels = useMemo(() => draftExcerpts(body), [body]);
   const generation = useRef(0);
   const query = new URLSearchParams({limit:"30"});
   if (state) query.set("state",state);
@@ -182,7 +212,8 @@ function Findings({endpoint, refresh, openArticle}: {endpoint: string; refresh: 
         <span className="ps-finding-state">{finding.state==="open" ? t("Open") : t("Resolved")}</span></div>
       {openArticle && <p>{finding.title} · {finding.locale}</p>}
       {finding.path && <p><code>{finding.path}</code></p>}
-      {!finding.path && finding.occurrence!=="article" && finding.occurrence!=="translation" &&
+      {finding.rule === "broken_local_link" && <p className="ps-muted">{labels.get(finding.occurrence.split("/")[0]) || <>{t("Occurrence")} <code>{finding.occurrence.split("/")[0]}</code></>}</p>}
+      {finding.rule !== "broken_local_link" && !finding.path && finding.occurrence!=="article" && finding.occurrence!=="translation" &&
         <p className="ps-muted">{t("Occurrence")} <code>{finding.occurrence}</code></p>}
       <div className="ps-finding-meta"><p>{t("Checked revision {checked_revision}", {checked_revision: finding.checked_revision})}{finding.checked_revision!==finding.current_revision && " · " + t("Needs recheck for revision {revision}", {revision: finding.current_revision})}</p>
         <p>{t("Owner:")} <strong>{finding.assignee_username ?? t("Unassigned")}</strong></p></div>
@@ -231,6 +262,6 @@ export function ArticleQuality({article, canEdit, blocked, initiallyOpen}: {
     {canEdit && blocked && <p className="ps-muted">{t("Save the draft before checking it.")}</p>}
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
     {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">{t("Revision {revision} checked · {created} new · {reopened} reopened · {resolved} resolved", {revision: receipt.revision, created: receipt.created, reopened: receipt.reopened, resolved: receipt.resolved})}{receipt.unchecked_links>0 && " · " + t("{count} links unchecked", {count: receipt.unchecked_links})}</p>}
-    {open && <Findings endpoint={endpoint} refresh={article.version+refresh}/>}
+    {open && <Findings endpoint={endpoint} body={article.body} refresh={article.version+refresh}/>}
   </details>;
 }

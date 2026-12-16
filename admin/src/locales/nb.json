@@ -95,7 +95,12 @@
     "Use your authenticator app": "Bruk autentiseringsappen din",
     "Recovery code": "Gjenopprettingskode",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Denne oppsettsnøkkelen har utløpt. Start oppsettet på nytt og erstatt den gamle oppføringen i autentiseringsappen.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Denne invitasjonslenken er ugyldig eller har utløpt. Oppgi brukernavnet ditt på innloggingssiden for å be om å få tilbakestilt passordet, eller be nettstedsadministratoren sende en tilbakestillingslenke."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Denne invitasjonslenken er ugyldig eller har utløpt. Oppgi brukernavnet ditt på innloggingssiden for å be om å få tilbakestilt passordet, eller be nettstedsadministratoren sende en tilbakestillingslenke.",
+    "Loading sign-in options…": "Laster inn påloggingsalternativer…",
+    "Could not load sign-in options.": "Kunne ikke laste inn påloggingsalternativene.",
+    "Opening organization sign-in…": "Åpner organisasjonens pålogging…",
+    "Opening {provider}…": "Åpner {provider}…",
+    "Retry": "Prøv på nytt"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Konverter WordPress ACF tekst",
@@ -414,7 +419,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Dette feltet endret seg. Hold redigeringene dine eller be om nye forslag etter lagring.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Hold grensestørrelsen og strukturlinjebruddene uendret.",
     "The request could not be completed.": "Anmodningen kunne ikke fullføres.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Rett opp HTML-koden i brødteksten eller angre kodeendringene før du legger til tekst i brødteksten."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Rett opp HTML-koden i brødteksten eller angre kodeendringene før du legger til tekst i brødteksten.",
+    "Stop": "Stopp"
   },
   "article-messages": {
     "Language": "Språk",
@@ -544,7 +550,19 @@
     "Withdraw and cancel scheduled publication": "Trekk tilbake og avbryt planlagt publisering",
     "Withdraw and keep scheduled publication": "Trekk tilbake og behold planlagt publisering",
     "The restored draft omits terms no longer available in this language.": "Det gjenopprettede utkastet utelater termer som ikke lenger er tilgjengelige på dette språket.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Den opprinnelige versjonen er utilgjengelig. Endringene dine er fortsatt lagret i denne nettleseren, men kan ikke flettes automatisk."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Den opprinnelige versjonen er utilgjengelig. Endringene dine er fortsatt lagret i denne nettleseren, men kan ikke flettes automatisk.",
+    "Publication notifications": "Varsler om publisering",
+    "Follow this article": "Følg denne artikkelen",
+    "Enable Publications in your profile to receive email about articles you follow.": "Aktiver Publiseringer i profilen din for å få e-post om artikler du følger.",
+    "Manage preview links": "Administrer forhåndsvisningslenker",
+    "Loading preview links…": "Laster inn forhåndsvisningslenker…",
+    "No active preview links for this article in this session.": "Det finnes ingen aktive forhåndsvisningslenker for denne artikkelen i denne økten.",
+    "Revision {revision} · expires {time}": "Revisjon {revision} · utløper {time}",
+    "Row {id}": "Rad {id}",
+    "After publishing privately, set a publication password to give readers access.": "Etter privat publisering må du angi et passord for publikasjonen for å gi leserne tilgang.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Gjenstår å vurdere i det eksterne forslaget: {parts}. Hvis du lagrer nå, går endringene tapt. Lagre likevel eller avbryt for å fortsette gjennomgangen.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Bare oversatte felt kan sendes inn. Kontroller JSON-oppføringen for det egendefinerte feltet",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Her vises bare oversatte felt. Kopierte felt kan redigeres etter oppretting. Delte felt bruker kildeutgaven. Utelatte felt vises ikke."
   },
   "article-module-actions": {
     "Module actions": "Modulaktiviteter",
@@ -577,7 +595,9 @@
     "New publication password": "Nytt publiseringspassord",
     "Change password": "Endre passord",
     "Set password": "Sett inn passord",
-    "Remove password": "Fjern passord"
+    "Remove password": "Fjern passord",
+    "The published edition changed.": "Den publiserte utgaven er endret.",
+    "Refresh publication details": "Oppdater publiseringsdetaljer"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -592,7 +612,9 @@
     "Mobile": "Mobilen",
     "{count} / {limit} characters": "{count} / {limit} tegn",
     "Only accounts with the SEO capability change these fields.": "Bare kontoer med SEO-rettigheten endrer disse feltene.",
-    "Suggested snippet from article text": "Foreslått utdrag fra artikkelteksten"
+    "Suggested snippet from article text": "Foreslått utdrag fra artikkelteksten",
+    "Canonical page": "Kanonisk side",
+    "Use this page": "Bruk denne siden"
   },
   "block-messages": {
     "Add media": "Legg til medier",
@@ -693,7 +715,9 @@
     "Body HTML": "Kroppsdel HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Dette HTML kan ikke bevares som innfødt innhold. Fortsett å redigere koden eller reverser disse endringene.",
     "Revert code changes": "Returnerer koden endringer",
-    "Words: {count}": "Ord: {count}"
+    "Words: {count}": "Ord: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Koden viser ikke blokkankre eller designinnstillinger. Kontroller dem i blokkredigereren etter at du har omorganisert innholdet.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Noen ankre kan tilhøre flere blokker. Kontroller plasseringen i blokkredigereren før du lagrer."
   },
   "classic-images": {
     "Image: {name}": "Bilde: {name}",
@@ -840,7 +864,9 @@
     "Kept local · {path}": "Høydepunktet {path}",
     "Detach edition": "Detach utgave",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Lokalt utkast",
+    "Incoming text": "Innkommende tekst"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Hjelp til automatisk sjekk",
@@ -1017,7 +1043,10 @@
   "desk-language": {
     "Pressprout Admin": "Pressprout-administrasjon",
     "Interface language": "Grensesnittspråk",
-    "Browser default": "Nettleserens språk"
+    "Browser default": "Nettleserens språk",
+    "Loading {language}…": "Laster inn {language}…",
+    "Could not load {language}.": "Kunne ikke laste inn {language}.",
+    "Retry": "Prøv på nytt"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Bytt til mørkt tema",
@@ -1042,7 +1071,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Søker etter artikler...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Bruk høyst åtte forskjellige ord og 256 byte ved artikkelsøk.",
+    "Could not search articles.": "Kan ikke søke etter artikler.",
+    "Retry article search": "Prøv artikkelsøket på nytt",
+    "View all matching articles": "Vis alle samsvarende artikler"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul blokk gjengivelse samtaler: {count} .",
@@ -1108,7 +1142,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1124,7 +1157,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Sampling er av.",
-    "HTML caching is disabled on this instance.": "Mellomlagring av HTML er deaktivert på denne instansen."
+    "HTML caching is disabled on this instance.": "Mellomlagring av HTML er deaktivert på denne instansen.",
+    "Clear all instance logs": "Tøm alle instanslogger",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Tømme alle instanslogger? Dette fjerner også oppføringer som er skjult av filtre, og eldre oppføringer utenfor denne visningen."
   },
   "diagnostics": {
     "Module action": "Modul for handling",
@@ -1196,7 +1231,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Diskussjonspolitikken har endret seg. Sjekk gjeldende innstilling og lagre igjen.",
     "Discussion status updated.": "Diskussjonsstatus oppdatert.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Denne kommentaren endret seg mens du reviderte den. Sjekk nåværende status før du prøver igjen.",
-    "Pending comments": "Ventende kommentarer"
+    "Pending comments": "Ventende kommentarer",
+    "Open discussion for {title}": "Åpne diskusjonen om {title}"
   },
   "download-limits": {
     "Grant quota": "Grant kvoter",
@@ -1279,7 +1315,11 @@
     "Replace the pending actions shown above": "Erstatt de ventende handlingene ovenfor",
     "End at (optional)": "End at (valgfritt)",
     "End time occurrence": "End time hendelse",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Velg en gyldig slutttid etter publisering. Hvis lokal tid gjentar seg, velger du forekomsten."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Velg en gyldig slutttid etter publisering. Hvis lokal tid gjentar seg, velger du forekomsten.",
+    "Schedule changed. Review this action before proposing a copy.": "Tidsplanen er endret. Se gjennom handlingen før du foreslår en kopi.",
+    "Propose refreshed copy": "Foreslå oppdatert kopi",
+    "Superseded": "erstattet",
+    "Published, awaiting withdrawal": "Publisert, venter på avpublisering"
   },
   "editorial-review": {
     "Decision recorded": "Beslutning registrert",
@@ -1340,7 +1380,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Når du ber om gjennomgang, må denne og alle fremtidige versjoner av artikkelen godkjennes av en annen person før publisering.",
     "No independent publisher is available for this language.": "Ingen uavhengig utgiver er tilgjengelig for dette språket.",
     "Update reviewer": "Oppdater vurderer",
-    "Reviewer updated.": "Vurderer oppdatert."
+    "Reviewer updated.": "Vurderer oppdatert.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Det gjeldende utkastet er forskjellig fra det som vises her. Last det inn på nytt før gjennomgang.",
+    "Reload draft": "Last inn utkastet på nytt"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Lastet ut redaksjonelle verktøy...",
@@ -1414,7 +1456,8 @@
     "The proposed image is unavailable as a cover.": "Bildet er ikke tilgjengelig som cover.",
     "The request could not be completed.": "Anmodningen kunne ikke fullføres.",
     "Only accounts with the SEO capability change these fields.": "Bare kontoer med SEO-rettigheten endrer disse feltene.",
-    "Discard proposal and replace external access token": "Forkast forslaget og erstatt eksternt tilgangstoken"
+    "Discard proposal and replace external access token": "Forkast forslaget og erstatt eksternt tilgangstoken",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Rett opp HTML-koden i brødteksten eller angre kodeendringene før du legger til tekst i brødteksten."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1567,7 +1610,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Artikkelvisninger og søk på nettstedet telles mens modulen Analyse er på. Hvis du slår den av under Innstillinger › Moduler, beholdes statistikken som allerede er talt.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "Lagringstiden for søkeord fra denne perioden er utløpt.",
+    "Search terms cover {from} to {to}.": "Søkeordene dekker perioden fra {from} til {to}.",
+    "404 counts cover {from} to {to}.": "Antall 404-feil gjelder perioden fra {from} til {to}.",
+    "All listed paths are hidden by the bot filter.": "Botfilteret skjuler alle banene på listen.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Listen rangerer opptil 100 baner. CSV-filen under Verktøy inneholder alle lagrede baner.",
+    "404 history has expired for this period.": "Lagringstiden for 404-historikken fra denne perioden er utløpt."
   },
   "features/content/library/library-messages": {
     "All": "Alle",
@@ -1596,14 +1645,10 @@
     "All languages": "Alle språk",
     "Filter by category": "Filtrer etter kategori",
     "All categories": "Alle kategorier",
-    "Filter by author": "Filtrer etter forfatter",
-    "All authors": "Alle forfattere",
     "Filter by date": "Filter etter dato",
     "All dates": "Alle datoer",
     "Filter": "Filtre",
-    "Unknown author": "Ukjent forfatter",
     "Title": "Tittel",
-    "Author": "Forfatter",
     "Type": "Type",
     "Categories": "Kategorier",
     "Languages": "Språk",
@@ -1686,7 +1731,18 @@
     "No matching articles in Trash.": "Ingen samsvarende artikler i papirkurven.",
     "Manage the pending schedule in Edit.": "Administrer den ventende publiseringsplanen under Rediger.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Hoppet over. Administrer den ventende publiseringsplanen under Rediger før du gjør artikkelen privat.",
-    "Draft revision {revision} saved. Could not change the status.": "Utkastversjon {revision} er lagret. Kunne ikke endre status."
+    "Draft revision {revision} saved. Could not change the status.": "Utkastversjon {revision} er lagret. Kunne ikke endre status.",
+    "Filter by owner": "Filtrer etter eier",
+    "All owners": "Alle eiere",
+    "Unknown owner": "Ukjent eier",
+    "Owner": "Eier",
+    "Transfer ownership": "Overfør eierskap",
+    "New owner": "Ny eier",
+    "Transfer {count} selected to {owner}": "Overfør {count} valgte til {owner}",
+    "Show more users": "Vis flere brukere",
+    "Complete the pending review before changing the owner.": "Fullfør den ventende gjennomgangen før du bytter eier.",
+    "This account already owns the article.": "Denne kontoen eier allerede artikkelen.",
+    "Check that the new owner can edit content in this language.": "Kontroller at den nye eieren kan redigere innhold på dette språket."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -2158,7 +2214,11 @@
     "Product reference": "Produktreferanse",
     "Select an approved product offer.": "Velg et godkjent produkttilbud.",
     "Refresh patterns": "Oppdater mønstre",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blokk {number} i «{title}» lenker til en seksjon som ikke er tilgjengelig her. Velg en erstatning for å sette inn mønsteret."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Blokk {number} i «{title}» lenker til en seksjon som ikke er tilgjengelig her. Velg en erstatning for å sette inn mønsteret.",
+    "Detach section": "Detach seksjon",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Konverteringen krever {needed} listeelementer. Gjenværende kapasitet: {remaining}.",
+    "Current name: {title}": "Gjeldende navn: {title}",
+    "Overwrite current name": "Overskriv gjeldende navn"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2314,7 +2374,9 @@
     "Dismiss": "Lukk",
     "Your editing session expired. Try taking over again.": "Redigeringsøkten din har utløpt. Prøv å ta over på nytt.",
     "This account cannot edit this article.": "Denne kontoen kan ikke redigere artikkelen.",
-    "Could not take over. Try again.": "Kunne ikke ta over. Prøv igjen."
+    "Could not take over. Try again.": "Kunne ikke ta over. Prøv igjen.",
+    "Could not refresh the draft. Newer edits may be missing.": "Kunne ikke oppdatere utkastet. Nyere endringer kan mangle.",
+    "Retry live update": "Prøv sanntidsoppdatering på nytt"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO sjekker",
@@ -2782,7 +2844,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Denne malen er endret et annet sted. Sammenlign utkastet ditt med den lagrede teksten nedenfor.",
     "Reapply draft": "Bruk utkastet på nytt",
     "Keep only one route for {sender}.": "Behold bare én rute for {sender}.",
-    "The message content has expired and cannot be resent.": "Innholdet i meldingen har utløpt og kan ikke sendes på nytt."
+    "The message content has expired and cannot be resent.": "Innholdet i meldingen har utløpt og kan ikke sendes på nytt.",
+    "Review decision": "Revisjon av beslutningen",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Sendes til den som ba om gjennomgang, når den som vurderer, godkjenner revisjonen eller ber om endringer.",
+    "Reviewed revision number": "Nummer på vurdert revisjon"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Denne versjonen er ikke tilgjengelig.",
@@ -2910,7 +2975,6 @@
     "Remove {name}": "Fjern {name}",
     "Save poster and subtitles": "Lagre plakatbilde og undertekster",
     "Poster and subtitles saved.": "Plakatbilde og undertekster er lagret.",
-    "Use each language only once.": "Bruk hvert språk bare én gang.",
     "Version retracted from editors.": "Versjon hentet fra redaktørene.",
     "Public featured image prepared.": "Offentlig utstilling av bilde er forberedt.",
     "Public featured image revoked.": "Offentlig presentert bilde revidert.",
@@ -2962,7 +3026,14 @@
     "Approve inline image": "Godkjenn bilde i teksten",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Dette forsidebildet er skjult for besøkende. Ved godkjenning blir bildet straks tilgjengelig på hele nettstedet, selv om undertekstene ikke kan lagres.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "En annen redaktør har endret forsidebildet eller undertekstene. Kopier endringene dine før du laster inn siden på nytt.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny versjon beholder filens plass i biblioteket og kopierer alternativ tekst, bildetekster, beskrivelse og rettigheter fra den nyeste versjonen ({source}). Deretter kan du redigere opplysningene. Artikler beholder versjonen de bruker til en redaktør erstatter den."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "En ny versjon beholder filens plass i biblioteket og kopierer alternativ tekst, bildetekster, beskrivelse og rettigheter fra den nyeste versjonen ({source}). Deretter kan du redigere opplysningene. Artikler beholder versjonen de bruker til en redaktør erstatter den.",
+    "{count} of {limit} selected": "{count} av {limit} valgt",
+    "Deselect extra files before continuing.": "Fjern markeringen av overflødige filer før du fortsetter.",
+    "Continue without unavailable defaults": "Fortsett uten de utilgjengelige standardverdiene",
+    "Track type": "Sportype",
+    "Captions": "Teksting for hørselshemmede",
+    "Tracks remaining: {count}": "Gjenværende spor: {count}",
+    "Use each language only once per track type.": "Bruk hvert språk bare én gang per sportype."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3170,7 +3241,8 @@
     "Selected locations will change when you save this menu with items.": "De valgte plasseringene endres når du lagrer denne menyen med menypunkter.",
     "Add an item before assigning this menu to a display location.": "Legg til et menypunkt før du velger hvor menyen skal vises.",
     "The menu was saved, but its display locations could not be updated.": "Menyen ble lagret, men visningsplasseringene kunne ikke oppdateres.",
-    "Retry display locations": "Prøv å oppdatere visningsplasseringene på nytt"
+    "Retry display locations": "Prøv å oppdatere visningsplasseringene på nytt",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Uten en tilordning viser denne plasseringen fortsatt menyen med samme nøkkel. Velg en erstatning under Administrer plasseringer."
   },
   "features/overview/overview-messages": {
     "Overview": "Oversikt",
@@ -3257,8 +3329,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Ingen backup-mapp er satt for skrivebordet.",
     "The backup folder cannot be read.": "Backup-mappen kan ikke leses.",
-    "No complete backup of this site yet.": "Ingen fullstendig backup av dette nettstedet ennå.",
-    "Latest complete backup: {date}": "Siste fullstendig sikkerhetskopiering: {date}",
     "No mail worker has reported recently.": "Ingen postarbeider har nylig rapportert.",
     "The mail workers have no transport configured.": "Postarbeiderne har ikke konfigurert transport.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Ukjent resultat: {unknown} · Mislykket: {failed}",
@@ -3282,7 +3352,11 @@
     "Top articles": "Topp artikler",
     "No views in the last 7 days.": "Ingen visninger de siste 7 dagene.",
     "View all statistics": "Se alle statistikk",
-    "Could not load the statistics.": "Kan ikke legge inn statistikk."
+    "Could not load the statistics.": "Kan ikke legge inn statistikk.",
+    "Overdue publications": "Forsinkede publiseringer",
+    "Still pending since {date}": "Venter fortsatt siden {date}",
+    "No backup manifest for this site yet.": "Det finnes ennå ikke noe sikkerhetskopimanifest for dette nettstedet.",
+    "Latest backup manifest: {date}": "Siste sikkerhetskopimanifest: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Sidetre",
@@ -3406,7 +3480,9 @@
     "Spaces left in the tree: {remaining}": "Ledige plasser i treet: {remaining}",
     "Select fewer pages to fit the tree.": "Velg færre sider slik at de får plass i treet.",
     "Menu language": "Språk Menu",
-    "Pages without a menu in their language show no navigation links.": "Sider uten meny på sitt språk viser ingen navigasjonslenker."
+    "Pages without a menu in their language show no navigation links.": "Sider uten meny på sitt språk viser ingen navigasjonslenker.",
+    "Position {position}.": "Posisjon {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Sidetreet er endret. Se gjennom de oppdaterte arvede innstillingene før du lagrer på nytt."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3855,7 +3931,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Arvet"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4064,7 +4141,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Avbryte reservasjonen for {name} og frigjøre nøkkelen og adressene?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Fjerne {name} fra katalogen? Installasjonen og de distribuerte rutene beholdes.",
     "Directory entry removed.": "Oppføringen er fjernet fra katalogen.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Kunne ikke fjerne oppføringen. Oppdater nettstedslisten for å se endringer. Reservasjoner kan ikke avbrytes når klargjøringen har startet."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Kunne ikke fjerne oppføringen. Oppdater nettstedslisten for å se endringer. Reservasjoner kan ikke avbrytes når klargjøringen har startet.",
+    "Installed, awaiting routing": "Installert, venter på ruting",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Sett opp ruter for begge adressene med rutekartet fra backend eller den eksterne ruteren. Kontroller den offentlige siden og innloggingen i Desk før aktivering.",
+    "Activate {name}": "Aktivitet {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Har du kontrollert både den offentlige siden og innloggingen i Desk for {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Kunne ikke aktivere nettstedet. Oppdater listen over nettsteder og kontroller adressene.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Gjenoppta klargjøringen med den opprinnelige databasen. Reservasjonen er allerede knyttet til den.",
+    "The reservation changed. Review its updated status.": "Reservasjonen er endret. Se gjennom den oppdaterte statusen."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Kontinuerlige lenker",
@@ -4198,7 +4282,8 @@
     "Not ready": "Ikke klar",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Endringene gjelder på alle servere. Tilkoblingsopplysninger og installerte modeller administreres av serveroperatøren.",
     "Desired mode: {mode}": "Ønsket modus: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Søk med rangerte resultater er tilgjengelig på noen språk. Andre språk bruker nøkkelordsøk."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Søk med rangerte resultater er tilgjengelig på noen språk. Andre språk bruker nøkkelordsøk.",
+    "Last successful build": "Siste vellykkede bygg"
   },
   "features/settings/settings-messages": {
     "General": "Generalen",
@@ -4252,7 +4337,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Nye kommentarer venter i ventende filteret i artikkelen diskusjonsboksen til noen godkjenner dem.",
     "Comments per group: {client} · across the site: {site}": "Kommentarer per gruppe: {client} · på tvers av nettstedet: {site}",
     "Administration email address": "Administrativ e-postadresse",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Vises til operatørene som sidens kontakt. Pressprout sender ikke e-post til den; hver melding navngir sine egne mottakere.",
     "Enter one address such as owner@example.com, or leave it empty.": "Skriv inn en adresse som owner@example.com, eller la den være tom.",
     "Timezone": "Timer",
     "Universal time is {time}.": "Universell tid er {time}.",
@@ -4268,7 +4352,18 @@
     "Custom {format}": "Kunnskap {format}",
     "Preview:": "Forhåndsvisning av:",
     "Use at least one format letter, on one line, up to 64 characters.": "Bruk minst én bokstav i formatet, på en linje, opptil 64 tegn.",
-    "Latest saved date and time settings": "Siste lagrede dato og tid innstillinger"
+    "Latest saved date and time settings": "Siste lagrede dato og tid innstillinger",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Innstillinger for e-post og dato er lagret. Nettstedstitler og slagord ble ikke lagret.",
+    "Removed language: {language}": "Fjernet språk: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Språket er fjernet. Kopier teksten du trenger, før du forkaster endringene.",
+    "Discard edits for {language}": "Forkast endringer for {language}",
+    "Pending administration email": "Administratorens e-postadresse venter på bekreftelse",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Skriv inn koden som ble sendt til {email}, innen 24 timer. Den nåværende adressen forblir aktiv til du bekrefter.",
+    "Confirmation code": "Bekreftelseskode",
+    "Confirm address": "Bekreft adresse",
+    "Resend code": "Send koden på nytt",
+    "Cancel address change": "Avbryt adresseendring",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meldinger fra nettstedet sendes til denne adressen. Når varsler er aktivert, må en ny adresse bekreftes før den mottar meldinger."
   },
   "features/settings/modules-messages": {
     "Modules": "Moduler",
@@ -4470,7 +4565,6 @@
     "Which articles": "Hvilke artikler",
     "Published and drafts": "Publisert og utkast",
     "Published only": "Publisert bare",
-    "Never published drafts": "Aldri publisert utkast",
     "All content types": "Alle innholdstyper",
     "Content types to export": "Innholdstyper til eksport",
     "Download WXR": "Last ned WXR",
@@ -4478,8 +4572,6 @@
     "The backups folder could not be read.": "Backup-mappen kunne ikke leses.",
     "Loading backups…": "Lastet opp backups...",
     "Could not load the backup status.": "Kan ikke laste opp backup-status.",
-    "Latest complete backup of this site: {date} ({relative}).": "Siste fullstendig sikkerhetskopiering av dette nettstedet: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Ingen fullstendig sikkerhetskopiering av dette nettstedet er i backup-mappen.",
     "Bundles in the backups folder": "Bundler i backup-mappen",
     "Bundle": "Kopiering",
     "Created at": "Skapt i",
@@ -4487,7 +4579,6 @@
     "Modules": "Moduler",
     "Inventory": "Inventariserer",
     "State": "Statens",
-    "Complete": "Komplett",
     "Another site": "Et annet nettsted",
     "No manifest": "Ikke manifest",
     "Unreadable manifest": "Uforståelig manifest",
@@ -4592,7 +4683,25 @@
     "Older imports": "Eldre importer",
     "Details omitted from the report: {count}": "Detaljer utelatt fra rapporten: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Denne regelen er endret et annet sted. Velg Rediger i den oppdaterte listen, se gjennom de nyeste verdiene og gjør endringene dine på nytt.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Resultatet av sikkerhetskopieringen {bundle} er ukjent. Oppdater mappen og sjekk pakken før du prøver igjen."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Resultatet av sikkerhetskopieringen {bundle} er ukjent. Oppdater mappen og sjekk pakken før du prøver igjen.",
+    "Currently unpublished": "Ikke publisert for øyeblikket",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Bare offentlige bilder i teksten tas med. Hold kildenettstedet tilgjengelig under import av vedlegg. Bruk innholdspakker til å overføre felt mellom Pressprout-nettsteder.",
+    "Retry export preview": "Prøv å forhåndsvise eksporten på nytt",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Artikler: {articles}. Tapte sideplasseringer: {positions}. Utelatte feltrader: {fields}. Utelatte bilder i teksten: {images}.",
+    "Preparing export preview…": "Forbereder forhåndsvisning av eksport…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Siste sikkerhetskopimanifest for nettstedet: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "Mappen med sikkerhetskopier inneholder ikke noe manifest for dette nettstedet.",
+    "Manifest only": "Bare manifest",
+    "Verify files": "Kontroller filer",
+    "Checking backup {name}…": "Kontrollerer sikkerhetskopien {name}…",
+    "Inventory and files verified for {name}.": "Filoversikt og filer er kontrollert for {name}.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Kunne ikke kontrollere {name}. Behold eldre sikkerhetskopier til du har kontrollert filene.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Gi mappen på serveren et navn som Before-upgrade, og oppdater deretter visningen.",
+    "This redirect already exists. Use Change status to edit it.": "Denne omdirigeringen finnes allerede. Bruk Endre status for å redigere den.",
+    "This address is already in use. Choose a different source path.": "Adressen er allerede i bruk. Velg en annen kildesti.",
+    "All listed paths are hidden by the bot filter.": "Botfilteret skjuler alle banene på listen.",
+    "Next 100 paths": "Neste 100 baner",
+    "Previous 100 paths": "Forrige 100 baner"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Taxonomier",
@@ -4705,7 +4814,12 @@
     "This address names no taxonomy.": "Denne adressen heter ikke taxonomy.",
     "Current parent": "Gjeldende overordnet kategori",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Lagrede egendefinerte felt og videresendinger fra tidligere arkivadresser på dette språket blir slettet.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Underkategorier flyttes opp ett nivå først når den siste oversettelsen av den overordnede kategorien slettes."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Underkategorier flyttes opp ett nivå først når den siste oversettelsen av den overordnede kategorien slettes.",
+    "Tags merged.": "Stikkordene er slått sammen.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Slå sammen «{source}» med «{target}» på {language}? Artikler: {articles}. Tidsplaner: {schedules}. Menylenker: {links}. Kildestikkordet og arkivadressene fjernes.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Kunne ikke slå sammen stikkordene. Se gjennom de gjeldende stikkordene og bruken av dem før du prøver igjen.",
+    "Merge into": "Slå sammen med",
+    "Merge tags": "Slå sammen stikkord"
   },
   "features/themes/themes-messages": {
     "Themes": "Temaer",
@@ -4947,7 +5061,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Skriv inn skrifttyper som er skilt fra hverandre av kommmer; sitere navn med mellomrom.",
     "Choose one of the options.": "Velg ett av alternativene.",
     "Review restore to default": "Se gjennom tilbakestilling til standard",
-    "Save or discard changes before activating a release.": "Lagre eller forkast endringer før du aktiverer en utgivelse."
+    "Save or discard changes before activating a release.": "Lagre eller forkast endringer før du aktiverer en utgivelse.",
+    "View release {version}": "Vis versjon {version}",
+    "Reinstall this exact release to roll back.": "Installer akkurat denne versjonen på nytt for å gå tilbake til den."
   },
   "features/types/types-messages": {
     "All types": "Alle typer",
@@ -5402,7 +5518,11 @@
     "Hide from editor": "Skjul i redigeringsverktøyet",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Verdiene er fortsatt tilgjengelige for temaer og API-et. Bare valgfrie felt uten standardverdier eller regler som avhenger av dem, kan skjules.",
     "New fields on a registered type must be optional.": "Nye felt på en registrert type må være valgfrie.",
-    "A saved optional field can become required only with conditional logic.": "Et lagret valgfritt felt kan bare gjøres obligatorisk med betinget logikk."
+    "A saved optional field can become required only with conditional logic.": "Et lagret valgfritt felt kan bare gjøres obligatorisk med betinget logikk.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Begge redaktørene endret tittelen. Hvis du beholder endringene dine, erstattes «{title}».",
+    "Author credits": "Forfatteropplysninger",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Skriv ett navn per linje i ønsket visningsrekkefølge. De offentlige forfatteropplysningene er uavhengige av hvem som eier artikkelen.",
+    "Add author credits": "Legg til forfatteropplysninger"
   },
   "features/users/identity-messages": {
     "Add role": "Legg til rolle",
@@ -5544,7 +5664,6 @@
     "Review requests": "Revisjon av forespørsler",
     "When someone asks you, or everyone who may publish, to review a draft.": "Når noen ber deg, eller alle som kan publisere, om å gjennomgå et utkast.",
     "Publications": "Publikasjoner",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Når noen andre publiserer artikkelen din, eller en planlagt publikasjon går live.",
     "Save notifications": "Lagre varsler",
     "Notifications saved.": "Meldinger er reddet.",
     "Check your current password and try again.": "Sjekk ditt nåværende passord og prøv igjen.",
@@ -5552,7 +5671,10 @@
     "Your notifications changed in another window. Reload the page.": "Meldingene endret seg i et annet vindu. Last opp siden på nytt.",
     "Too many attempts. Wait a while and try again.": "For mange forsøk. Vent litt og prøv igjen.",
     "Could not save your notifications.": "Kan ikke lagre meldingene dine.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Sikkerhetsmeldinger om gjenopprettingsadressen og autentiseringsverktøyet går alltid til gjenopprettingsadressen."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Sikkerhetsmeldinger om gjenopprettingsadressen og autentiseringsverktøyet går alltid til gjenopprettingsadressen.",
+    "Review decisions": "Avgjørelser etter gjennomgang",
+    "When a reviewer approves your revision or requests changes.": "Når den som vurderer, godkjenner revisjonen din eller ber om endringer.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Når noen andre publiserer en artikkel du eier eller følger, eller når den publiseres etter planen."
   },
   "features/users/users-messages": {
     "Users": "Brukere",
@@ -5805,7 +5927,13 @@
     "All languages or one language": "Alle språk eller ett språk",
     "An invitation or password reset link still works. Ask them to check their mail.": "En invitasjonslenke eller en lenke for tilbakestilling av passord fungerer fortsatt. Be brukeren sjekke e-posten sin.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Har du mistet enheten din? Be en annen administrator om å tilbakestille autentiseringsappen din under Brukere. En serveroperatør kan også kjøre pressprout user authenticator-reset etter å ha bekreftet identiteten din.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Kunne ikke logge ut alle andre steder. Velg «Logg ut alle andre steder» for å prøve igjen."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Kunne ikke logge ut alle andre steder. Velg «Logg ut alle andre steder» for å prøve igjen.",
+    "Use up to 128 characters without control characters.": "Bruk opptil 128 tegn uten kontrolltegn.",
+    "View owned articles": "Vis eierens artikler",
+    "Staff display name": "Visningsnavn i ansattoversikten",
+    "Leave blank to use your username in the staff directory.": "La feltet stå tomt for å bruke brukernavnet ditt i ansattoversikten.",
+    "Save display name": "Lagre visningsnavn",
+    "Display name saved.": "Visningsnavnet er lagret."
   },
   "field-default": {
     "Enter valid text without null characters.": "Skriv inn gyldig tekst uten nulltegn.",
@@ -5916,7 +6044,15 @@
     "{agent}, on behalf of {editor}": "{agent}, på vegne av {editor}",
     "{agent}, on behalf of a removed account": "{agent}, på vegne av en fjernet konto",
     "Assigned term IDs": "Tildelte term-ID-er",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Versjon {revision} kan ikke gjenopprettes fordi en gjenbrukbar seksjon ble slettet permanent."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Versjon {revision} kan ikke gjenopprettes fordi en gjenbrukbar seksjon ble slettet permanent.",
+    "Selected historical shared edition": "Valgt historisk delt utgave",
+    "Comparison historical shared edition": "Historisk delt utgave til sammenligning",
+    "Saved draft shared edition": "Det lagrede utkastets delte utgave",
+    "The shared editions differ.": "De delte utgavene er forskjellige.",
+    "Text changes from the selected revision": "Tekstendringer fra den valgte revisjonen",
+    "Block {number}": "Blokk {number}",
+    "Removed": "Fjernet",
+    "Added": "Lagt til"
   },
   "image-picker-messages": {
     "Preview image": "Forhåndsvisning av bilde",
@@ -6299,7 +6435,10 @@
     "Untitled article": "Utitulert artikkel",
     "Ends": "Endes",
     "Load more schedules": "Last opp flere tidsplaner",
-    "Load more schedules to see the rest of this day.": "Last inn flere planlagte publiseringer for å se resten av dagen."
+    "Load more schedules to see the rest of this day.": "Last inn flere planlagte publiseringer for å se resten av dagen.",
+    "Change time": "Endre tidspunkt",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Bare det planlagte tidspunktet endres. Den lagrede handlingen, revisjonen, banen, synligheten og sluttiden forblir uendret.",
+    "Withdrawal if publication succeeds": "Avpublisering hvis publiseringen lykkes"
   },
   "schema-messages": {
     "text": "Teksten",
@@ -6587,7 +6726,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Koble fra denne utgaven? Ny tilkobling krever en nyere signert oppdatering fra samme kilde og fornyet samtykke.",
     "Local excerpt": "Lokalt utdrag",
     "Incoming excerpt": "Innkommende utdrag",
-    "Renew subscription": "Forny abonnement"
+    "Renew subscription": "Forny abonnement",
+    "The proposal changed. Review generation {generation} before continuing.": "Forslaget er endret. Se gjennom generasjon {generation} før du fortsetter."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Separate tags med kommer.",
@@ -6817,7 +6957,9 @@
     "Refresh extension availability": "Oppdater tilgjengeligheten til utvidelsen",
     "The operation did not complete. Review your preserved draft before trying again.": "Handlingen ble ikke fullført. Se gjennom det bevarte utkastet før du prøver igjen.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Tidsavbrudd for handlingen. Utkastet ditt ble bevart. Prøv igjen når du er klar.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Denne oppføringen er endret. Utkastet ditt ble bevart. Se gjennom det før du prøver igjen."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Denne oppføringen er endret. Utkastet ditt ble bevart. Se gjennom det før du prøver igjen.",
+    "Loading installed extensions…": "Laster inn installerte utvidelser…",
+    "Could not load installed extensions.": "Kunne ikke laste inn installerte utvidelser."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Klarhet for søkeroboter",
@@ -6951,7 +7093,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Dette utløpstidspunktet fungerer bare med HTTP. For MCP må du forkorte gyldighetstiden til høyst 30 dager fra opprettelsen.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "MCP-perioden på 30 dager er over. Opprett en ny nøkkel for MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Grensen for antall nøkler er nådd. Trekk tilbake ubrukte nøkler for å frigjøre plass til aktive nøkler. Hvis grensen for lagrede nøkler er nådd, må du vente til nøkkelhistorikken utløper.",
-    "This key is inactive. Revoke it and create a replacement.": "Denne nøkkelen er inaktiv. Trekk den tilbake og opprett en ny."
+    "This key is inactive. Revoke it and create a replacement.": "Denne nøkkelen er inaktiv. Trekk den tilbake og opprett en ny.",
+    "Use {language}": "Bruk {language}",
+    "Enter a language tag such as en-US.": "Skriv inn en språktagg som en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Koble til en eksisterende språkversjon",
@@ -7037,7 +7181,10 @@
     "Page {page} · {count} records": "Side {page} · {count} oppføringer",
     "Settings saved. Consent controls are still active.": "Innstillingene er lagret. Samtykkefunksjonene er fortsatt aktive.",
     "Settings saved. Could not verify whether consent controls are off.": "Innstillingene er lagret. Kunne ikke bekrefte om samtykkefunksjonene er slått av.",
-    "Retry disabling consent": "Prøv å slå av samtykke på nytt"
+    "Retry disabling consent": "Prøv å slå av samtykke på nytt",
+    "Receipt ID": "Fikk ID",
+    "View policy": "Vis retningslinjer",
+    "Policy unavailable": "Retningslinjene er ikke tilgjengelige"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Tilkoblede agenter",
@@ -7133,7 +7280,9 @@
     "Changes without approval": "Endringer uten godkjenning",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Innenfor sine eksisterende tillatelser kan agenten uten godkjenning publisere, avpublisere, planlegge og avbryte planlagte publiseringer, flytte artikler til papirkurven, opprette innholdstyper, oppdatere skjemaer, lagre design og tømme hurtigbuffere.",
     "Allow changes without approval": "Tillat endringer uten godkjenning",
-    "Require approval for changes": "Krev godkjenning av endringer"
+    "Require approval for changes": "Krev godkjenning av endringer",
+    "Publication may have changed. Check the article before retrying.": "Publiseringen kan være endret. Kontroller artikkelen før du prøver igjen.",
+    "Show full value": "Vis hele verdien"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7316,13 +7465,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "Avansert modus kan laste inn tagger fra Google og Microsoft før besøkende velger. Lagringstillatelsene følger de konfigurerte samtykkesignalene.",
+    "Can load before a choice": "Kan lastes inn før valget"
   },
   "queue#screen": {
     "Load more": "Last inn flere",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7386,7 +7536,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Resultatet",
-    "Duration": "Varighet"
+    "Duration": "Varighet",
+    "Retry failed jobs in {queue}": "Prøv mislykkede jobber i {queue} på nytt",
+    "Retried {retried} · Skipped {skipped}": "Prøvd på nytt: {retried} · Hoppet over: {skipped}",
+    "Delayed": "Forsinket",
+    "Available at": "Tilgjengelig fra",
+    "Previous page": "Forrige side",
+    "Next page": "Neste side",
+    "Ready or delayed": "Klar eller forsinket"
   },
   "audit#screen": {
     "Load more": "Last inn flere",
@@ -7415,7 +7572,12 @@
     "Redirect removed": "Videresending fjernet",
     "Host ID": "Gjest ID",
     "Deleted revisions": "Slettede versjoner",
-    "Deleted audit entries": "Slettede oppføringer i revisjonsloggen"
+    "Deleted audit entries": "Slettede oppføringer i revisjonsloggen",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Se agentforespørsler og avgjørelser i innboksen for godkjenninger. Opprydding kan fjerne avgjorte forespørsler etter sju dager.",
+    "Custom action": "Egendefinert handling",
+    "Exact action": "Nøyaktig handling",
+    "From site date": "Fra nettstedets dato",
+    "Before site date": "Før nettstedets dato"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7460,7 +7622,8 @@
     "Webhook updated.": "Webhooken er oppdatert.",
     "Leave blank to keep the current signing secret.": "La feltet stå tomt for å beholde den gjeldende signeringshemmeligheten.",
     "Enable the webhook before sending a test.": "Aktiver webhooken før du sender en test.",
-    "Delivery reference": "Leveringsreferanse"
+    "Delivery reference": "Leveringsreferanse",
+    "This webhook changed. Refresh the list and choose Edit again.": "Denne webhooken er endret. Oppdater listen og velg Rediger på nytt."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7504,7 +7667,8 @@
     "Turn off notifications": "Slå av varsler",
     "Disable": "Disable",
     "Form disabled.": "Skjemaet er deaktivert.",
-    "Load more": "Last inn flere"
+    "Load more": "Last inn flere",
+    "Delete the form “{title}”?": "Slette skjemaet «{title}»?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7750,6 +7914,8 @@
     "Reconnect Google": "Koble til Google på nytt",
     "Disconnect Google": "Koble fra Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Koble fra Google og fjerne lagret påloggingsinformasjon og mellomlagrede rapporter? Målingstaggene på nettstedet blir værende.",
-    "Google disconnected.": "Google er koblet fra."
+    "Google disconnected.": "Google er koblet fra.",
+    "Showing the previous report for {days} days.": "Viser den forrige rapporten for {days} dager.",
+    "Referral counts are unavailable.": "Antall henvisninger er ikke tilgjengelig."
   }
 }

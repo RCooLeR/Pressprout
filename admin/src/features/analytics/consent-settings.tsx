@@ -20,7 +20,7 @@ function regionLabel(code: string, locale: string) {
 
 type Settings = Omit<ConsentSettingsValue, "enabled"> & {version: number; policy: Policy; default_article_slot: "present" | "missing" | "unknown"};
 type MeasurementSetting = {enabled: boolean; measurement_id: string; version: number; default_article_slot: "present" | "missing" | "unknown"};
-type Receipt = {region?: RegionSelection; restrictions?: PrivacyRestrictions; privacy_signals?: PrivacySignals; receipt_id: string; policy_version: number; locale: string; received_at: string; choices: {preferences: boolean; analytics: boolean; marketing: boolean}};
+type Receipt = {epoch: string; region?: RegionSelection; restrictions?: PrivacyRestrictions; privacy_signals?: PrivacySignals; receipt_id: string; policy_version: number; locale: string; received_at: string; choices: {preferences: boolean; analytics: boolean; marketing: boolean}};
 type TabID = "setup" | "preview" | "log";
 
 const extendedKinds = new Set([
@@ -58,6 +58,44 @@ const editable = (setting: Settings): ConsentSettingsValue => ({
   // would read GTM beside GA4 as invalid, and a save would drop them.
   ...(setting.vendors ? {vendors: setting.vendors} : {}),
 });
+
+function ReceiptPolicy({receipt}: {receipt: Receipt}) {
+  const t = useMessages(consentMessages);
+  const [open, setOpen] = useState(false);
+  const [policy, setPolicy] = useState<Policy | null>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    setFailed(false);
+    setPolicy(undefined);
+    async function findPolicy() {
+      let cursor = "";
+      do {
+        const query = cursor ? "?cursor=" + encodeURIComponent(cursor) : "";
+        const result = await api<{policies: Policy[]; next_cursor?: string}>("/consent/policies" + query, "GET", undefined, undefined, signal);
+        if (signal.aborted) return;
+        const found = result.policies.find(p => p.epoch === receipt.epoch && p.version === receipt.policy_version);
+        if (found) { setPolicy(found); return; }
+        cursor = result.next_cursor ?? "";
+      } while (cursor);
+      setPolicy(null);
+    }
+    findPolicy().catch(() => { if (!signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [open, receipt.epoch, receipt.policy_version]);
+  const regional = receipt.region && policy?.regional?.notices?.[receipt.region.profile_id];
+  const notice = regional?.[receipt.locale] ?? policy?.notices[receipt.locale];
+  return <details onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary>{t("View policy")}</summary>
+    {failed ? <p role="alert">{t("Could not load consent history.")}</p> : policy === undefined ? <p role="status">{t("Loading…")}</p> :
+      policy === null ? <p>{t("Policy unavailable")}</p> : <>
+        {notice && <div lang={receipt.locale}><strong>{notice.title}</strong><p>{notice.description}</p><code>{notice.privacy_url}</code></div>}
+        <pre style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{JSON.stringify(policy, null, 2)}</pre>
+      </>}
+  </details>;
+}
 
 function HistoryPage<T>({name, label, children}: {
   name: "policies" | "receipts";
@@ -339,7 +377,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           empty={t("No consent records yet.")}
           columns={[
             {key: "received", header: t("Received"), primary: true, render: r => <time dateTime={r.received_at}>{formatDate(r.received_at)}</time>},
-            {key: "version", header: t("Policy version"), render: r => <code lang="en">v{r.policy_version}</code>},
+            {key: "receipt", header: t("Receipt ID"), render: r => <code style={{userSelect: "all", overflowWrap: "anywhere"}}>{r.receipt_id}</code>},
+            {key: "version", header: t("Policy version"), render: r => <><code lang="en">v{r.policy_version}</code> <code style={{overflowWrap: "anywhere"}}>{r.epoch}</code><ReceiptPolicy receipt={r}/></>},
             {key: "choices", header: t("Choices"), render: r => [
               r.choices.preferences && t("Preferences"),
               r.choices.analytics && t("Analytics"),
@@ -360,7 +399,8 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
         <ListTable<Policy> label={t("Policy history")} rows={history} rowKey={p => `${p.epoch}:${p.version}`} labels={labels.listTable}
           empty={t("No policy history yet.")}
           columns={[
-            {key: "version", header: t("Policy version"), primary: true, render: p => <code lang="en">v{p.version}</code>},
+            {key: "version", header: t("Policy version"), primary: true, render: p => <><code lang="en">v{p.version}</code> <code style={{overflowWrap: "anywhere"}}>{p.epoch}</code>
+              <details><summary>{t("View policy")}</summary><pre style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{JSON.stringify(p, null, 2)}</pre></details></>},
             {key: "services", header: t("Services"), render: p => p.services.map(s => s.name).join(", ") || "—"},
           ]}/>
         }</HistoryPage>

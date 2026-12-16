@@ -135,6 +135,15 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	}
 }
 
+func TestAgentPublicationOutcome(t *testing.T) {
+	if status, warning := agentOutcome(nil, storage.ErrWriteOutcomeUnknown); status != "unconfirmed" || warning != storage.PublicationUnconfirmed {
+		t.Fatalf("lost publication receipt: %s %s", status, warning)
+	}
+	if status, _ := agentOutcome(toolFailure(`{"conflict":true}`), nil); status != "failed" {
+		t.Fatalf("stale version: %s", status)
+	}
+}
+
 func TestApprovedDesignReceipt(t *testing.T) {
 	repo, err := themes.Open(t.TempDir())
 	if err != nil {
@@ -147,8 +156,8 @@ func TestApprovedDesignReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ok, outcome := s.RunAgentRequest(t.Context(), storage.OperationAuthority{}, storage.AgentRequest{Operation: "saveSiteDesign", Arguments: raw})
-	if !ok || len(outcome) > 512 {
+	status, outcome := s.RunAgentRequest(t.Context(), storage.OperationAuthority{}, storage.AgentRequest{Operation: "saveSiteDesign", Arguments: raw})
+	if status != "approved" || len(outcome) > 512 {
 		t.Fatalf("invalid receipt: %s", outcome)
 	}
 	var receipt struct {

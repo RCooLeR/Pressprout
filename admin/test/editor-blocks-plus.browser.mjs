@@ -67,6 +67,8 @@ async function desk(sectionCopy) {
       return reply(state.preferences);
     }
     if (path === "/api/v1/types") return reply({items:[post, book, {type_id:id(3), key:"reusable-section", label:"Section", namespace:"core"}]});
+    if (path === `/api/v1/content/${id(805)}/revisions/1`) return reply({title:"Approved copy"});
+    if (path === `/api/v1/content/${id(805)}/revisions/2`) return reply({title:"Unfinished"});
     if (path === "/api/v1/sections") return reply({items:[{content_id:id(805), title:"Unfinished", revision:2, approved:false,
       latest_approved:{title:"Approved copy", revision:1}}]});
     if (path.startsWith("/api/v1/sections/")) {
@@ -152,7 +154,13 @@ for (const action of ["Detach section", "Copy section blocks"]) test(`${action} 
       await page.getByLabel("Saved section", {exact:true}).selectOption({label:"Approved copy · Revision 1 · Approved"});
     }
     await button(page, action).click();
-    await page.locator(`[data-block-id="${id(401)}"]`).first().waitFor();
+    const local = page.locator(`[data-block-id="${id(401)}"]`).first();
+    await local.waitFor();
+    const tools = page.getByRole("toolbar", {name:"Document tools", exact:true});
+    await button(page, "Undo", tools).click();
+    await local.waitFor({state:"detached"});
+    await button(page, "Redo", tools).click();
+    await local.waitFor();
     await page.getByRole("group", {name:"Block 2: Heading", exact:true}).locator("textarea").click();
     await button(page, "Options", page.getByRole("toolbar", {name:"Block tools", exact:true})).click();
     await page.getByRole("menuitem", {name:"Duplicate", exact:true}).click();
@@ -342,6 +350,60 @@ test("document undo and redo, dragging on the canvas and in the list view, and t
   } finally {
     await browser.close();
   }
+});
+
+test("linked sections show the pinned title after opening and changing revisions", async () => {
+  const {browser, page, blockID} = await desk({blocks:[]});
+  try {
+    await page.goto(`${origin}/admin/articles/${blockID}`);
+    await page.locator(".ps-section-pin").filter({hasText:"Approved copy"}).first().waitFor();
+    await button(page, "Choose reusable section").click();
+    await page.getByLabel("Saved section", {exact:true}).selectOption(id(805)+":2");
+    await button(page, "Link to saved revision").click();
+    await page.locator(".ps-section-pin").filter({hasText:"Unfinished"}).first().waitFor();
+  } finally { await browser.close(); }
+});
+
+test("saved patterns: failed search retries in place and stale renames require explicit overwrite", async () => {
+  const {browser, page, state, blockID} = await desk();
+  const pattern = {id:id(701), title:"Winter hours", block_types:["core.paragraph"], can_manage:true, version:1};
+  state.patterns.push(pattern);
+  let resume;
+  const held = new Promise(resolve => {resume = resolve;});
+  try {
+    await page.goto(`${origin}/admin/articles/${blockID}`);
+    await page.route(origin + "/api/v1/block-patterns**", async route => {
+      await held;
+      await route.fulfill({status:503, json:{title:"Unavailable"}});
+    }, {times:1});
+    await button(page, "Add block at the end").click();
+    const inserter = page.getByRole("dialog", {name:"Add block", exact:true});
+    const search = inserter.getByRole("searchbox");
+    await search.fill("Winter hours");
+    await inserter.getByText("Loading your patterns…").waitFor();
+    assert.equal(await inserter.getByText("No results found.").count(), 0);
+    resume();
+    await inserter.getByText(/Could not load your patterns/).waitFor();
+    assert.equal(await inserter.getByText("No results found.").count(), 0);
+    await button(page, "Try again", inserter).click();
+    await button(page, "Winter hours", inserter).waitFor();
+    assert.equal(await search.inputValue(), "Winter hours");
+    await search.fill("");
+    await inserter.getByRole("tab", {name:"Patterns", exact:true}).click();
+    await button(page, "Pattern options: Winter hours", inserter).click();
+    await page.getByRole("menuitem", {name:"Rename", exact:true}).click();
+    const name = inserter.getByLabel("Pattern name", {exact:true});
+    await name.fill("Holiday hours");
+    Object.assign(pattern, {title:"Summer hours", version:2});
+    await button(page, "Save", inserter).click();
+    await inserter.getByText("Current name: Summer hours").waitFor();
+    await name.press("Enter");
+    assert.equal(pattern.title, "Summer hours");
+    await button(page, "Overwrite current name", inserter).click();
+    await button(page, "Holiday hours", inserter).waitFor();
+    assert.deepEqual(state.patternRequests.map(request => request.tag), ['"1"','"2"']);
+    assert.deepEqual(state.errors, []);
+  } finally { resume(); await browser.close(); }
 });
 
 test("saved patterns: refresh across tabs and replace unavailable pins before insertion", {timeout:180_000}, async () => {

@@ -42,6 +42,27 @@ func validFeedSettings(items int, mode string) bool {
 		(mode == FeedContentLinks || mode == FeedContentExcerpt || mode == FeedContentFull)
 }
 
+// FeedMetadata belongs to the same snapshot as the entries. A withdrawal
+// can be the last change even when there are no entries left.
+type FeedMetadata struct {
+	Profile   SiteProfile
+	ChangedAt time.Time
+	TypeLabel string
+}
+
+func (s *Store) advanceFeed(ctx context.Context, tx *sql.Tx, t transition, when time.Time) error {
+	query := `INSERT INTO feed_changes(site_id,locale,type_id,changed_at) VALUES(?,?,?,?)`
+	if s.engine == PostgreSQL {
+		query += ` ON CONFLICT(site_id,locale,type_id) DO UPDATE SET changed_at=GREATEST(feed_changes.changed_at,EXCLUDED.changed_at)`
+	} else {
+		query += ` ON DUPLICATE KEY UPDATE changed_at=GREATEST(changed_at,?)`
+		_, err := tx.ExecContext(ctx, query, s.id(t.SiteID), t.locale, s.id(t.typeID), when, when)
+		return err
+	}
+	_, err := tx.ExecContext(ctx, s.bind(query), s.id(t.SiteID), t.locale, s.id(t.typeID), when)
+	return err
+}
+
 // WalkPublicFeed supplies each selected edition in archive order from one
 // read snapshot. Callbacks consume one entry at a time. Full entries and
 // generated previews read revision bodies in small batches.
@@ -52,6 +73,16 @@ func (s *Store) WalkPublicFeed(ctx context.Context, site, host uuid.UUID, locale
 // WalkPublicFeedWithProfile reads the edition's profile and subscription preferences
 // in the same snapshot as the entries. begin also runs for an empty subscription.
 func (s *Store) WalkPublicFeedWithProfile(ctx context.Context, site, host uuid.UUID, locale string, begin func(SiteProfile) error, emit func(string, FeedEntry) error) error {
+	return s.WalkArchiveFeed(ctx, site, host, locale, "", "", func(meta FeedMetadata) error {
+		if begin == nil {
+			return nil
+		}
+		return begin(meta.Profile)
+	}, emit)
+}
+
+// WalkArchiveFeed applies the optional type scope before limiting the feed.
+func (s *Store) WalkArchiveFeed(ctx context.Context, site, host uuid.UUID, locale, namespace, key string, begin func(FeedMetadata) error, emit func(string, FeedEntry) error) error {
 	locale, err := normalizeLocale(locale)
 	if err != nil || site == uuid.Nil || host == uuid.Nil || emit == nil {
 		return ErrInvalid
@@ -65,14 +96,40 @@ func (s *Store) WalkPublicFeedWithProfile(ctx context.Context, site, host uuid.U
 	if err != nil {
 		return err
 	}
+	meta := FeedMetadata{Profile: profile}
+	q := ArchiveQuery{SiteID: site, HostID: host, Locale: locale, Limit: limit, omitExcerpt: mode == FeedContentLinks, omitNoIndexTypes: true}
+	clock := `SELECT MAX(changed_at) FROM feed_changes WHERE site_id=? AND locale=?`
+	args := []any{s.id(site), locale}
+	if namespace != "" || key != "" {
+		var registeredNamespace, registeredKey string
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT t.type_id,t.namespace,t.api_key,t.label FROM content_types t
+            LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.type_id=t.type_id
+            WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active' AND COALESCE(a.enabled,TRUE)`),
+			s.id(site), namespace, key).Scan(&q.TypeID, &registeredNamespace, &registeredKey, &meta.TypeLabel)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if namespace != registeredNamespace || key != registeredKey || q.TypeID == SectionTypeID(site) {
+			return ErrNotFound
+		}
+		q.typedArchive = true
+		clock += " AND type_id=?"
+		args = append(args, s.id(q.TypeID))
+	}
+	var changed sql.NullTime
+	if err := tx.QueryRowContext(ctx, s.bind(clock), args...).Scan(&changed); err != nil {
+		return err
+	}
+	meta.ChangedAt = changed.Time
 	if begin != nil {
-		if err := begin(profile); err != nil {
+		if err := begin(meta); err != nil {
 			return err
 		}
 	}
-	// Like sitemaps, feeds leave out the types kept out of search.
-	items, err := s.listPublished(ctx, ArchiveQuery{SiteID: site, HostID: host, Locale: locale, Limit: limit,
-		omitExcerpt: mode == FeedContentLinks, omitNoIndexTypes: true}, uuid.Nil, tx, nil)
+	items, err := s.listPublished(ctx, q, uuid.Nil, tx, nil)
 	if err != nil {
 		return err
 	}

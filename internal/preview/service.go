@@ -59,6 +59,7 @@ type previewQueries interface {
 	PreviewFeaturedRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error)
 	PreviewInlineRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error)
 	PreviewGalleryRendition(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) (storage.PreviewFeaturedAsset, error)
+	ListPreviews(context.Context, uuid.UUID, [32]byte, uuid.UUID, time.Time) ([]storage.PreviewSummary, error)
 	RevokePreview(context.Context, uuid.UUID, [32]byte, uuid.UUID, uuid.UUID) error
 	ThemeStatus(context.Context, uuid.UUID) (storage.ThemeState, error)
 	PublicNavigation(context.Context, uuid.UUID, uuid.UUID, string, string) ([]content.NavigationLink, error)
@@ -249,6 +250,14 @@ func (s *Service) selectTheme(ctx context.Context, candidate *storage.ThemeRefer
 		}
 	}
 	return state.Active, state.Generation, nil
+}
+
+func (s *Service) List(ctx context.Context, sessionToken string, contentID uuid.UUID) ([]storage.PreviewSummary, error) {
+	session, ok := tokenDigest(sessionToken)
+	if !ok {
+		return nil, ErrForbidden
+	}
+	return s.store.ListPreviews(ctx, s.siteID, session, contentID, s.now().UTC())
 }
 
 // Revoke invalidates a link owned by the same session and content item.

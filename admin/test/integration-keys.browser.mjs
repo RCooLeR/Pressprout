@@ -189,3 +189,43 @@ test("Arabic key controls retain RTL layout and keyboard access on mobile",{time
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
+
+test("language correction preserves the form and same-name confirmations identify their row", {timeout:90000}, async()=>{
+  const {browser,page,errors}=await openDesk();
+  const keys=[keyFixture(operatorSession.user_id), {...keyFixture(operatorSession.user_id),id:id(88),created_at:instant(-2)}];
+  try {
+    let submitted;
+    await page.route(origin+"/api/v1/session/integration-keys**",route=>{
+      if(route.request().method()==="GET") return route.fulfill({json:{available:true,items:keys,limits}});
+      submitted=route.request().postDataJSON();
+      return route.fulfill({status:409,json:{type:"urn:pressprout:problem:integration-key-quota"}});
+    });
+    await page.goto(origin+"/admin/integration-keys");
+    const button=name=>page.getByRole("button",{name,exact:true});
+    for(const [index,action] of ["Rotate secret","Revoke key"].entries()){
+      const row=button(action).nth(index);
+      await row.press("Enter");
+      const group=page.locator('[aria-labelledby="ps-key-target"]');
+      await group.waitFor();
+      assert.equal(await group.evaluate(el=>el===document.activeElement),true);
+      assert.equal(await group.locator("code").textContent(),keys[index].id);
+      assert.equal(await group.locator("time").getAttribute("datetime"),keys[index].created_at);
+      await button("Cancel").press("Enter");
+      await page.waitForFunction(el=>el===document.activeElement,await row.elementHandle());
+    }
+    await button("Create key").click();
+    const form=page.locator("main form");
+    await form.getByLabel("Key name",{exact:true}).fill("Service");
+    await form.getByLabel("Edit content",{exact:true}).check();
+    await form.getByLabel("Expiry (your time zone)",{exact:true}).fill(instant(7).slice(0,16));
+    await form.getByLabel("Language",{exact:true}).fill("en-us");
+    const submit=form.getByRole("button",{name:"Create key",exact:true});
+    assert.equal(await submit.isDisabled(),true);
+    await button("Use en-US").click();
+    await submit.click();
+    await page.getByText(/Revoke unused keys.*history to expire/).waitFor();
+    assert.equal(submitted.locale,"en-US");
+    assert.equal(submitted.name,"Service");
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});

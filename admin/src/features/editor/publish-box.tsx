@@ -108,10 +108,14 @@ export function PublishBox(props: PublishBoxProps) {
           <label className="ps-publish-row">
             <span className="ps-publish-label">{t("Visibility")}</span>
             <select id="article-publication-visibility" aria-label={t("Visibility")} value={props.visibility}
+              aria-describedby={props.visibility === "private" ? "private-reader-access" : undefined}
               onChange={event => props.setVisibility(event.target.value)} disabled={locked}>
               <option value="public">{t("Public")}</option><option value="private">{t("Private")}</option>
             </select>
           </label>
+          <div id="private-reader-access" role="status" className="ps-muted">
+            {props.visibility === "private" && t("After publishing privately, set a publication password to give readers access.")}
+          </div>
           {changed && article.path && props.visibility !== article.visibility &&
             <div className="ps-publish-row">
               <button type="button" disabled={props.publishBlocked} onClick={props.onChangeVisibility}>

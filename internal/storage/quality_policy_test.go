@@ -44,7 +44,7 @@ func TestQualityPolicyContract(t *testing.T) {
 	must(err)
 	work, err := store.ClaimContentQualityWork(ctx, site, translator)
 	must(err)
-	must(store.ReconcileContentQualityWork(ctx, work, []string{"missing_alt"}, nil, nil, false))
+	must(store.ReconcileContentQualityWork(ctx, work, []string{"missing_alt"}, nil, nil, nil, false))
 	now = deadline
 	source, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: original.ContentID, TypeID: kind, EditorID: editor,
 		ExpectedVersion: original.Version, Title: "Source changed", Body: []byte("[]")})

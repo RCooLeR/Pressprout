@@ -143,6 +143,7 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
     if (!approvedRequestID) {
       if (articleWorkflow) remember(next.id);
       else if (next.id === attempt?.id) remember();
+      if (next.id === attempt?.id && attempt.brief) setBrief("");
     }
     if (next.state === "completed" && next.version_id && !seenCompleted.current.has(next.version_id)) {
       seenCompleted.current.add(next.version_id);
@@ -290,6 +291,7 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
       const next=readJob(await api<unknown>(endpoint,"POST",{request_id:nextAttempt.id,brief:text},undefined,signal(operation)));
       if (!fresh(operation)) return;
       if (next.id !== nextAttempt.id) throw new Error("The image receipt does not match this request. Check its status before retrying.");
+      setBrief("");
       if (!articleWorkflow) remember();
       setStopped(false);
       setPollCycle(value=>value+1);
@@ -385,7 +387,7 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
       <><span lang="en">{problem.creationDetail}</span> {t("No image request was created. You can edit the brief.")}</>}</p>}
     {notice && <p role="status">{t(notice)}</p>}
     {uncertain && job?.state !== "uncertain" && <p role="status">{t("Some image requests have uncertain outcomes. Check their status before repeating a brief.")}</p>}
-    {!approvedRequestID && <><label>{t("Image brief")}<textarea aria-label={t("Image brief")} lang={articleWorkflow?.locale} value={attempt?.brief ?? brief} maxLength={4096} disabled={busy || forbidden || !!job || attempt?.brief !== undefined}
+    {!approvedRequestID && <><label>{t("Image brief")}<textarea aria-label={t("Image brief")} lang={articleWorkflow?.locale} value={job ? (attempt?.id === job.id ? attempt.brief ?? "" : "") : attempt?.brief ?? brief} maxLength={4096} disabled={busy || forbidden || !!job || attempt?.brief !== undefined}
       onChange={event=>setBrief(event.target.value)}/></label>
     {tooLong && <p role="alert">{t("Use at most 4096 UTF-8 bytes in the image brief.")}</p>}
     {!job && !attempt && !forbidden && articleWorkflow?.requestOptions}
@@ -400,7 +402,6 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
         setAttempt(undefined);
         currentJob.current=undefined;
         setJob(undefined);
-        setBrief("");
         setPreview(false);
         setMissing(false);
         setStopped(false);
@@ -428,7 +429,7 @@ function GenerationDesk({session, onCompleted, articleWorkflow}: ImageGeneration
       <ul>{jobs.map(item=><li key={item.id}>{t(labels[item.state])} · {item.model} · <time dateTime={item.created_at}>{item.created_at}</time>
         <button type="button" disabled={busy || forbidden || loading || (!!attempt && !job && !missing)} aria-label={t("Inspect image request {id}", {id:item.id})} onClick={()=> {
           begin();
-          setAttempt({id:item.id});
+          setAttempt(previous => previous?.id === item.id ? previous : {id:item.id});
           setStopped(false);
           setPollCycle(value=>value+1);
           setNotice("");

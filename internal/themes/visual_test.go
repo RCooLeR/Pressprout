@@ -97,7 +97,7 @@ func TestVisualDesignCurrentReleaseDeterminism(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Reference{ID: VisualThemeID(site), Version: "673039655.322038375.635663016", Digest: "36b56ddd202b5f1dde76860bdcea4289677237bacb61f45d7bf82c7fd006594d"}
+	want := Reference{ID: VisualThemeID(site), Version: "666206569.256113499.6710088", Digest: "49ac3b1b2a4d2e9d8157dac5675db8206ca13c07237a5f6f204d33f1ce0b13f4"}
 	if release.Reference != want {
 		t.Fatalf("current compiled release changed: %+v", release.Reference)
 	}
@@ -454,5 +454,37 @@ func TestVisualDesignPersistedReleaseSurvivesCompilerChanges(t *testing.T) {
 	}
 	if !strings.Contains(rendered.String(), `<html lang="ar" dir="rtl">`) {
 		t.Fatalf("new release lacks RTL direction: %s", rendered.String())
+	}
+}
+
+func TestVisualCoverTextAndSizes(t *testing.T) {
+	r, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for width, limit := range map[string]string{"wide": "64rem", "reading": "42rem"} {
+		design := DefaultVisualDesign()
+		design.Width = width
+		release, err := r.InstallVisual(uuid.New(), design)
+		if err != nil {
+			t.Fatal(err)
+		}
+		renderer, err := r.Load(release.Reference)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, size := range []int{180, 1280} {
+			var out bytes.Buffer
+			url := content.FeaturedImagePath(uuid.New(), uuid.New(), content.JPEGRendition)
+			err = renderer.Render(&out, rendering.Page{Locale: "en", Title: "River", Body: []byte("[]"), FeaturedImageURL: url, FeaturedImageAlt: "North & south", FeaturedImageWidth: size, FeaturedImageHeight: size})
+			if err != nil {
+				t.Fatal(err)
+			}
+			html := out.String()
+			if !strings.Contains(html, `alt="North &amp; south"`) || !strings.Contains(html, url) || size == 180 && (!strings.Contains(html, url+" 180w") || strings.Contains(html, " 320w")) ||
+				size > 320 && (!strings.Contains(html, "/small.jpg 320w") || !strings.Contains(html, "/medium.jpg 640w") || !strings.Contains(html, "100vw, "+limit)) {
+				t.Fatalf("incorrect %s cover at %d: %s", width, size, html)
+			}
+		}
 	}
 }

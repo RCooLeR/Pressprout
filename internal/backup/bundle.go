@@ -211,6 +211,34 @@ func (b *Bundle) Members(ctx context.Context) ([]Member, error) {
 	return members, nil
 }
 
+// VerifyPayloads checks the inventory and each listed file without staging a restore.
+func (b *Bundle) VerifyPayloads(ctx context.Context) error {
+	root, err := openBundleRoot(b.source)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return readBundleInventory(ctx, root, b.inventory, func(entry bundleFile) error {
+		file, info, err := openBundleFile(root, entry.Path)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		if info.Size() != entry.Size {
+			return errors.New("backup payload size mismatch")
+		}
+		hash := sha256.New()
+		n, err := io.Copy(hash, bundleReader{ctx, file})
+		if err != nil {
+			return err
+		}
+		if n != entry.Size || hex.EncodeToString(hash.Sum(nil)) != entry.SHA256 {
+			return errors.New("backup payload checksum mismatch")
+		}
+		return nil
+	})
+}
+
 // Stage verifies and copies a backup into an exclusive new directory with
 // PrivateDirectory and ThemesDirectory roots. It returns a read-only dump
 // descriptor at offset zero. On success the caller owns the staging directory

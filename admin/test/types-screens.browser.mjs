@@ -168,6 +168,24 @@ test("content types: list, settings, per-type menu sections and a stale save", {
   }
 });
 
+test("author credits add an ordered public text field once", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, writes, errors} = await openDesk(browser);
+    await page.goto(origin + "/admin/types/fields/type/" + id(2));
+    await button(page, "Add author credits").click();
+    await group(page, "Author credits").waitFor();
+    assert.equal(await button(page, "Add author credits").count(), 0);
+    await button(page, "Save schema").click();
+    await page.getByText("Schema updated.", {exact:true}).waitFor();
+    const value = JSON.stringify(writes);
+    assert.match(value, /"key":"author_credits"/);
+    assert.match(value, /"text_editor":"textarea"/);
+    assert.match(value, /"public":true/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("register required fields and retry only settings", {timeout:60_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -380,6 +398,69 @@ test("Tab rows group the fields after them and save as editor tabs", {timeout:60
   } finally {
     await browser.close();
   }
+});
+
+test("private schema conflict keeps a newer group title and names omitted nested references", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data} = await openDesk(browser);
+    const book = data.types.get(id(2));
+    book.fields.push({id:id(50),key:"rows",kind:"container",layout:"repeater",label:"Rows"},
+      {id:id(51),key:"note",kind:"text",label:"Note",parent_id:id(50)},
+      {id:id(52),key:"image",kind:"reference",reference_editor:"image",label:"Cover photo",parent_id:id(50)});
+    await page.goto(origin + "/admin/types/fields/options/brand");
+    await button(page, "Expand all fields").click();
+    await field(group(page,"Tagline"), "Field label").fill("Motto");
+    Object.assign(data.groups.get("options/brand"), {title:"New brand", version:3});
+    await button(page, "Save schema").click();
+    await button(page, "Keep my edits").click();
+    assert.equal(await field(page, "Field group title").inputValue(), "New brand");
+    await button(page, "Clone fields").click();
+    const clone = page.getByRole("region", {name:"Clone fields from another group"});
+    await field(clone, "Source field group").selectOption("type/"+id(2));
+    await clone.getByRole("checkbox", {name:/ISBN/}).check();
+    assert.equal(await clone.getByText(/References are left out/).count(), 0);
+    await clone.getByRole("checkbox", {name:/Rows/}).check();
+    await clone.getByRole("status").filter({hasText:"Cover photo"}).waitFor();
+    await button(clone, "Clone selected fields").click();
+    await button(page, "Save schema").click();
+    await page.getByText("Field group saved.").waitFor();
+    const saved = data.groups.get("options/brand");
+    assert.equal(saved.title, "New brand");
+    assert.deepEqual(saved.fields.map(item => item.label), ["Motto", "ISBN", "Rows", "Note"]);
+    await page.reload();
+    await group(page,"Motto").waitFor();
+    await field(page, "Field group title").fill("Local");
+    Object.assign(saved, {title:"Remote", version:5});
+    await button(page, "Save schema").click();
+    await page.getByRole("alert").filter({hasText:/Both editors changed.*Remote/}).waitFor();
+  } finally { await browser.close(); }
+});
+
+test("schema merge preserves the selected reference editor and concurrent label", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, data} = await openDesk(browser, {conflicts:{schema:1}});
+    const book = data.types.get(id(2));
+    book.fields = [{id:id(10), key:"photo", kind:"reference", label:"Photo"}];
+    await page.goto(origin + "/admin/types/fields/type/" + id(2));
+    await button(page, "Expand all fields").click();
+    await field(page, "Instructions").fill("Choose a portrait");
+    await page.getByText("Stored as", {exact:true}).click();
+    await field(page, "Reference editor").selectOption("image");
+    book.fields[0].label = "Portrait";
+    await button(page, "Save schema").click();
+    await button(page, "Keep my edits").click();
+    await group(page, "Portrait").waitFor();
+    await button(page, "Save schema").click();
+    await page.getByText("Schema updated.").waitFor();
+    assert.equal(book.fields[0].reference_editor, "image");
+    assert.equal(book.fields[0].instructions, "Choose a portrait");
+    await page.reload();
+    await group(page, "Portrait").waitFor();
+    if (!await field(group(page, "Portrait"), "Reference editor").count()) await button(page, "Expand all fields").click();
+    assert.equal(await field(group(page, "Portrait"), "Reference editor").inputValue(), "image");
+  } finally { await browser.close(); }
 });
 
 test("field groups of options pages, terms and profiles, and import and export", {timeout:90_000}, async () => {

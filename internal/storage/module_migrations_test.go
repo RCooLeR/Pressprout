@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -143,7 +144,13 @@ func testRegistryModuleMigrationPreflight(t *testing.T, ctx context.Context, s *
 				"migrations/001-create-items/postgres.sql": {Data: []byte(`CREATE TABLE IF NOT EXISTS {{prefix}}items (id BIGINT NOT NULL, PRIMARY KEY (id));`)},
 				"migrations/001-create-items/mysql.sql":    {Data: []byte(`CREATE TABLE IF NOT EXISTS {{prefix}}items (id BIGINT NOT NULL, PRIMARY KEY (id)) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;`)},
 			}
-			if err := builder.Module(files, nil); err != nil {
+			var handlers extension.Handlers
+			if manifest == baseOwner {
+				files["module.json"].Data = []byte(strings.Replace(manifest, `"capabilities":["module.storage"]`,
+					`"capabilities":["content.read-published","module.storage"],"consumers":[{"id":"fixture.graph-owner.old","events":["content.published","content.unpublished"],"version":1,"content_type":"resource","projection_version":1}]`, 1))
+				handlers.Consumers = map[string]extension.Consumer{owner + ".old": func(context.Context, extension.Publication) (json.RawMessage, error) { return nil, nil }}
+			}
+			if err := builder.ModuleWithHandlers(files, handlers); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -195,6 +202,8 @@ func testRegistryModuleMigrationPreflight(t *testing.T, ctx context.Context, s *
 			t.Fatal(err)
 		}
 	}
+	_, err := s.db.ExecContext(ctx, "INSERT INTO module_projections(site_id,consumer,content_id,projection_version,publication_generation,revision,projection_data) SELECT site_id,'fixture.graph-owner.old',content_id,projection_version,publication_generation,revision,projection_data FROM module_projections WHERE consumer='other.module.project'")
+	must(err)
 	must(s.SetModuleEnabled(ctx, owner, false, nil, nil))
 	current := build(withDependency, newModule)
 	must(s.MigrateModuleRegistry(ctx, current))
@@ -233,8 +242,18 @@ func testRegistryModuleMigrationPreflight(t *testing.T, ctx context.Context, s *
 	if counts[table] != 1 {
 		t.Fatal("disable lost owned data")
 	}
-	var exported string
-	_, err = s.ReadModuleData(ctx, current, owner, func(row ModuleDataRow) error { exported = string(row.Values["id"]); return nil })
+	var exported, former string
+	_, err = s.ReadModuleData(ctx, current, owner, func(row ModuleDataRow) error {
+		if row.Table == "module_projections" {
+			former = string(row.Values["consumer"])
+		} else {
+			exported = string(row.Values["id"])
+		}
+		return nil
+	})
+	if counts["module_projections"] != 1 || former != owner+".old" {
+		t.Fatalf("former consumer missing from inventory/export: %+v, %s", counts, former)
+	}
 	must(err)
 	if exported != "42" {
 		t.Fatalf("exported %q", exported)
@@ -246,6 +265,19 @@ func testRegistryModuleMigrationPreflight(t *testing.T, ctx context.Context, s *
 	}
 	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM "+table, 0)
 	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM "+unrelated, 1)
+	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM module_projections WHERE consumer=?", 0, owner+".old")
+	restoredScaleCount(t, ctx, s, "SELECT COUNT(*) FROM module_projections WHERE consumer=?", 1, "other.module.project")
+	must(s.SetModuleEnabled(ctx, dependency, false, nil, nil))
+	if _, err := s.PurgeModuleData(ctx, current, dependency); !errors.Is(err, ErrConflict) || !strings.Contains(err.Error(), owner) {
+		t.Fatalf("empty dependent failed to block purge: %v", err)
+	}
+	_, err = s.RetireModule(ctx, current, owner)
+	must(err)
+	_, err = s.PurgeModuleData(ctx, current, dependency)
+	must(err)
+	if err := s.SetModuleEnabled(ctx, owner, true, nil, nil); !errors.Is(err, ErrConflict) {
+		t.Fatalf("retired owner enabled without dependency: %v", err)
+	}
 }
 
 func testAdditiveModuleMigration(t *testing.T, ctx context.Context, s *Store) {

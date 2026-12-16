@@ -119,7 +119,9 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
     if (path.startsWith("/api/v1/site-sections/") && method === "PUT") {
       const section = store.sections.find(item => path.endsWith("/" + item.key));
       if (request.headers()["if-match"] !== `"${section.version}"`) return reply({type:"urn:pressprout:problem:stale", status:412, title:"stale"}, 412);
-      Object.assign(section, body, {version:section.version + 1});
+      if (body.expected_tree_version !== store.version) return reply({type:"urn:pressprout:problem:section-tree-changed"}, 409);
+      store.bump();
+      Object.assign(section, body, {version:store.version});
       return reply(section);
     }
     if (path === "/api/v1/navigation/fr") return reply({items:[{key:"sommaire", name:"Sommaire"}]});
@@ -134,6 +136,37 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
 }
 
 const treeTitles = page => page.locator(".ps-page-tree .rc-sortable-tree-row .ps-page-tree-title strong").allInnerTexts();
+
+test("page tree: interrupted refresh blocks edits and keyboard moves retain focus", async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  const {page, store, errors} = await openDesk(browser);
+  try {
+    for (const number of [1,2,3,4]) store.place(id(number), undefined, number - 1);
+    await page.goto(origin + "/admin/pages/tree");
+    const row = page.locator(`[data-page-tree-node="${id(4)}"]`);
+    await row.waitFor();
+    await page.route(origin + "/api/v1/page-tree", route => route.fulfill({status:503, json:{title:"Unavailable"}}), {times:1});
+    await page.getByRole("button", {name:"Remove Highly Cited Researchers from the tree"}).click();
+    await page.getByText("Could not load the page tree.").waitFor();
+    assert.equal(await page.locator("[data-move]:enabled").count(), 0);
+    await page.getByRole("button", {name:"Retry"}).click();
+    await row.waitFor();
+    assert.deepEqual(await treeTitles(page), ["Home", "Methodology", "Questions"]);
+    await page.route(origin + "/api/v1/page-tree/" + id(4), async route => {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      await route.fallback();
+    });
+    await row.locator('[data-move="up"]').focus();
+    for (const position of [2,1]) {
+      await page.keyboard.press("Enter");
+      await page.getByRole("status").filter({hasText:`Position ${position}.`}).waitFor({state:"attached"});
+      await row.locator("[data-move]:focus").waitFor();
+      assert.equal(await row.locator(":focus").getAttribute("data-move"), position === 2 ? "up" : "down");
+    }
+    assert.deepEqual(await treeTitles(page), ["Questions", "Home", "Methodology"]);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
 
 test("page tree: shared languages, keyboard moves, a stale version and pages outside the tree", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
@@ -249,7 +282,7 @@ test("site sections: make a page a section and see what its pages inherit", {tim
     await page.getByRole("checkbox", {name:"Researcher", exact:true}).check();
     await page.getByRole("button", {name:"Create site section", exact:true}).click();
     await page.getByRole("heading", {name:"Site section hcr", exact:true}).waitFor();
-    assert.deepEqual(writes.find(write => write.method === "POST").body, {key:"hcr", root_group_id:id(2), layout:"campaign", token_set:"wide",
+    assert.deepEqual(writes.find(write => write.method === "POST").body, {expected_tree_version:3, key:"hcr", root_group_id:id(2), layout:"campaign", token_set:"wide",
       navigation:"menu", menu_key:"hcr-nav", type_ids:[researcherType]});
 
     // The tree marks the root and the pages below it.
@@ -262,6 +295,32 @@ test("site sections: make a page a section and see what its pages inherit", {tim
   } finally {
     await browser.close();
   }
+});
+
+test("site sections: refresh inheritance after a parent edit and a move without losing choices", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store} = await openDesk(browser);
+    store.sections.push({key:"home", root_group_id:id(1), token_set:"wide", type_ids:[], version:1},
+      {key:"parent", root_group_id:id(2), token_set:"wide", type_ids:[], version:2},
+      {key:"child", root_group_id:id(3), token_set:"campaign", type_ids:[], version:3});
+    await page.goto(origin + "/admin/pages/sections/edit/child");
+    await page.getByLabel("Token set").selectOption("");
+    const save = page.getByRole("button", {name:"Save section"});
+    await page.getByRole("row", {name:/Token set Wide Site section parent/}).waitFor();
+    store.sections[1].token_set = "campaign";
+    store.bump();
+    await save.click();
+    await page.getByText(/Review the updated inherited settings/).waitFor();
+    await page.getByRole("row", {name:/Token set Campaign Site section parent/}).waitFor();
+    store.place(id(3), id(1), 1);
+    await save.click();
+    await page.getByRole("row", {name:/Token set Wide Site section home/}).waitFor();
+    assert.equal(store.sections[2].token_set, "campaign");
+    await save.click();
+    await page.getByText("Site section saved.").waitFor();
+    assert.equal(store.sections[2].token_set, "");
+  } finally { await browser.close(); }
 });
 
 test("site sections: reload a conflict from another tab before editing again", {timeout:90_000}, async () => {
@@ -290,7 +349,7 @@ test("site sections: reload a conflict from another tab before editing again", {
     await page.getByLabel("Layout").selectOption("campaign");
     await save.click();
     await page.getByText("Site section saved.").waitFor();
-    assert.equal(writes.at(-1).ifMatch, '"2"');
+    assert.equal(writes.at(-1).ifMatch, '"4"');
     assert.equal(writes.at(-1).body.menu_key, "hcr-nav");
   } finally {
     await browser.close();

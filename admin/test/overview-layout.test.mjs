@@ -73,17 +73,23 @@ test("site health rules rate each source", async () => {
   const backup = (items, configured = true, available = true) => checks.backupsCheck({configured, available, items}, now);
   assert.equal(backup([], false).level, "recommended");
   assert.equal(backup([], true, false).level, "critical");
-  assert.equal(backup([{state:"complete", this_site:false, created_at:"2026-11-27T00:00:00Z"}]).message, "No complete backup of this site yet.");
+  assert.equal(backup([{state:"complete", this_site:false, created_at:"2026-11-27T00:00:00Z"}]).message, "No backup manifest for this site yet.");
   const recent = backup([{state:"complete", this_site:true, created_at:"2026-11-10T00:00:00Z"}, {state:"complete", this_site:true, created_at:"2026-11-27T00:00:00Z"}, {state:"incomplete", this_site:true}]);
   assert.deepEqual([recent.level, recent.at], ["good", "2026-11-27T00:00:00Z"]);
   assert.equal(backup([{state:"complete", this_site:true, created_at:"2026-11-20T00:00:00Z"}]).level, "recommended");
 
   const worker = {worker_id:"w", reported_at:"2026-11-28T11:00:00Z", transport:{configuration:"smtp"}};
-  assert.equal(checks.mailCheck({counts:{}, workers:[]}).level, "recommended");
-  assert.equal(checks.mailCheck({counts:{}, workers:[{...worker, transport:{configuration:"none"}}]}).message, "The mail workers have no transport configured.");
-  assert.deepEqual(checks.mailCheck({counts:{unknown:1}, workers:[worker]}).values, {unknown:1, failed:0});
-  assert.deepEqual(checks.mailCheck({counts:{accepted:4}, workers:[worker, worker]}), {level:"good", message:"Workers reporting: {count}", values:{count:2}});
+  assert.equal(checks.mailCheck({checked_at:worker.reported_at, counts:{}, workers:[]}).level, "recommended");
+  assert.equal(checks.mailCheck({checked_at:worker.reported_at, counts:{}, workers:[{...worker, transport:{configuration:"none"}}]}).message, "The mail workers have no transport configured.");
+  assert.deepEqual(checks.mailCheck({checked_at:worker.reported_at, counts:{unknown:1}, workers:[worker]}).values, {unknown:1, failed:0});
+  assert.deepEqual(checks.mailCheck({checked_at:worker.reported_at, counts:{accepted:4}, workers:[worker, worker]}), {level:"good", message:"Workers reporting: {count}", values:{count:2}});
 
+  const yesterday = {...worker, reported_at:"2026-11-27T11:00:00Z"};
+  const idle = {...worker, transport:{configuration:"none"}};
+  assert.equal(checks.mailCheck({checked_at:worker.reported_at, counts:{}, workers:[yesterday]}).level, "recommended");
+  assert.equal(checks.mailCheck({checked_at:worker.reported_at, counts:{}, workers:[yesterday,idle]}).level, "recommended");
+  const current = {...worker, reported_at:"2026-11-28T11:04:00Z"};
+  assert.deepEqual(checks.mailCheck({checked_at:current.reported_at, counts:{}, workers:[yesterday,idle,current]}).values, {count:1});
   assert.equal(checks.themeCheck({active:null}).message, "The built-in default theme");
   assert.deepEqual(checks.themeCheck({active:{id:"garden", version:"1.4.0"}}).values, {theme:"garden", version:"1.4.0"});
   assert.equal(checks.tracesCheck({enabled:false, items:[]}).message, "Sampling is off.");

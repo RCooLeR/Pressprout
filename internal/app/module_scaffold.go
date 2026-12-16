@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/token"
 	"io"
 	"os"
 	"path/filepath"
@@ -41,6 +42,9 @@ func moduleScaffoldCommand(output io.Writer) *cli.Command {
 			}
 			_, name, _ := strings.Cut(id, ".")
 			pkgName := strings.ReplaceAll(name, "-", "_")
+			if token.Lookup(pkgName).IsKeyword() {
+				pkgName = "module_" + pkgName
+			}
 			jobID := id + ".sync"
 			schedID := id + ".hourly"
 

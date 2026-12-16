@@ -346,13 +346,14 @@ type BingWebmasterReport struct {
 
 // FirstPartyPlatformStats holds Pressprout's own server-side referrer & consent metrics for a provider.
 type FirstPartyPlatformStats struct {
-	ReferredViews     int64           `json:"referred_views"`
-	PreviousViews     int64           `json:"previous_views"`
-	MatchedHosts      []BreakdownItem `json:"matched_hosts"`
-	ConsentCategory   string          `json:"consent_category"`
-	ConsentTotal      int64           `json:"consent_total"`
-	ConsentAccepted   int64           `json:"consent_accepted"`
-	ConsentAcceptRate float64         `json:"consent_accept_rate"`
+	ReferralsUnavailable bool            `json:"referrals_unavailable,omitempty"`
+	ReferredViews        int64           `json:"referred_views"`
+	PreviousViews        int64           `json:"previous_views"`
+	MatchedHosts         []BreakdownItem `json:"matched_hosts"`
+	ConsentCategory      string          `json:"consent_category"`
+	ConsentTotal         int64           `json:"consent_total"`
+	ConsentAccepted      int64           `json:"consent_accepted"`
+	ConsentAcceptRate    float64         `json:"consent_accept_rate"`
 }
 
 // ExternalLiveStats holds normalized metrics returned by Meta, Plausible, Matomo, Umami, etc.

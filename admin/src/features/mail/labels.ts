@@ -35,6 +35,8 @@ export const notificationTexts: Record<string, NotificationText> = {
     description: "Sent when an account signs in from a browser it had not used before, with the time, address and browser."},
   "review.requested": {title: "Review requested",
     description: "Sent to the chosen reviewer, or to every account that may publish the draft, when someone asks for a review."},
+  "review.decided": {title: "Review decision",
+    description: "Sent to the person who requested a review when the reviewer approves the revision or requests changes."},
   "content.published": {title: "Article published",
     description: "Sent to an article's owner when someone else publishes it, and when a scheduled publication goes live."},
   "site.user_created": {title: "New account",
@@ -62,6 +64,7 @@ export const logActions: {action: string; label: Message}[] = [
   {action: "account.recovery_email_changed", label: "Recovery address changed"},
   {action: "account.new_device_sign_in", label: "Sign-in from a new browser"},
   {action: "review.requested", label: "Review requested"},
+  {action: "review.decided", label: "Review decision"},
   {action: "content.published", label: "Article published"},
   {action: "site.user_created", label: "New account"},
   {action: "site.role_changed", label: "Role changed"},
@@ -88,6 +91,7 @@ export const variableTexts: Record<string, Message> = {
   requester: "Who asked for the review",
   title: "Title of the article",
   locale: "Language of the article",
+  revision: "Reviewed revision number",
   review_link: "Link to the draft in the desk",
   publisher: "Who published the article",
   path: "Address of the published article",
@@ -125,13 +129,4 @@ export function languageName(code: string, locale: string): string {
   }
 }
 
-/** A BCP 47 tag in canonical form, or "" when the text is not one. */
-export function canonicalLocale(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 35 || !/^[A-Za-z0-9-]+$/.test(trimmed)) return "";
-  try {
-    return Intl.getCanonicalLocales(trimmed)[0] ?? "";
-  } catch {
-    return "";
-  }
-}
+export {canonicalLocale} from "../../canonical-locale";

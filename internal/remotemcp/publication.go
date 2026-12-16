@@ -7,10 +7,10 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type publicationInput struct {
@@ -56,7 +56,11 @@ func (s *Server) publicationTool(ctx context.Context, remote caller, op string, 
 	if err != nil {
 		return toolFailure("Publication is unavailable."), nil
 	}
-	return s.runPublication(ctx, authority, op, req.Params.Arguments)
+	result, err := s.runPublication(ctx, authority, op, req.Params.Arguments)
+	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
+		return toolFailure(storage.PublicationUnconfirmed), nil
+	}
+	return result, err
 }
 
 // runPublication publishes or unpublishes with an already prepared authority:
@@ -84,23 +88,19 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 	if current.Status.Version != expected {
 		return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(current.Status.Version)) + `}`), nil
 	}
-	result, err := s.Store.WritePublicationOperation(ctx, authority, op, storage.PublicationOperationInput{ContentID: in.ContentID, ExpectedVersion: expected, HostID: s.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
+	service := editorialservice.Service{Store: s.Store}
+	result, err := service.WritePublication(ctx, authority, op, current, storage.PublicationOperationInput{ContentID: in.ContentID, ExpectedVersion: expected, HostID: s.HostID, Revision: in.Revision, Path: in.Path, Visibility: in.Visibility})
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
-		return toolFailure("Publication may have changed. Check the article before retrying."), nil
+		return nil, storage.ErrWriteOutcomeUnknown
 	}
 	if err != nil {
-		if fenceErr := s.Store.FencePublicationRelease(ctx, current); fenceErr != nil {
+		var stale *editorialservice.StalePublication
+		var unavailable *editorialservice.PublicationRecheck
+		if errors.As(err, &unavailable) {
 			return toolFailure("Publication is unavailable."), nil
 		}
-		latest, fenceErr := s.Store.PreparePublicationOperation(ctx, authority, op, in.ContentID)
-		if fenceErr == nil {
-			fenceErr = s.Store.FencePublicationRelease(ctx, latest)
-		}
-		if fenceErr != nil {
-			return toolFailure("Publication is unavailable."), nil
-		}
-		if errors.Is(err, storage.ErrConflict) && latest.Status.Version != expected {
-			return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(latest.Status.Version)) + `}`), nil
+		if errors.As(err, &stale) {
+			return toolFailure(`{"conflict":true,"etag":` + strconv.Quote(strongDraftTag(stale.Version)) + `}`), nil
 		}
 		switch {
 		case errors.Is(err, storage.ErrReviewRequired):
@@ -116,9 +116,9 @@ func (s *Server) runPublication(ctx context.Context, authority storage.Operation
 		}
 		return toolFailure(`{"code":"unavailable"}`), nil
 	}
-	body, err := (editorialservice.Service{Store: s.Store}).EncodePublicationAndFence(ctx, result)
+	body, err := service.EncodePublicationAndFence(ctx, result)
 	if err != nil {
-		return toolFailure("Publication may have changed. Check the article before retrying."), nil
+		return nil, storage.ErrWriteOutcomeUnknown
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil
 }

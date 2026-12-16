@@ -17,6 +17,13 @@ const messages = defineMessages("features/settings/network", [
   "Provision key",
   "Use 1 to 48 lowercase letters, digits or hyphens. Start with a letter.",
   "Pending provisioning",
+  "Installed, awaiting routing",
+  "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.",
+  "Activate {name}",
+  "Have you checked both the public page and Desk sign-in for {name}?",
+  "Could not activate this site. Refresh sites and check the addresses.",
+  "Resume provisioning against the original database. This reservation is already bound.",
+  "The reservation changed. Review its updated status.",
   "Ready",
   "A host operator completes setup with this local command and supplies the target database and initial account.",
   "Site reservation saved.",
@@ -60,7 +67,7 @@ const messages = defineMessages("features/settings/network", [
 ]);
 
 type Draft = {site_id:string; host_id:string; display_name:string; public_origin:string; desk_origin:string; key?:string};
-type Site = Omit<Draft,"key"> & {version:JSONInteger; provision_key?:string; provision_state?:"pending" | "ready"};
+type Site = Omit<Draft,"key"> & {version:JSONInteger; provision_key?:string; can_cancel?:boolean; provision_state?:"pending" | "installed" | "ready"};
 type Page = {items:Site[]; next?:string};
 type Editor = {draft:Draft; saved?:Site; mode?:"provision"};
 type Notice = keyof typeof messages;
@@ -97,9 +104,9 @@ function readSite(value: unknown): Site {
       row.version == null || !/^[1-9]\d*$/.test(String(row.version)) ||
       (row.provision_key !== undefined || row.provision_state !== undefined) &&
       (typeof row.provision_key !== "string" || !validKey(row.provision_key) ||
-       (row.provision_state !== "pending" && row.provision_state !== "ready"))) throw new Error("Invalid network entry");
+       (row.provision_state !== "pending" && row.provision_state !== "installed" && row.provision_state !== "ready"))) throw new Error("Invalid network entry");
   return {site_id:row.site_id,host_id:row.host_id,display_name:row.display_name,public_origin:row.public_origin,
-    desk_origin:row.desk_origin,version:row.version,provision_key:row.provision_key,provision_state:row.provision_state};
+    desk_origin:row.desk_origin,version:row.version,provision_key:row.provision_key,provision_state:row.provision_state,can_cancel:row.can_cancel === true};
 }
 
 async function readPage(after: string, signal: AbortSignal): Promise<Page> {
@@ -194,6 +201,22 @@ export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined
     setNotice(undefined);
   }
 
+  async function activate(item: Site) {
+    if (pending || revoked || !window.confirm(t("Have you checked both the public page and Desk sign-in for {name}?", {name:item.display_name}))) return;
+    const request = new AbortController();
+    active.current = request;
+    setPending(true);
+    setNotice(undefined);
+    try {
+      const row = readSite(await api(endpoint+"/"+encodeURIComponent(item.site_id)+"/activate", "POST", {host_id:item.host_id}, item.version, request.signal));
+      if (!request.signal.aborted) setItems(rows => mergeSites(rows ?? [], [row]));
+    } catch (error) {
+      if (!request.signal.aborted && !denied(error)) setNotice("Could not activate this site. Refresh sites and check the addresses.");
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+
   async function remove(item: Site) {
     if (pending || revoked || item.site_id === primaryID || (dirty && saved?.site_id === item.site_id)) return;
     if (!window.confirm(t(item.provision_state === "pending"
@@ -211,6 +234,10 @@ export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined
       setNotice("Directory entry removed.");
     } catch (error) {
       if (!request.signal.aborted && !denied(error)) {
+        if (item.provision_state === "pending" && error instanceof APIError && error.status === 409) {
+          await reloadEntry(item, true);
+          return;
+        }
         setNotice("Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.");
       }
     } finally {
@@ -253,7 +280,7 @@ export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined
     }
   }
 
-  async function reloadEntry(entry: Site) {
+  async function reloadEntry(entry: Site, cancellation = false) {
     const request = new AbortController();
     active.current = request;
     setPending(true);
@@ -265,6 +292,10 @@ export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined
         const row = page.items.find(site => site.site_id === entry.site_id);
         if (row) {
           setItems(rows => mergeSites(rows ?? [],[row]));
+          if (cancellation) {
+            setNotice("The reservation changed. Review its updated status.");
+            return;
+          }
           if (String(row.version) === String(entry.version)) {
             setConflict(false);
             setNotice("This site ID, host ID or address is already registered.");
@@ -310,19 +341,25 @@ export function Network({primaryID,onDirty,onBusy}:{primaryID:string | undefined
             const publicURL = safeOrigin(item.public_origin);
             const deskURL = safeOrigin(item.desk_origin);
             const awaitingProvision = item.provision_state === "pending";
+            const installed = item.provision_state === "installed";
             return <li key={item.site_id}>
               <strong className="ps-network-name"><bdi>{item.display_name}</bdi></strong>
-              {item.provision_state && <p><span className={awaitingProvision ? "ps-badge is-pending" : "ps-badge"}>{t(awaitingProvision ? "Pending provisioning" : "Ready")}</span> · <code>{item.provision_key}</code></p>}
+              {item.provision_state && <p><span className={awaitingProvision || installed ? "ps-badge is-pending" : "ps-badge"}>{t(awaitingProvision ? "Pending provisioning" : installed ? "Installed, awaiting routing" : "Ready")}</span> · <code>{item.provision_key}</code></p>}
               {awaitingProvision && <>
                 <p><bdi>{item.public_origin}</bdi> · <bdi>{item.desk_origin}</bdi></p>
-                <p>{t("A host operator completes setup with this local command and supplies the target database and initial account.")}</p>
+                <p>{t(item.can_cancel ? "A host operator completes setup with this local command and supplies the target database and initial account." : "Resume provisioning against the original database. This reservation is already bound.")}</p>
                 <code>pressprout network provision --key {item.provision_key}</code>
               </>}
+              {installed && <>
+                <p><bdi>{item.public_origin}</bdi> · <bdi>{item.desk_origin}/admin/</bdi></p>
+                <p>{t("Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.")}</p>
+                <button type="button" className="rc-button" disabled={pending || saved?.site_id === item.site_id} onClick={() => void activate(item)}>{t("Activate {name}", {name:item.display_name})}</button>
+              </>}
               <div className="ps-actions ps-network-links">
-                {!awaitingProvision && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
-                {!awaitingProvision && deskURL && <a href={deskURL + "/admin/"} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}/admin/</bdi></a>}
+                {!awaitingProvision && !installed && publicURL && <a href={publicURL} referrerPolicy="no-referrer">{t("Open public site")} <bdi>{publicURL}</bdi></a>}
+                {!awaitingProvision && !installed && deskURL && <a href={deskURL + "/admin/"} referrerPolicy="no-referrer">{t("Open desk")} <bdi>{deskURL}/admin/</bdi></a>}
                 <button type="button" className="rc-button" disabled={pending || awaitingProvision} onClick={() => pick({draft:item,saved:item})}>{t("Edit {name}", {name:item.display_name})}</button>
-                {item.site_id !== primaryID && <button type="button" className="ps-link-button ps-danger-link"
+                {item.site_id !== primaryID && (!awaitingProvision || item.can_cancel) && <button type="button" className="ps-link-button ps-danger-link"
                   disabled={pending || dirty && saved?.site_id === item.site_id} onClick={() => void remove(item)}>
                   {t(awaitingProvision ? "Cancel reservation for {name}" : "Unregister {name}", {name:item.display_name})}
                 </button>}

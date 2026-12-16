@@ -80,11 +80,15 @@ test("a failing endpoint shows an error in its own widget and Retry recovers it"
     assert.equal(await failedCard.getAttribute("data-tone"), "critical");
     assert.match(await failedCard.textContent(), /Failed publications1Last 30 days · Open calendar/);
 
+    state.overdue = "2026-11-27T20:00:00Z";
     delete state.failures["/api/v1/site/health"];
     delete state.failures["/api/v1/content/counts"];
     await schema.getByRole("button", {name:"Retry", exact:true}).click();
     await schema.getByText("Version 229, as this build requires").waitFor();
     await health.locator('tr[data-check="database"]').getByText("PostgreSQL 17.2").waitFor();
+    const overdue = health.locator('tr[data-check="overdue"]');
+    await overdue.getByText(/Still pending since/).waitFor();
+    assert.equal(new URL(await overdue.getByRole("link").getAttribute("href"), "https://desk.localhost").searchParams.get("due"), state.overdue);
     await glance.getByRole("button", {name:"Retry", exact:true}).click();
     await glance.getByText("2 Post").waitFor();
     await page.locator('.ps-overview-card[data-card="translations"]').waitFor();
@@ -339,4 +343,70 @@ test("quick jump contains focus, follows selection and excludes stale hits", {ti
     release();
     await fixture.browser.close();
   }
+});
+
+test("quick jump reports rejected, failed and empty article searches and offers continuation", async () => {
+  const {page, browser, pageErrors} = await openOverview();
+  let failed = false;
+  try {
+    await page.route("**/content?q=**", route => {
+      const query = new URL(route.request().url()).searchParams.get("q");
+      if (query.startsWith("one ")) return route.fulfill({status:422, json:{title:"Invalid"}});
+      if (query === "zzretry" && !failed) { failed = true; return route.abort(); }
+      const items = Array.from({length:8}, (_, index) => ({...articles[0], content_id:String(index), title:"Result "+index}));
+      return route.fulfill({json:{items:query === "zzretry" ? [] : items, next:query === "zzmany" ? "more" : undefined}});
+    });
+    await page.goto("http://desk.localhost/admin/overview");
+    await page.getByRole("button", {name:"Quick jump", exact:true}).click();
+    const dialog = page.getByRole("dialog", {name:"Quick jump"});
+    const input = dialog.getByRole("combobox");
+    const empty = dialog.getByText("No matching screens or articles.");
+    await input.fill("one two three four five six seven eight nine");
+    await dialog.getByText("Searching articles…").waitFor();
+    await dialog.getByText(/eight distinct words and 256 bytes/).waitFor();
+    assert.equal(await empty.count(), 0);
+    await input.fill("zzretry");
+    await dialog.getByText("Could not search articles.").waitFor();
+    assert.equal(await empty.count(), 0);
+    await dialog.getByRole("button", {name:"Retry article search"}).click();
+    await empty.waitFor();
+    await input.fill("zzeight");
+    await dialog.getByText("Result 7").waitFor();
+    const more = dialog.getByRole("option", {name:/View all matching articles/});
+    assert.equal(await more.count(), 0);
+    await input.fill("zzmany");
+    await more.click();
+    await page.waitForURL("**/articles?s=zzmany");
+    await page.reload();
+    assert.equal(await page.getByLabel("Search articles", {exact:true}).inputValue(), "zzmany");
+    assert.deepEqual(pageErrors, []);
+  } finally { await browser.close(); }
+});
+
+test("quick jump keeps the selected screen when delayed articles arrive", async () => {
+  const {page, browser} = await openOverview();
+  let release;
+  const held = new Promise(resolve => {release = resolve;});
+  try {
+    await page.route("**/content?q=articles*", async route => {
+      await held;
+      await route.fulfill({json:{items:[{...articles[0], title:"Late article"}]}});
+    });
+    await page.goto("http://desk.localhost/admin/overview");
+    await page.getByRole("button", {name:"Quick jump", exact:true}).click();
+    const dialog = page.getByRole("dialog", {name:"Quick jump"});
+    const input = dialog.getByRole("combobox");
+    await input.fill("articles");
+    await input.press("ArrowDown");
+    const selected = dialog.getByRole("option", {selected:true});
+    const key = await selected.getAttribute("id");
+    const label = await selected.locator(".ps-palette-option-label").textContent();
+    release();
+    await dialog.getByText("Late article").waitFor();
+    assert.equal(await input.getAttribute("aria-activedescendant"), key);
+    assert.equal(await selected.locator(".ps-palette-option-label").textContent(), label);
+    await input.press("Enter");
+    const destination = await page.getByRole("navigation").getByRole("link", {name:label, exact:true}).first().getAttribute("href");
+    await page.waitForURL(new URL(destination, page.url()).href);
+  } finally { release(); await browser.close(); }
 });

@@ -80,6 +80,8 @@ func (e *SiteSectionTypeConflict) Error() string {
 }
 func (e *SiteSectionTypeConflict) Unwrap() error { return ErrConflict }
 
+var ErrSectionTreeChanged = fmt.Errorf("section inheritance may have changed: %w", ErrConflict)
+
 // ErrSiteSectionRootTaken refuses a second section on the same root page.
 var ErrSiteSectionRootTaken = fmt.Errorf("the page is already the root of a site section: %w", ErrConflict)
 
@@ -202,8 +204,8 @@ func (s *Store) readSiteSections(ctx context.Context, tx *sql.Tx, site uuid.UUID
 
 // CreateSiteSection makes a placed page the root of a new section. It returns
 // the section and the page tree version afterwards.
-func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, root uuid.UUID, in SiteSectionSettings) (SiteSection, int64, error) {
-	if site == uuid.Nil || actor == uuid.Nil || root == uuid.Nil || !ValidSiteSectionKey(key) {
+func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, root uuid.UUID, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
+	if site == uuid.Nil || actor == uuid.Nil || root == uuid.Nil || treeVersion < 1 || !ValidSiteSectionKey(key) {
 		return SiteSection{}, 0, ErrInvalid
 	}
 	in, err := normalizeSiteSectionSettings(in)
@@ -213,7 +215,10 @@ func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 	var section SiteSection
 	var version int64
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockPageTree(ctx, tx, site, -1); err != nil {
+		if err := s.lockPageTree(ctx, tx, site, treeVersion); err != nil {
+			if errors.Is(err, ErrConflict) {
+				return ErrSectionTreeChanged
+			}
 			return err
 		}
 		if _, placed, err := s.readPageTreeRow(ctx, tx, site, root); err != nil {
@@ -235,9 +240,13 @@ func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 		case count >= MaxSiteSections:
 			return ErrSiteSectionLimit
 		}
+		version, err = s.advancePageTree(ctx, tx, site)
+		if err != nil {
+			return err
+		}
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_sections(site_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at)
-			VALUES (?,?,?,?,?,?,?,1,?,?)`), s.id(site), key, s.id(root), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, s.id(actor), now); err != nil {
+			VALUES (?,?,?,?,?,?,?,?,?,?)`), s.id(site), key, s.id(root), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now); err != nil {
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -247,17 +256,16 @@ func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 			return err
 		}
 		section = SiteSection{Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
-			TypeIDs: in.TypeIDs, Version: 1, UpdatedBy: actor, UpdatedAt: now}
-		version, err = s.advancePageTree(ctx, tx, site)
-		return err
+			TypeIDs: in.TypeIDs, Version: version, UpdatedBy: actor, UpdatedAt: now}
+		return nil
 	})
 	return section, version, err
 }
 
 // UpdateSiteSection replaces a section's settings when its version still
 // matches. It returns the section and the page tree version afterwards.
-func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, expected int64, in SiteSectionSettings) (SiteSection, int64, error) {
-	if site == uuid.Nil || actor == uuid.Nil || !ValidSiteSectionKey(key) || expected < 1 {
+func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, expected, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
+	if site == uuid.Nil || actor == uuid.Nil || !ValidSiteSectionKey(key) || expected < 1 || treeVersion < 1 {
 		return SiteSection{}, 0, ErrInvalid
 	}
 	in, err := normalizeSiteSectionSettings(in)
@@ -267,7 +275,10 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 	var section SiteSection
 	var version int64
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		if err := s.lockPageTree(ctx, tx, site, -1); err != nil {
+		if err := s.lockPageTree(ctx, tx, site, treeVersion); err != nil {
+			if errors.Is(err, ErrConflict) {
+				return ErrSectionTreeChanged
+			}
 			return err
 		}
 		var current int64
@@ -283,9 +294,13 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 		if current != expected {
 			return ErrConflict
 		}
+		version, err = s.advancePageTree(ctx, tx, site)
+		if err != nil {
+			return err
+		}
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_sections SET layout_key=?,token_set=?,navigation_mode=?,menu_key=?,version=?,updated_by=?,updated_at=?
-			WHERE site_id=? AND section_key=?`), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, current+1, s.id(actor), now, s.id(site), key); err != nil {
+			WHERE site_id=? AND section_key=?`), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now, s.id(site), key); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_section_types WHERE site_id=? AND section_key=?`), s.id(site), key); err != nil {
@@ -295,9 +310,8 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 			return err
 		}
 		section = SiteSection{Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
-			TypeIDs: in.TypeIDs, Version: current + 1, UpdatedBy: actor, UpdatedAt: now}
-		version, err = s.advancePageTree(ctx, tx, site)
-		return err
+			TypeIDs: in.TypeIDs, Version: version, UpdatedBy: actor, UpdatedAt: now}
+		return nil
 	})
 	return section, version, err
 }

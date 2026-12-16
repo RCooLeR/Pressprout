@@ -5,7 +5,7 @@ import {APIError, errorText, canonicalJSON} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {locationLabel, menuLabel} from "./menus-addresses";
+import {locationLabel, locationsPath, menuLabel} from "./menus-addresses";
 import {articleHref, MenuItemRow} from "./menu-item-row";
 import type {ItemTarget} from "./menu-item-row";
 import {editableItems, invalidItems, itemCount, maxMenuDepth, maxMenuItems, nameProblem, savedEntries} from "./menu-items";
@@ -84,9 +84,9 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
 
   const saved = !!menu && menu.version > 0;
   const showing = showingLocations(locations, menuKey, saved);
-  const changes = locations.locations.flatMap(({location}) => {
+  const changes = locations.locations.flatMap(({location, menu_key}) => {
     const want = choices.get(location);
-    return want === undefined || want === showing.has(location) ? [] : [{location, menu_key: want ? menuKey : ""}];
+    return want === undefined || want === showing.has(location) ? [] : [{location, expected_menu_key: menu_key, menu_key: want ? menuKey : ""}];
   });
   const treeDirty = !!menu && (name !== menu.name || canonicalJSON(savedEntries(items)) !== canonicalJSON(menu.entries));
   const dirty = treeDirty || changes.length > 0;
@@ -348,6 +348,9 @@ export function MenuEditor({locale, menuKey, locations, initialLocations, onAssi
                 </label>;
               })}
             </div>
+            {saved && declared.some(row => row.location === menuKey && (!row.menu_key || row.menu_key === menuKey)) &&
+              <p className="ps-menus-muted">{t("Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.")}{" "}
+                <a href={deskHref(locationsPath, {locale})}>{t("Manage locations")}</a></p>}
           </div>
         </fieldset>}
         {region}
@@ -384,6 +387,7 @@ function MenuConflict({latest, busy, onKeep, onUseLatest, onRetry}: {
     {latest ? <>
       <p>{t("Review the current menu. Keeping your edits replaces it when you save; using it drops your edits.")}</p>
       <details><summary>{t("Review the current menu")}</summary>
+        <p>{t("Menu name")} <bdi>{latest.name || latest.key}</bdi></p>
         {latest.entries.length ? <SavedEntries entries={latest.entries}/> : <p>{t("The current menu has no items.")}</p>}
       </details>
       <div className="ps-menus-confirm-actions">
@@ -399,6 +403,7 @@ function SavedEntries({entries}: {entries: MenuEntry[]}) {
   return <ol>{entries.map((entry, index) => <li key={index}>
     {entry.label}{!entry.group && <span className="ps-menus-muted"> · {entry.url || entry.content_id || entry.term_id}
       {entry.title && <> · {entry.title}</>}{entry.rel && <> · {entry.rel}</>}{entry.new_tab && <> · {t("opens in a new tab")}</>}</span>}
+    {entry.class && <> · {t("CSS classes (optional)")} <code>{entry.class}</code></>}
     {!!entry.children?.length && <SavedEntries entries={entry.children}/>}
   </li>)}</ol>;
 }

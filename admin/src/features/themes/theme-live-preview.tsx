@@ -2,7 +2,8 @@
 // link pinned to its draft revision and this release. The public site keeps its current theme.
 // The desk's own CSP blocks frames, so the preview opens in a new tab.
 import {useEffect, useId, useState} from "react";
-import {usePreviewLinks} from "../../use-preview-links";
+import {PreviewGrants} from "../../preview-grants";
+import {usePreviewLinks, previewChanges} from "../../use-preview-links";
 import type {Article} from "../../api";
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -19,7 +20,7 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
   const [articles, setArticles] = useState<Article[]>();
   const [problem, setProblem] = useState("");
   const [creating, setCreating] = useState("");
-  const [[link], setLinks] = usePreviewLinks<{title: string; url: string; expires_at: string}>();
+  const [[link], setLinks] = usePreviewLinks<{id: string; title: string; url: string; expires_at: string}>();
   const [linkProblem, setLinkProblem] = useState("");
 
   useEffect(() => {
@@ -36,10 +37,10 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
   async function preview(article: Article) {
     const controller = new AbortController();
     setCreating(article.content_id);
-    setLinks([]);
     setLinkProblem("");
     try {
       const result = await createPreviewLink(article, release, controller.signal);
+      previewChanges.dispatchEvent(new Event("created"));
       setLinks([{title: article.title, ...result}]);
     } catch (error) {
       setLinkProblem(errorText(error));
@@ -50,6 +51,7 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
 
   return <details className="ps-theme-live-preview" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{t("Live preview with an article")}</summary>
+    <strong>{t("Version {version}", {version:release.version})}</strong>
     <p className="ps-theme-muted">{t("Create a private preview link for a saved article in this release. The public site keeps its current theme.")}</p>
     <form role="search" className="ps-theme-preview-search" onSubmit={event => { event.preventDefault(); setQuery(search); }}>
       <label htmlFor={searchID}>{t("Search articles")}</label>
@@ -63,6 +65,7 @@ export function ThemeLivePreview({release, open: initiallyOpen = false}: {releas
       <span><strong>{article.title || t("(no title)")}</strong> <span className="ps-theme-muted" lang={article.locale}>{article.locale}</span></span>
       <button type="button" className="rc-button" disabled={!!creating} aria-label={t("Create a preview link for “{title}”", {title: article.title})}
         onClick={() => void preview(article)}>{t("Create preview link")}</button>
+      <PreviewGrants contentID={article.content_id}/>
     </li>)}</ul>}
     {creating && <p role="status">{t("Creating the preview link…")}</p>}
     {linkProblem && <p role="alert">{t("Could not create the preview link.")} <span lang="en">{linkProblem}</span></p>}

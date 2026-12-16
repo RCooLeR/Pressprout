@@ -198,7 +198,7 @@ export function RolesScreen({session, onDirty, onBusy, close}: {
         </div>
       </Notice>}
     </div>}
-    {matrix && !custom.roles.length && !custom.pending && !draft && <p className="ps-muted">{ti("This site has no custom roles yet. Add one to combine capabilities for a team.")}</p>}
+    {matrix && !custom.roles.length && !custom.pending && !custom.problem && !readProblem && !draft && <p className="ps-muted">{ti("This site has no custom roles yet. Add one to combine capabilities for a team.")}</p>}
     <AccountActivity title={ti("Role changes")} filter={{kind: "role"}} revision={activity} deny={deny}/>
     {session.can_manage_network && <NetworkSites session={session}/>}
   </main>;

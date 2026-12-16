@@ -156,13 +156,13 @@ func (work QualityWork) valid() bool {
 
 // ReconcileContentQualityWork commits the findings and completes or defers the
 // live lease together. A result from a superseded lease cannot affect findings.
-func (s *Store) ReconcileContentQualityWork(ctx context.Context, work QualityWork, completeRules []string, findings []QualityCandidate, clearedLinks []string, retry bool) error {
+func (s *Store) ReconcileContentQualityWork(ctx context.Context, work QualityWork, completeRules []string, findings []QualityCandidate, clearedLinks []string, unchecked map[string]bool, retry bool) error {
 	if !work.valid() {
 		return ErrInvalid
 	}
 	_, err := s.reconcileContentQuality(ctx, QualityCheck{
 		SiteID: work.SiteID, ActorID: work.ActorID, ContentID: work.Item.ContentID, Revision: work.Item.DraftRevision,
-		ExpectedVersion: work.Item.Version, CompleteRules: completeRules, Findings: findings, ClearedLinks: clearedLinks,
+		ExpectedVersion: work.Item.Version, CompleteRules: completeRules, Findings: findings, ClearedLinks: clearedLinks, UncheckedOccurrences: unchecked,
 	}, &work, retry)
 	return err
 }

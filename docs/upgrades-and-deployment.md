@@ -55,6 +55,12 @@ its own locks. The report does not check content/data backfills, theme closure,
 backup validity, external effects, traffic draining or release authenticity.
 Neither an empty SQL list nor a successful exit proves that a deployment is safe.
 
+Explicit and automatic migration compare the installed modules with the candidate
+before advancing a supported core schema. If a required module is missing, restore
+it to the build and repeat `upgrade plan`. The comparison does not replace the
+full plan or the locked checks during registration. The migration command accepts
+only named flags. Use `upgrade plan` for a read-only inspection.
+
 ## Supported operating baseline
 
 | Layer | Baseline |

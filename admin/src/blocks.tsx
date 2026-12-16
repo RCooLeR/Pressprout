@@ -423,6 +423,8 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   const [selected, setSelected] = useState("");
   // The block "Create pattern" started from, while its dialog is open.
   const [creatingPattern, setCreatingPattern] = useState("");
+  const [listProblem, setListProblem] = useState("");
+  useEffect(() => setListProblem(""), [value]);
   const [patternNotice, setPatternNotice] = useState("");
   const history = useDocumentHistory();
   const savedPatterns = useSavedPatterns(can(session, "content") && !disabled, locale, (document, at) => {
@@ -497,15 +499,17 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
     return editableResourceSummary(block, savedOpaque) ? [str(object(block?.attrs)?.content_id)] : [];
   });
   const resources = useReferenceSummaries("article", referenceScope, resourceIDs);
-  const snapshot = (): BodySnapshot => ({blocks: (storedBlocks ?? []).map(entry => object(entry) ?? {}), lists: nativeLists, rows: nativeFieldRows});
+  const snapshot = (source = doc): BodySnapshot => ({
+    blocks:(bodyBlocks(source) ?? []).map(entry => object(entry) ?? {}), lists:registeredLists(source),
+    rows:registeredFieldRows(source), design:object(source?.design),
+  });
   // A structural edit (an action) is recorded for document undo; text edits keep their editor's own undo.
   const update = (newBlocks: unknown[], listIDs?: string[], fieldRowIDs?: string[], action?: HistoryAction, additions?: Record<string, Design>) => {
     const next = {...doc, blocks: newBlocks.filter(entry => entry !== writingPlaceholder)};
     if (additions) Object.assign(next, {design: copiedDesign(doc?.design, additions)});
     if (listIDs) Object.assign(next,{list_blocks:listIDs.length ? listIDs : undefined});
     if (fieldRowIDs) Object.assign(next,{field_row_blocks:fieldRowIDs.length ? fieldRowIDs : undefined});
-    if (action) history.record(action, snapshot(), {blocks: next.blocks.map(entry => object(entry) ?? {}), lists: listIDs ?? nativeLists,
-      rows: fieldRowIDs ?? nativeFieldRows});
+    if (action) history.record(action, snapshot(), snapshot(next));
     const serialized = writeJSON(next,true);
     change(serialized);
     return serialized;
@@ -766,7 +770,9 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             next.splice(position, 1, ...copied.blocks);
             const listIDs = [...registeredLists(current), ...(copied.list_blocks ?? [])];
             const design = copiedDesign(current?.design, copied.design ?? {}, str(block.id));
-            change(writeJSON({...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined, design}, true));
+            const detached = {...current, blocks:next, list_blocks:listIDs.length ? listIDs : undefined, design};
+            history.record("detach", snapshot(current), snapshot(detached));
+            change(writeJSON(detached, true));
           }}/>;
         break;
       case "field-row": {
@@ -806,7 +812,9 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   // Undo and redo put the restored document in place without recording a new step.
   const applyHistory = (result: ReturnType<typeof history.undo>) => {
     if (!result) return;
-    update([...result.document.blocks], [...result.document.lists], [...result.document.rows]);
+    const {blocks, lists, rows, design} = result.document;
+    change(writeJSON({...doc, blocks, list_blocks:lists.length ? lists : undefined,
+      field_row_blocks:rows.length ? rows : undefined, design}, true));
     return result.action;
   };
   // Blocks a pattern can hold, for "Create pattern".
@@ -825,6 +833,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
   };
 
   return <div className="ps-block-editor" lang={deskLocale} ref={root}>
+    {listProblem && <p className="ps-notice" role="status">{listProblem}</p>}
     {/* The editor sits inside the draft form, and a form inside a form breaks the picker's search: render it in
         the body, and keep its submit from bubbling (through React) into the draft's onSubmit. */}
     {picking && session && createPortal(<div className="ps-media-picker-host" lang={deskLocale} onSubmit={event => event.stopPropagation()}>
@@ -881,7 +890,7 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
       {problem && <p className="ps-muted">{t("Fix the JSON to return to the visual editor.")}</p>}
     </> : <>
       {classicMode && canvasModel ? <>
-        <ClassicBody model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID} imageViews={imageViews}
+        <ClassicBody key={articleID} model={canvasModel} blocked={!classicModel} value={value} locale={locale} disabled={disabled} makeID={newID} imageViews={imageViews}
           change={(blocks,listIDs)=>update(blocks,listIDs)} onSourceDirty={dirty=>{setSourcePending(dirty);onSourceDirty?.(dirty);}}/>
         <ClassicImages views={imageViews} session={session} locale={locale} disabled={disabled} summary={versionID => images.lookup(referenceID(versionID))}
           onReplace={session ? key => setPicking({kind: "classic-replace", key}) : undefined}/>
@@ -909,7 +918,13 @@ export function BlocksEditor({value, change, disabled, referenceScope, locale, s
             if (!block) return;
             const kind = kindOf(block), list = lists.get(str(block.id));
             const result = transformBlock(block, kind, target, newID, list);
-            if (!result || !fitsListBudget(result, list ? listItemIDs(list).length : 0)) return;
+            if (!result) return;
+            const freed = list ? listItemIDs(list).length : 0;
+            if (!fitsListBudget(result, freed)) {
+              setListProblem(b("This conversion needs {needed} list items. Remaining capacity: {remaining}.",
+                {needed:String(newItems(result)), remaining:String(listItemLimit - listItemsUsed + freed)}));
+              return;
+            }
             return placed(result, index, 1, kind === "list" ? str(block.id) : "", "transform");
           }}
           inserter={disabled ? undefined : {items: inserterItems.filter(item => available(item.key)),

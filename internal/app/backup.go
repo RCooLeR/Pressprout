@@ -118,13 +118,17 @@ func restoreCommand(output io.Writer) *cli.Command {
 				if err != nil {
 					return err
 				}
+				assets, err := filepath.Abs(c.String("assets-dir"))
+				if err != nil {
+					return err
+				}
 				epoch, err := store.FinishRestore(ctx, site, digest, func() error {
-					return verifyRestore(ctx, store, registry, c.String("assets-dir"))
+					return verifyRestore(ctx, store, registry, assets)
 				})
 				if err != nil {
 					return err
 				}
-				_, err = fmt.Fprintf(output, "Restored installation ready. Cache epoch %s.\n", epoch)
+				_, err = fmt.Fprintf(output, "Restored installation ready. Cache epoch %s.\nPrivate files: %s\nThemes: %s\n", epoch, filepath.Join(assets, backup.PrivateDirectory), filepath.Join(assets, backup.ThemesDirectory))
 				return err
 			},
 		}},

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { newID } from "pressprout-admin/sdk";
 import type { AdminViewProps } from "pressprout-admin/sdk";
-import { approvedQuoteProduct, immutableQuote, quoteAmount } from "./commerce-quotes-values.mjs";
+import { approvedQuoteProduct, currentLine, immutableQuote, quoteAmount } from "./commerce-quotes-values.mjs";
 import type { ApprovedQuoteProduct, ImmutableQuote } from "./commerce-quotes-values.mjs";
 import {
   aggregate,
@@ -13,27 +13,30 @@ import {
 import { preparedOrder } from "./commerce-orders-values.mjs";
 import type { PreparedOrder } from "./commerce-orders-values.mjs";
 
-type Line = Pick<ApprovedQuoteProduct, "currency" | "exponent"> & { product_id: string; variant_id: string; quantity: string };
+type Line = Pick<ApprovedQuoteProduct, "currency" | "exponent"> & { product_id: string; variant_id: string; quantity: string; sku?: string; minor?: string; unit?: string; unavailable?: boolean };
 type Draft = {
   recordID: string;
   requestID: string;
   lines: Line[];
   pending: boolean;
+  saved?: boolean;
   quote?: ImmutableQuote;
+  source?: ImmutableQuote;
   order?: PreparedOrder;
 };
 const fresh = (): Draft => ({ recordID: newID(), requestID: newID(), lines: [], pending: false });
 const quantity = (value: string) => /^[1-9][0-9]{0,2}$/.test(value);
 
-export function QuoteInspector(props: AdminViewProps) {
-  return <PriceInspector {...props} orderMode={false} />;
+export function QuoteInspector(props: AdminViewProps & {canOrder?: boolean}) {
+  const source = (props.draft.value as Draft | null)?.source;
+  return <PriceInspector key={source?.id ?? "quotes"} {...props} orderMode={!!source} />;
 }
 
 export function OrderInspector(props: AdminViewProps) {
   return <PriceInspector {...props} orderMode />;
 }
 
-function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
+function PriceInspector(props: AdminViewProps & { orderMode: boolean; canOrder?: boolean }) {
   const t = (key: string) => props.t(props.orderMode ? key.replace(/^quote-/, "order-") : key);
   const targetAggregate = props.orderMode ? orderAggregate : quoteAggregate;
   const targetCommand = props.orderMode ? createOrderCommand : createQuoteCommand;
@@ -65,6 +68,8 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
   const [listed, setListed] = useState(false),
     [productID, setProductID] = useState(""),
     [variantID, setVariantID] = useState("");
+  const [quotes, setQuotes] = useState<Pick<ImmutableQuote,"id"|"created_at"|"total_amount_minor"|"currency"|"exponent">[]>();
+  const [nextQuote, setNextQuote] = useState<string>();
   const [lookup, setLookup] = useState(draft.recordID);
   const [displayTime, setDisplayTime] = useState(Date.now);
   useEffect(() => {
@@ -80,7 +85,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
   );
   useEffect(() => () => active.current?.abort(), []);
   const remember = (value: Draft, dirty = true) => props.draft.replace(value, { dirty });
-  const run = async (operation: (signal: AbortSignal) => Promise<void>) => {
+  const run = async (failure: string, operation: (signal: AbortSignal) => Promise<void>) => {
     if (busy || props.busy) return;
     const request = new AbortController();
     active.current = request;
@@ -90,7 +95,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
     try {
       await operation(request.signal);
     } catch {
-      if (!request.signal.aborted) setProblem(t("quote-failed"));
+      if (!request.signal.aborted) setProblem(t(failure));
     } finally {
       setBusy(false);
       props.setBusy(false);
@@ -98,7 +103,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
     }
   };
   const browse = (after?: string) =>
-    run(async (signal) => {
+    run("quote-browse-failed", async (signal) => {
       const page = await props.client.list(aggregate, after ? { after } : {}, signal);
       if (signal.aborted) return;
       const found = page.items.flatMap((row) => {
@@ -111,8 +116,22 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
       setProductID(found[0]?.id ?? "");
       setVariantID(found[0]?.variants[0]?.id ?? "");
     });
+  const browseQuotes = (after?: string) => run("quote-load-failed", async signal => {
+    const page = await props.client.list(quoteAggregate, after ? {after} : {}, signal);
+    const rows = [];
+    for (const item of page.items) {
+      if (signal.aborted) return;
+      const record = await props.client.read(quoteAggregate, item.recordId, signal);
+      const {id, created_at, total_amount_minor, currency, exponent} = immutableQuote(record.privateData, record.recordId);
+      rows.push({id, created_at, total_amount_minor, currency, exponent});
+    }
+    if (!signal.aborted) {
+      setQuotes(rows);
+      setNextQuote(page.nextCursor);
+    }
+  });
   const load = (recordID = lookup) =>
-    run(async (signal) => {
+    run("quote-load-failed", async (signal) => {
       if (
         recordID !== draft.recordID && (props.draft.dirty || draft.pending) &&
         !window.confirm(t("quote-load-confirm"))
@@ -121,34 +140,85 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
       if (signal.aborted) return;
       if (record.version !== "1") throw Error("Immutable quote version changed");
       const value = decoded(record.privateData, record.recordId);
-      remember({ ...draft, recordID: record.recordId, ...value, pending: false }, false);
+      setLookup(record.recordId);
+      remember({ ...fresh(), ...(draft.source ? {source:draft.source} : {}), recordID: record.recordId, ...value }, false);
     });
+  const refresh = async (source: Draft, signal: AbortSignal) => {
+    const offers = new Map<string, unknown>();
+    for (const line of source.lines) {
+      if (offers.has(line.product_id)) continue;
+      try {
+        const row = await props.client.read(aggregate, line.product_id, signal);
+        offers.set(line.product_id, row.publicData);
+      } catch (error) {
+        if ((error as {code?: string})?.code !== "module-changed") throw error;
+        offers.set(line.product_id, undefined);
+      }
+      if (signal.aborted) return;
+    }
+    setProducts([]);
+    setListed(false);
+    setNext(undefined);
+    setLookup(source.recordID);
+    remember({...source, lines:source.lines.map(line => currentLine(offers.get(line.product_id), line))});
+  };
+  const copy = (toOrder = false) => run("quote-browse-failed", async signal => {
+    if (!result || props.readOnly) return;
+    await refresh({...fresh(), ...(toOrder ? {source:draft.quote} : draft.source ? {source:draft.source} : {}), lines:result.lines.map(line => ({
+      product_id:line.product_id, variant_id:line.variant_id, quantity:String(line.quantity),
+      sku:line.sku, currency:result.currency, exponent:result.exponent,
+    }))}, signal);
+  });
+  const mixed = draft.lines.some(line =>
+    line.currency !== draft.lines[0].currency || line.exponent !== draft.lines[0].exponent);
+  const invalid = !draft.lines.length || mixed || draft.lines.some(line => line.unavailable || !quantity(line.quantity));
+  const current = draft.source && !invalid && draft.lines.every(line => line.minor !== undefined)
+    ? draft.lines.reduce((sum, line) => sum + BigInt(line.minor!) * BigInt(line.quantity), 0n).toString()
+    : undefined;
   const create = () =>
-    run(async (signal) => {
-      if (props.readOnly) return;
-      if (!draft.lines.length || draft.lines.some((line) => !quantity(line.quantity))) return;
+    run("quote-failed", async (signal) => {
+      if (props.readOnly || draft.saved || result || invalid) return;
       const submitted = { ...draft, pending: true };
       remember(submitted);
-      const receipt = await props.client.run(targetCommand, {
-        recordId: draft.recordID,
-        requestId: draft.requestID,
-        expectedVersion: "0",
-        payload: {
-          lines: draft.lines.map((line) => ({
-            product_id: line.product_id,
-            variant_id: line.variant_id,
-            quantity: Number(line.quantity),
-          })),
-        },
-      }, signal);
+      setLookup(draft.recordID);
+      try {
+        await props.client.run(targetCommand, {
+          recordId: draft.recordID,
+          requestId: draft.requestID,
+          expectedVersion: "0",
+          payload: {
+            lines: draft.lines.map((line) => ({
+              product_id: line.product_id,
+              variant_id: line.variant_id,
+              quantity: Number(line.quantity),
+            })),
+          },
+        }, signal);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (!["rejected", "conflict"].includes((error as {code?:string})?.code ?? "")) throw error;
+        const corrected = {...fresh(), ...(draft.source ? {source:draft.source} : {}), lines:draft.lines};
+        remember(corrected);
+        setLookup(corrected.recordID);
+        setProblem(t("quote-rejected"));
+        try { await refresh(corrected, signal); }
+        catch { if (!signal.aborted) setProblem(t("quote-rejected") + " " + t("quote-browse-failed")); }
+        return;
+      }
       if (signal.aborted) return;
-      const record = await props.client.read(targetAggregate, receipt.recordId, signal);
-      if (signal.aborted) return;
-      if (record.version !== "1") throw Error("Immutable quote version changed");
-      remember({ ...submitted, ...decoded(record.privateData, record.recordId), pending: false }, false);
+      // A successful command already has a receipt. Only retry the read.
+      remember({...draft, pending:false, saved:true}, false);
+      try {
+        const record = await props.client.read(targetAggregate, draft.recordID, signal);
+        if (signal.aborted) return;
+        if (record.version !== "1") throw Error("Immutable quote version changed");
+        remember({ ...draft, ...decoded(record.privateData, record.recordId), pending: false }, false);
+      } catch {
+        if (!signal.aborted) setProblem(t("quote-receipt"));
+      }
     });
   const locked = busy || props.busy;
-  const editable = !locked && !props.readOnly && !draft.pending && !result;
+  const editable = !locked && !props.readOnly && !draft.pending && !draft.saved && !result;
   return (
     <section dir={props.direction}>
       <p>{t("quote-scope")}</p>
@@ -157,7 +227,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
         <code dir="ltr">{draft.recordID}</code>
         <button
           type="button"
-          disabled={props.readOnly}
+          disabled={props.readOnly || !!draft.source}
           onClick={() => {
             if ((props.draft.dirty || draft.pending) && !window.confirm(t("quote-new-confirm"))) return;
             const nextDraft = fresh();
@@ -168,14 +238,36 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
         >
           {t("quote-new")}
         </button>
+        {!props.orderMode && <>
+          <button type="button" onClick={() => void browseQuotes()}>{t("quotes-browse")}</button>
+          {quotes && (quotes.length ? <ul>{quotes.map(item => <li key={item.id}>
+            <button type="button" onClick={() => void load(item.id)}>{item.id}</button>
+            {" · "}<time dateTime={item.created_at}>{item.created_at}</time>
+            {" · "}{quoteAmount(item.total_amount_minor, item.exponent)} {item.currency}
+          </li>)}</ul> : <p role="status">{t("quotes-empty")}</p>)}
+          {nextQuote && <button type="button" onClick={() => void browseQuotes(nextQuote)}>{t("quotes-next")}</button>}
+        </>}
         <label>
           {t("quote-saved-i-d")}
           <input value={lookup} maxLength={36} onChange={(event) => setLookup(event.target.value)} />
         </label>
-        <button type="button" onClick={() => void load()}>{t("quote-load")}</button>
+        <button type="button" disabled={!!draft.source && lookup !== draft.recordID} onClick={() => void load()}>{t("quote-load")}</button>
       </fieldset>
+      {draft.source && <>
+        <button type="button" disabled={locked} onClick={() => {
+          if ((props.draft.dirty || draft.pending) && !window.confirm(t("quote-load-confirm"))) return;
+          remember({...fresh(), recordID:draft.source!.id, quote:draft.source}, false);
+        }}>{t("quotes-source")}</button>
+        <p>{t("quotes-subtotal")}: {quoteAmount(draft.source.total_amount_minor, draft.source.exponent)} {draft.source.currency}</p>
+        {!result && (current !== undefined
+          ? <p>{t("quotes-current")}: {quoteAmount(current, draft.lines[0].exponent)} {draft.lines[0].currency}
+            {(draft.source.currency !== draft.lines[0].currency || draft.source.exponent !== draft.lines[0].exponent ||
+              draft.source.total_amount_minor !== current) && <> · {t("quotes-changed")}</>}</p>
+          : <p>{t("quotes-incomplete")}</p>)}
+      </>}
       {problem && <p role="alert">{problem}</p>}
       {draft.pending && <p role="status">{t("quote-unconfirmed")}</p>}
+      {draft.saved && <button type="button" disabled={locked} onClick={() => void load(draft.recordID)}>{t("quote-load")} · {draft.recordID}</button>}
       {!result && (
         <>
           <fieldset disabled={!editable}>
@@ -215,6 +307,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
                       lines: [...draft.lines, {
                         product_id: productID,
                         variant_id: variantID,
+                        sku: product.variants.find(variant => variant.id === variantID)?.sku,
                         currency: product.currency,
                         exponent: product.exponent,
                         quantity: "1",
@@ -236,14 +329,18 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
           >
             <fieldset disabled={!editable}>
               <legend>{t("quote-lines")}</legend>
+              {!!draft.lines.length && <button type="button" onClick={() => void run("quote-browse-failed", signal => refresh(draft, signal))}>{t("quote-refresh")}</button>}
+              {mixed && <p role="status">{t("quote-incompatible")}</p>}
               {draft.lines.map((line, index) => (
                 <div key={line.product_id + "/" + line.variant_id}>
                   <code dir="ltr">{line.product_id} / {line.variant_id}</code>
+                  {line.sku && <strong> <bdi>{line.sku}</bdi> {line.unit}</strong>}
+                  {line.unavailable && <p role="status">{t("quote-unavailable")}</p>}
                   <span> {line.currency} · {t("quote-exponent")} {line.exponent}</span>
                   <label>
                     {t("quote-quantity")}
                     <input
-                      aria-label={t("quote-quantity") + " " + (index + 1)}
+                      aria-label={t("quote-quantity") + " " + (index + 1) + (line.sku ? " · " + line.sku : "")}
                       inputMode="numeric"
                       pattern="[1-9][0-9]{0,2}"
                       maxLength={3}
@@ -268,7 +365,7 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
               ))}
               <button
                 type="submit"
-                disabled={!draft.lines.length || draft.lines.some((line) => !quantity(line.quantity))}
+                disabled={invalid}
               >
                 {t("quote-create")}
               </button>
@@ -287,6 +384,9 @@ function PriceInspector(props: AdminViewProps & { orderMode: boolean }) {
             {t(Date.parse(result.expires_at) <= displayTime ? "quote-expired" : "quote-retained")}
           </p>
           <p>{t("quote-expiry-help")}</p>
+          {props.canOrder && draft.quote && <button type="button" disabled={locked || props.readOnly}
+            onClick={() => void copy(true)}>{t("quotes-order")}</button>}
+          <button type="button" disabled={locked || props.readOnly} onClick={() => void copy()}>{t("quote-copy")}</button>
           {draft.order && (
             <section aria-label={t("order-policies")}>
               <p role="status">{t("order-prepared")}</p>

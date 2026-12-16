@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -213,6 +214,15 @@ func TestMaintenanceCommandsHelp(t *testing.T) {
 				t.Fatalf("missing %q in %s", name, output.String())
 			}
 		}
+	}
+}
+
+func TestIncompletePruneReport(t *testing.T) {
+	var output bytes.Buffer
+	failure := errors.New("listing interrupted")
+	report := downloads.PruneReport{Applied: true, Mirror: &downloads.PruneScope{Deleted: downloads.PruneCount{Files: 1, Bytes: 10}}}
+	if err := writePruneReport(&output, report, failure); !errors.Is(err, failure) || !strings.Contains(output.String(), `"complete":false`) || !strings.Contains(output.String(), `"deleted":{"files":1,"bytes":10}`) {
+		t.Fatalf("partial report %s, %v", output.String(), err)
 	}
 }
 

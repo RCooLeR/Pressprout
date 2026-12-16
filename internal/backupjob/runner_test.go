@@ -203,6 +203,7 @@ func TestRunnerArchiveIntegrity(t *testing.T) {
 	}))
 	runner := New(Config{SiteID: site, BackupDir: root})
 	var data bytes.Buffer
+	check(runner.VerifyBundle(t.Context(), "bundle"))
 	check(runner.StreamArchive(&data, "bundle"))
 	gz, err := gzip.NewReader(&data)
 	check(err)
@@ -235,6 +236,9 @@ func TestRunnerArchiveIntegrity(t *testing.T) {
 	reject := func() {
 		t.Helper()
 		data.Reset()
+		if err := runner.VerifyBundle(t.Context(), "bundle"); err == nil {
+			t.Fatal("damaged bundle passed verification")
+		}
 		if err := runner.StreamArchive(&data, "bundle"); err == nil {
 			t.Fatal("damaged bundle accepted")
 		}
@@ -246,6 +250,8 @@ func TestRunnerArchiveIntegrity(t *testing.T) {
 		}
 	}
 	database := filepath.Join(dir, "database.dump")
+	check(os.Remove(database))
+	reject()
 	check(os.WriteFile(database, []byte("edit"), 0600))
 	reject()
 	check(os.WriteFile(database, []byte("dump"), 0600))

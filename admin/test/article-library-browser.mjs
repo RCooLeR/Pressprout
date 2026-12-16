@@ -40,6 +40,7 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     await waitTitles(["Seed swap", "About studio", "Garden Aster", "Garden Zinnia", "Garden Aster in English", "Apple notes"]);
     assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=20");
     const views = library.getByRole("list", {name:"Filter articles by status", exact:true});
+    await views.getByRole("link", {name:"Mine (4)"}).waitFor();
     assert.deepEqual(await views.getByRole("listitem").allInnerTexts(),
       ["All (6)", "Mine (4)", "Published (2)", "Drafts (2)", "Scheduled (1)", "Private (1)"]);
     assert.equal(await views.getByRole("link", {name:"All (6)"}).getAttribute("aria-current"), "page");
@@ -86,7 +87,7 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     await waitTitles(["Garden Aster", "Garden Aster in English"]);
     assert.equal(lists().at(-1), `GET /api/v1/content?page=1&per_page=20&type_key=post&category=${growing}`);
     await filters.getByRole("combobox", {name:"Filter by date", exact:true}).selectOption({label:"November 2026"});
-    await filters.getByRole("combobox", {name:"Filter by author", exact:true}).selectOption({label:"marta"});
+    await filters.getByRole("combobox", {name:"Filter by owner", exact:true}).selectOption({label:"marta"});
     await filters.getByRole("combobox", {name:"Filter by language", exact:true}).selectOption("en");
     await filters.getByRole("button", {name:"Filter", exact:true}).click();
     await waitTitles(["Garden Aster in English"]);
@@ -117,13 +118,13 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     await waitTitles(["Garden Aster", "Garden Zinnia"]);
     assert.equal(new URL(page.url()).search, "?paged=2");
     assert.equal(await library.locator(".rc-tablenav-top .rc-pagination-current").innerText(), "2 of 3");
-    await library.getByRole("checkbox", {name:"Author", exact:true}).uncheck();
-    assert.equal(await table.getByRole("columnheader", {name:"Author", exact:true}).count(), 0);
+    await library.getByRole("checkbox", {name:"Owner", exact:true}).uncheck();
+    assert.equal(await table.getByRole("columnheader", {name:"Owner", exact:true}).count(), 0);
     await page.reload();
     await waitTitles(["Garden Aster", "Garden Zinnia"]);
-    assert.equal(await table.getByRole("columnheader", {name:"Author", exact:true}).count(), 0);
+    assert.equal(await table.getByRole("columnheader", {name:"Owner", exact:true}).count(), 0);
     await library.getByRole("button", {name:"Screen options", exact:true}).click();
-    await library.getByRole("checkbox", {name:"Author", exact:true}).check();
+    await library.getByRole("checkbox", {name:"Owner", exact:true}).check();
     await library.getByRole("spinbutton", {name:"Number of items per page", exact:true}).fill("20");
     await library.getByRole("form", {name:"Screen options"}).getByRole("button", {name:"Apply", exact:true}).click();
     await page.waitForURL(url => url.search === "");
@@ -190,4 +191,39 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
   } finally {
     await browser.close();
   }
+});
+
+test("ownership transfer previews the recipient and keeps skipped articles under their owner", {timeout:120000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://desk.localhost";
+  const articles = [article(10,"On schedule",{state:"scheduled"}),article(11,"Being reviewed",{}),article(12,"Changed draft",{})];
+  const state = {requests:[], session:librarySession({capabilities:["content","publish","users"]}), articles};
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    await page.route(origin + "/api/v1/users?**", route => route.fulfill({json:{items:[{user_id:andrii,username:"andrii",display_name:"Andrii"}]}}));
+    const changes=[];
+    await page.route(origin + "/api/v1/content/*/owner", route => {
+      const request=route.request();
+      const item=articles.find(row=>request.url().endsWith("/"+row.content_id+"/owner"));
+      changes.push([request.method(),request.headers()["if-match"],request.postDataJSON().owner_id]);
+      if (item===articles[1]) return route.fulfill({status:422,json:{title:"Complete the pending review before changing the owner."}});
+      if (item===articles[2]) return route.fulfill({status:412,json:{title:"Changed"}});
+      item.owner_id=andrii;
+      return route.fulfill({status:204});
+    });
+    await page.goto(origin+"/admin/articles?author="+state.session.user_id);
+    const library=page.locator(".ps-article-library");
+    await library.getByRole("checkbox",{name:"Select all"}).first().check();
+    await library.getByRole("combobox",{name:"Bulk actions"}).first().selectOption("transfer");
+    await library.locator(".rc-bulk-actions").getByRole("button",{name:"Apply"}).first().click();
+    await library.getByRole("combobox",{name:"New owner"}).selectOption(andrii);
+    await library.getByRole("button",{name:"Transfer 3 selected to Andrii (andrii)"}).click();
+    await library.getByText("Complete the pending review before changing the owner.",{exact:false}).waitFor();
+    await library.getByText("The article changed. Reload the list and try again.",{exact:false}).waitFor();
+    await library.locator("tbody").getByText("On schedule").waitFor({state:"detached"});
+    assert.equal(await library.locator("tbody .ps-row-title").count(),2);
+    assert.deepEqual(changes,articles.map(item=>["PUT",'"'+item.version+'"',andrii]));
+  } finally {await browser.close();}
 });

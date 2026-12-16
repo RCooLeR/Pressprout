@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "Сторінка {page} · Записів: {count}",
     "Settings saved. Consent controls are still active.": "Налаштування збережено. Засоби керування згодою досі активні.",
     "Settings saved. Could not verify whether consent controls are off.": "Налаштування збережено. Не вдалося перевірити, чи вимкнено засоби керування згодою.",
-    "Retry disabling consent": "Повторити спробу вимкнути запит згоди"
+    "Retry disabling consent": "Повторити спробу вимкнути запит згоди",
+    "Receipt ID": "Ідентифікатор заявки",
+    "View policy": "Переглянути політику",
+    "Policy unavailable": "Політика недоступна"
   },
   "features/article-history/messages": {
     "Read revision history": "Читати історію редакцій",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "Використати застосунок автентифікації",
     "Recovery code": "Код відновлення",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Строк дії ключа налаштування минув. Почніть налаштування знову й замініть старий запис у застосунку для автентифікації.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Посилання із запрошення недійсне або строк його дії минув. На сторінці входу вкажіть ім’я користувача й надішліть запит на скидання пароля або попросіть адміністратора сайту надіслати посилання для скидання пароля."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Посилання із запрошення недійсне або строк його дії минув. На сторінці входу вкажіть ім’я користувача й надішліть запит на скидання пароля або попросіть адміністратора сайту надіслати посилання для скидання пароля.",
+    "Loading sign-in options…": "Завантаження способів входу…",
+    "Could not load sign-in options.": "Не вдалося завантажити способи входу.",
+    "Opening organization sign-in…": "Відкриття сторінки входу через організацію…",
+    "Opening {provider}…": "Відкриття {provider}…",
+    "Retry": "Повторити"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Перетворити текст WordPress ACF",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Поле змінилося. Залиште свої зміни або збережіть їх і надішліть новий запит пропозицій.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Залиште крайові пробіли та структурні розриви рядків у форматованому тексті.",
     "The request could not be completed.": "Не вдалося виконати запит.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Виправте HTML основного вмісту або скасуйте зміни коду, перш ніж додавати текст до основного вмісту."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Виправте HTML основного вмісту або скасуйте зміни коду, перш ніж додавати текст до основного вмісту.",
+    "Stop": "Зупинити"
   },
   "article-messages": {
     "Language": "Мова",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "Зняти з публікації та скасувати заплановану публікацію",
     "Withdraw and keep scheduled publication": "Зняти з публікації та зберегти заплановану публікацію",
     "The restored draft omits terms no longer available in this language.": "Відновлена чернетка не містить термінів, які більше не доступні цією мовою.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Початкова редакція недоступна. Ваші зміни збережено в цьому браузері, але їх неможливо об’єднати автоматично."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "Початкова редакція недоступна. Ваші зміни збережено в цьому браузері, але їх неможливо об’єднати автоматично.",
+    "Publication notifications": "Сповіщення про публікацію",
+    "Follow this article": "Стежити за цією статтею",
+    "Enable Publications in your profile to receive email about articles you follow.": "Увімкніть «Публікації» у профілі, щоб отримувати листи про статті, за якими стежите.",
+    "Manage preview links": "Керувати посиланнями для перегляду",
+    "Loading preview links…": "Завантаження посилань для перегляду…",
+    "No active preview links for this article in this session.": "У цьому сеансі немає активних посилань для перегляду цієї статті.",
+    "Revision {revision} · expires {time}": "Редакція {revision} · діє до {time}",
+    "Row {id}": "Рядок {id}",
+    "After publishing privately, set a publication password to give readers access.": "Після приватної публікації встановіть пароль, щоб надати читачам доступ.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "У зовнішній пропозиції залишилося переглянути: {parts}. Після збереження ці зміни стануть недоступними. Збережіть попри це або скасуйте дію, щоб повернутися до перегляду.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Можна надіслати лише перекладні поля. Перевірте запис JSON користувацьких полів",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля використовують вихідне видання. Виключені поля пропущено."
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",
@@ -651,7 +672,9 @@
     "Mobile": "Телефон",
     "{count} / {limit} characters": "{count} / {limit} символів",
     "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO.",
-    "Suggested snippet from article text": "Пропонований уривок із тексту статті"
+    "Suggested snippet from article text": "Пропонований уривок із тексту статті",
+    "Canonical page": "Канонічна сторінка",
+    "Use this page": "Використати цю сторінку"
   },
   "block-messages": {
     "Add media": "Додати медіа",
@@ -752,7 +775,9 @@
     "Body HTML": "HTML тексту",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Цей HTML неможливо зберегти як нативний вміст. Продовжте редагування коду або скасуйте зміни коду.",
     "Revert code changes": "Скасувати зміни коду",
-    "Words: {count}": "Слів: {count}"
+    "Words: {count}": "Слів: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "У коді не видно якорів блоків і налаштувань оформлення. Після зміни порядку вмісту перевірте їх у редакторі блоків.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Деякі якорі можуть належати кільком блокам. Перед збереженням перевірте їх розташування в редакторі блоків."
   },
   "classic-review-messages": {
     "Convert WordPress Classic text": "Перетворити текст WordPress Classic",
@@ -944,7 +969,10 @@
   "desk-language": {
     "Pressprout Admin": "Панель керування Pressprout",
     "Interface language": "Мова інтерфейсу",
-    "Browser default": "Як у браузері"
+    "Browser default": "Як у браузері",
+    "Loading {language}…": "Завантаження мови: {language}…",
+    "Could not load {language}.": "Не вдалося завантажити мову: {language}.",
+    "Retry": "Повторити"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Увімкнути темну тему",
@@ -969,7 +997,12 @@
     "Screens & actions": "Екрани та дії",
     "Articles": "Статті",
     "No matching screens or articles.": "Відповідних екранів або статей не знайдено.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Натисніть ↑↓ для навігації, Enter — відкрити, Esc — закрити."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Натисніть ↑↓ для навігації, Enter — відкрити, Esc — закрити.",
+    "Searching articles…": "Пошук статей…",
+    "Use up to eight distinct words and 256 bytes for article search.": "Для пошуку статей використовуйте до восьми різних слів і не більше 256 байтів.",
+    "Could not search articles.": "Не вдалося знайти статті.",
+    "Retry article search": "Повторити пошук статей",
+    "View all matching articles": "Переглянути всі знайдені статті"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Масові дії",
@@ -1150,7 +1183,8 @@
     "The proposed image is unavailable as a cover.": "Запропоноване зображення недоступне як обкладинка.",
     "The request could not be completed.": "Не вдалося виконати запит.",
     "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO.",
-    "Discard proposal and replace external access token": "Відхилити пропозицію та замінити токен зовнішнього доступу"
+    "Discard proposal and replace external access token": "Відхилити пропозицію та замінити токен зовнішнього доступу",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Виправте HTML основного вмісту або скасуйте зміни коду, перш ніж додавати текст до основного вмісту."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1303,7 +1337,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Перегляди статей і пошуки на сайті враховуються, доки ввімкнено модуль Аналітика. Якщо вимкнути його в Налаштування › Модулі, уже пораховану статистику буде збережено.",
     "Hide common bot probes": "Сховати типові запити ботів і сканерів",
     "Hide common bot probes ({count} hidden)": "Сховати типові запити ботів (сховано: {count})",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Відсутні публічні сторінки рахуються за шляхом протягом 30 днів разом із запитами ботів, щоб було видно, які старі адреси досі запитують. Зміни доходять до всіх серверів за 15 секунд."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Відсутні публічні сторінки рахуються за шляхом протягом 30 днів разом із запитами ботів, щоб було видно, які старі адреси досі запитують. Зміни доходять до всіх серверів за 15 секунд.",
+    "Search terms have expired for this period.": "Термін зберігання пошукових запитів за цей період минув.",
+    "Search terms cover {from} to {to}.": "Пошукові запити охоплюють період з {from} до {to}.",
+    "404 counts cover {from} to {to}.": "Кількість помилок 404 наведено за період з {from} до {to}.",
+    "All listed paths are hidden by the bot filter.": "Фільтр ботів приховує всі шляхи зі списку.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Рейтинг містить до 100 шляхів. Файл CSV у розділі «Інструменти» містить усі збережені шляхи.",
+    "404 history has expired for this period.": "Термін зберігання історії помилок 404 за цей період минув."
   },
   "features/content/library/library-messages": {
     "All": "Усі",
@@ -1332,14 +1372,10 @@
     "All languages": "Усі мови",
     "Filter by category": "Фільтр за категорією",
     "All categories": "Усі категорії",
-    "Filter by author": "Фільтр за автором",
-    "All authors": "Усі автори",
     "Filter by date": "Фільтр за датою",
     "All dates": "Усі дати",
     "Filter": "Фільтрувати",
-    "Unknown author": "Невідомий автор",
     "Title": "Назва",
-    "Author": "Автор",
     "Type": "Тип",
     "Categories": "Категорії",
     "Languages": "Мови",
@@ -1422,7 +1458,18 @@
     "No matching articles in Trash.": "У кошику немає відповідних статей.",
     "Manage the pending schedule in Edit.": "Керуйте запланованою публікацією в розділі «Редагувати».",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Пропущено. Перш ніж зробити статтю приватною, перегляньте налаштування запланованої публікації в розділі «Редагувати».",
-    "Draft revision {revision} saved. Could not change the status.": "Редакцію чернетки {revision} збережено. Не вдалося змінити статус."
+    "Draft revision {revision} saved. Could not change the status.": "Редакцію чернетки {revision} збережено. Не вдалося змінити статус.",
+    "Filter by owner": "Фільтрувати за власником",
+    "All owners": "Усі власники",
+    "Unknown owner": "Невідомий власник",
+    "Owner": "Власник",
+    "Transfer ownership": "Передати право власності",
+    "New owner": "Новий власник",
+    "Transfer {count} selected to {owner}": "Передати вибрані статті ({count}) користувачу {owner}",
+    "Show more users": "Показати більше користувачів",
+    "Complete the pending review before changing the owner.": "Завершіть поточну перевірку, перш ніж змінювати власника.",
+    "This account already owns the article.": "Цей обліковий запис уже є власником статті.",
+    "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -1896,7 +1943,11 @@
     "Product reference": "Посилання на товар",
     "Select an approved product offer.": "Виберіть схвалену пропозицію товару.",
     "Refresh patterns": "Оновити патерни",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Блок {number} у патерні «{title}» посилається на недоступний тут розділ. Щоб вставити патерн, виберіть заміну."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Блок {number} у патерні «{title}» посилається на недоступний тут розділ. Щоб вставити патерн, виберіть заміну.",
+    "Detach section": "Від’єднати розділ",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Для цього перетворення потрібно стільки елементів списку: {needed}. Залишилося місця на: {remaining}.",
+    "Current name: {title}": "Поточна назва: {title}",
+    "Overwrite current name": "Перезаписати поточну назву"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2052,7 +2103,9 @@
     "Dismiss": "Закрити",
     "Your editing session expired. Try taking over again.": "Час сеансу редагування минув. Спробуйте знову перебрати керування.",
     "This account cannot edit this article.": "Цей обліковий запис не має права редагувати статтю.",
-    "Could not take over. Try again.": "Не вдалося перебрати керування. Спробуйте ще раз."
+    "Could not take over. Try again.": "Не вдалося перебрати керування. Спробуйте ще раз.",
+    "Could not refresh the draft. Newer edits may be missing.": "Не вдалося оновити чернетку. Новіші зміни можуть бути відсутні.",
+    "Retry live update": "Повторити оновлення наживо"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO-перевірки",
@@ -2520,7 +2573,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Цей шаблон змінено в іншому місці. Порівняйте чернетку зі збереженим текстом нижче.",
     "Reapply draft": "Знову застосувати чернетку",
     "Keep only one route for {sender}.": "Залиште лише один маршрут для {sender}.",
-    "The message content has expired and cannot be resent.": "Строк зберігання вмісту повідомлення минув. Повторне надсилання неможливе."
+    "The message content has expired and cannot be resent.": "Строк зберігання вмісту повідомлення минув. Повторне надсилання неможливе.",
+    "Review decision": "Рішення за рецензуванням",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Надсилається тому, хто замовив перевірку, коли рецензент схвалює редакцію або просить внести зміни.",
+    "Reviewed revision number": "Номер перевіреної редакції"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Ця версія недоступна.",
@@ -2649,7 +2705,6 @@
     "Remove {name}": "Прибрати {name}",
     "Save poster and subtitles": "Зберегти заставку й субтитри",
     "Poster and subtitles saved.": "Заставку й субтитри збережено.",
-    "Use each language only once.": "Використайте кожну мову лише один раз.",
     "Public featured image prepared.": "Публічне головне зображення підготовлено.",
     "Public featured image revoked.": "Публічне головне зображення відкликано.",
     "Public inline image prepared.": "Публічне зображення в тексті підготовлено.",
@@ -2700,7 +2755,14 @@
     "Approve inline image": "Схвалити зображення в тексті",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "Цю обкладинку приховано від відвідувачів. Після схвалення зображення одразу стане доступним на всьому сайті, навіть якщо не вдасться зберегти субтитри.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Інший редактор змінив обкладинку або субтитри. Скопіюйте свої зміни перед перезавантаженням.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Нова версія зберігає місце файлу в бібліотеці й копіює з останньої версії ({source}) альтернативний текст, підписи, опис і права. Ці дані можна змінити. Статті й далі використовують попередню версію, доки редактор не замінить її."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "Нова версія зберігає місце файлу в бібліотеці й копіює з останньої версії ({source}) альтернативний текст, підписи, опис і права. Ці дані можна змінити. Статті й далі використовують попередню версію, доки редактор не замінить її.",
+    "{count} of {limit} selected": "Вибрано {count} із {limit}",
+    "Deselect extra files before continuing.": "Перш ніж продовжити, зніміть вибір із зайвих файлів.",
+    "Continue without unavailable defaults": "Продовжити без недоступних типових значень",
+    "Track type": "Тип доріжки",
+    "Captions": "Субтитри для людей із порушеннями слуху",
+    "Tracks remaining: {count}": "Залишилося доріжок: {count}",
+    "Use each language only once per track type.": "Використовуйте кожну мову лише раз для кожного типу доріжки."
   },
   "features/media/media-rights-messages": {
     "Media rights editor": "Редактор прав на медіафайл",
@@ -2907,7 +2969,8 @@
     "Selected locations will change when you save this menu with items.": "Вибрані місця показу зміняться, коли ви збережете це меню з пунктами.",
     "Add an item before assigning this menu to a display location.": "Додайте пункт, перш ніж призначати цьому меню місце показу.",
     "The menu was saved, but its display locations could not be updated.": "Меню збережено, але не вдалося оновити місця показу.",
-    "Retry display locations": "Повторити оновлення місць показу"
+    "Retry display locations": "Повторити оновлення місць показу",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без призначення тут і далі відображатиметься меню з тим самим ключем. Виберіть заміну в розділі «Керування розташуваннями»."
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",
@@ -2994,8 +3057,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Для робочого столу не задано теку резервних копій.",
     "The backup folder cannot be read.": "Не вдається прочитати теку резервних копій.",
-    "No complete backup of this site yet.": "Повної резервної копії цього сайту ще немає.",
-    "Latest complete backup: {date}": "Остання повна резервна копія: {date}",
     "No mail worker has reported recently.": "Жоден поштовий обробник останнім часом не звітував.",
     "The mail workers have no transport configured.": "У поштових обробників не налаштовано транспорт.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Невідомий результат: {unknown} · Помилки: {failed}",
@@ -3019,7 +3080,11 @@
     "Top articles": "Найпопулярніші статті",
     "No views in the last 7 days.": "За останні 7 днів не було жодних переглядів.",
     "View all statistics": "Уся статистика",
-    "Could not load the statistics.": "Статистику не можна завантажити."
+    "Could not load the statistics.": "Статистику не можна завантажити.",
+    "Overdue publications": "Прострочені публікації",
+    "Still pending since {date}": "Очікує з {date}",
+    "No backup manifest for this site yet.": "Для цього сайту ще немає маніфесту резервної копії.",
+    "Latest backup manifest: {date}": "Останній маніфест резервної копії: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Дерево сторінок",
@@ -3143,7 +3208,9 @@
     "Spaces left in the tree: {remaining}": "Вільних місць у дереві: {remaining}",
     "Select fewer pages to fit the tree.": "Виберіть менше сторінок, щоб вони вмістилися в дереві.",
     "Menu language": "Мова меню",
-    "Pages without a menu in their language show no navigation links.": "На сторінках без меню їхньою мовою навігаційні посилання не відображаються."
+    "Pages without a menu in their language show no navigation links.": "На сторінках без меню їхньою мовою навігаційні посилання не відображаються.",
+    "Position {position}.": "Позиція {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "Дерево сторінок змінилося. Перевірте оновлені успадковані налаштування, перш ніж зберігати знову."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3747,7 +3814,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Скасувати резервування для {name} і звільнити ключ та адреси?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Вилучити {name} з каталогу? Інсталяція й розгорнуті маршрути залишаться без змін.",
     "Directory entry removed.": "Запис вилучено з каталогу.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Не вдалося вилучити цей запис. Оновіть список сайтів, щоб перевірити зміни. Після початку підготовки ресурсів резервування не можна скасувати."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Не вдалося вилучити цей запис. Оновіть список сайтів, щоб перевірити зміни. Після початку підготовки ресурсів резервування не можна скасувати.",
+    "Installed, awaiting routing": "Встановлено, очікується маршрутизація",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Налаштуйте маршрути для обох адрес за допомогою карти серверів або зовнішнього маршрутизатора. Перед активацією перевірте публічну сторінку та вхід до панелі керування.",
+    "Activate {name}": "Активувати {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Чи перевірено публічну сторінку та вхід до панелі керування сайту {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Не вдалося активувати цей сайт. Оновіть список сайтів і перевірте адреси.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Відновіть налаштування з початковою базою даних. Резервування вже прив’язано.",
+    "The reservation changed. Review its updated status.": "Резервування змінилося. Перевірте його оновлений стан."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Постійні посилання",
@@ -3881,7 +3955,8 @@
     "Not ready": "Не готовий",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Зміни діють на всіх серверах. Обліковими даними підключень і встановленими моделями керує оператор сервера.",
     "Desired mode: {mode}": "Бажаний режим: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "Для деяких мов доступний пошук із ранжуванням результатів. Для решти мов використовується пошук за ключовими словами."
+    "Ranked search is available in some languages. Other languages use keyword search.": "Для деяких мов доступний пошук із ранжуванням результатів. Для решти мов використовується пошук за ключовими словами.",
+    "Last successful build": "Остання успішна збірка"
   },
   "features/settings/settings-messages": {
     "General": "Загальні",
@@ -3935,7 +4010,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "Нові коментарі чекають у фільтрі «Очікують» блоку «Обговорення» статті, доки їх не схвалять.",
     "Comments per group: {client} · across the site: {site}": "Коментарів на групу: {client} · на весь сайт: {site}",
     "Administration email address": "Адреса електронної пошти адміністратора",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Показується операторам як контакт сайту. Pressprout не надсилає на неї листів; кожне сповіщення має власних одержувачів.",
     "Enter one address such as owner@example.com, or leave it empty.": "Введіть одну адресу, наприклад owner@example.com, або залиште поле порожнім.",
     "Timezone": "Часовий пояс",
     "Universal time is {time}.": "Всесвітній час: {time}.",
@@ -3951,7 +4025,18 @@
     "Custom {format}": "Власний формат: {format}",
     "Preview:": "Попередній перегляд:",
     "Use at least one format letter, on one line, up to 64 characters.": "Використайте хоча б одну літеру формату, в одному рядку, до 64 символів.",
-    "Latest saved date and time settings": "Останні збережені налаштування дати й часу"
+    "Latest saved date and time settings": "Останні збережені налаштування дати й часу",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Налаштування пошти й дати збережено. Назви й гасла сайту не збережено.",
+    "Removed language: {language}": "Видалена мова: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Цю мову видалено. Скопіюйте потрібний текст, перш ніж відкидати зміни.",
+    "Discard edits for {language}": "Відкинути зміни для мови {language}",
+    "Pending administration email": "Адреса адміністратора, що очікує підтвердження",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Протягом 24 годин введіть код, надісланий на {email}. Поточна адреса залишатиметься активною до підтвердження.",
+    "Confirmation code": "Код підтвердження",
+    "Confirm address": "Підтвердити адресу",
+    "Resend code": "Надіслати код повторно",
+    "Cancel address change": "Скасувати зміну адреси",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "На цю адресу надходять сповіщення сайту. Якщо сповіщення ввімкнено, нову адресу потрібно підтвердити, перш ніж на неї почнуть надходити повідомлення."
   },
   "features/settings/modules-messages": {
     "Modules": "Модулі",
@@ -4153,7 +4238,6 @@
     "Which articles": "Які статті",
     "Published and drafts": "Опубліковані й чернетки",
     "Published only": "Лише опубліковані",
-    "Never published drafts": "Ще не опубліковані чернетки",
     "All content types": "Усі типи вмісту",
     "Content types to export": "Типи вмісту для експорту",
     "Download WXR": "Завантажити WXR",
@@ -4161,8 +4245,6 @@
     "The backups folder could not be read.": "Не вдалося прочитати теку резервних копій.",
     "Loading backups…": "Завантаження резервних копій…",
     "Could not load the backup status.": "Не вдалося завантажити стан резервних копій.",
-    "Latest complete backup of this site: {date} ({relative}).": "Остання повна резервна копія цього сайту: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "У теці резервних копій немає повної копії цього сайту.",
     "Bundles in the backups folder": "Копії в теці резервних копій",
     "Bundle": "Копія",
     "Created at": "Створено",
@@ -4170,7 +4252,6 @@
     "Modules": "Модулі",
     "Inventory": "Опис файлів",
     "State": "Стан",
-    "Complete": "Повна",
     "Another site": "Інший сайт",
     "No manifest": "Без маніфесту",
     "Unreadable manifest": "Нечитабельний маніфест",
@@ -4275,7 +4356,25 @@
     "Older imports": "Давніші імпорти",
     "Details omitted from the report: {count}": "Пропущено подробиць у звіті: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Це правило змінено в іншому місці. Виберіть «Редагувати» в оновленому списку, перевірте останні значення й знову застосуйте свої зміни.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Результат створення резервної копії {bundle} невідомий. Оновіть папку й перевірте пакет, перш ніж повторити спробу."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "Результат створення резервної копії {bundle} невідомий. Оновіть папку й перевірте пакет, перш ніж повторити спробу.",
+    "Currently unpublished": "Зараз не опубліковано",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Додаються лише публічні зображення в тексті. Під час імпорту вкладень вихідний сайт має бути доступним. Для перенесення полів між сайтами Pressprout використовуйте пакети вмісту.",
+    "Retry export preview": "Повторити попередній перегляд експорту",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Статті: {articles}. Втрачені позиції сторінок: {positions}. Пропущені рядки полів: {fields}. Пропущені зображення в тексті: {images}.",
+    "Preparing export preview…": "Підготовка попереднього перегляду експорту…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Останній маніфест резервної копії цього сайту: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "У папці резервних копій немає маніфесту для цього сайту.",
+    "Manifest only": "Лише маніфест",
+    "Verify files": "Перевірити файли",
+    "Checking backup {name}…": "Перевірка резервної копії {name}…",
+    "Inventory and files verified for {name}.": "Перелік і файли резервної копії {name} перевірено.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Не вдалося перевірити {name}. Збережіть старіші копії, доки не перевірите файли.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Перейменуйте цю папку на сервері, наприклад на Before-upgrade, а потім оновіть сторінку.",
+    "This redirect already exists. Use Change status to edit it.": "Таке переспрямування вже існує. Для редагування виберіть «Змінити статус».",
+    "This address is already in use. Choose a different source path.": "Ця адреса вже використовується. Виберіть інший вихідний шлях.",
+    "All listed paths are hidden by the bot filter.": "Фільтр ботів приховує всі шляхи зі списку.",
+    "Next 100 paths": "Наступні 100 шляхів",
+    "Previous 100 paths": "Попередні 100 шляхів"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Таксономії",
@@ -4388,7 +4487,12 @@
     "Scheduled publications that get a new version without them: {schedules}.": "Заплановані публікації, які отримують нову версію без них: {schedules} .",
     "Current parent": "Поточний батьківський елемент",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Збережені користувацькі поля та переспрямування з попередніх адрес архіву цією мовою буде видалено.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Дочірні категорії переходять на рівень вище лише після видалення останнього перекладу батьківської категорії."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Дочірні категорії переходять на рівень вище лише після видалення останнього перекладу батьківської категорії.",
+    "Tags merged.": "Позначки об’єднано.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Об’єднати «{source}» із «{target}» для мови {language}? Статті: {articles}. Розклади: {schedules}. Посилання меню: {links}. Вихідну позначку та адреси її архіву буде видалено.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Не вдалося об’єднати позначки. Перед повторною спробою перевірте поточні позначки та їх використання.",
+    "Merge into": "Об’єднати з",
+    "Merge tags": "Об’єднати позначки"
   },
   "features/themes/themes-messages": {
     "Themes": "Теми",
@@ -4630,7 +4734,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Уведіть родини шрифтів через кому; назви з пробілами беріть у лапки.",
     "Choose one of the options.": "Виберіть один із варіантів.",
     "Review restore to default": "Переглянути відновлення типових значень",
-    "Save or discard changes before activating a release.": "Збережіть або відкиньте зміни перед активацією випуску."
+    "Save or discard changes before activating a release.": "Збережіть або відкиньте зміни перед активацією випуску.",
+    "View release {version}": "Переглянути випуск {version}",
+    "Reinstall this exact release to roll back.": "Щоб повернутися до цієї версії, повторно встановіть саме цей випуск."
   },
   "features/types/types-messages": {
     "All types": "Усі типи",
@@ -5085,7 +5191,11 @@
     "Hide from editor": "Приховати в редакторі",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "Значення залишаються доступними для тем і API. Можна приховати лише необов’язкові поля без типових значень і залежних правил.",
     "New fields on a registered type must be optional.": "Нові поля зареєстрованого типу мають бути необов’язковими.",
-    "A saved optional field can become required only with conditional logic.": "Збережене необов’язкове поле можна зробити обов’язковим лише за допомогою умовної логіки."
+    "A saved optional field can become required only with conditional logic.": "Збережене необов’язкове поле можна зробити обов’язковим лише за допомогою умовної логіки.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Обидва редактори змінили заголовок. Якщо збережете свої зміни, «{title}» буде замінено.",
+    "Author credits": "Відомості про авторів",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Введіть по одному імені в рядку в порядку відображення. Цей публічний список авторів не залежить від власника статті.",
+    "Add author credits": "Додати відомості про авторів"
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",
@@ -5231,7 +5341,6 @@
     "Review requests": "Запити на рецензію",
     "When someone asks you, or everyone who may publish, to review a draft.": "Коли хтось просить вас або всіх, хто може публікувати, переглянути чернетку.",
     "Publications": "Публікації",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Коли хтось інший публікує вашу статтю або виходить запланована публікація.",
     "Save notifications": "Зберегти сповіщення",
     "Notifications saved.": "Сповіщення збережено.",
     "Check your current password and try again.": "Перевірте поточний пароль і спробуйте ще раз.",
@@ -5239,7 +5348,10 @@
     "Your notifications changed in another window. Reload the page.": "Ваші сповіщення змінено в іншому вікні. Перезавантажте сторінку.",
     "Too many attempts. Wait a while and try again.": "Забагато спроб. Зачекайте трохи й спробуйте ще раз.",
     "Could not save your notifications.": "Не вдалося зберегти ваші сповіщення.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Сповіщення безпеки про вашу адресу відновлення й автентифікатор завжди надходять на адресу відновлення."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Сповіщення безпеки про вашу адресу відновлення й автентифікатор завжди надходять на адресу відновлення.",
+    "Review decisions": "Рішення рецензентів",
+    "When a reviewer approves your revision or requests changes.": "Коли рецензент схвалює вашу редакцію або просить внести зміни.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Коли хтось інший публікує вашу статтю або статтю, за якою ви стежите, чи коли вона виходить за розкладом."
   },
   "features/users/users-messages": {
     "Changed {count} accounts to {role}.": {
@@ -5498,7 +5610,13 @@
     "All languages or one language": "Усі мови або одна мова",
     "An invitation or password reset link still works. Ask them to check their mail.": "Посилання із запрошенням або для скидання пароля ще діє. Попросіть користувача перевірити пошту.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Втратили пристрій? Попросіть іншого адміністратора скинути налаштування вашого автентифікатора в розділі «Користувачі». Після перевірки вашої особи оператор сервера також може виконати команду pressprout user authenticator-reset.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Не вдалося вийти з усіх інших сеансів. Виберіть «Вийти з усіх інших сеансів», щоб повторити спробу."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Не вдалося вийти з усіх інших сеансів. Виберіть «Вийти з усіх інших сеансів», щоб повторити спробу.",
+    "Use up to 128 characters without control characters.": "Використовуйте до 128 символів без керівних символів.",
+    "View owned articles": "Переглянути статті цього власника",
+    "Staff display name": "Відображуване ім’я в команді",
+    "Leave blank to use your username in the staff directory.": "Залиште порожнім, щоб у довіднику працівників відображалося ваше ім’я користувача.",
+    "Save display name": "Зберегти відображуване ім’я",
+    "Display name saved.": "Відображуване ім’я збережено."
   },
   "field-default": {
     "Enter valid text without null characters.": "Введіть дійсний текст без нульових символів.",
@@ -5759,7 +5877,10 @@
     "Untitled article": "Стаття без назви",
     "Ends": "Завершення",
     "Load more schedules": "Завантажити ще заплановані дії",
-    "Load more schedules to see the rest of this day.": "Завантажте більше запланованих публікацій, щоб побачити решту подій цього дня."
+    "Load more schedules to see the rest of this day.": "Завантажте більше запланованих публікацій, щоб побачити решту подій цього дня.",
+    "Change time": "Змінити час",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Зміниться лише запланований час. Збережені дія, редакція, шлях, видимість і час завершення не зміняться.",
+    "Withdrawal if publication succeeds": "Зняття з публікації в разі успішного опублікування"
   },
   "schema-messages": {
     "text": "Текст",
@@ -6184,7 +6305,9 @@
     "New publication password": "Новий пароль публікації",
     "Change password": "Змінити пароль",
     "Set password": "Встановити пароль",
-    "Remove password": "Прибрати пароль"
+    "Remove password": "Прибрати пароль",
+    "The published edition changed.": "Опубліковане видання змінилося.",
+    "Refresh publication details": "Оновити відомості про публікацію"
   },
   "classic-images": {
     "Image: {name}": "Зображення: {name}",
@@ -6252,7 +6375,9 @@
     "Kept local · {path}": "Залишено локальне · {path}",
     "Detach edition": "Від’єднати видання",
     "Find an article by title…": "Знайти статтю за назвою…",
-    "Pick an article to fill its ID and revision": "Виберіть статтю, щоб заповнити її ID і редакцію"
+    "Pick an article to fill its ID and revision": "Виберіть статтю, щоб заповнити її ID і редакцію",
+    "Local draft": "Локальна чернетка",
+    "Incoming text": "Вхідний текст"
   },
   "content-quality#screen": {
     "Queued for automatic check": "У черзі на автоматичну перевірку",
@@ -6362,7 +6487,6 @@
     "Errors only": "Лише помилки",
     "Warnings only": "Лише попередження",
     "Search logs…": "Шукати в журналі…",
-    "Clear logs": "Очистити журнал",
     "No warnings or errors recorded on this instance.": "На цьому екземплярі не записано ні попереджень, ні помилок.",
     "Anonymous HTML cache": "HTML-кеш для анонімних відвідувачів",
     "Hit ratio": "Частка влучань",
@@ -6378,7 +6502,9 @@
     "Log level": "Рівень журналу",
     "Search logs": "Шукати в журналі",
     "Sampling is off.": "Вибірку вимкнено.",
-    "HTML caching is disabled on this instance.": "Кешування HTML вимкнено для цього екземпляра."
+    "HTML caching is disabled on this instance.": "Кешування HTML вимкнено для цього екземпляра.",
+    "Clear all instance logs": "Очистити всі журнали екземпляра",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Очистити всі журнали екземпляра? Буде видалено також записи, приховані фільтрами, і старіші записи поза цим поданням."
   },
   "discussion#screen": {
     "Discussion": "Обговорення",
@@ -6412,7 +6538,8 @@
     "Discussion policy changed. Check the current setting and save again.": "Правила обговорення змінилися. Перевірте поточне налаштування й збережіть ще раз.",
     "Discussion status updated.": "Стан обговорення оновлено.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Цей коментар змінився, поки ви його переглядали. Перевірте поточний стан, перш ніж повторювати спробу.",
-    "Pending comments": "Коментарі на розгляді"
+    "Pending comments": "Коментарі на розгляді",
+    "Open discussion for {title}": "Відкрити обговорення «{title}»"
   },
   "draft-recovery": {
     "Recover unsaved edits": "Відновити незбережені зміни",
@@ -6456,7 +6583,11 @@
     "Replace the pending actions shown above": "Замінити наведені вище дії в черзі",
     "End at (optional)": "Час завершення (необов’язково)",
     "End time occurrence": "Момент завершення",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Виберіть час завершення після публікації. Якщо цей місцевий час повторюється, виберіть один із двох моментів."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Виберіть час завершення після публікації. Якщо цей місцевий час повторюється, виберіть один із двох моментів.",
+    "Schedule changed. Review this action before proposing a copy.": "Розклад змінився. Перевірте цю дію, перш ніж пропонувати копію.",
+    "Propose refreshed copy": "Запропонувати оновлену копію",
+    "Superseded": "Замінена",
+    "Published, awaiting withdrawal": "Опубліковано, очікується зняття з публікації"
   },
   "editorial-review": {
     "Decision recorded": "Рішення записано",
@@ -6517,7 +6648,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Після запиту на перевірку ця й усі наступні редакції статті потребуватимуть незалежного схвалення перед публікацією.",
     "No independent publisher is available for this language.": "Для цієї мови немає незалежного видавця.",
     "Update reviewer": "Оновити рецензента",
-    "Reviewer updated.": "Рецензента оновлено."
+    "Reviewer updated.": "Рецензента оновлено.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "Поточна чернетка відрізняється від показаної тут. Перезавантажте її перед перевіркою.",
+    "Reload draft": "Перезавантажити чернетку"
   },
   "features/media/media-package": {},
   "features/seo/seo-drafts#screen": {
@@ -6580,7 +6713,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "Власний метаопис не задано — пошукові системи згенерують фрагмент із тексту статті.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "У вас є незбережені зміни SEO. Скасувати їх і перезавантажити список чернеток?",
     "Discard and reload": "Скасувати й перезавантажити",
-    "Keep editing": "Продовжити редагування"
+    "Keep editing": "Продовжити редагування",
+    "Inherited": "Успадковано"
   },
   "history": {
     "Revision history": "Історія редакцій",
@@ -6644,7 +6778,15 @@
     "{agent}, on behalf of {editor}": "{agent}, від імені {editor}",
     "{agent}, on behalf of a removed account": "{agent}, від імені видаленого облікового запису",
     "Assigned term IDs": "ID призначених термінів",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Не вдалося відновити редакцію {revision}, оскільки розділ для повторного використання видалено остаточно."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Не вдалося відновити редакцію {revision}, оскільки розділ для повторного використання видалено остаточно.",
+    "Selected historical shared edition": "Вибране попереднє спільне видання",
+    "Comparison historical shared edition": "Попереднє спільне видання для порівняння",
+    "Saved draft shared edition": "Спільне видання збереженої чернетки",
+    "The shared editions differ.": "Спільні видання відрізняються.",
+    "Text changes from the selected revision": "Зміни тексту з вибраної редакції",
+    "Block {number}": "Блок {number}",
+    "Removed": "Видалено",
+    "Added": "Додано"
   },
   "module-overrides#screen": {
     "Loading module fields…": "Завантаження полів модуля…",
@@ -6885,7 +7027,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Від’єднати це видання? Для повторного підключення потрібні новіше підписане оновлення з того самого джерела й повторна згода.",
     "Local excerpt": "Локальний уривок",
     "Incoming excerpt": "Вхідний уривок",
-    "Renew subscription": "Поновити підписку"
+    "Renew subscription": "Поновити підписку",
+    "The proposal changed. Review generation {generation} before continuing.": "Пропозиція змінилася. Перш ніж продовжити, перегляньте покоління {generation}."
   },
   "transfer-mappings#screen": {
     "Map source references": "Зіставити вихідні посилання",
@@ -6922,7 +7065,9 @@
     "Refresh extension availability": "Оновити доступність розширення",
     "The operation did not complete. Review your preserved draft before trying again.": "Операцію не завершено. Перегляньте збережену чернетку, перш ніж повторити спробу.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Час очікування операції вичерпано. Чернетку збережено. Повторіть спробу, коли будете готові.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Цей запис змінився. Чернетку збережено. Перегляньте її, перш ніж повторити спробу."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Цей запис змінився. Чернетку збережено. Перегляньте її, перш ніж повторити спробу.",
+    "Loading installed extensions…": "Завантаження встановлених розширень…",
+    "Could not load installed extensions.": "Не вдалося завантажити встановлені розширення."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Готовність для пошукових роботів",
@@ -7056,7 +7201,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Такий строк дії підходить лише для HTTP. Для MCP скоротіть його до 30 днів або менше від дати створення.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Строк у 30 днів для MCP минув. Створіть новий ключ для MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Досягнуто ліміту ключів. Відкличте невикористовувані ключі, щоб звільнити місце для активних. Якщо досягнуто ліміту збережених ключів, дочекайтеся завершення строку зберігання історії.",
-    "This key is inactive. Revoke it and create a replacement.": "Цей ключ неактивний. Відкличте його й створіть новий."
+    "This key is inactive. Revoke it and create a replacement.": "Цей ключ неактивний. Відкличте його й створіть новий.",
+    "Use {language}": "Використати {language}",
+    "Enter a language tag such as en-US.": "Введіть мовний тег, наприклад en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Зв’язати з наявною мовною редакцією",
@@ -7165,7 +7312,9 @@
     "Changes without approval": "Зміни без схвалення",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "У межах наявних дозволів цей агент може без схвалення публікувати статті, знімати їх із публікації, планувати й скасовувати публікації, переміщувати статті в кошик, створювати типи вмісту, оновлювати схеми, зберігати дизайни й очищати кеші.",
     "Allow changes without approval": "Дозволити зміни без схвалення",
-    "Require approval for changes": "Вимагати схвалення змін"
+    "Require approval for changes": "Вимагати схвалення змін",
+    "Publication may have changed. Check the article before retrying.": "Публікація могла змінитися. Перевірте статтю перед повторною спробою.",
+    "Show full value": "Показати повне значення"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Безпечно збережено у {path} (0600).",
@@ -7348,13 +7497,14 @@
     "Site URL": "URL сайту",
     "API key (optional)": "API-ключ (необов’язково)",
     "Bing Webmaster API key": "API-ключ Bing Webmaster",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Відкрийте панель постачальника, щоб завершити підключення OAuth або сервісного облікового запису."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Відкрийте панель постачальника, щоб завершити підключення OAuth або сервісного облікового запису.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "У розширеному режимі теги Google і Microsoft можуть завантажуватися, перш ніж відвідувачі зроблять вибір. Дозволи на зберігання даних залежать від налаштованих сигналів згоди.",
+    "Can load before a choice": "Може завантажуватися до вибору"
   },
   "queue#screen": {
     "Load more": "Завантажити ще",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Стежте за фоновими завданнями, активними обробниками й регулярними запланованими задачами.",
     "Refresh": "Оновити",
-    "Retry all failed": "Повторити всі невдалі",
     "Overview": "Огляд",
     "Jobs": "Завдання",
     "Schedules": "Розклади",
@@ -7418,7 +7568,14 @@
     "Failed outbox deliveries": "Невдалі доставки",
     "Undiscovered outbox events": "Неопрацьовані події доставки",
     "Outcome": "Результат",
-    "Duration": "Тривалість"
+    "Duration": "Тривалість",
+    "Retry failed jobs in {queue}": "Повторити невдалі завдання в черзі {queue}",
+    "Retried {retried} · Skipped {skipped}": "Повторено: {retried} · Пропущено: {skipped}",
+    "Delayed": "Відкладено",
+    "Available at": "Доступно з",
+    "Previous page": "Попередня сторінка",
+    "Next page": "Наступна сторінка",
+    "Ready or delayed": "Готові або відкладені"
   },
   "audit#screen": {
     "Load more": "Завантажити ще",
@@ -7447,7 +7604,12 @@
     "Redirect removed": "Переспрямування вилучено",
     "Host ID": "Ідентифікатор хоста",
     "Deleted revisions": "Видалені редакції",
-    "Deleted audit entries": "Видалені записи журналу аудиту"
+    "Deleted audit entries": "Видалені записи журналу аудиту",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Запити агентів і рішення дивіться у вхідних запитах на схвалення. Під час очищення розглянуті запити можуть видалятися через сім днів.",
+    "Custom action": "Власна дія",
+    "Exact action": "Точна дія",
+    "From site date": "Від дати сайту",
+    "Before site date": "До дати сайту"
   },
   "webhooks#screen": {
     "Webhooks": "Вебхуки",
@@ -7492,7 +7654,8 @@
     "Webhook updated.": "Вебхук оновлено.",
     "Leave blank to keep the current signing secret.": "Залиште поле порожнім, щоб зберегти поточний секрет підпису.",
     "Enable the webhook before sending a test.": "Увімкніть вебхук перед тестовим надсиланням.",
-    "Delivery reference": "Ідентифікатор доставки"
+    "Delivery reference": "Ідентифікатор доставки",
+    "This webhook changed. Refresh the list and choose Edit again.": "Цей вебхук змінився. Оновіть список і знову виберіть «Редагувати»."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Створюйте й редагуйте публічні форми на основі схем типів вмісту сайту.",
@@ -7536,7 +7699,8 @@
     "Turn off notifications": "Вимкнути сповіщення",
     "Disable": "Вимкнути",
     "Form disabled.": "Форму вимкнено.",
-    "Load more": "Завантажити ще"
+    "Load more": "Завантажити ще",
+    "Delete the form “{title}”?": "Видалити форму «{title}»?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7782,6 +7946,8 @@
     "Reconnect Google": "Повторно підключити Google",
     "Disconnect Google": "Відключити Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Відключити Google і видалити збережені облікові дані та кешовані звіти? Теги вимірювання залишаться на сайті.",
-    "Google disconnected.": "Google відключено."
+    "Google disconnected.": "Google відключено.",
+    "Showing the previous report for {days} days.": "Показано попередній звіт за {days} дн.",
+    "Referral counts are unavailable.": "Дані про кількість переходів з інших сайтів недоступні."
   }
 }

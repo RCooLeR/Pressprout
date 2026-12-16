@@ -97,6 +97,23 @@ func LoadSiteRoutes(document []byte, recoveryKey *RecoveryKey) (*Routes, error) 
 	return routes, err
 }
 
+// RoutesReferenceFile checks every connection, including inactive backups.
+func RoutesReferenceFile(document []byte, path string) (bool, error) {
+	if len(document) == 0 {
+		return false, nil
+	}
+	var settings routeSettings
+	if err := jsonv2.Unmarshal(document, &settings, jsonv2.RejectUnknownMembers(true)); err != nil {
+		return false, err
+	}
+	for _, c := range settings.Connections {
+		if filepath.Clean(c.PasswordFile) == path || c.TokenFile != nil && filepath.Clean(*c.TokenFile) == path {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // ValidateRoutesDocument checks a routes document before the site stores it:
 // the same settings and limits as a routes file, with credential references as
 // absolute paths. It reads no file, so a reference is checked by each worker

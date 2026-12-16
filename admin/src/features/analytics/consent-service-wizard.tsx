@@ -438,8 +438,11 @@ export function ConsentServiceCatalog({
 
   const savePresetService = () => {
     if (!activePreset || !tagValid || !destValid) return;
-    const serviceID = editingServiceID ?? activePreset.id;
-    const existing = draft.services.find(s => s.id === serviceID);
+    const existing = draft.services.find(s => s.id === editingServiceID);
+    let serviceID = existing?.id ?? activePreset.id;
+    for (let n = 2; !existing && draft.services.some(s => s.id === serviceID); n++) {
+      serviceID = activePreset.id + "-" + n;
+    }
     const nextService: Service = {
       id: serviceID,
       name: existing?.name || activePreset.name,
@@ -471,13 +474,14 @@ export function ConsentServiceCatalog({
     }
   };
 
+  const advanced = draft.vendors?.mode === "advanced";
   const existingKinds = new Set<string>(draft.services.map(s => s.kind));
   const categoryLabel = (cat: Category) => cat === "analytics" ? t("Analytics") : cat === "marketing" ? t("Advertising") : t("Embedded media");
   const isSearchAdded = (id: SearchPerfPreset["id"]) =>
     id === "google_search_console" ? gscEnabled : id === "google_pagespeed" ? psiEnabled : bingEnabled;
 
   return <div className="ps-consent-catalog">
-    <p className="ps-muted">{t("Connect analytics, search consoles, advertising pixels, and embeds. Consent-gated services load only after visitors opt in.")}</p>
+    <p className="ps-muted">{advanced ? t("Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.") : t("Connect analytics, search consoles, advertising pixels, and embeds. Consent-gated services load only after visitors opt in.")}</p>
 
     {spNotice && <Notice tone={spNotice.tone} inline dismissLabel={dismissLabel} onDismiss={() => setSpNotice(undefined)}>{spNotice.text}</Notice>}
 
@@ -493,7 +497,7 @@ export function ConsentServiceCatalog({
         </div>
         <div className="ps-consent-card-tags">
           <span className="ps-consent-chip">{t("Analytics")}</span>
-          <span className="ps-consent-chip is-wait">{t("Loads only after consent")}</span>
+          <span className="ps-consent-chip is-wait">{advanced ? t("Can load before a choice") : t("Loads only after consent")}</span>
         </div>
         <div className="ps-consent-card-actions">
           <button type="button" className="rc-button" disabled={disabled || gaPending} onClick={() => { setEditingGA(v => !v); setActivePreset(undefined); setActiveSearchPreset(undefined); setPickerOpen(false); }}>
@@ -520,7 +524,7 @@ export function ConsentServiceCatalog({
           </div>
           <div className="ps-consent-card-tags">
             <span className="ps-consent-chip">{categoryLabel(service.category)}</span>
-            <span className="ps-consent-chip is-wait">{isMedia ? t("Placeholder until consent") : t("Loads only after consent")}</span>
+            <span className="ps-consent-chip is-wait">{isMedia ? t("Placeholder until consent") : advanced && ["gtm", "ga4", "google_ads", "clarity", "uet"].includes(service.kind) ? t("Can load before a choice") : t("Loads only after consent")}</span>
           </div>
           <div className="ps-consent-card-actions">
             {preset && <button type="button" className="rc-button" disabled={disabled} onClick={() => openPreset(preset, service)}>{t("Configure")}</button>}

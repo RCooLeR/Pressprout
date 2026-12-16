@@ -207,6 +207,7 @@ function GateRulesTab({gate, policy, catalog, labels}: {
   gate: Gate; policy: GatePolicy; catalog?: GateRuleInfo[]; labels: ReturnType<typeof useAdminPatternLabels>;
 }) {
   const t = useMessages(securityMessages);
+  const workspace = useMessages(workspaceMessages);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [newRuleID, setNewRuleID] = useState("");
@@ -252,11 +253,17 @@ function GateRulesTab({gate, policy, catalog, labels}: {
     {catalog && catalog.length > 0 && <ListTable<GateRuleInfo> label={t("Rule catalog")} rows={filtered.slice(0, 100)} rowKey={r => String(r.id)} labels={labels.listTable}
       empty={t("No rules match your search.")}
       filters={<div className="ps-security-filters">
-        <input className="form-control" type="search" placeholder={t("Search rule ID or description…")} value={search} onChange={e => setSearch(e.target.value)}/>
-        <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
-          <option value="">{t("All categories")}</option>
-          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-        </select>
+        <label className="ps-security-filter">
+          {workspace("Search")}
+          <input className="form-control" type="search" placeholder={t("Search rule ID or description…")} value={search} onChange={e => setSearch(e.target.value)}/>
+        </label>
+        <label className="ps-security-filter">
+          {t("Category")}
+          <select className="form-select" value={category} onChange={e => setCategory(e.target.value)}>
+            <option value="">{t("All categories")}</option>
+            {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+          </select>
+        </label>
       </div>}
       columns={[
         {key: "id", header: t("Rule ID"), primary: true, render: r => <code lang="en">{r.id}</code>},

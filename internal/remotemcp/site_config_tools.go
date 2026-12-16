@@ -270,23 +270,28 @@ func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant cal
 
 		server.AddTool(&mcp.Tool{
 			Name:        "delete_public_form",
-			Description: "Delete a public form definition by key. Requires site-wide forms or settings OAuth grant.",
+			Description: "Delete an unused public form at the version returned by list_public_forms. Requires site-wide forms or settings OAuth grant.",
 			InputSchema: objectSchema(map[string]any{
-				"key": map[string]any{"type": "string"},
-			}, "key"),
+				"key":              map[string]any{"type": "string"},
+				"expected_version": map[string]any{"type": "integer", "minimum": 1},
+			}, "key", "expected_version"),
 			Annotations: write,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
-				Key string `json:"key"`
+				Key             string `json:"key"`
+				ExpectedVersion int64  `json:"expected_version"`
 			}](req.Params.Arguments, 1024)
-			if !ok || in.Key == "" {
-				return toolFailure("Provide key."), nil
+			if !ok || in.Key == "" || in.ExpectedVersion < 1 {
+				return toolFailure("Provide key and expected_version."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Deleting public forms requires a site-wide forms or settings OAuth grant."), nil
 			}
-			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key); err != nil {
+			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {
+				if errors.Is(err, storage.ErrConflict) {
+					return toolFailure("The form changed. List forms again before deleting."), nil
+				}
 				if errors.Is(err, storage.ErrFormHasSubmissions) {
 					return toolFailure("This form has retained submissions. Set enabled=false to stop new submissions."), nil
 				}

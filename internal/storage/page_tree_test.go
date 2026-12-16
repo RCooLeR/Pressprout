@@ -178,9 +178,9 @@ func TestPageTreeContract(t *testing.T) {
 
 	// Site sections: one per root, keys unique, roots in the tree, member types
 	// claimed once.
-	hcrSection, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "hcr", hcr.TranslationGroupID,
+	hcrSection, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "hcr", hcr.TranslationGroupID, version,
 		SiteSectionSettings{Layout: "campaign", Navigation: SiteSectionNavigationTree, TypeIDs: []uuid.UUID{researcherType}})
-	if err != nil || next <= version || hcrSection.Version != 1 || len(hcrSection.TypeIDs) != 1 {
+	if err != nil || next <= version || hcrSection.Version != next || len(hcrSection.TypeIDs) != 1 {
 		t.Fatalf("create section = %+v, %d, %v", hcrSection, next, err)
 	}
 	version = next
@@ -196,16 +196,16 @@ func TestPageTreeContract(t *testing.T) {
 		"page type":    {"pages", method.TranslationGroupID, SiteSectionSettings{TypeIDs: []uuid.UUID{pageType}}, ErrInvalid},
 		"claimed type": {"methods", method.TranslationGroupID, SiteSectionSettings{TypeIDs: []uuid.UUID{researcherType}}, ErrConflict},
 	} {
-		if _, _, err := store.CreateSiteSection(ctx, contractSite, contractActor, check.key, check.root, check.in); !errors.Is(err, check.want) {
+		if _, _, err := store.CreateSiteSection(ctx, contractSite, contractActor, check.key, check.root, version, check.in); !errors.Is(err, check.want) {
 			t.Fatalf("%s returned %v", name, err)
 		}
 	}
-	methods, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "methods", method.TranslationGroupID, SiteSectionSettings{TokenSet: "dark"})
+	methods, next, err := store.CreateSiteSection(ctx, contractSite, contractActor, "methods", method.TranslationGroupID, version, SiteSectionSettings{TokenSet: "dark"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	version = next
-	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", 2, SiteSectionSettings{}); !errors.Is(err, ErrConflict) {
+	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version+1, version, SiteSectionSettings{}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale section version returned %v", err)
 	}
 	if _, err := store.RemovePageTreeNode(ctx, contractSite, hcr.TranslationGroupID, version); !errors.Is(err, ErrSiteSectionRoot) {
@@ -285,8 +285,8 @@ func TestPageTreeContract(t *testing.T) {
 	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "en", "hcr-nav", 0, []NavigationEntry{{Label: "Custom", URL: "/hcr"}}); err != nil {
 		t.Fatal(err)
 	}
-	if hcrSection, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", 1,
-		SiteSectionSettings{Layout: "campaign", Navigation: SiteSectionNavigationMenu, MenuKey: "hcr-nav", TypeIDs: []uuid.UUID{researcherType}}); err != nil || hcrSection.Version != 2 {
+	if hcrSection, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version, version,
+		SiteSectionSettings{Layout: "campaign", Navigation: SiteSectionNavigationMenu, MenuKey: "hcr-nav", TypeIDs: []uuid.UUID{researcherType}}); err != nil || hcrSection.Version != version {
 		t.Fatalf("update section = %+v, %v", hcrSection, err)
 	}
 	gate, page = read("/hcr/faq")
@@ -294,12 +294,16 @@ func TestPageTreeContract(t *testing.T) {
 		t.Fatalf("section menu = %+v, %+v", gate.Section, page.SiteSection)
 	}
 
+	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "methods", methods.Version, version-1, SiteSectionSettings{}); !errors.Is(err, ErrSectionTreeChanged) {
+		t.Fatalf("stale inherited settings: %v", err)
+	}
+
 	// The nested section inherits the key, but each language supplies its own links.
 	publish(draft(pageType, method.TranslationGroupID, "fr", "Sommaire"), "/fr/methode")
 	if _, err := store.SaveNavigationMenu(ctx, contractSite, contractActor, "fr", "sommaire", 0, []NavigationEntry{{Label: "Sommaire", URL: "/fr/methode"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version,
+	if _, version, err = store.UpdateSiteSection(ctx, contractSite, contractActor, "hcr", hcrSection.Version, version,
 		SiteSectionSettings{Navigation: SiteSectionNavigationMenu, MenuKey: "sommaire"}); err != nil {
 		t.Fatal(err)
 	}
@@ -315,6 +319,23 @@ func TestPageTreeContract(t *testing.T) {
 	// Removing a page lifts its children into its place; deleting a section
 	// keeps its pages; purging a group's last language detaches it.
 	if version, err = store.DeleteSiteSection(ctx, contractSite, "methods", methods.Version); err != nil {
+		t.Fatal(err)
+	}
+	replacement, version, err := store.CreateSiteSection(ctx, contractSite, contractActor, "methods", faq.TranslationGroupID, version, SiteSectionSettings{TokenSet: "light"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.UpdateSiteSection(ctx, contractSite, contractActor, "methods", methods.Version, version, SiteSectionSettings{}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale replacement edit: %v", err)
+	}
+	if _, err := store.DeleteSiteSection(ctx, contractSite, "methods", methods.Version); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale replacement delete: %v", err)
+	}
+	current, err := store.SiteSection(ctx, contractSite, "methods")
+	if err != nil || current.TokenSet != "light" || current.RootGroupID != faq.TranslationGroupID {
+		t.Fatalf("replacement lost: %+v, %v", current, err)
+	}
+	if version, err = store.DeleteSiteSection(ctx, contractSite, "methods", replacement.Version); err != nil {
 		t.Fatal(err)
 	}
 	place(chain[MaxPageTreeDepth], method.TranslationGroupID, 0)
@@ -394,7 +415,7 @@ func TestPageTreeMigrationContract(t *testing.T) {
 	must(err)
 	_, err = store.PlacePageTreeNode(ctx, contractSite, page.TranslationGroupID, uuid.Nil, 0, 1)
 	must(err)
-	_, _, err = store.CreateSiteSection(ctx, contractSite, contractActor, "root", page.TranslationGroupID, SiteSectionSettings{TypeIDs: []uuid.UUID{contractType}})
+	_, _, err = store.CreateSiteSection(ctx, contractSite, contractActor, "root", page.TranslationGroupID, 2, SiteSectionSettings{TypeIDs: []uuid.UUID{contractType}})
 	must(err)
 	for _, step := range []struct {
 		version uint

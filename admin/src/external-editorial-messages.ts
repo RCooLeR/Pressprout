@@ -28,6 +28,7 @@ export const externalEditorialMessages = defineMessages("external-editorial-mess
   "Use proposed paragraph",
   "Dismiss proposed paragraph",
   "Proposed paragraph staged. Use Save draft to keep it.",
+  "Fix the body HTML or revert your code changes before adding text to the body.",
   "Proposed search description",
   "Search description",
   "Use proposed search description",

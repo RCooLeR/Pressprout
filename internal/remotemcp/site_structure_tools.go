@@ -236,26 +236,28 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 			Name:        "save_site_section",
 			Description: "Create (expected_version=0 or omitted) or update (expected_version>=1) a site section. Binding a saved menu also requires the site-wide menus grant.",
 			InputSchema: objectSchema(map[string]any{
-				"key":              map[string]any{"type": "string"},
-				"root_group_id":    map[string]any{"type": "string", "format": "uuid", "description": "Required when creating a new section."},
-				"layout":           map[string]any{"type": "string"},
-				"token_set":        map[string]any{"type": "string"},
-				"navigation":       map[string]any{"type": "string"},
-				"menu_key":         map[string]any{"type": "string"},
-				"type_ids":         map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}},
-				"expected_version": map[string]any{"type": "integer", "minimum": 0, "description": "0 or omitted to create; current version to update."},
-			}, "key"),
+				"key":                   map[string]any{"type": "string"},
+				"root_group_id":         map[string]any{"type": "string", "format": "uuid", "description": "Required when creating a new section."},
+				"layout":                map[string]any{"type": "string"},
+				"token_set":             map[string]any{"type": "string"},
+				"navigation":            map[string]any{"type": "string"},
+				"menu_key":              map[string]any{"type": "string"},
+				"type_ids":              map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}},
+				"expected_version":      map[string]any{"type": "integer", "minimum": 0, "description": "0 or omitted to create; current version to update."},
+				"expected_tree_version": map[string]any{"type": "integer", "minimum": 1, "description": "Current tree.version from get_page_tree."},
+			}, "key", "expected_tree_version"),
 			Annotations: write,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
-				Key             string      `json:"key"`
-				RootGroupID     uuid.UUID   `json:"root_group_id"`
-				Layout          string      `json:"layout"`
-				TokenSet        string      `json:"token_set"`
-				Navigation      string      `json:"navigation"`
-				MenuKey         string      `json:"menu_key"`
-				TypeIDs         []uuid.UUID `json:"type_ids"`
-				ExpectedVersion int64       `json:"expected_version"`
+				ExpectedTreeVersion int64       `json:"expected_tree_version"`
+				Key                 string      `json:"key"`
+				RootGroupID         uuid.UUID   `json:"root_group_id"`
+				Layout              string      `json:"layout"`
+				TokenSet            string      `json:"token_set"`
+				Navigation          string      `json:"navigation"`
+				MenuKey             string      `json:"menu_key"`
+				TypeIDs             []uuid.UUID `json:"type_ids"`
+				ExpectedVersion     int64       `json:"expected_version"`
 			}](req.Params.Arguments, 8<<10)
 			if !ok || in.Key == "" || in.ExpectedVersion < 0 {
 				return toolFailure("Invalid site section arguments."), nil
@@ -274,7 +276,7 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 				if menuBindingChangedMCP(storage.SiteSectionSettings{}, settings) && !live.SiteWide("menus") {
 					return toolFailure("Binding a saved menu to a site section requires the menus capability."), nil
 				}
-				section, _, err := s.Store.CreateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.RootGroupID, settings)
+				section, _, err := s.Store.CreateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.RootGroupID, in.ExpectedTreeVersion, settings)
 				if err != nil {
 					return toolFailure("Could not create site section: " + err.Error()), nil
 				}
@@ -288,7 +290,7 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 			if menuBindingChangedMCP(before, settings) && !live.SiteWide("menus") {
 				return toolFailure("Changing a site section's menu binding requires the menus capability."), nil
 			}
-			updated, _, err := s.Store.UpdateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.ExpectedVersion, settings)
+			updated, _, err := s.Store.UpdateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.ExpectedVersion, in.ExpectedTreeVersion, settings)
 			if err != nil {
 				return toolFailure("Could not update site section: " + err.Error()), nil
 			}

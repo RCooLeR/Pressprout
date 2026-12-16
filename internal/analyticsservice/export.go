@@ -57,12 +57,16 @@ func (s Service) exportRows(ctx context.Context, site uuid.UUID, report string, 
 		if err := emit([]string{"date", "views", "listing_views", "entrances", "views_from_other_sites", "views_from_search_engines", "views_from_social_networks", "direct_views", "internal_views", "searches", "searches_without_results", "bot_requests_filtered", "not_found"}); err != nil {
 			return err
 		}
-		days, _, err := s.days(ctx, site, p)
+		days, _, err := s.days(ctx, site, p, today)
 		if err != nil {
 			return err
 		}
 		for _, day := range days {
-			if err := emit([]string{day.Date, number(day.Views), number(day.ListingViews), number(day.Entrances), number(day.ReferredViews), number(day.SearchViews), number(day.SocialViews), number(day.DirectViews), number(day.InternalViews), number(day.Searches), number(day.EmptySearches), number(day.BotRequests), number(day.NotFound)}); err != nil {
+			missing := ""
+			if !day.NotFoundExpired {
+				missing = number(day.NotFound)
+			}
+			if err := emit([]string{day.Date, number(day.Views), number(day.ListingViews), number(day.Entrances), number(day.ReferredViews), number(day.SearchViews), number(day.SocialViews), number(day.DirectViews), number(day.InternalViews), number(day.Searches), number(day.EmptySearches), number(day.BotRequests), missing}); err != nil {
 				return err
 			}
 		}

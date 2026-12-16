@@ -63,10 +63,11 @@ func Caddyfile(entries []storage.NetworkSite, backendMap []byte) ([]byte, error)
 		sites[entry.SiteID], hosts[entry.HostID] = true, true
 		backend, ok := backends[entry.SiteID]
 		pending := entry.ProvisionState == "pending"
-		if (pending && ok) || (!pending && entry.ProvisionState != "" && entry.ProvisionState != "ready") {
+		installed := entry.ProvisionState == "installed"
+		if (pending && ok) || (!pending && !installed && entry.ProvisionState != "" && entry.ProvisionState != "ready") {
 			return nil, fmt.Errorf("site %s is not ready for routing", entry.SiteID)
 		}
-		if !ok && !pending {
+		if !ok && !pending && !installed {
 			return nil, fmt.Errorf("site %s has no backend deployment", entry.SiteID)
 		}
 		if ok {
@@ -99,7 +100,7 @@ func Caddyfile(entries []storage.NetworkSite, backendMap []byte) ([]byte, error)
 			origins[route.address] = entry.SiteID
 			// A reservation claims its names immediately. Until provisioned,
 			// it owns no listener and must never receive requests.
-			if pending {
+			if !ok {
 				continue
 			}
 			https := len(route.binds) == 0

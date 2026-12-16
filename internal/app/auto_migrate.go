@@ -37,6 +37,9 @@ func applyPendingMigrations(ctx context.Context, c *cli.Command, registry *exten
 	if err := store.CheckRestoreMaintenance(ctx); err != nil {
 		return err
 	}
+	if err := store.CheckUpgradeModules(ctx, registry); err != nil {
+		return err
+	}
 	if err := storage.MigrateAtStartup(ctx, engine, dsn); err != nil {
 		return err
 	}

@@ -122,8 +122,20 @@ func (s *Store) setModuleEnabled(ctx context.Context, id string, pkg *ModulePack
 			query += " ON DUPLICATE KEY UPDATE generation=generation+IF(enabled<>?,1,0),enabled=?"
 			args = append(args, enabled, enabled)
 		}
-		_, err := tx.ExecContext(ctx, s.bind(query), args...)
-		return err
+		if _, err := tx.ExecContext(ctx, s.bind(query), args...); err != nil {
+			return err
+		}
+		if enabled {
+			lifecycle, err := s.moduleLifecycle(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if lifecycle.Purged || lifecycle.Retired {
+				lifecycle.Purged, lifecycle.Retired = false, false
+				return s.saveModuleLifecycle(ctx, tx, id, lifecycle)
+			}
+		}
+		return nil
 	})
 }
 
