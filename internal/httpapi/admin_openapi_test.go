@@ -20,6 +20,8 @@ func TestAdminOpenAPIContract(t *testing.T) {
 		Required   []string
 		Properties map[string]schema
 		Items      *schema
+		Not        *schema
+		OneOf      []schema
 	}
 	type message struct {
 		Required bool
@@ -48,6 +50,23 @@ func TestAdminOpenAPIContract(t *testing.T) {
 			t.Fatal(path, method, err)
 		}
 		return op
+	}
+	articles := doc.Components.Schemas["Articles"]
+	numbered := doc.Components.Schemas["ArticleLibraryPage"]
+	alternatives := read("/content", "get").Responses["200"].Content["application/json"].Schema.OneOf
+	if len(alternatives) != 2 || alternatives[0].Ref != "#/components/schemas/Articles" ||
+		alternatives[1].Ref != "#/components/schemas/ArticleLibraryPage" || articles.Not == nil ||
+		!slices.Equal(articles.Not.Required, []string{"page"}) || !slices.Contains(numbered.Required, "page") {
+		t.Error("article list responses must discriminate numbered pages from cursor pages, including empty results")
+	}
+	for _, method := range []string{"get", "put"} {
+		responses := read("/content/{id}", method).Responses
+		if responses["200"].Headers["ETag"].Schema.Type != "string" {
+			t.Errorf("%s draft response needs its version header", method)
+		}
+		if _, ok := responses["428"]; method == "put" && (!ok || responses["412"].Headers["ETag"].Schema.Type != "string") {
+			t.Error("draft replacement must document missing and stale preconditions")
+		}
 	}
 	template := regexp.MustCompile(`\{([^}]+)\}`)
 	for path, item := range doc.Paths {

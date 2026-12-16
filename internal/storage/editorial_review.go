@@ -271,8 +271,11 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 		return err
 	}
 	*result, err = s.editorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision)
+	if err != nil {
+		return err
+	}
 	result.CanComment = result.canComment(in.ActorID, grant)
-	return err
+	return s.notifyReviewDecidedTx(ctx, tx, *result)
 }
 
 const editorialReviewColumns = `SELECT r.review_id,r.site_id,r.content_id,r.revision,c.draft_revision,c.locale,a.title,c.owner_id,c.trashed,

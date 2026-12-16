@@ -5,16 +5,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/RCooLeR/Pressprout/admin"
 	"io"
 	"os"
-	"github.com/RCooLeR/Pressprout/admin"
 	"strings"
 
-	"github.com/urfave/cli/v3"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/urfave/cli/v3"
 )
 
 const registryKey = "pressprout.modules"
@@ -93,6 +93,9 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 				&cli.StringFlag{Name: "type-file", Usage: "JSON content type definition"},
 				&cli.DurationFlag{Name: "statement-timeout", Usage: "Maximum duration of each core SQL migration", Value: storage.DefaultMigrationStatementTimeout},
 			}, Action: func(ctx context.Context, c *cli.Command) error {
+				if c.NArg() != 0 {
+					return errors.New("migrate accepts named flags only. Use pressprout upgrade plan to preview changes")
+				}
 				statementTimeout := c.Duration("statement-timeout")
 				if statementTimeout <= 0 {
 					return errors.New("--statement-timeout must be positive")
@@ -109,14 +112,17 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 						return err
 					}
 				}
-				if err = storage.MigrateWithStatementTimeout(ctx, engine, dsn, statementTimeout); err != nil {
-					return err
-				}
 				s, err := storage.Open(ctx, engine, dsn)
 				if err != nil {
 					return err
 				}
 				defer s.Close()
+				if err = s.CheckUpgradeModules(ctx, registry); err != nil {
+					return err
+				}
+				if err = storage.MigrateWithStatementTimeout(ctx, engine, dsn, statementTimeout); err != nil {
+					return err
+				}
 				if err = s.MigrateModuleRegistry(ctx, registry); err != nil {
 					return err
 				}
@@ -144,6 +150,9 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 				return runDemo(ctx, s, c.String("locale"), output)
 			}},
 			{Name: "check", Usage: "Check database connectivity, engine version and schema readiness", Action: func(ctx context.Context, c *cli.Command) error {
+				if c.NArg() != 0 {
+					return errors.New("check accepts named flags only")
+				}
 				engine, dsn, err := databaseConfig(c)
 				if err != nil {
 					return err

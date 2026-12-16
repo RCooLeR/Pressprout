@@ -12,7 +12,20 @@ const maxSubtitleBytes = 2 << 20
 var utf8BOM = []byte("\xef\xbb\xbf")
 
 // subtitleCue is the timing line every WebVTT cue starts with.
-var subtitleCue = regexp.MustCompile(`^(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}[ \t]+-->[ \t]+(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}(?:[ \t].*)?$`)
+const cueTime = `((?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3})`
+
+var subtitleCue = regexp.MustCompile(`^` + cueTime + `[ \t]+-->[ \t]+` + cueTime + `(?:[ \t].*)?$`)
+
+// Timestamps have fixed-width minutes, seconds and milliseconds, but their
+// optional hour can be arbitrarily long. Compare without integer overflow.
+func increasingCue(line []byte) bool {
+	matches := subtitleCue.FindSubmatch(line)
+	if matches == nil {
+		return false
+	}
+	start, end := bytes.TrimLeft(matches[1], "0:"), bytes.TrimLeft(matches[2], "0:")
+	return len(start) < len(end) || len(start) == len(end) && bytes.Compare(start, end) < 0
+}
 
 // sniffSubtitles reports the WebVTT signature: "WEBVTT" alone or followed by
 // a space, a tab or a line end.
@@ -54,7 +67,7 @@ func validSubtitles(raw []byte) bool {
 			fallthrough
 		case timing:
 			state = skip
-			if subtitleCue.Match(line) {
+			if increasingCue(line) {
 				state = payload
 			}
 		case payload:

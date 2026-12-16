@@ -217,6 +217,7 @@ export function AgentRequestsScreen() {
     try {
       const result = await api<{status: string; outcome?: string}>(`/agents/requests/${encodeURIComponent(item.id)}/${approve ? "approve" : "reject"}`, "POST",
         approve ? {} : {reason: reasons[item.id] ?? ""});
+      if (result.status === "unconfirmed") setProblem(t("Publication may have changed. Check the article before retrying."));
       if (result.status === "failed") setProblem(`${t("Failed")}: ${result.outcome ?? ""}`);
       setReload(value => value + 1);
     } catch (error) {
@@ -258,14 +259,18 @@ export function AgentRequestsScreen() {
           <dt>{t("Requested")}</dt><dd>{date(item.created_at)}</dd>
           <dt>{t("Status")}</dt><dd><span className={item.status === "approved" ? "ps-badge" : "ps-badge is-pending"}>{statusLabel(item.status)}</span></dd>
           {item.decided_by && <><dt>{t("Decided by")}</dt><dd><bdi>{item.decided_by}</bdi> · {date(item.decided_at)}</dd></>}
-          {item.outcome && <><dt>{t("Outcome")}</dt><dd><code>{item.outcome}</code></dd></>}
+          {item.outcome && <><dt>{t("Outcome")}</dt><dd>{item.status === "unconfirmed" && (item.operation === "publish" || item.operation === "unpublish") ? t("Publication may have changed. Check the article before retrying.") : <code>{item.outcome}</code>}</dd></>}
         </dl>
         <dl className="ps-agent-request-arguments">{Object.entries(item.arguments && typeof item.arguments === "object" ? item.arguments as Record<string, unknown> : {})
           .filter(([key]) => !hiddenArguments.has(key)).map(([key, value]) => {
             const label = Object.hasOwn(argumentLabels, key) ? argumentLabels[key as keyof typeof argumentLabels] : undefined;
             const text = key === "visibility" && (value === "public" || value === "private") ? t(value === "public" ? "Public" : "Private")
-              : typeof value === "string" ? (value.length > 160 ? value.slice(0, 160) + "…" : value) : JSON.stringify(value);
-            return <div key={key}><dt>{label ? t(label) : <code>{key}</code>}</dt><dd>{label ? <bdi>{text}</bdi> : <code>{text}</code>}</dd></div>;
+              : typeof value === "string" ? value : JSON.stringify(value);
+            const full = label ? <bdi>{text}</bdi> : <code>{text}</code>;
+            return <div key={key} style={{minWidth:0, overflowWrap:"anywhere"}}><dt>{label ? t(label) : <code>{key}</code>}</dt>
+              <dd>{key !== "path" && text.length > 160
+                ? <details><summary>{t("Show full value")}</summary>{full}</details>
+                : full}</dd></div>;
           })}</dl>
         {item.can_decide && <FormActions>
           <button type="button" className="ps-primary btn btn-primary" disabled={busy} onClick={() => void decide(item, true)}>{t("Approve")}</button>

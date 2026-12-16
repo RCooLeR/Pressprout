@@ -18,7 +18,7 @@ func (a *API) queueOverview(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
-	overview, err := a.store.QueueOverview(r.Context(), a.siteID)
+	overview, err := a.store.QueueOverviewPage(r.Context(), a.siteID, r.URL.Query().Get("schedule_after"))
 	if err != nil {
 		failure(w, err)
 		return
@@ -147,7 +147,7 @@ func (a *API) retryFailedQueueJobs(w http.ResponseWriter, r *http.Request, p acc
 	if !decodeQueueFilter(w, r, &in) {
 		return
 	}
-	count, err := a.store.RetryFailedBackgroundJobs(r.Context(), a.siteID, in.Queue, in.ExactQueue)
+	count, skipped, err := a.store.RetryFailedBackgroundJobs(r.Context(), a.siteID, in.Queue, in.ExactQueue)
 	if err != nil {
 		failure(w, err)
 		return
@@ -161,7 +161,7 @@ func (a *API) retryFailedQueueJobs(w http.ResponseWriter, r *http.Request, p acc
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"retried": count})
+	writeJSON(w, http.StatusOK, map[string]any{"retried": count, "skipped": skipped})
 }
 
 func (a *API) purgeQueueJobs(w http.ResponseWriter, r *http.Request, p access.Principal) {

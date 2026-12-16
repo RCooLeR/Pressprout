@@ -136,7 +136,7 @@ func (s *Store) DeleteOperationTaxonomyTerm(ctx context.Context, a OperationAuth
 				if current != nil {
 					return nil
 				}
-				if err = s.removeTermFromArticleTx(ctx, tx, a.SiteID, actor, id, termID, &removal); err != nil {
+				if err = s.rewriteArticleTermTx(ctx, tx, a.SiteID, actor, id, termID, uuid.Nil, &removal); err != nil {
 					return err
 				}
 				if removal.changed {

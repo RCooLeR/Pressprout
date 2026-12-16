@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {deskSassPlugin} from "../styles.mjs";
 import {createServer} from "node:http";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
@@ -15,9 +15,11 @@ const id = number => `30000000-0000-4000-8000-${String(number).padStart(12, "0")
 async function serveDesk() {
   const {outputFiles} = await build({entryPoints: [fileURLToPath(new URL("../src/main.tsx", import.meta.url))],
     bundle: true, platform: "browser", format: "esm", jsx: "automatic", write: false});
+  const {outputFiles: styles} = await build({absWorkingDir: fileURLToPath(new URL("../", import.meta.url)),
+    entryPoints: ["styles/desk.scss"], plugins: [deskSassPlugin()], bundle: true, write: false, external: ["/admin/*"]});
   const server = createServer((request, response) => {
     if (request.url === "/admin/admin.css") {
-      response.writeHead(200, {"Content-Type": "text/css"}).end(readFileSync(new URL("../dist/admin.css", import.meta.url)));
+      response.writeHead(200, {"Content-Type": "text/css"}).end(styles[0].text);
       return;
     }
     if (request.url === "/bundle.js") {
@@ -314,6 +316,60 @@ test("operators edit custom roles and reset authenticators; holders link sign-in
     await page.goto(desk.origin + "/admin/?signin=linked");
     await page.getByText("Linked sign-in added. Sign in again with your password or your organization.").waitFor();
     assert.equal(new URL(page.url()).search, "");
+  } finally {
+    await browser?.close();
+    await desk.close();
+  }
+});
+
+test("first role keeps its receipt during failed refresh and focuses new names on mobile", {timeout: 90_000}, async () => {
+  const desk = await serveDesk();
+  let browser;
+  try {
+    browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+    const page = await browser.newPage({locale: "en-US", viewport: {width: 375, height: 820}});
+    const roles = [];
+    let fail = false;
+    await page.route(desk.origin + "/api/v1/**", route => {
+      const request = route.request();
+      switch (new URL(request.url()).pathname) {
+      case "/api/v1/session": return route.fulfill({json: {site_id: id(1), user_id: id(2), username: "operator", role: "admin", capabilities: matrix.capabilities}});
+      case "/api/v1/users/capabilities": return route.fulfill({json: matrix});
+      case "/api/v1/users/counts": return route.fulfill({json: {total: 0, roles: []}});
+      case "/api/v1/users/roles":
+        if (request.method() === "POST") {
+          roles.push({...request.postDataJSON(), version: 1});
+          fail = true;
+          return route.fulfill({status: 201, json: roles[0]});
+        }
+        if (fail) return route.fulfill({status: 503, json: {title: "Refresh failed"}});
+        return route.fulfill({json: {items: roles}});
+      default: return route.fulfill({json: {items: []}});
+      }
+    });
+    await page.goto(desk.origin + "/admin/users/roles");
+    const empty = page.getByText("This site has no custom roles yet.", {exact: false});
+    await empty.waitFor();
+    const add = page.getByRole("button", {name: "Add role", exact: true});
+    await add.press("Enter");
+    const name = page.getByRole("textbox", {name: "Role name"});
+    await name.waitFor();
+    assert.equal(await name.evaluate(input => input === document.activeElement && input.getBoundingClientRect().right <= innerWidth), true);
+    await name.fill("Proofreader");
+    const seo = page.getByRole("checkbox", {name: "Edit SEO for Proofreader"});
+    await seo.check();
+    assert.equal(await seo.evaluate(input => {
+      const label = input.closest("tr").querySelector("th").getBoundingClientRect();
+      return label.left >= 0 && label.right < input.getBoundingClientRect().left;
+    }), true);
+    await page.getByRole("group", {name: "New role"}).getByRole("button", {name: "Add role"}).click();
+    await page.getByText("Role Proofreader added.").waitFor();
+    await page.getByText("Could not load the roles.", {exact: false}).waitFor();
+    assert.equal(await empty.count(), 0);
+    fail = false;
+    await page.getByRole("button", {name: "Retry", exact: true}).click();
+    await page.getByRole("columnheader", {name: /Proofreader/}).waitFor();
+    assert.equal(roles.length, 1);
   } finally {
     await browser?.close();
     await desk.close();

@@ -143,6 +143,17 @@ func TestStorageUpgradePlan(t *testing.T) {
 	check(err)
 	defer runner.Close()
 	check(runner.Migrate(366))
+	check(s.CheckUpgradeModules(ctx, upgradePlanRegistry(t)))
+	_, err = s.db.ExecContext(ctx, "INSERT INTO module_states (module_id, enabled) VALUES ('other.news', TRUE)")
+	check(err)
+	if err := s.CheckUpgradeModules(ctx, upgradePlanRegistry(t)); !errors.Is(err, ErrConflict) || !strings.Contains(err.Error(), "other.news") {
+		t.Fatalf("missing enabled module did not block preflight: %v", err)
+	}
+	if v, dirty, _, err := readCoreJournal(ctx, s.db); err != nil || v != 366 || dirty {
+		t.Fatalf("preflight changed the journal: %d %t %v", v, dirty, err)
+	}
+	_, err = s.db.ExecContext(ctx, "DELETE FROM module_states WHERE module_id='other.news'")
+	check(err)
 	check(driver.SetVersion(367, true))
 	if err := MigrateAtStartup(ctx, engine, dsn); err == nil || !strings.Contains(err.Error(), "is dirty") {
 		t.Fatalf("startup did not refuse dirty migration: %v", err)

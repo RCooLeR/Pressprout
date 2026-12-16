@@ -76,9 +76,11 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 		return false
 	}
 	locale, kind, ok := strings.Cut(tail, "/")
+	feedKind, feedPath, scoped := strings.Cut(kind, "/")
+	scoped = scoped && (feedKind == "feed.rss" || feedKind == "feed.atom")
 	typePath, typed := strings.CutPrefix(kind, "archive/")
 	archive := kind == "archive" || typed
-	if !ok || (kind != "feed.rss" && kind != "feed.atom" && !archive) {
+	if !ok || (kind != "feed.rss" && kind != "feed.atom" && !archive && !scoped) {
 		return false
 	}
 	canonical, err := storage.CanonicalLocale(locale)
@@ -87,6 +89,19 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 		return true
 	}
 	var namespace, key string
+	if scoped {
+		namespace, key, valid := typeArchiveSegments(feedPath)
+		scope := "/" + namespace + "/" + key
+		canonical, ok := seo.AbsoluteURL(h.origin, collectionPrefix+locale+"/"+feedKind+scope)
+		if !valid || !ok || canonical.EscapedPath() != path {
+			publicError(w, r, http.StatusNotFound)
+		} else if r.URL.RawQuery != "" || r.URL.ForceQuery {
+			publicError(w, r, http.StatusBadRequest)
+		} else {
+			h.serveScopedFeed(w, r, locale, feedKind, "", nil, scope)
+		}
+		return true
+	}
 	var typedReader typedCollectionReader
 	if typed {
 		typedReader, _ = h.collections.(typedCollectionReader)
@@ -206,7 +221,8 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	if typed {
 		page.Namespace, page.TypeKey = namespace, key
 		page.Title += ": " + publicTypeLabel(locale, namespace, key, label)
-		page.RSS, page.Atom = "", ""
+		page.RSS = collectionURL(h.origin, locale, "feed.rss/"+namespace+"/"+key)
+		page.Atom = collectionURL(h.origin, locale, "feed.atom/"+namespace+"/"+key)
 	} else {
 		if page.SiteTitle != "" {
 			page.Title = page.SiteTitle
@@ -235,7 +251,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		page.Next = page.BaseURL + "?" + nextQuery.Encode()
 	}
 	if attached != nil {
-		if err := h.presentAttachedArchive(&page, attached.page); err != nil {
+		if err := h.presentAttachedArchive(ctx, &page, attached.page); err != nil {
 			publicReadError(w, r, err)
 			return true
 		}

@@ -3,7 +3,6 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"math"
 	"time"
 
@@ -23,8 +22,9 @@ type PublicationOperationResult struct {
 	Outcome  string
 }
 type WithdrawalSchedule struct {
-	ExpectedGeneration int64 `json:"expected_generation"`
-	Cancel             *bool `json:"cancel_schedule"`
+	DraftScheduleGeneration *int64 `json:"draft_schedule_generation"`
+	ExpectedGeneration      int64  `json:"expected_generation"`
+	Cancel                  *bool  `json:"cancel_schedule"`
 }
 
 type PublicationOperationInput struct {
@@ -140,7 +140,14 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		result = PublicationOperationResult{}
 		var pending PublicationSchedule
 		if in.Schedule != nil {
-			if op != "unpublish" || a.Kind != EditorialSession || in.Schedule.ExpectedGeneration < 1 || in.Schedule.Cancel == nil {
+			if op != "unpublish" || a.Kind != EditorialSession {
+				return ErrInvalid
+			}
+			if draft := in.Schedule.DraftScheduleGeneration; draft != nil {
+				if *draft < 0 || in.Schedule.Cancel != nil || in.Schedule.ExpectedGeneration != 0 {
+					return ErrInvalid
+				}
+			} else if in.Schedule.ExpectedGeneration < 1 || in.Schedule.Cancel == nil {
 				return ErrInvalid
 			}
 			pending, err = s.scheduleBase(ctx, tx, a.SiteID, in.ContentID)
@@ -187,15 +194,15 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 			current.PublishedRevision, current.Path, current.Visibility = &item.Revision, &item.Path, &in.Visibility
 			current.Generation = item.Generation
 			revision = item.Revision
+			current.Version++
 		} else {
-			err = tx.QueryRowContext(ctx, s.bind("SELECT revision FROM published_items WHERE site_id=? AND content_id=?"), s.id(a.SiteID), s.id(in.ContentID)).Scan(&revision)
-			if errors.Is(err, sql.ErrNoRows) {
+			if choice := in.Schedule; choice != nil && choice.DraftScheduleGeneration != nil {
+				if err = s.cancelDraftSchedule(ctx, tx, change, pending, *choice.DraftScheduleGeneration); err != nil {
+					return err
+				}
+			} else if current.PublishedRevision == nil {
 				return ErrNotFound
-			}
-			if err != nil {
-				return err
-			}
-			if choice := in.Schedule; choice != nil {
+			} else if choice := in.Schedule; choice != nil {
 				if pending.State != "pending" || pending.Action != "publish" || pending.Generation != choice.ExpectedGeneration {
 					return ErrConflict
 				}
@@ -214,15 +221,18 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 					}
 				}
 			}
-			event, err = s.unpublishLocked(ctx, tx, transition, revision)
-			if err != nil {
-				return err
+			if current.PublishedRevision != nil {
+				revision = *current.PublishedRevision
+				event, err = s.unpublishLocked(ctx, tx, transition, revision)
+				if err != nil {
+					return err
+				}
+				current.PublishedRevision, current.Path, current.Visibility = nil, nil, nil
+				current.Generation++
+				current.Version++
 			}
 			outcome = "content.unpublished"
-			current.PublishedRevision, current.Path, current.Visibility = nil, nil, nil
-			current.Generation++
 		}
-		current.Version++
 		access.Status = current
 		access.Release.committed = true
 		if err = s.siteOperationEvent(ctx, tx, access.Release, "operation_committed", "committed"); err != nil {
@@ -241,4 +251,29 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		return PublicationOperationResult{}, err
 	}
 	return result, nil
+}
+
+// cancelDraftSchedule runs under the item lock after the schedule lock attempt.
+// A first schedule can win the item lock after a miss. Recheck without taking
+// a schedule lock in reverse order.
+func (s *Store) cancelDraftSchedule(ctx context.Context, tx *sql.Tx, change PublicationChange, pending PublicationSchedule, expected int64) error {
+	if expected > 0 {
+		_, err := s.cancelScheduleLocked(ctx, tx, pending, expected)
+		return err
+	}
+	if pending.State == "pending" {
+		return ErrConflict
+	}
+	if pending.ID == uuid.Nil {
+		var exists bool
+		err := tx.QueryRowContext(ctx, s.bind("SELECT EXISTS(SELECT 1 FROM publication_schedules WHERE site_id=? AND content_id=? AND state='pending')"),
+			s.id(change.SiteID), s.id(change.ContentID)).Scan(&exists)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return ErrConflict
+		}
+	}
+	return nil
 }

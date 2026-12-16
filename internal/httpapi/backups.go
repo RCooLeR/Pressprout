@@ -18,6 +18,7 @@ const (
 )
 
 type backupStatusEntry struct {
+	Manageable     bool       `json:"manageable"`
 	Name           string     `json:"name"`
 	State          string     `json:"state"`
 	CreatedAt      *time.Time `json:"created_at,omitempty"`
@@ -94,6 +95,7 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 			created := bundle.Summary.CreatedAt
 			entry.State, entry.CreatedAt, entry.Engine = "complete", &created, string(bundle.Summary.Engine)
 			entry.ThisSite = bundle.Summary.SiteID == a.siteID
+			entry.Manageable = entry.ThisSite && backupjob.ValidBundleName(bundle.Name)
 			entry.Modules, entry.InventoryBytes = bundle.Summary.Modules, bundle.Summary.InventoryBytes
 		case bundle.Incomplete:
 			entry.State = "incomplete"
@@ -156,6 +158,22 @@ func (a *API) backupJobStatus(w http.ResponseWriter, r *http.Request, p access.P
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	writeJSON(w, http.StatusOK, job)
+}
+
+func (a *API) verifyBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Checking a backup requires a site-wide operator grant.")
+		return
+	}
+	if a.backupJobs == nil {
+		problem(w, http.StatusConflict, "backups-disabled", "Start Pressprout with --backup-dir to manage backups.")
+		return
+	}
+	if err := a.backupJobs.VerifyBundle(r.Context(), r.PathValue("name")); err != nil {
+		problem(w, http.StatusUnprocessableEntity, "invalid-bundle", "Backup verification failed. Check the manifest, inventory and files before rotating older backups.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {

@@ -218,7 +218,7 @@ func TestEveryNotificationNamesItsAudience(t *testing.T) {
 		}
 	}
 	optional := Optional()
-	if len(optional) != 3 || optional[0].Key != NewDeviceSignIn || optional[1].Key != ReviewRequested || optional[2].Key != ContentPublished {
+	if len(optional) != 4 || optional[0].Key != NewDeviceSignIn || optional[1].Key != ReviewRequested || optional[2].Key != ReviewDecided || optional[3].Key != ContentPublished {
 		t.Fatalf("optional notifications: %+v", optional)
 	}
 }

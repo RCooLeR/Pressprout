@@ -23,6 +23,8 @@
   "discussion.submit": "Submit for moderation",
   "discussion.pending": "Thank you. Your comment is awaiting moderation.",
   "discussion.restart": "Return to discussion",
+  "discussion.parent-unavailable": "The comment you replied to is unavailable. You can submit your draft as a separate comment below.",
+  "discussion.duplicate": "We already received this comment. You do not need to submit it again.",
   "discussion.conflict": "This submission conflicts with an earlier one. Return to the discussion to start again.",
   "discussion.invalid": "Check your display name and comment, or return to the discussion to choose an available comment to reply to.",
   "discussion.rate-limit": "Too many comments have been submitted. Try again later.",

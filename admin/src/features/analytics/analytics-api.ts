@@ -22,7 +22,7 @@ export interface Totals {
 
 // Days are counted in the site time zone. Entrances are the page views that arrived from another
 // site or with no referrer (direct_views + referred_views).
-export interface DayTotals extends Totals {date: string; not_found: number; entrances: number}
+export interface DayTotals extends Totals {date: string; not_found_expired?: boolean; not_found: number; entrances: number}
 export interface RangeTotals extends Totals {not_found: number; entrances: number}
 
 export type ArticleStatus = "published" | "unpublished" | "deleted";
@@ -60,7 +60,7 @@ export interface Overview {
   top_searches: SearchTerm[];
   hidden_terms: number;
   hidden_searches: number;
-  retention: {days: number; search_days: number; not_found_days: number; term_threshold: number};
+  retention: {not_found_from: string; search_from: string; days: number; search_days: number; not_found_days: number; term_threshold: number};
 }
 
 interface Page<T> {from: string; to: string; page: number; per_page: number; total: number; items: T[]}
@@ -72,6 +72,7 @@ export interface ReferrersPage extends Page<ReferrerViews> {
 }
 export interface ListingsPage extends Page<Listing> {listing_views: number}
 export interface SearchesPage extends Page<SearchTerm> {
+  search_from: string;
   hidden_terms: number; hidden_searches: number; searches: number; empty_searches: number; other_searches: number; threshold: number; search_days: number;
 }
 

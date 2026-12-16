@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "صفحهٔ {page} · {count} رکورد",
     "Settings saved. Consent controls are still active.": "تنظیمات ذخیره شد. گزینه‌های مدیریت رضایت همچنان فعال‌اند.",
     "Settings saved. Could not verify whether consent controls are off.": "تنظیمات ذخیره شد. بررسی غیرفعال بودن گزینه‌های مدیریت رضایت ممکن نشد.",
-    "Retry disabling consent": "تلاش دوباره برای غیرفعال کردن رضایت‌گیری"
+    "Retry disabling consent": "تلاش دوباره برای غیرفعال کردن رضایت‌گیری",
+    "Receipt ID": "ثبت نام ID",
+    "View policy": "مشاهدهٔ سیاست",
+    "Policy unavailable": "سیاست در دسترس نیست"
   },
   "features/article-history/messages": {
     "Read revision history": "خواندن تاریخچه نسخه‌ها",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "استفاده از برنامهٔ احراز هویت",
     "Recovery code": "کد بازیابی",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "اعتبار این کلید راه‌اندازی به پایان رسیده است. راه‌اندازی را دوباره آغاز کنید و ورودی قدیمی را در برنامهٔ احراز هویت جایگزین کنید.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "این پیوند دعوت نامعتبر است یا منقضی شده است. در صفحهٔ ورود با نام کاربری خود درخواست بازنشانی گذرواژه بدهید یا از مدیر سایت بخواهید پیوند بازنشانی را بفرستد."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "این پیوند دعوت نامعتبر است یا منقضی شده است. در صفحهٔ ورود با نام کاربری خود درخواست بازنشانی گذرواژه بدهید یا از مدیر سایت بخواهید پیوند بازنشانی را بفرستد.",
+    "Loading sign-in options…": "در حال بارگیری گزینه‌های ورود…",
+    "Could not load sign-in options.": "بارگیری گزینه‌های ورود ممکن نشد.",
+    "Opening organization sign-in…": "در حال باز کردن ورود سازمانی…",
+    "Opening {provider}…": "در حال باز کردن {provider}…",
+    "Retry": "تلاش دوباره"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "تبدیل WordPress ACF متن",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "این زمینه تغییر کرده است. تغییر های خود را نگه دارید یا پس از ذخیره کردن پیشنهاد های جدید را درخواست کنید.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "فضای مرز با متن پر و خط ساختار را بدون تغییر نگه دارید.",
     "The request could not be completed.": "درخواست را نمی توان به پایان رسانید.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "پیش از افزودن متن به بدنه، کد HTML بدنه را اصلاح کنید یا تغییرات کد را برگردانید."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "پیش از افزودن متن به بدنه، کد HTML بدنه را اصلاح کنید یا تغییرات کد را برگردانید.",
+    "Stop": "متوقف"
   },
   "article-messages": {
     "Language": "زبان",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "پس گرفتن مقاله و لغو انتشار زمان‌بندی‌شده",
     "Withdraw and keep scheduled publication": "پس گرفتن مقاله و حفظ انتشار زمان‌بندی‌شده",
     "The restored draft omits terms no longer available in this language.": "پیش‌نویس بازیابی‌شده شامل اصطلاحاتی که دیگر به این زبان در دسترس نیستند نمی‌شود.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "بازبینی اصلی در دسترس نیست. ویرایش‌های شما همچنان در این مرورگر ذخیره شده‌اند، اما ادغام خودکار آن‌ها ممکن نیست."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "بازبینی اصلی در دسترس نیست. ویرایش‌های شما همچنان در این مرورگر ذخیره شده‌اند، اما ادغام خودکار آن‌ها ممکن نیست.",
+    "Publication notifications": "اعلان‌های انتشار",
+    "Follow this article": "دنبال کردن این مقاله",
+    "Enable Publications in your profile to receive email about articles you follow.": "برای دریافت ایمیل دربارهٔ مقاله‌هایی که دنبال می‌کنید، گزینهٔ انتشار را در نمایهٔ خود فعال کنید.",
+    "Manage preview links": "مدیریت پیوندهای پیش‌نمایش",
+    "Loading preview links…": "در حال بارگیری پیوندهای پیش‌نمایش…",
+    "No active preview links for this article in this session.": "در این نشست پیوند پیش‌نمایش فعالی برای این مقاله وجود ندارد.",
+    "Revision {revision} · expires {time}": "بازبینی {revision} · انقضا در {time}",
+    "Row {id}": "ردیف {id}",
+    "After publishing privately, set a publication password to give readers access.": "پس از انتشار خصوصی، برای دسترسی خوانندگان گذرواژهٔ انتشار تعیین کنید.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "این بخش‌های پیشنهاد خارجی هنوز به بررسی نیاز دارند: {parts}. اگر اکنون ذخیره کنید، دیگر به این تغییرات دسترسی نخواهید داشت. در هر صورت ذخیره کنید یا برای بازگشت به بررسی، لغو کنید.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "فقط فیلدهای ترجمه‌شده را می‌توان ارسال کرد. ورودی JSON فیلد سفارشی را بررسی کنید",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند."
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",
@@ -650,7 +671,9 @@
     "New publication password": "رمز عبور جدید انتشار",
     "Change password": "تغییر رمز عبور",
     "Set password": "رمز عبور",
-    "Remove password": "حذف گذرواژه"
+    "Remove password": "حذف گذرواژه",
+    "The published edition changed.": "نسخهٔ منتشرشده تغییر کرده است.",
+    "Refresh publication details": "تازه‌سازی جزئیات انتشار"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "موبایل",
     "{count} / {limit} characters": "{count} / {limit} شخصیت",
     "Only accounts with the SEO capability change these fields.": "فقط حساب‌هایی که توانایی SEO دارند این فیلدها را تغییر می‌دهند.",
-    "Suggested snippet from article text": "گزیدهٔ پیشنهادی از متن مقاله"
+    "Suggested snippet from article text": "گزیدهٔ پیشنهادی از متن مقاله",
+    "Canonical page": "صفحهٔ اصلی مرجع",
+    "Use this page": "استفاده از این صفحه"
   },
   "block-messages": {
     "Add media": "افزودن رسانه",
@@ -766,7 +791,9 @@
     "Body HTML": "خانه HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "این HTML نمی تواند به عنوان محتوای اصلی حفظ شود. تغییر کد را ادامه دهید یا این تغییرات کد را باز کنید.",
     "Revert code changes": "تغییر کد را باز کنید",
-    "Words: {count}": "تعداد بازدید : {count}"
+    "Words: {count}": "تعداد بازدید : {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "لنگرهای بلوک و تنظیمات طراحی در کد نمایش داده نمی‌شوند. پس از مرتب‌سازی دوبارهٔ محتوا، آن‌ها را در ویرایشگر بلوک بررسی کنید.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "ممکن است برخی لنگرها به چند بلوک تعلق داشته باشند. پیش از ذخیره جای آن‌ها را در ویرایشگر بلوک بررسی کنید."
   },
   "classic-images": {
     "Image: {name}": "تصویر : {name}",
@@ -913,7 +940,9 @@
     "Kept local · {path}": "خانه / {path}",
     "Detach edition": "نسخه های Detach",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "پیش‌نویس محلی",
+    "Incoming text": "متن ورودی"
   },
   "content-quality#screen": {
     "Queued for automatic check": "چمدان برای چک های اتوماتیک",
@@ -1090,7 +1119,10 @@
   "desk-language": {
     "Pressprout Admin": "مدیریت Pressprout",
     "Interface language": "زبان رابط کاربری",
-    "Browser default": "زبان مرورگر"
+    "Browser default": "زبان مرورگر",
+    "Loading {language}…": "در حال بارگیری {language}…",
+    "Could not load {language}.": "بارگیری {language} ممکن نشد.",
+    "Retry": "تلاش دوباره"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "تغییر به موضوع تاریک",
@@ -1115,7 +1147,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "جستجو برای مقالات...",
+    "Use up to eight distinct words and 256 bytes for article search.": "برای جست‌وجوی مقاله حداکثر هشت واژهٔ متفاوت و 256 بایت به کار ببرید.",
+    "Could not search articles.": "نمی توانم مقالات را جستجو کنم.",
+    "Retry article search": "تلاش دوباره برای جست‌وجوی مقاله",
+    "View all matching articles": "نمایش همهٔ مقاله‌های منطبق"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "تعداد تماس های بلاک: {count}",
@@ -1181,7 +1218,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1197,7 +1233,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "نمونه بندی خاموش شد.",
-    "HTML caching is disabled on this instance.": "ذخیره‌سازی HTML در حافظهٔ نهان در این نمونه غیرفعال است."
+    "HTML caching is disabled on this instance.": "ذخیره‌سازی HTML در حافظهٔ نهان در این نمونه غیرفعال است.",
+    "Clear all instance logs": "پاک کردن همهٔ گزارش‌های این نمونه",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "همهٔ گزارش‌های این نمونه پاک شوند؟ موارد پنهان‌شده با فیلترها و موارد قدیمی‌تر خارج از این نما نیز حذف می‌شوند."
   },
   "diagnostics": {
     "Module action": "مدل فعالیت",
@@ -1269,7 +1307,8 @@
     "Discussion policy changed. Check the current setting and save again.": "سیاست بحث تغییر کرده است. تنظیمات فعلی را بررسی کنید و دوباره ذخیره کنید.",
     "Discussion status updated.": "وضعیت بحث به روز رسانی شده است.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "این نظرات در حالی که شما آن را بررسی می کنید تغییر کرد. وضعیت فعلی را قبل از دوباره امتحان کنید بررسی کنید.",
-    "Pending comments": "دیدگاه‌های در انتظار تأیید"
+    "Pending comments": "دیدگاه‌های در انتظار تأیید",
+    "Open discussion for {title}": "باز کردن گفت‌وگوی «{title}»"
   },
   "download-limits": {
     "Grant quota": "سهمیه Grant",
@@ -1352,7 +1391,11 @@
     "Replace the pending actions shown above": "جایگزینی اقدامات در انتظارِ نمایش‌داده‌شده در بالا",
     "End at (optional)": "پایان در (مختار)",
     "End time occurrence": "پایان زمان اتفاق",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "انتخاب یک زمان پایان معتبر پس از انتشار. اگر زمان محلی تکرار شود، زمان آن را انتخاب کنید."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "انتخاب یک زمان پایان معتبر پس از انتشار. اگر زمان محلی تکرار شود، زمان آن را انتخاب کنید.",
+    "Schedule changed. Review this action before proposing a copy.": "زمان‌بندی تغییر کرده است. پیش از پیشنهاد یک کپی، این اقدام را بررسی کنید.",
+    "Propose refreshed copy": "پیشنهاد کپی به‌روز",
+    "Superseded": "جایگزین",
+    "Published, awaiting withdrawal": "منتشر شده، در انتظار لغو انتشار"
   },
   "editorial-review": {
     "Decision recorded": "تصمیم گیری ثبت شده",
@@ -1413,7 +1456,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "پس از درخواست بررسی، این بازبینی و همهٔ بازبینی‌های بعدی این مقاله پیش از انتشار به تأیید مستقل نیاز دارند.",
     "No independent publisher is available for this language.": "ناشر مستقلی برای این زبان در دسترس نیست.",
     "Update reviewer": "به‌روزرسانی بازبین",
-    "Reviewer updated.": "بازبین به‌روز شد."
+    "Reviewer updated.": "بازبین به‌روز شد.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "پیش‌نویس کنونی با آنچه اینجا می‌بینید متفاوت است. پیش از بررسی دوباره بارگیری کنید.",
+    "Reload draft": "بارگیری دوبارهٔ پیش‌نویس"
   },
   "editorial-tools": {
     "Loading editorial tools…": "ابزار های تبلیغاتی را به کار می برد...",
@@ -1487,7 +1532,8 @@
     "The proposed image is unavailable as a cover.": "تصویر پیشنهاد شده به عنوان پوشش قابل دسترسی نیست.",
     "The request could not be completed.": "درخواست را نمی توان به پایان رسانید.",
     "Only accounts with the SEO capability change these fields.": "فقط حساب‌هایی که توانایی SEO دارند این فیلدها را تغییر می‌دهند.",
-    "Discard proposal and replace external access token": "کنار گذاشتن پیشنهاد و جایگزینی توکن دسترسی خارجی"
+    "Discard proposal and replace external access token": "کنار گذاشتن پیشنهاد و جایگزینی توکن دسترسی خارجی",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "پیش از افزودن متن به بدنه، کد HTML بدنه را اصلاح کنید یا تغییرات کد را برگردانید."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1640,7 +1686,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "تا وقتی ماژول تحلیل روشن است، بازدید مقاله‌ها و جستجوهای سایت شمرده می‌شوند. خاموش کردن آن در تنظیمات › ماژول‌ها آمار شمرده‌شده را نگه می‌دارد.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "مدت نگهداری عبارت‌های جست‌وجوی این بازه به پایان رسیده است.",
+    "Search terms cover {from} to {to}.": "عبارت‌های جست‌وجو بازهٔ {from} تا {to} را پوشش می‌دهند.",
+    "404 counts cover {from} to {to}.": "آمار خطاهای 404 بازهٔ {from} تا {to} را پوشش می‌دهد.",
+    "All listed paths are hidden by the bot filter.": "فیلتر ربات‌ها همهٔ مسیرهای فهرست را پنهان کرده است.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "در فهرست حداکثر 100 مسیر رتبه‌بندی می‌شوند. فایل CSV در بخش ابزارها همهٔ مسیرهای نگهداری‌شده را در بر دارد.",
+    "404 history has expired for this period.": "مدت نگهداری سابقهٔ خطاهای 404 این بازه به پایان رسیده است."
   },
   "features/content/library/library-messages": {
     "All": "همه",
@@ -1669,14 +1721,10 @@
     "All languages": "همه زبان ها",
     "Filter by category": "فیلترهای طبق دسته بندی",
     "All categories": "همه دسته بندی ها",
-    "Filter by author": "فیلتر توسط نویسنده",
-    "All authors": "همه نویسنده ها",
     "Filter by date": "فیلترهای تاریخ",
     "All dates": "همه تاریخ ها",
     "Filter": "فیلتر",
-    "Unknown author": "نویسنده ناشناخته",
     "Title": "عنوان",
-    "Author": "نویسنده",
     "Type": "نوع",
     "Categories": "دسته بندی",
     "Languages": "زبان‌ها",
@@ -1759,7 +1807,18 @@
     "No matching articles in Trash.": "مقالهٔ مطابقی در زباله‌دان نیست.",
     "Manage the pending schedule in Edit.": "زمان‌بندی در انتظار را در «ویرایش» مدیریت کنید.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "از این مقاله رد شدیم. پیش از خصوصی کردن آن، زمان‌بندی در انتظار را در «ویرایش» مدیریت کنید.",
-    "Draft revision {revision} saved. Could not change the status.": "بازبینی {revision} پیش‌نویس ذخیره شد. تغییر وضعیت ممکن نشد."
+    "Draft revision {revision} saved. Could not change the status.": "بازبینی {revision} پیش‌نویس ذخیره شد. تغییر وضعیت ممکن نشد.",
+    "Filter by owner": "فیلتر بر اساس مالک",
+    "All owners": "همهٔ مالکان",
+    "Unknown owner": "مالک نامشخص",
+    "Owner": "مالک",
+    "Transfer ownership": "انتقال مالکیت",
+    "New owner": "مالک جدید",
+    "Transfer {count} selected to {owner}": "انتقال {count} مورد انتخاب‌شده به {owner}",
+    "Show more users": "نمایش کاربران بیشتر",
+    "Complete the pending review before changing the owner.": "پیش از تغییر مالک، بازبینی معلق را کامل کنید.",
+    "This account already owns the article.": "این حساب از قبل مالک مقاله است.",
+    "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -2231,7 +2290,11 @@
     "Product reference": "ارجاع محصول",
     "Select an approved product offer.": "یک پیشنهاد محصول تأییدشده انتخاب کنید.",
     "Refresh patterns": "تازه‌سازی الگوها",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "بلوک {number} در «{title}» به بخشی پیوند دارد که اینجا در دسترس نیست. برای درج الگو جایگزینی انتخاب کنید."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "بلوک {number} در «{title}» به بخشی پیوند دارد که اینجا در دسترس نیست. برای درج الگو جایگزینی انتخاب کنید.",
+    "Detach section": "بخش جداگانه",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "این تبدیل به {needed} مورد در فهرست نیاز دارد. ظرفیت باقی‌مانده: {remaining}.",
+    "Current name: {title}": "نام کنونی: {title}",
+    "Overwrite current name": "جایگزینی نام کنونی"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2387,7 +2450,9 @@
     "Dismiss": "بستن",
     "Your editing session expired. Try taking over again.": "نشست ویرایش شما منقضی شد. دوباره برای در دست گرفتن ویرایش تلاش کنید.",
     "This account cannot edit this article.": "این حساب نمی‌تواند این مقاله را ویرایش کند.",
-    "Could not take over. Try again.": "در دست گرفتن ویرایش ممکن نشد. دوباره تلاش کنید."
+    "Could not take over. Try again.": "در دست گرفتن ویرایش ممکن نشد. دوباره تلاش کنید.",
+    "Could not refresh the draft. Newer edits may be missing.": "تازه‌سازی پیش‌نویس ممکن نشد. شاید برخی ویرایش‌های تازه نمایش داده نشوند.",
+    "Retry live update": "تلاش دوباره برای به‌روزرسانی زنده"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "چک های SEO",
@@ -2855,7 +2920,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "این قالب در جای دیگری تغییر کرده است. پیش‌نویس خود را با متن ذخیره‌شده در زیر مقایسه کنید.",
     "Reapply draft": "اعمال دوبارهٔ پیش‌نویس",
     "Keep only one route for {sender}.": "فقط یک مسیر برای {sender} نگه دارید.",
-    "The message content has expired and cannot be resent.": "محتوای پیام منقضی شده است و امکان ارسال دوبارهٔ آن وجود ندارد."
+    "The message content has expired and cannot be resent.": "محتوای پیام منقضی شده است و امکان ارسال دوبارهٔ آن وجود ندارد.",
+    "Review decision": "بررسی تصمیم گیری",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "هنگامی که بازبین نسخه را تأیید کند یا تغییر بخواهد، برای درخواست‌کنندهٔ بازبینی فرستاده می‌شود.",
+    "Reviewed revision number": "شمارهٔ نسخهٔ بررسی‌شده"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "این نسخه در دسترس نیست.",
@@ -2983,7 +3051,6 @@
     "Remove {name}": "حذف {name}",
     "Save poster and subtitles": "ذخیره پوستر و زیرنویس",
     "Poster and subtitles saved.": "پوستر و زیرنویس ذخیره شد.",
-    "Use each language only once.": "از هر زبان فقط یک بار استفاده کنید.",
     "Version retracted from editors.": "نسخه ای که از نویسندگان حذف شده است.",
     "Public featured image prepared.": "تصویر عمومی آماده شده",
     "Public featured image revoked.": "تصویر عمومی حذف شده است.",
@@ -3035,7 +3102,14 @@
     "Approve inline image": "تأیید تصویر درون‌متنی",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "این تصویر روی جلد از دید بازدیدکنندگان پنهان است. با تأیید، تصویر بلافاصله در سراسر سایت در دسترس قرار می‌گیرد، حتی اگر ذخیرهٔ زیرنویس ناموفق باشد.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "ویرایشگر دیگری تصویر روی جلد یا زیرنویس را تغییر داده است. پیش از بارگذاری مجدد، تغییرات خود را کپی کنید.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "نسخهٔ جدید جای این فایل را در کتابخانه حفظ می‌کند و متن جایگزین، زیرنویس‌ها، توضیحات و حقوق را از تازه‌ترین نسخه ({source}) کپی می‌کند. سپس می‌توانید این اطلاعات را ویرایش کنید. هر مقاله تا زمانی که ویرایشگری نسخه را جایگزین کند، همان نسخهٔ قبلی خود را به کار می‌برد."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "نسخهٔ جدید جای این فایل را در کتابخانه حفظ می‌کند و متن جایگزین، زیرنویس‌ها، توضیحات و حقوق را از تازه‌ترین نسخه ({source}) کپی می‌کند. سپس می‌توانید این اطلاعات را ویرایش کنید. هر مقاله تا زمانی که ویرایشگری نسخه را جایگزین کند، همان نسخهٔ قبلی خود را به کار می‌برد.",
+    "{count} of {limit} selected": "{count} از {limit} انتخاب شده",
+    "Deselect extra files before continuing.": "پیش از ادامه، فایل‌های اضافه را از انتخاب خارج کنید.",
+    "Continue without unavailable defaults": "ادامه بدون مقادیر پیش‌فرضی که در دسترس نیستند",
+    "Track type": "نوع مسیر",
+    "Captions": "زیرنویس ویژهٔ ناشنوایان",
+    "Tracks remaining: {count}": "مسیرهای باقی‌مانده: {count}",
+    "Use each language only once per track type.": "برای هر نوع مسیر از هر زبان فقط یک بار استفاده کنید."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3243,7 +3317,8 @@
     "Selected locations will change when you save this menu with items.": "وقتی این فهرست را همراه با آیتم‌ها ذخیره کنید، جایگاه‌های انتخابی تغییر می‌کنند.",
     "Add an item before assigning this menu to a display location.": "پیش از اختصاص این فهرست به جایگاه نمایش، یک آیتم اضافه کنید.",
     "The menu was saved, but its display locations could not be updated.": "فهرست ذخیره شد، اما به‌روزرسانی جایگاه‌های نمایش آن ممکن نشد.",
-    "Retry display locations": "تلاش دوباره برای به‌روزرسانی جایگاه‌های نمایش"
+    "Retry display locations": "تلاش دوباره برای به‌روزرسانی جایگاه‌های نمایش",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "اگر منویی اختصاص ندهید، این جایگاه همچنان منوی دارای همان کلید را نشان می‌دهد. در مدیریت جایگاه‌ها منوی دیگری انتخاب کنید."
   },
   "features/overview/overview-messages": {
     "Overview": "نمای کلی",
@@ -3330,8 +3405,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "هیچ یک از فایل های پشتیبان برای میز تنظیم نشده است.",
     "The backup folder cannot be read.": "فایل های پشتیبان نمی توانند بخوانند.",
-    "No complete backup of this site yet.": "هنوز هیچ یک از این سایت ها را پشتیبان نمی کنند.",
-    "Latest complete backup: {date}": "آخرین بازاریابی کامل: {date}",
     "No mail worker has reported recently.": "هیچ کارمند پست به تازگی گزارش داده نشده است.",
     "The mail workers have no transport configured.": "کارگران پست هیچ حمل و نقل تنظیم نشده است.",
     "Unknown outcome: {unknown} · Failed: {failed}": "نتایج ناشناخته: {unknown} · شکست: {failed}",
@@ -3355,7 +3428,11 @@
     "Top articles": "مقالات برتر",
     "No views in the last 7 days.": "هیچ دیدگاهی در 7 روز گذشته وجود ندارد.",
     "View all statistics": "مشاهده تمام آمار",
-    "Could not load the statistics.": "نمی توانم آمار را بفرستم."
+    "Could not load the statistics.": "نمی توانم آمار را بفرستم.",
+    "Overdue publications": "انتشارهای عقب‌افتاده",
+    "Still pending since {date}": "از {date} همچنان در انتظار",
+    "No backup manifest for this site yet.": "هنوز فهرست مشخصات نسخهٔ پشتیبان برای این سایت وجود ندارد.",
+    "Latest backup manifest: {date}": "جدیدترین فهرست مشخصات نسخهٔ پشتیبان: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "درخت صفحه‌ها",
@@ -3479,7 +3556,9 @@
     "Spaces left in the tree: {remaining}": "ظرفیت باقی‌مانده در درخت: {remaining}",
     "Select fewer pages to fit the tree.": "برای جا شدن در درخت، صفحه‌های کمتری انتخاب کنید.",
     "Menu language": "زبان Menu",
-    "Pages without a menu in their language show no navigation links.": "صفحه‌هایی که به زبان خود فهرست ندارند، پیوندهای پیمایش را نشان نمی‌دهند."
+    "Pages without a menu in their language show no navigation links.": "صفحه‌هایی که به زبان خود فهرست ندارند، پیوندهای پیمایش را نشان نمی‌دهند.",
+    "Position {position}.": "جایگاه {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "درخت صفحه‌ها تغییر کرده است. پیش از ذخیرهٔ دوباره تنظیمات ارثی به‌روز‌شده را بررسی کنید."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3928,7 +4007,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "به ارث رسیده"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4137,7 +4217,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "رزرو {name} لغو و کلید و نشانی‌های آن آزاد شوند؟",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "آیا {name} از فهرست حذف شود؟ نصب و مسیرهای مستقرشده دست‌نخورده می‌مانند.",
     "Directory entry removed.": "ورودی از فهرست حذف شد.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "حذف این ورودی ممکن نشد. فهرست سایت‌ها را تازه‌سازی کنید تا تغییرات را ببینید. پس از شروع آماده‌سازی، امکان لغو رزرو وجود ندارد."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "حذف این ورودی ممکن نشد. فهرست سایت‌ها را تازه‌سازی کنید تا تغییرات را ببینید. پس از شروع آماده‌سازی، امکان لغو رزرو وجود ندارد.",
+    "Installed, awaiting routing": "نصب شده، در انتظار مسیریابی",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "مسیرهای هر دو نشانی را با نگاشت سرورهای پشتیبان یا مسیریاب خارجی خود مستقر کنید. پیش از فعال‌سازی، صفحهٔ عمومی و ورود به پنل مدیریت را بررسی کنید.",
+    "Activate {name}": "فعالیت های {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "آیا هم صفحهٔ عمومی و هم ورود به پنل مدیریت {name} را بررسی کرده‌اید؟",
+    "Could not activate this site. Refresh sites and check the addresses.": "فعال‌سازی این سایت ممکن نشد. فهرست سایت‌ها را تازه کنید و نشانی‌ها را بررسی کنید.",
+    "Resume provisioning against the original database. This reservation is already bound.": "راه‌اندازی را با پایگاه دادهٔ اصلی ادامه دهید. این رزرو از قبل متصل شده است.",
+    "The reservation changed. Review its updated status.": "رزرو تغییر کرده است. وضعیت تازهٔ آن را بررسی کنید."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "لینک های دائمی",
@@ -4271,7 +4358,8 @@
     "Not ready": "آماده نیست",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "تغییرات روی همهٔ سرورها اعمال می‌شود. اطلاعات اتصال و مدل‌های نصب‌شده را مدیر سرور مدیریت می‌کند.",
     "Desired mode: {mode}": "حالت موردنظر: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "در برخی زبان‌ها جست‌وجو با رتبه‌بندی نتایج در دسترس است. در سایر زبان‌ها جست‌وجو با کلیدواژه انجام می‌شود."
+    "Ranked search is available in some languages. Other languages use keyword search.": "در برخی زبان‌ها جست‌وجو با رتبه‌بندی نتایج در دسترس است. در سایر زبان‌ها جست‌وجو با کلیدواژه انجام می‌شود.",
+    "Last successful build": "آخرین ساخت موفق نمایه"
   },
   "features/settings/settings-messages": {
     "General": "ژنرال",
@@ -4325,7 +4413,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "نظرات جدید در فیلتر منتظر از بخش بحث مقاله تا زمانی که کسی آنها را تایید می کند منتظر است.",
     "Comments per group: {client} · across the site: {site}": "نظرات بر اساس گروه: {client} · در سراسر سایت: {site}",
     "Administration email address": "آدرس ایمیل مدیریت",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "نشان داده شده به کارآفرینان به عنوان تماس سایت. Pressprout هیچ ایمیل ای به آن نمی فرستد، هر آگهی نامگذاری می کند.",
     "Enter one address such as owner@example.com, or leave it empty.": "یک آدرس مانند owner@example.com را وارد کنید یا آن را خالی بگذارید.",
     "Timezone": "ساعت",
     "Universal time is {time}.": "زمان جهانی {time} است.",
@@ -4341,7 +4428,18 @@
     "Custom {format}": "گربه {format}",
     "Preview:": "پیش بینی :",
     "Use at least one format letter, on one line, up to 64 characters.": "حداقل یک نامه در یک خط، تا 64 شخصیت استفاده کنید.",
-    "Latest saved date and time settings": "آخرین تاریخ و زمان ذخیره شده"
+    "Latest saved date and time settings": "آخرین تاریخ و زمان ذخیره شده",
+    "Email and date settings saved. Site titles and taglines were not saved.": "تنظیمات ایمیل و تاریخ ذخیره شد. عنوان‌ها و شعارهای سایت ذخیره نشدند.",
+    "Removed language: {language}": "زبان حذف‌شده: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "این زبان حذف شده است. پیش از کنار گذاشتن ویرایش‌ها، متن مورد نیاز را کپی کنید.",
+    "Discard edits for {language}": "کنار گذاشتن ویرایش‌های {language}",
+    "Pending administration email": "ایمیل مدیریت در انتظار تأیید",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "کد ارسال‌شده به {email} را ظرف 24 ساعت وارد کنید. نشانی فعلی تا زمان تأیید فعال می‌ماند.",
+    "Confirmation code": "کد تأیید",
+    "Confirm address": "تأیید نشانی",
+    "Resend code": "ارسال دوبارهٔ کد",
+    "Cancel address change": "لغو تغییر نشانی",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "اعلان‌های سایت به این نشانی فرستاده می‌شوند. وقتی اعلان‌ها فعال‌اند، نشانی جدید باید پیش از دریافت اعلان تأیید شود."
   },
   "features/settings/modules-messages": {
     "Modules": "ماژول‌ها",
@@ -4543,7 +4641,6 @@
     "Which articles": "چه مقالات",
     "Published and drafts": "منتشر شده و طرح ها",
     "Published only": "منتشر شده تنها",
-    "Never published drafts": "هیچوقت چاپ شده پروژه",
     "All content types": "تمامی انواع محتوای",
     "Content types to export": "انواع محتوا برای صادرات",
     "Download WXR": "دانلود WXR",
@@ -4551,8 +4648,6 @@
     "The backups folder could not be read.": "فایل های پشتیبان نمی توانستند بخوانند.",
     "Loading backups…": "دانلود Backup...",
     "Could not load the backup status.": "نمی توانم وضعیت پشتیبان را بارگذاری کنم.",
-    "Latest complete backup of this site: {date} ({relative}).": "آخرین بازاریابی کامل این سایت: {date} ( {relative} ).",
-    "No complete backup of this site is in the backups folder.": "هیچ یک از این سایت ها در صفحه Backup Backup وجود ندارد.",
     "Bundles in the backups folder": "دانلود باند ها در Backups",
     "Bundle": "باندل",
     "Created at": "ایجاد شده در",
@@ -4560,7 +4655,6 @@
     "Modules": "ماژول",
     "Inventory": "اختراع",
     "State": "دولت",
-    "Complete": "کامل",
     "Another site": "سایت دیگری",
     "No manifest": "بدون نشان",
     "Unreadable manifest": "نامناسب Manifesto",
@@ -4665,7 +4759,25 @@
     "Older imports": "درون‌ریزی‌های قدیمی‌تر",
     "Details omitted from the report: {count}": "تعداد جزئیات حذف‌شده از گزارش: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "این قاعده در جای دیگری تغییر کرده است. در فهرست تازه‌شده «ویرایش» را انتخاب کنید، آخرین مقادیر را بررسی کنید و تغییرات خود را دوباره اعمال کنید.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "نتیجهٔ پشتیبان‌گیری {bundle} مشخص نیست. پیش از تلاش دوباره، پوشه را تازه‌سازی و بسته را بررسی کنید."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "نتیجهٔ پشتیبان‌گیری {bundle} مشخص نیست. پیش از تلاش دوباره، پوشه را تازه‌سازی و بسته را بررسی کنید.",
+    "Currently unpublished": "در حال حاضر منتشر نشده",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "فقط تصاویر عمومی درون متن گنجانده می‌شوند. هنگام درون‌ریزی پیوست‌ها، سایت مبدأ را در دسترس نگه دارید. برای انتقال فیلدها میان سایت‌های Pressprout از بسته‌های محتوا استفاده کنید.",
+    "Retry export preview": "تلاش دوباره برای پیش‌نمایش برون‌بری",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "مقاله‌ها: {articles}. جایگاه‌های ازدست‌رفتهٔ صفحه‌ها: {positions}. ردیف‌های فیلد نادیده‌گرفته‌شده: {fields}. تصاویر درون‌متنی نادیده‌گرفته‌شده: {images}.",
+    "Preparing export preview…": "در حال آماده‌سازی پیش‌نمایش برون‌بری…",
+    "Latest backup manifest for this site: {date} ({relative}).": "جدیدترین فهرست مشخصات نسخهٔ پشتیبان این سایت: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "در پوشهٔ پشتیبان‌ها فهرست مشخصات نسخهٔ پشتیبان این سایت وجود ندارد.",
+    "Manifest only": "فقط فهرست مشخصات",
+    "Verify files": "بررسی فایل‌ها",
+    "Checking backup {name}…": "در حال بررسی نسخهٔ پشتیبان {name}…",
+    "Inventory and files verified for {name}.": "فهرست و فایل‌های {name} تأیید شدند.",
+    "Could not verify {name}. Keep older backups until you check the files.": "تأیید {name} ممکن نشد. تا بررسی فایل‌ها نسخه‌های پشتیبان قدیمی‌تر را نگه دارید.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "نام این پوشه را روی سرور به نامی مانند Before-upgrade تغییر دهید و سپس صفحه را تازه کنید.",
+    "This redirect already exists. Use Change status to edit it.": "این تغییر مسیر از قبل وجود دارد. برای ویرایش آن از «تغییر وضعیت» استفاده کنید.",
+    "This address is already in use. Choose a different source path.": "این نشانی در حال استفاده است. مسیر مبدأ دیگری انتخاب کنید.",
+    "All listed paths are hidden by the bot filter.": "فیلتر ربات‌ها همهٔ مسیرهای فهرست را پنهان کرده است.",
+    "Next 100 paths": "100 مسیر بعدی",
+    "Previous 100 paths": "100 مسیر قبلی"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "تاکسی ها",
@@ -4778,7 +4890,12 @@
     "This address names no taxonomy.": "این آدرس نام taxonomy نیست.",
     "Current parent": "والد فعلی",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "فیلدهای سفارشی ذخیره‌شده و تغییر مسیرها از نشانی‌های پیشین بایگانی به این زبان حذف خواهند شد.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "زیردسته‌ها فقط با حذف آخرین ترجمهٔ دستهٔ والد خود یک سطح بالاتر می‌روند."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "زیردسته‌ها فقط با حذف آخرین ترجمهٔ دستهٔ والد خود یک سطح بالاتر می‌روند.",
+    "Tags merged.": "برچسب‌ها ادغام شدند.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "«{source}» در «{target}» به زبان {language} ادغام شود؟ مقاله‌ها: {articles}. زمان‌بندی‌ها: {schedules}. پیوندهای منو: {links}. برچسب مبدأ و نشانی‌های بایگانی آن حذف می‌شوند.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "ادغام برچسب‌ها ممکن نشد. پیش از تلاش دوباره برچسب‌های کنونی و کاربردشان را بررسی کنید.",
+    "Merge into": "ادغام در",
+    "Merge tags": "ادغام برچسب‌ها"
   },
   "features/themes/themes-messages": {
     "Themes": "موضوعات",
@@ -5020,7 +5137,9 @@
     "Enter font families separated by commas; quote names with spaces.": "در قسمت های مختلف، نام های مختلف را با فضای تقسیم کنید.Cite names with spaces.",
     "Choose one of the options.": "یکی از گزینه ها را انتخاب کنید.",
     "Review restore to default": "بررسی بازگردانی به حالت پیش‌فرض",
-    "Save or discard changes before activating a release.": "پیش از فعال کردن نسخه، تغییرات را ذخیره کنید یا کنار بگذارید."
+    "Save or discard changes before activating a release.": "پیش از فعال کردن نسخه، تغییرات را ذخیره کنید یا کنار بگذارید.",
+    "View release {version}": "مشاهدهٔ انتشار {version}",
+    "Reinstall this exact release to roll back.": "برای بازگشت، دقیقاً همین نسخه را دوباره نصب کنید."
   },
   "features/types/types-messages": {
     "All types": "همه نوع",
@@ -5475,7 +5594,11 @@
     "Hide from editor": "پنهان کردن از ویرایشگر",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "مقادیر همچنان در دسترس پوسته‌ها و API می‌مانند. فقط فیلدهای اختیاری را می‌توان پنهان کرد که مقدار پیش‌فرض ندارند و هیچ قاعده‌ای به آن‌ها وابسته نیست.",
     "New fields on a registered type must be optional.": "فیلدهای جدید در یک نوع ثبت‌شده باید اختیاری باشند.",
-    "A saved optional field can become required only with conditional logic.": "فقط با منطق شرطی می‌توان یک فیلد اختیاری ذخیره‌شده را الزامی کرد."
+    "A saved optional field can become required only with conditional logic.": "فقط با منطق شرطی می‌توان یک فیلد اختیاری ذخیره‌شده را الزامی کرد.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "هر دو ویراستار عنوان را تغییر داده‌اند. با نگه داشتن ویرایش‌های شما «{title}» جایگزین می‌شود.",
+    "Author credits": "نام نویسندگان",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "نام‌ها را به ترتیب نمایش، هر کدام در یک سطر وارد کنید. این نام‌های عمومی مستقل از مالک مقاله هستند.",
+    "Add author credits": "افزودن نام نویسندگان"
   },
   "features/users/identity-messages": {
     "Add role": "نقش اضافه کنید",
@@ -5617,7 +5740,6 @@
     "Review requests": "بررسی درخواست ها",
     "When someone asks you, or everyone who may publish, to review a draft.": "وقتی کسی از شما یا هر کسی که ممکن است منتشر کند، می خواهد یک طرح را بررسی کند.",
     "Publications": "انتشارات",
-    "When someone else publishes your article, or a scheduled publication goes live.": "وقتی کسی دیگری مقاله شما را منتشر می کند، یا یک انتشار برنامه ریزی شده زنده می شود.",
     "Save notifications": "Save اطلاع رسانی",
     "Notifications saved.": "خبرهای نجات یافته",
     "Check your current password and try again.": "رمز عبور فعلی خود را بررسی کنید و دوباره سعی کنید.",
@@ -5625,7 +5747,10 @@
     "Your notifications changed in another window. Reload the page.": "اطلاعات شما در یک پنجره دیگر تغییر کرده است. صفحه را دوباره بارگذاری کنید.",
     "Too many attempts. Wait a while and try again.": "تلاش های زیاد کمی صبر کنید و دوباره سعی کنید.",
     "Could not save your notifications.": "نمی توان از اطلاع های شما نجات داد.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "هشدار های امنیتی در مورد آدرس بازسازی و تصدیق کننده همیشه به آدرس بازسازی شما می روند."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "هشدار های امنیتی در مورد آدرس بازسازی و تصدیق کننده همیشه به آدرس بازسازی شما می روند.",
+    "Review decisions": "تصمیم‌های بازبینی",
+    "When a reviewer approves your revision or requests changes.": "وقتی بازبین نسخهٔ شما را تأیید کند یا تغییر بخواهد.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "وقتی شخص دیگری مقاله‌ای را که متعلق به شماست یا دنبال می‌کنید منتشر کند، یا مقاله طبق زمان‌بندی منتشر شود."
   },
   "features/users/users-messages": {
     "Users": "کاربران",
@@ -5878,7 +6003,13 @@
     "All languages or one language": "همهٔ زبان‌ها یا یک زبان",
     "An invitation or password reset link still works. Ask them to check their mail.": "پیوند دعوت یا بازنشانی گذرواژه هنوز معتبر است. از کاربر بخواهید ایمیل خود را بررسی کند.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "دستگاهتان را گم کرده‌اید؟ از مدیر دیگری بخواهید در بخش «کاربران» برنامهٔ احراز هویت شما را بازنشانی کند. مسئول سرور نیز می‌تواند پس از تأیید هویت شما دستور pressprout user authenticator-reset را اجرا کند.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "خروج از حساب در همهٔ مکان‌های دیگر ممکن نشد. برای تلاش دوباره، «خروج از حساب در همهٔ مکان‌های دیگر» را انتخاب کنید."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "خروج از حساب در همهٔ مکان‌های دیگر ممکن نشد. برای تلاش دوباره، «خروج از حساب در همهٔ مکان‌های دیگر» را انتخاب کنید.",
+    "Use up to 128 characters without control characters.": "حداکثر 128 نویسه بدون نویسه‌های کنترلی وارد کنید.",
+    "View owned articles": "مشاهدهٔ مقاله‌های تحت مالکیت",
+    "Staff display name": "نام نمایشی کارکنان",
+    "Leave blank to use your username in the staff directory.": "برای استفاده از نام کاربری خود در فهرست کارکنان این قسمت را خالی بگذارید.",
+    "Save display name": "ذخیرهٔ نام نمایشی",
+    "Display name saved.": "نام نمایشی ذخیره شد."
   },
   "field-default": {
     "Enter valid text without null characters.": "در این مقاله متن بدون حروف null وارد کنید.",
@@ -5989,7 +6120,15 @@
     "{agent}, on behalf of {editor}": "{agent}، از طرف {editor}",
     "{agent}, on behalf of a removed account": "{agent}، از طرف یک حساب حذف‌شده",
     "Assigned term IDs": "شناسه‌های اصطلاحات اختصاص‌یافته",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "بازیابی بازبینی {revision} ممکن نیست زیرا یک بخش قابل استفادهٔ مجدد برای همیشه حذف شده است."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "بازیابی بازبینی {revision} ممکن نیست زیرا یک بخش قابل استفادهٔ مجدد برای همیشه حذف شده است.",
+    "Selected historical shared edition": "نسخهٔ مشترک پیشین انتخاب‌شده",
+    "Comparison historical shared edition": "نسخهٔ مشترک پیشین برای مقایسه",
+    "Saved draft shared edition": "نسخهٔ مشترک پیش‌نویس ذخیره‌شده",
+    "The shared editions differ.": "نسخه‌های مشترک متفاوت‌اند.",
+    "Text changes from the selected revision": "تغییرات متن از بازبینی انتخاب‌شده",
+    "Block {number}": "بلوک {number}",
+    "Removed": "حذف شد",
+    "Added": "افزوده شد"
   },
   "image-picker-messages": {
     "Preview image": "تصویر پیش بینی",
@@ -6372,7 +6511,10 @@
     "Untitled article": "مقاله نامحدود",
     "Ends": "پایان",
     "Load more schedules": "برنامه های بیشتر را دانلود کنید",
-    "Load more schedules to see the rest of this day.": "برای دیدن ادامهٔ این روز، زمان‌بندی‌های بیشتری بارگیری کنید."
+    "Load more schedules to see the rest of this day.": "برای دیدن ادامهٔ این روز، زمان‌بندی‌های بیشتری بارگیری کنید.",
+    "Change time": "تغییر زمان",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "فقط زمان برنامه‌ریزی‌شده تغییر می‌کند. اقدام ذخیره‌شده، بازبینی، مسیر، وضعیت نمایش و زمان پایان ثابت می‌مانند.",
+    "Withdrawal if publication succeeds": "لغو انتشار در صورت موفقیت انتشار"
   },
   "schema-messages": {
     "text": "متن",
@@ -6660,7 +6802,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "اتصال این ویرایش قطع شود؟ اتصال دوباره به به‌روزرسانی امضاشدهٔ جدیدتری از همان مبدأ و دریافت دوبارهٔ رضایت نیاز دارد.",
     "Local excerpt": "چکیدهٔ محلی",
     "Incoming excerpt": "چکیدهٔ دریافتی",
-    "Renew subscription": "تمدید اشتراک"
+    "Renew subscription": "تمدید اشتراک",
+    "The proposal changed. Review generation {generation} before continuing.": "پیشنهاد تغییر کرده است. پیش از ادامه نسل {generation} را بررسی کنید."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "برچسب ها: با کمان",
@@ -6890,7 +7033,9 @@
     "Refresh extension availability": "تازه‌سازی وضعیت دسترسی افزونه",
     "The operation did not complete. Review your preserved draft before trying again.": "عملیات کامل نشد. پیش از تلاش دوباره، پیش‌نویس حفظ‌شدهٔ خود را بررسی کنید.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "مهلت عملیات به پایان رسید. پیش‌نویس شما حفظ شد. هر زمان آماده بودید دوباره تلاش کنید.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "این رکورد تغییر کرده است. پیش‌نویس شما حفظ شد. پیش از تلاش دوباره آن را بررسی کنید."
+    "This record changed. Your draft was preserved. Review it before trying again.": "این رکورد تغییر کرده است. پیش‌نویس شما حفظ شد. پیش از تلاش دوباره آن را بررسی کنید.",
+    "Loading installed extensions…": "در حال بارگیری افزونه‌های نصب‌شده…",
+    "Could not load installed extensions.": "بارگیری افزونه‌های نصب‌شده ممکن نشد."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "آمادگی برای خزنده‌ها",
@@ -7024,7 +7169,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "این تاریخ انقضا فقط برای HTTP معتبر است. برای MCP مدت اعتبار را به 30 روز یا کمتر از زمان ایجاد کاهش دهید.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "مهلت 30 روزهٔ MCP به پایان رسیده است. کلید جدیدی برای MCP ایجاد کنید.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "تعداد کلیدها به حد مجاز رسیده است. برای آزاد کردن ظرفیت کلیدهای فعال، کلیدهای بلااستفاده را باطل کنید. اگر ظرفیت نگهداری کلیدها پر است، تا پایان دورهٔ نگهداری سوابق کلیدها صبر کنید.",
-    "This key is inactive. Revoke it and create a replacement.": "این کلید غیرفعال است. آن را باطل کنید و کلید جایگزین بسازید."
+    "This key is inactive. Revoke it and create a replacement.": "این کلید غیرفعال است. آن را باطل کنید و کلید جایگزین بسازید.",
+    "Use {language}": "استفاده از {language}",
+    "Enter a language tag such as en-US.": "یک برچسب زبان مانند en-US وارد کنید."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "پیوند به یک نسخهٔ زبانی موجود",
@@ -7133,7 +7280,9 @@
     "Changes without approval": "تغییرات بدون تأیید",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "این عامل در محدودهٔ مجوزهای فعلی خود می‌تواند بدون تأیید، مطالب را منتشر یا از انتشار خارج کند، زمان‌بندی را تنظیم یا لغو کند، مقاله‌ها را به زباله‌دان منتقل کند، نوع محتوا بسازد، طرح‌واره‌ها را به‌روز کند، طرح‌ها را ذخیره کند و حافظه‌های نهان را پاک کند.",
     "Allow changes without approval": "اجازهٔ تغییر بدون تأیید",
-    "Require approval for changes": "الزام تأیید تغییرات"
+    "Require approval for changes": "الزام تأیید تغییرات",
+    "Publication may have changed. Check the article before retrying.": "ممکن است وضعیت انتشار تغییر کرده باشد. پیش از تلاش دوباره مقاله را بررسی کنید.",
+    "Show full value": "نمایش مقدار کامل"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7316,13 +7465,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "در حالت پیشرفته ممکن است برچسب‌های Google و Microsoft پیش از انتخاب بازدیدکنندگان بارگیری شوند. مجوزهای ذخیره‌سازی از سیگنال‌های رضایت تنظیم‌شده پیروی می‌کنند.",
+    "Can load before a choice": "ممکن است پیش از انتخاب بارگیری شود"
   },
   "queue#screen": {
     "Load more": "بارگذاری بیشتر",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7386,7 +7536,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "نتیجه",
-    "Duration": "طولانی"
+    "Duration": "طولانی",
+    "Retry failed jobs in {queue}": "تلاش دوباره برای کارهای ناموفق در {queue}",
+    "Retried {retried} · Skipped {skipped}": "تلاش دوباره {retried} · ردشده {skipped}",
+    "Delayed": "با تأخیر",
+    "Available at": "زمان دسترسی",
+    "Previous page": "صفحه قبلی",
+    "Next page": "صفحهٔ بعد",
+    "Ready or delayed": "آماده یا با تأخیر"
   },
   "audit#screen": {
     "Load more": "بارگذاری بیشتر",
@@ -7415,7 +7572,12 @@
     "Redirect removed": "تغییر مسیر حذف شد",
     "Host ID": "ID مهمان",
     "Deleted revisions": "بازبینی‌های حذف‌شده",
-    "Deleted audit entries": "ورودی‌های حذف‌شدهٔ گزارش ممیزی"
+    "Deleted audit entries": "ورودی‌های حذف‌شدهٔ گزارش ممیزی",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "برای دیدن درخواست‌ها و تصمیم‌های عامل‌ها به صندوق تأییدها بروید. در پاک‌سازی ممکن است درخواست‌ها هفت روز پس از تصمیم‌گیری حذف شوند.",
+    "Custom action": "اقدام سفارشی",
+    "Exact action": "نام دقیق اقدام",
+    "From site date": "از تاریخ به وقت سایت",
+    "Before site date": "پیش از تاریخ به وقت سایت"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7460,7 +7622,8 @@
     "Webhook updated.": "وب‌هوک به‌روز شد.",
     "Leave blank to keep the current signing secret.": "برای حفظ کلید محرمانهٔ فعلی امضا، این فیلد را خالی بگذارید.",
     "Enable the webhook before sending a test.": "پیش از ارسال آزمایشی، وب‌هوک را فعال کنید.",
-    "Delivery reference": "شناسهٔ پیگیری تحویل"
+    "Delivery reference": "شناسهٔ پیگیری تحویل",
+    "This webhook changed. Refresh the list and choose Edit again.": "این وب‌هوک تغییر کرده است. فهرست را تازه کنید و دوباره «ویرایش» را انتخاب کنید."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7504,7 +7667,8 @@
     "Turn off notifications": "خاموش کردن اعلان‌ها",
     "Disable": "Disable",
     "Form disabled.": "فرم غیرفعال شد.",
-    "Load more": "بارگذاری بیشتر"
+    "Load more": "بارگذاری بیشتر",
+    "Delete the form “{title}”?": "فرم «{title}» حذف شود؟"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7750,6 +7914,8 @@
     "Reconnect Google": "اتصال دوباره به Google",
     "Disconnect Google": "قطع اتصال به Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "اتصال به Google قطع شود و اطلاعات ورود ذخیره‌شده و گزارش‌های موجود در حافظهٔ نهان حذف شوند؟ برچسب‌های اندازه‌گیری این سایت در جای خود می‌مانند.",
-    "Google disconnected.": "اتصال به Google قطع شد."
+    "Google disconnected.": "اتصال به Google قطع شد.",
+    "Showing the previous report for {days} days.": "گزارش پیشین برای {days} روز نمایش داده می‌شود.",
+    "Referral counts are unavailable.": "آمار ارجاع‌ها در دسترس نیست."
   }
 }

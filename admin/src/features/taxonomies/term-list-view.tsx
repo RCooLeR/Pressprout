@@ -73,6 +73,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
 
   const deleteProblem = useCallback((term: Term, error: unknown): ReactNode => {
     const problem = termProblem(error);
+    if (problem.kind === "changed") return <>{t("Review the current term")} <bdi>{problem.current.label}</bdi></>;
     if (problem.kind === "in-use") return <>{t("“{name}” stays: some articles could not get a revision without it (articles: {articles}). Edit them, then delete it again.",
       {name: term.label, articles: problem.articles})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>;
     return <>{t("Could not delete “{name}”.", {name: term.label})} {problem.kind === "other" && <span lang="en">{problem.message}</span>}</>;
@@ -91,7 +92,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
     const problems: ReactNode[] = [];
     for (const term of chosen) {
       try {
-        const result = await deleteTerm(term.term_id, locale);
+        const result = await deleteTerm(term.term_id, locale, term);
         deleted += 1;
         changed.articles += result.articles;
         changed.menu_items += result.menu_items;

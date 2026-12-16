@@ -141,7 +141,9 @@ func prepareNetworkBackup(t *testing.T, ctx context.Context, source *storage.Sto
 	}
 	ready, err = source.CompleteNetworkProvision(ctx, installed.SiteID, ready.ProvisionKey, ready.SiteID, ready.HostID, readyDestination)
 	check(err)
-	if ready.Version != 2 || ready.ProvisionState != "ready" {
+	pending, err = source.NetworkProvision(ctx, installed.SiteID, pending.ProvisionKey)
+	check(err)
+	if ready.Version != 2 || ready.ProvisionState != "installed" {
 		t.Fatal("original completed provision is not ready")
 	}
 	expected := []storage.NetworkSite{first, second, ready, pending}

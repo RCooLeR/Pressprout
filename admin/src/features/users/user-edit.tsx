@@ -165,6 +165,9 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
         {outcome === "invalid" && <Notice tone="error" inline><p>{t("Use a role of this site and a language or article it has.")}</p></Notice>}
         {failure && <Notice tone="error" inline><p>{t("Could not save the grant.")} <span lang="en">{failure}</span></p></Notice>}
         <FormTable>
+          {user.display_name && <FormTableRow label={t("Staff display name")}>
+            {() => <bdi>{user.display_name}</bdi>}
+          </FormTableRow>}
           <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
             {control => <input {...control} className="form-control ps-users-short" value={user.username} readOnly/>}
           </FormTableRow>

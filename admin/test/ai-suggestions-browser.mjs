@@ -42,7 +42,7 @@ test("AI review requires consent and individual application, preserving edits an
   let remoteVersion = article.version;
   let currentSession = session;
   let sessionStatus = 200;
-  let delayed = false;
+  let delayed = false, reject = false;
   let release;
   let changes = [{field:"title", value:'Suggested <b data-ai-payload>title</b>'}];
   const server = createServer(async (request, response) => {
@@ -56,6 +56,7 @@ test("AI review requires consent and individual application, preserving edits an
       response.end(JSON.stringify(sessionStatus === 200 ? currentSession : {detail:"Sign in required."}));return;
     }
     if (request.method === "POST") {
+      if (reject) {response.statusCode=429;response.end(JSON.stringify({title:"Busy"}));return;}
       const payload = {revision:article.draft_revision, changes};
       if (delayed) await new Promise(resolve => {release=resolve;});
       response.end(JSON.stringify(payload));
@@ -205,6 +206,21 @@ test("AI review requires consent and individual application, preserving edits an
     await omitted.waitFor();
     assert.match(await omitted.textContent(),/request suggestions for these fields separately/);
     assert.equal(await button("Use Search description override suggestion").count(),0);
+    await page.getByRole("checkbox",{name:"Search title override",exact:true}).uncheck();
+    reject = true;
+    await share().click();
+    await page.getByText("Busy",{exact:true}).waitFor();
+    assert.equal(await button("Use Search title override suggestion").isEnabled(),true);
+    reject = false;
+    const titleChanges = changes;
+    changes = [{field:"seo_description",value:"A revised description"}];
+    await share().click();
+    await button("Use Search description override suggestion").waitFor();
+    assert.equal(await button("Use Search title override suggestion").isEnabled(),true);
+    changes = titleChanges;
+    await page.getByRole("checkbox",{name:"Search title override",exact:true}).check();
+    await share().click();
+    await omitted.waitFor();
     const beforePartial = JSON.parse(await page.getByLabel("Current body",{exact:true}).inputValue());
     await button("Use Search title override suggestion").click();
     await page.getByRole("status").filter({hasText:"Search title override suggestion added"}).waitFor();
@@ -250,6 +266,14 @@ test("AI review requires consent and individual application, preserving edits an
     await page.getByRole("checkbox", {name:"Title", exact:true}).check();
     await share().click();
     await button("Waiting for AI review…").waitFor();
+    while (!release) await new Promise(resolve=>setTimeout(resolve,10));
+    await button("Stop").press("Enter");
+    await share().waitFor();
+    release();
+    release=undefined;
+    await share().click();
+    await button("Waiting for AI review…").waitFor();
+    while (!release) await new Promise(resolve=>setTimeout(resolve,10));
     await button("Save draft").click();
     await page.waitForFunction(() => !document.querySelector("details").open);
     release();

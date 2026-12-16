@@ -5,7 +5,7 @@ import type {ObjectValue} from "./block-model";
 // duplicating and removing blocks. Text editors keep their own undo, so a step does not replay the
 // whole document: it restores the block order and the blocks the step itself added, removed or
 // rewrote, and keeps every other block as it is now (text typed since stays). Blocks that arrived
-// later from elsewhere (an assistant's insertion, a section copy) stay after their neighbour.
+// later from elsewhere (an assistant's insertion) stay after their neighbour.
 
 export interface BodySnapshot {
   blocks: readonly ObjectValue[];
@@ -13,9 +13,10 @@ export interface BodySnapshot {
   lists: readonly string[];
   /** field_row_blocks: the registered flexible rows. */
   rows: readonly string[];
+  design?: ObjectValue;
 }
 
-export type HistoryAction = "move" | "insert" | "transform" | "duplicate" | "remove" | "pattern";
+export type HistoryAction = "move" | "detach" | "insert" | "transform" | "duplicate" | "remove" | "pattern";
 
 export interface HistoryStep {
   action: HistoryAction;
@@ -46,7 +47,7 @@ function sameIDs(left: readonly string[], right: readonly string[]) {
 /** The snapshot's blocks with their current content, where they still exist. */
 function refresh(snapshot: BodySnapshot, current: BodySnapshot): BodySnapshot {
   const now = new Map(current.blocks.map(block => [key(block), block]));
-  return {...snapshot, blocks: snapshot.blocks.map(block => now.get(key(block)) ?? block)};
+  return {...snapshot, design:current.design, blocks: snapshot.blocks.map(block => now.get(key(block)) ?? block)};
 }
 
 /** Registrations after moving from `source` to `target`, applied to the current ones. */
@@ -87,7 +88,15 @@ export function restoreSnapshot(target: BodySnapshot, source: BodySnapshot, curr
     blocks.splice(at, 0, block);
     anchor = id;
   }
-  return {blocks, lists: registrations(current.lists, target.lists, source.lists, blocks, "core.list"),
+  // Only swap settings for blocks introduced or removed by this step.
+  // Keep unrelated block and field row settings as the editor left them.
+  const sourceIDs = new Set(source.blocks.map(key));
+  const design = {...current.design};
+  for (const id of Object.keys(design)) if (dropped.has(id.toLowerCase())) delete design[id];
+  for (const [id, settings] of Object.entries(target.design ?? {})) {
+    if (targetIDs.has(id.toLowerCase()) && !sourceIDs.has(id.toLowerCase())) design[id] = settings;
+  }
+  return {blocks, ...(Object.keys(design).length ? {design} : {}), lists: registrations(current.lists, target.lists, source.lists, blocks, "core.list"),
     rows: registrations(current.rows, target.rows, source.rows, blocks, "core.field-row")};
 }
 

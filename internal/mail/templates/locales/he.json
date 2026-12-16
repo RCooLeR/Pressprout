@@ -31,9 +31,13 @@
     "subject": "בקשה לסקירה: {{title}}",
     "body": "{{requester}} ביקש סקירה של ״{{title}}״ ({{locale}}).\n\nפתיחת הטיוטה בלוח העריכה:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "תוצאת הבדיקה: {{title}}",
+    "body": "תוצאת הבדיקה: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "פורסם: {{title}}",
-    "body": "{{publisher}} פרסם את המאמר שלך ״{{title}}״ ({{locale}}) בכתובת {{path}}.\n\nפתיחתו בלוח העריכה:\n{{article_link}}"
+    "body": "{{publisher}} פרסם את המאמר ״{{title}}״ ({{locale}}) בכתובת {{path}}.\n\nפתיחתו בלוח העריכה:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "חשבון Pressprout חדש: {{username}}",

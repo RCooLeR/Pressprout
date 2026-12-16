@@ -76,7 +76,7 @@ func TestSearchFieldPrefix(t *testing.T) {
 
 func TestSearchJapaneseTerms(t *testing.T) {
 	terms := documentSearchTerms("Tokyo"+strings.Repeat("旅", 100)+"東京都の観光案内とカフェ", nil)
-	for _, query := range []string{"東京", "京", "観光", "都の", "旅東京都", "カフェ", "Tokyo東京"} {
+	for _, query := range []string{"東京都の観光案内とカフェ", "東京", "京", "観光", "都の", "旅東京都", "カフェ", "Tokyo東京"} {
 		words, err := querySearchTerms(query)
 		if err != nil {
 			t.Fatal(err)
@@ -86,6 +86,10 @@ func TestSearchJapaneseTerms(t *testing.T) {
 				t.Fatalf("%q missing %q", query, word)
 			}
 		}
+	}
+	if ValidateSearchQuery("一二三四五六七八九十百千万億兆零天地玄黄宇宙洪荒日月") != ErrSearchPairs ||
+		ValidateSearchQuery("a b c d e f g h i") != ErrInvalid {
+		t.Fatal("word and overlapping pair budgets must be independent")
 	}
 	if slices.Contains(terms, "京東") {
 		t.Fatal("reversed pair indexed")

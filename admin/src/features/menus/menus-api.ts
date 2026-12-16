@@ -116,7 +116,7 @@ export function loadLocations(locale: string, signal?: AbortSignal) {
 }
 
 /** Sets or clears ("" menu key) the named locations; the others keep their menus. */
-export function assignLocations(locale: string, assignments: {location: string; menu_key: string}[]) {
+export function assignLocations(locale: string, assignments: {location: string; menu_key: string; expected_menu_key: string}[]) {
   return api<MenuLocations>(`/navigation-locations/${encodeURIComponent(locale)}`, "PUT", {assignments});
 }
 

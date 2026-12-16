@@ -3,6 +3,7 @@ import {usersMessages} from "../users/users-messages";
 
 export const integrationKeyMessages = defineMessages("features/integration-keys/messages", [
   "Integration keys", "User integration keys", "Create key", "Key name", "Permissions", "Expiry (your time zone)",
+  "Use {language}", "Enter a language tag such as en-US.",
   "Clear this permission to use a language.",
   "MCP requires expiry within 30 days of creation. Rotation keeps the original dates.",
   "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.",

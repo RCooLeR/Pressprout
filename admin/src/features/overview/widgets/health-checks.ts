@@ -1,3 +1,4 @@
+import {mailWorkerStaleAfter} from "../../mail/mail-api";
 import type {BackupStatus, CalendarItem, MailHealth, Page, SiteHealth, ThemeSelection, TraceSamples} from "../overview-api";
 import type {OverviewMessage} from "../overview-messages";
 
@@ -36,20 +37,22 @@ export function backupsCheck(status: BackupStatus, now: number): HealthResult {
   if (!status.available) return {level: "critical", message: "The backup folder cannot be read."};
   const latest = status.latest_complete_at ?? status.items.filter(item => item.state === "complete" && item.this_site && item.created_at)
     .map(item => item.created_at as string).sort().at(-1);
-  if (!latest) return {level: "recommended", message: "No complete backup of this site yet."};
+  if (!latest) return {level: "recommended", message: "No backup manifest for this site yet."};
   const old = now - Date.parse(latest) > backupAgeDays * 86_400_000;
-  return {level: old ? "recommended" : "good", message: "Latest complete backup: {date}", at: latest};
+  return {level: old ? "recommended" : "good", message: "Latest backup manifest: {date}", at: latest};
 }
 
 export function mailCheck(health: MailHealth): HealthResult {
   const unknown = health.counts.unknown ?? 0;
   const failed = health.counts.failed ?? 0;
-  if (health.workers.length === 0) return {level: "recommended", message: "No mail worker has reported recently."};
-  if (health.workers.every(worker => worker.transport?.configuration === "none")) {
+  const since = Date.parse(health.checked_at) - mailWorkerStaleAfter;
+  const active = health.workers.filter(worker => Date.parse(worker.reported_at) >= since);
+  if (active.length === 0) return {level: "recommended", message: "No mail worker has reported recently."};
+  if (active.every(worker => !worker.transport?.configuration || worker.transport.configuration === "none")) {
     return {level: "recommended", message: "The mail workers have no transport configured."};
   }
   if (unknown > 0 || failed > 0) return {level: "recommended", message: "Unknown outcome: {unknown} · Failed: {failed}", values: {unknown, failed}};
-  return {level: "good", message: "Workers reporting: {count}", values: {count: health.workers.length}};
+  return {level: "good", message: "Workers reporting: {count}", values: {count: active.length}};
 }
 
 export function themeCheck(selection: ThemeSelection): HealthResult {

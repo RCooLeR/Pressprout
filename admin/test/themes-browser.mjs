@@ -91,6 +91,10 @@ test("the themes grid, details, reviewed activation, rollback and history", {tim
     await dialog.getByText("Live preview with an article", {exact: true}).click();
     await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
     assert.equal(await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).getAttribute("target"), "_blank");
+    await page.route("**/previews", route => route.fulfill({status:503}), {times:1});
+    await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
+    await dialog.getByText("Could not create the preview link.", {exact:false}).waitFor();
+    assert.equal(await dialog.getByRole("link", {name:"Open preview ↗"}).count(), 1);
     await page.clock.fastForward(90_000);
     await dialog.getByRole("link", {name: "Open preview ↗", exact: true}).waitFor({state: "detached"});
     await dialog.getByRole("button", {name: `Create a preview link for “${article.title}”`}).click();
@@ -168,6 +172,68 @@ test("the themes grid, details, reviewed activation, rollback and history", {tim
     releaseWrite();
     await browser.close();
   }
+});
+
+test("theme upgrade previews the chosen version and reports review outcomes inside details", async () => {
+  const first = release("pressprout.layout", "1.0.0", "a");
+  const next = release(first.id, "2.0.0", "b");
+  const api = themeAPI({releases:[first, next], selection:{generation:"1", active:first, previous:null},
+    details:{"pressprout.layout@1.0.0":{name:"Layout Demo", layouts:[{key:"landing", label:"Landing page"}]},
+      "pressprout.layout@2.0.0":{name:"Layout Demo", layouts:[]}}});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, errors} = await openDesk(browser, api, "administrator");
+    await page.goto(origin + "/admin/themes?theme=" + first.id);
+    const dialog = page.getByRole("dialog", {name:"Theme details"});
+    const button = name => dialog.getByRole("button", {name, exact:true});
+    const preview = async () => {
+      await dialog.getByText("Live preview with an article", {exact:true}).click();
+      await button(`Create a preview link for “${article.title}”`).click();
+      await dialog.getByRole("link", {name:"Open preview ↗"}).waitFor();
+    };
+    await dialog.getByText(/Landing page/).waitFor();
+    await preview();
+    await button("View release 2.0.0").press("Enter");
+    await dialog.locator(".ps-theme-chips").getByText("Version 2.0.0").waitFor();
+    assert.equal(await dialog.getByText(/Landing page/).count(), 0);
+    assert.equal(await dialog.getByRole("link", {name:"Open preview ↗"}).count(), 0);
+    await preview();
+    assert.deepEqual(calls(api, "administrator", `/api/v1/content/${article.content_id}/previews`, "POST").map(call => call.body.theme.version), ["1.0.0","2.0.0"]);
+    assert.equal(api.state.selection.active.version, first.version);
+    const failures = [412,422];
+    await page.route(origin + "/api/v1/themes/selection", route => {
+      if (route.request().method() !== "PUT" || !failures.length) return route.fallback();
+      return route.fulfill({status:failures.shift(), json:{detail:"Rejected"}});
+    });
+    for (const message of ["The theme selection changed.", "Could not update the theme selection.", "Theme release activated."]) {
+      await button("Activate Layout Demo 2.0.0").press("Enter");
+      await button("Activate this release").press("Enter");
+      await dialog.getByText(message, {exact:false}).first().waitFor();
+    }
+    assert.equal(api.state.selection.active.version, next.version);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("theme history disables rollback until the exact release returns", async () => {
+  const active = release("pressprout.layout", "2.0.0", "a");
+  const previous = release(active.id, "1.0.0", "b");
+  const api = themeAPI({releases:[active], details:{}, selection:{generation:"2", active, previous}});
+  api.state.history.push({generation:"1", release:previous});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, errors} = await openDesk(browser, api, "administrator");
+    await page.goto(origin + "/admin/themes/history");
+    const rollback = page.getByRole("button", {name:"Review rollback"});
+    await rollback.nth(1).waitFor({state:"attached"});
+    assert.deepEqual(await rollback.evaluateAll(buttons => buttons.map(button => button.disabled)), [true,true]);
+    await page.getByText(/Reinstall this exact release/).first().waitFor();
+    api.state.releases.push(previous);
+    await page.reload();
+    await rollback.nth(1).waitFor({state:"attached"});
+    assert.deepEqual(await rollback.evaluateAll(buttons => buttons.map(button => button.disabled)), [false,false]);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
 });
 
 test("article previews fall back to a manual release when the catalog is unavailable", {timeout: 60_000}, async () => {

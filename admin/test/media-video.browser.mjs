@@ -112,8 +112,16 @@ test("an operator allows an MP4's public playback and gives it a poster and subt
     }), "showing");
     // The same language twice cannot be saved.
     await tracks.nth(1).getByLabel("Language").fill("uk");
-    await form.getByRole("alert").filter({hasText:"Use each language only once."}).waitFor();
+    await form.getByRole("alert").filter({hasText:"Use each language only once per track type."}).waitFor();
     assert.ok(await save.isDisabled());
+    await tracks.nth(1).getByLabel("Track type").selectOption("captions");
+    assert.equal(await form.getByRole("alert").count(), 0);
+    assert.equal(await player.locator("track").nth(1).getAttribute("kind"), "captions");
+    const writeCount = writes.length;
+    await form.locator("input[type=file]").setInputFiles(Array.from({length:31}, (_, i) => ({
+      name: "extra-" + i + ".vtt", mimeType:"text/vtt", buffer:Buffer.from("WEBVTT\n")})));
+    await form.getByRole("alert").filter({hasText:"Tracks remaining: 30"}).waitFor();
+    assert.equal(writes.length, writeCount);
     await tracks.nth(1).getByLabel("Language").fill("de");
     assert.equal(await tracks.nth(1).getByLabel("Name in the player").inputValue(), "Deutsch");
     await tracks.nth(1).getByRole("button", {name:"Remove film.en.vtt"}).click();

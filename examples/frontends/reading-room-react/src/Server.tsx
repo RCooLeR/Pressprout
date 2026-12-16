@@ -117,9 +117,10 @@ export function renderServerPage(model: ServerPage): string {
       </article> : <>
         <h1>{params.get("q") ? text.search : text.latest}</h1>
         <form method="get" role="search"><input type="hidden" name="locale" value={locale} />
+          {params.get("type") && <label><input type="checkbox" name="type" value={params.get("type")!} defaultChecked /> {params.get("type")}</label>}
           <label>{text.search}<input name="q" defaultValue={params.get("q") || ""} maxLength={512} /></label><button>{text.searchSubmit}</button></form>
         {params.get("software_release") && <p>Release: {params.get("software_release")}</p>}
-        <Cards items={page?.items || []} base={base} />{!page?.items.length && <p>{text.empty}</p>}
+        <Cards items={page?.items || []} base={base} />{!page?.items.length && !page?.next_cursor && <p>{params.get("q") ? text.searchEmpty : text.empty}</p>}
         {page?.next_cursor && <a href={nextURL(model.query, page.next_cursor)}>{text.more}</a>}
       </>}</main></div></body>
   </html>);

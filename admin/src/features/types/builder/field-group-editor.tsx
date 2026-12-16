@@ -187,6 +187,11 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     setFields([...fields.slice(0, at), ...added, ...fields.slice(at)]);
     showField(focus);
   };
+  const addCredits = () => {
+    const field = assignFieldGroup({id: newID(), key: "author_credits", kind: "text", public: true, text_editor: "textarea",
+      label: tt("Author credits"), instructions: tt("Enter one name per line in display order. These public credits are independent of the article owner.")}, "", groups);
+    insert([field], field, fields.length);
+  };
   const addField = (parent: string, after?: Field, group?: string) => {
     const owner = byID.get(parent);
     if (owner?.one_layout) { addLayout(owner); return; }
@@ -357,9 +362,12 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     </div>}
     {conflict && <section className="ps-notice" aria-labelledby="schema-conflict">
       <h2 id="schema-conflict">{t("A newer schema is available")}</h2>
+      {privateFields && current && title.trim() !== current.title && conflict.title !== current.title && title.trim() !== conflict.title &&
+        <p role="alert">{tt("Both editors changed the title. Keeping your edits replaces “{title}”.", {title:conflict.title})}</p>}
       <p>{t("Current schema version is {version}. Review your changes before submitting them against that version.", {version: String(conflict.version)})}</p>
       <div className="ps-actions">
         <button type="button" onClick={() => {
+          if (current && title.trim() === current.title) setTitle(conflict.title);
           if (current && draft) setDraft(rebaseFields(current.fields, draft, conflict.fields));
           // Groups merge as a whole: mine when I changed them, else the newer ones.
           if (current && sameGroups(groups, current.groups)) setGroups(conflict.groups ?? []);
@@ -384,6 +392,8 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
               {fields.length > 0 && <button type="button" className="ps-quiet" onClick={toggleAll}>{tt(allExpanded ? "Collapse all fields" : "Expand all fields")}</button>}
               <button type="button" className="ps-primary-outline btn btn-outline-primary btn-sm" disabled={locked || !canAdd} onClick={() => addField(nilID)}>{t("Add field")}</button>
               <button type="button" className="rc-button" disabled={locked || !canAdd} onClick={addTab}>{tt("Add tab")}</button>
+              {!privateFields && !fields.some(field => field.key === "author_credits") &&
+                <button type="button" className="rc-button" disabled={locked || !canAdd} onClick={addCredits}>{tt("Add author credits")}</button>}
               {sources && <button type="button" className="rc-button" disabled={locked || !canAdd} aria-expanded={cloning} onClick={() => setCloning(!cloning)}>{tt("Clone fields")}</button>}
             </span>}
           </div>

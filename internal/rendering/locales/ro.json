@@ -23,6 +23,8 @@
   "discussion.submit": "Trimite spre moderare",
   "discussion.pending": "Mulțumim. Comentariul tău așteaptă moderarea.",
   "discussion.restart": "Înapoi la discuție",
+  "discussion.parent-unavailable": "Comentariul la care răspundeți nu este disponibil. Puteți trimite mai jos ciorna drept comentariu separat.",
+  "discussion.duplicate": "Am primit deja acest comentariu. Nu trebuie să îl trimiteți din nou.",
   "discussion.conflict": "Această trimitere intră în conflict cu una anterioară. Revino la discuție pentru a începe din nou.",
   "discussion.invalid": "Verifică numele și comentariul sau revino la discuție pentru a alege un comentariu disponibil la care să răspunzi.",
   "discussion.rate-limit": "Au fost trimise prea multe comentarii. Încearcă mai târziu.",

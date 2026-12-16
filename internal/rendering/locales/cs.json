@@ -23,6 +23,8 @@
   "discussion.submit": "Odeslat ke schválení",
   "discussion.pending": "Děkujeme. Váš komentář čeká na schválení.",
   "discussion.restart": "Zpět do diskuse",
+  "discussion.parent-unavailable": "Komentář, na který odpovídáte, není dostupný. Níže můžete koncept odeslat jako samostatný komentář.",
+  "discussion.duplicate": "Tento komentář jsme již obdrželi. Není třeba ho posílat znovu.",
   "discussion.conflict": "Toto odeslání je v konfliktu s předchozím. Vraťte se do diskuse a začněte znovu.",
   "discussion.invalid": "Zkontrolujte jméno a komentář nebo se vraťte do diskuse a vyberte dostupný komentář k odpovědi.",
   "discussion.rate-limit": "Bylo odesláno příliš mnoho komentářů. Zkuste to později.",

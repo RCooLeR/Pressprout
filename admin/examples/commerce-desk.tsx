@@ -3,8 +3,8 @@ import { QuoteInspector, OrderInspector } from "./commerce-quotes";
 import { AdminWidget, mountDesk, newID } from "pressprout-admin/sdk";
 import type { AdminViewProps, BackendManifest, DeskOptions, TextWidgetProps } from "pressprout-admin/sdk";
 
-import { privateProduct, publicSummary } from "./commerce-values.mjs";
-import type { OfferMetadata, Product, ProductKind, Variant } from "./commerce-values.mjs";
+import { browseProducts, privateProduct, publicSummary } from "./commerce-values.mjs";
+import type { ProductSummary, OfferMetadata, Product, ProductKind, Variant } from "./commerce-values.mjs";
 
 import {
   aggregate,
@@ -26,6 +26,7 @@ interface Draft {
   product: Product;
   offer: OfferMetadata;
   legacy: boolean;
+  pending?: { operation: string; requestId: string };
 }
 
 const unpublished: OfferMetadata = {
@@ -60,11 +61,14 @@ function ProductInspector(props: AdminViewProps) {
     ? memory as Draft
     : null;
   const offer = draft?.offer ?? unpublished;
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const unconfirmed = !!draft?.pending;
+  const [query, setQuery] = useState("");
+  const duplicate = draft?.product.variants.findIndex((v, i, all) =>
+    !!v.sku && all.findIndex(other => other.sku === v.sku) !== i) ?? -1;
   const [recordID, setRecordID] = useState(draft?.recordId ?? ""),
     [busy, setBusy] = useState(false),
     [problem, setProblem] = useState("");
-  const [products, setProducts] = useState<readonly { recordId: string; version: string; publicData: unknown }[]>([]),
+  const [products, setProducts] = useState<readonly ProductSummary[]>([]),
     [nextCursor, setNextCursor] = useState<string | undefined>(),
     [listed, setListed] = useState(false);
   const replace = (product: Product) =>
@@ -99,7 +103,7 @@ function ProductInspector(props: AdminViewProps) {
   };
   const browse = (after?: string) =>
     run(async () => {
-      const page = await props.client.list(aggregate, after ? { after } : {});
+      const page = await browseProducts(props.client, aggregate, query, after);
       setProducts(page.items);
       setNextCursor(page.nextCursor);
       setListed(true);
@@ -114,18 +118,20 @@ function ProductInspector(props: AdminViewProps) {
         version: row.version,
         ...decoded,
       }, { dirty: false });
-      setUnconfirmed(false);
     });
-  const execute = (operation: string) =>
+  const execute = (operation: string, retry = false) =>
     run(async () => {
-      if (!draft || unconfirmed) return;
+      if (!draft || props.readOnly || (unconfirmed && (!retry || operation !== draft.pending?.operation))) return;
       if (operation !== command && props.draft.dirty) return;
-      if (operation === withdrawCommand && !window.confirm(props.t("withdraw-confirm"))) return;
-      if (operation === purgeCommand && !window.confirm(props.t("purge-confirm"))) return;
+      if (!retry && operation === withdrawCommand && !window.confirm(props.t("withdraw-confirm"))) return;
+      if (!retry && operation === purgeCommand && !window.confirm(props.t("purge-confirm"))) return;
+      const requestId = draft.pending?.requestId ?? newID();
+      // Pending drafts cannot change, so retry reconstructs the exact submitted payload.
+      const {pending, ...editable} = draft;
       try {
         const receipt = await props.client.run(operation, {
           recordId: draft.recordId,
-          requestId: newID(),
+          requestId,
           expectedVersion: draft.version,
           payload: operation === command ? draft.product : {},
         });
@@ -148,7 +154,7 @@ function ProductInspector(props: AdminViewProps) {
             };
           }
           props.draft.replace({
-            ...draft,
+            ...editable,
             version: receipt.version,
             offer: nextOffer,
             legacy: false,
@@ -157,21 +163,29 @@ function ProductInspector(props: AdminViewProps) {
         setProducts([]);
         setListed(false);
       } catch (error) {
-        // A transport failure can follow a committed command. Keep the local
-        // draft and require a fresh read before another publication attempt.
-        setUnconfirmed(true);
-        throw error;
+        const code = (error as {code?: string})?.code ?? "";
+        if (["public-view-too-large", "rejected", "conflict", "forbidden", "unauthorized", "module-changed"].includes(code)) {
+          if (pending) props.draft.replace(editable, {dirty:props.draft.dirty});
+          setProblem(props.t(code === "public-view-too-large" ? "offer-size" : "rejected"));
+          return;
+        }
+        props.draft.replace({...editable, pending:{operation, requestId}}, {dirty:props.draft.dirty});
       }
     });
   return (
     <section aria-label={props.t("catalog")} dir={props.direction}>
       <p>{props.t("scope")}</p>
+      <label htmlFor="catalog-search">{props.t("sku-search")}</label>
+      <input type="search" id="catalog-search" value={query} disabled={busy} maxLength={64}
+        onChange={event => {setQuery(event.target.value); setListed(false);}}/>
       <button type="button" disabled={busy} onClick={() => void browse()}>{props.t("browse")}</button>
       {listed && <div>
         {products.length === 0 ? <p>{props.t("empty")}</p> : <ul>{products.map((item) => {
           const summary = publicSummary(item.publicData);
           return <li key={item.recordId}>
             <button type="button" disabled={busy} onClick={() => setRecordID(item.recordId)}>{item.recordId}</button>
+            {" - "}{props.t("draft-sku")}: {item.draftSKUs.join(", ")}
+            {item.remaining > 0 && <> ({item.remaining} {props.t("more-variants")})</>}
             {" - "}{props.t("version")}: {item.version}
             {summary && <> {" - "}{props.t(`offer-${summary.state}`)} {summary.currency}{summary.skus.length > 0 && <>: {summary.skus.join(", ")}</>}
               {summary.remaining > 0 && <> ({summary.remaining} {props.t("more-variants")})</>}</>}
@@ -194,7 +208,6 @@ function ProductInspector(props: AdminViewProps) {
           if (props.draft.dirty && !window.confirm(props.t("replace"))) return;
           const id = newID();
           setRecordID(id);
-          setUnconfirmed(false);
           props.draft.replace({
             recordId: id,
             version: "0",
@@ -217,6 +230,10 @@ function ProductInspector(props: AdminViewProps) {
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (duplicate >= 0) {
+              document.getElementById(`catalog-sku-${duplicate}`)?.focus();
+              return;
+            }
             void execute(command);
           }}
         >
@@ -231,8 +248,12 @@ function ProductInspector(props: AdminViewProps) {
           </p>
           <p>{props.t("draft-boundary")}</p>
           {draft.legacy && <p>{props.t("legacy")}</p>}
-          {unconfirmed && <p role="status">{props.t("reload-required")}</p>}
-          <fieldset disabled={busy || props.readOnly}>
+          {draft.pending && <>
+            <p role="status">{props.t("uncertain")}</p>
+            <button type="button" disabled={busy || props.readOnly}
+              onClick={() => void execute(draft.pending!.operation, true)}>{props.t("retry")}</button>
+          </>}
+          <fieldset disabled={busy || props.readOnly || unconfirmed}>
             <label htmlFor="catalog-kind">{props.t("kind")}</label>
             <select
               id="catalog-kind"
@@ -275,10 +296,13 @@ function ProductInspector(props: AdminViewProps) {
                   id={`catalog-sku-${index}`}
                   required
                   maxLength={64}
-                  pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+                  pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}"
+                  aria-invalid={duplicate === index}
+                  aria-describedby={duplicate === index ? "catalog-duplicate" : undefined}
                   value={variant.sku}
                   onChange={(event) => updateVariant(index, "sku", event.target.value)}
                 />
+                {duplicate === index && <p id="catalog-duplicate" role="alert">{props.t("duplicate-sku")}</p>}
                 <AdminWidget
                   id={widgetID}
                   kind="text"
@@ -357,7 +381,7 @@ export function commerceDeskOptions(backend: BackendManifest): DeskOptions {
   return {
     manifest,
     widgets: { [widgetID]: { kind: "text", render: MinorUnits } },
-    views: { [viewID]: ProductInspector, ...(quotes ? { [quoteViewID]: QuoteInspector } : {}), ...(orders ? { [orderViewID]: OrderInspector } : {}) },
+    views: { [viewID]: ProductInspector, ...(quotes ? { [quoteViewID]: (props: AdminViewProps) => <QuoteInspector {...props} canOrder={orders}/> } : {}), ...(orders ? { [orderViewID]: OrderInspector } : {}) },
   };
 }
 export function mountCommerceDesk(root: HTMLElement, backend: BackendManifest) {

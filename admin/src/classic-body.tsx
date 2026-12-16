@@ -3,6 +3,7 @@ import {useEffect, useId, useMemo, useState} from "react";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {formatRichHTML, parseRichHTML, type RichHTMLDocument} from "./rich-html";
 import {RichHTMLVisualEditor} from "./rich-editor";
+import {readDesign} from "./features/editor/fields/design-model";
 import {CodeField} from "./code-field";
 import {classicBlockLimit, classicItemLimit, writeClassicDocument, type ClassicDocument} from "./classic-document";
 import {richHTMLLimitMessage, richHTMLLimitMessages, itemProblem, blockProblem} from "./rich-editor-messages";
@@ -15,6 +16,8 @@ export const classicBodyMessages = defineMessages("classic-body", [
   "Article body",
   "Body editing mode",
   "Body HTML",
+  "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.",
+  "Some anchors could belong to more than one block. Check their placement in the block editor before saving.",
   "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.",
   "Revert code changes",
   "Words: {count}",
@@ -32,6 +35,7 @@ export function ClassicBody({model, value, locale, disabled, makeID, change, onS
   const problemID = useId();
   const [mode,setMode] = useState<"visual"|"code">("visual");
   const [edit,setEdit] = useState<{body:string; content:string; source:string; document:RichHTMLDocument; invalid:boolean; limit?:typeof itemProblem | typeof blockProblem}>();
+  const [checkAnchors,setCheckAnchors] = useState(false);
   const content = JSON.stringify(model.document);
   const current = edit?.invalid || edit?.body === value || edit?.content === content ? edit : undefined;
   const document = current?.document ?? model.document;
@@ -61,6 +65,10 @@ export function ClassicBody({model, value, locale, disabled, makeID, change, onS
       onSourceDirty(true);
       return;
     }
+    if (native.ambiguousIDs) {
+      const design = readDesign(value);
+      if (native.ambiguousIDs.some(id=>design[id.toLowerCase()]?.anchor)) setCheckAnchors(true);
+    }
     const body = change(native.blocks,native.listIDs);
     setEdit({body, content:JSON.stringify(next), source:html, document:next, invalid:false});
   };
@@ -69,10 +77,13 @@ export function ClassicBody({model, value, locale, disabled, makeID, change, onS
       <button type="button" className="btn btn-sm" aria-pressed={mode === "visual"} disabled={invalid} onClick={()=>setMode("visual")}>{t("Visual")}</button>
       <button type="button" className="btn btn-sm" aria-pressed={mode === "code"} onClick={()=>setMode("code")}>{t("Code")}</button>
     </div>
-    {mode === "visual"
-      ? <RichHTMLVisualEditor persistent compactStructure label={t("Article body")} locale={locale} value={document} readOnly={disabled} imageViews={imageViews}
+    {checkAnchors && <p role="alert">{t("Some anchors could belong to more than one block. Check their placement in the block editor before saving.")}</p>}
+    <div hidden={mode !== "visual"}>
+      <RichHTMLVisualEditor persistent compactStructure label={t("Article body")} locale={locale} value={document} readOnly={disabled} imageViews={imageViews}
           onChange={(next,transaction)=>apply(next,formatRichHTML(next),transaction)}/>
-      : <>
+    </div>
+    {mode === "code" && <>
+        <p className="ps-muted">{t("Code does not show block anchors or design settings. Check them in the block editor after rearranging content.")}</p>
         <CodeField label={t("Body HTML")} value={source} locale={locale} disabled={disabled}
           problem={problem}
           describedBy={invalid ? problemID : undefined} onChange={html=>{

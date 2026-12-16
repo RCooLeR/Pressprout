@@ -23,6 +23,8 @@
   "discussion.submit": "검토 요청",
   "discussion.pending": "감사합니다. 댓글이 검토를 기다리고 있습니다.",
   "discussion.restart": "토론으로 돌아가기",
+  "discussion.parent-unavailable": "답글을 달려던 댓글을 이용할 수 없습니다. 아래에서 초안을 별도의 댓글로 제출할 수 있습니다.",
+  "discussion.duplicate": "이미 이 댓글을 받았습니다. 다시 제출할 필요가 없습니다.",
   "discussion.conflict": "이 제출이 이전 제출과 충돌합니다. 토론으로 돌아가 다시 시작하세요.",
   "discussion.invalid": "표시 이름과 댓글을 확인하거나 토론으로 돌아가 답글을 달 수 있는 댓글을 선택하세요.",
   "discussion.rate-limit": "너무 많은 댓글이 제출되었습니다. 나중에 다시 시도하세요.",

@@ -62,7 +62,7 @@ func TestEditorialCalendarContract(t *testing.T) {
 	}
 	actor, owner, articleType := setup(site)
 	foreignActor, _, foreignType := setup(foreign)
-	schedule := func(siteID, typeID, actorID, ownerID uuid.UUID, locale, title, rawDue string) PublicationSchedule {
+	schedule := func(siteID, typeID, actorID, ownerID uuid.UUID, locale, title, rawDue string, end ...time.Time) PublicationSchedule {
 		t.Helper()
 		draft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: siteID, TypeID: typeID, OwnerID: ownerID,
 			EditorID: ownerID, Locale: locale, Title: title, Body: []byte(`[]`)})
@@ -73,10 +73,14 @@ func TestEditorialCalendarContract(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		var endAt *time.Time
+		if len(end) > 0 {
+			endAt = &end[0]
+		}
 		result, err := store.SchedulePublication(ctx, ScheduleInput{PublishInput: PublishInput{
 			PublicationChange: PublicationChange{SiteID: siteID, ContentID: draft.ContentID, ActorID: actorID, ExpectedVersion: draft.Version},
 			HostID:            host, Revision: draft.Revision, Path: "/" + locale + "/" + draft.ContentID.String(), Visibility: "public",
-		}, DueAt: due, Timezone: "America/New_York"})
+		}, DueAt: due, EndAt: endAt, Timezone: "America/New_York"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,5 +132,29 @@ func TestEditorialCalendarContract(t *testing.T) {
 	q.Scope.ContentID, q.State = uuid.Nil, "canceled"
 	if item := read(q, 1)[0]; item.ScheduleID != canceled.ID {
 		t.Fatal("state filter did not isolate canceled schedule")
+	}
+
+	end := time.Date(2027, 2, 7, 12, 0, 0, 0, time.UTC)
+	window := schedule(site, articleType, actor, owner, "en", "Weekend", "2027-02-06T12:00:00Z", end)
+	q = EditorialCalendarQuery{Scope: EditorialScope{SiteID: site}, From: "2027-02-06", Through: "2027-02-07",
+		Timezone: "UTC", State: "pending", Limit: 1}
+	launch := read(q, 1)[0]
+	if launch.ScheduleID != window.ID || launch.Projected || launch.Action != "publish" {
+		t.Fatal("missing weekend launch")
+	}
+	q.After = &EditorialCalendarCursor{launch.DueAt, launch.ScheduleID}
+	if item := read(q, 1)[0]; !item.Projected || item.ScheduleID != window.ID || !item.DueAt.Equal(end) {
+		t.Fatal("missing projection across page boundary")
+	}
+	q.From, q.After, q.Limit = q.Through, nil, 10
+	if item := read(q, 1)[0]; !item.Projected || item.Action != "withdraw" {
+		t.Fatal("missing conditional withdrawal on Sunday")
+	}
+	store.now = func() time.Time { return launch.DueAt }
+	if _, err := store.RunSchedule(ctx, site); err != nil {
+		t.Fatal(err)
+	}
+	if item := read(q, 1)[0]; item.Projected || item.Action != "withdraw" || !item.DueAt.Equal(end) {
+		t.Fatal("conditional withdrawal was not replaced")
 	}
 }

@@ -20,10 +20,10 @@ func TestVideoFieldThemeHelper(t *testing.T) {
 		want  string
 	}{
 		{article.BlockVideo{URL: base + ".mp4", Width: 1620, Height: 1080, PosterURL: base + "/poster.jpg", Subtitles: []article.VideoSubtitles{
-			{URL: base + "/uk.vtt", Locale: "uk", Label: "Українська"}, {URL: base + "/en.vtt", Locale: "en", Label: `English "CC" <1>`}}},
+			{URL: base + "/uk.vtt", Locale: "uk", Label: "Українська"}, {Kind: "captions", URL: base + "/en.vtt", Locale: "en", Label: `English "CC" <1>`}}},
 			`<video controls playsinline preload="metadata" width="1620" height="1080" poster="/_media/video/page/film/poster.jpg" src="/_media/video/page/film.mp4">` +
 				`<track kind="subtitles" src="/_media/video/page/film/uk.vtt" srclang="uk" label="Українська">` +
-				`<track kind="subtitles" src="/_media/video/page/film/en.vtt" srclang="en" label="English &#34;CC&#34; &lt;1&gt;"></video>`},
+				`<track kind="captions" src="/_media/video/page/film/en.vtt" srclang="en" label="English &#34;CC&#34; &lt;1&gt;"></video>`},
 		{article.BlockVideo{URL: base + ".mp4"}, `<video controls playsinline preload="metadata" src="/_media/video/page/film.mp4"></video>`},
 		{article.BlockVideo{URL: "https://elsewhere.example/film.mp4"}, ""},
 		{article.BlockVideo{URL: base + ".mp4", PosterURL: "https://elsewhere.example/p.jpg", Subtitles: []article.VideoSubtitles{{URL: "//elsewhere.example/a.vtt"}}},

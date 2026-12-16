@@ -163,6 +163,9 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     await page.waitForURL(origin + "/admin/analytics/searches?sort=empty");
     await terms.getByRole("row").nth(1).getByText("greywater").waitFor();
     await page.getByText("4 searches were counted without their term", {exact: false}).waitFor();
+    data.expired = true;
+    await page.reload();
+    await page.getByText("Search terms have expired for this period.").waitFor();
 
     await page.goto(origin + "/admin/analytics/not-found");
     const notice = page.getByText("The 404 monitor is off, so no new missing pages are counted.", {exact: false}).first();
@@ -175,6 +178,9 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     await page.getByRole("checkbox", {name: /Hide common bot probes/}).uncheck();
     await botPath.waitFor();
     assert.equal(await page.getByRole("link", {name: "Open Tools › 404 report"}).getAttribute("href"), "/admin/tools/404");
+    data.probes = true;
+    await page.reload();
+    await page.getByText("All listed paths are hidden by the bot filter.").waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

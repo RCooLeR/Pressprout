@@ -109,7 +109,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/api/v1/mail/routes" && method === "GET") return reply(state.routes);
     if (path === "/api/v1/mail/routes" && method === "PUT") {
       const body = request.postDataJSON();
-      if (body.expected_version !== state.routes.version) return reply({status:409, title:"Routes changed."}, 409);
+      if (body.expected_version !== state.routes.version) return reply({status:409, type:"urn:pressprout:problem:stale", title:"Routes changed."}, 409);
       state.routes = {version:state.routes.version + 1, document:body.document};
       return reply(state.routes);
     }
@@ -496,12 +496,75 @@ test("SendGrid route editor saves a regional connection", {timeout:90_000}, asyn
   } finally { await browser.close(); }
 });
 
+test("Managed mail files preserve the SMTP draft through health refresh and keep route version checks", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    for (const mode of ["new","rotate","concurrent"]) {
+      const {page, state, errors, context} = await openDesk(browser, {siteRoutes:true});
+      Object.assign(state.routes, {managed_secrets:true, secrets_dir:"/files"});
+      if (mode !== "new") Object.assign(state.routes.document.connections.primary, {username:"mailer",password_file:"/files/backup-password"});
+      await page.route(origin+"/api/v1/mail/secrets/backup-password", route => {
+        const meta = {key:"backup-password", exists:true, path:"/files/backup-password"};
+        if (mode !== "new") {
+          if (mode === "concurrent") state.routes.version++;
+          meta.base_version = state.routes.version++;
+          meta.routes_version = state.routes.version;
+        }
+        return route.fulfill({json:meta});
+      });
+      await page.clock.install();
+      await page.goto(origin + "/admin/tools/mail/transport");
+      await page.getByRole("button", {name:"Add connection", exact:true}).click();
+      const form = page.getByRole("form", {name:"New connection"});
+      await form.getByLabel("Name", {exact:true}).fill("backup");
+      await form.getByLabel("SMTP host and port").fill("backup.example.org:587");
+      await form.getByLabel("Username").fill("mailer");
+      await form.locator('input[type="password"]').fill("fixture");
+      await form.getByRole("button", {name:"Save to file"}).click();
+      await form.getByText("File path set").waitFor();
+      if (mode !== "new") {
+        const refreshed = page.waitForResponse(response => response.url().includes("/mail/health"));
+        await page.clock.fastForward(20_000);
+        await refreshed;
+      }
+      await form.getByRole("button", {name:"Keep connection"}).click();
+      await page.getByRole("button", {name:"Save routes", exact:true}).click();
+      if (mode === "concurrent") {
+        await page.getByText(/Someone else changed the mail routes/).waitFor();
+        assert.equal(state.routes.document.connections.backup, undefined);
+      } else {
+        await page.getByText(/Mail routes saved/).waitFor();
+        assert.equal(state.routes.document.connections.backup.password_file, "/files/backup-password");
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test("Site mail reports distinguish removed routes from stale direct delivery", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    for (const stale of [false,true]) {
+      const {page, state, errors} = await openDesk(browser, {siteRoutes:true, builtin:stale, workerAge:stale ? 12 : 1});
+      state.routes = {version:0};
+      await page.goto(origin + "/admin/tools/mail/transport");
+      await page.getByText(stale ? "No recent worker is using the site's routes." : "No routes are saved.", {exact:false}).first().waitFor();
+      await page.getByText(stale ? "Not reported" : "No mail transport", {exact:true}).first().waitFor();
+      assert.equal(await page.getByText("Automatic delivery to recipient mail servers", {exact:true}).count(), 0);
+      assert.deepEqual(errors, []);
+    }
+  } finally { await browser.close(); }
+});
+
 test("Built-in direct mail is clearly reported without local-server configuration", {timeout:90_000}, async () => {
   const browser = await launch();
   try {
     const {page, state, errors} = await openDesk(browser, {builtin:true});
+    state.routes = {version:0};
     await page.goto(origin + "/admin/tools/mail/transport");
-    await page.getByText("Automatic delivery to recipient mail servers", {exact:true}).waitFor();
+    await page.getByText("Automatic delivery to recipient mail servers", {exact:true}).first().waitFor();
+    await page.getByText(/Not set Automatic delivery to recipient mail servers/).first().waitFor();
     const connections = page.getByRole("table", {name:"Connections", exact:true});
     await connections.getByText("Built-in direct delivery", {exact:true}).waitFor();
     await connections.getByText("STARTTLS", {exact:true}).waitFor();

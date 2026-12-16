@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -67,4 +68,19 @@ func TestTransferOwnerContract(t *testing.T) {
 	check(err, nil)
 	check(store.TransferOwner(ctx, transfer), ErrConflict)
 	mine(writer, 1)
+
+	planned, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: operator, EditorID: operator, Locale: "en", Title: "Launch", Body: []byte("[]")})
+	check(err, nil)
+	change := PublicationChange{SiteID: site, ContentID: planned.ContentID, ActorID: operator, ExpectedVersion: planned.Version}
+	scheduled, err := store.SchedulePublication(ctx, ScheduleInput{PublishInput: PublishInput{PublicationChange: change, HostID: contractHost, Revision: planned.Revision, Path: "/en/launch", Visibility: "public"}, DueAt: store.now().Add(time.Hour), Timezone: "UTC"})
+	check(err, nil)
+	status, err := store.ContentStatus(ctx, site, planned.ContentID)
+	check(err, nil)
+	change.ExpectedVersion = status.Version
+	check(store.TransferOwner(ctx, TransferOwnerInput{PublicationChange: change, OwnerID: writer}), nil)
+	retained, err := store.PublicationSchedule(ctx, site, planned.ContentID)
+	check(err, nil)
+	if retained.ID != scheduled.ID || retained.State != "pending" || retained.Generation != scheduled.Generation || !retained.DueAt.Equal(scheduled.DueAt) {
+		t.Fatalf("schedule changed after transfer: %+v", retained)
+	}
 }

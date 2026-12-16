@@ -31,9 +31,13 @@
     "subject": "คำขอตรวจทาน: {{title}}",
     "body": "{{requester}} ขอให้ตรวจทาน “{{title}}” ({{locale}})\n\nเปิดฉบับร่างในแผงบรรณาธิการ:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "ผลการตรวจทาน: {{title}}",
+    "body": "ผลการตรวจทาน: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "เผยแพร่แล้ว: {{title}}",
-    "body": "{{publisher}} เผยแพร่บทความ “{{title}}” ({{locale}}) ของคุณที่ {{path}}\n\nเปิดในแผงบรรณาธิการ:\n{{article_link}}"
+    "body": "{{publisher}} เผยแพร่บทความ “{{title}}” ({{locale}}) ที่ {{path}}\n\nเปิดในแผงบรรณาธิการ:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "บัญชี Pressprout ใหม่: {{username}}",

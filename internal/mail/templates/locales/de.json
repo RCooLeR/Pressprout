@@ -31,9 +31,13 @@
     "subject": "Überprüfung angefordert: {{title}}",
     "body": "{{requester}} hat um eine Überprüfung von „{{title}}“ ({{locale}}) gebeten.\n\nÖffne den Entwurf im Redaktionsbereich:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Ergebnis der Prüfung: {{title}}",
+    "body": "Ergebnis der Prüfung: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Veröffentlicht: {{title}}",
-    "body": "{{publisher}} hat deinen Artikel „{{title}}“ ({{locale}}) unter {{path}} veröffentlicht.\n\nÖffne ihn im Redaktionsbereich:\n{{article_link}}"
+    "body": "{{publisher}} hat den Artikel „{{title}}“ ({{locale}}) unter {{path}} veröffentlicht.\n\nÖffne ihn im Redaktionsbereich:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Neues Pressprout-Konto: {{username}}",

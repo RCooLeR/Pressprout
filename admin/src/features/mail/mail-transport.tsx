@@ -7,6 +7,7 @@ import {deskHref} from "../../desk/router";
 import {DeliveryStatus} from "./delivery-status";
 import {attemptLabels} from "./labels";
 import {mailHealth, problemCode, sendTransportTest} from "./mail-api";
+import {mailWorkerStaleAfter as staleAfter} from "./mail-api";
 import type {ConnectionHealth, ConnectionReport, MailHealth, TransportReport, WorkerReport} from "./mail-api";
 import {mailMessages} from "./mail-messages";
 import {RoutesEditor} from "./routes-editor";
@@ -14,9 +15,6 @@ import {formatRelative, StatusPill, useNow} from "./ui/parts";
 import type {StatusTone} from "./ui/parts";
 
 type Message = Extract<keyof typeof mailMessages, string>;
-
-/** A worker whose last report is older than this has probably stopped. */
-const staleAfter = 3 * 60_000;
 
 interface ConnectionRow {key: string; report?: ConnectionReport; health?: ConnectionHealth;}
 
@@ -50,13 +48,13 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
   const [testProblem, setTestProblem] = useState<Message>();
   const [pending, setPending] = useState(false);
   const current = loaded?.attempt === attempt ? loaded : undefined;
-  const health = current?.health;
+  const health = loaded?.health;
 
   useEffect(() => {
     const controller = new AbortController();
     mailHealth(controller.signal).then(
       value => { if (!controller.signal.aborted) setLoaded({attempt, health: value}); },
-      error => { if (!controller.signal.aborted) setLoaded({attempt, failed: errorText(error)}); });
+      error => { if (!controller.signal.aborted) setLoaded(previous => ({attempt, health: previous?.health, failed: errorText(error)})); });
     return () => controller.abort();
   }, [attempt]);
 
@@ -79,8 +77,8 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
   };
 
   const refresh = <button type="button" className="rc-button" disabled={!current} onClick={() => setAttempt(value => value + 1)}>{t("Refresh")}</button>;
-  if (!current) return <p role="status">{t("Loading the transport report…")}</p>;
-  if (!health) return <Notice tone="error">{t("Could not load the transport report.")} <span lang="en">{current.failed}</span> {refresh}</Notice>;
+  if (!current && !health) return <p role="status">{t("Loading the transport report…")}</p>;
+  if (!health) return <Notice tone="error">{t("Could not load the transport report.")} <span lang="en">{current?.failed}</span> {refresh}</Notice>;
 
   const counts = health.counts;
   const waiting = (counts.queued ?? 0) + (counts.leased ?? 0);
@@ -102,15 +100,16 @@ export function MailTransport({onDirty, onBusy}: {onDirty: (dirty: boolean) => v
     ].filter(Boolean);
     return parts.length ? parts.join(" · ") : t("No attempts");
   };
-  const configuration = !report ? t("Not reported") : report.configuration === "routes"
+  const configuration = !report || age > staleAfter ? t("Not reported") : report.configuration === "routes"
     ? t("Routes file with {count} connections and {routes} sender routes", {count: number(report.connections.length), routes: number(report.sender_routes)})
     : report.configuration === "site" ? (report.problem ? t("The site's mail routes could not be loaded: {problem}", {problem: report.problem})
       : report.builtin_fallback_active ? t("Automatic delivery to recipient mail servers")
-      : report.generation ? t("The site's mail routes, version {version}", {version: number(report.generation)}) : t("The site's mail routes (none saved)"))
+      : report.generation ? t("The site's mail routes, version {version}", {version: number(report.generation)}) : t("No mail transport"))
     : report.configuration === "smtp" ? t("Individual SMTP settings") : t("No mail transport");
   const set = (value: boolean) => value ? t("Set") : t("Not set");
 
   return <div className="ps-mail-transport">
+    {current?.failed && <Notice tone="error">{t("Could not load the transport report.")} <span lang="en">{current.failed}</span></Notice>}
     {(counts.unknown ?? 0) > 0 && <Notice tone="warning">
       {t("{count} messages have an unknown outcome and wait for your review.", {count: number(counts.unknown ?? 0)})}{" "}
       <a href={deskHref("tools/mail", {state: "unknown"})}>{t("Review unknown mail")}</a>

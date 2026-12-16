@@ -70,12 +70,12 @@ func TestEditorialChecks(t *testing.T) {
 		}
 		return 200, nil
 	})
-	if err != nil || partial.UncheckedLinks != 1 || !slices.Equal(partial.ClearedLinks, []string{report.Findings[1].Occurrence}) {
+	if err != nil || partial.UncheckedLinks != 1 || len(partial.UncheckedOccurrences) != 1 || partial.UncheckedOccurrences[report.Findings[1].Occurrence] || !slices.Equal(partial.ClearedLinks, []string{report.Findings[1].Occurrence}) {
 		t.Fatalf("partial check lost a repaired occurrence: %+v, %v", partial, err)
 	}
 	origin, _ := url.Parse("https://public.example")
 	unpublished, err := Analyze(t.Context(), doc("relative"), origin, nil)
-	if err != nil || unpublished.UncheckedLinks != 1 || slices.Contains(unpublished.CompleteRules, BrokenLocalLink) {
+	if err != nil || unpublished.UncheckedLinks != 1 || unpublished.UncheckedOccurrences != nil || slices.Contains(unpublished.CompleteRules, BrokenLocalLink) {
 		t.Fatal("a draft without a canonical path cleared old link findings")
 	}
 	transient, err := Analyze(t.Context(), doc("/a"), page, func(context.Context, *url.URL) (int, error) { return 503, nil })

@@ -35,8 +35,40 @@ func (a *API) registerNotifications() {
 	a.mux.HandleFunc("DELETE /api/v1/mail/secrets/{key}", a.auth(a.deleteMailSecret))
 	a.mux.HandleFunc("POST /api/v1/mail/search", a.auth(a.searchMail))
 	a.mux.HandleFunc("POST /api/v1/mail/{id}/resend", a.auth(a.resendMail))
+	a.mux.HandleFunc("GET /api/v1/content/{id}/publication-subscription", a.auth(a.publicationSubscription))
+	a.mux.HandleFunc("PUT /api/v1/content/{id}/publication-subscription", a.auth(a.publicationSubscription))
 	a.mux.HandleFunc("GET /api/v1/session/notifications", a.auth(a.accountNotifications))
 	a.mux.HandleFunc("PUT /api/v1/session/notifications", a.auth(a.saveAccountNotifications))
+}
+
+func (a *API) publicationSubscription(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	article, ok := a.target(w, r, p)
+	if !ok {
+		return
+	}
+	var following bool
+	var err error
+	if r.Method == http.MethodPut {
+		var in struct {
+			Following *bool `json:"following"`
+		}
+		if !decode(w, r, &in, 1<<10) {
+			return
+		}
+		if in.Following == nil {
+			problem(w, 422, "invalid", "Specify whether to follow this article.")
+			return
+		}
+		following = *in.Following
+		err = a.store.SetPublicationSubscription(r.Context(), a.siteID, article.ContentID, p.UserID, following)
+	} else {
+		following, err = a.store.PublicationSubscription(r.Context(), a.siteID, article.ContentID, p.UserID)
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"following": following})
 }
 
 func (a *API) reloadMailRoutes(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -314,7 +346,7 @@ type accountNotificationsView struct {
 	Available bool   `json:"available"`
 	Version   int64  `json:"version"`
 	Email     string `json:"email,omitempty"`
-	Locale    string `json:"locale,omitempty"`
+	Locale    string `json:"locale"`
 	// RecoveryAddress says the account has a confirmed recovery address,
 	// which receives notifications while it has no notification address.
 	RecoveryAddress bool                 `json:"recovery_address"`
@@ -331,7 +363,7 @@ func (a *API) accountNotificationsResponse(ctx context.Context, p access.Princip
 		return accountNotificationsView{}, err
 	}
 	view := accountNotificationsView{Available: settings.NotificationSender != "", Version: status.Version,
-		Email: status.Preferences.Email, Locale: status.Preferences.Locale, RecoveryAddress: recovery.Email != "",
+		Email: status.Preferences.Email, Locale: status.Preferences.DeliveryLocale(), RecoveryAddress: recovery.Email != "",
 		Notifications: []notificationSwitch{}}
 	for _, n := range templates.Optional() {
 		view.Notifications = append(view.Notifications, notificationSwitch{Key: n.Key, Enabled: status.Preferences.Wants(n.Key)})

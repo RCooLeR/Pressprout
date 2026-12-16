@@ -5,7 +5,7 @@ import {api, APIError} from "../../api";
 
 export interface Grant {role: string; locale?: string;}
 export interface ManagedUser extends Grant {
-  user_id: string; username: string; version: number;
+  user_id: string; username: string; display_name?: string; version: number;
   authenticator?: boolean; linked_sign_in?: boolean;
 }
 export interface Page<T> {items: T[]; next?: string;}
@@ -26,8 +26,11 @@ const query = (values: Record<string, string | number | undefined>) => {
   return text ? "?" + text : "";
 };
 
-export const listUsers = (filter: {prefix?: string; role?: string; after?: string; limit: number}, signal?: AbortSignal) =>
+export const listUsers = (filter: {prefix?: string; q?: string; role?: string; after?: string; limit: number}, signal?: AbortSignal) =>
   api<Page<ManagedUser>>("/users" + query(filter), "GET", undefined, undefined, signal);
+interface DisplayName {version: number; display_name: string;}
+export const readDisplayName = () => api<DisplayName>("/session/display-name");
+export const saveDisplayName = (name: string, version: number) => api<DisplayName>("/session/display-name", "PUT", {display_name:name, expected_version:version});
 export const countUsers = (signal?: AbortSignal) => api<RoleCounts>("/users/counts", "GET", undefined, undefined, signal);
 export const readUser = (id: string, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(id), "GET", undefined, undefined, signal);

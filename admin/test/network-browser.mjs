@@ -49,7 +49,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
         const {key,...details} = request.postDataJSON();
         reservations.push(request.postDataJSON());
         if (key === "existing") return route.fulfill({status:409,json:{}});
-        provision = {...details,site_id:provisionID,host_id:provisionHostID,provision_key:key,provision_state:"pending",version:1};
+        provision = {...details,site_id:provisionID,host_id:provisionHostID,provision_key:key,provision_state:"pending",can_cancel:true,version:1};
         return route.fulfill({json:provision});
       }
       assert.ok(url.pathname.startsWith(routePath),url.pathname);
@@ -61,7 +61,13 @@ test("Network is independent of site permissions and preserves stale edits", {ti
           first ? {items:[first,...(provision ? [provision] : [])],next:firstID} : {items:[]}});
       }
       if (revoked) return route.fulfill({status:403,json:{detail:"private backend text"}});
+      if (url.pathname === routePath+"/"+provisionID+"/activate") {
+        assert.equal(request.headers()["if-match"],'"2"');
+        provision = {...provision,provision_state:"ready",version:3};
+        return route.fulfill({json:provision});
+      }
       if (request.method() === "DELETE") {
+        if (provision.provision_state === "pending" && !provision.can_cancel) return route.fulfill({status:409,json:{} });
         assert.equal(url.pathname,routePath+"/"+provisionID);
         assert.equal(request.headers()["if-match"],`"${provision.version}"`);
         assert.deepEqual(request.postDataJSON(),{host_id:provisionHostID});
@@ -161,8 +167,20 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     page.once("dialog",dialog => dialog.accept());
     await button("Cancel reservation for Third publication").click();
     await third.waitFor({state:"detached"});
-    provision = {...reserved,provision_state:"ready",version:2};
+    provision = {...reserved};
     await button("Refresh sites").click();
+    await third.waitFor();
+    provision.can_cancel = false;
+    page.once("dialog",dialog => dialog.accept());
+    await button("Cancel reservation for Third publication").click();
+    await third.getByText(/Resume provisioning/).waitFor();
+    assert.equal(await button("Cancel reservation for Third publication").count(),0);
+    provision = {...reserved,provision_state:"installed",can_cancel:false,version:2};
+    await button("Refresh sites").click();
+    await third.getByText(/Installed, awaiting routing/).waitFor();
+    assert.equal(await third.getByRole("link").count(),0);
+    page.once("dialog",dialog => dialog.accept());
+    await button("Activate Third publication").click();
     await third.getByText("Ready",{exact:false}).waitFor();
     assert.equal(await third.getByRole("link",{name:/Open public site/}).getAttribute("href"),"https://third.example");
     await third.getByRole("button",{name:"Edit Third publication",exact:true}).click();

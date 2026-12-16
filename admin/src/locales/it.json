@@ -95,7 +95,12 @@
     "Use your authenticator app": "Usa la tua app di autenticazione",
     "Recovery code": "Codice di recupero",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "Questa chiave di configurazione è scaduta. Riavvia la configurazione e sostituisci la voce precedente nell’app di autenticazione.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Questo link di invito non è valido o è scaduto. Usa il tuo nome utente nella pagina di accesso per richiedere la reimpostazione della password oppure chiedi all’amministratore del sito di inviarti un link per reimpostarla."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "Questo link di invito non è valido o è scaduto. Usa il tuo nome utente nella pagina di accesso per richiedere la reimpostazione della password oppure chiedi all’amministratore del sito di inviarti un link per reimpostarla.",
+    "Loading sign-in options…": "Caricamento delle opzioni di accesso…",
+    "Could not load sign-in options.": "Impossibile caricare le opzioni di accesso.",
+    "Opening organization sign-in…": "Apertura della pagina di accesso dell’organizzazione…",
+    "Opening {provider}…": "Apertura di {provider}…",
+    "Retry": "Riprova"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "Convertire testo WordPress ACF",
@@ -414,7 +419,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "Questo campo è cambiato. Mantenere le modifiche o richiedere nuovi suggerimenti dopo aver salvato.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "Mantenere gli spazi di confine del testo ricco e le interruzioni di linea strutturale invariate.",
     "The request could not be completed.": "La richiesta non è stata completata.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "Correggi il codice HTML del corpo o annulla le modifiche al codice prima di aggiungere testo al corpo."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Correggi il codice HTML del corpo o annulla le modifiche al codice prima di aggiungere testo al corpo.",
+    "Stop": "Stop a"
   },
   "article-messages": {
     "Language": "Lingua",
@@ -544,7 +550,19 @@
     "Withdraw and cancel scheduled publication": "Ritira e annulla la pubblicazione programmata",
     "Withdraw and keep scheduled publication": "Ritira e mantieni la pubblicazione programmata",
     "The restored draft omits terms no longer available in this language.": "La bozza ripristinata esclude i termini non più disponibili in questa lingua.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "La revisione originale non è disponibile. Le modifiche sono ancora salvate in questo browser, ma non è possibile unirle automaticamente."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "La revisione originale non è disponibile. Le modifiche sono ancora salvate in questo browser, ma non è possibile unirle automaticamente.",
+    "Publication notifications": "Notifiche di pubblicazione",
+    "Follow this article": "Segui questo articolo",
+    "Enable Publications in your profile to receive email about articles you follow.": "Attiva Pubblicazioni nel profilo per ricevere email sugli articoli che segui.",
+    "Manage preview links": "Gestisci link di anteprima",
+    "Loading preview links…": "Caricamento dei link di anteprima…",
+    "No active preview links for this article in this session.": "In questa sessione non ci sono link di anteprima attivi per questo articolo.",
+    "Revision {revision} · expires {time}": "Revisione {revision} · scadenza {time}",
+    "Row {id}": "Riga {id}",
+    "After publishing privately, set a publication password to give readers access.": "Dopo la pubblicazione privata, imposta una password di pubblicazione per consentire l’accesso ai lettori.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Parti della proposta esterna ancora da esaminare: {parts}. Se salvi ora, perderai queste modifiche. Salva comunque o annulla per tornare alla revisione.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "Puoi inviare solo campi tradotti. Controlla la voce JSON del campo personalizzato",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Qui compaiono solo i campi tradotti. Puoi modificare i campi copiati dopo la creazione. I campi condivisi usano l’edizione di origine. I campi esclusi vengono omessi."
   },
   "article-module-actions": {
     "Module actions": "Modulo di azione",
@@ -577,7 +595,9 @@
     "New publication password": "Nuova password di pubblicazione",
     "Change password": "Cambiare la password",
     "Set password": "Impostazione password",
-    "Remove password": "Rimuovi la password"
+    "Remove password": "Rimuovi la password",
+    "The published edition changed.": "L’edizione pubblicata è cambiata.",
+    "Refresh publication details": "Aggiorna i dettagli di pubblicazione"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -592,7 +612,9 @@
     "Mobile": "Il mobile",
     "{count} / {limit} characters": "{count} / {limit} Personaggi",
     "Only accounts with the SEO capability change these fields.": "Solo gli account con la capacità SEO modificano questi campi.",
-    "Suggested snippet from article text": "Estratto suggerito dal testo dell’articolo"
+    "Suggested snippet from article text": "Estratto suggerito dal testo dell’articolo",
+    "Canonical page": "Pagina canonica",
+    "Use this page": "Usa questa pagina"
   },
   "block-messages": {
     "Add media": "Aggiungi media",
@@ -693,7 +715,9 @@
     "Body HTML": "Il corpo HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "Questo HTML non può essere conservato come contenuto nativo. Continua a modificare il codice o reverti queste modifiche di codice.",
     "Revert code changes": "Modifica del codice",
-    "Words: {count}": "Numero di parole: {count}"
+    "Words: {count}": "Numero di parole: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "Il codice non mostra le ancore dei blocchi né le impostazioni di design. Controllale nell’editor a blocchi dopo aver riorganizzato i contenuti.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "Alcune ancore potrebbero appartenere a più blocchi. Controllane la posizione nell’editor a blocchi prima di salvare."
   },
   "classic-images": {
     "Image: {name}": "Immagine: {name}",
@@ -841,7 +865,9 @@
     "Kept local · {path}": "Città di Città {path}",
     "Detach edition": "Edizione di Detach",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "Bozza locale",
+    "Incoming text": "Testo in arrivo"
   },
   "content-quality#screen": {
     "Queued for automatic check": "Controlli per il controllo automatico",
@@ -1022,7 +1048,10 @@
   "desk-language": {
     "Pressprout Admin": "Amministrazione Pressprout",
     "Interface language": "Lingua dell’interfaccia",
-    "Browser default": "Lingua del browser"
+    "Browser default": "Lingua del browser",
+    "Loading {language}…": "Caricamento di {language}…",
+    "Could not load {language}.": "Impossibile caricare {language}.",
+    "Retry": "Riprova"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "Passare al tema oscuro",
@@ -1047,7 +1076,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "Cercando articoli...",
+    "Use up to eight distinct words and 256 bytes for article search.": "Per cercare articoli usa al massimo otto parole diverse e 256 byte.",
+    "Could not search articles.": "Non riesco a cercare articoli.",
+    "Retry article search": "Riprova la ricerca degli articoli",
+    "View all matching articles": "Vedi tutti gli articoli corrispondenti"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulo di rendering di blocco chiamate: {count} .",
@@ -1113,7 +1147,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1129,7 +1162,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "Il campionamento è spento.",
-    "HTML caching is disabled on this instance.": "La cache HTML è disattivata in questa istanza."
+    "HTML caching is disabled on this instance.": "La cache HTML è disattivata in questa istanza.",
+    "Clear all instance logs": "Cancella tutti i log dell’istanza",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "Cancellare tutti i log dell’istanza? Verranno eliminate anche le voci nascoste dai filtri e quelle più vecchie fuori da questa vista."
   },
   "diagnostics": {
     "Module action": "Modulo di azione",
@@ -1201,7 +1236,8 @@
     "Discussion policy changed. Check the current setting and save again.": "La politica di discussione è cambiata. Controllare l'attuale impostazione e salvare di nuovo.",
     "Discussion status updated.": "Lo stato del dibattito aggiornato.",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "Questo commento è cambiato mentre lo stavi rivedendo. Controlla lo stato attuale prima di riprovare.",
-    "Pending comments": "Commenti in sospeso"
+    "Pending comments": "Commenti in sospeso",
+    "Open discussion for {title}": "Apri la discussione su {title}"
   },
   "download-limits": {
     "Grant quota": "Quota di grant",
@@ -1284,7 +1320,11 @@
     "Replace the pending actions shown above": "Sostituisci le azioni in sospeso indicate sopra",
     "End at (optional)": "Fine a (opzionale)",
     "End time occurrence": "Fine tempo evento",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Selezionare un termine valido dopo la pubblicazione. Se l'ora locale si ripete, selezionare la sua comparsa."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "Selezionare un termine valido dopo la pubblicazione. Se l'ora locale si ripete, selezionare la sua comparsa.",
+    "Schedule changed. Review this action before proposing a copy.": "La programmazione è cambiata. Controlla questa azione prima di proporre una copia.",
+    "Propose refreshed copy": "Proponi copia aggiornata",
+    "Superseded": "Sostituzione",
+    "Published, awaiting withdrawal": "Pubblicato, in attesa di ritiro"
   },
   "editorial-review": {
     "Decision recorded": "Decisione registrata",
@@ -1345,7 +1385,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "Quando richiedi una revisione, questa versione dell’articolo e tutte le successive dovranno ricevere un’approvazione indipendente prima della pubblicazione.",
     "No independent publisher is available for this language.": "Non ci sono editori indipendenti disponibili per pubblicare in questa lingua.",
     "Update reviewer": "Aggiorna revisore",
-    "Reviewer updated.": "Revisore aggiornato."
+    "Reviewer updated.": "Revisore aggiornato.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "La bozza attuale è diversa da quella visualizzata. Ricaricala prima della revisione.",
+    "Reload draft": "Ricarica bozza"
   },
   "editorial-tools": {
     "Loading editorial tools…": "Loading editoriali strumenti...",
@@ -1419,7 +1461,8 @@
     "The proposed image is unavailable as a cover.": "L'immagine proposta non è disponibile come copertina.",
     "The request could not be completed.": "La richiesta non è stata completata.",
     "Only accounts with the SEO capability change these fields.": "Solo gli account con la capacità SEO modificano questi campi.",
-    "Discard proposal and replace external access token": "Scarta la proposta e sostituisci il token di accesso esterno"
+    "Discard proposal and replace external access token": "Scarta la proposta e sostituisci il token di accesso esterno",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "Correggi il codice HTML del corpo o annulla le modifiche al codice prima di aggiungere testo al corpo."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1572,7 +1615,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "Le visualizzazioni degli articoli e le ricerche nel sito vengono conteggiate finché il modulo Analisi è attivo. Disattivandolo in Impostazioni › Moduli si conservano le statistiche già conteggiate.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "I termini di ricerca di questo periodo sono scaduti.",
+    "Search terms cover {from} to {to}.": "I termini di ricerca coprono il periodo dal {from} al {to}.",
+    "404 counts cover {from} to {to}.": "I conteggi degli errori 404 coprono il periodo dal {from} al {to}.",
+    "All listed paths are hidden by the bot filter.": "Il filtro dei bot nasconde tutti i percorsi in elenco.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "La classifica include fino a 100 percorsi. Il CSV in Strumenti include tutti i percorsi conservati.",
+    "404 history has expired for this period.": "La cronologia degli errori 404 di questo periodo è scaduta."
   },
   "features/content/library/library-messages": {
     "All": "Tutti",
@@ -1601,14 +1650,10 @@
     "All languages": "tutte le lingue",
     "Filter by category": "Filtrare per categoria",
     "All categories": "Tutte le categorie",
-    "Filter by author": "Filtrare per autore",
-    "All authors": "Tutti gli autori",
     "Filter by date": "Filtrare per data",
     "All dates": "Tutte le date",
     "Filter": "filtro",
-    "Unknown author": "Autore sconosciuto",
     "Title": "Titolo",
-    "Author": "Autore",
     "Type": "Tipo",
     "Categories": "Categorie",
     "Languages": "Lingue",
@@ -1691,7 +1736,18 @@
     "No matching articles in Trash.": "Nessun articolo corrispondente nel cestino.",
     "Manage the pending schedule in Edit.": "Gestisci la programmazione in sospeso in «Modifica».",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "Articolo ignorato. Gestisci la programmazione in sospeso in «Modifica» prima di rendere privato l’articolo.",
-    "Draft revision {revision} saved. Could not change the status.": "Revisione {revision} della bozza salvata. Impossibile modificare lo stato."
+    "Draft revision {revision} saved. Could not change the status.": "Revisione {revision} della bozza salvata. Impossibile modificare lo stato.",
+    "Filter by owner": "Filtra per proprietario",
+    "All owners": "Tutti i proprietari",
+    "Unknown owner": "Proprietario sconosciuto",
+    "Owner": "Proprietario",
+    "Transfer ownership": "Trasferisci proprietà",
+    "New owner": "Nuovo proprietario",
+    "Transfer {count} selected to {owner}": "Trasferisci i {count} selezionati a {owner}",
+    "Show more users": "Mostra altri utenti",
+    "Complete the pending review before changing the owner.": "Completa la revisione in sospeso prima di cambiare proprietario.",
+    "This account already owns the article.": "Questo account è già proprietario dell’articolo.",
+    "Check that the new owner can edit content in this language.": "Verifica che il nuovo proprietario possa modificare i contenuti in questa lingua."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Elimina definitivamente",
@@ -2164,7 +2220,11 @@
     "Product reference": "Riferimento al prodotto",
     "Select an approved product offer.": "Seleziona un’offerta di prodotto approvata.",
     "Refresh patterns": "Aggiorna modelli",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Il blocco {number} di «{title}» rimanda a una sezione non disponibile qui. Scegli un’altra sezione per inserire il modello."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "Il blocco {number} di «{title}» rimanda a una sezione non disponibile qui. Scegli un’altra sezione per inserire il modello.",
+    "Detach section": "Sezione di distacco",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "Questa conversione richiede {needed} elementi di elenco. Capacità residua: {remaining}.",
+    "Current name: {title}": "Nome attuale: {title}",
+    "Overwrite current name": "Sovrascrivi il nome attuale"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2320,7 +2380,9 @@
     "Dismiss": "Chiudi",
     "Your editing session expired. Try taking over again.": "La sessione di modifica è scaduta. Riprova a prendere il controllo.",
     "This account cannot edit this article.": "Questo account non può modificare questo articolo.",
-    "Could not take over. Try again.": "Impossibile prendere il controllo. Riprova."
+    "Could not take over. Try again.": "Impossibile prendere il controllo. Riprova.",
+    "Could not refresh the draft. Newer edits may be missing.": "Impossibile aggiornare la bozza. Potrebbero mancare modifiche recenti.",
+    "Retry live update": "Riprova l’aggiornamento in tempo reale"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO Controlli",
@@ -2788,7 +2850,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "Questo modello è stato modificato in un’altra sessione. Confronta la bozza con il testo salvato qui sotto.",
     "Reapply draft": "Riapplica bozza",
     "Keep only one route for {sender}.": "Mantieni un solo percorso per {sender}.",
-    "The message content has expired and cannot be resent.": "Il contenuto del messaggio è scaduto e non può essere inviato di nuovo."
+    "The message content has expired and cannot be resent.": "Il contenuto del messaggio è scaduto e non può essere inviato di nuovo.",
+    "Review decision": "Revisione della decisione",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "Inviata a chi ha richiesto la revisione quando il revisore approva la versione o chiede modifiche.",
+    "Reviewed revision number": "Numero della revisione esaminata"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "Questa versione non è disponibile.",
@@ -2916,7 +2981,6 @@
     "Remove {name}": "Rimuovi {name}",
     "Save poster and subtitles": "Salva copertina e sottotitoli",
     "Poster and subtitles saved.": "Copertina e sottotitoli salvati.",
-    "Use each language only once.": "Usa ogni lingua una sola volta.",
     "Version retracted from editors.": "Versione ritirata dagli editori.",
     "Public featured image prepared.": "Immagine pubblica presentata preparata.",
     "Public featured image revoked.": "Pubblicato in Pubblico Immagine annullata.",
@@ -2968,7 +3032,14 @@
     "Approve inline image": "Approva immagine in linea",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "I visitatori non vedono questa copertina. Se la approvi, l’immagine sarà subito disponibile in tutto il sito, anche se il salvataggio dei sottotitoli non riesce.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "Un altro redattore ha modificato la copertina o i sottotitoli. Copia le modifiche prima di ricaricare la pagina.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "La nuova versione mantiene la posizione del file nella libreria e copia il testo alternativo, le didascalie, la descrizione e i diritti dalla versione più recente ({source}). Potrai poi modificare questi dati. Gli articoli continueranno a usare la versione attuale finché un redattore non la sostituirà."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "La nuova versione mantiene la posizione del file nella libreria e copia il testo alternativo, le didascalie, la descrizione e i diritti dalla versione più recente ({source}). Potrai poi modificare questi dati. Gli articoli continueranno a usare la versione attuale finché un redattore non la sostituirà.",
+    "{count} of {limit} selected": "Selezionati {count} di {limit}",
+    "Deselect extra files before continuing.": "Deseleziona i file in eccesso prima di continuare.",
+    "Continue without unavailable defaults": "Continua senza i valori predefiniti non disponibili",
+    "Track type": "Tipo di traccia",
+    "Captions": "Sottotitoli per non udenti",
+    "Tracks remaining: {count}": "Tracce rimanenti: {count}",
+    "Use each language only once per track type.": "Usa ogni lingua una sola volta per tipo di traccia."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3176,7 +3247,8 @@
     "Selected locations will change when you save this menu with items.": "Le posizioni selezionate cambieranno quando salverai il menu con le sue voci.",
     "Add an item before assigning this menu to a display location.": "Aggiungi una voce prima di assegnare il menu a una posizione di visualizzazione.",
     "The menu was saved, but its display locations could not be updated.": "Il menu è stato salvato, ma non è stato possibile aggiornare le posizioni di visualizzazione.",
-    "Retry display locations": "Riprova ad aggiornare le posizioni"
+    "Retry display locations": "Riprova ad aggiornare le posizioni",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Senza assegnazione, questa posizione continua a mostrare il menu con la stessa chiave. Scegli un sostituto in Gestisci posizioni."
   },
   "features/overview/overview-messages": {
     "Overview": "Panoramica",
@@ -3263,8 +3335,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "Non è prevista alcuna cartella di backup per il desktop.",
     "The backup folder cannot be read.": "La cartella di backup non può essere letta.",
-    "No complete backup of this site yet.": "Non c'è ancora alcun backup completo di questo sito.",
-    "Latest complete backup: {date}": "Ultimo backup completo: {date}",
     "No mail worker has reported recently.": "Nessun postatore ha segnalato di recente.",
     "The mail workers have no transport configured.": "I dipendenti della posta non hanno un trasporto configurato.",
     "Unknown outcome: {unknown} · Failed: {failed}": "Risultato sconosciuto: {unknown} · Fallito: {failed}",
@@ -3288,7 +3358,11 @@
     "Top articles": "Articoli Top",
     "No views in the last 7 days.": "Nessun commento negli ultimi 7 giorni.",
     "View all statistics": "Vedi tutte le statistiche",
-    "Could not load the statistics.": "Non si poteva caricare le statistiche."
+    "Could not load the statistics.": "Non si poteva caricare le statistiche.",
+    "Overdue publications": "Pubblicazioni in ritardo",
+    "Still pending since {date}": "Ancora in sospeso dal {date}",
+    "No backup manifest for this site yet.": "Non esiste ancora un manifesto di backup per questo sito.",
+    "Latest backup manifest: {date}": "Ultimo manifesto di backup: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "Albero delle pagine",
@@ -3412,7 +3486,9 @@
     "Spaces left in the tree: {remaining}": "Spazi liberi nell’albero: {remaining}",
     "Select fewer pages to fit the tree.": "Seleziona meno pagine per rispettare la capacità dell’albero.",
     "Menu language": "Menu Lingua",
-    "Pages without a menu in their language show no navigation links.": "Le pagine senza un menu nella propria lingua non mostrano link di navigazione."
+    "Pages without a menu in their language show no navigation links.": "Le pagine senza un menu nella propria lingua non mostrano link di navigazione.",
+    "Position {position}.": "Posizione {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "L’albero delle pagine è cambiato. Controlla le impostazioni ereditate aggiornate prima di salvare di nuovo."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3865,7 +3941,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "Ereditato"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4074,7 +4151,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "Annullare la prenotazione per {name} e liberare la chiave e gli indirizzi associati?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "Rimuovere {name} dalla directory? L’installazione e i percorsi distribuiti resteranno invariati.",
     "Directory entry removed.": "Voce della directory rimossa.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Impossibile rimuovere questa voce. Aggiorna l’elenco dei siti per verificare se ci sono modifiche. Non è possibile annullare le prenotazioni dopo l’avvio del provisioning."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "Impossibile rimuovere questa voce. Aggiorna l’elenco dei siti per verificare se ci sono modifiche. Non è possibile annullare le prenotazioni dopo l’avvio del provisioning.",
+    "Installed, awaiting routing": "Installato, in attesa di instradamento",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "Distribuisci le rotte per entrambi gli indirizzi usando la mappa del backend o il router esterno. Verifica la pagina pubblica e l’accesso a Desk prima dell’attivazione.",
+    "Activate {name}": "Attivazione {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "Hai verificato sia la pagina pubblica sia l’accesso a Desk per {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "Impossibile attivare il sito. Aggiorna l’elenco dei siti e controlla gli indirizzi.",
+    "Resume provisioning against the original database. This reservation is already bound.": "Riprendi il provisioning con il database originale. Questa prenotazione è già associata.",
+    "The reservation changed. Review its updated status.": "La prenotazione è cambiata. Controlla lo stato aggiornato."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "Permalinci",
@@ -4208,7 +4292,8 @@
     "Not ready": "Non pronto",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "Le modifiche si applicano a tutti i server. Le credenziali di connessione e i modelli installati sono gestiti dall’operatore del server.",
     "Desired mode: {mode}": "Modalità desiderata: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "In alcune lingue i risultati della ricerca sono ordinati per pertinenza. Nelle altre si usa la ricerca per parole chiave."
+    "Ranked search is available in some languages. Other languages use keyword search.": "In alcune lingue i risultati della ricerca sono ordinati per pertinenza. Nelle altre si usa la ricerca per parole chiave.",
+    "Last successful build": "Ultima compilazione riuscita"
   },
   "features/settings/settings-messages": {
     "General": "generale",
@@ -4262,7 +4347,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "I nuovi commenti attendono nel filtro in attesa della casella Discussione dell'articolo fino a quando qualcuno li approva.",
     "Comments per group: {client} · across the site: {site}": "Commenti per gruppo: {client} · in tutto il sito: {site}",
     "Administration email address": "Indirizzo email amministrativo",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "Mostrato agli operatori come contatto del sito. Pressprout non gli invia alcuna mail; ciascuna notifica nomina i propri destinatari.",
     "Enter one address such as owner@example.com, or leave it empty.": "Inserisci un indirizzo, ad esempio owner@example.com, o lascia vuoto.",
     "Timezone": "Cintura oraria",
     "Universal time is {time}.": "Il tempo universale è {time}.",
@@ -4278,7 +4362,18 @@
     "Custom {format}": "Cattedrale {format}",
     "Preview:": "Il Preview:",
     "Use at least one format letter, on one line, up to 64 characters.": "Utilizzare almeno una lettera di formato, su una riga, fino a 64 caratteri.",
-    "Latest saved date and time settings": "Ultime impostazioni di data e ora salvate"
+    "Latest saved date and time settings": "Ultime impostazioni di data e ora salvate",
+    "Email and date settings saved. Site titles and taglines were not saved.": "Impostazioni email e data salvate. Titoli e motti dei siti non salvati.",
+    "Removed language: {language}": "Lingua rimossa: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "Questa lingua è stata rimossa. Copia il testo che ti serve prima di scartare le modifiche.",
+    "Discard edits for {language}": "Scarta modifiche per {language}",
+    "Pending administration email": "Email di amministrazione in attesa",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "Inserisci entro 24 ore il codice inviato a {email}. L’indirizzo attuale rimarrà attivo fino alla conferma.",
+    "Confirmation code": "Codice di conferma",
+    "Confirm address": "Conferma indirizzo",
+    "Resend code": "Invia di nuovo il codice",
+    "Cancel address change": "Annulla modifica indirizzo",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Gli avvisi del sito vengono inviati a questo indirizzo. Se le notifiche sono attive, devi confermare il nuovo indirizzo prima di ricevervi avvisi."
   },
   "features/settings/modules-messages": {
     "Modules": "Moduli",
@@ -4480,7 +4575,6 @@
     "Which articles": "Quali articoli",
     "Published and drafts": "Pubblicati e progetti",
     "Published only": "Pubblicato solo",
-    "Never published drafts": "Non pubblicati progetti",
     "All content types": "Tutti i tipi di contenuti",
     "Content types to export": "Tipi di contenuti da esportare",
     "Download WXR": "Download di WXR",
@@ -4488,8 +4582,6 @@
     "The backups folder could not be read.": "La cartella backup non è stata letta.",
     "Loading backups…": "Caricamento di backup...",
     "Could not load the backup status.": "Non è stato possibile caricare lo stato del backup.",
-    "Latest complete backup of this site: {date} ({relative}).": "Ultimo backup completo di questo sito: {date} ({relative}).",
-    "No complete backup of this site is in the backups folder.": "Nessuna copia di backup completa di questo sito è nella cartella Backups.",
     "Bundles in the backups folder": "I pacchetti nella cartella Backups",
     "Bundle": "Bundle di",
     "Created at": "Creato in",
@@ -4497,7 +4589,6 @@
     "Modules": "Moduli",
     "Inventory": "Inventario",
     "State": "Stato",
-    "Complete": "Complessivo",
     "Another site": "Altro sito",
     "No manifest": "Nessun manifesto",
     "Unreadable manifest": "Manifesto inedito",
@@ -4602,7 +4693,25 @@
     "Older imports": "Importazioni precedenti",
     "Details omitted from the report: {count}": "Dettagli omessi dal report: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "Questa regola è stata modificata in un’altra sessione. Seleziona «Modifica» nell’elenco aggiornato, controlla i valori più recenti e riapplica le modifiche.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "L’esito del backup {bundle} è sconosciuto. Aggiorna la cartella e controlla il pacchetto prima di riprovare."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "L’esito del backup {bundle} è sconosciuto. Aggiorna la cartella e controlla il pacchetto prima di riprovare.",
+    "Currently unpublished": "Attualmente non pubblicato",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "Sono incluse solo le immagini pubbliche inserite nel testo. Mantieni disponibile il sito di origine durante l’importazione degli allegati. Usa i pacchetti di contenuti per trasferire campi tra siti Pressprout.",
+    "Retry export preview": "Riprova l’anteprima dell’esportazione",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "Articoli: {articles}. Posizioni delle pagine perse: {positions}. Righe dei campi omesse: {fields}. Immagini nel testo omesse: {images}.",
+    "Preparing export preview…": "Preparazione dell’anteprima di esportazione…",
+    "Latest backup manifest for this site: {date} ({relative}).": "Ultimo manifesto di backup del sito: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "La cartella dei backup non contiene manifesti per questo sito.",
+    "Manifest only": "Solo manifesto",
+    "Verify files": "Verifica file",
+    "Checking backup {name}…": "Verifica del backup {name}…",
+    "Inventory and files verified for {name}.": "Inventario e file di {name} verificati.",
+    "Could not verify {name}. Keep older backups until you check the files.": "Impossibile verificare {name}. Conserva i backup precedenti finché non avrai controllato i file.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "Rinomina la cartella sul server usando un nome come Before-upgrade, poi aggiorna.",
+    "This redirect already exists. Use Change status to edit it.": "Questo reindirizzamento esiste già. Usa Cambia stato per modificarlo.",
+    "This address is already in use. Choose a different source path.": "Questo indirizzo è già in uso. Scegli un altro percorso di origine.",
+    "All listed paths are hidden by the bot filter.": "Il filtro dei bot nasconde tutti i percorsi in elenco.",
+    "Next 100 paths": "100 percorsi successivi",
+    "Previous 100 paths": "100 percorsi precedenti"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "Tassonomia",
@@ -4715,7 +4824,12 @@
     "This address names no taxonomy.": "Questo indirizzo non ha nome di tassonomia.",
     "Current parent": "Categoria superiore attuale",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "Verranno eliminati i campi personalizzati salvati e i reindirizzamenti dai precedenti indirizzi dell’archivio in questa lingua.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "Le sottocategorie salgono di un livello solo quando viene eliminata l’ultima traduzione della categoria superiore."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "Le sottocategorie salgono di un livello solo quando viene eliminata l’ultima traduzione della categoria superiore.",
+    "Tags merged.": "Tag uniti.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "Unire «{source}» a «{target}» in {language}? Articoli: {articles}. Programmazioni: {schedules}. Link del menu: {links}. Il tag di origine e gli indirizzi del suo archivio verranno eliminati.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "Impossibile unire i tag. Controlla i tag attuali e il loro utilizzo prima di riprovare.",
+    "Merge into": "Unisci a",
+    "Merge tags": "Unisci tag"
   },
   "features/themes/themes-messages": {
     "Themes": "temi",
@@ -4957,7 +5071,9 @@
     "Enter font families separated by commas; quote names with spaces.": "Inserisci le famiglie di caratteri separate da comme; citare nomi con spazi.",
     "Choose one of the options.": "Scegli una delle opzioni.",
     "Review restore to default": "Verifica il ripristino dei valori predefiniti",
-    "Save or discard changes before activating a release.": "Salva o scarta le modifiche prima di attivare una versione."
+    "Save or discard changes before activating a release.": "Salva o scarta le modifiche prima di attivare una versione.",
+    "View release {version}": "Vedi versione {version}",
+    "Reinstall this exact release to roll back.": "Reinstalla esattamente questa versione per ripristinarla."
   },
   "features/types/types-messages": {
     "All types": "Tutti i tipi",
@@ -5412,7 +5528,11 @@
     "Hide from editor": "Nascondi nell’editor",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "I valori restano disponibili per i temi e l’API. Puoi nascondere solo i campi facoltativi senza valori predefiniti né regole che dipendano da essi.",
     "New fields on a registered type must be optional.": "I nuovi campi di un tipo registrato devono essere facoltativi.",
-    "A saved optional field can become required only with conditional logic.": "Un campo facoltativo salvato può diventare obbligatorio solo tramite la logica condizionale."
+    "A saved optional field can become required only with conditional logic.": "Un campo facoltativo salvato può diventare obbligatorio solo tramite la logica condizionale.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "Entrambi i redattori hanno modificato il titolo. Se mantieni le tue modifiche, «{title}» verrà sostituito.",
+    "Author credits": "Crediti degli autori",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "Inserisci un nome per riga nell’ordine di visualizzazione. Questi crediti pubblici sono indipendenti dalla proprietà dell’articolo.",
+    "Add author credits": "Aggiungi crediti degli autori"
   },
   "features/users/identity-messages": {
     "Add role": "Aggiungi il ruolo",
@@ -5556,7 +5676,6 @@
     "Review requests": "Revisione delle richieste",
     "When someone asks you, or everyone who may publish, to review a draft.": "Quando qualcuno vi chiede, o chiunque possa pubblicare, di rivedere un progetto.",
     "Publications": "Pubblicazioni",
-    "When someone else publishes your article, or a scheduled publication goes live.": "Quando qualcuno pubblica il tuo articolo, o una pubblicazione programmata, va in diretta.",
     "Save notifications": "Salva le notifiche",
     "Notifications saved.": "Notifiche salvate",
     "Check your current password and try again.": "Verifica la password corrente e prova di nuovo.",
@@ -5564,7 +5683,10 @@
     "Your notifications changed in another window. Reload the page.": "Le notifiche sono cambiate in un'altra finestra. Ricarica la pagina.",
     "Too many attempts. Wait a while and try again.": "Troppi tentativi troppo. Aspettate un attimo e provate di nuovo.",
     "Could not save your notifications.": "Non è possibile salvare le vostre notifiche.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "Le notifiche di sicurezza riguardanti il tuo indirizzo di recupero e l'autenticatore vanno sempre al tuo indirizzo di recupero."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "Le notifiche di sicurezza riguardanti il tuo indirizzo di recupero e l'autenticatore vanno sempre al tuo indirizzo di recupero.",
+    "Review decisions": "Decisioni di revisione",
+    "When a reviewer approves your revision or requests changes.": "Quando un revisore approva la tua revisione o chiede modifiche.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "Quando qualcun altro pubblica un articolo tuo o che segui, oppure quando la pubblicazione avviene come programmato."
   },
   "features/users/users-messages": {
     "Users": "Utenti",
@@ -5820,7 +5942,13 @@
     "All languages or one language": "Tutte le lingue o una sola",
     "An invitation or password reset link still works. Ask them to check their mail.": "Un link di invito o di reimpostazione della password è ancora valido. Chiedi all’utente di controllare la posta.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "Hai perso il dispositivo? Chiedi a un altro amministratore di reimpostare il tuo autenticatore in «Utenti». Anche un operatore del server può eseguire pressprout user authenticator-reset dopo aver verificato la tua identità.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Impossibile disconnettersi da tutti gli altri dispositivi. Seleziona «Esci da tutti gli altri dispositivi» per riprovare."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "Impossibile disconnettersi da tutti gli altri dispositivi. Seleziona «Esci da tutti gli altri dispositivi» per riprovare.",
+    "Use up to 128 characters without control characters.": "Usa fino a 128 caratteri, senza caratteri di controllo.",
+    "View owned articles": "Vedi articoli di proprietà",
+    "Staff display name": "Nome visualizzato nell’elenco del personale",
+    "Leave blank to use your username in the staff directory.": "Lascia vuoto per usare il tuo nome utente nell’elenco del personale.",
+    "Save display name": "Salva nome visualizzato",
+    "Display name saved.": "Nome visualizzato salvato."
   },
   "field-default": {
     "Enter valid text without null characters.": "Inserisci testo valido senza caratteri nulli.",
@@ -5931,7 +6059,15 @@
     "{agent}, on behalf of {editor}": "{agent}, per conto di {editor}",
     "{agent}, on behalf of a removed account": "{agent}, per conto di un account rimosso",
     "Assigned term IDs": "ID dei termini assegnati",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Impossibile ripristinare la revisione {revision} perché una sezione riutilizzabile è stata eliminata definitivamente."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "Impossibile ripristinare la revisione {revision} perché una sezione riutilizzabile è stata eliminata definitivamente.",
+    "Selected historical shared edition": "Edizione condivisa storica selezionata",
+    "Comparison historical shared edition": "Edizione condivisa storica di confronto",
+    "Saved draft shared edition": "Edizione condivisa della bozza salvata",
+    "The shared editions differ.": "Le edizioni condivise sono diverse.",
+    "Text changes from the selected revision": "Modifiche al testo della revisione selezionata",
+    "Block {number}": "Blocco {number}",
+    "Removed": "Rimosso",
+    "Added": "Aggiunto"
   },
   "image-picker-messages": {
     "Preview image": "Preview Immagine",
@@ -6314,7 +6450,10 @@
     "Untitled article": "Articolo senza titolo",
     "Ends": "finisce",
     "Load more schedules": "Carica più orari",
-    "Load more schedules to see the rest of this day.": "Carica altre pubblicazioni programmate per vedere il resto della giornata."
+    "Load more schedules to see the rest of this day.": "Carica altre pubblicazioni programmate per vedere il resto della giornata.",
+    "Change time": "Cambia orario",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "Cambia solo l’orario programmato. L’azione, la revisione, il percorso, la visibilità e l’ora di fine salvati restano invariati.",
+    "Withdrawal if publication succeeds": "Ritiro se la pubblicazione riesce"
   },
   "schema-messages": {
     "text": "testo",
@@ -6602,7 +6741,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "Scollegare questa edizione? Per ricollegarla occorrono un aggiornamento firmato più recente dalla stessa fonte e un nuovo consenso.",
     "Local excerpt": "Riassunto locale",
     "Incoming excerpt": "Riassunto in arrivo",
-    "Renew subscription": "Rinnova abbonamento"
+    "Renew subscription": "Rinnova abbonamento",
+    "The proposal changed. Review generation {generation} before continuing.": "La proposta è cambiata. Controlla la generazione {generation} prima di continuare."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "Tag separati con commas.",
@@ -6833,7 +6973,9 @@
     "Refresh extension availability": "Aggiorna disponibilità dell’estensione",
     "The operation did not complete. Review your preserved draft before trying again.": "L’operazione non è stata completata. Controlla la bozza conservata prima di riprovare.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "Il tempo per l’operazione è scaduto. La bozza è stata conservata. Riprova quando sei pronto.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "Questo record è cambiato. La bozza è stata conservata. Controllala prima di riprovare."
+    "This record changed. Your draft was preserved. Review it before trying again.": "Questo record è cambiato. La bozza è stata conservata. Controllala prima di riprovare.",
+    "Loading installed extensions…": "Caricamento delle estensioni installate…",
+    "Could not load installed extensions.": "Impossibile caricare le estensioni installate."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "Preparazione per i crawler",
@@ -6967,7 +7109,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "Questa scadenza è valida solo per HTTP. Per MCP, riduci la validità a un massimo di 30 giorni dalla creazione.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "Il periodo di 30 giorni per MCP è terminato. Crea una nuova chiave per MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "Limite di chiavi raggiunto. Revoca le chiavi inutilizzate per liberare spazio per le chiavi attive. Se hai raggiunto anche il limite di chiavi conservate, attendi la scadenza della cronologia delle chiavi.",
-    "This key is inactive. Revoke it and create a replacement.": "Questa chiave è inattiva. Revocala e creane un’altra."
+    "This key is inactive. Revoke it and create a replacement.": "Questa chiave è inattiva. Revocala e creane un’altra.",
+    "Use {language}": "Usa {language}",
+    "Enter a language tag such as en-US.": "Inserisci un tag di lingua come en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "Collega a un’edizione esistente in un’altra lingua",
@@ -7053,7 +7197,10 @@
     "Page {page} · {count} records": "Pagina {page} · {count} voci",
     "Settings saved. Consent controls are still active.": "Impostazioni salvate. I controlli del consenso sono ancora attivi.",
     "Settings saved. Could not verify whether consent controls are off.": "Impostazioni salvate. Impossibile verificare se i controlli del consenso sono disattivati.",
-    "Retry disabling consent": "Riprova a disattivare il consenso"
+    "Retry disabling consent": "Riprova a disattivare il consenso",
+    "Receipt ID": "Ricevuta ID",
+    "View policy": "Vedi informativa",
+    "Policy unavailable": "Informativa non disponibile"
   },
   "features/remote-mcp/agent-messages": {
     "Connected agents": "Agenti collegati",
@@ -7149,7 +7296,9 @@
     "Changes without approval": "Modifiche senza approvazione",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "Nei limiti delle autorizzazioni attuali, questo agente può pubblicare, ritirare pubblicazioni, programmarle, annullarne la programmazione, spostare articoli nel cestino, creare tipi di contenuto, aggiornare schemi, salvare design e svuotare le cache senza richiedere l’approvazione.",
     "Allow changes without approval": "Consenti modifiche senza approvazione",
-    "Require approval for changes": "Richiedi approvazione per le modifiche"
+    "Require approval for changes": "Richiedi approvazione per le modifiche",
+    "Publication may have changed. Check the article before retrying.": "La pubblicazione potrebbe essere cambiata. Controlla l’articolo prima di riprovare.",
+    "Show full value": "Mostra valore completo"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7332,13 +7481,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "La modalità avanzata può caricare i tag di Google e Microsoft prima che i visitatori scelgano. Le autorizzazioni di archiviazione seguono i segnali di consenso configurati.",
+    "Can load before a choice": "Può caricarsi prima della scelta"
   },
   "queue#screen": {
     "Load more": "Carica altri",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7402,7 +7552,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "Risultato",
-    "Duration": "Durata"
+    "Duration": "Durata",
+    "Retry failed jobs in {queue}": "Riprova le attività non riuscite in {queue}",
+    "Retried {retried} · Skipped {skipped}": "Nuovi tentativi: {retried} · Ignorate: {skipped}",
+    "Delayed": "Differito",
+    "Available at": "Disponibile alle",
+    "Previous page": "Pagina precedente",
+    "Next page": "Pagina successiva",
+    "Ready or delayed": "Pronto o differito"
   },
   "audit#screen": {
     "Load more": "Carica altri",
@@ -7431,7 +7588,12 @@
     "Redirect removed": "Reindirizzamento rimosso",
     "Host ID": "ID ospite",
     "Deleted revisions": "Revisioni eliminate",
-    "Deleted audit entries": "Voci di audit eliminate"
+    "Deleted audit entries": "Voci di audit eliminate",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "Consulta le richieste degli agenti e le decisioni nella posta delle approvazioni. La pulizia può eliminare le richieste già valutate dopo sette giorni.",
+    "Custom action": "Azione personalizzata",
+    "Exact action": "Azione esatta",
+    "From site date": "Dalla data del sito",
+    "Before site date": "Prima della data del sito"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7476,7 +7638,8 @@
     "Webhook updated.": "Webhook aggiornato.",
     "Leave blank to keep the current signing secret.": "Lascia vuoto per mantenere il segreto di firma attuale.",
     "Enable the webhook before sending a test.": "Attiva il webhook prima di inviare una prova.",
-    "Delivery reference": "Riferimento di consegna"
+    "Delivery reference": "Riferimento di consegna",
+    "This webhook changed. Refresh the list and choose Edit again.": "Questo webhook è cambiato. Aggiorna l’elenco e seleziona di nuovo Modifica."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7520,7 +7683,8 @@
     "Turn off notifications": "Disattiva notifiche",
     "Disable": "Disable",
     "Form disabled.": "Modulo disattivato.",
-    "Load more": "Carica altro"
+    "Load more": "Carica altro",
+    "Delete the form “{title}”?": "Eliminare il modulo «{title}»?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7766,6 +7930,8 @@
     "Reconnect Google": "Ricollega Google",
     "Disconnect Google": "Scollega Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "Scollegare Google e rimuovere le credenziali salvate e i report nella cache? I tag di misurazione del sito resteranno al loro posto.",
-    "Google disconnected.": "Google scollegato."
+    "Google disconnected.": "Google scollegato.",
+    "Showing the previous report for {days} days.": "È visualizzato il report precedente di {days} giorni.",
+    "Referral counts are unavailable.": "I conteggi delle visite da altri siti non sono disponibili."
   }
 }

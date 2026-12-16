@@ -66,17 +66,17 @@ func TestLifecycleHTTPContract(t *testing.T) {
 		request("GET", "/api/v1/taxonomy/terms/"+uuid.NewString()+"/usage?locale=en", operator, "", nil, 404)
 		var usage storage.TaxonomyTermUsage
 		decodeBody(request("GET", termPath+"/usage?locale=en", operator, "", nil, 200), &usage)
-		if usage != (storage.TaxonomyTermUsage{Articles: 1, Published: 1}) {
+		if usage.Revision == "" || usage != (storage.TaxonomyTermUsage{Articles: 1, Published: 1, Revision: usage.Revision}) {
 			t.Fatalf("usage %+v", usage)
 		}
 		request("DELETE", termPath+"?locale=en", publisher, "", nil, 403)
 		var deleted storage.TaxonomyTermDeletion
-		decodeBody(request("DELETE", termPath+"?locale=en", operator, "", nil, 200), &deleted)
+		decodeBody(request("DELETE", termPath+"?locale=en", operator, "", map[string]any{"expected_state": storage.TaxonomyTermSnapshot{Label: "Retired", Slug: "retired"}}, 200), &deleted)
 		if deleted != (storage.TaxonomyTermDeletion{Articles: 1, Published: 1}) {
 			t.Fatalf("deletion %+v", deleted)
 		}
 		request("GET", termPath+"/usage?locale=en", operator, "", nil, 404)
-		request("DELETE", termPath+"?locale=en", operator, "", nil, 404)
+		request("DELETE", termPath+"?locale=en", operator, "", map[string]any{"expected_state": storage.TaxonomyTermSnapshot{Label: "Retired", Slug: "retired"}}, 404)
 		var current article
 		decodeBody(request("GET", articlePath, operator, "", nil, 200), &current)
 		if len(current.TermIDs) != 0 || current.DraftRevision != 2 || current.PublishedRevision == nil || *current.PublishedRevision != 2 {

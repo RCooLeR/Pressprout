@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -170,7 +171,7 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 		t.Fatalf("linked page = %+v", linked)
 	}
 
-	conflict := request(http.MethodDelete, "/api/v1/forms/a-trail", operator, "", nil, http.StatusConflict)
+	conflict := request(http.MethodDelete, "/api/v1/forms/a-trail", operator, "", formRevision{ExpectedVersion: 1}, http.StatusConflict)
 	if !strings.Contains(conflict.Body.String(), "form_has_submissions") {
 		t.Fatal(conflict.Body.String())
 	}
@@ -190,6 +191,25 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 	if ref := saved.Definition.Notification; ref == nil || *ref != action.FormNotificationRef {
 		t.Fatal("lost notification action")
 	}
-	_, err = store.SubmitForm(ctx, site, "counts", saved.Version, uuid.New(), map[uuid.UUID]string{fieldID: "1"})
+	countReceipt, err := store.SubmitForm(ctx, site, "counts", saved.Version, uuid.New(), map[uuid.UUID]string{fieldID: "1"})
 	must(err)
+	const disable = "/api/v1/forms/counts/disable"
+	request(http.MethodPost, disable, operator, "", formRevision{ExpectedVersion: 1}, http.StatusConflict)
+	request(http.MethodDelete, "/api/v1/forms/counts", operator, "", formRevision{ExpectedVersion: 1}, http.StatusConflict)
+	_, err = store.PublicForm(ctx, site, "counts")
+	must(err)
+	response := request(http.MethodPost, disable, operator, "", formRevision{ExpectedVersion: saved.Version}, http.StatusOK)
+	var disabled storage.SiteFormSummary
+	must(json.Unmarshal(response.Body.Bytes(), &disabled))
+	if disabled.Version != saved.Version+1 || disabled.Definition.Enabled || disabled.Definition.Notification == nil ||
+		*disabled.Definition.Notification != action.FormNotificationRef || len(disabled.Definition.FieldIDs) != 1 || disabled.Definition.FieldIDs[0] != fieldID {
+		t.Fatalf("unexpected disabled form: %+v", disabled)
+	}
+	if _, err := store.PublicForm(ctx, site, "counts"); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("disabled page: %v", err)
+	}
+	if _, err := store.SubmitForm(ctx, site, "counts", saved.Version, uuid.New(), map[uuid.UUID]string{fieldID: "2"}); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("disabled submit: %v", err)
+	}
+	request(http.MethodGet, formSubmissionsPath+"/counts/"+countReceipt.ID.String(), operator, "", nil, http.StatusOK)
 }

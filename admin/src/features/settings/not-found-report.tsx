@@ -20,6 +20,12 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
   const labels = useAdminPatternLabels();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{attempt: number; report?: Report; error?: string}>();
+  const [offset, setOffset] = useState(0);
+  function showPaths(value: number) {
+    setSource("");
+    setOffset(value);
+    setAttempt(n => n + 1);
+  }
   const [source, setSource] = useState("");
   // Scanner noise is hidden at first, so the list starts with broken links that matter.
   const [hideBots, setHideBots] = useState(true);
@@ -27,20 +33,20 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
   const report = current?.report;
   const visibleItems = report ? (hideBots ? report.items.filter(item => !isBotProbePath(item.path)) : report.items) : [];
   const hiddenBotCount = report ? report.items.filter(item => isBotProbePath(item.path)).length : 0;
-  const paged = usePagedRows(visibleItems, 50, String(hideBots));
+  const paged = usePagedRows(visibleItems, 50, String(hideBots) + offset);
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
 
   useEffect(() => {
     const request = new AbortController();
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-    api<Report>("/reports/not-found", "GET", undefined, undefined, signal).then(value => {
+    api<Report>("/reports/not-found" + (offset ? "?offset=" + offset : ""), "GET", undefined, undefined, signal).then(value => {
       if (!request.signal.aborted) setResult({attempt, report: value});
     }, error => {
       if (!request.signal.aborted) setResult({attempt, error: errorText(error)});
     });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt, offset]);
 
   return <main id="main" className="ps-main ps-tools-screen ps-not-found" lang={locale}>
     <ScreenHeader title={t("404 report")} actions={<>
@@ -66,7 +72,7 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
         <input type="checkbox" className="form-check-input" checked={hideBots} onChange={event => setHideBots(event.target.checked)}/>
         <span>{hideBots ? t("Hide common bot probes ({count} hidden)", {count: hiddenBotCount}) : t("Hide common bot probes")}</span>
       </label> : undefined}
-      empty={<span role="status">{t("No missing paths recorded in this period.")}</span>}
+      empty={<span role="status">{report.items.length ? t("All listed paths are hidden by the bot filter.") : t("No missing paths recorded in this period.")}</span>}
       rowActions={item => canRedirect ? [{key: "redirect", label: t("Create redirect"), ariaLabel: t("Create redirect for {path}", {path: item.path}),
         onSelect: () => setSource(source === item.path ? "" : item.path)}] : []}
       rowClassName={item => item.path === source ? "is-selected" : undefined}
@@ -75,5 +81,7 @@ export function NotFoundReport({canRedirect, onChoose}: {canRedirect: boolean; o
         {key: "hits", header: t("Hits"), render: item => number.format(Number(item.hits))},
         {key: "seen", header: t("Last seen"), render: item => <time dateTime={item.last_seen}>{date.format(new Date(item.last_seen))}</time>},
       ]}/>}
+    {offset > 0 && <button type="button" className="rc-button" disabled={!current} onClick={() => showPaths(offset - 100)}>{t("Previous 100 paths")}</button>}
+    {report?.items.length === 100 && <button type="button" className="rc-button" onClick={() => showPaths(offset + 100)}>{t("Next 100 paths")}</button>}
   </main>;
 }

@@ -13,6 +13,7 @@ type PruneRevisionsInput struct {
 	PublicationChange
 	Before     time.Time `json:"before"`
 	KeepLatest int       `json:"keep_latest"`
+	Keep       []int64   `json:"keep,omitempty"`
 	Confirm    []int64   `json:"confirm,omitempty"`
 }
 
@@ -87,7 +88,7 @@ const revisionPruneQuery = `SELECT a.revision,a.created_at,CASE
  WHEN EXISTS (SELECT 1 FROM agent_requests WHERE content_id=a.content_id) THEN 'agent_request'
  WHEN EXISTS (SELECT 1 FROM editorial_mcp_connections WHERE content_id=a.content_id AND draft_revision=a.revision)
  OR EXISTS (SELECT 1 FROM remote_mcp_grants WHERE content_id=a.content_id AND draft_revision=a.revision) THEN 'grant'
- WHEN EXISTS (SELECT 1 FROM editing_presence WHERE content_id=a.content_id AND saved_revision=a.revision) THEN 'editing'
+ WHEN EXISTS (SELECT 1 FROM editing_presence WHERE content_id=a.content_id AND saved_revision=a.revision AND expires_at>?) THEN 'editing'
  WHEN EXISTS (SELECT 1 FROM revision_shared_editions WHERE content_id=a.content_id AND revision=a.revision) THEN 'shared'
  WHEN EXISTS (SELECT 1 FROM revision_reference_uses WHERE target_kind='article' AND target_id=a.content_id AND target_revision=a.revision) THEN 'pinned'
  WHEN EXISTS (SELECT 1 FROM wordpress_import_items WHERE content_id=a.content_id)
@@ -106,7 +107,14 @@ const revisionPruneQuery = `SELECT a.revision,a.created_at,CASE
 
 func (s *Store) revisionPrunePlan(ctx context.Context, tx *sql.Tx, t transition, in PruneRevisionsInput) (RevisionPrune, error) {
 	plan := RevisionPrune{Eligible: []int64{}, Protected: map[string]int{}}
-	rows, err := tx.QueryContext(ctx, s.bind(revisionPruneQuery), s.id(in.ContentID))
+	keep := make(map[int64]bool, len(in.Keep))
+	for _, revision := range in.Keep {
+		if revision <= 0 || keep[revision] {
+			return plan, ErrInvalid
+		}
+		keep[revision] = true
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(revisionPruneQuery), s.editingNow(), s.id(in.ContentID))
 	if err != nil {
 		return plan, err
 	}
@@ -129,7 +137,10 @@ func (s *Store) revisionPrunePlan(ctx context.Context, tx *sql.Tx, t transition,
 			reason = "recent"
 		case t.typeID == SectionTypeID(in.SiteID):
 			reason = "section"
+		case reason == "" && keep[revision]:
+			reason = "kept"
 		}
+		delete(keep, revision)
 		if reason != "" {
 			plan.Protected[reason]++
 		} else {
@@ -137,5 +148,11 @@ func (s *Store) revisionPrunePlan(ctx context.Context, tx *sql.Tx, t transition,
 		}
 	}
 	plan.EligibleCount = len(plan.Eligible)
-	return plan, rows.Err()
+	if err := rows.Err(); err != nil {
+		return plan, err
+	}
+	if len(keep) != 0 {
+		return plan, fmt.Errorf("%w: a revision selected to keep is unavailable", ErrConflict)
+	}
+	return plan, nil
 }

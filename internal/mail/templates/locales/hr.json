@@ -31,9 +31,13 @@
     "subject": "Zatražen pregled: {{title}}",
     "body": "{{requester}} je zatražio pregled članka „{{title}}” ({{locale}}).\n\nOtvorite skicu u uredničkoj ploči:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Rezultat pregleda: {{title}}",
+    "body": "Rezultat pregleda: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Objavljeno: {{title}}",
-    "body": "{{publisher}} je objavio vaš članak „{{title}}” ({{locale}}) na {{path}}.\n\nOtvorite ga u uredničkoj ploči:\n{{article_link}}"
+    "body": "{{publisher}} je objavio članak „{{title}}” ({{locale}}) na {{path}}.\n\nOtvorite ga u uredničkoj ploči:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Novi račun Pressprout: {{username}}",

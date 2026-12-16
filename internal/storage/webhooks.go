@@ -248,8 +248,39 @@ func (s *Store) CreateWebhook(ctx context.Context, siteID uuid.UUID, in Outbound
 	return out, err
 }
 
+// SetWebhookEnabled changes only delivery status, even when the list is stale.
+func (s *Store) SetWebhookEnabled(ctx context.Context, siteID, webhookID uuid.UUID, enabled bool) error {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		var previous time.Time
+		err := tx.QueryRowContext(ctx, s.bind("SELECT updated_at FROM outbound_webhooks WHERE site_id=? AND webhook_id=? FOR UPDATE"),
+			s.id(siteID), s.id(webhookID)).Scan(&previous)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		now, err := s.nextWebhookRevision(ctx, tx, previous)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE outbound_webhooks SET enabled=?,updated_at=? WHERE site_id=? AND webhook_id=?"),
+			enabled, now, s.id(siteID), s.id(webhookID))
+		return err
+	})
+}
+
+// Keep the stored timestamp monotonic across same-tick edits and clock adjustments.
+func (s *Store) nextWebhookRevision(ctx context.Context, tx *sql.Tx, previous time.Time) (time.Time, error) {
+	now, err := s.outboxNow(ctx, tx)
+	if err == nil && !now.After(previous) {
+		now = previous.UTC().Add(time.Microsecond)
+	}
+	return now, err
+}
+
 // UpdateWebhook updates an existing webhook; empty Secret preserves the existing signing secret.
-func (s *Store) UpdateWebhook(ctx context.Context, siteID, webhookID uuid.UUID, in OutboundWebhookInput) (OutboundWebhook, error) {
+func (s *Store) UpdateWebhook(ctx context.Context, siteID, webhookID uuid.UUID, expected time.Time, in OutboundWebhookInput) (OutboundWebhook, error) {
 	in, err := validateWebhookInput(in)
 	if err != nil || siteID == uuid.Nil || webhookID == uuid.Nil {
 		return OutboundWebhook{}, ErrInvalid
@@ -257,17 +288,20 @@ func (s *Store) UpdateWebhook(ctx context.Context, siteID, webhookID uuid.UUID, 
 	evRaw, _ := json.Marshal(in.Events)
 	var out OutboundWebhook
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		now, err := s.outboxNow(ctx, tx)
-		if err != nil {
-			return err
-		}
 		var existingSecret string
-		var createdAt time.Time
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT secret_hmac,created_at FROM outbound_webhooks WHERE site_id=? AND webhook_id=? FOR UPDATE`),
-			s.id(siteID), s.id(webhookID)).Scan(&existingSecret, &createdAt)
+		var createdAt, updatedAt time.Time
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT secret_hmac,created_at,updated_at FROM outbound_webhooks WHERE site_id=? AND webhook_id=? FOR UPDATE`),
+			s.id(siteID), s.id(webhookID)).Scan(&existingSecret, &createdAt, &updatedAt)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
+		if err != nil {
+			return err
+		}
+		if !updatedAt.Equal(expected) {
+			return ErrConflict
+		}
+		now, err := s.nextWebhookRevision(ctx, tx, updatedAt)
 		if err != nil {
 			return err
 		}

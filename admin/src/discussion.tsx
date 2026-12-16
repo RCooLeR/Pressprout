@@ -36,10 +36,11 @@ export const discussionMessages = defineMessages("discussion#screen", [
   "Discussion policy saved.",
   "Discussion policy changed. Check the current setting and save again.",
   "Discussion status updated.",
+  "Open discussion for {title}",
   "This comment changed while you were reviewing it. Check the current status before trying again.",
 ]);
 
-type DiscussionNotice = {text: keyof typeof discussionMessages; error?: boolean; source?: false} |
+type DiscussionNotice = {article?: DiscussionComment; text: keyof typeof discussionMessages; error?: boolean; source?: false} |
   {text: string; error: true; source: true};
 
 
@@ -135,17 +136,28 @@ function DiscussionPolicyEditor({articleID}: {articleID: string}) {
   </>;
 }
 
-export function PendingDiscussion() {
+export function PendingDiscussion({query}: {query: URLSearchParams}) {
+  const articleID = query.get("article") ?? "";
+  const status = query.get("status") ?? "";
   const t = useMessages(discussionMessages);
+  if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(articleID)) {
+    return <section>
+      <h1>{t("Discussion")}</h1>
+      <a href="/admin/pending-comments">{t("Pending comments")}</a>
+      <p><code>{articleID}</code></p>
+      <DiscussionModeration key={articleID + status} articleID={articleID}
+        initialStatus={Object.hasOwn(statusLabels, status) ? status as Status : ""}/>
+    </section>;
+  }
   return <section>
     <h1>{t("Pending comments")}</h1>
     <DiscussionModeration />
   </section>;
 }
 
-function DiscussionModeration({articleID}: {articleID?: string}) {
+function DiscussionModeration({articleID, initialStatus = ""}: {articleID?: string; initialStatus?: Status | ""}) {
   const t = useMessages(discussionMessages);
-  const [status, setStatus] = useState<Status | "">(articleID ? "" : "pending");
+  const [status, setStatus] = useState<Status | "">(articleID ? initialStatus : "pending");
   const [cursors, setCursors] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState<DiscussionPage>();
@@ -189,10 +201,10 @@ function DiscussionModeration({articleID}: {articleID?: string}) {
         if (status && status !== updated.status) return [];
         return [{...updated, parent_author_name: updated.parent_author_name ?? comment.parent_author_name}];
       })});
-      setNotice({text: "Discussion status updated."});
+      setNotice({text: "Discussion status updated.", article: {...item, status:updated.status}});
     } catch (error) {
       if (error instanceof APIError && (error.status === 412 || error.status === 409)) {
-        setNotice({text: "This comment changed while you were reviewing it. Check the current status before trying again.", error: true});
+        setNotice({text: "This comment changed while you were reviewing it. Check the current status before trying again.", error: true, article:item});
         refresh();
       } else {
         setNotice({text: errorText(error), error: true, source: true});
@@ -213,7 +225,12 @@ function DiscussionModeration({articleID}: {articleID?: string}) {
       {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
     </select></label>}
     {notice && <p className="ps-notice" role={notice.error ? "alert" : "status"}>
-      {notice.source ? <span lang="en">{notice.text}</span> : t(notice.text)}</p>}
+      {notice.source ? <span lang="en">{notice.text}</span> : t(notice.text)}
+      {!articleID && !notice.source && notice.article?.content_id && <>{" "}
+        <a href={`/admin/pending-comments?article=${notice.article.content_id}${notice.error ? "" : "&status=" + notice.article.status}`}>
+          {t("Open discussion for {title}", {title:notice.article.title || notice.article.content_id})}
+        </a></>}
+    </p>}
     {loading && <p className="ps-muted" role="status">{t("Loading discussion…")}</p>}
     {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={refresh}>{t("Retry discussion")}</button></div>}
     {page && page.items.length === 0 && <p className="ps-muted">{t("No discussion on this page.")}</p>}

@@ -106,10 +106,16 @@ func WordPress(ctx context.Context, source WordPressSource, w io.Writer, opts Wo
 
 func writeItem(out *bufio.Writer, origin url.URL, location *time.Location, item storage.WordPressExportItem, id func() int) error {
 	postID := id()
+	var inline []uuid.UUID
+	seen := make(map[uuid.UUID]bool)
 	images := func(version uuid.UUID) (content.BlockImage, bool) {
 		image, ok := item.InlineImages[version]
 		if !ok {
 			return content.BlockImage{}, false
+		}
+		if !seen[version] {
+			inline = append(inline, version)
+			seen[version] = true
 		}
 		return content.BlockImage{URL: absolute(origin, content.InlineImagePath(item.ContentID, version, image.MediaType)), Width: image.Width, Height: image.Height}, true
 	}
@@ -161,14 +167,19 @@ func writeItem(out *bufio.Writer, origin url.URL, location *time.Location, item 
 		meta("_thumbnail_id", strconv.Itoa(attachmentID))
 	}
 	out.WriteString("\t</item>\n")
-	if item.FeaturedImage != nil {
-		address := absolute(origin, content.FeaturedImagePath(item.ContentID, item.FeaturedImage.VersionID, item.FeaturedImage.MediaType))
+	writeAttachment := func(attachmentID int, version uuid.UUID, address string) {
 		fmt.Fprintf(out, "\t<item>\n\t\t<title>%s</title>\n\t\t<link>%s</link>\n\t\t<guid isPermaLink=\"false\">urn:uuid:%s</guid>\n",
-			text(item.Title), text(address), item.FeaturedImage.VersionID)
+			text(item.Title), text(address), version)
 		fmt.Fprintf(out, "\t\t<wp:post_id>%d</wp:post_id>\n\t\t<wp:post_date_gmt>%s</wp:post_date_gmt>\n\t\t<wp:post_name>%s</wp:post_name>\n",
-			attachmentID, cdata(wpDate(date.UTC())), cdata(item.FeaturedImage.VersionID.String()))
+			attachmentID, cdata(wpDate(date.UTC())), cdata(version.String()))
 		fmt.Fprintf(out, "\t\t<wp:status>inherit</wp:status>\n\t\t<wp:post_parent>%d</wp:post_parent>\n\t\t<wp:post_type>attachment</wp:post_type>\n\t\t<wp:attachment_url>%s</wp:attachment_url>\n\t</item>\n",
 			postID, cdata(address))
+	}
+	if image := item.FeaturedImage; image != nil {
+		writeAttachment(attachmentID, image.VersionID, absolute(origin, content.FeaturedImagePath(item.ContentID, image.VersionID, image.MediaType)))
+	}
+	for _, version := range inline {
+		writeAttachment(id(), version, absolute(origin, content.InlineImagePath(item.ContentID, version, item.InlineImages[version].MediaType)))
 	}
 	return out.Flush()
 }
@@ -198,4 +209,35 @@ func text(value string) string {
 // cdata wraps value in CDATA sections, splitting any "]]>" it contains.
 func cdata(value string) string {
 	return "<![CDATA[" + strings.ReplaceAll(value, "]]>", "]]]]><![CDATA[>") + "]]>"
+}
+
+// WordPressPreview reports losses using the same revision and public rendition
+// selection as the download. Counts describe the selection at preview time.
+type WordPressPreview struct {
+	Articles      int `json:"articles"`
+	Flattened     int `json:"flattened"`
+	FieldRows     int `json:"field_rows"`
+	MissingImages int `json:"missing_images"`
+}
+
+func PreviewWordPress(ctx context.Context, source WordPressSource, q storage.WordPressExportQuery) (WordPressPreview, error) {
+	var preview WordPressPreview
+	err := source.WordPressExport(ctx, q, func(item storage.WordPressExportItem) error {
+		preview.Articles++
+		if item.HasPagePosition {
+			preview.Flattened++
+		}
+		for _, block := range content.PublicBlocks(item.Body) {
+			switch block.Type {
+			case "field-row":
+				preview.FieldRows++
+			case "image":
+				if _, ok := item.InlineImages[block.ImageVersionID]; !ok {
+					preview.MissingImages++
+				}
+			}
+		}
+		return nil
+	})
+	return preview, err
 }

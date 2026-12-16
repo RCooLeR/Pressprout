@@ -295,5 +295,39 @@ func TestSyndicationFeedContract(t *testing.T) {
 	if seen != 2 || !maps.Equal(ops, map[string]int{"public_feed_settings": 1, "public_archive_listing": 1, "public_feed_bodies": 1}) {
 		t.Fatalf("mixed excerpt feed returned %d entries with SQL %v", seen, ops)
 	}
+	// The type filter precedes the site-wide item limit. Withdrawing the
+	// only item must move the feed clock forward, even on an empty feed.
+	grants := uuid.New()
+	must(store.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: grants, Namespace: "office", Key: "grant", Label: "Grants"}))
+	grant := draft(grants, "en", "Local grant", legacy("Apply now"))
+	publish(grant, host, "/en/grant", "public")
+	firstTime := now
+	for i := range 3 {
+		publish(draft(post, "en", "News", legacy("Update")), host, fmt.Sprintf("/en/new-%d", i), "public")
+	}
+	readGrants := func(want int, expected time.Time) {
+		t.Helper()
+		count := 0
+		must(store.WalkArchiveFeed(ctx, site, host, "en", "office", "grant", func(meta FeedMetadata) error {
+			if meta.TypeLabel != "Grants" || !meta.ChangedAt.Equal(expected) {
+				t.Fatalf("metadata %+v, want %v", meta, expected)
+			}
+			return nil
+		}, func(mode string, entry FeedEntry) error {
+			if entry.ContentID != grant.ContentID {
+				t.Fatal("another type displaced the grant")
+			}
+			count++
+			return nil
+		}))
+		if count != want {
+			t.Fatalf("grant count %d, want %d", count, want)
+		}
+	}
+	readGrants(1, firstTime)
+	now = now.Add(time.Minute)
+	must(store.Unpublish(ctx, change(grant)))
+	readGrants(0, now)
+	readGrants(0, now)
 	must(store.VerifyReadingSettings(ctx))
 }

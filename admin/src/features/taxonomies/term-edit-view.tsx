@@ -7,7 +7,7 @@ import {navigate} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
 import {TermFields} from "../../site-options";
 import {suggestTermSlug} from "../../taxonomy-values";
-import {addTranslation, deleteTerm, rootParent, saveTerm, termProblem} from "./term-api";
+import {addTranslation, deleteTerm, loadTermUsage, rootParent, saveTerm, termProblem} from "./term-api";
 import type {Term, TermDeletion, TermLocalization} from "./term-api";
 import {chosenUsage, deletionQuestion, deletionSummary} from "./term-delete";
 import {TermAddresses} from "./term-addresses";
@@ -49,7 +49,7 @@ export function TermEditView(props: EditViewProps) {
   const [revision, setRevision] = useState(0);
   const {translations, missing, problem} = useTermTranslations(termID, revision);
   const terms = library.terms(locale);
-  const term = terms?.find(item => item.term_id === termID) ?? translations?.find(item => item.locale === locale);
+  const term = terms?.find(item => item.term_id === termID);
   const locales = useMemo(() => [...siteLocales, ...(translations ?? []).map(item => item.locale).filter(other => !siteLocales.includes(other))],
     [siteLocales, translations]);
   const absent = useMemo(() => new Set(translations ? locales.filter(other => !translations.some(item => item.locale === other)) : []), [locales, translations]);
@@ -62,7 +62,7 @@ export function TermEditView(props: EditViewProps) {
       <button type="button" className="rc-button" onClick={refresh}>{t("Retry")}</button></Notice>;
   } else if (missing) {
     body = <Notice tone="error">{t("This term no longer exists.")}</Notice>;
-  } else if (!term && (!translations || (library.pending && !terms))) {
+  } else if (!term && (!translations || library.pending)) {
     body = <p role="status" className="ps-term-none">{labels.listTable.loading}</p>;
   } else if (!term) {
     const source = translations?.[0];
@@ -71,8 +71,8 @@ export function TermEditView(props: EditViewProps) {
   } else {
     body = <TermEditForm key={`${termID}/${locale}`} {...props} term={term} translations={translations ?? [term]} locales={locales} titleID={titleID}
       onSaved={() => { onNotices([{tone: "success", text: t(texts.updated), at: location.href}]); refresh(); }}
-      onDeleted={changed => {
-        onNotices([{tone: "success", text: [t(texts.deleted), deletionSummary(t, changed)].filter(Boolean).join(" "), at: listHref}]);
+      onDeleted={(changed, merged) => {
+        onNotices([{tone: "success", text: merged ? t("Tags merged.") : [t(texts.deleted), deletionSummary(t, changed)].filter(Boolean).join(" "), at: listHref}]);
         library.reload();
         navigate(listHref, {force: true});
       }}
@@ -95,7 +95,7 @@ const draftOf = (term: Term): Draft => ({label: term.label, slug: term.slug, des
 
 function TermEditForm({taxonomy, term, translations, locales, library, onDirty, onBusy, publicOrigin, titleID, onSaved, onDeleted, onTranslated}: EditViewProps & {
   term: Term; translations: readonly Term[]; locales: readonly string[]; titleID: string;
-  onSaved: () => void; onDeleted: (changed: TermDeletion) => void; onTranslated: () => void;
+  onSaved: () => void; onDeleted: (changed: TermDeletion, merged: boolean) => void; onTranslated: () => void;
 }) {
   const t = useMessages(taxonomiesMessages);
   const labels = useAdminPatternLabels();
@@ -103,6 +103,9 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
   const [baseline, setBaseline] = useState<Draft>(() => draftOf(term));
   const [draft, setDraft] = useState<Draft>(baseline);
   const [latest, setLatest] = useState<TermLocalization>();
+  const [destination, setDestination] = useState("");
+  const otherTags = term.kind === "tag" ? (library.terms(term.locale) ?? []).filter(item => item.term_id !== term.term_id) : [];
+  const target = otherTags.find(item => item.term_id === destination);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<ReactNode>("");
   const [childBusy, setChildBusy] = useState(false);
@@ -149,22 +152,34 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
     }
   }
 
-  async function remove() {
+  async function remove(merge?: Term) {
     if (locked) return;
     setSaving(true);
     setProblem("");
-    // The confirmation counts the articles and menu items that change.
-    if (!window.confirm(deletionQuestion(t, [{label: baseline.label, kind: term.kind}], language, await chosenUsage([term], locale)))) {
-      setSaving(false);
-      return;
-    }
     try {
-      const changed = await deleteTerm(term.term_id, locale);
+      const usage = merge ? await loadTermUsage(term.term_id, locale) : await chosenUsage([term], locale);
+      if (merge && !usage?.revision) {
+        setProblem(t("Could not load the terms."));
+        setSaving(false);
+        return;
+      }
+      const question = merge && usage
+        ? t("Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.", {
+          source: baseline.label, target: merge.label, language, articles: usage.articles, schedules: usage.schedules, links: usage.menu_items})
+        : deletionQuestion(t, [{label: baseline.label, kind: term.kind}], language, usage);
+      if (!window.confirm(question)) {
+        setSaving(false);
+        return;
+      }
+      const changed = await deleteTerm(term.term_id, locale, {...baseline, parent_id: baseline.parent || rootParent},
+        merge && usage?.revision ? {target: merge, revision: usage.revision} : undefined);
       onDirty(false);
-      onDeleted(changed);
+      onDeleted(changed, !!merge);
     } catch (error) {
       const refused = termProblem(error);
-      setProblem(refused.kind === "in-use"
+      if (refused.kind === "changed") setLatest(refused.current);
+      if (merge) library.reload();
+      setProblem(merge && refused.kind !== "changed" ? t("Could not merge tags. Review the current tags and their usage before retrying.") : refused.kind === "in-use"
         ? <>{t("“{name}” stays: some articles could not get a revision without it (articles: {articles}). Edit them, then delete it again.",
           {name: baseline.label, articles: refused.articles})} <a href={termArticlesHref(term.term_id, locale)}>{t("Show these articles")}</a></>
         : problemMessage(t, refused));
@@ -230,6 +245,14 @@ function TermEditForm({taxonomy, term, translations, locales, library, onDirty, 
             <button type="submit" className="rc-button rc-button-primary" disabled={!dirty || !draft.label.trim()}>{saving ? t("Saving…") : t("Update")}</button>
             <button type="button" className="rc-button ps-term-delete" onClick={() => void remove()}>{t("Delete")}</button>
           </FormActions>
+          {otherTags.length > 0 && <FormActions>
+            <label>{t("Merge into")} <select className="rc-input" value={destination} onChange={e => setDestination(e.target.value)}>
+              <option value="">{t("None")}</option>
+              {otherTags.map(item => <option key={item.term_id} value={item.term_id}>{item.label} ({item.slug})</option>)}
+            </select></label>
+            <button type="button" className="rc-button" disabled={!target || dirty || fieldsDirty || languagesDirty}
+              onClick={() => void remove(target)}>{t("Merge tags")}</button>
+          </FormActions>}
         </fieldset>
       </form>
     </section>

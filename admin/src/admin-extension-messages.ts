@@ -1,6 +1,8 @@
 import { defineMessages } from "./desk-language-packs";
 
 export const extensionMessages = defineMessages("admin-extensions", [
+  "Loading installed extensions…",
+  "Could not load installed extensions.",
   "This extension view is unavailable.",
   "Your unsaved draft remains in this tab.",
   "Refresh extension availability",

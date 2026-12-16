@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/jobs"
@@ -53,6 +54,32 @@ func (a *API) createWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 	writeJSON(w, http.StatusCreated, created)
 }
 
+func (a *API) setWebhookEnabled(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Allows(access.Settings, "") {
+		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if !decode(w, r, &in, 1024) {
+		return
+	}
+	if in.Enabled == nil {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	if err := a.store.SetWebhookEnabled(r.Context(), a.siteID, id, *in.Enabled); err != nil {
+		failure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *API) updateWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !p.Allows(access.Settings, "") {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
@@ -63,16 +90,17 @@ func (a *API) updateWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 		return
 	}
 	var in struct {
-		Name      string   `json:"name"`
-		TargetURL string   `json:"target_url"`
-		Events    []string `json:"events"`
-		Secret    string   `json:"secret"`
-		Enabled   bool     `json:"enabled"`
+		Name              string    `json:"name"`
+		TargetURL         string    `json:"target_url"`
+		Events            []string  `json:"events"`
+		Secret            string    `json:"secret"`
+		Enabled           bool      `json:"enabled"`
+		ExpectedUpdatedAt time.Time `json:"expected_updated_at"`
 	}
 	if !decode(w, r, &in, 16<<10) {
 		return
 	}
-	updated, err := a.store.UpdateWebhook(r.Context(), a.siteID, id, storage.OutboundWebhookInput{
+	updated, err := a.store.UpdateWebhook(r.Context(), a.siteID, id, in.ExpectedUpdatedAt, storage.OutboundWebhookInput{
 		Name: in.Name, TargetURL: in.TargetURL, Events: in.Events, Secret: in.Secret, Enabled: in.Enabled,
 	})
 	if err != nil {

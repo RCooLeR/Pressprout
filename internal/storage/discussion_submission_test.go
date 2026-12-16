@@ -98,7 +98,7 @@ func TestDiscussionSubmissionContract(t *testing.T) {
 	duplicate := input
 	duplicate.RequestID = uuid.New()
 	duplicate.AuthorName, duplicate.Body = "Visitor", "First line\nSecond line"
-	assertSubmit(duplicate, ErrConflict)
+	assertSubmit(duplicate, ErrDiscussionDuplicate)
 	wrongHost := changed
 	wrongHost.HostID = uuid.New()
 	assertSubmit(wrongHost, ErrNotFound)
@@ -115,7 +115,7 @@ func TestDiscussionSubmissionContract(t *testing.T) {
 	crossEdition := changed
 	crossEdition.RequestID = uuid.New()
 	crossEdition.ParentID = discussionCommentID(other.ContentID, otherParent.ExternalID)
-	assertSubmit(crossEdition, ErrInvalid)
+	assertSubmit(crossEdition, ErrDiscussionParentUnavailable)
 
 	pendingQuery := DiscussionQuery{SiteID: site, ContentID: article.ContentID, Status: DiscussionPending}
 	pending, err := store.ListDiscussion(ctx, pendingQuery)
@@ -127,7 +127,7 @@ func TestDiscussionSubmissionContract(t *testing.T) {
 	}
 	pendingParent := crossEdition
 	pendingParent.ParentID = pending.Comments[0].ID
-	assertSubmit(pendingParent, ErrInvalid)
+	assertSubmit(pendingParent, ErrDiscussionParentUnavailable)
 
 	burst := make([]DiscussionSubmission, 8)
 	for i := range burst {

@@ -95,6 +95,7 @@ type QueueSummary struct {
 	Queue             string `json:"queue"`
 	Paused            bool   `json:"paused"`
 	Ready             int64  `json:"ready"`
+	Delayed           int64  `json:"delayed"`
 	Leased            int64  `json:"leased"`
 	Failed            int64  `json:"failed"`
 	Exhausted         int64  `json:"exhausted"`
@@ -134,6 +135,9 @@ type WorkerHeartbeat struct {
 
 // QueueOverview powers the Horizon-style Tools › Queue dashboard.
 type QueueOverview struct {
+	CheckedAt              time.Time         `json:"checked_at"`
+	ScheduleCount          int64             `json:"schedule_count"`
+	ScheduleNext           string            `json:"schedule_next,omitempty"`
 	Queues                 []QueueSummary    `json:"queues"`
 	Workers                []WorkerHeartbeat `json:"workers"`
 	Schedules              []ScheduledTask   `json:"schedules"`
@@ -738,18 +742,19 @@ func (s *Store) RetryBackgroundJob(ctx context.Context, siteID, jobID uuid.UUID)
 
 // RetryFailedBackgroundJobs retries all failed/exhausted jobs (optionally filtered by queue),
 // skipping any job whose unique key is currently held by an active job.
-func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID, queue string, exactQueue bool) (int64, error) {
+func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID, queue string, exactQueue bool) (int64, int64, error) {
 	if exactQueue && queue == "" {
-		return 0, ErrInvalid
+		return 0, 0, ErrInvalid
 	}
-	var count int64
+	var count, skipped int64
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
 		}
-		sel := `SELECT job_id,queue,job_type,unique_key FROM background_jobs
-			WHERE site_id=? AND state IN ('failed','exhausted') AND last_error_code<>'module_activation_changed'`
+		count, skipped = 0, 0
+		sel := `SELECT job_id,queue,job_type,unique_key,last_error_code FROM background_jobs
+			WHERE site_id=? AND state IN ('failed','exhausted')`
 		args := []any{s.id(siteID)}
 		if queue != "" && (exactQueue || queue != "all") {
 			sel += " AND queue=?"
@@ -769,9 +774,14 @@ func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID,
 		var targets []retryTarget
 		for rows.Next() {
 			var t retryTarget
-			if err := rows.Scan(&t.id, &t.queue, &t.jobType, &t.uniqueKey); err != nil {
+			var code string
+			if err := rows.Scan(&t.id, &t.queue, &t.jobType, &t.uniqueKey, &code); err != nil {
 				rows.Close()
 				return err
+			}
+			if code == "module_activation_changed" {
+				skipped++
+				continue
 			}
 			targets = append(targets, t)
 		}
@@ -785,6 +795,7 @@ func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID,
 					return err
 				}
 				if !acquired {
+					skipped++
 					continue
 				}
 			}
@@ -797,7 +808,7 @@ func (s *Store) RetryFailedBackgroundJobs(ctx context.Context, siteID uuid.UUID,
 		}
 		return nil
 	})
-	return count, err
+	return count, skipped, err
 }
 
 // CancelBackgroundJob cancels a pending job before execution.
@@ -1133,12 +1144,20 @@ func (s *Store) ReportWorkerHeartbeat(ctx context.Context, siteID uuid.UUID, hb 
 
 // QueueOverview aggregates queue depths, pause flags, workers, schedules, and mail/outbox rollups.
 func (s *Store) QueueOverview(ctx context.Context, siteID uuid.UUID) (QueueOverview, error) {
+	return s.QueueOverviewPage(ctx, siteID, "")
+}
+
+// QueueOverviewPage keeps recurring task pages bounded and ordered by their unique key.
+func (s *Store) QueueOverviewPage(ctx context.Context, siteID uuid.UUID, after string) (QueueOverview, error) {
 	out := QueueOverview{
 		Queues:    []QueueSummary{},
 		Workers:   []WorkerHeartbeat{},
 		Schedules: []ScheduledTask{},
 	}
-	now := time.Now().UTC()
+	if err := s.db.QueryRowContext(ctx, "SELECT "+s.databaseClock()).Scan(&out.CheckedAt); err != nil {
+		return out, err
+	}
+	now := out.CheckedAt.UTC()
 	cutoff24h := now.Add(-24 * time.Hour)
 
 	byQueue := map[string]*QueueSummary{}
@@ -1167,24 +1186,24 @@ func (s *Store) QueueOverview(ctx context.Context, siteID uuid.UUID) (QueueOverv
 	}
 	ctrlRows.Close()
 
-	jobRows, err := s.db.QueryContext(ctx, s.bind(`SELECT queue,state,COUNT(*),MIN(available_at)
+	jobRows, err := s.db.QueryContext(ctx, s.bind(`SELECT queue,state,COUNT(*),MIN(available_at),SUM(CASE WHEN available_at>? THEN 1 ELSE 0 END)
 		FROM background_jobs WHERE site_id=? AND (state IN ('ready','leased','failed','exhausted','held_restore') OR (state='completed' AND finished_at>=?))
-		GROUP BY queue,state`), s.id(siteID), cutoff24h)
+		GROUP BY queue,state`), now, s.id(siteID), cutoff24h)
 	if err != nil {
 		return out, err
 	}
 	for jobRows.Next() {
 		var queue, state string
-		var count int64
+		var count, delayed int64
 		var minAvail sql.NullTime
-		if err := jobRows.Scan(&queue, &state, &count, &minAvail); err != nil {
+		if err := jobRows.Scan(&queue, &state, &count, &minAvail, &delayed); err != nil {
 			jobRows.Close()
 			return out, err
 		}
 		qs := ensure(queue)
 		switch state {
 		case "ready":
-			qs.Ready = count
+			qs.Ready, qs.Delayed = count-delayed, delayed
 			if minAvail.Valid && minAvail.Time.Before(now) {
 				qs.OldestReadyAgeSec = int64(now.Sub(minAvail.Time).Seconds())
 			}
@@ -1228,12 +1247,19 @@ func (s *Store) QueueOverview(ctx context.Context, siteID uuid.UUID) (QueueOverv
 		return out, err
 	}
 
+	if err := s.db.QueryRowContext(ctx, s.bind("SELECT COUNT(*) FROM scheduled_tasks WHERE site_id=?"), s.id(siteID)).Scan(&out.ScheduleCount); err != nil {
+		return out, err
+	}
 	schedRows, err := s.db.QueryContext(ctx, s.bind(`SELECT site_id,task_key,module_owner,job_type,queue,interval_seconds,max_attempts,timeout_seconds,enabled,next_run_at,last_run_at,last_job_id,last_outcome
-		FROM scheduled_tasks WHERE site_id=? ORDER BY task_key ASC LIMIT 100`), s.id(siteID))
+		FROM scheduled_tasks WHERE site_id=? AND task_key>? ORDER BY task_key ASC LIMIT 101`), s.id(siteID), after)
 	if err != nil {
 		return out, err
 	}
 	for schedRows.Next() {
+		if len(out.Schedules) == 100 {
+			out.ScheduleNext = out.Schedules[99].TaskKey
+			break
+		}
 		var t ScheduledTask
 		var lastRun sql.NullTime
 		var lastJob uuid.NullUUID

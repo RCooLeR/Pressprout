@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 const discussionResultMediaType = "application/vnd.pressprout.discussion+json"
@@ -26,6 +26,10 @@ func classifyDiscussionSubmission(err error) discussionSubmissionOutcome {
 		return discussionSubmissionOutcome{Status: http.StatusOK, Accepted: true}
 	case errors.Is(err, storage.ErrNotFound):
 		return discussionSubmissionOutcome{Status: http.StatusNotFound, Problem: "This discussion is unavailable."}
+	case errors.Is(err, storage.ErrDiscussionDuplicate):
+		return discussionSubmissionOutcome{Status: http.StatusConflict, ProblemKey: "discussion.duplicate", Problem: "We already received this comment. You do not need to submit it again."}
+	case errors.Is(err, storage.ErrDiscussionParentUnavailable):
+		return discussionSubmissionOutcome{Status: http.StatusUnprocessableEntity, ProblemKey: "discussion.parent-unavailable", Problem: "The comment you replied to is unavailable. To submit a separate comment, clear the reply target and use a new request ID."}
 	case errors.Is(err, storage.ErrConflict):
 		return discussionSubmissionOutcome{Status: http.StatusConflict, ProblemKey: "discussion.conflict", Problem: "This request conflicts with a previous submission. Start a new response.", Restart: true}
 	case errors.Is(err, storage.ErrInvalid):
@@ -51,8 +55,11 @@ func writeDiscussionResult(w http.ResponseWriter, requestID uuid.UUID, result di
 		Accepted  bool   `json:"accepted,omitempty"`
 		RequestID string `json:"request_id,omitempty"`
 		Problem   string `json:"problem,omitempty"`
-		Restart   bool   `json:"restart,omitempty"`
-	}{Accepted: result.Accepted, Problem: result.Problem, Restart: result.Restart}
+		Restart   *bool  `json:"restart,omitempty"`
+	}{Accepted: result.Accepted, Problem: result.Problem}
+	if result.Status == http.StatusConflict {
+		response.Restart = &result.Restart
+	}
 	if result.Accepted {
 		response.RequestID = requestID.String()
 	}

@@ -65,7 +65,7 @@ test("a new notification address takes the password; clearing it or the same add
   assert.equal(needsPassword(undefined, "me@example.org"), true);
   assert.equal(needsPassword("me@example.org", " ME@example.org "), false);
   assert.equal(needsPassword("me@example.org", ""), false);
-  assert.deepEqual(Object.keys(switchTexts), ["account.new_device_sign_in", "review.requested", "content.published"]);
+  assert.deepEqual(Object.keys(switchTexts), ["account.new_device_sign_in", "review.requested", "review.decided", "content.published"]);
 });
 
 test("security events name what refused them and keep their filters in the address", async () => {

@@ -34,6 +34,18 @@ async function each(items: readonly LibraryItem[], action: (item: LibraryItem) =
   return result;
 }
 
+export const ownershipMessages = [
+  "Complete the pending review before changing the owner.",
+  "This account already owns the article.",
+  "Check that the new owner can edit content in this language.",
+] as const;
+
+export function transferOwnership(items: readonly LibraryItem[], ownerID: string) {
+  return each(items, async item => {
+    await api<void>(`/content/${item.content_id}/owner`, "PUT", {owner_id: ownerID}, item.version);
+  });
+}
+
 export function retagDrafts(items: readonly LibraryItem[], tag: string, add: boolean) {
   return each(items, async item => {
     const path = `/content/${item.content_id}`;
@@ -52,7 +64,7 @@ export function retagDrafts(items: readonly LibraryItem[], tag: string, add: boo
 export function trashArticles(items: readonly LibraryItem[]) {
   return each(items, async item => {
     const updated = await api<Article>(`/content/${item.content_id}/trash`, "PUT", undefined, item.version);
-    return {...item, version: updated.version, trashed: true, published_revision: undefined, visibility: undefined, scheduled_at: undefined};
+    return {...item, version: updated.version, trashed: true, published_revision: undefined, visibility: undefined, scheduled_at: undefined, schedule_generation: undefined};
   });
 }
 
@@ -70,11 +82,6 @@ async function readSchedule(id: string) {
   catch (error) { if (error instanceof APIError && error.status === 404) return; throw error; }
 }
 
-async function cancelSchedule(id: string) {
-  const schedule = await readSchedule(id);
-  if (schedule?.state === "pending") await api(`/content/${id}/schedule`, "DELETE", {expected_generation: schedule.generation});
-}
-
 export type StatusTarget = "published" | "private" | "draft";
 
 /**
@@ -85,12 +92,9 @@ export type StatusTarget = "published" | "private" | "draft";
  */
 async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathContext, version = item.version): Promise<number> {
   if (target === "draft") {
-    if (item.published_revision) {
-      const updated = await api<Article>(`/content/${item.content_id}/publication`, "DELETE", undefined, version);
-      version = updated.version;
-    }
-    if (item.scheduled_at) await cancelSchedule(item.content_id);
-    return version;
+    const updated = await api<Article>(`/content/${item.content_id}/publication`, "DELETE",
+      {draft_schedule_generation: item.schedule_generation ?? 0}, version);
+    return updated.version;
   }
   // Schedule changes do not bump the article version. Check even when the list showed no schedule.
   if (target === "private" && (item.scheduled_at || (await readSchedule(item.content_id))?.state === "pending")) {

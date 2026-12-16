@@ -44,6 +44,15 @@ export function approvedQuoteProduct(value, recordID) {
   };
 }
 
+// Re-read approved public data only. Historical prices never enter a new request.
+export function currentLine(value, line) {
+  const product = approvedQuoteProduct(value, line.product_id);
+  const variant = product && value.product.variants.find(item => item.id === line.variant_id);
+  if (!variant) return {...line, unavailable:true, unit:undefined, minor:undefined};
+  return {...line, unavailable:false, currency:product.currency, exponent:product.exponent,
+    sku:variant.sku, minor:variant.sale_amount_minor, unit:quoteAmount(variant.sale_amount_minor, product.exponent)};
+}
+
 export function immutableQuote(value, recordID) {
   if (
     !closed(value, [

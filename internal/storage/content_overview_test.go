@@ -176,7 +176,7 @@ func TestContentOverviewContract(t *testing.T) {
 		}
 	}
 
-	health, err := store.DatabaseHealth(ctx)
+	health, err := store.DatabaseHealth(ctx, contractSite)
 	if err != nil {
 		t.Fatal(err)
 	}

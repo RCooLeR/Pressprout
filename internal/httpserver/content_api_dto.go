@@ -81,6 +81,7 @@ type contentAPIVideo struct {
 	Subtitles  []contentAPISubtitles `json:"subtitles"`
 }
 type contentAPISubtitles struct {
+	Kind   string `json:"kind,omitempty"`
 	URL    string `json:"url"`
 	Locale string `json:"locale"`
 	Label  string `json:"label"`
@@ -208,7 +209,7 @@ func (a *ContentAPI) video(video content.BlockVideo) *contentAPIVideo {
 	}
 	for _, track := range video.Subtitles {
 		if u := a.absolute(track.URL); u != "" {
-			out.Subtitles = append(out.Subtitles, contentAPISubtitles{URL: u, Locale: track.Locale, Label: track.Label})
+			out.Subtitles = append(out.Subtitles, contentAPISubtitles{Kind: track.Kind, URL: u, Locale: track.Locale, Label: track.Label})
 		}
 	}
 	return out

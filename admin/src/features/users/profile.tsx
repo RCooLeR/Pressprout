@@ -1,5 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {FormTable, FormTableRow, NavTabs, Notice, ScreenHeader} from "@rcooler/react-admin";
+import {errorText} from "../../api";
+import {readDisplayName, saveDisplayName} from "./api";
 import type {Session} from "../../api";
 import {AccountFieldExports} from "../../account-field-exports";
 import {useMessages} from "../../desk-language";
@@ -18,9 +20,9 @@ import {ProfileSessions} from "./profile-sessions";
 import {useRoleLabel} from "./use-roles";
 import {usersMessages} from "./users-messages";
 
-type Section = "password" | "authenticator" | "linked" | "sessions" | "recovery" | "notifications";
+type Section = "displayName" | "password" | "authenticator" | "linked" | "sessions" | "recovery" | "notifications";
 type ProfileTab = "account" | "security" | "sessions" | "notifications";
-const sections = ["password", "authenticator", "linked", "sessions", "recovery", "notifications"] as const;
+const sections = ["displayName", "password", "authenticator", "linked", "sessions", "recovery", "notifications"] as const;
 const noCustomRoles: never[] = [];
 
 // Profile: the signed-in account's own settings, for every role. Each part saves on its own; a
@@ -85,6 +87,7 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
           </FormTableRow>
         </FormTable>
       </section>
+      <StaffDisplayName onDirty={dirtyFor.displayName} onBusy={busyFor.displayName}/>
       <ProfileToolbar/>
       <ProfileRecoveryEmail onDirty={dirtyFor.recovery} onBusy={busyFor.recovery} close={close}/>
     </div>
@@ -104,4 +107,44 @@ export function Profile({session, linkOutcome, onDirty, onBusy, close}: {
       <ProfileNotifications onDirty={dirtyFor.notifications} onBusy={busyFor.notifications} close={close}/>
     </div>
   </main>;
+}
+
+function StaffDisplayName({onDirty, onBusy}: {onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
+  const t = useMessages(usersMessages);
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof readDisplayName>>>();
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const dirty = !!status && name.trim() !== status.display_name;
+  useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
+  useEffect(() => { onBusy(saving); }, [saving, onBusy]);
+  async function update() {
+    if (saving) return;
+    setSaving(true);
+    setProblem("");
+    try {
+      const result = status ? await saveDisplayName(name.trim(), status.version) : await readDisplayName();
+      setStatus(result);
+      setName(result.display_name);
+      setSaved(!!status);
+    } catch (error) { setProblem(errorText(error)); }
+    finally { setSaving(false); }
+  }
+  return <details className="ps-users-section" onToggle={event => {
+    if (event.currentTarget.open && !status) void update();
+  }}>
+    <summary>{t("Staff display name")}</summary>
+    {status && <form onSubmit={event => { event.preventDefault(); if (dirty) void update(); }}>
+      <label>{t("Staff display name")}
+        <input className="form-control ps-users-short" maxLength={128} value={name} disabled={saving}
+          onChange={event => { setName(event.target.value); setSaved(false); }}/>
+      </label>
+      <p>{t("Leave blank to use your username in the staff directory.")}</p>
+      <button className="rc-button" disabled={!dirty || saving}>{t("Save display name")}</button>
+    </form>}
+    {saved && <p role="status">{t("Display name saved.")}</p>}
+    {problem && <p role="alert"><span lang="en">{problem}</span> {!status &&
+      <button type="button" className="rc-button" onClick={() => void update()}>{t("Retry")}</button>}</p>}
+  </details>;
 }

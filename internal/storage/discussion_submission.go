@@ -28,6 +28,8 @@ const (
 	discussionRateSiteLimit     = 120
 )
 
+var ErrDiscussionParentUnavailable = errors.New("reply target is no longer available")
+var ErrDiscussionDuplicate = errors.New("identical comment already received")
 var ErrDiscussionRateLimited = errors.New("discussion submission rate exceeded")
 
 type DiscussionRateLimitError struct {
@@ -75,7 +77,7 @@ func (s *Store) SubmitDiscussion(ctx context.Context, in DiscussionSubmission) e
 				WHERE site_id=? AND content_id=? AND comment_id=? FOR UPDATE`),
 				s.id(in.SiteID), s.id(in.ContentID), s.id(in.ParentID)).Scan(&status)
 			if errors.Is(err, sql.ErrNoRows) || (err == nil && status != DiscussionApproved) {
-				return ErrInvalid
+				return ErrDiscussionParentUnavailable
 			}
 			if err != nil {
 				return err
@@ -186,7 +188,7 @@ func (s *Store) checkDiscussionSubmissionReceipt(ctx context.Context, tx *sql.Tx
 		return false, nil
 	}
 	if err == nil {
-		err = ErrConflict
+		err = ErrDiscussionDuplicate
 	}
 	return false, err
 }

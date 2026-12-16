@@ -55,7 +55,7 @@ func TestEmptyLocalizedFeedProfile(t *testing.T) {
 			}
 		} else {
 			var feed atomFeed
-			if err := xml.Unmarshal(result.Body.Bytes(), &feed); err != nil || feed.Title != profile.SiteTitle || feed.Subtitle != profile.Tagline || len(feed.Entries) != 0 || feed.ID == "" {
+			if err := xml.Unmarshal(result.Body.Bytes(), &feed); err != nil || feed.Title != profile.SiteTitle || feed.Author.Name != profile.SiteTitle || !strings.Contains(result.Body.String(), "<generator>Pressprout</generator>") || feed.Subtitle != profile.Tagline || len(feed.Entries) != 0 || feed.ID == "" {
 				t.Fatalf("unexpected Atom metadata: %+v, %v", feed, err)
 			}
 			id = feed.ID
@@ -75,7 +75,7 @@ func TestEmptyLocalizedFeedProfile(t *testing.T) {
 		}
 		if format == "atom" {
 			var feed atomFeed
-			if err := xml.Unmarshal(reset.Body.Bytes(), &feed); err != nil || feed.ID != id || feed.Subtitle != "" {
+			if err := xml.Unmarshal(reset.Body.Bytes(), &feed); err != nil || feed.ID != id || feed.Author.Name != "Editorial team" || feed.Subtitle != "" {
 				t.Fatal("clearing the profile changed Atom identity or left its subtitle")
 			}
 		}

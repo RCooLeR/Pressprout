@@ -31,9 +31,13 @@
     "subject": "レビュー依頼: {{title}}",
     "body": "{{requester}} が「{{title}}」({{locale}}) のレビューを依頼しました。\n\n編集画面で下書きを開く:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "レビュー結果: {{title}}",
+    "body": "レビュー結果: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "公開されました: {{title}}",
-    "body": "{{publisher}} があなたの記事「{{title}}」({{locale}}) を {{path}} で公開しました。\n\n編集画面で開く:\n{{article_link}}"
+    "body": "{{publisher}} が記事「{{title}}」({{locale}}) を {{path}} で公開しました。\n\n編集画面で開く:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "新しいPressproutアカウント: {{username}}",

@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/RCooLeR/Pressprout/pkg/extension/publicview"
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
-	"github.com/RCooLeR/Pressprout/pkg/extension/publicview"
 )
 
 const (
@@ -20,6 +20,7 @@ const (
 	MaxPublicAggregateRows      = 100
 )
 
+var ErrPublicAggregateTooLarge = errors.New("public aggregate view exceeds its size limit")
 var ErrPublicAggregateUnavailable = errors.New("public aggregate view unavailable")
 var publicAttributePattern = regexp.MustCompile("^[a-z][a-z0-9_]{0,63}$")
 

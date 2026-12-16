@@ -2,6 +2,7 @@ package storage
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -184,6 +185,46 @@ func TestBackgroundJobsContract(t *testing.T) {
 	if err != nil || schedJob.MaxAttempts != 9 || schedJob.TimeoutSeconds != 180 || schedJob.Queue != "custom_lane" {
 		t.Fatalf("scheduled task dropped custom limits/queue: %+v err=%v", schedJob, err)
 	}
+
+	for i := range 100 {
+		if err := store.UpsertScheduledTask(ctx, ScheduledTask{SiteID: site, TaskKey: fmt.Sprintf("task.%03d", i), JobType: "test.task", Queue: "bulk", IntervalSeconds: 60, Enabled: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page, err := store.QueueOverview(ctx, site)
+	if err != nil || page.ScheduleCount != 101 || len(page.Schedules) != 100 || page.ScheduleNext == "" {
+		t.Fatalf("schedule page: %d %v", page.ScheduleCount, err)
+	}
+	end, err := store.QueueOverviewPage(ctx, site, page.ScheduleNext)
+	if err != nil || len(end.Schedules) != 1 || end.Schedules[0].TaskKey != "task.099" || end.ScheduleNext != "" {
+		t.Fatalf("last page: %+v %v", end.Schedules, err)
+	}
+	if err := store.SetScheduledTaskEnabled(ctx, site, end.Schedules[0].TaskKey, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, delay := range []time.Duration{0, time.Hour} {
+		if _, _, err := store.EnqueueJob(ctx, BackgroundJobInput{SiteID: site, Queue: "timing", JobType: "test.delay", AvailableAt: page.CheckedAt.Add(delay)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkTiming := func(ready, delayed int64) {
+		t.Helper()
+		page, err := store.QueueOverview(ctx, site)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range page.Queues {
+			if q.Queue == "timing" && q.Ready == ready && q.Delayed == delayed {
+				return
+			}
+		}
+		t.Fatalf("queue eligibility: %+v", page.Queues)
+	}
+	checkTiming(1, 1)
+	if _, err := store.db.ExecContext(ctx, store.bind("UPDATE background_jobs SET available_at=? WHERE site_id=? AND queue='timing'"), page.CheckedAt, store.id(site)); err != nil {
+		t.Fatal(err)
+	}
+	checkTiming(2, 0)
 
 	// Restore quarantine holds ready/leased jobs and pauses enabled schedules (P1-09).
 	if err := store.HoldRestoredBackgroundJobs(ctx); err != nil {

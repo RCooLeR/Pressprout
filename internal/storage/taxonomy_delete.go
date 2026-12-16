@@ -27,6 +27,7 @@ func (e *TaxonomyTermInUse) Unwrap() error { return ErrConflict }
 
 // TaxonomyTermUsage counts what deleting one localization of a term changes.
 type TaxonomyTermUsage struct {
+	Revision string `json:"revision"`
 	// Articles counts articles in the locale whose current draft, published,
 	// or pending scheduled revision has the term.
 	Articles int64 `json:"articles"`
@@ -59,7 +60,9 @@ type TaxonomyTermDeletion struct {
 
 // termArticlesSQL selects the articles in a locale whose draft, live revision
 // or pending scheduled revision has the term.
-const termArticlesSQL = `SELECT DISTINCT c.content_id FROM term_assignments a
+const termArticlesSQL = `SELECT DISTINCT c.content_id` + termArticlesFrom
+
+const termArticlesFrom = ` FROM term_assignments a
 	JOIN content_items c ON c.site_id=a.site_id AND c.content_id=a.content_id
 	LEFT JOIN published_items p ON p.site_id=c.site_id AND p.content_id=c.content_id
 	LEFT JOIN publication_schedules s ON s.site_id=c.site_id AND s.content_id=c.content_id AND s.state='pending' AND s.action<>'withdraw'
@@ -95,10 +98,12 @@ func (s *Store) TaxonomyTermUsage(ctx context.Context, site, termID uuid.UUID, l
 	if err != nil {
 		return usage, err
 	}
-	if err := s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM (`+termArticlesSQL+`) used`), s.id(site), s.id(termID), locale).
-		Scan(&usage.Articles); err != nil {
+	articles, menus, revision, items, err := s.tagUse(ctx, s.db, site, termID, locale)
+	if err != nil {
 		return usage, err
 	}
+	usage.Revision, usage.Articles = revision, int64(len(articles))
+	usage.MenuItems, usage.Menus = items, int64(len(menus))
 	if err := s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM published_items p
 		JOIN term_assignments a ON a.content_id=p.content_id AND a.revision=p.revision AND a.site_id=p.site_id
 		WHERE p.site_id=? AND p.locale=? AND a.term_id=?`), s.id(site), locale, s.id(termID)).Scan(&usage.Published); err != nil {
@@ -106,18 +111,6 @@ func (s *Store) TaxonomyTermUsage(ctx context.Context, site, termID uuid.UUID, l
 	}
 	if err := s.db.QueryRowContext(ctx, s.bind(termSchedulesSQL), s.id(site), locale, s.id(termID), s.id(termID)).Scan(&usage.Schedules); err != nil {
 		return usage, err
-	}
-	menus, err := s.linkedNavigationMenus(ctx, s.db, site, "navigation_menu_term_targets", "term_id", termID, locale)
-	if err != nil {
-		return usage, err
-	}
-	usage.Menus = int64(len(menus))
-	for _, ref := range menus {
-		menu, err := s.readNavigationMenu(ctx, s.db, site, ref.locale, ref.key)
-		if err != nil {
-			return usage, err
-		}
-		usage.MenuItems += int64(countNavigationEntries(menu.Entries, termEntry(termID)))
 	}
 	return usage, nil
 }
@@ -297,12 +290,12 @@ type termRemoval struct {
 func (s *Store) removeTermFromArticle(ctx context.Context, site, actor, contentID, termID uuid.UUID) (termRemoval, error) {
 	var removal termRemoval
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		return s.removeTermFromArticleTx(ctx, tx, site, actor, contentID, termID, &removal)
+		return s.rewriteArticleTermTx(ctx, tx, site, actor, contentID, termID, uuid.Nil, &removal)
 	})
 	return removal, err
 }
 
-func (s *Store) removeTermFromArticleTx(ctx context.Context, tx *sql.Tx, site, actor, contentID, termID uuid.UUID, removal *termRemoval) error {
+func (s *Store) rewriteArticleTermTx(ctx context.Context, tx *sql.Tx, site, actor, contentID, termID, destination uuid.UUID, removal *termRemoval) error {
 	*removal = termRemoval{}
 	// The scheduler locks a schedule before its article; so does this.
 	schedule, err := s.scheduleBase(ctx, tx, site, contentID)
@@ -381,7 +374,7 @@ func (s *Store) removeTermFromArticleTx(ctx context.Context, tx *sql.Tx, site, a
 	copies := map[int64]int64{}
 	if liveHas && live.revision != t.draftRevision {
 		next++
-		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, live.revision, next, actor, termID, when); err != nil {
+		if err := s.copyRevisionChangingTerm(ctx, tx, site, contentID, live.revision, next, actor, termID, destination, when); err != nil {
 			return err
 		}
 		copies[live.revision] = next
@@ -391,13 +384,13 @@ func (s *Store) removeTermFromArticleTx(ctx context.Context, tx *sql.Tx, site, a
 	}
 	if _, copied := copies[schedule.Revision]; scheduledHas && !copied && schedule.Revision != t.draftRevision {
 		next++
-		if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, schedule.Revision, next, actor, termID, when); err != nil {
+		if err := s.copyRevisionChangingTerm(ctx, tx, site, contentID, schedule.Revision, next, actor, termID, destination, when); err != nil {
 			return err
 		}
 		copies[schedule.Revision] = next
 	}
 	next++
-	if err := s.copyRevisionWithoutTerm(ctx, tx, site, contentID, t.draftRevision, next, actor, termID, when); err != nil {
+	if err := s.copyRevisionChangingTerm(ctx, tx, site, contentID, t.draftRevision, next, actor, termID, destination, when); err != nil {
 		return err
 	}
 	copies[t.draftRevision] = next
@@ -510,12 +503,12 @@ var revisionCopyTables = []struct{ table, columns string }{
 	{"term_assignments", "site_id,content_id,revision,term_id"},
 }
 
-// copyRevisionWithoutTerm appends an exact copy of an immutable revision,
+// copyRevisionChangingTerm appends an exact copy of an immutable revision,
 // written by the actor now, without one term assignment. The copy keeps the
 // schema version, fields, body, featured image, attribution, media and
 // article references and shared edition of its source, so it passes every
 // check its source passed.
-func (s *Store) copyRevisionWithoutTerm(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID, from, to int64, actor, termID uuid.UUID, when time.Time) error {
+func (s *Store) copyRevisionChangingTerm(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID, from, to int64, actor, termID, destination uuid.UUID, when time.Time) error {
 	revision, editor, created := "?", "?", "?"
 	if s.engine == PostgreSQL {
 		revision, editor, created = "?::bigint", "?::uuid", "?::timestamptz"
@@ -543,8 +536,20 @@ func (s *Store) copyRevisionWithoutTerm(ctx context.Context, tx *sql.Tx, site, c
 		query := `INSERT INTO ` + copy.table + `(` + copy.columns + `) SELECT ` + strings.Join(selected, ",") + ` FROM ` + copy.table + ` WHERE content_id=? AND revision=?`
 		args := []any{to, s.id(contentID), from}
 		if copy.table == "term_assignments" {
-			query += ` AND term_id<>?`
-			args = append(args, s.id(termID))
+			if destination == uuid.Nil {
+				query += ` AND term_id<>?`
+				args = append(args, s.id(termID))
+			} else {
+				// The same revision may already carry both tags.
+				target := "?"
+				if s.engine == PostgreSQL {
+					target = "?::uuid"
+				}
+				query = `INSERT INTO term_assignments(site_id,content_id,revision,term_id)
+                    SELECT DISTINCT site_id,content_id,` + revision + `,CASE WHEN term_id=? THEN ` + target + ` ELSE term_id END
+                    FROM term_assignments WHERE content_id=? AND revision=?`
+				args = []any{to, s.id(termID), s.id(destination), s.id(contentID), from}
+			}
 		}
 		if _, err := tx.ExecContext(ctx, s.bind(query), args...); err != nil {
 			return err

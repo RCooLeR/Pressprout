@@ -317,6 +317,7 @@ export interface BingWebmasterReport {
 }
 
 export interface FirstPartyPlatformStats {
+  referrals_unavailable?: boolean;
   referred_views: number;
   previous_views: number;
   matched_hosts?: BreakdownItem[];

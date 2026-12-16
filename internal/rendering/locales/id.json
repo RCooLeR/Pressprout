@@ -23,6 +23,8 @@
   "discussion.submit": "Kirim untuk moderasi",
   "discussion.pending": "Terima kasih. Komentar Anda menunggu moderasi.",
   "discussion.restart": "Kembali ke diskusi",
+  "discussion.parent-unavailable": "Komentar yang Anda balas tidak tersedia. Anda dapat mengirim draf sebagai komentar terpisah di bawah ini.",
+  "discussion.duplicate": "Kami sudah menerima komentar ini. Anda tidak perlu mengirimnya lagi.",
   "discussion.conflict": "Kiriman ini bertentangan dengan kiriman sebelumnya. Kembali ke diskusi untuk memulai lagi.",
   "discussion.invalid": "Periksa nama tampilan dan komentar Anda, atau kembali ke diskusi untuk memilih komentar yang dapat dibalas.",
   "discussion.rate-limit": "Terlalu banyak komentar telah dikirim. Coba lagi nanti.",

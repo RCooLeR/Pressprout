@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/exporter"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -78,6 +80,13 @@ func TestSVGImagePublicationContract(t *testing.T) {
 	}, Revision: draft.Revision, HostID: host, Path: route, Visibility: "public"})
 	check(err)
 
+	var wxr strings.Builder
+	base, err := url.Parse(origin)
+	check(err)
+	check(exporter.WordPress(ctx, store, &wxr, exporter.WordPressOptions{Origin: *base, Query: storage.WordPressExportQuery{SiteID: site}}))
+	if !strings.Contains(wxr.String(), `src="`+origin+figurePath+`"`) || !strings.Contains(wxr.String(), "<wp:attachment_url><![CDATA["+origin+figurePath+"]]>") {
+		t.Fatal("export did not retain the public SVG URL and attachment")
+	}
 	html := request(route, http.StatusOK).Body.String()
 	for _, want := range []string{
 		`<img src="` + coverPath + `" alt="" width="1280" height="320"`,

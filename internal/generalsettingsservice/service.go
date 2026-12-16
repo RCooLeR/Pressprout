@@ -23,7 +23,11 @@ func (s Service) ReadSession(ctx context.Context, a storage.OperationAuthority) 
 	if a.Kind != storage.EditorialSession {
 		return Result[storage.SiteGeneralSettings]{}, storage.ErrEditorialCredentials
 	}
-	return s.readNative(ctx, a)
+	result, err := s.readNative(ctx, a)
+	if err == nil && result.Data.Version > 0 {
+		result.Data.PendingAdminEmail, err = s.Store.PendingAdminEmail(ctx, a.SiteID, result.Data.Version)
+	}
+	return result, err
 }
 func (s Service) readNative(ctx context.Context, a storage.OperationAuthority) (Result[storage.SiteGeneralSettings], error) {
 	release, err := s.Store.PrepareSiteOperation(ctx, a, "getGeneralSettings")
@@ -42,8 +46,8 @@ func (s Service) readNative(ctx context.Context, a storage.OperationAuthority) (
 func (s Service) Write(ctx context.Context, a storage.OperationAuthority, expected int64, input storage.DelegatedGeneralSettings) (storage.OperationGeneralSettingsResult, error) {
 	return s.Store.WriteOperationGeneralSettings(ctx, a, expected, input)
 }
-func (s Service) WriteSession(ctx context.Context, a storage.OperationAuthority, expected int64, input storage.SiteGeneralSettings) (storage.OperationNativeGeneralSettingsResult, error) {
-	return s.Store.WriteSessionGeneralSettings(ctx, a, expected, input)
+func (s Service) WriteSession(ctx context.Context, a storage.OperationAuthority, expected int64, input storage.SiteGeneralSettings, change storage.AdminEmailChange) (storage.OperationNativeGeneralSettingsResult, error) {
+	return s.Store.ChangeSessionGeneralSettings(ctx, a, expected, input, change)
 }
 func EncodeAndFence[T any](ctx context.Context, s Service, result Result[T]) ([]byte, error) {
 	body, err := json.Marshal(result.Data)

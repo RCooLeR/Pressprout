@@ -337,21 +337,28 @@ function ExtensionView(
 
 export function useExtensionFeatures(session: Session): DeskFeature[] {
   const runtime = useContext(RuntimeContext), { locale } = useDeskLanguage(), [state, setState] = useState<UIState>();
+  const t = useMessages(extensionMessages);
+  const [attempt, retry] = useReducer((count: number) => count + 1, 0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    setFailed(false);
     setState(undefined);
     if (!runtime?.manifest.extensions.length || !can(session, "settings")) return;
     const request = new AbortController();
     loadUIState(request.signal).then((value) => {
-      if (!request.signal.aborted) setState(value);
-    }, () => {});
+      if (request.signal.aborted) return;
+      if (value.siteId === session.site_id && value.actorId === session.user_id) setState(value);
+      else setFailed(true);
+    }, () => {
+      if (!request.signal.aborted) setFailed(true);
+    });
     return () => request.abort();
-  }, [runtime, session.site_id, session.user_id, can(session, "settings")]);
-  if (!runtime || !state) return [];
-  // Never hand a previous actor's identity or draft to a newly authenticated session.
-  if (state.siteId !== session.site_id || state.actorId !== session.user_id) return [];
+  }, [runtime, session.site_id, session.user_id, can(session, "settings"), attempt]);
+  if (!runtime || !can(session, "settings")) return [];
+  const current = state?.siteId === session.site_id && state?.actorId === session.user_id ? state : undefined;
   return runtime.manifest.extensions.map((extension) => {
     // Only the exact enabled package gets menu entries; a section left without entries stays out of the menu.
-    const active = state.modules.some((module) => packageEqual(module.package, extension.owner));
+    const active = current?.modules.some((module) => packageEqual(module.package, extension.owner));
     const { sections, entries } = extensionMenu(extension, locale);
     return {
       key: extension.owner.ID,
@@ -364,13 +371,20 @@ export function useExtensionFeatures(session: Session): DeskFeature[] {
           key: labelFor(view.title, locale),
         },
         visible: (candidate: Session) => can(candidate, "settings"),
-        render: (context: DeskScreenContext) => (
+        render: (context: DeskScreenContext) => !current ? (
+          <main id="main" className="ps-main">
+            {failed ? <>
+              <p role="alert">{t("Could not load installed extensions.")}</p>
+              <button type="button" className="rc-button" onClick={retry}>{t("Refresh extension availability")}</button>
+            </> : <p role="status">{t("Loading installed extensions…")}</p>}
+          </main>
+        ) : (
           <ExtensionView
-            key={`${state.siteId}/${state.actorId}/${extension.owner.Digest}/${view.id}`}
+            key={`${current.siteId}/${current.actorId}/${extension.owner.Digest}/${view.id}`}
             runtime={runtime}
             extension={extension}
             view={view}
-            state={state}
+            state={current}
             refresh={setState}
             context={context}
           />

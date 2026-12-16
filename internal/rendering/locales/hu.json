@@ -23,6 +23,8 @@
   "discussion.submit": "Küldés moderálásra",
   "discussion.pending": "Köszönjük. A hozzászólásod moderálásra vár.",
   "discussion.restart": "Vissza a hozzászólásokhoz",
+  "discussion.parent-unavailable": "A megválaszolt hozzászólás nem érhető el. Az alábbiakban külön hozzászólásként küldheti el a piszkozatot.",
+  "discussion.duplicate": "Ezt a hozzászólást már megkaptuk. Nem kell újra elküldenie.",
   "discussion.conflict": "Ez a beküldés ütközik egy korábbival. Térj vissza a hozzászólásokhoz az újrakezdéshez.",
   "discussion.invalid": "Ellenőrizd a nevedet és a hozzászólást, vagy térj vissza egy megválaszolható hozzászólás kiválasztásához.",
   "discussion.rate-limit": "Túl sok hozzászólást küldtek be. Próbáld újra később.",

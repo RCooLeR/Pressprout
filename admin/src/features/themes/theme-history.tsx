@@ -76,7 +76,7 @@ export function ThemeHistory({selection, nameOf, installed, disabled, onActivate
     if (isActive(row)) return [];
     const actions: RowAction[] = [];
     const release = row.release;
-    if (isPrevious(row)) actions.push({key: "rollback", label: t("Review rollback"), onSelect: onRollback, disabled});
+    if (isPrevious(row)) actions.push({key: "rollback", label: t("Review rollback"), onSelect: onRollback, disabled: disabled || (!!release && !installed(release))});
     else if (release && installed(release)) actions.push({key: "activate", label: t("Activate again"), disabled,
       ariaLabel: t("Activate {name} again", {name: name(row)}), onSelect: () => onActivate(release)});
     if (release && isVisualTheme(release.id) && installed(release)) {

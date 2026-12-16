@@ -98,9 +98,9 @@ export function libraryColumns(context: LibraryColumnContext): ListColumn<Librar
   const typeLabels = new Map(types.map(type => [type.type_id, context.typeName(type)]));
   return [
     {key: "title", header: t("Title"), primary: true, sortable: true, render: item => <TitleCell item={item} context={context}/>},
-    {key: "author", header: t("Author"), sortable: true, render: item => item.author ?
+    {key: "author", header: t("Owner"), sortable: true, render: item => item.author ?
       item.owner_id && !trash ? <a href={context.filterHref({author: item.owner_id})}>{item.author}</a> : item.author :
-      <span className="ps-muted">{item.owner_id ? t("Unknown author") : "—"}</span>},
+      <span className="ps-muted">{item.owner_id ? t("Unknown owner") : "—"}</span>},
     {key: "type", header: t("Type"), render: item => typeLabels.get(item.type_id) ?? item.type_key ?? "—"},
     {key: "categories", header: t("Categories"), render: item => item.categories?.length ?
       item.categories.map((term, index) => <span key={term.term_id}>{index > 0 && ", "}

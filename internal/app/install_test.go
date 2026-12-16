@@ -95,6 +95,16 @@ func testSiteInitCLI(t *testing.T, manual bool) {
 		}
 		return out.String(), err
 	}
+	checkReceipt := func(want string) {
+		t.Helper()
+		out, err := run("site", "show", "--receipt-only")
+		must(err)
+		if strings.TrimSpace(out) != want {
+			t.Fatalf("receipt probe: %s", out)
+		}
+	}
+	checkReceipt(`{"installed":false}`)
+	tables(0)
 	for _, args := range [][]string{
 		{"site", "show"},
 		{"site", "init", "--username", "bad/name", "--password-file", passFile},
@@ -275,6 +285,15 @@ func testSiteInitCLI(t *testing.T, manual bool) {
 	expectIndexError("supply both --site-id and --host-id", "--site-id", receipt.SiteID.String())
 	expectIndexError("supply both --site-id and --host-id", "--host-id", receipt.HostID.String())
 
+	// Receipt-only inspection remains available between binary and schema upgrades.
+	_, err = db.ExecContext(ctx, "UPDATE schema_migrations SET version=version-1 WHERE version>0")
+	must(err)
+	checkReceipt(`{"installed":true}`)
+	if _, err := run("site", "show"); err == nil {
+		t.Fatal("normal site show accepted a stale schema")
+	}
+	_, err = db.ExecContext(ctx, "UPDATE schema_migrations SET version=version+1 WHERE version>0")
+	must(err)
 	// Model an existing site migrated from a release that had no receipt.
 	_, err = db.ExecContext(ctx, "DELETE FROM site_installation WHERE singleton=1")
 	must(err)

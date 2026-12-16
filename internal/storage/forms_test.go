@@ -94,8 +94,19 @@ func TestPublicFormContract(t *testing.T) {
 	if err != nil || public.Version != 1 || len(public.Fields) != 1 {
 		t.Fatalf("read public form: %v", err)
 	}
+	if err := s.DeletePublicForm(ctx, site, def.Key, version); err != nil {
+		t.Fatal(err)
+	}
+	def.Title = "Winter survey"
+	version, err = s.SaveForm(ctx, site, 0, def)
+	if err != nil || version != 2 {
+		t.Fatalf("recreate: version=%d, %v", version, err)
+	}
 	id := uuid.New()
 	payload := map[uuid.UUID]string{year: "2026"}
+	if _, err := other.SubmitForm(ctx, site, def.Key, public.Version, uuid.New(), payload); !errors.Is(err, ErrConflict) {
+		t.Fatalf("old page reached replacement form: %v", err)
+	}
 	if _, err = s.SubmitForm(ctx, site, def.Key, version, id, map[uuid.UUID]string{}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("missing required field: %v", err)
 	}
@@ -127,7 +138,7 @@ func TestPublicFormContract(t *testing.T) {
 	if _, err = s.SubmitForm(ctx, site, def.Key, version, id, map[uuid.UUID]string{year: "2025"}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("conflicting replay: %v", err)
 	}
-	if err := s.DeletePublicForm(ctx, site, def.Key); !errors.Is(err, ErrFormHasSubmissions) {
+	if err := s.DeletePublicForm(ctx, site, def.Key, version); !errors.Is(err, ErrFormHasSubmissions) {
 		t.Fatalf("delete with receipts: %v", err)
 	}
 	list, err := s.FormReceipts(ctx, site, def.Key, uuid.Nil, 10)
@@ -146,10 +157,10 @@ func TestPublicFormContract(t *testing.T) {
 	if _, err = s.db.ExecContext(ctx, s.bind("UPDATE public_forms SET window_count=120,window_minute=window_minute+10 WHERE site_id=? AND form_key=?"), s.id(site), def.Key); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = other.SubmitForm(ctx, site, def.Key, 1, id, payload); err != nil {
+	if _, err = other.SubmitForm(ctx, site, def.Key, version, id, payload); err != nil {
 		t.Fatal("retry charged quota", err)
 	}
-	if _, err = other.SubmitForm(ctx, site, def.Key, 1, uuid.New(), payload); !errors.Is(err, ErrFormRateLimit) {
+	if _, err = other.SubmitForm(ctx, site, def.Key, version, uuid.New(), payload); !errors.Is(err, ErrFormRateLimit) {
 		t.Fatalf("quota: %v", err)
 	}
 	def.Enabled = false
@@ -186,7 +197,45 @@ func TestPublicFormContract(t *testing.T) {
 	if _, err := s.SaveForm(ctx, site, item.Version, item.Definition); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DeletePublicForm(ctx, site, item.Key); err != nil {
+	if err := other.DeletePublicForm(ctx, site, item.Key, item.Version); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale delete: %v", err)
+	}
+	current, revision, err := other.FormStatus(ctx, site, item.Key)
+	if err != nil || revision != item.Version+1 || current.Title != item.Definition.Title {
+		t.Fatalf("edited form lost: %+v, %d, %v", current, revision, err)
+	}
+	if err := s.DeletePublicForm(ctx, site, item.Key, revision); err != nil {
+		t.Fatal(err)
+	}
+
+	def.Key, def.Enabled = public.Key, true
+	version, err = s.SaveForm(ctx, site, version+1, def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate an active schema missing the pinned field. Normal additive
+	// schema edits reject removal, so install this fixture directly.
+	if _, err := s.db.ExecContext(ctx, s.bind("INSERT INTO schema_versions(type_id,schema_version,definition) VALUES (?,2,'[]')"), s.id(typ)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(ctx, s.bind("UPDATE content_types SET active_schema_version=2 WHERE type_id=?"), s.id(typ)); err != nil {
+		t.Fatal(err)
+	}
+	disabled, err := s.DisablePublicForm(ctx, site, public.Key, version)
+	if err != nil || disabled.Definition.NotifyTo != def.NotifyTo {
+		t.Fatalf("disable pinned schema: %+v, %v", disabled, err)
+	}
+	pinned, err := s.formRow(ctx, s.db, site, public.Key, false)
+	if err != nil || pinned.schema != 1 || pinned.def.Enabled {
+		t.Fatalf("pinned schema: %d, %v", pinned.schema, err)
+	}
+	if _, err := other.PublicForm(ctx, site, public.Key); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("disabled page: %v", err)
+	}
+	if _, err := other.SubmitForm(ctx, site, public.Key, version, uuid.New(), payload); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("disabled intake: %v", err)
+	}
+	if _, err := other.FormSubmission(ctx, site, public.Key, id); err != nil {
 		t.Fatal(err)
 	}
 }

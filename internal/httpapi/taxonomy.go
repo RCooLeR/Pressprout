@@ -191,7 +191,28 @@ func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p acces
 		return
 	}
 	service := contentservice.Service{Store: a.store}
-	result, opErr := service.DeleteNativeTaxonomy(r.Context(), storage.OperationAuthority(authority), id, locale)
+	var input struct {
+		Expected *storage.TaxonomyTermSnapshot `json:"expected_state"`
+		Merge    *storage.TagMerge             `json:"merge_into,omitempty"`
+	}
+	if !decode(w, r, &input, 64<<10) {
+		return
+	}
+	if input.Expected == nil {
+		failure(w, storage.ErrInvalid)
+		return
+	}
+	var result storage.OperationTaxonomyDeleteResult
+	var opErr error
+	if input.Merge != nil {
+		result, opErr = a.store.MergeTags(r.Context(), storage.OperationAuthority(authority), id, locale, *input.Expected, *input.Merge)
+		if errors.Is(opErr, storage.ErrConflict) {
+			problem(w, 409, "taxonomy-merge-changed", "The destination or tag usage changed. Reload tags and review the merge.")
+			return
+		}
+	} else {
+		result, opErr = service.DeleteTaxonomy(r.Context(), storage.OperationAuthority(authority), id, locale, *input.Expected)
+	}
 	if opErr != nil && !result.Release.Committed() && !result.Unknown {
 		editorialAuthorityFailure(w, opErr)
 		return
@@ -213,7 +234,9 @@ func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p acces
 		return
 	}
 	if result.Current != nil {
-		problem(w, 409, "taxonomy-localization-changed", "The term changed during deletion. Review it and the affected articles before retrying.")
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusConflict)
+		_ = json.NewEncoder(w).Encode(map[string]any{"type": "urn:pressprout:problem:taxonomy-localization-changed", "status": 409, "title": "The term changed. Review its current details before deleting it.", "current": result.Current})
 		return
 	}
 	if result.InUse != nil {

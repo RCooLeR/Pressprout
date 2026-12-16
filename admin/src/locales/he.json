@@ -70,7 +70,10 @@
     "Page {page} · {count} records": "דף {page} · מספר רשומות: {count}",
     "Settings saved. Consent controls are still active.": "ההגדרות נשמרו. אמצעי בקרת ההסכמה עדיין פעילים.",
     "Settings saved. Could not verify whether consent controls are off.": "ההגדרות נשמרו. לא ניתן היה לוודא אם אמצעי בקרת ההסכמה כבויים.",
-    "Retry disabling consent": "ניסיון נוסף להשבית את בקשת ההסכמה"
+    "Retry disabling consent": "ניסיון נוסף להשבית את בקשת ההסכמה",
+    "Receipt ID": "תגית: ID",
+    "View policy": "הצגת המדיניות",
+    "Policy unavailable": "המדיניות אינה זמינה"
   },
   "features/article-history/messages": {
     "Read revision history": "קריאת היסטוריית גרסאות",
@@ -168,7 +171,12 @@
     "Use your authenticator app": "שימוש באפליקציית האימות",
     "Recovery code": "קוד שחזור",
     "This setup key expired. Start setup again and replace the old entry in your authenticator app.": "תוקף מפתח ההגדרה הזה פג. יש להתחיל את ההגדרה מחדש ולהחליף את הרשומה הישנה באפליקציית האימות.",
-    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "קישור ההזמנה הזה אינו תקין או שתוקפו פג. אפשר לבקש איפוס סיסמה באמצעות שם המשתמש בדף הכניסה או לבקש ממנהל האתר לשלוח קישור לאיפוס."
+    "This invitation link is invalid or has expired. Request a password reset with your username on the sign-in page or ask the site administrator to send a reset link.": "קישור ההזמנה הזה אינו תקין או שתוקפו פג. אפשר לבקש איפוס סיסמה באמצעות שם המשתמש בדף הכניסה או לבקש ממנהל האתר לשלוח קישור לאיפוס.",
+    "Loading sign-in options…": "אפשרויות הכניסה נטענות…",
+    "Could not load sign-in options.": "לא ניתן לטעון את אפשרויות הכניסה.",
+    "Opening organization sign-in…": "מסך הכניסה הארגונית נפתח…",
+    "Opening {provider}…": "פתיחה של {provider}…",
+    "Retry": "ניסיון חוזר"
   },
   "acf-body-review": {
     "Convert WordPress ACF text": "להמיר WordPress ACF טקסט",
@@ -487,7 +495,8 @@
     "This field changed. Keep your edits or request new suggestions after saving.": "שדה זה השתנה. שמור את השינויים שלך או לבקש הצעות חדשות לאחר החיסכון.",
     "Keep the rich-text boundary spaces and structural line breaks unchanged.": "שמור את חלקי הגבול של טקסט עשיר ואת הפסקות קו מבנה ללא שינוי.",
     "The request could not be completed.": "לא ניתן היה להשלים את הבקשה.",
-    "Fix the body HTML or revert your code changes before adding text to the body.": "לפני הוספת טקסט לגוף המאמר יש לתקן את קוד ה־HTML שלו או לבטל את השינויים בקוד."
+    "Fix the body HTML or revert your code changes before adding text to the body.": "לפני הוספת טקסט לגוף המאמר יש לתקן את קוד ה־HTML שלו או לבטל את השינויים בקוד.",
+    "Stop": "עצור"
   },
   "article-messages": {
     "Language": "שפה",
@@ -617,7 +626,19 @@
     "Withdraw and cancel scheduled publication": "משיכת המאמר וביטול הפרסום המתוזמן",
     "Withdraw and keep scheduled publication": "משיכת המאמר ושמירת הפרסום המתוזמן",
     "The restored draft omits terms no longer available in this language.": "הטיוטה ששוחזרה אינה כוללת מונחים שכבר אינם זמינים בשפה זו.",
-    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "הגרסה המקורית אינה זמינה. העריכות שלך עדיין שמורות בדפדפן הזה, אך אי אפשר למזג אותן אוטומטית."
+    "The original revision is unavailable. Your edits are still saved in this browser, but they cannot be merged automatically.": "הגרסה המקורית אינה זמינה. העריכות שלך עדיין שמורות בדפדפן הזה, אך אי אפשר למזג אותן אוטומטית.",
+    "Publication notifications": "התראות פרסום",
+    "Follow this article": "מעקב אחר המאמר הזה",
+    "Enable Publications in your profile to receive email about articles you follow.": "כדי לקבל אימייל על מאמרים שבמעקב, יש להפעיל את האפשרות ״פרסומים״ בפרופיל.",
+    "Manage preview links": "ניהול קישורי תצוגה מקדימה",
+    "Loading preview links…": "קישורי התצוגה המקדימה נטענים…",
+    "No active preview links for this article in this session.": "אין קישורי תצוגה מקדימה פעילים למאמר הזה בהפעלה הנוכחית.",
+    "Revision {revision} · expires {time}": "גרסה {revision} · בתוקף עד {time}",
+    "Row {id}": "שורה {id}",
+    "After publishing privately, set a publication password to give readers access.": "לאחר פרסום פרטי, יש להגדיר סיסמה לפרסום כדי לאפשר לקוראים גישה.",
+    "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "חלקים שעדיין דורשים בדיקה בהצעה החיצונית: {parts}. שמירה כעת תהפוך את השינויים האלה ללא זמינים. אפשר לשמור בכל זאת או לבטל כדי לחזור לבדיקה.",
+    "Only translated fields can be submitted. Check custom field JSON entry": "ניתן לשלוח רק שדות מתורגמים. יש לבדוק את קלט ה־JSON בשדה המותאם",
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים."
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",
@@ -650,7 +671,9 @@
     "New publication password": "פרסום סיסמה חדשה",
     "Change password": "שינוי סיסמה",
     "Set password": "הגדרת סיסמה",
-    "Remove password": "הסרת הסיסמה"
+    "Remove password": "הסרת הסיסמה",
+    "The published edition changed.": "המהדורה שפורסמה השתנתה.",
+    "Refresh publication details": "רענון פרטי הפרסום"
   },
   "article-seo": {
     "SEO": "SEO",
@@ -665,7 +688,9 @@
     "Mobile": "מנוע",
     "{count} / {limit} characters": "{count} / {limit} דמויות",
     "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה.",
-    "Suggested snippet from article text": "קטע מוצע מתוך טקסט המאמר"
+    "Suggested snippet from article text": "קטע מוצע מתוך טקסט המאמר",
+    "Canonical page": "דף קנוני",
+    "Use this page": "שימוש בדף הזה"
   },
   "block-messages": {
     "Add media": "הוספת מדיה",
@@ -766,7 +791,9 @@
     "Body HTML": "גופות HTML",
     "This HTML cannot be preserved as native content. Keep editing the code or revert these code changes.": "HTML זה לא יכול להישמר בתוכן מקורי. המשיכו לערוך את הקוד או להחזיר שינויים אלה.",
     "Revert code changes": "שינויים בקוד מחדש",
-    "Words: {count}": "מספר מילים: {count}"
+    "Words: {count}": "מספר מילים: {count}",
+    "Code does not show block anchors or design settings. Check them in the block editor after rearranging content.": "הקוד אינו מציג עוגני בלוקים או הגדרות עיצוב. לאחר סידור התוכן מחדש יש לבדוק אותם בעורך הבלוקים.",
+    "Some anchors could belong to more than one block. Check their placement in the block editor before saving.": "עוגנים מסוימים עשויים להשתייך ליותר מבלוק אחד. לפני השמירה יש לבדוק את מיקומם בעורך הבלוקים."
   },
   "classic-images": {
     "Image: {name}": "צילום: {name}",
@@ -914,7 +941,9 @@
     "Kept local · {path}": "בית תגיות {path}",
     "Detach edition": "דיאטת Detach",
     "Find an article by title…": "Find an article by title…",
-    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision"
+    "Pick an article to fill its ID and revision": "Pick an article to fill its ID and revision",
+    "Local draft": "טיוטה מקומית",
+    "Incoming text": "טקסט נכנס"
   },
   "content-quality#screen": {
     "Queued for automatic check": "תגית: Automatic Check",
@@ -1095,7 +1124,10 @@
   "desk-language": {
     "Pressprout Admin": "ניהול Pressprout",
     "Interface language": "שפת הממשק",
-    "Browser default": "שפת הדפדפן"
+    "Browser default": "שפת הדפדפן",
+    "Loading {language}…": "טעינת {language}…",
+    "Could not load {language}.": "לא ניתן לטעון את {language}.",
+    "Retry": "ניסיון חוזר"
   },
   "desk-shell-messages": {
     "Switch to dark theme": "החלפת נושא אפל",
@@ -1120,7 +1152,12 @@
     "Screens & actions": "Screens & actions",
     "Articles": "Articles",
     "No matching screens or articles.": "No matching screens or articles.",
-    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close."
+    "Press ↑↓ to navigate, Enter to open, Esc to close.": "Press ↑↓ to navigate, Enter to open, Esc to close.",
+    "Searching articles…": "חיפוש מאמרים...",
+    "Use up to eight distinct words and 256 bytes for article search.": "לחיפוש מאמרים אפשר להשתמש בעד שמונה מילים שונות וב־256 בתים לכל היותר.",
+    "Could not search articles.": "לא הצלחתי לחפש מאמרים.",
+    "Retry article search": "ניסיון נוסף לחיפוש מאמרים",
+    "View all matching articles": "הצגת כל המאמרים התואמים"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "תגיות קשורות לתגובות: {count}",
@@ -1186,7 +1223,6 @@
     "Errors only": "Errors only",
     "Warnings only": "Warnings only",
     "Search logs…": "Search logs…",
-    "Clear logs": "Clear logs",
     "No warnings or errors recorded on this instance.": "No warnings or errors recorded on this instance.",
     "Anonymous HTML cache": "Anonymous HTML cache",
     "Hit ratio": "Hit ratio",
@@ -1202,7 +1238,9 @@
     "Log level": "Log level",
     "Search logs": "Search logs",
     "Sampling is off.": "הדגימה נפתחה",
-    "HTML caching is disabled on this instance.": "שמירת HTML במטמון מושבתת במופע הזה."
+    "HTML caching is disabled on this instance.": "שמירת HTML במטמון מושבתת במופע הזה.",
+    "Clear all instance logs": "ניקוי כל יומני המופע",
+    "Clear all instance logs? This also removes entries hidden by filters and older entries outside this view.": "לנקות את כל יומני המופע? גם הרשומות שהמסננים מסתירים ורשומות ישנות יותר מחוץ לתצוגה זו יימחקו."
   },
   "diagnostics": {
     "Module action": "מודול פעולה",
@@ -1274,7 +1312,8 @@
     "Discussion policy changed. Check the current setting and save again.": "מדיניות הדיון השתנתה. בדוק את ההגדרה הנוכחית ולשמור שוב.",
     "Discussion status updated.": "מצב הדיון מעודכן",
     "This comment changed while you were reviewing it. Check the current status before trying again.": "הערה זו השתנתה בזמן שאתה בודק אותה. בדוק את המצב הנוכחי לפני שתנסה שוב.",
-    "Pending comments": "תגובות ממתינות"
+    "Pending comments": "תגובות ממתינות",
+    "Open discussion for {title}": "פתיחת הדיון על ״{title}״"
   },
   "download-limits": {
     "Grant quota": "תרומה קווית",
@@ -1357,7 +1396,11 @@
     "Replace the pending actions shown above": "החלפת הפעולות הממתינות המוצגות למעלה",
     "End at (optional)": "סוף ב (אופציונלי)",
     "End time occurrence": "סוף זמן אירועים",
-    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "בחר זמן סוף תקף לאחר פרסום. אם הזמן המקומי חוזר על עצמו, בחר את המתרחש."
+    "Choose a valid end time after publication. If the local time repeats, choose its occurrence.": "בחר זמן סוף תקף לאחר פרסום. אם הזמן המקומי חוזר על עצמו, בחר את המתרחש.",
+    "Schedule changed. Review this action before proposing a copy.": "לוח הזמנים השתנה. יש לבדוק את הפעולה לפני הצעת עותק.",
+    "Propose refreshed copy": "הצעת עותק מעודכן",
+    "Superseded": "תחליף",
+    "Published, awaiting withdrawal": "פורסם, בהמתנה להסרה מפרסום"
   },
   "editorial-review": {
     "Decision recorded": "החלטה רשומה",
@@ -1418,7 +1461,9 @@
     "Once you request review, this revision and every future revision of this article will need independent approval before publication.": "מרגע הגשת הבקשה לבדיקה, גרסה זו וכל גרסה עתידית של המאמר ידרשו אישור עצמאי לפני הפרסום.",
     "No independent publisher is available for this language.": "אין מפרסם עצמאי זמין לשפה זו.",
     "Update reviewer": "עדכון הבודק",
-    "Reviewer updated.": "הבודק עודכן."
+    "Reviewer updated.": "הבודק עודכן.",
+    "The current draft differs from the one shown here. Reload before reviewing.": "הטיוטה הנוכחית שונה מזו שמוצגת כאן. יש לטעון מחדש לפני הבדיקה.",
+    "Reload draft": "טעינה מחדש של הטיוטה"
   },
   "editorial-tools": {
     "Loading editorial tools…": "להורדת כלי עורך...",
@@ -1492,7 +1537,8 @@
     "The proposed image is unavailable as a cover.": "התמונה המוצעת אינה זמינה כסיפור.",
     "The request could not be completed.": "לא ניתן היה להשלים את הבקשה.",
     "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה.",
-    "Discard proposal and replace external access token": "ביטול ההצעה והחלפת אסימון הגישה החיצונית"
+    "Discard proposal and replace external access token": "ביטול ההצעה והחלפת אסימון הגישה החיצונית",
+    "Fix the body HTML or revert your code changes before adding text to the body.": "לפני הוספת טקסט לגוף המאמר יש לתקן את קוד ה־HTML שלו או לבטל את השינויים בקוד."
   },
   "features/analytics/measurement-messages": {
     "Google Analytics": "Google Analytics",
@@ -1645,7 +1691,13 @@
     "Article views and site searches are counted while the Analytics module is on. Turning it off in Settings › Modules keeps the statistics already counted.": "צפיות במאמרים וחיפושים באתר נספרים כל עוד מודול האנליטיקה פעיל. כיבויו ב-הגדרות › מודולים משאיר את הסטטיסטיקות שכבר נספרו.",
     "Hide common bot probes": "Hide common bot probes",
     "Hide common bot probes ({count} hidden)": "Hide common bot probes ({count} hidden)",
-    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds."
+    "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.": "Missing public pages are counted per path for 30 days, bots included, so you see which old addresses still get requests. Changes reach every server within 15 seconds.",
+    "Search terms have expired for this period.": "תקופת השמירה של מונחי החיפוש לטווח זה הסתיימה.",
+    "Search terms cover {from} to {to}.": "מונחי החיפוש מכסים את התקופה מ־{from} עד {to}.",
+    "404 counts cover {from} to {to}.": "ספירת שגיאות 404 מכסה את התקופה מ־{from} עד {to}.",
+    "All listed paths are hidden by the bot filter.": "מסנן הבוטים מסתיר את כל הנתיבים ברשימה.",
+    "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "הרשימה מדרגת עד 100 נתיבים. קובץ ה־CSV בכלים כולל את כל הנתיבים שנשמרו.",
+    "404 history has expired for this period.": "תקופת השמירה של היסטוריית שגיאות 404 לטווח זה הסתיימה."
   },
   "features/content/library/library-messages": {
     "All": "הכול",
@@ -1674,14 +1726,10 @@
     "All languages": "כל השפות",
     "Filter by category": "פילטרים לפי קטגוריה",
     "All categories": "כל הקטגוריות",
-    "Filter by author": "פילטרים לפי מחבר",
-    "All authors": "כל המחברים",
     "Filter by date": "פילטר לפי תאריך",
     "All dates": "כל התאריכים",
     "Filter": "פילטר",
-    "Unknown author": "מחבר לא ידוע",
     "Title": "כותרת",
-    "Author": "סופר",
     "Type": "סוג",
     "Categories": "קטגוריות",
     "Languages": "שפות",
@@ -1764,7 +1812,18 @@
     "No matching articles in Trash.": "אין מאמרים תואמים בסל המחזור.",
     "Manage the pending schedule in Edit.": "יש לנהל את התזמון הממתין דרך ״עריכה״.",
     "Skipped. Manage the pending schedule in Edit before making this article private.": "בוצע דילוג על המאמר. לפני הפיכת המאמר לפרטי יש לנהל את התזמון הממתין דרך ״עריכה״.",
-    "Draft revision {revision} saved. Could not change the status.": "גרסת הטיוטה {revision} נשמרה. לא ניתן היה לשנות את המצב."
+    "Draft revision {revision} saved. Could not change the status.": "גרסת הטיוטה {revision} נשמרה. לא ניתן היה לשנות את המצב.",
+    "Filter by owner": "סינון לפי בעלים",
+    "All owners": "כל הבעלים",
+    "Unknown owner": "בעלים לא ידוע",
+    "Owner": "בעלים",
+    "Transfer ownership": "העברת בעלות",
+    "New owner": "בעלים חדש",
+    "Transfer {count} selected to {owner}": "העברת {count} הפריטים שנבחרו אל {owner}",
+    "Show more users": "הצגת משתמשים נוספים",
+    "Complete the pending review before changing the owner.": "יש להשלים את הבדיקה הממתינה לפני החלפת הבעלים.",
+    "This account already owns the article.": "המאמר כבר בבעלות החשבון הזה.",
+    "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -2237,7 +2296,11 @@
     "Product reference": "הפניה למוצר",
     "Select an approved product offer.": "יש לבחור הצעת מוצר מאושרת.",
     "Refresh patterns": "רענון דפוסים",
-    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "בלוק {number} ב״{title}״ מקושר למקטע שאינו זמין כאן. כדי להוסיף את הדפוס יש לבחור מקטע חלופי."
+    "Block {number} in “{title}” links to a section unavailable here. Choose a replacement to insert the pattern.": "בלוק {number} ב״{title}״ מקושר למקטע שאינו זמין כאן. כדי להוסיף את הדפוס יש לבחור מקטע חלופי.",
+    "Detach section": "מחלקת ה-DETAIL",
+    "This conversion needs {needed} list items. Remaining capacity: {remaining}.": "להמרה זו נדרשים {needed} פריטי רשימה. קיבולת שנותרה: {remaining}.",
+    "Current name: {title}": "השם הנוכחי: {title}",
+    "Overwrite current name": "החלפת השם הנוכחי"
   },
   "features/editor/editor-messages": {
     "SEO": "SEO",
@@ -2393,7 +2456,9 @@
     "Dismiss": "סגור",
     "Your editing session expired. Try taking over again.": "תוקף הפעלת העריכה שלך פג. יש לנסות שוב לקבל את השליטה בעריכה.",
     "This account cannot edit this article.": "אין לחשבון הזה הרשאה לערוך את המאמר.",
-    "Could not take over. Try again.": "לא ניתן היה לקבל שליטה בעריכה. יש לנסות שוב."
+    "Could not take over. Try again.": "לא ניתן היה לקבל שליטה בעריכה. יש לנסות שוב.",
+    "Could not refresh the draft. Newer edits may be missing.": "לא ניתן לרענן את הטיוטה. ייתכן שחסרות עריכות חדשות יותר.",
+    "Retry live update": "ניסיון נוסף לעדכון בזמן אמת"
   },
   "features/editor/seo-check-messages": {
     "SEO checks": "SEO בודק",
@@ -2861,7 +2926,10 @@
     "This template changed elsewhere. Compare your draft with the saved text below.": "התבנית השתנתה במקום אחר. יש להשוות את הטיוטה שלך לטקסט השמור למטה.",
     "Reapply draft": "החלת הטיוטה מחדש",
     "Keep only one route for {sender}.": "יש להשאיר נתיב אחד בלבד עבור {sender}.",
-    "The message content has expired and cannot be resent.": "תוקף תוכן ההודעה פג ואי אפשר לשלוח אותו שוב."
+    "The message content has expired and cannot be resent.": "תוקף תוכן ההודעה פג ואי אפשר לשלוח אותו שוב.",
+    "Review decision": "החלטת שיקול דעת",
+    "Sent to the person who requested a review when the reviewer approves the revision or requests changes.": "נשלח למי שביקש בדיקה כאשר הבודק מאשר את הגרסה או מבקש שינויים.",
+    "Reviewed revision number": "מספר הגרסה שנבדקה"
   },
   "features/media/media-messages": {
     "This version is unavailable.": "הגרסה הזו אינה זמינה.",
@@ -2989,7 +3057,6 @@
     "Remove {name}": "הסרת {name}",
     "Save poster and subtitles": "שמירת תמונת הפתיחה והכתוביות",
     "Poster and subtitles saved.": "תמונת הפתיחה והכתוביות נשמרו.",
-    "Use each language only once.": "יש להשתמש בכל שפה פעם אחת בלבד.",
     "Version retracted from editors.": "גרסה שנלקחה מההוצאה לאור.",
     "Public featured image prepared.": "ציבור הציבורי מוכן לתמונה.",
     "Public featured image revoked.": "התמונה הציבורית הוחזקה.",
@@ -3041,7 +3108,14 @@
     "Approve inline image": "אישור תמונה משובצת",
     "This poster is hidden from visitors. Approval immediately makes the image available across the site, even if saving subtitles fails.": "תמונת השער מוסתרת מהמבקרים. האישור יהפוך את התמונה לזמינה מיד בכל האתר, גם אם שמירת הכתוביות תיכשל.",
     "Another editor changed the poster or subtitles. Copy your changes before reloading.": "עורך אחר שינה את תמונת השער או את הכתוביות. יש להעתיק את השינויים שלך לפני טעינה מחדש.",
-    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "הגרסה החדשה שומרת על מיקום הקובץ בספרייה ומעתיקה מהגרסה העדכנית ביותר ({source}) את הטקסט החלופי, הכיתובים, התיאור והזכויות. לאחר מכן אפשר לערוך את הפרטים האלה. כל מאמר ימשיך להשתמש בגרסה הנוכחית שלו עד שעורך יחליף אותה."
+    "A new version keeps this file's place in the library and copies alt text, captions, description and rights from the newest version ({source}), which you can then edit. Articles keep the version they already use until an editor replaces it.": "הגרסה החדשה שומרת על מיקום הקובץ בספרייה ומעתיקה מהגרסה העדכנית ביותר ({source}) את הטקסט החלופי, הכיתובים, התיאור והזכויות. לאחר מכן אפשר לערוך את הפרטים האלה. כל מאמר ימשיך להשתמש בגרסה הנוכחית שלו עד שעורך יחליף אותה.",
+    "{count} of {limit} selected": "נבחרו {count} מתוך {limit}",
+    "Deselect extra files before continuing.": "יש לבטל את הבחירה בקבצים העודפים לפני שממשיכים.",
+    "Continue without unavailable defaults": "המשך ללא ברירות המחדל שאינן זמינות",
+    "Track type": "סוג רצועה",
+    "Captions": "כתוביות לכבדי שמיעה",
+    "Tracks remaining: {count}": "רצועות שנותרו: {count}",
+    "Use each language only once per track type.": "יש להשתמש בכל שפה פעם אחת בלבד לכל סוג רצועה."
   },
   "features/media/media-package": {},
   "features/media/media-rights-messages": {
@@ -3249,7 +3323,8 @@
     "Selected locations will change when you save this menu with items.": "המיקומים שנבחרו ישתנו עם שמירת התפריט כשיש בו פריטים.",
     "Add an item before assigning this menu to a display location.": "יש להוסיף פריט לפני שיוך התפריט למיקום תצוגה.",
     "The menu was saved, but its display locations could not be updated.": "התפריט נשמר, אך לא ניתן היה לעדכן את מיקומי התצוגה שלו.",
-    "Retry display locations": "ניסיון נוסף לעדכן מיקומי תצוגה"
+    "Retry display locations": "ניסיון נוסף לעדכן מיקומי תצוגה",
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "ללא שיוך, המיקום הזה עדיין מציג את התפריט עם אותו מפתח. יש לבחור תחליף בניהול המיקומים."
   },
   "features/overview/overview-messages": {
     "Overview": "סקירה כללית",
@@ -3336,8 +3411,6 @@
     "{engine} {version}": "{engine} {version}",
     "No backup folder is set for the desk.": "אין תיקיית גיבוי מותקנת עבור השולחן.",
     "The backup folder cannot be read.": "לא ניתן לקרוא את תיקיית ההגנה.",
-    "No complete backup of this site yet.": "אין עדיין גיבוי מלא של האתר הזה.",
-    "Latest complete backup: {date}": "אחרונה מלאה גיבוי: {date}",
     "No mail worker has reported recently.": "לאף עובד דואר לא נמסר לאחרונה.",
     "The mail workers have no transport configured.": "לעובדים של דואר אין תחבורה מוגדרת.",
     "Unknown outcome: {unknown} · Failed: {failed}": "תוצאות לא ידועות: {unknown} · נכשל: {failed}",
@@ -3361,7 +3434,11 @@
     "Top articles": "מאמרים Top",
     "No views in the last 7 days.": "אין תגובות ב 7 הימים האחרונים",
     "View all statistics": "צפו בכל הסטטיסטיקה",
-    "Could not load the statistics.": "לא יכולתי להעלות את הסטטיסטיקה."
+    "Could not load the statistics.": "לא יכולתי להעלות את הסטטיסטיקה.",
+    "Overdue publications": "פרסומים באיחור",
+    "Still pending since {date}": "עדיין בהמתנה מאז {date}",
+    "No backup manifest for this site yet.": "עדיין אין קובץ מניפסט לגיבוי של האתר הזה.",
+    "Latest backup manifest: {date}": "מניפסט הגיבוי האחרון: {date}"
   },
   "features/pages/pages-messages": {
     "Page tree": "עץ הדפים",
@@ -3485,7 +3562,9 @@
     "Spaces left in the tree: {remaining}": "מקומות פנויים בעץ: {remaining}",
     "Select fewer pages to fit the tree.": "יש לבחור פחות דפים כדי שייכנסו לעץ.",
     "Menu language": "שפה Menu",
-    "Pages without a menu in their language show no navigation links.": "בדפים שאין להם תפריט בשפתם לא מוצגים קישורי ניווט."
+    "Pages without a menu in their language show no navigation links.": "בדפים שאין להם תפריט בשפתם לא מוצגים קישורי ניווט.",
+    "Position {position}.": "מיקום {position}.",
+    "The page tree changed. Review the updated inherited settings before saving again.": "עץ הדפים השתנה. יש לבדוק את ההגדרות המעודכנות שעברו בירושה לפני שמירה נוספת."
   },
   "features/overview/widgets/at-a-glance": {
     "{count} media files": {
@@ -3938,7 +4017,8 @@
     "No custom meta description set — search engines will generate a snippet from the article content.": "No custom meta description set — search engines will generate a snippet from the article content.",
     "You have unsaved SEO edits. Discard them and reload the draft list?": "You have unsaved SEO edits. Discard them and reload the draft list?",
     "Discard and reload": "Discard and reload",
-    "Keep editing": "Keep editing"
+    "Keep editing": "Keep editing",
+    "Inherited": "עבר בירושה"
   },
   "features/seo/seo-messages": {
     "SEO": "SEO",
@@ -4147,7 +4227,14 @@
     "Cancel the reservation for {name} and release its key and addresses?": "לבטל את השריון של {name} ולשחרר את המפתח והכתובות שלו?",
     "Remove {name} from the directory? The installation and deployed routes will stay intact.": "להסיר את {name} מהמדריך? ההתקנה והנתיבים שנפרסו יישארו ללא שינוי.",
     "Directory entry removed.": "הרשומה הוסרה מהמדריך.",
-    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "לא ניתן היה להסיר את הרשומה. יש לרענן את רשימת האתרים כדי לבדוק אם חלו שינויים. אי אפשר לבטל שריונים לאחר תחילת ההקצאה."
+    "Could not remove this entry. Refresh sites to check for changes. Reservations cannot be cancelled once provisioning starts.": "לא ניתן היה להסיר את הרשומה. יש לרענן את רשימת האתרים כדי לבדוק אם חלו שינויים. אי אפשר לבטל שריונים לאחר תחילת ההקצאה.",
+    "Installed, awaiting routing": "הותקן, בהמתנה לניתוב",
+    "Deploy routes for both addresses, using the backend map or your external router. Check the public page and Desk sign-in before activating.": "יש לפרוס נתיבים לשתי הכתובות באמצעות מפת שרתי הקצה האחורי או הנתב החיצוני. לפני ההפעלה יש לבדוק את הדף הציבורי ואת הכניסה לממשק הניהול.",
+    "Activate {name}": "תגיות {name}",
+    "Have you checked both the public page and Desk sign-in for {name}?": "האם נבדקו גם הדף הציבורי וגם הכניסה לממשק הניהול של {name}?",
+    "Could not activate this site. Refresh sites and check the addresses.": "לא ניתן להפעיל את האתר הזה. יש לרענן את האתרים ולבדוק את הכתובות.",
+    "Resume provisioning against the original database. This reservation is already bound.": "יש להמשיך בהקמה עם מסד הנתונים המקורי. ההזמנה הזו כבר משויכת.",
+    "The reservation changed. Review its updated status.": "ההזמנה השתנתה. יש לבדוק את המצב המעודכן שלה."
   },
   "features/settings/permalinks-messages": {
     "Permalinks": "קישורים קבועים",
@@ -4281,7 +4368,8 @@
     "Not ready": "לא מוכן",
     "Changes apply on every server. Connection credentials and installed models are managed by the server operator.": "השינויים חלים בכל השרתים. מפעיל השרת מנהל את פרטי ההתחברות ואת המודלים המותקנים.",
     "Desired mode: {mode}": "המצב הרצוי: {mode}",
-    "Ranked search is available in some languages. Other languages use keyword search.": "בחלק מהשפות זמין חיפוש עם דירוג תוצאות. בשאר השפות החיפוש מתבצע לפי מילות מפתח."
+    "Ranked search is available in some languages. Other languages use keyword search.": "בחלק מהשפות זמין חיפוש עם דירוג תוצאות. בשאר השפות החיפוש מתבצע לפי מילות מפתח.",
+    "Last successful build": "בניית האינדקס המוצלחת האחרונה"
   },
   "features/settings/settings-messages": {
     "General": "גנרל",
@@ -4335,7 +4423,6 @@
     "New comments wait in the Pending filter of the article's Discussion box until someone approves them.": "הערות חדשות מחכות במסנן המתין של תיבת הדיון של המאמר עד שמישהו מאשר אותן.",
     "Comments per group: {client} · across the site: {site}": "תגובות לפי קבוצה: {client} · באתר: {site}",
     "Administration email address": "כתובת דואר אלקטרוני מנהל",
-    "Shown to operators as the site's contact. Pressprout sends no mail to it; each notification names its own recipients.": "הוצג למפעילים כקשר של האתר. Pressprout אינו שולח אליו דואר; כל הודעה מכנה את הקבלנים שלה.",
     "Enter one address such as owner@example.com, or leave it empty.": "הזן כתובת אחת כגון owner@example.com, או השאר אותו ריק.",
     "Timezone": "זמני",
     "Universal time is {time}.": "הזמן האוניברסלי הוא {time}.",
@@ -4351,7 +4438,18 @@
     "Custom {format}": "קופון {format}",
     "Preview:": "תחזית :",
     "Use at least one format letter, on one line, up to 64 characters.": "השתמשו באחת מהשורות, לפחות, של 64 תווים.",
-    "Latest saved date and time settings": "התאריך והשעת האחרונים שנשמרו"
+    "Latest saved date and time settings": "התאריך והשעת האחרונים שנשמרו",
+    "Email and date settings saved. Site titles and taglines were not saved.": "הגדרות האימייל והתאריך נשמרו. כותרות האתר ושורות התיאור לא נשמרו.",
+    "Removed language: {language}": "השפה שהוסרה: {language}",
+    "This language was removed. Copy any text you need before discarding these edits.": "השפה הזו הוסרה. יש להעתיק כל טקסט נחוץ לפני ויתור על העריכות.",
+    "Discard edits for {language}": "ויתור על עריכות בשפה {language}",
+    "Pending administration email": "כתובת אימייל לניהול הממתינה לאישור",
+    "Enter the code sent to {email} within 24 hours. The current address stays active until confirmation.": "יש להזין תוך 24 שעות את הקוד שנשלח אל {email}. הכתובת הנוכחית תישאר פעילה עד לאישור.",
+    "Confirmation code": "קוד אישור",
+    "Confirm address": "אישור הכתובת",
+    "Resend code": "שליחת הקוד מחדש",
+    "Cancel address change": "ביטול שינוי הכתובת",
+    "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "הודעות האתר נשלחות לכתובת הזו. כשההתראות פעילות, יש לאשר כתובת חדשה לפני שתוכל לקבל הודעות."
   },
   "features/settings/modules-messages": {
     "Modules": "מודולים",
@@ -4553,7 +4651,6 @@
     "Which articles": "איזה מאמרים",
     "Published and drafts": "פורסם ופרויקטים",
     "Published only": "פורסם רק",
-    "Never published drafts": "מעולם לא פרסמו פרויקטים",
     "All content types": "כל סוגי התוכן",
     "Content types to export": "סוגים של תוכן לייצא",
     "Download WXR": "הורדה WXR",
@@ -4561,8 +4658,6 @@
     "The backups folder could not be read.": "לא ניתן לקרוא את תיקיית ההגנה.",
     "Loading backups…": "להורדה Backups ...",
     "Could not load the backup status.": "לא ניתן להוריד את מצב ההחזרה.",
-    "Latest complete backup of this site: {date} ({relative}).": "העתק המלא האחרון של אתר זה: {date} ( {relative} ).",
-    "No complete backup of this site is in the backups folder.": "אין גיבוי מלא של אתר זה הוא בתיקיה גיבוי.",
     "Bundles in the backups folder": "פלטפורמה ב-Backups",
     "Bundle": "בונד",
     "Created at": "נוצר ב",
@@ -4570,7 +4665,6 @@
     "Modules": "מודולים",
     "Inventory": "המצאה",
     "State": "מדינה",
-    "Complete": "מלאה",
     "Another site": "אתר אחר",
     "No manifest": "לא מופיע",
     "Unreadable manifest": "מונח בלתי נפרד",
@@ -4675,7 +4769,25 @@
     "Older imports": "פעולות ייבוא קודמות",
     "Details omitted from the report: {count}": "מספר הפרטים שהושמטו מהדוח: {count}",
     "This rule changed elsewhere. Choose Edit in the refreshed list, review the latest values and reapply your changes.": "הכלל השתנה במקום אחר. יש לבחור ב״עריכה״ ברשימה המעודכנת, לבדוק את הערכים האחרונים ולהחיל שוב את השינויים שלך.",
-    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "תוצאת הגיבוי {bundle} אינה ידועה. יש לרענן את התיקייה ולבדוק את החבילה לפני ניסיון נוסף."
+    "The outcome of backup {bundle} is unknown. Refresh the folder and check the bundle before trying again.": "תוצאת הגיבוי {bundle} אינה ידועה. יש לרענן את התיקייה ולבדוק את החבילה לפני ניסיון נוסף.",
+    "Currently unpublished": "לא מפורסם כרגע",
+    "Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.": "רק תמונות ציבוריות המשובצות בטקסט נכללות. יש לשמור על זמינות אתר המקור בזמן ייבוא הקבצים המצורפים. להעברת שדות בין אתרי Pressprout יש להשתמש בחבילות תוכן.",
+    "Retry export preview": "ניסיון נוסף לתצוגה מקדימה של הייצוא",
+    "Articles: {articles}. Page positions lost: {positions}. Field rows omitted: {fields}. Inline images omitted: {images}.": "מאמרים: {articles}. מיקומי דפים שאבדו: {positions}. שורות שדות שהושמטו: {fields}. תמונות משובצות שהושמטו: {images}.",
+    "Preparing export preview…": "מכין תצוגה מקדימה של הייצוא…",
+    "Latest backup manifest for this site: {date} ({relative}).": "מניפסט הגיבוי האחרון של האתר הזה: {date} ({relative}).",
+    "No backup manifest for this site is in the backups folder.": "בתיקיית הגיבויים אין מניפסט גיבוי לאתר הזה.",
+    "Manifest only": "מניפסט בלבד",
+    "Verify files": "אימות קבצים",
+    "Checking backup {name}…": "הגיבוי {name} נבדק…",
+    "Inventory and files verified for {name}.": "הרשימה והקבצים של {name} אומתו.",
+    "Could not verify {name}. Keep older backups until you check the files.": "לא ניתן לאמת את {name}. יש לשמור גיבויים קודמים עד לבדיקת הקבצים.",
+    "Rename this folder on the server using a name like Before-upgrade, then refresh.": "יש לשנות את שם התיקייה הזו בשרת לשם כגון Before-upgrade ואז לרענן.",
+    "This redirect already exists. Use Change status to edit it.": "ההפניה הזו כבר קיימת. לעריכה יש לבחור ב״שינוי מצב״.",
+    "This address is already in use. Choose a different source path.": "הכתובת הזו כבר בשימוש. יש לבחור נתיב מקור אחר.",
+    "All listed paths are hidden by the bot filter.": "מסנן הבוטים מסתיר את כל הנתיבים ברשימה.",
+    "Next 100 paths": "100 הנתיבים הבאים",
+    "Previous 100 paths": "100 הנתיבים הקודמים"
   },
   "features/taxonomies/taxonomies-messages": {
     "Taxonomies": "טקסוניות",
@@ -4788,7 +4900,12 @@
     "This address names no taxonomy.": "כתובת זו אינה מכנה טקסוניה.",
     "Current parent": "פריט האב הנוכחי",
     "Saved custom fields and redirects from earlier archive addresses in this language will be deleted.": "השדות המותאמים אישית שנשמרו וההפניות מכתובות ארכיון קודמות בשפה זו יימחקו.",
-    "Child categories move up one level only when the last translation of their parent is deleted.": "קטגוריות המשנה עולות רמה אחת רק לאחר מחיקת התרגום האחרון של קטגוריית האב שלהן."
+    "Child categories move up one level only when the last translation of their parent is deleted.": "קטגוריות המשנה עולות רמה אחת רק לאחר מחיקת התרגום האחרון של קטגוריית האב שלהן.",
+    "Tags merged.": "התגיות מוזגו.",
+    "Merge “{source}” into “{target}” in {language}? Articles: {articles}. Schedules: {schedules}. Menu links: {links}. This removes the source tag and its archive addresses.": "למזג את ״{source}״ לתוך ״{target}״ בשפה {language}? מאמרים: {articles}. תזמונים: {schedules}. קישורי תפריט: {links}. תגית המקור וכתובות הארכיון שלה יוסרו.",
+    "Could not merge tags. Review the current tags and their usage before retrying.": "לא ניתן למזג את התגיות. יש לבדוק את התגיות הנוכחיות ואת השימוש בהן לפני ניסיון נוסף.",
+    "Merge into": "מיזוג לתוך",
+    "Merge tags": "מיזוג תגיות"
   },
   "features/themes/themes-messages": {
     "Themes": "נושאים",
@@ -5030,7 +5147,9 @@
     "Enter font families separated by commas; quote names with spaces.": "הזן משפחות של כתובות המופרדות על ידי קמטים; ציטוט שמות עם מרחקים.",
     "Choose one of the options.": "בחר באחת האפשרויות.",
     "Review restore to default": "בדיקת השחזור לברירת המחדל",
-    "Save or discard changes before activating a release.": "לפני הפעלת גרסה יש לשמור את השינויים או לבטל אותם."
+    "Save or discard changes before activating a release.": "לפני הפעלת גרסה יש לשמור את השינויים או לבטל אותם.",
+    "View release {version}": "הצגת גרסה {version}",
+    "Reinstall this exact release to roll back.": "כדי לחזור לגרסה זו יש להתקין אותה שוב במדויק."
   },
   "features/types/types-messages": {
     "All types": "כל הסוגים",
@@ -5485,7 +5604,11 @@
     "Hide from editor": "הסתרה מהעורך",
     "Values stay available to themes and the API. Only optional fields without defaults or dependent rules can be hidden.": "הערכים נשארים זמינים לערכות העיצוב ול־API. אפשר להסתיר רק שדות רשות שאין להם ערכי ברירת מחדל ושאין כללים שתלויים בהם.",
     "New fields on a registered type must be optional.": "שדות חדשים בסוג רשום חייבים להיות שדות רשות.",
-    "A saved optional field can become required only with conditional logic.": "אפשר להפוך שדה רשות שמור לשדה חובה רק באמצעות לוגיקה מותנית."
+    "A saved optional field can become required only with conditional logic.": "אפשר להפוך שדה רשות שמור לשדה חובה רק באמצעות לוגיקה מותנית.",
+    "Both editors changed the title. Keeping your edits replaces “{title}”.": "שני העורכים שינו את הכותרת. שמירת העריכות שלך תחליף את ״{title}״.",
+    "Author credits": "קרדיט למחברים",
+    "Enter one name per line in display order. These public credits are independent of the article owner.": "יש להזין שם אחד בכל שורה לפי סדר ההצגה. הקרדיט הפומבי למחברים אינו תלוי בבעלות על המאמר.",
+    "Add author credits": "הוספת קרדיט למחברים"
   },
   "features/users/identity-messages": {
     "Add role": "תוספת תפקיד",
@@ -5629,7 +5752,6 @@
     "Review requests": "בקשות בדיקה",
     "When someone asks you, or everyone who may publish, to review a draft.": "כאשר מישהו מבקש ממך, או כל מי שיוכל לפרסם, לבדוק את הפרויקט.",
     "Publications": "פרסומים",
-    "When someone else publishes your article, or a scheduled publication goes live.": "כאשר מישהו אחר מפרסם את המאמר שלך, או פרסום מתוכנן הולך לחיים.",
     "Save notifications": "שמור הודעות",
     "Notifications saved.": "הודעות נשמרו",
     "Check your current password and try again.": "בדוק את הסיסמה הנוכחית שלך ונסה שוב.",
@@ -5637,7 +5759,10 @@
     "Your notifications changed in another window. Reload the page.": "ההודעות שלך השתנו בחלון אחר. להוריד את הדף.",
     "Too many attempts. Wait a while and try again.": "יותר מדי ניסיונות. חכו רגע ונסו שוב.",
     "Could not save your notifications.": "לא יכולתי לשמור את ההודעות שלך.",
-    "Security notices about your recovery address and authenticator always go to your recovery address.": "הודעות אבטחה על כתובת ההחזרה שלך ואת המאשר תמיד ללכת לכתובת ההחזרה שלך."
+    "Security notices about your recovery address and authenticator always go to your recovery address.": "הודעות אבטחה על כתובת ההחזרה שלך ואת המאשר תמיד ללכת לכתובת ההחזרה שלך.",
+    "Review decisions": "החלטות בדיקה",
+    "When a reviewer approves your revision or requests changes.": "כשהבודק מאשר את הגרסה שלך או מבקש שינויים.",
+    "When someone else publishes an article you own or follow, or it goes live on schedule.": "כשמישהו אחר מפרסם מאמר שבבעלותך או במעקב שלך, או כשהמאמר מתפרסם במועד שנקבע."
   },
   "features/users/users-messages": {
     "Users": "משתמשים",
@@ -5893,7 +6018,13 @@
     "All languages or one language": "כל השפות או שפה אחת",
     "An invitation or password reset link still works. Ask them to check their mail.": "קישור להזמנה או לאיפוס סיסמה עדיין בתוקף. יש לבקש מהמשתמש לבדוק את הדואר שלו.",
     "Lost your device? Ask another administrator to reset your authenticator in Users. A server operator can also run pressprout user authenticator-reset after verifying your identity.": "המכשיר אבד? אפשר לבקש ממנהל אחר לאפס את אמצעי האימות שלך ב״משתמשים״. מפעיל השרת יכול גם להריץ את הפקודה pressprout user authenticator-reset לאחר אימות זהותך.",
-    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "לא ניתן היה לצאת מהחשבון בכל שאר המקומות. כדי לנסות שוב יש לבחור ב״יציאה מהחשבון בכל שאר המקומות״."
+    "Could not sign out everywhere else. Select “Sign out everywhere else” to try again.": "לא ניתן היה לצאת מהחשבון בכל שאר המקומות. כדי לנסות שוב יש לבחור ב״יציאה מהחשבון בכל שאר המקומות״.",
+    "Use up to 128 characters without control characters.": "אפשר להזין עד 128 תווים ללא תווי בקרה.",
+    "View owned articles": "הצגת מאמרים בבעלות המשתמש",
+    "Staff display name": "שם לתצוגה במדריך הצוות",
+    "Leave blank to use your username in the staff directory.": "כדי להשתמש בשם המשתמש שלך במדריך הצוות, יש להשאיר את השדה ריק.",
+    "Save display name": "שמירת השם לתצוגה",
+    "Display name saved.": "השם לתצוגה נשמר."
   },
   "field-default": {
     "Enter valid text without null characters.": "הזן טקסט תקין ללא תווים null.",
@@ -6004,7 +6135,15 @@
     "{agent}, on behalf of {editor}": "{agent}, בשם {editor}",
     "{agent}, on behalf of a removed account": "{agent}, בשם חשבון שהוסר",
     "Assigned term IDs": "מזהי המונחים ששויכו",
-    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "אי אפשר לשחזר את גרסה {revision} כי מקטע לשימוש חוזר נמחק לצמיתות."
+    "Revision {revision} cannot be restored because a reusable section was permanently deleted.": "אי אפשר לשחזר את גרסה {revision} כי מקטע לשימוש חוזר נמחק לצמיתות.",
+    "Selected historical shared edition": "מהדורה משותפת קודמת שנבחרה",
+    "Comparison historical shared edition": "מהדורה משותפת קודמת להשוואה",
+    "Saved draft shared edition": "המהדורה המשותפת של הטיוטה השמורה",
+    "The shared editions differ.": "המהדורות המשותפות שונות.",
+    "Text changes from the selected revision": "שינויים בטקסט מאז הגרסה שנבחרה",
+    "Block {number}": "בלוק {number}",
+    "Removed": "הוסר",
+    "Added": "נוסף"
   },
   "image-picker-messages": {
     "Preview image": "תמונה Preview",
@@ -6387,7 +6526,10 @@
     "Untitled article": "מאמר ללא כותרת",
     "Ends": "סוף",
     "Load more schedules": "להורדה עוד לוח זמנים",
-    "Load more schedules to see the rest of this day.": "כדי לראות את המשך היום יש לטעון תזמונים נוספים."
+    "Load more schedules to see the rest of this day.": "כדי לראות את המשך היום יש לטעון תזמונים נוספים.",
+    "Change time": "שינוי השעה",
+    "Only the scheduled time changes. The saved action, revision, path, visibility and end time stay the same.": "רק השעה המתוזמנת משתנה. הפעולה שנשמרה, הגרסה, הנתיב, הנראות ושעת הסיום נשארים ללא שינוי.",
+    "Withdrawal if publication succeeds": "הסרה מפרסום אם הפרסום מצליח"
   },
   "schema-messages": {
     "text": "טקסט",
@@ -6675,7 +6817,8 @@
     "Detach this edition? Reconnecting requires a newer signed update from the same source and renewed consent.": "לנתק את המהדורה הזו? חיבור מחדש דורש עדכון חתום חדש יותר מאותו מקור והסכמה מחודשת.",
     "Local excerpt": "תקציר מקומי",
     "Incoming excerpt": "תקציר נכנס",
-    "Renew subscription": "חידוש המינוי"
+    "Renew subscription": "חידוש המינוי",
+    "The proposal changed. Review generation {generation} before continuing.": "ההצעה השתנתה. יש לבדוק את דור {generation} לפני שממשיכים."
   },
   "taxonomy-messages": {
     "Separate tags with commas.": "מפרקים עם קומות.",
@@ -6906,7 +7049,9 @@
     "Refresh extension availability": "רענון זמינות ההרחבה",
     "The operation did not complete. Review your preserved draft before trying again.": "הפעולה לא הושלמה. יש לבדוק את הטיוטה שנשמרה לפני ניסיון נוסף.",
     "The operation timed out. Your draft was preserved. Try again when ready.": "הזמן שהוקצב לפעולה הסתיים. הטיוטה נשמרה. אפשר לנסות שוב כשמוכנים.",
-    "This record changed. Your draft was preserved. Review it before trying again.": "הרשומה הזו השתנתה. הטיוטה נשמרה. יש לבדוק אותה לפני ניסיון נוסף."
+    "This record changed. Your draft was preserved. Review it before trying again.": "הרשומה הזו השתנתה. הטיוטה נשמרה. יש לבדוק אותה לפני ניסיון נוסף.",
+    "Loading installed extensions…": "ההרחבות המותקנות נטענות…",
+    "Could not load installed extensions.": "לא ניתן לטעון את ההרחבות המותקנות."
   },
   "features/seo/crawler-readiness-messages": {
     "Crawler readiness": "מוכנות לסורקים",
@@ -7040,7 +7185,9 @@
     "This expiry works for HTTP only. For MCP, shorten the lifetime to 30 days or less from creation.": "מועד התפוגה הזה מתאים ל־HTTP בלבד. עבור MCP יש לקצר את התוקף ל־30 יום לכל היותר ממועד היצירה.",
     "The 30-day MCP window has closed. Create a new key for MCP.": "חלפו 30 הימים המותרים ל־MCP. יש ליצור מפתח חדש עבור MCP.",
     "Key limit reached. Revoke unused keys to free active slots. If the retained limit is full, wait for key history to expire.": "הגעת למגבלת המפתחות. יש לבטל מפתחות שאינם בשימוש כדי לפנות מקום למפתחות פעילים. אם מכסת המפתחות השמורים מלאה, יש להמתין עד שתפוג תקופת השמירה של היסטוריית המפתחות.",
-    "This key is inactive. Revoke it and create a replacement.": "המפתח הזה אינו פעיל. יש לבטל אותו וליצור מפתח חלופי."
+    "This key is inactive. Revoke it and create a replacement.": "המפתח הזה אינו פעיל. יש לבטל אותו וליצור מפתח חלופי.",
+    "Use {language}": "שימוש בשפה {language}",
+    "Enter a language tag such as en-US.": "יש להזין תג שפה כגון en-US."
   },
   "content-promotion-translation#screen": {
     "Link to an existing language edition": "קישור למהדורה קיימת בשפה אחרת",
@@ -7149,7 +7296,9 @@
     "Changes without approval": "שינויים ללא אישור",
     "Within its existing permissions, this agent can skip approval for publishing, unpublishing, scheduling, canceling schedules, trashing articles, creating content types, updating schemas, saving designs and purging caches.": "במסגרת ההרשאות הקיימות שלו, הסוכן יכול לבצע ללא אישור פרסום, ביטול פרסום, תזמון, ביטול תזמונים, העברת מאמרים לסל המחזור, יצירת סוגי תוכן, עדכון סכמות, שמירת עיצובים וניקוי מטמונים.",
     "Allow changes without approval": "מתן אפשרות לשינויים ללא אישור",
-    "Require approval for changes": "דרישת אישור לשינויים"
+    "Require approval for changes": "דרישת אישור לשינויים",
+    "Publication may have changed. Check the article before retrying.": "ייתכן שהפרסום השתנה. יש לבדוק את המאמר לפני ניסיון נוסף.",
+    "Show full value": "הצגת הערך המלא"
   },
   "features/mail/mail-wizard-messages": {
     "Saved securely to {path} (0600).": "Saved securely to {path} (0600).",
@@ -7332,13 +7481,14 @@
     "Site URL": "Site URL",
     "API key (optional)": "API key (optional)",
     "Bing Webmaster API key": "Bing Webmaster API key",
-    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection."
+    "Open provider dashboard to finish OAuth or Service Account connection.": "Open provider dashboard to finish OAuth or Service Account connection.",
+    "Advanced mode can load Google and Microsoft tags before visitors choose. Storage permissions follow the configured consent signals.": "במצב מתקדם ניתן לטעון תגיות של Google ושל Microsoft לפני שהמבקרים בוחרים. הרשאות האחסון נקבעות לפי אותות ההסכמה שהוגדרו.",
+    "Can load before a choice": "ייתכן שתתבצע טעינה לפני הבחירה"
   },
   "queue#screen": {
     "Load more": "טעינת פריטים נוספים",
     "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.": "Monitor durable background jobs, active worker goroutine pools, and recurring scheduled tasks.",
     "Refresh": "Refresh",
-    "Retry all failed": "Retry all failed",
     "Overview": "Overview",
     "Jobs": "Jobs",
     "Schedules": "Schedules",
@@ -7402,7 +7552,14 @@
     "Failed outbox deliveries": "Failed outbox deliveries",
     "Undiscovered outbox events": "Undiscovered outbox events",
     "Outcome": "תוצאות",
-    "Duration": "משך"
+    "Duration": "משך",
+    "Retry failed jobs in {queue}": "ניסיון חוזר למשימות שנכשלו בתור {queue}",
+    "Retried {retried} · Skipped {skipped}": "נוסו שוב {retried} · דולגו {skipped}",
+    "Delayed": "מושהה",
+    "Available at": "מועד זמינות",
+    "Previous page": "עמוד הקודם",
+    "Next page": "הדף הבא",
+    "Ready or delayed": "מוכנות או מושהות"
   },
   "audit#screen": {
     "Load more": "טעינת פריטים נוספים",
@@ -7431,7 +7588,12 @@
     "Redirect removed": "ההפניה הוסרה",
     "Host ID": "הוזמן ID",
     "Deleted revisions": "גרסאות שנמחקו",
-    "Deleted audit entries": "רשומות ביקורת שנמחקו"
+    "Deleted audit entries": "רשומות ביקורת שנמחקו",
+    "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.": "לבקשות סוכנים ולהחלטות יש לעיין בתיבת האישורים. פעולת הניקוי עשויה להסיר בקשות שבעה ימים לאחר קבלת ההחלטה.",
+    "Custom action": "פעולה מותאמת",
+    "Exact action": "שם הפעולה המדויק",
+    "From site date": "מתאריך לפי שעון האתר",
+    "Before site date": "לפני תאריך לפי שעון האתר"
   },
   "webhooks#screen": {
     "Webhooks": "Webhooks",
@@ -7476,7 +7638,8 @@
     "Webhook updated.": "ה־Webhook עודכן.",
     "Leave blank to keep the current signing secret.": "כדי לשמור על סוד החתימה הנוכחי יש להשאיר את השדה ריק.",
     "Enable the webhook before sending a test.": "יש להפעיל את ה־Webhook לפני שליחת בדיקה.",
-    "Delivery reference": "אסמכתת מסירה"
+    "Delivery reference": "אסמכתת מסירה",
+    "This webhook changed. Refresh the list and choose Edit again.": "ה־webhook הזה השתנה. יש לרענן את הרשימה ולבחור שוב ב״עריכה״."
   },
   "forms-builder#screen": {
     "Create and edit public forms backed by your site's content type schemas.": "Create and edit public forms backed by your site's content type schemas.",
@@ -7520,7 +7683,8 @@
     "Turn off notifications": "כיבוי התראות",
     "Disable": "Disable",
     "Form disabled.": "הטופס הושבת.",
-    "Load more": "טעינת פריטים נוספים"
+    "Load more": "טעינת פריטים נוספים",
+    "Delete the form “{title}”?": "למחוק את הטופס ״{title}״?"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
@@ -7766,6 +7930,8 @@
     "Reconnect Google": "חיבור מחדש ל־Google",
     "Disconnect Google": "ניתוק מ־Google",
     "Disconnect Google and remove saved credentials and cached reports? Measurement tags on this site will stay in place.": "לנתק את Google ולהסיר את פרטי הגישה השמורים ואת הדוחות שבמטמון? תגי המדידה באתר יישארו במקומם.",
-    "Google disconnected.": "החיבור ל־Google נותק."
+    "Google disconnected.": "החיבור ל־Google נותק.",
+    "Showing the previous report for {days} days.": "מוצג הדוח הקודם לתקופה של {days} ימים.",
+    "Referral counts are unavailable.": "נתוני ההפניות אינם זמינים."
   }
 }

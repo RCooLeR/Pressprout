@@ -9,6 +9,8 @@ import {newID} from "./blocks";
 import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("editorial-review", [
+  "The current draft differs from the one shown here. Reload before reviewing.",
+  "Reload draft",
   "Decision recorded",
   "Decision recorded by {username}",
   "Once you request review, this revision and every future revision of this article will need independent approval before publication.",
@@ -304,9 +306,8 @@ function DiscussionPanel(props: DiscussionProps) {
   </details>;
 }
 
-function ReviewDecision({review, updated}: {review: Review; updated: () => void}) {
+function ReviewDecision({review, note, setNote, updated}: {review: Review; note: string; setNote: (value: string) => void; updated: () => void}) {
   const t = useMessages(messages);
-  const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const decide = async (decision: "approved" | "changes_requested") => {
@@ -333,9 +334,13 @@ function ReviewDecision({review, updated}: {review: Review; updated: () => void}
 export function ArticleReviews(props: {article: Article; session: Session; blocked: boolean; initiallyOpen: boolean; onStale: () => Promise<void>}) {
   const t = useMessages(messages);
   const [expanded, setExpanded] = useState(props.initiallyOpen);
-  return <details className="ps-article-reviews" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+  const [opened, setOpened] = useState(props.initiallyOpen);
+  return <details className="ps-article-reviews" open={expanded} onToggle={event => {
+    setExpanded(event.currentTarget.open);
+    if (event.currentTarget.open) setOpened(true);
+  }}>
     <summary>{t("Editorial review")}</summary>
-    {expanded && <ReviewHistory key={props.article.content_id} {...props} />}
+    {opened && <ReviewHistory key={props.article.content_id} {...props} />}
   </details>;
 }
 
@@ -346,6 +351,8 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
   // History refreshes can unmount a discussion while its author is typing.
   // Keep the request ID with the text so a retry cannot duplicate a committed comment.
   const [drafts, setDrafts] = useState<Record<string, CommentDraft | undefined>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [reloadProblem, setReloadProblem] = useState("");
   const changeDraft = (id: string, body: string) => {
     const draft = body ? {body, id: newID()} : undefined;
     setDrafts(previous => ({...previous, [id]: draft}));
@@ -358,6 +365,7 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
     setNotice("");
     void history.load();
   }, [revision]);
+  const mismatch = history.items.some(review => String(review.current_revision) !== revision);
   const current = history.items.find(review => String(review.revision) === String(article.draft_revision));
   return <div className="ps-review-history">
     {notice && <p role="status">{t(notice as keyof typeof messages)}</p>}
@@ -367,19 +375,29 @@ function ReviewHistory({article, session, blocked, onStale}: {article: Article; 
       <button type="button" disabled={history.busy} onClick={() => void history.load()}>{t("Refresh review history")}</button>
     </div>
     {history.busy && <p role="status">{t("Loading review history…")}</p>}
-    {!current && !history.busy && !history.problem && can(session, "content") &&
+    {mismatch && <p role="alert">{t("The current draft differs from the one shown here. Reload before reviewing.")}{" "}
+      <button type="button" disabled={blocked} onClick={() => {
+        setReloadProblem("");
+        void onStale().catch(error => setReloadProblem(errorText(error)));
+      }}>{t("Reload draft")}</button> {reloadProblem}</p>}
+    {!mismatch && !current && !history.busy && !history.problem && can(session, "content") &&
       (blocked ? <p>{t("Save your changes before requesting review.")}</p> : <RequestReview article={article} onStale={onStale}
         submitted={() => {setNotice("Review requested."); void history.load();}} />)}
-    {history.items.map(review => <section key={review.id} className="ps-review-record" aria-label={t("Review of revision {revision}", {revision:review.revision})}>
+    {history.items.map(review => <section key={review.id} id={`review-${review.revision}`} className="ps-review-record" aria-label={t("Review of revision {revision}", {revision:review.revision})}>
       <ReviewSummary review={review} />
       <ReviewSnapshot review={review} />
       <DiscussionPanel review={review} draft={drafts[review.id]} change={body => changeDraft(review.id, body)}
         sent={draft => setDrafts(previous => previous[review.id] === draft ? {...previous, [review.id]: undefined} : previous)} />
-      {review === current && review.state === "pending" && session.user_id && review.requester_id === session.user_id &&
+      {!mismatch && review === current && review.state === "pending" && session.user_id && review.requester_id === session.user_id &&
         !blocked && can(session, "content") && <RequestReview article={article} review={review}
           onStale={() => history.load()} submitted={() => {setNotice("Reviewer updated."); void history.load();}} />}
-      {review.state === "pending" && review.can_decide && !blocked && <ReviewDecision review={review}
-        updated={() => {setNotice("Review decision saved."); void history.load();}} />}
+      {!mismatch && review === current && review.state === "pending" && review.can_decide && !blocked && <ReviewDecision review={review}
+        note={notes[review.id] ?? ""} setNote={note => setNotes(previous => ({...previous, [review.id]:note}))}
+        updated={() => {
+          setNotes(previous => ({...previous, [review.id]:""}));
+          setNotice("Review decision saved.");
+          void history.load();
+        }} />}
     </section>)}
     {history.next && <button type="button" disabled={history.busy} onClick={() => void history.load(history.next)}>{t("Earlier reviews")}</button>}
   </div>;

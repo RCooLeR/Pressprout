@@ -17,12 +17,13 @@ import (
 // and the administration email shown to operators. Version zero means the site
 // never saved them and every value is its default.
 type SiteGeneralSettings struct {
-	Version    int64  `json:"version"`
-	TimeZone   string `json:"time_zone"`
-	DateFormat string `json:"date_format"`
-	TimeFormat string `json:"time_format"`
-	WeekStart  int    `json:"week_start"`
-	AdminEmail string `json:"admin_email"`
+	Version           int64  `json:"version"`
+	TimeZone          string `json:"time_zone"`
+	DateFormat        string `json:"date_format"`
+	TimeFormat        string `json:"time_format"`
+	WeekStart         int    `json:"week_start"`
+	AdminEmail        string `json:"admin_email"`
+	PendingAdminEmail string `json:"pending_admin_email,omitempty"`
 }
 
 // DefaultSiteGeneralSettings are the values of a site that never saved them.
@@ -122,16 +123,16 @@ func (s *Store) saveSiteGeneralTx(ctx context.Context, tx *sql.Tx, site uuid.UUI
 	if err != nil {
 		return SiteGeneralSettings{}, err
 	}
-	return s.saveSiteGeneralCurrentTx(ctx, tx, site, expected, current, settings)
+	return s.saveSiteGeneralCurrentTx(ctx, tx, site, expected, current, settings, false)
 }
 
-func (s *Store) saveSiteGeneralCurrentTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, current, settings SiteGeneralSettings) (SiteGeneralSettings, error) {
+func (s *Store) saveSiteGeneralCurrentTx(ctx context.Context, tx *sql.Tx, site uuid.UUID, expected int64, current, settings SiteGeneralSettings, forceVersion bool) (SiteGeneralSettings, error) {
 	var err error
 	if current.Version != expected {
 		return SiteGeneralSettings{}, ErrConflict
 	}
 	settings.Version = expected
-	if expected > 0 && current == settings {
+	if expected > 0 && current == settings && !forceVersion {
 		return current, nil
 	}
 	settings.Version = expected + 1

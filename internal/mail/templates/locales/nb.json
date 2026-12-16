@@ -31,9 +31,13 @@
     "subject": "Gjennomgang ønskes: {{title}}",
     "body": "{{requester}} ba om en gjennomgang av «{{title}}» ({{locale}}).\n\nÅpne utkastet i redaksjonspanelet:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "Resultat av gjennomgang: {{title}}",
+    "body": "Resultat av gjennomgang: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "Publisert: {{title}}",
-    "body": "{{publisher}} publiserte artikkelen din «{{title}}» ({{locale}}) på {{path}}.\n\nÅpne den i redaksjonspanelet:\n{{article_link}}"
+    "body": "{{publisher}} publiserte artikkelen «{{title}}» ({{locale}}) på {{path}}.\n\nÅpne den i redaksjonspanelet:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "Ny Pressprout-konto: {{username}}",

@@ -3,7 +3,7 @@ import {FormActions, FormTable, FormTableRow, Notice} from "@rcooler/react-admin
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deleteMailSecret, saveMailSecret, testMailConnection} from "./mail-api";
-import type {MailProbeResult} from "./mail-api";
+import type {MailProbeResult, MailSecretMeta} from "./mail-api";
 import {mailWizardMessages} from "./mail-wizard-messages";
 import {emptyConnection} from "./routes-model";
 import type {ConnectionDraft, SMTPMode, Transport} from "./routes-model";
@@ -105,7 +105,7 @@ export function ManagedSecretField({
   secretsDir?: string;
   secretKeys?: string[];
   onPathChange: (path: string) => void;
-  onSecretSaved?: () => void;
+  onSecretSaved?: (meta: MailSecretMeta) => void;
 }) {
   const t = useMessages(mailWizardMessages);
   const key = secretKeyForConnection(connectionKey, transport);
@@ -127,7 +127,7 @@ export function ManagedSecretField({
       setSecretInput("");
       onPathChange(meta.path);
       setStatus({tone: "ok", text: t("Saved securely to {path} (0600).", {path: meta.path})});
-      onSecretSaved?.();
+      onSecretSaved?.(meta);
     } catch (error) {
       setStatus({tone: "bad", text: errorText(error)});
     } finally {
@@ -140,10 +140,10 @@ export function ManagedSecretField({
     setSaving(true);
     setStatus(undefined);
     try {
-      await deleteMailSecret(key);
+      const meta = await deleteMailSecret(key);
       if (secretsDir && pathValue.includes(key)) onPathChange("");
       setStatus({tone: "ok", text: t("Deleted server secret file.")});
-      onSecretSaved?.();
+      onSecretSaved?.(meta);
     } catch (error) {
       setStatus({tone: "bad", text: errorText(error)});
     } finally {
@@ -236,7 +236,7 @@ export function MailSetupWizard({
   secretKeys?: string[];
   onApply: (connection: ConnectionDraft) => void;
   onCancel: () => void;
-  onSecretSaved?: () => void;
+  onSecretSaved?: (meta: MailSecretMeta) => void;
 }) {
   const t = useMessages(mailWizardMessages);
   const [preset, setPreset] = useState<MailProviderPreset>();

@@ -638,6 +638,7 @@ func operationsHandler(ready func(context.Context) error, sources ...metricsSour
 				fmt.Fprintf(w, "# TYPE pressprout_queue_jobs gauge\n")
 				for _, q := range ov.Queues {
 					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"ready\"} %d\n", q.Queue, q.Ready)
+					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"delayed\"} %d\n", q.Queue, q.Delayed)
 					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"leased\"} %d\n", q.Queue, q.Leased)
 					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"failed\"} %d\n", q.Queue, q.Failed)
 					fmt.Fprintf(w, "pressprout_queue_jobs{queue=%q,state=\"exhausted\"} %d\n", q.Queue, q.Exhausted)
@@ -686,6 +687,9 @@ func healthcheckCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "url", Usage: "Readiness URL", Value: "http://127.0.0.1:8081/readyz", Sources: cli.EnvVars("PRESSPROUT_READINESS_URL")},
 		},
 		Action: func(ctx context.Context, c *cli.Command) error {
+			if c.NArg() != 0 {
+				return errors.New("healthcheck accepts named flags only")
+			}
 			address, err := url.Parse(c.String("url"))
 			if err != nil || (address.Scheme != "http" && address.Scheme != "https") || address.Hostname() == "" || address.User != nil || address.Fragment != "" {
 				return errors.New("invalid readiness URL")

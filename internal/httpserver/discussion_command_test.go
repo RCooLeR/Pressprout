@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestPublicDiscussionCommandBoundary(t *testing.T) {
@@ -71,11 +71,19 @@ func TestPublicDiscussionCommandBoundary(t *testing.T) {
 	for _, result := range []struct {
 		err    error
 		status int
-	}{{storage.ErrInvalid, 422}, {storage.ErrConflict, 409}, {storage.ErrNotFound, 404}, {&storage.DiscussionRateLimitError{RetryAfter: 45}, 429}, {errors.New("commit acknowledgment lost"), 503}, {nil, 200}} {
+	}{{storage.ErrInvalid, 422}, {storage.ErrConflict, 409}, {storage.ErrDiscussionDuplicate, 409}, {storage.ErrDiscussionParentUnavailable, 422}, {storage.ErrNotFound, 404}, {&storage.DiscussionRateLimitError{RetryAfter: 45}, 429}, {errors.New("commit acknowledgment lost"), 503}, {nil, 200}} {
 		writeErr = result.err
 		w := call("POST", discussionPath(article), base)
 		if w.Code != result.status || w.Header().Get("Content-Type") != discussionResultMediaType || w.Header().Get("Cache-Control") != "private, no-store" || w.Header().Get("Access-Control-Allow-Origin") != reader || strings.Contains(w.Body.String(), "PRIVATE-") || w.Header().Get("ETag") != "" {
 			t.Fatalf("JSON result changed status/privacy: %d %s", w.Code, w.Body)
+		}
+		if result.status == 409 {
+			var dto struct {
+				Restart *bool `json:"restart"`
+			}
+			if json.Unmarshal(w.Body.Bytes(), &dto) != nil || dto.Restart == nil || *dto.Restart != (result.err == storage.ErrConflict) {
+				t.Fatalf("wrong recovery advice: %s", w.Body)
+			}
 		}
 		if result.status == 429 && w.Header().Get("Retry-After") != "45" {
 			t.Fatal("rate delay missing")

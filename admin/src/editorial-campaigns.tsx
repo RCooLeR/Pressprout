@@ -6,7 +6,8 @@ import type {FormEvent} from "react";
 import {api, errorText} from "./api";
 import type {ArticleSummary} from "./api";
 import {ReferencePicker} from "./reference-picker";
-import {chooseInstant, ScheduleOccurrence} from "./scheduling";
+import {scheduleMessages, isScheduleMessage} from "./schedule-messages";
+import {chooseInstant, ScheduleOccurrence, scheduleIssues} from "./scheduling";
 import {localScheduleInstants, scheduleOffset} from "./scheduling-time";
 
 const messages = defineMessages("editorial-campaigns", [
@@ -34,6 +35,10 @@ const messages = defineMessages("editorial-campaigns", [
   "Due time occurrence",
   "Untitled article",
   "Authorized",
+  "Schedule changed. Review this action before proposing a copy.",
+  "Propose refreshed copy",
+  "Superseded",
+  "Published, awaiting withdrawal",
   "Publish",
   "Replace live revision",
   "Withdraw",
@@ -74,6 +79,8 @@ interface Summary {
 }
 interface Campaign extends Summary {
   members: {content_id: string; title: string; locale: string; action: Action; revision: number; path?: string;
+    expected_version: number; expected_generation: number; expected_public_revision?: number; expected_publication_generation?: number;
+    changed_generation?: number; outcome?: string; failure_reason?: string;
     pending_schedule?: {action: Action; generation: number; revision: number; due_at: string; timezone: string; end_at?: string};
     visibility?: string; due_at: string; timezone: string; end_at?: string}[];
 }
@@ -96,6 +103,7 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
 }) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
+  const ts = useMessages(scheduleMessages);
   const [page, setPage] = useState<Page>({items:[]});
   const [replace, setReplace] = useState(false);
   const [selected, setSelected] = useState<Campaign>();
@@ -120,13 +128,28 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
     setSelected(await api<Campaign>(`${endpoint}/${id}`));
     setReplace(false); setEditing(false);
   });
+  const stale = selected?.members.some(member => member.changed_generation !== undefined);
+  const copy = (source: Campaign) => load(async () => {
+    const actions = source.members.map(member => ({
+      content_id:member.content_id, expected_version:member.expected_version, action:member.action, revision:member.revision,
+      path:member.path, visibility:member.visibility, due_at:member.due_at, end_at:member.end_at, timezone:member.timezone,
+      expected_public_revision:member.expected_public_revision, expected_publication_generation:member.expected_publication_generation,
+      expected_generation:member.changed_generation ?? member.expected_generation,
+    }));
+    setSelected(await api<Campaign>(endpoint, "POST", {campaign_id:crypto.randomUUID(), title:source.title, actions}));
+    setReplace(false);
+    setRefresh(value => value + 1);
+  });
   const displaced = selected?.members.filter(member => member.pending_schedule) ?? [];
   const authorize = (id: string) => load(async () => {
     const consent = replace ? {replace_generations:Object.fromEntries(displaced.map(member =>
       [member.content_id, member.pending_schedule?.generation]))} : undefined;
-    setSelected(await api<Campaign>(`${endpoint}/${id}/authorize`, "POST", consent));
+    const authorized = await api<Campaign>(`${endpoint}/${id}/authorize`, "POST", consent);
+    setSelected(authorized);
+    setReplace(false);
     setRefresh(value => value + 1);
     onAuthorized();
+    setSelected(await api<Campaign>(`${endpoint}/${id}`));
   });
   return <section aria-label={t("Publication campaign desk")}>
     {canEdit && !editing && <button type="button" onClick={() => {setSelected(undefined); setEditing(true); setProblem("");}}>
@@ -155,13 +178,18 @@ function CampaignDesk({onOpen, onAuthorized, canEdit, canPublish}: {
         <p><time dateTime={member.due_at}>{displayInstant(member.due_at, member.timezone, locale)}</time>{member.path && <> · <code>{member.path}</code></>}
           {member.visibility && <> · {member.visibility === "public" ? t("Public") : member.visibility === "private" ? t("Private") : member.visibility}</>}</p>
         {member.end_at && <p>{t("Ends")} <time dateTime={member.end_at}>{displayInstant(member.end_at, member.timezone, locale)}</time></p>}
+        {member.changed_generation !== undefined && <p className="ps-notice">{t("Schedule changed. Review this action before proposing a copy.")}</p>}
+        {member.outcome && <p><strong>{member.outcome === "superseded" ? t("Superseded") :
+          member.outcome === "active" ? t("Published, awaiting withdrawal") : isScheduleMessage(member.outcome) ? ts(member.outcome) : member.outcome}</strong>
+          {member.failure_reason && <> · {scheduleIssues[member.failure_reason] ? ts(scheduleIssues[member.failure_reason]) : member.failure_reason}</>}</p>}
         {member.pending_schedule && <p className="ps-notice">{t("Pending action to replace")} · {t(labels[member.pending_schedule.action])}
           {" · "}{t("Revision")} {String(member.pending_schedule.revision)} · {displayInstant(member.pending_schedule.due_at, member.pending_schedule.timezone, locale)}
           {member.pending_schedule.end_at && <> · {t("Ends")} {displayInstant(member.pending_schedule.end_at, member.pending_schedule.timezone, locale)}</>}</p>}
       </li>)}</ul>
-      {canPublish && displaced.length > 0 && <label><input type="checkbox" checked={replace} disabled={busy}
+      {canEdit && stale && <button type="button" disabled={busy} onClick={() => void copy(selected)}>{t("Propose refreshed copy")}</button>}
+      {canPublish && !stale && displaced.length > 0 && <label><input type="checkbox" checked={replace} disabled={busy}
         onChange={event => setReplace(event.target.checked)}/> {t("Replace the pending actions shown above")}</label>}
-      {canPublish && !selected.authorized_at && <button type="button" className="ps-primary" disabled={busy || (displaced.length > 0 && !replace)}
+      {canPublish && !stale && !selected.authorized_at && <button type="button" className="ps-primary" disabled={busy || (displaced.length > 0 && !replace)}
         onClick={() => void authorize(selected.campaign_id)}>{t("Authorize and schedule campaign")}</button>}
     </section>}
   </section>;

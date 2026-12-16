@@ -92,7 +92,7 @@ function SuggestionReview({article, session, draft, disabled, pendingBodySource,
     const operation = begin();
     const shared = fields.filter(field => selected.includes(field.field) && !suggestionSourceTooLong(field));
     if (!shared.length) return;
-    setBusy(true); setProblem(undefined); setMessage(undefined); setReview(undefined);
+    setBusy(true); setProblem(undefined); setMessage(undefined);
     try {
       const response = await api<unknown>(`/content/${article.content_id}/ai-suggestions`, "POST",
         {brief:brief.trim(), fields:shared.map(field => field.field), writing_guide_version:writingGuide.version}, article.version,
@@ -100,7 +100,13 @@ function SuggestionReview({article, session, draft, disabled, pendingBodySource,
       if (!fresh(operation)) throw new Error("The editor changed during this request. Request suggestions again.");
       const changes = readSuggestionChanges(response, article.draft_revision, shared);
       const proposed = new Set(changes.map(change => change.field));
-      setReview({fields:shared, changes, omitted:changes.length ? shared.filter(field => !proposed.has(field.field)).map(field => field.field) : []});
+      const requested = new Set(shared.map(field => field.field));
+      setReview(previous => ({
+        fields:[...(previous?.fields ?? []).filter(field => !requested.has(field.field)), ...shared],
+        changes:[...(previous?.changes ?? []).filter(change => !requested.has(change.field)), ...changes],
+        omitted:[...(previous?.omitted ?? []).filter(field => !requested.has(field)),
+          ...(changes.length ? shared.filter(field => !proposed.has(field.field)).map(field => field.field) : [])],
+      }));
       if (!changes.length) setMessage({key:"No changes suggested."});
     } catch (error) {
       if (!operation.controller.signal.aborted && !writingGuide.handleProposalError(error)) setProblem(writingError(error));
@@ -135,7 +141,8 @@ function SuggestionReview({article, session, draft, disabled, pendingBodySource,
     } catch (error) { if (!operation.controller.signal.aborted) setProblem(writingError(error)); }
     finally { if (!operation.controller.signal.aborted) setBusy(false); }
   };
-  return <div>
+  const stop = () => { request.current?.abort(); setBusy(false); };
+  return <div onKeyDown={event => { if (busy && event.key === "Escape") { event.stopPropagation(); stop(); } }}>
     <p>{t("The local model receives your brief, the article language and the names and saved text of the fields you check. Review each suggestion before saving your draft.")}</p>
     <label>{t("Writing brief")}<textarea lang={article.locale} aria-label={t("Writing brief")} value={brief} maxLength={4096} disabled={disabled || busy}
       onChange={event => setBrief(event.target.value)} placeholder={t("Describe the audience, tone and changes you want.")}/></label>
@@ -154,6 +161,7 @@ function SuggestionReview({article, session, draft, disabled, pendingBodySource,
     </div>}
     <button type="button" disabled={disabled || busy || !brief.trim() || briefTooLong || !selected.length}
       onClick={() => void suggest()}>{t(busy ? "Waiting for AI review…" : "Share selected text and request suggestions")}</button>
+    {busy && <button type="button" onClick={stop}>{t("Stop")}</button>}
     {problem && <p className="ps-notice" role="alert"><WritingProblem problem={problem}/></p>}
     {message && <p role="status">{t(message.key, message.field ? {field:label(message.field)} : undefined)}</p>}
     {!!review?.omitted.length && <p role="status">{t("No proposal for: {fields}. You can request suggestions for these fields separately.", {

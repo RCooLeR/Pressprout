@@ -42,6 +42,33 @@ func TestRevisionPruneContract(t *testing.T) {
 	if preview.Removed != 0 || !slices.Equal(preview.Eligible, []int64{2, 1}) || preview.Protected["recent"] != 1 || preview.Protected["latest"] != 1 {
 		t.Fatalf("unexpected preview %+v", preview)
 	}
+	in.Keep = []int64{2}
+	preserved, err := s.PruneRevisions(ctx, in)
+	must(err)
+	if !slices.Equal(preserved.Eligible, []int64{1}) || preserved.Protected["kept"] != 1 {
+		t.Fatalf("explicit keep: %+v", preserved)
+	}
+	in.Keep = nil
+	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO editing_presence
+		(presence_id,site_id,content_id,actor_id,actor_kind,credential_id,saved_revision,expires_at)
+		VALUES (?,?,?,?,'key',?,2,?)`), s.id(contractHost), s.id(contractSite), s.id(draft.ContentID), s.id(owner.ActorID), s.id(contractType), now.Add(EditingSaveLease))
+	must(err)
+	active, err := s.PruneRevisions(ctx, in)
+	must(err)
+	if !slices.Equal(active.Eligible, []int64{1}) || active.Protected["editing"] != 1 {
+		t.Fatalf("live hold: %+v", active)
+	}
+	now = now.Add(EditingSaveLease)
+	in.Confirm = active.Eligible
+	if _, err := s.PruneRevisions(ctx, in); !errors.Is(err, ErrConflict) {
+		t.Fatalf("lease expiration did not invalidate selection: %v", err)
+	}
+	in.Confirm = nil
+	expired, err := s.PruneRevisions(ctx, in)
+	must(err)
+	if !slices.Equal(preview.Eligible, expired.Eligible) {
+		t.Fatalf("expired hold: %+v", expired)
+	}
 	in.Confirm = preview.Eligible
 	_, err = s.Publish(ctx, PublishInput{PublicationChange: in.PublicationChange, HostID: contractHost, Revision: 1, Path: "/en/original", Visibility: "public"})
 	must(err)

@@ -65,13 +65,13 @@ func ImportReplacement(ctx context.Context, dir string, store *storage.Store, si
 }
 
 func registerBlob(ctx context.Context, root *os.Root, store *storage.Store, siteID, fileID uuid.UUID, name string, file storage.PrivateFileVersion, mirror *S3Mirror) (storage.PrivateFileVersion, error) {
-	if mirror != nil {
-		if err := mirror.upload(ctx, root, siteID, file); err != nil {
-			return storage.PrivateFileVersion{}, err
-		}
-	}
 	file.Name, file.FileID = name, fileID
-	return store.RegisterPrivateFileVersion(ctx, siteID, file)
+	if mirror == nil {
+		return store.RegisterPrivateFileVersion(ctx, siteID, file)
+	}
+	return store.RegisterMirroredFileVersion(ctx, siteID, file, func() error {
+		return mirror.upload(ctx, root, siteID, file)
+	})
 }
 
 // ImportWordPressAttachment installs a private blob and registers its immutable

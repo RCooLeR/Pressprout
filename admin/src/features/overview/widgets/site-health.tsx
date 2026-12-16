@@ -40,6 +40,7 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
   const now = useMemo(() => Date.now(), [backups]);
   const dates = useMemo(() => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}), [locale]);
 
+  const overdue = health.state === "ready" ? health.data.overdue_publication : undefined;
   const rows: Row[] = [
     {key: "schema", label: "Database schema", path: paths.health, summary: health, check: schemaCheck},
     {key: "database", label: "Database", path: paths.health, summary: health, check: databaseCheck},
@@ -50,6 +51,9 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
       link: {label: "Themes", href: deskHref("themes")}} satisfies Row] : [],
     {key: "traces", label: "Request diagnostics", path: paths.traces, summary: traces, check: tracesCheck,
       link: {label: "Diagnostics", href: deskHref("tools/diagnostics")}},
+    ...overdue ? [{key:"overdue", label:"Overdue publications", path:paths.health, summary:health,
+      check: () => ({level:"critical", message:"Still pending since {date}", at:overdue}),
+      link:{label:"Calendar", href:deskHref("calendar", {due:overdue})}} satisfies Row] : [],
     {key: "publications", label: "Scheduled publications", path: paths.failed, summary: failed,
       check: (data: Page<CalendarItem>) => publicationsCheck(data, failedWindowDays), link: {label: "Calendar", href: deskHref("calendar")}},
   ];

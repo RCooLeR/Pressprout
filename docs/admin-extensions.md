@@ -50,7 +50,15 @@ For example, place it at `cmd/admin-manifest/main.go` and write UTF-8 JSON:
 go run -mod=mod ./cmd/admin-manifest > modules.json
 ```
 
- An independent Go module currently consumes the core module path `pressprout`, using its own pinned local `replace` or release source resolution. No core `internal` import is necessary. Keep this command separate from the executable that embeds the frontend, so the first metadata build does not depend on assets that do not exist yet.
+For an independent host with a pinned Pressprout checkout at `/src`, include these lines in the host's `go.mod`.
+
+```go
+require github.com/RCooLeR/Pressprout v0.0.0
+
+replace github.com/RCooLeR/Pressprout => /src
+```
+
+Use your checkout path in place of `/src`. Both public imports resolve from that checkout. Keep this command separate from the executable that embeds the frontend, so the first metadata build does not depend on assets that do not exist yet.
 
 The helper uses the registry's real package identities. Their digest covers the canonical module manifest and owned migrations; it is not a separate JavaScript approximation or a hash of every compiled Go instruction. Module authors must maintain immutable release versions when changing behavior.
 

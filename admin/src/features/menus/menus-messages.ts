@@ -74,6 +74,7 @@ export const menusMessages = defineMessages("features/menus/menus-messages", [
   "This menu has no items yet. Add pages, posts, terms or custom links from the column on the left.",
   "Menu settings",
   "(shown here because the keys match)",
+  "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.",
   "(not used by the active theme)",
   "Delete “{name}”? Locations that show it in this language stop showing it. This cannot be undone.",
   "Delete menu",

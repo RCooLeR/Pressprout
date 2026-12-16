@@ -284,6 +284,9 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 		Revision:  slot.Revision,
 	}
 	if slot.ContentID != uuid.Nil {
+		if slot.Path != "" {
+			page.Path = slot.Path
+		}
 		page.ContentID = slot.ContentID.String()
 		if st, err := cfg.Store.ContentStatus(ctx, cfg.SiteID, slot.ContentID); err == nil {
 			page.LatestRevision = st.DraftRevision

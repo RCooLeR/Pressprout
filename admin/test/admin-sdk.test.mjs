@@ -321,6 +321,8 @@ test("permission-denied widgets render no fallback value and SDK framework messa
   const locales = JSON.parse(await readFile(new URL("../src/desk-locales.json", import.meta.url), "utf8"));
   assert.equal(locales.length + 1, 30, "English source plus shipped catalogs");
   const messages = [
+    "Loading installed extensions…",
+    "Could not load installed extensions.",
     "This extension view is unavailable.",
     "Your unsaved draft remains in this tab.",
     "Refresh extension availability",

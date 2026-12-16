@@ -1,6 +1,6 @@
 import {useEffect, useId, useState} from "react";
 import {ListTable, NavTabs, Notice, Pagination, ScreenHeader} from "@rcooler/react-admin";
-import {errorText} from "../../api";
+import {APIError, errorText} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
@@ -87,7 +87,11 @@ function ArticleRedirects({onOpenArticle, onBusy}: {onOpenArticle: (id: string) 
       setFeedback({tone: "success", message: success});
       return true;
     } catch (error) {
-      setFeedback(isStale(error) ? {tone: "warning", message: "This changed elsewhere. The list is up to date again; try once more."}
+      setFeedback(error instanceof APIError && error.status === 409
+        ? {tone:"warning", message: (error.payload as {type?: string})?.type === "urn:pressprout:problem:redirect-exists"
+          ? "This redirect already exists. Use Change status to edit it."
+          : "This address is already in use. Choose a different source path."}
+        : isStale(error) ? {tone: "warning", message: "This changed elsewhere. The list is up to date again; try once more."}
         : {tone: "error", message: "Could not save the redirect.", detail: errorText(error)});
       return false;
     } finally {

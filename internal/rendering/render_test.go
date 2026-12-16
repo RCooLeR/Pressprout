@@ -8,7 +8,27 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	article "github.com/RCooLeR/Pressprout/internal/content"
 )
+
+func TestOrderedAuthorCredits(t *testing.T) {
+	renderer, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, names := range []string{"Alex <J>\nAda", "Ada\nAlex <J>"} {
+		var html bytes.Buffer
+		if err := renderer.Render(&html, Page{Title: "Feature", Locale: "en", Fields: article.ThemeFields{
+			"author_credits": {Kind: "text", State: "scalar", Value: names},
+		}}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(html.String(), `<p class="byline">`+strings.ReplaceAll(names, "<J>", "&lt;J&gt;")+"</p>") {
+			t.Fatal("lost credit order or escaping")
+		}
+	}
+}
 
 func TestDefaultPage(t *testing.T) {
 	renderer, err := Load("")

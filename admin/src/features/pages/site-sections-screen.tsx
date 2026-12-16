@@ -96,7 +96,7 @@ function SiteSectionList({context}: {context: DeskScreenContext}) {
     {!data && !failed && <p role="status">{t("Loading site sections…")}</p>}
     {failed && <Notice tone="error"><p>{t("Could not load site sections.")}</p>
       <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button></Notice>}
-    {data && <ListTable label={t("Site sections")} rows={data.list.sections} rowKey={section => section.key} rowLabel={section => section.key}
+    {data && <ListTable label={t("Site sections")} rows={data.tree.sections} rowKey={section => section.key} rowLabel={section => section.key}
       labels={labels.listTable} empty={t("No site sections yet. Make a page in the page tree a site section.")}
       columns={[
         {key: "section", header: t("Section"), primary: true, render: section => <a href={deskHref(`pages/sections/edit/${section.key}`)}><code>{section.key}</code></a>},
@@ -135,7 +135,7 @@ interface Draft {
 const toDraft = (section: SiteSection): Draft => ({version: section.version, key: section.key, root: section.root_group_id, layout: section.layout ?? "", tokenSet: section.token_set ?? "",
   navigation: section.navigation ?? "", menuKey: section.menu_key ?? "", types: [...section.type_ids]});
 
-const toInput = (draft: Draft, create: boolean): SiteSectionInput => ({...(create ? {key: draft.key, root_group_id: draft.root} : {}),
+const toInput = (draft: Draft, create: boolean, expected_tree_version: number): SiteSectionInput => ({expected_tree_version, ...(create ? {key: draft.key, root_group_id: draft.root} : {}),
   layout: draft.layout, token_set: draft.tokenSet, navigation: draft.navigation, menu_key: draft.navigation === "menu" ? draft.menuKey : "", type_ids: draft.types});
 
 function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sectionKey?: string}) {
@@ -148,7 +148,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
   const {rootTitle, defaultLocale} = useLabels(context, data);
   const writable = changesPageTree(session);
   const bindsMenus = can(session, "menus");
-  const section = data?.list.sections.find(item => item.key === sectionKey);
+  const section = data?.tree.sections.find(item => item.key === sectionKey);
   const [draft, setDraft] = useState<Draft>();
   const [keyTouched, setKeyTouched] = useState(false);
   const [pending, setPending] = useState(false);
@@ -163,7 +163,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     if (section) setDraft(toDraft(section));
     else if (create) {
       const root = context.location.query.get("root") ?? "";
-      const taken = new Set(data.list.sections.map(item => item.root_group_id));
+      const taken = new Set(data.tree.sections.map(item => item.root_group_id));
       const valid = data.tree.nodes.some(node => node.translation_group_id === root) && !taken.has(root) ? root : "";
       setDraft({version: 0, key: valid ? suggestSectionKey(rootTitle(valid)) : "", root: valid, layout: "", tokenSet: "", navigation: "", menuKey: "", types: []});
     }
@@ -188,7 +188,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     if (!data || !draft || !theme) return undefined;
     const own: SiteSection = {key: draft.key || "…", root_group_id: draft.root, layout: draft.layout, token_set: draft.tokenSet,
       navigation: draft.navigation, menu_key: draft.menuKey, type_ids: draft.types, version: draft.version};
-    const others = data.list.sections.filter(item => item.key !== sectionKey);
+    const others = data.tree.sections.filter(item => item.key !== sectionKey);
     const chain = draft.root ? sectionChain(draft.root, parents, [...others, own]) : [own];
     return effectiveSection(chain, theme);
   }, [data, draft, theme, parents, sectionKey]);
@@ -206,9 +206,9 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     {value: "menu", label: t("Saved menu"), disabled: menuLocked},
     {value: "none", label: t("None"), disabled: menuLocked && menuBound},
   ];
-  const claimed = new Map((data?.list.sections ?? []).filter(item => item.key !== sectionKey).flatMap(item => item.type_ids.map(id => [id, item.key] as const)));
+  const claimed = new Map((data?.tree.sections ?? []).filter(item => item.key !== sectionKey).flatMap(item => item.type_ids.map(id => [id, item.key] as const)));
   const memberTypes = types.filter((type: ContentType) => !(type.key === "page" && (type.namespace ?? "core") === "core") && type.key !== reusableSectionType);
-  const roots = new Set((data?.list.sections ?? []).map(item => item.root_group_id));
+  const roots = new Set((data?.tree.sections ?? []).map(item => item.root_group_id));
   const rootChoices = (data?.tree.nodes ?? []).filter(node => !roots.has(node.translation_group_id));
   const keyValid = !create || (!!draft && validSectionKey(draft.key));
   const complete = !!draft && keyValid && !!draft.root && (draft.navigation !== "menu" || !!draft.menuKey);
@@ -221,23 +221,28 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     <tr><th scope="row">{label}</th><td>{text}</td><td>{source(value.source)}</td></tr>;
 
   async function save() {
-    if (!draft || !complete || pending || !writable || !dirty) return;
+    if (!data || !draft || !complete || pending || !writable || !dirty) return;
     setPending(true);
     setNotice(undefined);
     try {
       if (create) {
-        const created = await createSiteSection(toInput(draft, true));
+        const created = await createSiteSection(toInput(draft, true, data.tree.version));
         setDirty(false);
         navigate(deskHref(`pages/sections/edit/${created.key}`), {force: true});
         return;
       }
       if (!section) return;
-      await saveSiteSection(section.key, toInput(draft, false), draft.version);
+      await saveSiteSection(section.key, toInput(draft, false, data.tree.version), draft.version);
       setDraft(undefined);
       setNotice({tone: "success", text: "Site section saved."});
       setAttempt(value => value + 1);
     } catch (error) {
       const code = error instanceof APIError ? (error.payload as {type?: string} | null)?.type ?? "" : "";
+      if (code.endsWith(":section-tree-changed")) {
+        setAttempt(value => value + 1);
+        setNotice({tone: "warning", text: "The page tree changed. Review the updated inherited settings before saving again."});
+        return;
+      }
       setNotice({tone: "error", text: code.endsWith(":stale") ? "The site section changed elsewhere. Reload it before saving again."
         : code.endsWith(":site-section-key") ? "Another site section already uses this key."
         : code.endsWith(":site-section-type") ? "A selected type already belongs to another site section."

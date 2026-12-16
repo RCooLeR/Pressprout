@@ -10,6 +10,8 @@ const messages = defineMessages("article-password", [
   "Setting or changing the password requires readers to unlock this private edition with the new password. After republishing, set a password again to allow readers into the new edition.",
   "Could not load password status.",
   "Retry password status",
+  "The published edition changed.",
+  "Refresh publication details",
   "Password enabled.",
   "Password disabled.",
   "Loading password status…",
@@ -22,8 +24,8 @@ const messages = defineMessages("article-password", [
 
 interface PasswordStatus {enabled: boolean;}
 
-export function ArticlePassword({article, publicOrigin, disabled, change}: {
-  article: Article; publicOrigin: string; disabled: boolean;
+export function ArticlePassword({article, publicOrigin, disabled, refresh, change}: {
+  article: Article; publicOrigin: string; disabled: boolean; refresh: () => Promise<void>;
   change: (password: string | undefined, saved: () => void, signal: AbortSignal) => void;
 }) {
   const t = useMessages(messages);
@@ -42,14 +44,15 @@ export function ArticlePassword({article, publicOrigin, disabled, change}: {
   useEffect(() => {
     const request = new AbortController();
     setProblem("");
-    api<PasswordStatus>(path, "GET", undefined, undefined, request.signal).then(result => {
-      if (!request.signal.aborted) setStatus({version, enabled: result.enabled});
+    let tag: string | null = null;
+    api<PasswordStatus>(path, "GET", undefined, undefined, request.signal, {onETag: value => { tag = value; }}).then(result => {
+      if (!request.signal.aborted) setStatus({version:tag ?? "", enabled: result.enabled});
     }).catch(error => {
       if (!request.signal.aborted) setProblem(errorText(error));
     });
     return () => request.abort();
   }, [path, version, attempt]);
-  const loaded = status?.version === version;
+  const loaded = status?.version === `"${version}"`;
   const enabled = loaded && status.enabled;
   const saved = () => {
     if (input.current) input.current.value = "";
@@ -71,7 +74,9 @@ export function ArticlePassword({article, publicOrigin, disabled, change}: {
     <p>{t("Setting or changing the password requires readers to unlock this private edition with the new password. After republishing, set a password again to allow readers into the new edition.")}</p>
     {problem ? <><p className="ps-notice" role="alert">{t("Could not load password status.")} <span lang="en">{problem}</span></p>
       <button type="button" disabled={disabled} onClick={() => setAttempt(previous => previous + 1)}>{t("Retry password status")}</button></> :
-      <p role="status">{loaded ? enabled ? t("Password enabled.") : t("Password disabled.") : t("Loading password status…")}</p>}
+      status && !loaded ? <p role="alert">{t("The published edition changed.")}{" "}
+        <button type="button" disabled={disabled} onClick={() => void refresh().catch(error => setProblem(errorText(error)))}>{t("Refresh publication details")}</button>
+      </p> : <p role="status">{loaded ? enabled ? t("Password enabled.") : t("Password disabled.") : t("Loading password status…")}</p>}
     {readerLink && <p><a href={readerLink} target="_blank" rel="noreferrer">{t("Open reader link ↗")}</a></p>}
     {loaded && <form onSubmit={submit}>
       <label>{t("New publication password")}<input ref={input} type="password" autoComplete="new-password" minLength={15} maxLength={1024}

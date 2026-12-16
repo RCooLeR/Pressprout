@@ -23,7 +23,15 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 		failure(w, err)
 		return
 	}
-	items, err := a.store.NotFoundReport(r.Context(), a.siteID, a.hostID, 100)
+	offset := 0
+	if raw := r.URL.Query().Get("offset"); raw != "" {
+		offset, err = strconv.Atoi(raw)
+		if err != nil {
+			failure(w, storage.ErrInvalid)
+			return
+		}
+	}
+	items, err := a.store.NotFoundReportPage(r.Context(), a.siteID, a.hostID, 100, offset)
 	if err != nil {
 		failure(w, err)
 		return

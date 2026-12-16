@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"math"
 	"strings"
@@ -18,6 +19,7 @@ var ErrForbidden = errors.New("site grant does not allow this operation")
 type ManagedSiteUser struct {
 	UserID                 uuid.UUID
 	Username, Role, Locale string
+	DisplayName            string
 	Version                int64
 	// Filled by account reads, not by grant writes.
 	Authenticator, LinkedSignIn bool
@@ -126,19 +128,26 @@ func (s *Store) ListManagedSiteUsers(ctx context.Context, siteID, actorID uuid.U
 }
 
 // ManagedUserQuery narrows a managed account page: a username cursor, a
-// username prefix and an effective role (built-in or custom).
+// username prefix, staff substring search and an effective role (built-in or custom).
 type ManagedUserQuery struct {
-	After, Prefix, Role string
+	After, Prefix, Role, Search string
 }
 
 // The sign-in factors an operator sees beside each account. Neither exposes
 // the factor itself: only whether an authenticator or a provider link exists.
 const managedUserFactorColumns = `,EXISTS (SELECT 1 FROM site_user_totp t WHERE t.site_id=site_users.site_id AND t.user_id=site_users.user_id)` +
-	`,EXISTS (SELECT 1 FROM federated_identities f WHERE f.site_id=site_users.site_id AND f.user_id=site_users.user_id)`
+	`,EXISTS (SELECT 1 FROM federated_identities f WHERE f.site_id=site_users.site_id AND f.user_id=site_users.user_id)` +
+	`,(SELECT p.preferences FROM site_user_preferences p WHERE p.site_id=site_users.site_id AND p.user_id=site_users.user_id AND p.preference_key='` + staffNameKey + `')`
 
 func scanManagedSiteUserFactors(row interface{ Scan(...any) error }) (ManagedSiteUser, error) {
 	var user ManagedSiteUser
-	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &user.Version, &user.Authenticator, &user.LinkedSignIn)
+	var raw []byte
+	err := row.Scan(&user.UserID, &user.Username, &user.Role, &user.Locale, &user.Version, &user.Authenticator, &user.LinkedSignIn, &raw)
+	if err == nil && raw != nil {
+		var stored staffName
+		err = json.Unmarshal(raw, &stored)
+		user.DisplayName = stored.Name
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return ManagedSiteUser{}, ErrNotFound
 	}
@@ -149,7 +158,7 @@ func scanManagedSiteUserFactors(row interface{ Scan(...any) error }) (ManagedSit
 // in one effective role, with the presence of their extra sign-in factors.
 func (s *Store) QueryManagedSiteUsers(ctx context.Context, siteID, actorID uuid.UUID, filter ManagedUserQuery, limit int) ([]ManagedSiteUser, error) {
 	after, prefix := filter.After, filter.Prefix
-	if siteID == uuid.Nil || actorID == uuid.Nil || !validUserListKey(after) || !validUserListKey(prefix) || limit < 1 || limit > 101 {
+	if siteID == uuid.Nil || actorID == uuid.Nil || !validUserListKey(after) || !validUserListKey(prefix) || !ValidStaffName(filter.Search) || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
 	if _, _, err := persistedRole(filter.Role); filter.Role != "" && err != nil {
@@ -169,6 +178,16 @@ func (s *Store) QueryManagedSiteUsers(ctx context.Context, siteID, actorID uuid.
 		upper := prefix[:last] + string(rune(prefix[last]+1))
 		query += ` AND username>=? AND username<?`
 		args = append(args, prefix, upper)
+	}
+	if filter.Search != "" {
+		needle := foldStaffName(filter.Search)
+		username, name := "LOCATE(?,username)>0", "LOCATE(?,JSON_UNQUOTE(JSON_EXTRACT(p.preferences,'$.search')))>0"
+		if s.engine == PostgreSQL {
+			username, name = "strpos(username,?)>0", "strpos(p.preferences->>'search',?)>0"
+		}
+		query += ` AND (` + username + ` OR EXISTS (SELECT 1 FROM site_user_preferences p
+            WHERE p.site_id=site_users.site_id AND p.user_id=site_users.user_id AND p.preference_key=? AND ` + name + `))`
+		args = append(args, needle, staffNameKey, needle)
 	}
 	query += ` ORDER BY username LIMIT ?`
 	args = append(args, limit)

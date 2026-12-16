@@ -80,7 +80,7 @@ export const setPublicVideo = (versionID: string, enabled: boolean) =>
   api<{public_video: boolean; width?: number; height?: number; duration_ms?: number}>(
     `/media/versions/${encodeURIComponent(versionID)}/public-video`, "PUT", {enabled});
 
-export interface VideoSubtitles {version_id: string; locale: string; label: string}
+export interface VideoSubtitles {version_id: string; locale: string; label: string; kind?: "subtitles" | "captions"}
 export interface VideoCompanions {revision: string; poster_version_id: string | null; subtitles: VideoSubtitles[]}
 const companionsPath = (versionID: string) => `/media/versions/${encodeURIComponent(versionID)}/video-companions`;
 export const readVideoCompanions = (versionID: string, signal?: AbortSignal) =>

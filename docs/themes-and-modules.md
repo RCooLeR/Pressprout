@@ -775,11 +775,12 @@ A consumer that omits `projection_storage` uses the host's `module_projections` 
 
 ### Retiring a compiled module
 
-Use the matching installed binary before removing the package. These commands cover **all sites**. They include the module’s declared tables and host projections for its registered consumers. Shared content, jobs, delivery history, package identity, schema and migration journals remain in place.
+Use the matching installed binary before removing the package. These commands cover **all sites**. They include the module’s declared tables and host projections for current and former consumers. Registration retains consumer ownership across upgrades. For older projections without recorded ownership, a unique installed module prefix identifies the owner. If several installed prefixes match, review the original manifests before proceeding. Shared content, jobs, delivery history, package identity, schema and migration journals remain in place.
 
 1. Run `module inventory --module ID` to count rows by table. Disable the module with `module disable --module ID`, then take and verify a full installation backup.
 2. Direct `module export --module ID` to a private file. The JSON Lines stream contains base64-encoded field values, including private data, and ends with row counts. Base64 provides no confidentiality. Check the exit status and final counts. The export supports inspection and selective processing. Recovery requires the full backup.
 3. To permanently remove those rows, run `module purge --module ID --confirm ID` with the same exact ID twice. Installed dependents, including disabled ones, or unknown dependencies can block deletion. Check the inventory again before omitting the package.
+4. An empty module still reserves its dependencies for reactivation. To release these claims after purging, run `module retire --module ID --confirm ID`. Retire dependents before their dependencies. Enabling a retired module checks its dependencies again and restores its claims. Purged data requires recovery from backup.
 
 Workers return jobs to the queue when their compiled release no longer matches at dispatch. If activation changes during a run, the job is exhausted with `module_activation_changed` and excluded from bulk retries. Reconcile external effects before retrying it individually.
 

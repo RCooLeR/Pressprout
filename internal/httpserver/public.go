@@ -528,6 +528,105 @@ func (h *publicHandler) measurementSlot(eligible bool) template.HTML {
 	return template.HTML(`<link rel="stylesheet" href="/_pressprout/consent/consent.css"><script defer src="/_pressprout/measurement/runtime.js" data-measurement-config="/_pressprout/measurement/config" data-consent-config="/_pressprout/consent/config"></script>`)
 }
 
+// PreviewBreadcrumbs uses public ancestors but leaves the draft title unlinked.
+func PreviewBreadcrumbs(ctx context.Context, reader any, siteID, hostID uuid.UUID, origin url.URL, page storage.PublicPage) ([]seo.Breadcrumb, error) {
+	h := publicHandler{siteID: siteID, hostID: hostID, origin: origin}
+	h.lookup, _ = reader.(PublicReader)
+	h.collections, _ = reader.(collectionReader)
+	if h.collections == nil {
+		return nil, nil
+	}
+	return h.articleBreadcrumbs(ctx, page, "", storage.LanguageLayout{}, false)
+}
+
+func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.PublicPage, canonical string, layout storage.LanguageLayout, layoutLoaded bool) ([]seo.Breadcrumb, error) { // The publishing snapshot already joined the active type for this
+	// edition. Use its actual archive route even on a custom permalink.
+	archiveTitle := page.SiteTitle
+	if archiveTitle == "" {
+		archiveTitle = articleArchiveTitle(page.Locale)
+	}
+	breadcrumbs := []seo.Breadcrumb{{Name: archiveTitle, URL: collectionURL(h.origin, page.Locale, "archive")}}
+	// A trail built from the page tree or a site section starts at the language's homepage. Other
+	// articles keep the archive start, and their render needs no Reading settings read.
+	var homePath string
+	if page.PageTree != nil || page.SiteSection != nil {
+		var homeURL string
+		var err error
+		if homeURL, homePath, err = h.breadcrumbHome(ctx, page.Locale); err != nil {
+			return nil, err
+		}
+		if homeURL != "" {
+			breadcrumbs[0].URL = homeURL
+		}
+	}
+	structured := false
+	if page.PageTree != nil {
+		// A page placed in the page tree is found through its parents, not its type's archive.
+		structured = true
+		for _, ancestor := range page.PageTree.Ancestors {
+			if u, ok := seo.AbsoluteURL(h.origin, ancestor.URL); ok && ancestor.URL != homePath {
+				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: ancestor.Title, URL: u.String()})
+			}
+		}
+	} else if section := page.SiteSection; section != nil && section.URL != "" && section.URL != page.Path {
+		// A site section that claims the article's type stands in for the type's archive.
+		if u, ok := seo.AbsoluteURL(h.origin, section.URL); ok {
+			structured = true
+			if section.URL != homePath {
+				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: section.Title, URL: u.String()})
+			}
+		}
+	}
+	if _, typed := h.collections.(typedCollectionReader); typed && !structured && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
+		typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
+		// A moved archive links to its slug; a type without an archive has no step.
+		if resolver, ok := h.collections.(typeArchiveResolver); ok {
+			archive, err := resolver.TypeArchive(ctx, h.siteID, page.TypeID)
+			if err != nil && !errors.Is(err, storage.ErrNotFound) {
+				return nil, err
+			}
+			if err == nil {
+				if !layoutLoaded {
+					layout, err = h.languages(ctx)
+					if err != nil {
+						return nil, err
+					}
+
+				}
+				typeURL = typeArchiveURL(h.origin, layout, page.Locale, archive)
+			}
+		}
+		if typeURL != "" {
+			label := publicTypeLabel(page.Locale, page.TypeNamespace, page.TypeKey, page.TypeLabel)
+			breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: label, URL: typeURL})
+		}
+	}
+	breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: page.Title, URL: canonical})
+	return breadcrumbs, nil
+}
+
+// An editorial canonical only changes metadata. Navigation, pagination and the
+// address of the article itself continue to use its own route.
+func (h *publicHandler) canonicalOverride(ctx context.Context, target uuid.UUID) (string, error) {
+	if target == uuid.Nil {
+		return "", nil
+	}
+	reader, ok := h.lookup.(interface {
+		PublicCanonicalTarget(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (string, error)
+	})
+	if !ok {
+		return "", nil
+	}
+	path, err := reader.PublicCanonicalTarget(ctx, h.siteID, h.hostID, target)
+	if err != nil || path == "" {
+		return "", err
+	}
+	if link, ok := seo.AbsoluteURL(h.origin, path); ok {
+		return link.String(), nil
+	}
+	return "", nil
+}
+
 func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage, canonical string, theme *rendering.Renderer, epoch, fallback string, requireDeclared, measurementEligible bool) (representation, error) {
 	if page.PublicAggregates != nil && requireDeclared {
 		return representation{}, errUnknownDependencies
@@ -615,9 +714,19 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 		link, _ := seo.AbsoluteURL(h.origin, featuredPath)
 		featuredURL = link.String()
 	}
+	if requireDeclared && override.CanonicalContentID != uuid.Nil {
+		return representation{}, errUnknownDependencies
+	}
+	preferred, err := h.canonicalOverride(ctx, override.CanonicalContentID)
+	if err != nil {
+		return representation{}, err
+	}
+	if preferred == "" {
+		preferred = canonical
+	}
 	metadata := seo.Page{
 		FeaturedImageURL: featuredURL, TypeKey: page.TypeKey,
-		Title: page.Title, Locale: page.Locale, Canonical: canonical, PublishedAt: page.PublishedAt,
+		Title: page.Title, Locale: page.Locale, Canonical: preferred, PublishedAt: page.PublishedAt,
 		SiteTitle: page.SiteTitle, SiteURL: siteURL(h.origin),
 		UpdatedAt: page.UpdatedAt, Alternates: alternates, Override: override, Settings: page.SEOSettings,
 	}
@@ -632,69 +741,10 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			RSS:     collectionURL(h.origin, page.Locale, "feed.rss"),
 			Atom:    collectionURL(h.origin, page.Locale, "feed.atom"),
 		}
-		// The publishing snapshot already joined the active type for this
-		// edition. Use its actual archive route even on a custom permalink.
-		archiveTitle := page.SiteTitle
-		if archiveTitle == "" {
-			archiveTitle = articleArchiveTitle(page.Locale)
+		breadcrumbs, err = h.articleBreadcrumbs(ctx, page, canonical, layout, layoutLoaded)
+		if err != nil {
+			return representation{}, err
 		}
-		breadcrumbs = []seo.Breadcrumb{{Name: archiveTitle, URL: metadata.Collection.Archive}}
-		// A trail built from the page tree or a site section starts at the language's homepage. Other
-		// articles keep the archive start, and their render needs no Reading settings read.
-		var homePath string
-		if page.PageTree != nil || page.SiteSection != nil {
-			var homeURL string
-			var err error
-			if homeURL, homePath, err = h.breadcrumbHome(ctx, page.Locale); err != nil {
-				return representation{}, err
-			}
-			if homeURL != "" {
-				breadcrumbs[0].URL = homeURL
-			}
-		}
-		structured := false
-		if page.PageTree != nil {
-			// A page placed in the page tree is found through its parents, not its type's archive.
-			structured = true
-			for _, ancestor := range page.PageTree.Ancestors {
-				if u, ok := seo.AbsoluteURL(h.origin, ancestor.URL); ok && ancestor.URL != homePath {
-					breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: ancestor.Title, URL: u.String()})
-				}
-			}
-		} else if section := page.SiteSection; section != nil && section.URL != "" && section.URL != page.Path {
-			// A site section that claims the article's type stands in for the type's archive.
-			if u, ok := seo.AbsoluteURL(h.origin, section.URL); ok {
-				structured = true
-				if section.URL != homePath {
-					breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: section.Title, URL: u.String()})
-				}
-			}
-		}
-		if _, typed := h.collections.(typedCollectionReader); typed && !structured && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
-			typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
-			// A moved archive links to its slug; a type without an archive has no step.
-			if resolver, ok := h.collections.(typeArchiveResolver); ok {
-				archive, err := resolver.TypeArchive(ctx, h.siteID, page.TypeID)
-				if err != nil && !errors.Is(err, storage.ErrNotFound) {
-					return representation{}, err
-				}
-				if err == nil {
-					if !layoutLoaded {
-						layout, err = h.languages(ctx)
-						if err != nil {
-							return representation{}, err
-						}
-						layoutLoaded = true
-					}
-					typeURL = typeArchiveURL(h.origin, layout, page.Locale, archive)
-				}
-			}
-			if typeURL != "" {
-				label := publicTypeLabel(page.Locale, page.TypeNamespace, page.TypeKey, page.TypeLabel)
-				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: label, URL: typeURL})
-			}
-		}
-		breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: page.Title, URL: canonical})
 		if theme.ArticleUsesBreadcrumbs(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout) {
 			metadata.Breadcrumbs = breadcrumbs
 		}

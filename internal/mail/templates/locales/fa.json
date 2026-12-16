@@ -31,9 +31,13 @@
     "subject": "درخواست بازبینی: {{title}}",
     "body": "{{requester}} درخواست بازبینی «{{title}}» ({{locale}}) را داده است.\n\nپیش‌نویس را در پنل تحریریه باز کنید:\n{{review_link}}"
   },
+  "review.decided": {
+    "subject": "نتیجهٔ بازبینی: {{title}}",
+    "body": "نتیجهٔ بازبینی: {{title}} · #{{revision}}\n\n{{review_link}}"
+  },
   "content.published": {
     "subject": "منتشر شد: {{title}}",
-    "body": "{{publisher}} مقالهٔ شما با عنوان «{{title}}» ({{locale}}) را در {{path}} منتشر کرد.\n\nآن را در پنل تحریریه باز کنید:\n{{article_link}}"
+    "body": "{{publisher}} مقاله با عنوان «{{title}}» ({{locale}}) را در {{path}} منتشر کرد.\n\nآن را در پنل تحریریه باز کنید:\n{{article_link}}"
   },
   "site.user_created": {
     "subject": "حساب جدید Pressprout: {{username}}",

@@ -18,7 +18,7 @@ func TestPendingLaunchPublicationContract(t *testing.T) {
 	if err := store.ProvisionType(ctx, TypeDefinition{SiteID: contractSite, TypeID: contractType, Namespace: "launch", Key: "article", Label: "Article"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, action := range []string{"correct", "withdraw", "cancel", "keep"} {
+	for _, action := range []string{"correct", "withdraw", "cancel", "keep", "library", "library-live"} {
 		t.Run(action, func(t *testing.T) {
 			check := func(err error) {
 				t.Helper()
@@ -34,6 +34,63 @@ func TestPendingLaunchPublicationContract(t *testing.T) {
 				DueAt: now.Add(time.Minute), Timezone: "UTC"}
 			p, err := store.SchedulePublication(ctx, in)
 			check(err)
+			if action == "library" || action == "library-live" {
+				if action == "library-live" {
+					_, err = store.Publish(ctx, in.PublishInput)
+					check(err)
+					in.ExpectedVersion++
+				}
+				listed := func() int64 {
+					page, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite}, Status: LibraryAll, Limit: 10})
+					check(err)
+					for _, row := range page.Items {
+						if row.ContentID == draft.ContentID {
+							return row.ScheduleGeneration
+						}
+					}
+					t.Fatal("draft missing from library")
+					return 0
+				}
+				move := func(expected, version int64) (PublicationOperationResult, error) {
+					return store.WritePublicationOperation(ctx, OperationAuthority(admin), "unpublish", PublicationOperationInput{
+						ContentID: draft.ContentID, ExpectedVersion: version, Schedule: &WithdrawalSchedule{DraftScheduleGeneration: &expected}})
+				}
+				if _, err := move(0, in.ExpectedVersion); !errors.Is(err, ErrConflict) {
+					t.Fatalf("new schedule: %v", err)
+				}
+				seen := listed()
+				if seen != p.Generation {
+					t.Fatalf("listed generation %d, want %d", seen, p.Generation)
+				}
+				in.ExpectedGeneration = seen
+				in.DueAt = now.Add(time.Hour)
+				if action == "library-live" {
+					in.Action, in.ExpectedPublicRevision, in.ExpectedPublicationGeneration = "replace", 1, 1
+				}
+				next, err := store.SchedulePublication(ctx, in)
+				check(err)
+				if _, err := move(seen, in.ExpectedVersion); !errors.Is(err, ErrConflict) {
+					t.Fatalf("replacement schedule: %v", err)
+				}
+				if _, err := move(next.Generation, in.ExpectedVersion+1); !errors.Is(err, ErrConflict) {
+					t.Fatalf("stale article: %v", err)
+				}
+				if action == "library-live" {
+					_, _, err = store.ResolvePublic(ctx, contractSite, contractHost, in.Path)
+					check(err)
+				}
+				result, err := move(listed(), in.ExpectedVersion)
+				check(err)
+				if listed() != 0 || result.Access.Status.PublishedRevision != nil || (result.EventID != uuid.Nil) != (action == "library-live") {
+					t.Fatalf("draft transition: %+v", result.Access.Status)
+				}
+				if _, err := move(next.Generation, result.Access.Status.Version); !errors.Is(err, ErrConflict) {
+					t.Fatalf("already canceled: %v", err)
+				}
+				_, err = move(0, result.Access.Status.Version)
+				check(err)
+				return
+			}
 			if action == "correct" {
 				latest, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: draft.ContentID, TypeID: contractType, EditorID: admin.ActorID,
 					ExpectedVersion: draft.Version, Title: "Corrected", Slug: action, Body: []byte("[]")})
@@ -165,6 +222,16 @@ func TestScheduleContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkOverdue := func(due bool) {
+		t.Helper()
+		health, err := store.DatabaseHealth(ctx, contractSite)
+		if err != nil || (health.OverduePublication != nil) != due || due && !health.OverduePublication.Equal(replacement.DueAt) {
+			t.Fatalf("overdue=%v, health=%+v, err=%v", due, health, err)
+		}
+	}
+	checkOverdue(false)
+	now = replacement.DueAt.Add(24 * time.Hour)
+	checkOverdue(true)
 	now = replacement.DueAt
 	lock, err := store.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -208,6 +275,9 @@ func TestScheduleContract(t *testing.T) {
 		eventID = *got.outcome.PublicationEventID
 		commits++
 	}
+	now = replacement.DueAt.Add(24 * time.Hour)
+	checkOverdue(false)
+	now = replacement.DueAt
 	if commits != 1 {
 		t.Fatalf("workers committed %d publications", commits)
 	}

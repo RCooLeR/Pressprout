@@ -7,6 +7,11 @@ import {defineMessages} from "../../desk-language-packs";
 import {workspaceMessages} from "../../workspace-messages";
 
 const auditMessages = defineMessages("audit#screen", [
+  "For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.",
+  "Custom action",
+  "Exact action",
+  "From site date",
+  "Before site date",
   "Recent entries",
   "Permanent deletion replaces earlier entries for that article with a single deletion record.",
   "Refresh",
@@ -48,6 +53,13 @@ export function AuditLogScreen() {
   const tw = useMessages(workspaceMessages);
   const {locale} = useDeskLanguage();
   const [action, setAction] = useState("all");
+  const [custom, setCustom] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const params = new URLSearchParams({action: action === "custom" ? custom.trim() || "all" : action});
+  if (start) params.set("start", start);
+  if (end) params.set("end", end);
+  const filters = params.toString();
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [error, setError] = useState("");
   const [next, setNext] = useState("");
@@ -61,7 +73,7 @@ export function AuditLogScreen() {
     if (!before) { setItems([]); setNext(""); }
     try {
       const cursor = before ? "&before=" + encodeURIComponent(before) : "";
-      const res = await api<{items: AuditEntry[]; next?: string}>(`/audit?action=${encodeURIComponent(action)}&limit=200${cursor}`);
+      const res = await api<{items: AuditEntry[]; next?: string}>(`/audit?${filters}&limit=200${cursor}`);
       if (seq === reqSeq.current) {
         setItems(previous => before ? [...previous, ...res.items] : res.items);
         setNext(res.next ?? "");
@@ -73,7 +85,7 @@ export function AuditLogScreen() {
     } finally {
       if (seq === reqSeq.current) setPending(false);
     }
-  }, [action]);
+  }, [filters]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -96,18 +108,23 @@ export function AuditLogScreen() {
       title={tw("Audit log")}
       actions={<div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
         <button type="button" className="rc-button" onClick={() => void load()}>{t("Refresh")}</button>
-        <a className="rc-button" href={`/api/v1/audit.csv?action=${encodeURIComponent(action)}`} download>{t("Export CSV")}</a>
+        <a className="rc-button" href={`/api/v1/audit.csv?${filters}`} download>{t("Export CSV")}</a>
       </div>}
     >
       <p>{t("Permanent deletion replaces earlier entries for that article with a single deletion record.")}</p>
+      <p>{t("For agent requests and decisions, check the approval inbox. Cleanup can remove decided requests after seven days.")}</p>
       {error && <Notice tone="error"><p>{error}</p></Notice>}
     </ScreenHeader>
 
-    <div className="ps-field-inline" style={{marginBottom: "12px"}}>
+    <div className="ps-field-inline" style={{marginBottom: "12px", flexWrap: "wrap"}}>
       <label htmlFor="ps-audit-action">{t("Filter by action")}</label>
       <select id="ps-audit-action" value={action} onChange={e => setAction(e.target.value)}>
         {actionOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+        <option value="custom">{t("Custom action")}</option>
       </select>
+      {action === "custom" && <label>{t("Exact action")}<input value={custom} onChange={e => setCustom(e.target.value)} /></label>}
+      <label>{t("From site date")}<input type="date" value={start} onChange={e => setStart(e.target.value)} /></label>
+      <label>{t("Before site date")}<input type="date" value={end} onChange={e => setEnd(e.target.value)} /></label>
     </div>
 
     <PostBox title={t("Recent entries")}>

@@ -40,19 +40,23 @@ type OperationNativeGeneralSettingsResult struct {
 // WriteOperationGeneralSettings holds current issuing authority through the
 // native settings CAS, cache invalidation, audit and commit-time expiry check.
 func (s *Store) WriteOperationGeneralSettings(ctx context.Context, a OperationAuthority, expected int64, input DelegatedGeneralSettings) (OperationGeneralSettingsResult, error) {
-	result, err := s.writeOperationGeneralSettings(ctx, a, expected, input.native(), true)
+	result, err := s.writeOperationGeneralSettings(ctx, a, expected, input.native(), true, AdminEmailChange{})
 	return OperationGeneralSettingsResult{Settings: result.Settings.Delegated(), Conflict: result.Conflict, Release: result.Release}, err
 }
 
 // WriteSessionGeneralSettings retains the full native Desk DTO. Delegated
 // callers cannot select this entry point with a machine issuing authority.
 func (s *Store) WriteSessionGeneralSettings(ctx context.Context, a OperationAuthority, expected int64, input SiteGeneralSettings) (OperationNativeGeneralSettingsResult, error) {
+	return s.ChangeSessionGeneralSettings(ctx, a, expected, input, AdminEmailChange{})
+}
+
+func (s *Store) ChangeSessionGeneralSettings(ctx context.Context, a OperationAuthority, expected int64, input SiteGeneralSettings, change AdminEmailChange) (OperationNativeGeneralSettingsResult, error) {
 	if a.Kind != EditorialSession {
 		return OperationNativeGeneralSettingsResult{}, ErrEditorialCredentials
 	}
-	return s.writeOperationGeneralSettings(ctx, a, expected, input, false)
+	return s.writeOperationGeneralSettings(ctx, a, expected, input, false, change)
 }
-func (s *Store) writeOperationGeneralSettings(ctx context.Context, a OperationAuthority, expected int64, input SiteGeneralSettings, preserveEmail bool) (OperationNativeGeneralSettingsResult, error) {
+func (s *Store) writeOperationGeneralSettings(ctx context.Context, a OperationAuthority, expected int64, input SiteGeneralSettings, preserveEmail bool, change AdminEmailChange) (OperationNativeGeneralSettingsResult, error) {
 	if expected < 0 || expected == math.MaxInt64 {
 		return OperationNativeGeneralSettingsResult{}, ErrInvalid
 	}
@@ -72,12 +76,19 @@ func (s *Store) writeOperationGeneralSettings(ctx context.Context, a OperationAu
 			return err
 		}
 		replacement := input
+		replacement.PendingAdminEmail = ""
+		var pending pendingAdminEmail
 		// Preserve the current email under the same lock and version check as the
 		// delegated date-convention replacement; never copy a pre-read snapshot.
 		if preserveEmail {
 			replacement.AdminEmail = current.AdminEmail
+		} else if current.Version == expected {
+			pending, err = s.prepareAdminEmailTx(ctx, tx, a.SiteID, current.AdminEmail, &replacement, change)
+			if err != nil {
+				return err
+			}
 		}
-		result.Settings, err = s.saveSiteGeneralCurrentTx(ctx, tx, a.SiteID, expected, current, replacement)
+		result.Settings, err = s.saveSiteGeneralCurrentTx(ctx, tx, a.SiteID, expected, current, replacement, pending.changed)
 		if errors.Is(err, ErrConflict) {
 			result.Settings, err = scanSiteGeneral(tx.QueryRowContext(ctx, s.bind(readSiteGeneral+" FOR UPDATE"), s.id(a.SiteID)))
 			result.Conflict = true
@@ -86,6 +97,12 @@ func (s *Store) writeOperationGeneralSettings(ctx context.Context, a OperationAu
 			return err
 		}
 		if !result.Conflict {
+			if pending.changed {
+				if err := s.savePendingAdminEmailTx(ctx, tx, a.SiteID, pending); err != nil {
+					return err
+				}
+			}
+			result.Settings.PendingAdminEmail = pending.address
 			result.Release.committed = true
 			if err := s.siteOperationEvent(ctx, tx, result.Release, "operation_committed", "committed"); err != nil {
 				return err

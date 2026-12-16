@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, can, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -78,14 +78,22 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
   const oauthError = oauthParams.get("oauth_error");
   const redirectURI = `${window.location.origin}/api/v1/analytics/integrations/google/oauth/callback`;
 
+  const activeReport = useRef<AbortController | null>(null);
+  const initialized = useRef(false);
+  const range = useRef(days);
   const load = (force = false) => {
+    activeReport.current?.abort();
     const controller = new AbortController();
-    if (force) setRefreshing(true);
-    else setLoading(true);
-    readGoogleDashboard(days, force, controller.signal).then(res => {
+    activeReport.current = controller;
+    setRefreshing(force);
+    setLoading(!force);
+    setError(undefined);
+    readGoogleDashboard(range.current, force, controller.signal).then(res => {
       if (controller.signal.aborted) return;
       setData(res);
       setError(undefined);
+      if (initialized.current) return;
+      initialized.current = true;
       const cfg = res.connection.config;
       setAuthMode(cfg.auth_mode === "service_account" ? "service_account" : "oauth");
       setClientID(String(cfg.oauth_client_id ?? ""));
@@ -100,10 +108,13 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     }).finally(() => {
       if (!controller.signal.aborted) { setLoading(false); setRefreshing(false); }
     });
-    return () => controller.abort();
   };
 
-  useEffect(() => load(false), [days]);
+  useEffect(() => {
+    range.current = days;
+    load();
+    return () => activeReport.current?.abort();
+  }, [days]);
   useEffect(() => {
     if (!canManage) return;
     const controller = new AbortController();
@@ -159,6 +170,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     setConnNotice(undefined);
     try {
       await deleteProviderConnection("google");
+      initialized.current = false;
       setData(undefined);
       setClientSecret("");
       setSaJSON("");
@@ -252,6 +264,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     >
       {oauthConnected && connected && !data?.auth_failed && <Notice tone="success" dismissLabel={labels.dismiss}>{t("Google account connected. Choose “Discover properties & sites” below to pick your GA4 property and Search Console site.")}</Notice>}
       {oauthError && <Notice tone="error">{t("Google sign-in failed:")} <code lang="en">{oauthError}</code></Notice>}
+      {data && (error !== undefined || data.days !== days) && <Notice tone="warning">{t("Showing the previous report for {days} days.", {days: data.days})}</Notice>}
       {error !== undefined && <Notice tone="error">{t("Could not load dashboard.")} <span lang="en">{errorText(error)}</span>{" "}
         <button type="button" className="rc-button" onClick={() => load(false)}>{t("Retry")}</button></Notice>}
     </ScreenHeader>
@@ -346,8 +359,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
                 <p className="ps-muted">{t("{share} of active users summed across channels", {share: pct(ga4.top_traffic_source.share)})}</p>
               </>
               : <>
-                <div className="ps-pd-kpi-big">{formatCompact(data.first_party.referred_views, locale)}</div>
-                <p className="ps-muted">{t("Google referrals recorded by this site, last {days} days", {days})}</p>
+                <div className="ps-pd-kpi-big">{data.first_party.referrals_unavailable ? "—" : formatCompact(data.first_party.referred_views, locale)}</div>
+                <p className="ps-muted">{t("Google referrals recorded by this site, last {days} days", {days: data.days})}</p>
               </>}
           </div>
 
@@ -390,7 +403,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
               <div className="ps-pd-headline-row">
                 <strong>{formatCompact(ga4.visitors.current, locale)}</strong>
                 <DeltaBadge change={ga4.visitors.change}/>
-                <span className="ps-muted">{t("compared with the previous {days} days", {days})}</span>
+                <span className="ps-muted">{t("compared with the previous {days} days", {days: data.days})}</span>
               </div>
             </div>
             <TrendLineChart series={ga4.series} label={t("Visitors")} locale={locale}/>
@@ -488,7 +501,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         </table> : <p className="ps-an-empty">{t("Connect Search Console to see search queries.")}</p>}
       </PostBox>
       <PostBox title={t("First-party platform referrals")} className="ps-an-box">
-        {data.first_party.matched_hosts?.length ? <table className="ps-an-table">
+        {data.first_party.referrals_unavailable ? <p>{t("Referral counts are unavailable.")}</p> : data.first_party.matched_hosts?.length ? <table className="ps-an-table">
           <thead><tr><th>{t("Host")}</th><th className="ps-an-number">{t("Views")}</th><th className="ps-an-number">{t("Share")}</th></tr></thead>
           <tbody>{data.first_party.matched_hosts.map(h => <tr key={h.label}>
             <td><code lang="en">{h.label}</code></td>

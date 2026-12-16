@@ -53,7 +53,7 @@ function serializeJSON(value: unknown, pretty: boolean, depth: number, canonical
   return JSON.stringify(value) ?? "null";
 }
 
-export async function api<T>(path: string, method = "GET", body?: unknown, version?: JSONInteger | string, signal?: AbortSignal, options?: {acceptLanguage?: string}): Promise<T> {
+export async function api<T>(path: string, method = "GET", body?: unknown, version?: JSONInteger | string, signal?: AbortSignal, options?: {acceptLanguage?: string; onETag?: (tag: string | null) => void}): Promise<T> {
   const headers = new Headers({Accept: "application/json"});
   if (options?.acceptLanguage) headers.set("Accept-Language", options.acceptLanguage);
   if (body !== undefined) headers.set("Content-Type", "application/json");
@@ -69,6 +69,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown, versi
     const problem = payload as {detail?: string; title?: string} | null;
     throw new APIError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status}).`, payload);
   }
+  options?.onETag?.(response.headers.get("ETag"));
   return payload as T;
 }
 

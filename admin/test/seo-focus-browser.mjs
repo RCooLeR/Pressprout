@@ -37,6 +37,9 @@ test("a saved article analyzes primary and related focus groups separately and r
         site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:[...(editable ? ["content","seo"] : [])]});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return json({version:1, definition:{...type,fields:[]}});
+      if (path === "/api/v1/content" && new URL(request.url()).searchParams.get("state") === "redirect-destinations") {
+        return json({items:[{content_id:id(11),title:"Main guide",locale:"en",path:"/en/main"}]});
+      }
       if (path === "/api/v1/content") return json({items:[article]});
       if (path === articlePath) {
         if (method === "GET") return json(editable ? article : {...article, body:{...article.body, seo:undefined}});
@@ -136,6 +139,14 @@ test("a saved article analyzes primary and related focus groups separately and r
     await field("Social title").fill("My own title");
     assert.equal(await social.locator("strong").innerText(), "My own title");
     await field("Social title").fill("");
+    await tabs.getByRole("button", {name:"Advanced"}).click();
+    const chooser = page.locator(".ps-destination-search");
+    await chooser.getByRole("button", {name:"Search", exact:true}).click();
+    const pick = chooser.getByRole("button", {name:"Select Main guide (en)"});
+    await pick.click();
+    await button("Use this page").click();
+    assert.equal(await button("Use this page").count(), 0);
+    await pick.click();
     await tabs.getByRole("button", {name:"General"}).click();
     await field("Search title").fill("М’якої води");
     await field("Search description").fill("М’яка вода у статті");
@@ -160,6 +171,7 @@ test("a saved article analyzes primary and related focus groups separately and r
     assert.equal(await primaryVariant.isVisible(), true);
     assert.equal(await field("Пов’язана фраза 2").inputValue(), "питна вода");
     assert.equal(draftWrites[0].tag, '"8"');
+    assert.equal(draftWrites[0].changes.body.seo.canonical_content_id,id(11));
     assert.equal("phrases" in draftWrites[0].changes, false);
     assert.equal("related" in draftWrites[0].changes, false);
 

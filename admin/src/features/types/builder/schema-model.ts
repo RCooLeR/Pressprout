@@ -73,6 +73,7 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         searchable: localField.searchable === old.searchable ? latestField.searchable : localField.searchable,
         text_editor: hasTextEditor(latestField) && localField.text_editor !== old.text_editor ? localField.text_editor : latestField.text_editor,
         translation_policy: localField.translation_policy === old.translation_policy ? latestField.translation_policy : localField.translation_policy,
+        reference_editor: kept("reference_editor", old, localField, latestField),
         editor_default: kept("editor_default", old, localField, latestField),
         conditional_defaults: kept("conditional_defaults", old, localField, latestField),
         required: kept("required", old, localField, latestField),

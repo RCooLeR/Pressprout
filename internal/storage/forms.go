@@ -117,6 +117,7 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 			return 0, err
 		}
 	}
+	version := expected + 1
 	raw, err := json.Marshal(def)
 	if err != nil {
 		return 0, err
@@ -151,6 +152,25 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
+			if err != nil {
+				return err
+			}
+			// Claim the live key before reading its last revision. A concurrent
+			// delete must have committed before the insert can succeed.
+			var previous int64
+			err = tx.QueryRowContext(ctx, s.bind("SELECT version FROM deleted_form_versions WHERE site_id=? AND form_key=?"), s.id(site), def.Key).Scan(&previous)
+			if errors.Is(err, sql.ErrNoRows) {
+				version = 1
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			version = previous + 1
+			if _, err = tx.ExecContext(ctx, s.bind("UPDATE public_forms SET version=? WHERE site_id=? AND form_key=?"), version, s.id(site), def.Key); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, s.bind("DELETE FROM deleted_form_versions WHERE site_id=? AND form_key=?"), s.id(site), def.Key)
 			return err
 		}
 		res, err := tx.ExecContext(ctx, s.bind(`UPDATE public_forms SET version=version+1,type_id=?,schema_version=?,definition=?
@@ -167,7 +187,7 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 	if err != nil {
 		return 0, err
 	}
-	return expected + 1, nil
+	return version, nil
 }
 
 func (s *Store) formRow(ctx context.Context, db rowQueryer, site uuid.UUID, key string, lock bool) (formRow, error) {

@@ -12,6 +12,17 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func TestRoutesReferenceFile(t *testing.T) {
+	document := []byte(`{"version":1,"default":"primary","fallback":"backup","connections":{
+		"primary":{"address":"smtp.example.org:587","username":"mailer","password_file":"/files/primary"},
+		"backup":{"transport":"postmark","token_file":"/files/./backup"}}}`)
+	for key, want := range map[string]bool{"primary": true, "backup": true, "other": false} {
+		if got, err := RoutesReferenceFile(document, filepath.Join("/files", key)); err != nil || got != want {
+			t.Fatalf("%s: got %v, %v", key, got, err)
+		}
+	}
+}
+
 func TestValidateRoutesDocumentReadsNoFiles(t *testing.T) {
 	valid := `{"version":1,"default":"primary","fallback":"backup","connections":{
 		"primary":{"address":"smtp.example.org:587","username":"mailer","password_file":"/run/secrets/smtp-password"},

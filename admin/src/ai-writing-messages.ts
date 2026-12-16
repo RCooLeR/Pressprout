@@ -52,6 +52,7 @@ export const aiWritingMessages = defineMessages("ai-writing-messages", [
   "No saved fields match.",
   "{count} selected.",
   "Next saved fields",
+  "Stop",
   "Waiting for AI review…",
   "Share selected text and request suggestions",
   "No changes suggested.",

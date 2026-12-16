@@ -13,6 +13,16 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
+func TestDraftPromotionConflictExcerpts(t *testing.T) {
+	var merge contentPromotionMerge
+	merge.choose("body", rawPromotionValue("old"), rawPromotionValue("source"), rawPromotionValue("local"))
+	merge.choose("title", rawPromotionValue("old"), rawPromotionValue("new"), rawPromotionValue("old"))
+	if merge.changes[0].LocalExcerpt != "local" || merge.changes[0].IncomingExcerpt != "source" ||
+		merge.changes[1].IncomingExcerpt != "" {
+		t.Fatalf("unexpected excerpts: %+v", merge.changes)
+	}
+}
+
 func TestSignedPromotionExcerpts(t *testing.T) {
 	merge := contentPromotionMerge{includeExcerpts: true}
 	text := strings.Repeat("\u0430", 400)
@@ -20,6 +30,15 @@ func TestSignedPromotionExcerpts(t *testing.T) {
 	change := merge.changes[0]
 	if change.IncomingExcerpt != text+"\u2026" || change.LocalExcerpt != "Local" || change.Resolution != "conflict" {
 		t.Fatalf("unexpected conflict: %+v", change)
+	}
+	merge.choose("title", rawPromotionValue("Old"), rawPromotionValue("New"), rawPromotionValue("Old"))
+	if change := merge.changes[1]; change.IncomingExcerpt != "New" || change.LocalExcerpt != "Old" || change.Resolution != "source" {
+		t.Fatalf("missing automatic change: %+v", change)
+	}
+	common := strings.Repeat("я", 450)
+	merge.choose("body", rawPromotionValue("base"), rawPromotionValue(common+"Monday"), rawPromotionValue(common+"Friday"))
+	if change := merge.changes[2]; !strings.Contains(change.IncomingExcerpt, "Monday") || !strings.Contains(change.LocalExcerpt, "Friday") {
+		t.Fatalf("missing difference: %+v", change)
 	}
 }
 

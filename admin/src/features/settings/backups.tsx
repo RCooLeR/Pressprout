@@ -8,7 +8,7 @@ import {formatBytes, formatRelative} from "./ui/parts";
 
 interface BackupEntry {
   name: string; state: "complete" | "incomplete" | "invalid"; created_at?: string; modified_at: string;
-  engine?: string; this_site: boolean; modules: number; inventory_bytes?: number;
+  engine?: string; this_site: boolean; manageable: boolean; modules: number; inventory_bytes?: number;
 }
 interface BackupJob {
   id: string; bundle: string; state: "running" | "complete" | "failed";
@@ -34,6 +34,7 @@ export function BackupsScreen() {
   const [result, setResult] = useState<{attempt: number; status?: BackupStatus; failed?: boolean}>();
   const [label, setLabel] = useState("");
   const [starting, setStarting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [deleting, setDeleting] = useState<string>("");
   const [confirmDelete, setConfirmDelete] = useState<string>("");
   const [feedback, setFeedback] = useState<{tone: "success" | "error" | "info"; text: string}>();
@@ -118,6 +119,19 @@ export function BackupsScreen() {
     }
   };
 
+  const verifyBundle = async (name: string) => {
+    setVerifying(true);
+    setFeedback({tone: "info", text: t("Checking backup {name}…", {name})});
+    try {
+      await api<null>(`/backups/bundles/${encodeURIComponent(name)}/verify`, "POST");
+      setFeedback({tone: "success", text: t("Inventory and files verified for {name}.", {name})});
+    } catch {
+      setFeedback({tone: "error", text: t("Could not verify {name}. Keep older backups until you check the files.", {name})});
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   const removeBundle = async (name: string) => {
     if (deleting) return;
     setDeleting(name);
@@ -138,7 +152,7 @@ export function BackupsScreen() {
   const latest = status?.latest_complete_at ?? status?.items.find(item => item.state === "complete" && item.this_site)?.created_at;
   const folder = status?.directory ?? "";
   const stateLabel = (item: BackupEntry) => item.state === "incomplete" ? t("No manifest") : item.state === "invalid" ? t("Unreadable manifest") :
-    item.this_site ? t("Complete") : t("Another site");
+    item.this_site ? t("Manifest only") : t("Another site");
   const running = activeJob?.state === "running";
 
   return <main id="main" className="ps-main ps-tools-screen ps-backups" lang={locale}>
@@ -155,8 +169,8 @@ export function BackupsScreen() {
         {t("Live desk/MCP backups are not ready on this server: {error}", {error: status.preflight_error})}
       </Notice>}
       {status?.available && (latest
-        ? <Notice tone="success">{t("Latest complete backup of this site: {date} ({relative}).", {date: date(latest), relative: formatRelative(new Date(latest), new Date(), locale)})}</Notice>
-        : <Notice tone="warning">{t("No complete backup of this site is in the backups folder.")}</Notice>)}
+        ? <Notice tone="info">{t("Latest backup manifest for this site: {date} ({relative}).", {date: date(latest), relative: formatRelative(new Date(latest), new Date(), locale)})}</Notice>
+        : <Notice tone="warning">{t("No backup manifest for this site is in the backups folder.")}</Notice>)}
     </ScreenHeader>
     {!current && <p role="status">{t("Loading backups…")}</p>}
     {status?.configured && <div className="ps-tools-with-aside">
@@ -177,7 +191,8 @@ export function BackupsScreen() {
             {key: "modules", header: t("Modules"), render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
             {key: "inventory", header: t("Inventory"), render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
             {key: "state", header: t("State"), render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
-            {key: "actions", header: t("Actions"), render: item => item.state === "complete" && item.this_site ? <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
+            {key: "actions", header: t("Actions"), render: item => item.state === "complete" && item.this_site ? !item.manageable ? <span>{t("Rename this folder on the server using a name like Before-upgrade, then refresh.")}</span> : <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
+              <button className="rc-button" type="button" disabled={verifying} onClick={() => void verifyBundle(item.name)}>{t("Verify files")}</button>
               {status.can_download && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>{t("Download")}</a>}
               {confirmDelete === item.name
                 ? <>

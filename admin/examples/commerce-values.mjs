@@ -93,3 +93,23 @@ export function publicSummary(value) {
     return undefined;
   }
 }
+
+// Management reads are serialized by the SDK. Only retain draft SKUs for
+// the matching page, leaving the approved offer projection untouched.
+export async function browseProducts(client, aggregate, query, after) {
+  const needle = query.trim().toLowerCase();
+  const items = [];
+  do {
+    const page = await client.list(aggregate, after ? {after} : {});
+    for (const item of page.items) {
+      const row = await client.read(aggregate, item.recordId);
+      const {product} = privateProduct(row.privateData, row.recordId);
+      const skus = product.variants.map(variant => variant.sku)
+        .filter(sku => sku.toLowerCase().includes(needle));
+      if (skus.length) items.push({recordId:row.recordId, version:row.version, publicData:row.publicData,
+        draftSKUs:skus.slice(0, 3), remaining:skus.length - Math.min(3, skus.length)});
+    }
+    after = page.nextCursor;
+  } while (needle && !items.length && after);
+  return {items, nextCursor:after};
+}

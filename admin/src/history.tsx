@@ -4,10 +4,19 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import {api, errorText, writeJSON} from "./api";
 import type {Article, WordPressAttribution} from "./api";
 import {referenceID, useReferenceSummaries} from "./reference-picker";
+import {blockText, object} from "./features/editor/blocks/block-model";
 import {formatDeskDateTime} from "./desk-time";
 
 const messages = defineMessages("history", [
   "Revision history",
+  "Selected historical shared edition",
+  "Comparison historical shared edition",
+  "Saved draft shared edition",
+  "The shared editions differ.",
+  "Text changes from the selected revision",
+  "Block {number}",
+  "Removed",
+  "Added",
   "None",
   "Loading image…",
   "Could not load image details",
@@ -232,11 +241,18 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
           <div><dt>{t(compared ? "Comparison layout" : "Saved draft layout")}</dt><dd>{layoutName(comparison.layout_key)}</dd></div>
           <div><dt>{t("Selected featured image")}</dt><dd>{imageName(selectedImage)}</dd></div>
           <div><dt>{t(compared ? "Comparison featured image" : "Saved draft featured image")}</dt><dd>{imageName(comparedImage)}</dd></div>
+          {(first.detail.shared_edition_id || comparison.shared_edition_id) && <>
+            <div><dt>{t("Selected historical shared edition")}</dt><dd>{first.detail.shared_edition_id ?? t("None")}</dd></div>
+            <div><dt>{t(compared ? "Comparison historical shared edition" : "Saved draft shared edition")}</dt>
+              <dd>{comparison.shared_edition_id ?? t("None")}{first.detail.shared_edition_id !== comparison.shared_edition_id &&
+                <> · <strong>{t("The shared editions differ.")}</strong></>}</dd></div>
+          </>}
           <div><dt>{t("Selected schema version")}</dt><dd>{String(first.detail.schema_version)}</dd></div>
           <div><dt>{compared ? t("Comparison schema version") : t("Saved schema version")}</dt><dd>{String(comparison.schema_version)}</dd></div>
         </dl>
         {media.failed && <button type="button" onClick={media.retry}>{t("Retry revision image details")}</button>}
         <CompareJSON label={t("Assigned term IDs")} earlier={[...(first.detail.term_ids ?? [])].sort()} other={[...(comparison.term_ids ?? [])].sort()} historical={!!compared} />
+        <BodyChanges earlier={first.detail.body} other={comparison.body}/>
         <CompareJSON label={t("Article body")} earlier={first.detail.body} other={comparison.body} historical={!!compared} />
         <CompareJSON label={t("Custom field values")} earlier={first.detail.values ?? []} other={comparison.values ?? []} historical={!!compared} />
         {(first.detail.module_overrides || comparison.module_overrides) && <CompareJSON label={t("Module projection overrides")}
@@ -250,6 +266,53 @@ function RevisionComparison({article, blocked, canRestore, layoutName, reference
           </button>)}
       </div>}
   </>;
+}
+
+function textBlocks(body: unknown) {
+  const result = new Map<string, {number: number; text: string}>();
+  const blocks = object(body)?.blocks;
+  if (Array.isArray(blocks)) blocks.forEach((value, index) => {
+    const block = object(value);
+    if (!block || typeof block.id !== "string") return;
+    const kind = block.type === "core.paragraph" ? "paragraph" : block.type === "core.heading" ? "heading" :
+      block.type === "core.rich-text" ? "rich-text" : undefined;
+    if (kind) result.set(block.id, {number:index + 1, text:blockText(block, kind)});
+  });
+  return result;
+}
+
+// Trim unchanged words independently per block. This keeps the comparison
+// linear even for a single long paragraph and preserves punctuation.
+function changedText(earlier: string, other: string) {
+  const words = (value: string) => value.match(/[\p{L}\p{M}\p{N}]+|\s+|[^\s]/gu) ?? [];
+  const left = words(earlier), right = words(other);
+  let start = 0, end = 0;
+  const limit = Math.min(left.length, right.length);
+  while (start < limit && left[start] === right[start]) start++;
+  while (start + end < limit && left[left.length - end - 1] === right[right.length - end - 1]) end++;
+  return {removed:left.slice(start, left.length - end).join(""), added:right.slice(start, right.length - end).join("")};
+}
+
+function BodyChanges({earlier, other}: {earlier: unknown; other: unknown}) {
+  const t = useMessages(messages);
+  const changes = useMemo(() => {
+    const before = textBlocks(earlier), after = textBlocks(other);
+    return [...new Set([...before.keys(), ...after.keys()])].flatMap(id => {
+      const left = before.get(id), right = after.get(id);
+      if (left?.text === right?.text) return [];
+      const diff = changedText(left?.text ?? "", right?.text ?? "");
+      return diff.removed || diff.added ? [{id, number:right?.number ?? left?.number, ...diff}] : [];
+    });
+  }, [earlier, other]);
+  if (!changes.length) return null;
+  return <section>
+    <h3>{t("Text changes from the selected revision")}</h3>
+    {changes.map(change => <details key={change.id}>
+      <summary>{t("Block {number}", {number:String(change.number)})}</summary>
+      {change.removed && <p><strong>{t("Removed")}</strong> <del>{change.removed}</del></p>}
+      {change.added && <p><strong>{t("Added")}</strong> <ins>{change.added}</ins></p>}
+    </details>)}
+  </section>;
 }
 
 function CompareJSON({label, earlier, other, historical}: {label: string; earlier: unknown; other: unknown; historical: boolean}) {

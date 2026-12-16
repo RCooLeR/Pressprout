@@ -23,6 +23,8 @@
   "discussion.submit": "Soumettre à la modération",
   "discussion.pending": "Merci. Votre commentaire est en attente de modération.",
   "discussion.restart": "Retour à la discussion",
+  "discussion.parent-unavailable": "Le commentaire auquel vous répondez est indisponible. Vous pouvez envoyer votre brouillon comme commentaire distinct ci-dessous.",
+  "discussion.duplicate": "Nous avons déjà reçu ce commentaire. Inutile de le renvoyer.",
   "discussion.conflict": "Cet envoi entre en conflit avec un précédent. Revenez à la discussion pour recommencer.",
   "discussion.invalid": "Vérifiez votre nom et votre commentaire, ou revenez à la discussion pour choisir un commentaire auquel répondre.",
   "discussion.rate-limit": "Trop de commentaires ont été envoyés. Réessayez plus tard.",

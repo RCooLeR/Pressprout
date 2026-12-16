@@ -23,6 +23,8 @@
   "discussion.submit": "Invia per la moderazione",
   "discussion.pending": "Grazie. Il tuo commento è in attesa di moderazione.",
   "discussion.restart": "Torna alla discussione",
+  "discussion.parent-unavailable": "Il commento a cui rispondevi non è disponibile. Puoi inviare la bozza come commento separato qui sotto.",
+  "discussion.duplicate": "Abbiamo già ricevuto questo commento. Non occorre inviarlo di nuovo.",
   "discussion.conflict": "Questo invio è in conflitto con uno precedente. Torna alla discussione per ricominciare.",
   "discussion.invalid": "Controlla il nome e il commento oppure torna alla discussione per scegliere un commento disponibile a cui rispondere.",
   "discussion.rate-limit": "Sono stati inviati troppi commenti. Riprova più tardi.",

@@ -48,7 +48,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
   const calls = [];
   const context = await browser.newContext({locale:"en-US", viewport});
   if (language) await context.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
-  const gateSite = () => ({sites:[{id:siteID, active:state.revision, history:[state.revision], events:state.events, ...(liveGate ? {traffic:state.traffic, blocks:state.blocks} : {})}]});
+  const gateSite = () => ({sites:[{id:siteID, active:state.revision, catalog:state.catalog, history:[state.revision], events:state.events, ...(liveGate ? {traffic:state.traffic, blocks:state.blocks} : {})}]});
   await context.route(origin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -486,4 +486,26 @@ test("Security works without Gate, stays out of an editor's menu and fits a phon
   } finally {
     await browser.close();
   }
+});
+
+test("catalog filters keep visible labels on mobile in English and Ukrainian", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    for (const [language, search, category] of [["en","Search","Category"], ["uk","Шукати","Категорія"]]) {
+      const {page, state, errors} = await openDesk(browser, {viewport:{width:375,height:812}, language});
+      state.catalog = [{id:1, category:"Example", description:"Sample"}];
+      await page.goto(origin + "/admin/security/aegrail-gate?tab=rules");
+      const filters = page.locator(".ps-security-filters");
+      const input = filters.getByRole("searchbox", {name:search, exact:true});
+      const select = filters.getByRole("combobox", {name:category, exact:true});
+      await input.fill("Sample");
+      await select.selectOption("Example");
+      for (const [control, label] of [[input, search], [select, category]]) {
+        await control.locator("..").click({position:{x:4,y:4}});
+        assert.equal(await control.evaluate(el => el === document.activeElement), true);
+        assert.ok((await control.evaluate(el => el.labels[0].innerText)).includes(label));
+      }
+      assert.deepEqual(errors, []);
+    }
+  } finally { await browser.close(); }
 });

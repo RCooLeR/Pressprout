@@ -323,6 +323,18 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	// when an older reviewed revision replaces the current publication.
 	metadata := content.ReadSEO(body)
 	if in.Visibility == "public" {
+		if id := metadata.CanonicalContentID; id != uuid.Nil {
+			if id == in.ContentID {
+				return ErrInvalid
+			}
+			target, err := s.canonicalTarget(ctx, tx, in.SiteID, in.HostID, id)
+			if err != nil {
+				return err
+			}
+			if target == "" {
+				return ErrInvalid
+			}
+		}
 		item.Excerpt = content.ReadExcerpt(body)
 		item.Sticky, err = s.postSticky(ctx, tx, in.SiteID, t.typeID, body)
 		if err != nil {
@@ -538,6 +550,9 @@ func (s *Store) recordPublicationEvent(ctx context.Context, tx *sql.Tx, t transi
 		if err := s.EnqueueWebhookEventTx(ctx, tx, t.SiteID, event, eventID.String(), envelope); err != nil {
 			return uuid.Nil, err
 		}
+	}
+	if err := s.advanceFeed(ctx, tx, t, when); err != nil {
+		return uuid.Nil, err
 	}
 	// All writers acquire shared counter rows in the same order.
 	for _, scope := range [][2]string{{"alternates", t.groupID.String()}, {"content", t.locale}} {
