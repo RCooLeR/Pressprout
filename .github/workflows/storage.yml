@@ -1,9 +1,12 @@
 name: Storage
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
 permissions:
   contents: read
 jobs:
-  unit:
+  admin:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -12,6 +15,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: Pressprout
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '26.x'
@@ -24,15 +28,32 @@ jobs:
           npm run build --prefix admin
           git ls-files --error-unmatch admin/dist/admin.js admin/dist/admin.css
           test -z "$(git status --porcelain --untracked-files=all -- admin/dist)"
+  unit:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    environment: private-modules
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Pressprout
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: Pressprout
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: Pressprout/go.mod
+          cache: false
       - name: Read the private Aegrail Gate module
         env:
-          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+          AEGRAIL_GATE_READ_KEY: ${{ secrets.AEGRAIL_GATE_READ_KEY }}
         run: sh scripts/ci-private-modules.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.x'
+          package-manager-cache: false
+      - run: npm ci --prefix admin
       - name: Check public download publication and withdrawal in installed Chrome
-        if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pattern = '^Installed Desk publishes and withdraws a public download$'
@@ -44,6 +65,8 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
   databases:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    environment: private-modules
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -52,25 +75,33 @@ jobs:
         line: [floor, current]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
       - name: Read the private Aegrail Gate module
         env:
-          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+          AEGRAIL_GATE_READ_KEY: ${{ secrets.AEGRAIL_GATE_READ_KEY }}
         run: sh scripts/ci-private-modules.sh
       - shell: pwsh
         run: ./scripts/test-storage.ps1 -Engine ${{ matrix.engine }} -Line ${{ matrix.line }}
   semantic-index:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    environment: private-modules
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
       - name: Read the private Aegrail Gate module
         env:
-          AEGRAIL_GATE_DEPLOY_KEY: ${{ secrets.AEGRAIL_GATE_DEPLOY_KEY }}
+          AEGRAIL_GATE_READ_KEY: ${{ secrets.AEGRAIL_GATE_READ_KEY }}
         run: sh scripts/ci-private-modules.sh
       - name: Verify the disposable pgvector index
         shell: bash
