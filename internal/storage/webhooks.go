@@ -148,6 +148,13 @@ func (s *Store) openWebhookSecret(siteID, webhookID uuid.UUID, stored string) (s
 	return string(plain), nil
 }
 
+// HasSealedWebhookSecrets distinguishes first setup from a missing deployment key.
+func (s *Store) HasSealedWebhookSecrets(ctx context.Context) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx, s.bind("SELECT EXISTS (SELECT 1 FROM outbound_webhooks WHERE secret_hmac LIKE ?)"), webhookSecretEncPref+"%").Scan(&found)
+	return found, err
+}
+
 // PrepareWebhookSecrets verifies the deployment key and seals pre-upgrade
 // values before serving or delivering. Keep one transaction so a wrong key
 // cannot leave some subscriptions encrypted under a different key.

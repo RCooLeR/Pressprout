@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RCooLeR/consent"
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/consent"
+	"github.com/google/uuid"
 )
 
 func TestConsentPublicContract(t *testing.T) {
@@ -77,12 +77,19 @@ func TestConsentPublicContract(t *testing.T) {
 		t.Fatal("legacy runtime can bypass durable consent")
 	}
 	config := get("/en/public-consent", false)
-	if len(config.AllowedServices) != 1 || config.AllowedServices[0] != "ga4" {
+	if config.ReceiptVersion != 2 || len(config.AllowedServices) != 1 || config.AllowedServices[0] != "ga4" {
 		t.Fatal("public article not eligible")
 	}
 	settings, err := store.GetConsentSetting(ctx, site)
 	must(err)
 	settings.Services = []consent.Service{{ID: "video", Name: "Video", Description: "Loads a video after marketing permission.", Provider: "Example", Category: "marketing", Kind: "iframe", Destination: "https://media.example/embed", PolicyURL: "https://media.example/privacy", Storage: []consent.Storage{}}}
+	settings, err = store.SetConsentSetting(ctx, site, settings.Version, settings)
+	must(err)
+	if c := get("/en/public-consent", false); len(c.AllowedServices) != 1 || c.AllowedServices[0] != "ga4" {
+		t.Fatal("service without a processing declaration is eligible")
+	}
+	settings.Services[0].Processing = &consent.Processing{TargetedAdvertising: true}
+	settings.Regional.BlockedServices = map[string][]string{"us": {"video"}, "us-ca": {"ga4"}}
 	_, err = store.SetConsentSetting(ctx, site, settings.Version, settings)
 	must(err)
 	config = get("/en/public-consent", false)
@@ -173,7 +180,17 @@ func TestConsentPublicContract(t *testing.T) {
 		must(json.Unmarshal(w.Body.Bytes(), &out))
 		return out
 	}
-	regional := regionalGet("192.0.2.5:1234", "US", "US-CA", "1")
+	if c := regionalGet("192.0.2.5:1234", "US", "US-CA", ""); len(c.AllowedServices) != 0 {
+		t.Fatal("parent and subdivision service exclusions did not apply")
+	}
+	if c := regionalGet("192.0.2.5:1234", "US", "US-NY", ""); len(c.AllowedServices) != 1 || c.AllowedServices[0] != "ga4" {
+		t.Fatal("sibling subdivision inherited a local service exclusion")
+	}
+	regional := regionalGet("192.0.2.5:1234", "DE", "", "1")
+	if len(regional.AllowedServices) != 0 {
+		t.Fatal("GPC allowed a sharing or marketing service")
+	}
+	regional = regionalGet("192.0.2.5:1234", "US", "US-CA", "1")
 	if regional.Region == nil || regional.Region.ProfileID != "us-ca" {
 		t.Fatal("trusted regional selection not enforced")
 	}

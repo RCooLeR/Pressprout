@@ -46,11 +46,8 @@ Commit the independent site's `go.mod` and `go.sum` after selecting its real
 distribution. The local replacement reads the checkout's current files, so a
 dirty checkout cannot be reproduced from its commit alone.
 
-Every build includes Aegrail Gate from the private module
-`github.com/RCooLeR/AegrailGate`. Set `GOPRIVATE=github.com/RCooLeR/AegrailGate`
-and give Git read access to that repository before `go mod tidy` or a build. A
-build host without Git credentials stages the module source like the core and
-points a `replace` at it; see [the Aegrail Gate guide](../../docs/aegrail-gate.md).
+Every build includes [Aegrail Gate](../../docs/aegrail-gate.md). Go fetches
+the public module `github.com/RCooLeR/AegrailGate` along with the other pinned dependencies.
 
 Record the site source revision and dirty status, the exact Pressprout source
 revision and dirty status, the core dependency and toolchain locks, the module

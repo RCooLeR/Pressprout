@@ -1,14 +1,14 @@
-import {useEffect, useMemo, useState, type ReactNode} from "react";
+import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {FormActions, ListTable, NavTabs, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {ConsentPreview, ConsentSettingsEditor, validSettings, type ConsentSettingsValue} from "@rcooler/consent-react";
-import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals, Service} from "@rcooler/consent";
+import type {Policy, RegionSelection, PrivacyRestrictions, PrivacySignals} from "@rcooler/consent";
 import {api, APIError, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import type {SiteModules} from "../settings/modules";
 import {consentMessages} from "./consent-messages";
-import {ConsentServiceCatalog, consentVendorPresets} from "./consent-service-wizard";
+import {ConsentServiceCatalog} from "./consent-service-wizard";
 import {consentWizardMessages} from "./consent-wizard-messages";
 import {listProviderIntegrations, type ProviderConnectionView, type ProviderID} from "./provider-api";
 import {languageLabel} from "../../site-language-select";
@@ -23,35 +23,11 @@ type MeasurementSetting = {enabled: boolean; measurement_id: string; version: nu
 type Receipt = {epoch: string; region?: RegionSelection; restrictions?: PrivacyRestrictions; privacy_signals?: PrivacySignals; receipt_id: string; policy_version: number; locale: string; received_at: string; choices: {preferences: boolean; analytics: boolean; marketing: boolean}};
 type TabID = "setup" | "preview" | "log";
 
-const extendedKinds = new Set([
-  "pinterest_tag", "x_pixel", "reddit_pixel", "snapchat_pixel",
-  "plausible", "matomo", "umami", "posthog", "hotjar", "cloudflare_analytics",
-]);
-
-// Validates consent settings including the extended vendor kinds added in @rcooler/consent 0.3.0
-// even when compiled against @rcooler/consent 0.2.0 during coordinated development.
-function isValidConsentDraft(draft: ConsentSettingsValue, managed: readonly Service[]): boolean {
-  if (validSettings(draft, managed)) return true;
-  const hasExtended = draft.services.some(s => extendedKinds.has(s.kind));
-  if (!hasExtended) return false;
-  for (const s of draft.services) {
-    if (!extendedKinds.has(s.kind)) continue;
-    const preset = consentVendorPresets.find(p => p.kind === s.kind);
-    if (!preset) return false;
-    if (preset.requiresTagID && (!s.tag_id || !preset.tagPattern?.test(s.tag_id))) return false;
-    if (preset.destinationMode === "required" && !s.destination) return false;
-  }
-  const normalized: ConsentSettingsValue = {
-    ...draft,
-    services: draft.services.map(s => extendedKinds.has(s.kind) ? {...s, kind: "script", tag_id: undefined} : s),
-  };
-  return validSettings(normalized, managed);
-}
-
 // The editor's "Enable consent controls" switch is the consent module: the screen shows only while
 // it is on, and saving with the switch off turns the module off (Settings › Modules).
 const editable = (setting: Settings): ConsentSettingsValue => ({
   enabled: true, notices: setting.notices, choice_ttl_days: setting.choice_ttl_days,
+  ...(setting.remember_until_change ? {remember_until_change: true} : {}),
   receipt_retention_days: setting.receipt_retention_days, services: setting.services,
   ...(setting.regional ? {regional: setting.regional} : {}),
   // Tag manager and advertising options: without them preview and validation
@@ -154,6 +130,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   const [previewWidth, setPreviewWidth] = useState<"desktop" | "phone">("desktop");
   const [saved, setSaved] = useState<Settings>();
   const [draft, setDraft] = useState<ConsentSettingsValue>();
+  const advancedPolicy = useRef<HTMLDetailsElement>(null);
   const [gaSaved, setGASaved] = useState<MeasurementSetting>();
   const [gaEnabled, setGAEnabled] = useState(false);
   const [gaID, setGAID] = useState("");
@@ -170,7 +147,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   const dirty = Boolean(saved && draft && JSON.stringify(editable(saved)) !== JSON.stringify(draft));
   const gaDirty = Boolean(gaSaved && (gaSaved.enabled !== gaEnabled || gaSaved.measurement_id !== gaID));
   const gaValid = (!gaEnabled && gaID === "") || /^G-[A-Z0-9]{1,32}$/.test(gaID);
-  const valid = Boolean(draft && isValidConsentDraft(draft, managed));
+  const valid = Boolean(draft && validSettings(draft, managed));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,6 +173,31 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
   useEffect(() => { onDirty(dirty || gaDirty); }, [dirty, gaDirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
   useEffect(() => () => onBusy(false), [onBusy]);
+
+  const edit = (value: ConsentSettingsValue) => {
+    // Service IDs are editable. Keep regional exclusions attached to the
+    // service on rename and remove dangling references on deletion.
+    const regional = value.regional;
+    if (draft && regional?.blocked_services && draft.services !== value.services) {
+      const replacements = new Map<string, string | undefined>();
+      if (value.services.length === draft.services.length) {
+        draft.services.forEach((service, i) => replacements.set(service.id, value.services[i].id));
+      } else {
+        for (const service of draft.services) {
+          if (!value.services.some(next => next.id === service.id)) replacements.set(service.id, undefined);
+        }
+      }
+      const blocked: Record<string, string[]> = {};
+      for (const [profile, ids] of Object.entries(regional.blocked_services)) {
+        const next = ids.map(id => replacements.has(id) ? replacements.get(id) : id).filter(id => id !== undefined);
+        if (next.length) blocked[profile] = next;
+      }
+      value = {...value, regional: {...regional, blocked_services: blocked}};
+    }
+    setDraft(value);
+    setSuccess(false);
+    setDisableFailure(undefined);
+  };
 
   const save = async () => {
     if (!saved || !draft || !valid || pending || gaPending || conflict) return;
@@ -308,7 +310,14 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           <PostBox title={tw("Services")}>
             <ConsentServiceCatalog
               draft={draft}
-              onChange={value => { setDraft(value); setSuccess(false); setDisableFailure(undefined); }}
+              onReview={() => {
+                const details = advancedPolicy.current;
+                if (!details) return;
+                details.open = true;
+                details.querySelector("summary")?.focus();
+                details.scrollIntoView({block: "start"});
+              }}
+              onChange={edit}
               disabled={pending || gaPending}
               gaEnabled={gaSaved ? gaEnabled : undefined}
               gaID={gaSaved ? gaID : undefined}
@@ -330,10 +339,10 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           </PostBox>
 
           <PostBox title={tw("Banner texts, regions & advanced policy")}>
-            <details className="ps-consent-advanced">
+            <details ref={advancedPolicy} className="ps-consent-advanced">
               <summary>{tw("Edit banner copy per language, privacy policy link, regional rules, or custom services.")}</summary>
               <form onSubmit={event => { event.preventDefault(); if (dirty) void save(); }}>
-                <ConsentSettingsEditor value={draft} onChange={value => { setDraft(value); setSuccess(false); setDisableFailure(undefined); }} locale={locale} disabled={pending || gaPending} managedServices={managed}/>
+                <ConsentSettingsEditor value={draft} onChange={edit} locale={locale} disabled={pending || gaPending} managedServices={managed}/>
                 <FormActions>
                   <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || !valid || pending || gaPending || conflict}>{t("Save changes")}</button>
                 </FormActions>

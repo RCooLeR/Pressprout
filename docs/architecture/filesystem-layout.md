@@ -86,6 +86,7 @@ Pressprout writes **nothing** inside its installation binary directory. All pers
 
 /var/lib/pressprout/                     # Persistent data volume (owned by pressprout:pressprout, mode 0750)
 ├── private-files/                       # --private-files-dir / PRESSPROUT_PRIVATE_FILES_DIR
+│   ├── webhook-secrets.key              # Default shared key for serve and worker. Back up separately.
 │   ├── blobs/                           # Content-addressed uploaded media originals, renditions & protected download blobs
 │   └── geoip/                           # Default location for offline GeoIP databases when --geoip-city-db is unset
 │       ├── GeoLite2-City.mmdb           # Auto-updated every 6h when MaxMind license key is configured
@@ -119,7 +120,7 @@ Pressprout writes **nothing** inside its installation binary directory. All pers
 
 | Directory / File | Flag / Env Var | Who Writes | Backed Up by `pressprout backup`? | Notes |
 | --- | --- | --- | --- | --- |
-| **Private files** | `--private-files-dir` / `PRESSPROUT_PRIVATE_FILES_DIR` | `serve`, `media`, `download`, `imagegen` | **Yes** | Stores original uploads, approved image renditions, download packages, and default `geoip/` folder. Never expose directly via nginx/Caddy — Pressprout authorizes and streams files itself. |
+| **Private files** | `--private-files-dir` / `PRESSPROUT_PRIVATE_FILES_DIR` | `serve`, `worker`, `media`, `download`, `imagegen` | **Yes** | Stores original uploads, approved image renditions, download packages, default webhook key and `geoip/` folder. Keep this directory outside the web root. Pressprout authorizes and streams files itself. |
 | **Installed themes** | `--themes-dir` / `PRESSPROUT_THEMES_DIR` | `theme install`, Desk Visual Theme Designer | **Yes** | Holds versioned theme releases (`<id>/<version>`). Keeps previous releases on disk for instant rollback. |
 | **Backups** | `--backup-dir` / `PRESSPROUT_BACKUP_DIR` | `backup`, Desk/MCP backups | No (output target) | Listed in **Settings › Operations › Backups**. Add `--backup-allow-download` to permit `.tar.gz` downloads by operators. |
 | **Import staging** | `--import-dir` / `PRESSPROUT_IMPORT_DIR` | Desk import uploads | No (ephemeral) | Defaults to a private temp directory. Set on persistent disk for large WordPress uploads/WXR files. |

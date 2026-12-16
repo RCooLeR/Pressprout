@@ -34,6 +34,7 @@ func workerCommand(output io.Writer) *cli.Command {
 		publicationHostFlag(),
 		mailAlertsConfigFlag(),
 		mailSecretsDirFlag(),
+		privateFilesDirFlag(),
 		autoMigrateFlag(),
 		workerSearchIndexFlag(),
 		&cli.BoolFlag{Name: "once", Usage: "Process due publications, outbox and mail, then run one batch of durable jobs per queue and exit"},

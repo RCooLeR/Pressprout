@@ -17,7 +17,7 @@ func TestConsentPolicyMapping(t *testing.T) {
 	setting := defaultConsentSetting()
 	for _, id := range []string{"G-A", "G-TEST123", "G-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"} {
 		policy, err := consentPolicy(contractSite, uuid.Nil, setting, MeasurementSetting{Enabled: true, ID: id, Version: 4})
-		if err != nil || policy.Version != 6 || len(policy.Services) != 1 || policy.Services[0].ID != "ga4" {
+		if err != nil || policy.Version != 7 || len(policy.Services) != 1 || policy.Services[0].ID != "ga4" {
 			t.Fatalf("GA4 mapping %q: %+v %v", id, policy, err)
 		}
 	}
@@ -63,17 +63,21 @@ func consentTagManager() consent.Service {
 func TestConsentStorageContract(t *testing.T) {
 	ctx, s, _, _ := contractStore(t, false)
 	setting, policy, err := s.ConsentPolicy(ctx, contractSite)
-	if err != nil || setting.Version != 0 || policy.Version != 2 || len(policy.Services) != 0 {
+	if err != nil || setting.Version != 0 || policy.Version != 3 || len(policy.Services) != 0 {
 		t.Fatalf("defaults: %+v %+v %v", setting, policy, err)
 	}
 	if _, err = s.SetMeasurementSetting(ctx, contractSite, 0, true, "G-TEST123"); err != nil {
 		t.Fatal(err)
 	}
 	setting, policy, err = s.ConsentPolicy(ctx, contractSite)
-	if err != nil || policy.Version != 3 || len(policy.Services) != 1 {
+	if err != nil || policy.Version != 4 || len(policy.Services) != 1 {
 		t.Fatalf("measurement mapping: %+v %v", policy, err)
 	}
 	setting.ReceiptRetentionDays = 1
+	if _, err = s.SetConsentSetting(ctx, contractSite, 0, setting); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("timed choice outlives evidence: %v", err)
+	}
+	setting.ChoiceTTLDays = 1
 	setting, err = s.SetConsentSetting(ctx, contractSite, 0, setting)
 	if err != nil || setting.Version != 1 {
 		t.Fatal(err)
@@ -232,6 +236,50 @@ func TestConsentStorageContract(t *testing.T) {
 	if err = s.VerifyConsent(ctx); err == nil {
 		t.Fatal("restore accepted malformed historical receipt")
 	}
+}
+
+func TestConsentUntilChangeContract(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	setting := defaultConsentSetting()
+	setting.RememberUntilChange = true
+	setting.ReceiptRetentionDays = 1
+	if _, err := s.SetConsentSetting(ctx, contractSite, 0, setting); err != nil {
+		t.Fatal(err)
+	}
+	setting, policy, err := s.ConsentPolicy(ctx, contractSite)
+	if err != nil || !policy.RememberUntilChange || !setting.RememberUntilChange {
+		t.Fatalf("until-change policy: %+v %v", policy, err)
+	}
+	location := consent.Location{Source: "unknown", ResolutionVersion: "storage-test"}
+	region, err := consent.ResolveRegion(policy, location)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = consent.WithRequestPrivacy(ctx, location, false)
+	when := s.now().UTC().Truncate(time.Microsecond).AddDate(0, 0, -2)
+	in := consent.Submission{EventID: uuid.NewString(), Site: policy.Site, Epoch: policy.Epoch, PolicyVersion: policy.Version,
+		Locale: "en", DecidedAt: when, Sequence: 1, Choices: consent.Choices{Analytics: true}, Region: &region,
+		PrivacySignals: &consent.PrivacySignals{}, Restrictions: &consent.Processing{}}
+	receipt, err := (ConsentReceiptStore{Store: s, Site: contractSite}).Record(ctx, policy, in, when)
+	if err != nil || !receipt.ExpiresAt.Equal(policy.ChoiceExpiry(when)) {
+		t.Fatalf("until-change acknowledgement: %v %v", receipt.ExpiresAt, err)
+	}
+	check := func(want int) {
+		t.Helper()
+		if _, err := s.PruneConsent(ctx, contractSite); err != nil {
+			t.Fatal(err)
+		}
+		if rows, err := s.ConsentReceipts(ctx, contractSite); err != nil || len(rows) != want {
+			t.Fatalf("got %d receipts, want %d: %v", len(rows), want, err)
+		}
+	}
+	check(1)
+	setting.RememberUntilChange = false
+	setting.ChoiceTTLDays = 1
+	if _, err := s.SetConsentSetting(ctx, contractSite, setting.Version, setting); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
 }
 
 func TestConsentHistoryPages(t *testing.T) {

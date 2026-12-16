@@ -79,17 +79,26 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 			}
 			_, archive = renderer.ArchivePageBinding(gate.LayoutKey)
 		}
-		_, headerGPC, _ := consent.RequestPrivacyFromContext(ctx)
+		location, headerGPC, _ := consent.RequestPrivacyFromContext(ctx)
+		selection, err := consent.ResolveRegion(currentPolicy, location)
+		if err != nil {
+			return consent.Config{}, err
+		}
+		eligible := config
+		eligible.Region = &selection
 		for _, service := range currentPolicy.Services {
 			if service.ID == "ga4" && archive {
 				continue
 			}
-			// Header restrictions narrow host eligibility independently of a
-			// visitor's category choice, which the browser still checks.
-			if !consent.ServiceAllowed(service, consent.Choices{Preferences: true, Analytics: true, Marketing: true}, consent.Processing{}, headerGPC) {
-				continue
+			eligible.AllowedServices = append(eligible.AllowedServices, service.ID)
+		}
+		// Apply profile exclusions and the header before exposing page eligibility.
+		// The browser still checks the visitor's actual choices and restrictions.
+		all := consent.Choices{Preferences: true, Analytics: true, Marketing: true}
+		for _, id := range eligible.AllowedServices {
+			if eligible.ServiceAllowed(id, all, consent.Processing{}, headerGPC) {
+				config.AllowedServices = append(config.AllowedServices, id)
 			}
-			config.AllowedServices = append(config.AllowedServices, service.ID)
 		}
 		return config, nil
 	})

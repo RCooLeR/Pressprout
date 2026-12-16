@@ -51,7 +51,7 @@ func TestMeasurementOperationsAuthorityAndCAS(t *testing.T) {
 	must(s.FenceOperationRelease(ctx, first.Release))
 	_, policy, err := s.ConsentPolicy(ctx, contractSite)
 	must(err)
-	if policy.Version != 3 || len(policy.Services) != 1 || policy.Services[0].MeasurementID != "G-FIRST" {
+	if policy.Version != 4 || len(policy.Services) != 1 || policy.Services[0].MeasurementID != "G-FIRST" {
 		t.Fatal("policy snapshot not atomic")
 	}
 	wrong := key

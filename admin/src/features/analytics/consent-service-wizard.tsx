@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
-import type {Category, Service, ServiceKind, StorageDeclaration} from "@rcooler/consent";
+import {serviceRestricted, type Category, type Service, type ServiceKind, type StorageDeclaration} from "@rcooler/consent";
 import type {ConsentSettingsValue} from "@rcooler/consent-react";
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
@@ -8,21 +8,8 @@ import {deskHref} from "../../desk/router";
 import {consentWizardMessages} from "./consent-wizard-messages";
 import {saveProviderConnection, type ProviderConnectionView, type ProviderID} from "./provider-api";
 
-export type ExtendedServiceKind =
-  | ServiceKind
-  | "pinterest_tag"
-  | "x_pixel"
-  | "reddit_pixel"
-  | "snapchat_pixel"
-  | "plausible"
-  | "matomo"
-  | "umami"
-  | "posthog"
-  | "hotjar"
-  | "cloudflare_analytics";
-
 export interface ConsentVendorPreset {
-  kind: Exclude<ExtendedServiceKind, "ga4" | "iframe" | "script" | "custom">;
+  kind: Exclude<ServiceKind, "ga4" | "iframe" | "script" | "custom">;
   group: "analytics" | "advertising" | "media";
   providerHub?: ProviderID;
   id: string;
@@ -287,6 +274,7 @@ function validHttpsURL(raw: string): boolean {
 export function ConsentServiceCatalog({
   draft,
   onChange,
+  onReview,
   disabled,
   gaEnabled,
   gaID,
@@ -304,6 +292,7 @@ export function ConsentServiceCatalog({
 }: {
   draft: ConsentSettingsValue;
   onChange: (next: ConsentSettingsValue) => void;
+  onReview: () => void;
   disabled: boolean;
   gaEnabled?: boolean;
   gaID?: string;
@@ -447,14 +436,16 @@ export function ConsentServiceCatalog({
       id: serviceID,
       name: existing?.name || activePreset.name,
       description: existing?.description || activePreset.description,
+      ...(existing?.descriptions ? {descriptions: existing.descriptions} : {}),
       provider: existing?.provider || activePreset.provider,
       category: existing?.category || activePreset.category,
-      kind: activePreset.kind as ServiceKind,
+      kind: activePreset.kind,
       ...(activePreset.requiresTagID ? {tag_id: normalizedTag} : {}),
       ...(trimmedDest ? {destination: trimmedDest} : {}),
       policy_url: existing?.policy_url || activePreset.policyURL,
       storage: existing?.storage?.length ? existing.storage : activePreset.storage,
       ...(existing?.processing ? {processing: existing.processing} : {}),
+      ...(existing?.requires_authorization ? {requires_authorization: true} : {}),
     };
     const nextServices = existing
       ? draft.services.map(s => (s.id === serviceID ? nextService : s))
@@ -511,7 +502,8 @@ export function ConsentServiceCatalog({
         const preset = presetForKind(service.kind);
         const isMedia = service.kind === "youtube" || service.kind === "google_maps" || service.kind === "iframe";
         const hub = preset?.providerHub;
-        return <div key={service.id} className="ps-consent-card">
+        const paused = serviceRestricted(service, {sale: false, sharing: false, targeted_advertising: false, sensitive_data: false});
+        return <div key={service.id} className={`ps-consent-card ${paused ? "is-off" : ""}`}>
           <div className="ps-consent-card-top">
             <span className="ps-consent-logo" style={{background: preset?.badgeBg ?? "#eef2ee", color: preset?.badgeColor ?? "#2f3d34"}}>
               {preset?.badgeText ?? service.kind.slice(0, 3).toUpperCase()}
@@ -520,11 +512,13 @@ export function ConsentServiceCatalog({
               <strong>{service.name}</strong>
               <span className="ps-consent-card-id" lang="en">{service.tag_id || service.measurement_id || service.id}</span>
             </div>
-            <span className="ps-consent-chip is-on">{t("Enabled")}</span>
+            <span className={`ps-consent-chip ${paused ? "is-off" : "is-on"}`}>{paused ? t("Paused") : t("Enabled")}</span>
           </div>
           <div className="ps-consent-card-tags">
             <span className="ps-consent-chip">{categoryLabel(service.category)}</span>
-            <span className="ps-consent-chip is-wait">{isMedia ? t("Placeholder until consent") : advanced && ["gtm", "ga4", "google_ads", "clarity", "uet"].includes(service.kind) ? t("Can load before a choice") : t("Loads only after consent")}</span>
+            {paused
+              ? <button type="button" className="ps-consent-chip is-wait" onClick={onReview}>{t("Banner texts, regions & advanced policy")}</button>
+              : <span className="ps-consent-chip is-wait">{isMedia ? t("Placeholder until consent") : advanced && ["gtm", "ga4", "google_ads", "clarity", "uet"].includes(service.kind) ? t("Can load before a choice") : t("Loads only after consent")}</span>}
           </div>
           <div className="ps-consent-card-actions">
             {preset && <button type="button" className="rc-button" disabled={disabled} onClick={() => openPreset(preset, service)}>{t("Configure")}</button>}

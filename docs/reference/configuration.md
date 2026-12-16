@@ -38,7 +38,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 
 | CLI Flag | Environment Variable | Default | Description |
 | --- | --- | --- | --- |
-| `--private-files-dir` | `PRESSPROUT_PRIVATE_FILES_DIR` | *(none)* | Root directory for uploaded media blobs, approved renditions, download packages, and default `geoip/`. |
+| `--private-files-dir` | `PRESSPROUT_PRIVATE_FILES_DIR` | *(none)* | Root directory for uploaded media blobs, approved renditions, download packages, default `geoip/` and the default webhook key. Use the same persistent directory on `serve` and `worker`. |
 | `--themes-dir` | `PRESSPROUT_THEMES_DIR` | *(none)* | Directory storing installed theme releases and Visual Theme Designer child themes. |
 | `--theme-dir` | `PRESSPROUT_THEME_DIR` | *(none)* | Local development theme directory (use with `--watch-theme`). |
 | `--theme-source` | *(CLI only)* | *(none)* | Prepared theme package to preview during development. |
@@ -101,7 +101,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--trace-retention` | `PRESSPROUT_TRACE_RETENTION` | `15m` | Retention window for sampled traces, from 1 to 1,440 whole minutes. |
 | `--mail-from` | `PRESSPROUT_MAIL_FROM` | *(recovery-from)* | Default sender mailbox for test emails from the Desk. |
 | `--mail-secrets-dir` | `PRESSPROUT_MAIL_SECRETS_DIR` | *(none)* | Set the same private absolute directory (`0700`) on `serve` and each `worker` for [site-managed mail credential files](../mail-providers.md#routing-rotation-and-operational-checks). |
-| `--webhook-secret-key-file` | `PRESSPROUT_WEBHOOK_SECRET_KEY_FILE` | *(none)* | Global flag. Set the same private file containing 32 random bytes encoded as 64 hexadecimal digits on `serve` and every `worker` for [signed outbound webhooks](../guides/platform-features.md#outbound-webhooks-tools--webhooks). |
+| `--webhook-secret-key-file` | `PRESSPROUT_WEBHOOK_SECRET_KEY_FILE` | `<private-files-dir>/webhook-secrets.key` when private storage is configured | Global override for [signed outbound webhooks](../guides/platform-features.md#outbound-webhooks-tools--webhooks). Supply the same private file containing 32 random bytes encoded as 64 hexadecimal digits on `serve` and every `worker`. Only the default file is generated automatically. |
 | `--postmark-event-username` / `--postmark-event-password-file` | `PRESSPROUT_POSTMARK_EVENT_USERNAME` / `_PASSWORD_FILE` | *(none)* | Basic-auth credentials for incoming Postmark bounce/delivery event webhooks. |
 | `--news-publication-name` | `PRESSPROUT_NEWS_PUBLICATION_NAME` | *(none)* | Enables the Google News sitemap for core Posts under this publication name. |
 | `--content-fallback-locale` / `--search-fallback-locale` | `PRESSPROUT_CONTENT_FALLBACK_LOCALE` / `PRESSPROUT_SEARCH_FALLBACK_LOCALE` | *(none)* | Fallback locale offered for missing translations or empty search results. |
