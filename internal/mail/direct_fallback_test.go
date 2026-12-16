@@ -19,7 +19,8 @@ import (
 
 func TestSiteRoutesBuiltinFallbackSelection(t *testing.T) {
 	configured := []byte(`{"version":1,"default":"provider","connections":{"provider":{"address":"smtp.example.test:587"}}}`)
-	missingToken, err := json.Marshal(filepath.Join(t.TempDir(), "missing-token"))
+	secretsDir := t.TempDir()
+	missingToken, err := json.Marshal(filepath.Join(secretsDir, "missing-token"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +42,7 @@ func TestSiteRoutesBuiltinFallbackSelection(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			fixture := &routesSnapshotFixture{snapshot: test.snapshot, err: test.err}
-			worker := NewSiteRoutes(nil, uuid.New(), nil)
+			worker := NewSiteRoutes(nil, uuid.New(), secretsDir, nil)
 			worker.store = fixture
 			before := Describe(worker, false)
 			if !before.BuiltinFallback || before.BuiltinFallbackActive || len(before.Connections) != 0 {
@@ -71,7 +72,7 @@ func TestSiteRoutesBuiltinFallbackSelection(t *testing.T) {
 
 func TestSiteRoutesBuiltinFallbackStopsWhenSnapshotFails(t *testing.T) {
 	fixture := &routesSnapshotFixture{}
-	worker := NewSiteRoutes(nil, uuid.New(), nil)
+	worker := NewSiteRoutes(nil, uuid.New(), "", nil)
 	worker.store = fixture
 	if _, err := worker.Refresh(t.Context()); err != nil {
 		t.Fatal(err)
@@ -123,7 +124,7 @@ func TestSiteRoutesBuiltinFallbackWorkerContract(t *testing.T) {
 	defer store.Close()
 	site := uuid.New()
 	key := fixtureRecoveryKey(t, "a5")
-	worker := NewSiteRoutes(store, site, key)
+	worker := NewSiteRoutes(store, site, "", key)
 	_, err = worker.Refresh(ctx)
 	must(err)
 	if !Describe(worker, false).BuiltinFallbackActive {
@@ -169,7 +170,7 @@ func TestSiteRoutesBuiltinFallbackWorkerContract(t *testing.T) {
 	}
 	_, err = store.SaveMailRoutes(ctx, site, uuid.Nil, saved.Version, nil)
 	must(err)
-	restarted := NewSiteRoutes(store, site, key)
+	restarted := NewSiteRoutes(store, site, "", key)
 	_, err = restarted.Refresh(ctx)
 	must(err)
 	if report := Describe(restarted, false); report.BuiltinFallbackActive || len(report.Connections) != 0 {

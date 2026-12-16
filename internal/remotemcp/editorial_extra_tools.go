@@ -171,7 +171,8 @@ func (s *Server) registerEditorialExtraTools(server *mcp.Server, c caller, grant
 			}
 			items, err := s.Store.ContentQualityFindings(ctx, storage.QualityQuery{
 				SiteID: s.Site, ActorID: live.ActorID, After: in.After, Limit: limit + 1,
-				Locale: in.Locale, State: in.State, Rule: in.Rule, AssignedToMe: in.AssignedToMe,
+				CredentialLocale: live.Locale,
+				Locale:           in.Locale, State: in.State, Rule: in.Rule, AssignedToMe: in.AssignedToMe,
 			})
 			if err != nil {
 				return toolFailure("Could not load quality findings."), nil
@@ -223,7 +224,8 @@ func (s *Server) registerEditorialExtraTools(server *mcp.Server, c caller, grant
 			}
 			items, err := s.Store.ContentQualityFindings(ctx, storage.QualityQuery{
 				SiteID: s.Site, ActorID: live.ActorID, ContentID: in.ContentID, After: in.After, Limit: limit + 1,
-				State: in.State, Rule: in.Rule,
+				CredentialLocale: live.Locale,
+				State:            in.State, Rule: in.Rule,
 			})
 			if err != nil {
 				return toolFailure("Could not load quality findings."), nil

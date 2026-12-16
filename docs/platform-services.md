@@ -95,6 +95,8 @@ The built-in generic SMTP transport uses Go's SMTP client, explicit TLS configur
 
 Public forms reference versioned field definitions, a constrained set of writable fields and named actions. On submit, enforce rate and size limits, validate on the server, and apply the form's declared authority. A public form that creates a submission must have no implicit authority to publish an article. Use a submission ID to prevent repeated execution after a browser retry. Store a submission and its action intents together, then send notifications through the outbox. [ACF Extended forms](https://www.acf-extended.com/features/modules/forms)
 
+`GET /api/v1/forms` and `list_public_forms` return form definitions and delivery settings only within the caller's language grant. Pagination uses the same restriction. Editing a form requires site-wide `forms` or `settings` access.
+
 In Form builder, Disable stops page access and submissions while keeping receipts, the pinned schema and delivery settings. Delete is available only for forms without retained receipts. Both `POST /api/v1/forms/{key}/disable` and `DELETE /api/v1/forms/{key}` require a JSON body with `expected_version` from the form list. If the form changed, refresh and review it before trying again. Reusing a deleted key advances its version so an old page cannot submit to its replacement.
 
 ### reCAPTCHA for public forms

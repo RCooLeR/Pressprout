@@ -37,6 +37,12 @@ func TestUserFieldEditionsCLIAndHTTPContract(t *testing.T) {
 		return id, &http.Cookie{Name: "__Host-pressprout", Value: login.Token}
 	}
 	_, owner := account("field-admin", access.Admin, true)
+	for _, area := range []string{"settings", "users"} {
+		_, err := store.SetSiteRole(ctx, site, "custom:"+area, "Manage "+area, []string{area}, 0)
+		must(err)
+	}
+	_, settings := account("field-settings", "custom:settings", false)
+	_, users := account("field-users", "custom:users", false)
 	member, session := account("member", access.Editor, false)
 	_, other := account("another-member", access.Editor, false)
 	install := storage.InstalledSite{SiteID: site, HostID: host}
@@ -68,6 +74,14 @@ func TestUserFieldEditionsCLIAndHTTPContract(t *testing.T) {
 	raw, err = json.Marshal(map[string][]storage.FieldValue{"values": {value}})
 	must(err)
 	putFieldValues(t, first, owner, staff+"byline", `"1.0"`, raw, 200)
+	t.Run("private editions require user management", func(t *testing.T) {
+		first.do(t, settings, "GET", "/api/v1/user-field-groups", nil, 0, 200, nil)
+		first.do(t, settings, "GET", staff+"byline", nil, 0, 403, nil)
+		first.do(t, settings, "HEAD", staff+"byline", nil, 0, 403, nil)
+		putFieldValues(t, first, settings, staff+"byline", `"1.1"`, raw, 403)
+		first.do(t, users, "GET", "/api/v1/user-field-groups", nil, 0, 200, nil)
+		first.do(t, users, "GET", staff+"byline", nil, 0, 200, nil)
+	})
 	putFieldValues(t, second, owner, staff+"byline", `"1.0"`, raw, 409)
 	putFieldValues(t, second, owner, staff+"reading", `"1.0"`, []byte(`{"values":[]}`), 200)
 	putFieldValues(t, second, session, staff+"byline", `"1.1"`, raw, 403)

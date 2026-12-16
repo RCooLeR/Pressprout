@@ -101,7 +101,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "authenticator-key-file", Usage: "File containing a base64 AES-256 key for local authenticator enrollment", Sources: cli.EnvVars("PRESSPROUT_AUTHENTICATOR_KEY_FILE")},
 			&cli.StringFlag{Name: "account-recovery-from", Usage: "Sender mailbox for password reset emails", Sources: cli.EnvVars("PRESSPROUT_ACCOUNT_RECOVERY_FROM")},
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
-			&cli.StringFlag{Name: "mail-secrets-dir", Usage: "Absolute private directory for write-only mail credential files managed from the desk", Sources: cli.EnvVars("PRESSPROUT_MAIL_SECRETS_DIR")},
+			mailSecretsDirFlag(),
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {

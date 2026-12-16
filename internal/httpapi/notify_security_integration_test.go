@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -111,6 +113,20 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 		request("PUT", "/api/v1/mail/settings", operator, "", map[string]any{"expected_version": 0, "notification_sender": "", "locale": "uk"}, 409)
 	})
 
+	t.Run("mail credentials stay inside the configured directory", func(t *testing.T) {
+		outside := filepath.Join(t.TempDir(), "other")
+		must(os.WriteFile(outside, []byte("fixture"), 0600))
+		var probe mail.ProbeResult
+		decodeBody(request("POST", "/api/v1/mail/routes/test-connection", operator, "",
+			mail.ProbeRequest{Transport: "postmark", TokenFile: outside}, 200), &probe)
+		if probe.OK || probe.Stage != "credentials" || strings.Contains(probe.Detail, outside) {
+			t.Error("probe accepted or disclosed an unapproved file")
+		}
+		document := map[string]any{"version": 1, "default": "primary", "connections": map[string]any{
+			"primary": map[string]any{"address": "smtp.example.test:587", "username": "mailer", "password_file": outside}}}
+		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 0, "document": document}, 422)
+	})
+
 	t.Run("mail routes", func(t *testing.T) {
 		secret := map[string]any{"version": 1, "default": "primary", "connections": map[string]any{"primary": map[string]any{
 			"address": "smtp.example.test:587", "username": "mailer", "password": "hunter2"}}}
@@ -121,12 +137,13 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 		relative := map[string]any{"version": 1, "default": "primary", "connections": map[string]any{"primary": map[string]any{
 			"address": "smtp.example.test:587", "username": "mailer", "password_file": "smtp-password"}}}
 		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 0, "document": relative}, 422)
+		passwordFile := filepath.Join(api.mailSecretsDir, "smtp-password")
 		document := map[string]any{"version": 1, "default": "primary", "connections": map[string]any{"primary": map[string]any{
-			"address": "smtp.example.test:587", "username": "mailer", "password_file": "/run/secrets/smtp-password"}}}
+			"address": "smtp.example.test:587", "username": "mailer", "password_file": passwordFile}}}
 		reply = request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 0, "document": document}, 200)
 		var routes storage.MailRoutes
 		decodeBody(reply, &routes)
-		if routes.Version != 1 || !strings.Contains(string(routes.Document), "/run/secrets/smtp-password") {
+		if routes.Version != 1 || !strings.Contains(string(routes.Document), "smtp-password") {
 			t.Fatalf("routes: %+v", routes)
 		}
 		request("PUT", "/api/v1/mail/routes", operator, "", map[string]any{"expected_version": 0, "document": document}, 409)
@@ -169,7 +186,7 @@ func TestNotifySecurityHTTPContract(t *testing.T) {
 			t.Fatal("only rotation of a referenced file should advance the routes version")
 		}
 		request("DELETE", endpoint, operator, "", nil, 409)
-		restarted, err := mail.LoadSiteRoutes(routes.Document, nil)
+		restarted, err := mail.LoadSiteRoutes(routes.Document, api.mailSecretsDir, nil)
 		must(err)
 		if key, _ := restarted.Route("sender@example.test"); key != "primary" {
 			t.Fatal("primary route unavailable on restart")

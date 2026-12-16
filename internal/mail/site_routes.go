@@ -16,6 +16,7 @@ import (
 type SiteRoutes struct {
 	store       siteRoutesReader
 	siteID      uuid.UUID
+	secretsDir  string
 	recoveryKey *RecoveryKey
 
 	refreshMu       sync.Mutex
@@ -35,8 +36,8 @@ type siteRoutesReader interface {
 // NewSiteRoutes prepares automatic delivery; call Refresh to read the site's
 // authoritative routes before sending. Saving then removing routes disables
 // the built-in fallback, including after a worker restart.
-func NewSiteRoutes(store *storage.Store, siteID uuid.UUID, recoveryKey *RecoveryKey) *SiteRoutes {
-	return &SiteRoutes{store: store, siteID: siteID, recoveryKey: recoveryKey,
+func NewSiteRoutes(store *storage.Store, siteID uuid.UUID, secretsDir string, recoveryKey *RecoveryKey) *SiteRoutes {
+	return &SiteRoutes{store: store, siteID: siteID, secretsDir: secretsDir, recoveryKey: recoveryKey,
 		builtinFallback: &Routes{defaultKey: "built-in-direct", site: true,
 			connections: map[string]namedConnection{"built-in-direct": {transport: &directTransport{recoveryKey: recoveryKey}}}}}
 }
@@ -69,7 +70,7 @@ func (s *SiteRoutes) Refresh(ctx context.Context) (bool, error) {
 	var routes *Routes
 	problem := ""
 	if snapshot.Version != 0 {
-		if routes, err = LoadSiteRoutes(snapshot.Document, s.recoveryKey); err != nil {
+		if routes, err = LoadSiteRoutes(snapshot.Document, s.secretsDir, s.recoveryKey); err != nil {
 			// Configuration errors name at most a connection key, never a
 			// host, username, path or secret.
 			routes, problem = nil, err.Error()
