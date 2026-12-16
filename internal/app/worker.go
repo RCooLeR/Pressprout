@@ -87,6 +87,9 @@ func workerCommand(output io.Writer) *cli.Command {
 			if err := store.CheckReady(ctx); err != nil {
 				return err
 			}
+			if err := prepareWebhookSecrets(ctx, c, store); err != nil {
+				return err
+			}
 			if siteID == uuid.Nil {
 				site, err := installedIdentity(ctx, store, "--site-id")
 				if err != nil {

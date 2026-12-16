@@ -2,11 +2,63 @@ package storage
 
 import (
 	"database/sql"
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+func TestWebhookSecretUpgradeContract(t *testing.T) {
+	ctx, store, _, _ := contractStore(t, false)
+	site := uuid.New()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	input := OutboundWebhookInput{Name: "Upgrade", TargetURL: "https://example.com/hook", Events: []string{"content.published"}}
+	hook, err := store.CreateWebhook(ctx, site, input)
+	must(err)
+	input.Secret = strings.Repeat("s", 128)
+	if _, err := store.UpdateWebhook(ctx, site, hook.WebhookID, hook.UpdatedAt, input); !errors.Is(err, ErrWebhookSecretKey) {
+		t.Fatal("rotation without a key was not refused")
+	}
+	// Simulate a pre-upgrade subscription, without changing the public revision.
+	_, err = store.db.ExecContext(ctx, store.bind("UPDATE outbound_webhooks SET secret_hmac=? WHERE site_id=? AND webhook_id=?"),
+		input.Secret, store.id(site), store.id(hook.WebhookID))
+	must(err)
+	if _, _, err := store.ReadWebhookWithSecret(ctx, site, hook.WebhookID); !errors.Is(err, ErrWebhookSecretKey) {
+		t.Fatal("unsealed subscription was delivered")
+	}
+	key := []byte("0123456789abcdef0123456789abcdef")
+	store.SetWebhookSecretKey(key)
+	must(store.PrepareWebhookSecrets(ctx))
+	must(store.PrepareWebhookSecrets(ctx))
+	loaded, opened, err := store.ReadWebhookWithSecret(ctx, site, hook.WebhookID)
+	must(err)
+	if opened != input.Secret || !loaded.UpdatedAt.Equal(hook.UpdatedAt) {
+		t.Fatal("migration changed the secret or the subscription revision")
+	}
+	store.SetWebhookSecretKey([]byte(strings.Repeat("b", 32)))
+	if err := store.PrepareWebhookSecrets(ctx); err == nil {
+		t.Fatal("accepted the wrong deployment key")
+	}
+	store.SetWebhookSecretKey(key)
+	input.Secret = strings.Repeat("r", 128)
+	updated, err := store.UpdateWebhook(ctx, site, hook.WebhookID, hook.UpdatedAt, input)
+	must(err)
+	input.Secret = ""
+	_, err = store.UpdateWebhook(ctx, site, hook.WebhookID, updated.UpdatedAt, input)
+	must(err)
+	_, opened, err = store.ReadWebhookWithSecret(ctx, site, hook.WebhookID)
+	must(err)
+	if opened != strings.Repeat("r", 128) {
+		t.Fatal("rotation or preservation changed the signing secret")
+	}
+}
 
 func TestWebhooksAndAuditFeedContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
@@ -19,6 +71,12 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 		}); err != ErrInvalid {
 			t.Fatalf("CreateWebhook(%q) err = %v, want ErrInvalid", bad, err)
 		}
+	}
+
+	if _, err := store.CreateWebhook(ctx, site, OutboundWebhookInput{
+		Name: "Signed", TargetURL: "https://example.com/hook", Events: []string{"content.published"}, Secret: "test-value",
+	}); err == nil {
+		t.Fatal("signed webhook accepted without a sealing key")
 	}
 
 	// Sealed signing secrets are stored as ciphertext and round-trip cleanly (P2-12).
@@ -43,7 +101,7 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 	}
 	_, openedSecret, err := store.ReadWebhookWithSecret(ctx, site, hook.WebhookID)
 	if err != nil || openedSecret != "top-secret" {
-		t.Fatalf("ReadWebhookWithSecret = %q, err=%v", openedSecret, err)
+		t.Fatalf("signing secret round trip failed, err=%v", err)
 	}
 
 	// Event fan-out enqueues once per subscribed enabled webhook with deduplication (P1-08).
