@@ -1119,7 +1119,20 @@
     "404 counts cover {from} to {to}.": "Liczby błędów 404 obejmują okres od {from} do {to}.",
     "All listed paths are hidden by the bot filter.": "Filtr botów ukrywa wszystkie ścieżki z listy.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Ranking obejmuje do 100 ścieżek. Plik CSV w Narzędziach zawiera wszystkie zachowane ścieżki.",
-    "404 history has expired for this period.": "Historia błędów 404 z tego okresu nie jest już przechowywana."
+    "404 history has expired for this period.": "Historia błędów 404 z tego okresu nie jest już przechowywana.",
+    "Excluded IP addresses": "Wykluczone adresy IP",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Jeden adres IPv4/IPv6 lub zakres CIDR w wierszu. Pasujące żądania pomijają własne statystyki, zliczanie błędów 404, anonimową pamięć podręczną HTML oraz opcjonalne tagi zewnętrzne (GA4, Clarity, Cloudflare). Zmiany trafiają na wszystkie serwery w ciągu 15 sekund.",
+    "Add my current IP ({ip})": "Dodaj mój bieżący adres IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "Twój bieżący adres IP ({ip}) jest wykluczony.",
+    "Your current IP: {ip}": "Twój bieżący adres IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Wykluczenia na poziomie serwera (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Wyklucz tę przeglądarkę",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Ustawia trwały własny plik cookie w tej przeglądarce, dzięki czemu Twoje wizyty pozostają wykluczone nawet po wylogowaniu lub zmianie adresu IP.",
+    "Do not count visits from this browser": "Nie zliczaj wizyt z tej przeglądarki",
+    "This browser carries the exclusion cookie ({cookie}).": "Ta przeglądarka ma ustawiony plik cookie wykluczenia ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Panel działa na innym hoście niż witryna publiczna, więc ten plik cookie dotyczy tylko hosta panelu. Dla witryny publicznej użyj listy wykluczonych adresów IP.",
+    "Could not update browser exclusion.": "Nie udało się zaktualizować wykluczenia przeglądarki.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Wizyty zalogowanego personelu, wykluczonych adresów IP lub wykluczonych przeglądarek."
   },
   "features/content/library/library-messages": {
     "All": "Wszystkie",

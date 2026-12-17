@@ -1616,7 +1616,20 @@
     "404 counts cover {from} to {to}.": "De tellingen van 404-fouten bestrijken de periode van {from} tot {to}.",
     "All listed paths are hidden by the bot filter.": "Het botfilter verbergt alle vermelde paden.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "De ranglijst bevat maximaal 100 paden. Het CSV-bestand onder Hulpmiddelen bevat alle bewaarde paden.",
-    "404 history has expired for this period.": "De bewaartermijn voor de geschiedenis van 404-fouten uit deze periode is verstreken."
+    "404 history has expired for this period.": "De bewaartermijn voor de geschiedenis van 404-fouten uit deze periode is verstreken.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Bezoeken van ingelogd personeel, uitgesloten IP-adressen of uitgesloten browsers.",
+    "Excluded IP addresses": "Uitgesloten IP-adressen",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Eén IPv4/IPv6-adres of CIDR-bereik per regel. Overeenkomende verzoeken slaan eigen statistieken, 404-tellingen, anonieme HTML-caching en optionele externe tags (GA4, Clarity, Cloudflare) over. Wijzigingen bereiken elke server binnen 15 seconden.",
+    "Add my current IP ({ip})": "Mijn huidige IP toevoegen ({ip})",
+    "Your current IP ({ip}) is excluded.": "Je huidige IP ({ip}) is uitgesloten.",
+    "Your current IP: {ip}": "Je huidige IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Serverbrede uitsluitingen (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Deze browser uitsluiten",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Plaatst een langdurige first-party cookie in deze browser zodat je bezoeken uitgesloten blijven, ook na uitloggen of wanneer je IP-adres verandert.",
+    "Do not count visits from this browser": "Bezoeken vanuit deze browser niet meetellen",
+    "This browser carries the exclusion cookie ({cookie}).": "Deze browser heeft de uitsluitingscookie ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Het beheerpaneel draait op een andere host dan de publieke site, dus deze cookie geldt alleen voor het paneel. Gebruik uitgesloten IP-adressen voor de publieke site.",
+    "Could not update browser exclusion.": "Kon de browseruitsluiting niet bijwerken."
   },
   "features/content/library/library-messages": {
     "All": "Alle",

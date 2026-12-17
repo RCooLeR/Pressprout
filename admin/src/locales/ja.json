@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "404 の集計期間は {from} から {to} までです。",
     "All listed paths are hidden by the bot filter.": "一覧のすべてのパスがボットフィルターで非表示になっています。",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "一覧には上位 100 件までのパスが表示されます。「ツール」の CSV には保存されているすべてのパスが含まれます。",
-    "404 history has expired for this period.": "この期間の 404 履歴は保存期限を過ぎています。"
+    "404 history has expired for this period.": "この期間の 404 履歴は保存期限を過ぎています。",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "ログイン中のスタッフ、除外IPアドレス、または除外ブラウザからのアクセス。",
+    "Excluded IP addresses": "除外IPアドレス",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "1行につき1つのIPv4/IPv6アドレスまたはCIDR範囲を入力します。一致するリクエストは独自統計、404計測、匿名HTMLキャッシュ、および外部タグ（GA4、Clarity、Cloudflare）を除外します。変更は15秒以内に全サーバーへ反映されます。",
+    "Add my current IP ({ip})": "現在のIPを追加 ({ip})",
+    "Your current IP ({ip}) is excluded.": "現在のIP ({ip}) は除外されています。",
+    "Your current IP: {ip}": "現在のIP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "サーバー全体の除外設定 (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "このブラウザを除外",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "このブラウザに長期のファーストパーティCookieを設定し、サインアウト後やIPアドレス変更後も訪問が計測されないようにします。",
+    "Do not count visits from this browser": "このブラウザからの訪問を計測しない",
+    "This browser carries the exclusion cookie ({cookie}).": "このブラウザには除外Cookie ({cookie}) が設定されています。",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "管理画面は公開サイトとは別のホストで動作しているため、このCookieは管理画面のオリジンのみに適用されます。公開サイトには除外IPアドレスを使用してください。",
+    "Could not update browser exclusion.": "ブラウザの除外設定を更新できませんでした。"
   },
   "features/content/library/library-messages": {
     "All": "すべて",

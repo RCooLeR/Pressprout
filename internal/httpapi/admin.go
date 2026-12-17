@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
@@ -90,6 +91,7 @@ type API struct {
 	privateFilesDir              string
 	imageGeneration              *imagegen.Service
 	providerAnalytics            *provideranalytics.Service
+	analyticsExclusions          *analytics.ExclusionFilter
 	currentTheme                 func(context.Context) (*rendering.Renderer, error)
 	themes                       *themes.Repository
 	publicHandler                http.Handler
@@ -184,6 +186,9 @@ type Config struct {
 	MailSecretsDir string
 	// SecurityEvents records refused sign-in and recovery attempts; nil records none.
 	SecurityEvents SecurityEventSink
+	// AnalyticsExclusions holds deployment- and site-level IP prefixes excluded
+	// from first-party statistics, 404 counts and optional vendor tags.
+	AnalyticsExclusions *analytics.ExclusionFilter
 	// ImportJobs is the background WordPress import worker; nil disables desk import jobs.
 	ImportJobs *importjob.Runner
 
@@ -226,6 +231,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 		return nil, err
 	}
 	api.securityAdmin, api.ipAccess, api.trustedProxies, api.proxyConfig, api.geoIP = c.SecurityAdmin, c.IPAccess, c.TrustedProxies, c.ProxyConfig, c.GeoIP
+	api.analyticsExclusions = c.AnalyticsExclusions
 	api.operationalEnvDefaults, api.onOperationalSettingsChanged = c.OperationalEnvDefaults, c.OnOperationalSettingsChanged
 	api.geoIPUpdater, api.geoIPLicenseKeyFile, api.geoIPLicenseKeyWritable = c.GeoIPUpdater, c.GeoIPLicenseKeyFile, c.GeoIPLicenseKeyWritable
 	api.recaptchaSecretConfigured = c.RecaptchaSecretConfigured

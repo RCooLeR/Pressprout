@@ -201,3 +201,20 @@ pressprout healthcheck --url http://127.0.0.1:8081/readyz
 # Scrape Prometheus metrics from the private ops listener
 curl -s http://127.0.0.1:8081/metrics
 ```
+
+In addition to Go runtime, database pool, HTML cache, log, Remote MCP, HTTP latency histogram, and job queue metrics, `/metrics` exposes bounded-cardinality site identity and first-party analytics metrics suitable for fleet-wide Prometheus/Grafana dashboards:
+
+- **Site identity**: `pressprout_site_info{public_origin,environment}` (`1`).
+- **Live counters (monotonic since process start)**:
+  - `pressprout_analytics_views_total{kind="article|listing"}`
+  - `pressprout_analytics_views_by_source_total{source="direct|internal|search|social|other"}`
+  - `pressprout_analytics_searches_total{result="matched|empty"}`
+  - `pressprout_analytics_bot_requests_total`
+  - `pressprout_analytics_excluded_requests_total{reason="staff|browser_cookie|ip|privacy|prefetch"}`
+  - `pressprout_analytics_not_found_total`
+- **Persisted rolling-window gauges** (aggregated from SQL in the site time zone and cached for 60 seconds, so values survive restarts; `window` is `today`, `7d`, or `30d`):
+  - `pressprout_analytics_module_enabled` (`1` or `0`)
+  - `pressprout_analytics_period_views{window}`, `pressprout_analytics_period_article_views{window}`, `pressprout_analytics_period_listing_views{window}`
+  - `pressprout_analytics_period_entrances{window}`, `pressprout_analytics_period_search_views{window}`, `pressprout_analytics_period_social_views{window}`, `pressprout_analytics_period_direct_views{window}`, `pressprout_analytics_period_referred_views{window}`
+  - `pressprout_analytics_period_searches{window}`, `pressprout_analytics_period_empty_searches{window}`
+  - `pressprout_analytics_period_bot_requests{window}`, `pressprout_analytics_period_not_found{window}`

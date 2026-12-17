@@ -1616,7 +1616,20 @@
     "404 counts cover {from} to {to}.": "404-virheiden määrät koskevat ajanjaksoa {from}–{to}.",
     "All listed paths are hidden by the bot filter.": "Bottisuodatin piilottaa kaikki luettelon polut.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Luettelossa on enintään 100 polkua. Työkalut-osion CSV-tiedostossa ovat kaikki säilytetyt polut.",
-    "404 history has expired for this period.": "Tämän ajanjakson 404-virhehistorian säilytysaika on päättynyt."
+    "404 history has expired for this period.": "Tämän ajanjakson 404-virhehistorian säilytysaika on päättynyt.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Kirjautuneen henkilökunnan, poissuljettujen IP-osoitteiden tai poissuljettujen selainten käynnit.",
+    "Excluded IP addresses": "Poissuljetut IP-osoitteet",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Yksi IPv4/IPv6-osoite tai CIDR-alue riviä kohden. Vastaavat pyynnöt ohittavat tilastot, 404-laskennan, anonyymin HTML-välimuistin ja valinnaiset kolmannen osapuolen tunnisteet (GA4, Clarity, Cloudflare). Muutokset tavoittavat kaikki palvelimet 15 sekunnissa.",
+    "Add my current IP ({ip})": "Lisää nykyinen IP-osoitteeni ({ip})",
+    "Your current IP ({ip}) is excluded.": "Nykyinen IP-osoitteesi ({ip}) on poissuljettu.",
+    "Your current IP: {ip}": "Nykyinen IP-osoitteesi: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Palvelintason poissulkemiset (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Sulje tämä selain pois",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Asettaa tähän selaimeen pitkäikäisen evästeen, jotta käyntisi pysyvät poissuljettuina myös uloskirjautumisen tai IP-osoitteen vaihtumisen jälkeen.",
+    "Do not count visits from this browser": "Älä laske tämän selaimen käyntejä",
+    "This browser carries the exclusion cookie ({cookie}).": "Tässä selaimessa on poissulkemiseväste ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Hallintapaneeli toimii eri isäntänimellä kuin julkinen sivusto, joten tämä eväste koskee vain hallintapaneelia. Käytä julkiselle sivustolle poissuljettuja IP-osoitteita.",
+    "Could not update browser exclusion.": "Selaimen poissulkemista ei voitu päivittää."
   },
   "features/content/library/library-messages": {
     "All": "Kaikki",

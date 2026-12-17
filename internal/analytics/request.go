@@ -31,6 +31,15 @@ const (
 	bot
 )
 
+const (
+	exclusionNone          = ""
+	exclusionStaff         = "staff"
+	exclusionBrowserCookie = "browser_cookie"
+	exclusionIP            = "ip"
+	exclusionPrivacy       = "privacy"
+	exclusionPrefetch      = "prefetch"
+)
+
 // Tokens found in the user agents of crawlers, link previews, feed readers,
 // monitors, command-line clients and automated browsers.
 var botTokens = []string{
@@ -43,23 +52,43 @@ var botTokens = []string{
 // classify decides whether a request that produced a page counts as a view.
 // The user agent is read here and never kept.
 func classify(r *http.Request) decision {
-	if r.Method != http.MethodGet || r.Header.Get("DNT") == "1" || r.Header.Get("Sec-GPC") == "1" || prefetch(r) {
-		return skipped
+	verdict, _ := classifyRequest(r, IsExcludedIP(r.Context()))
+	return verdict
+}
+
+func classifyRequest(r *http.Request, excludedIP bool) (decision, string) {
+	if r == nil || r.Method != http.MethodGet {
+		return skipped, exclusionNone
+	}
+	if HasStaffCredentials(r) {
+		return skipped, exclusionStaff
+	}
+	if HasNoTrackCookie(r) {
+		return skipped, exclusionBrowserCookie
+	}
+	if excludedIP {
+		return skipped, exclusionIP
+	}
+	if r.Header.Get("DNT") == "1" || r.Header.Get("Sec-GPC") == "1" {
+		return skipped, exclusionPrivacy
+	}
+	if prefetch(r) {
+		return skipped, exclusionPrefetch
 	}
 	if dest := r.Header.Get("Sec-Fetch-Dest"); dest != "" && dest != "document" {
-		return skipped
+		return skipped, exclusionPrefetch
 	}
 	agent := r.UserAgent()
 	if !strings.HasPrefix(agent, "Mozilla/") || !strings.Contains(r.Header.Get("Accept"), "text/html") {
-		return bot
+		return bot, exclusionNone
 	}
 	agent = strings.ToLower(agent)
 	for _, token := range botTokens {
 		if strings.Contains(agent, token) {
-			return bot
+			return bot, exclusionNone
 		}
 	}
-	return counted
+	return counted, exclusionNone
 }
 
 func prefetch(r *http.Request) bool {

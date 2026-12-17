@@ -3,15 +3,19 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"github.com/RCooLeR/Pressprout/internal/access"
-	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
-	"github.com/RCooLeR/Pressprout/internal/downloads"
-	"github.com/RCooLeR/Pressprout/internal/storage"
-	"github.com/google/uuid"
 	"io"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/analytics"
+	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
+	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) registerAnalytics() {
@@ -26,6 +30,8 @@ func (a *API) registerAnalytics() {
 	a.mux.HandleFunc("GET /api/v1/analytics/export.csv", a.auth(a.analyticsExportCSV))
 	a.mux.HandleFunc("GET /api/v1/analytics/settings", a.auth(a.analyticsSettings))
 	a.mux.HandleFunc("PUT /api/v1/analytics/settings", a.auth(a.analyticsSettings))
+	a.mux.HandleFunc("GET /api/v1/analytics/browser-exclusion", a.auth(a.analyticsBrowserExclusion))
+	a.mux.HandleFunc("PUT /api/v1/analytics/browser-exclusion", a.auth(a.analyticsBrowserExclusion))
 }
 
 // canViewAnalytics reports whether a principal may read site statistics.
@@ -161,17 +167,29 @@ func (a *API) writeAnalyticsSettings(w http.ResponseWriter, r *http.Request, aut
 		return
 	}
 	var input struct {
-		NotFoundMonitor *bool `json:"not_found_monitor"`
+		NotFoundMonitor *bool   `json:"not_found_monitor"`
+		ExcludedIPs     *string `json:"excluded_ips"`
 	}
-	if !decode(w, r, &input, 1<<10) {
+	if !decode(w, r, &input, 16<<10) {
 		return
 	}
 	if input.NotFoundMonitor == nil {
 		problem(w, 422, "not-found-monitor", "Choose whether to run the 404 monitor.")
 		return
 	}
-	result, err := a.analyticsService().WriteSettings(ctx, authority, expected, storage.AnalyticsSetting{NotFoundMonitor: *input.NotFoundMonitor})
+	nextSetting := storage.AnalyticsSetting{
+		NotFoundMonitor: *input.NotFoundMonitor,
+		KeepExcludedIPs: input.ExcludedIPs == nil,
+	}
+	if input.ExcludedIPs != nil {
+		nextSetting.ExcludedIPs = *input.ExcludedIPs
+	}
+	result, err := a.analyticsService().WriteSettings(ctx, authority, expected, nextSetting)
 	if err != nil {
+		if errors.Is(err, storage.ErrInvalid) {
+			problem(w, 422, "excluded-ips", "Enter valid IPv4 or IPv6 addresses or CIDR prefixes, one per line (up to 256 entries).")
+			return
+		}
 		analyticsFailure(w, err)
 		return
 	}
@@ -183,6 +201,9 @@ func (a *API) writeAnalyticsSettings(w http.ResponseWriter, r *http.Request, aut
 		w.Header().Set("ETag", versionTag(result.Setting.Version))
 		problem(w, 409, "stale", "Statistics settings have changed. Reload them before saving again.")
 		return
+	}
+	if a.analyticsExclusions != nil {
+		a.analyticsExclusions.SetSiteExcludedIPs(result.Setting.ExcludedIPs)
 	}
 	body, err := analyticsservice.EncodeAndFence(ctx, a.analyticsService(), analyticsservice.Result[storage.AnalyticsSetting]{Data: result.Setting, Release: result.Release})
 	if err != nil {
@@ -240,6 +261,73 @@ func (a *API) analyticsSettings(w http.ResponseWriter, r *http.Request, p access
 		op = "setAnalyticsSettings"
 	}
 	a.sessionAnalytics(w, r, p, op)
+}
+
+func (a *API) analyticsBrowserExclusion(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !canViewAnalytics(p) {
+		problem(w, http.StatusForbidden, "forbidden", "Statistics access requires a site-wide analytics grant.")
+		return
+	}
+	cookieName := analytics.NoTrackCookieName
+	if a.origin.Scheme == "http" {
+		cookieName = analytics.NoTrackDevCookieName
+	}
+	excluded := analytics.HasNoTrackCookie(r)
+	if r.Method == http.MethodPut {
+		var input struct {
+			Excluded *bool `json:"excluded"`
+		}
+		if !decode(w, r, &input, 1<<10) {
+			return
+		}
+		if input.Excluded == nil {
+			problem(w, http.StatusUnprocessableEntity, "excluded", "Choose whether to exclude this browser.")
+			return
+		}
+		cookie := &http.Cookie{
+			Name:     cookieName,
+			Path:     "/",
+			HttpOnly: true,
+			Secure:   a.origin.Scheme == "https",
+			SameSite: http.SameSiteLaxMode,
+		}
+		if *input.Excluded {
+			cookie.Value = "1"
+			cookie.MaxAge = 365 * 24 * 60 * 60
+		} else {
+			cookie.MaxAge = -1
+		}
+		http.SetCookie(w, cookie)
+		excluded = *input.Excluded
+	}
+	client := httpserver.ClientIP(r)
+	if !client.IsValid() && a.proxyConfig != nil {
+		client = a.proxyConfig.Resolve(r)
+	}
+	if !client.IsValid() {
+		client = httpserver.TransportPeer(r)
+	}
+	clientAddress := ""
+	clientIPExcluded := false
+	envExcludedIPs := ""
+	if client.IsValid() {
+		clientAddress = client.String()
+	}
+	if a.analyticsExclusions != nil {
+		envExcludedIPs = a.analyticsExclusions.EnvExcludedIPs()
+		if client.IsValid() {
+			clientIPExcluded = a.analyticsExclusions.ExcludedIP(client)
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, map[string]any{
+		"excluded":           excluded,
+		"cookie_name":        cookieName,
+		"shared_origin":      *a.origin == *a.publicOrigin,
+		"client_address":     clientAddress,
+		"client_ip_excluded": clientIPExcluded,
+		"env_excluded_ips":   envExcludedIPs,
+	})
 }
 
 // Retained internal report name for existing native integration assertions.

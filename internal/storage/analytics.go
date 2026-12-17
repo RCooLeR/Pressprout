@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -30,6 +31,9 @@ const (
 	AnalyticsMaxRangeDays        = AnalyticsRetentionDays + 1
 	AnalyticsMaxTranslationItems = 1024
 	AnalyticsExportMaxRows       = 100000
+	// MaxAnalyticsExcludedIPs bounds the per-site analytics IP/CIDR exclusion list.
+	MaxAnalyticsExcludedIPs     = 256
+	MaxAnalyticsExcludedIPBytes = 8192
 
 	analyticsDailyReferrers = 500
 	analyticsDailyTerms     = 500
@@ -178,12 +182,69 @@ type AnalyticsDayBatch struct {
 	Searches  []AnalyticsSearchCount
 }
 
-// AnalyticsSetting reports whether the public server runs the 404 monitor
-// while the analytics module is on; statistics follow the module alone. A site
-// without a saved setting runs it (Version 0).
+// AnalyticsSetting reports whether the public server runs the 404 monitor and
+// which client IP addresses or CIDR ranges are excluded from first-party
+// analytics, 404 monitoring and optional vendor tags while the analytics module
+// is on; statistics collection itself follows the module alone. A site without
+// a saved setting runs the 404 monitor with no excluded IPs (Version 0).
 type AnalyticsSetting struct {
-	NotFoundMonitor bool  `json:"not_found_monitor"`
-	Version         int64 `json:"version"`
+	NotFoundMonitor bool   `json:"not_found_monitor"`
+	ExcludedIPs     string `json:"excluded_ips"`
+	Version         int64  `json:"version"`
+	// KeepExcludedIPs preserves the currently stored ExcludedIPs during a write
+	// when a caller omitted the field (for example an older HTTP/MCP client).
+	KeepExcludedIPs bool `json:"-"`
+}
+
+// ParseAnalyticsExcludedIPs validates and normalizes a newline-, comma- or
+// whitespace-separated list of IPv4/IPv6 addresses and CIDR prefixes. Single
+// addresses format without a /32 or /128 suffix and duplicates are removed.
+func ParseAnalyticsExcludedIPs(raw string) (string, []netip.Prefix, error) {
+	if len(raw) > MaxAnalyticsExcludedIPBytes || !utf8.ValidString(raw) {
+		return "", nil, ErrInvalid
+	}
+	var prefixes []netip.Prefix
+	var lines []string
+	seen := make(map[netip.Prefix]bool)
+	for token := range strings.FieldsFuncSeq(raw, func(r rune) bool {
+		return r == ',' || r == '\n' || r == '\r' || r == ' ' || r == '\t'
+	}) {
+		if token == "" {
+			continue
+		}
+		var prefix netip.Prefix
+		if p, err := netip.ParsePrefix(token); err == nil {
+			prefix = p
+		} else if ip, err := netip.ParseAddr(token); err == nil && ip.Zone() == "" {
+			prefix = netip.PrefixFrom(ip, ip.BitLen())
+		} else {
+			return "", nil, ErrInvalid
+		}
+		if prefix.Addr().Zone() != "" {
+			return "", nil, ErrInvalid
+		}
+		if prefix.Addr().Is4In6() {
+			if prefix.Bits() < 96 {
+				return "", nil, ErrInvalid
+			}
+			prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
+		}
+		prefix = prefix.Masked()
+		if seen[prefix] {
+			continue
+		}
+		if len(prefixes) >= MaxAnalyticsExcludedIPs {
+			return "", nil, ErrInvalid
+		}
+		seen[prefix] = true
+		prefixes = append(prefixes, prefix)
+		if prefix.IsSingleIP() {
+			lines = append(lines, prefix.Addr().String())
+		} else {
+			lines = append(lines, prefix.String())
+		}
+	}
+	return strings.Join(lines, "\n"), prefixes, nil
 }
 
 // GetAnalyticsSetting returns the site's collection setting.
@@ -195,16 +256,16 @@ func (s *Store) analyticsSetting(ctx context.Context, q revisionReader, siteID u
 		return AnalyticsSetting{}, ErrInvalid
 	}
 	var setting AnalyticsSetting
-	err := q.QueryRowContext(ctx, s.bind("SELECT not_found_monitor,settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
-		Scan(&setting.NotFoundMonitor, &setting.Version)
+	err := q.QueryRowContext(ctx, s.bind("SELECT not_found_monitor,COALESCE(excluded_ips,''),settings_version FROM analytics_settings WHERE site_id=?"), s.id(siteID)).
+		Scan(&setting.NotFoundMonitor, &setting.ExcludedIPs, &setting.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AnalyticsSetting{NotFoundMonitor: true}, nil
 	}
 	return setting, err
 }
 
-// SetAnalyticsSetting saves the 404 monitor switch when the
-// stored version still equals expectedVersion (0 for a site that never saved them).
+// SetAnalyticsSetting saves the 404 monitor switch and excluded IP list when
+// the stored version still equals expectedVersion (0 for a site that never saved them).
 func (s *Store) SetAnalyticsSetting(ctx context.Context, siteID uuid.UUID, expectedVersion int64, setting AnalyticsSetting) (AnalyticsSetting, error) {
 	var result AnalyticsSetting
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -218,19 +279,33 @@ func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uu
 	if siteID == uuid.Nil || expectedVersion < 0 {
 		return AnalyticsSetting{}, ErrInvalid
 	}
+	var normalizedIPs string
+	if !setting.KeepExcludedIPs {
+		var err error
+		normalizedIPs, _, err = ParseAnalyticsExcludedIPs(setting.ExcludedIPs)
+		if err != nil {
+			return AnalyticsSetting{}, err
+		}
+	}
 	monitor := setting.NotFoundMonitor
-	updated := AnalyticsSetting{NotFoundMonitor: monitor, Version: expectedVersion + 1}
+	updated := AnalyticsSetting{NotFoundMonitor: monitor, ExcludedIPs: normalizedIPs, Version: expectedVersion + 1}
 	now := s.now().UTC().Truncate(time.Microsecond)
 	err := func() error {
 		var current int64
-		err := tx.QueryRowContext(ctx, s.bind("SELECT settings_version FROM analytics_settings WHERE site_id=? FOR UPDATE"), s.id(siteID)).Scan(&current)
+		var existingIPs string
+		err := tx.QueryRowContext(ctx, s.bind("SELECT settings_version,COALESCE(excluded_ips,'') FROM analytics_settings WHERE site_id=? FOR UPDATE"), s.id(siteID)).
+			Scan(&current, &existingIPs)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			if expectedVersion != 0 {
 				return ErrConflict
 			}
-			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,not_found_monitor,settings_version,updated_at) VALUES (?,?,?,?)"),
-				s.id(siteID), monitor, updated.Version, now)
+			var storedIPs any
+			if updated.ExcludedIPs != "" {
+				storedIPs = updated.ExcludedIPs
+			}
+			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO analytics_settings(site_id,not_found_monitor,excluded_ips,settings_version,updated_at) VALUES (?,?,?,?,?)"),
+				s.id(siteID), monitor, storedIPs, updated.Version, now)
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -240,8 +315,15 @@ func (s *Store) setAnalyticsSettingTx(ctx context.Context, tx *sql.Tx, siteID uu
 		case current != expectedVersion:
 			return ErrConflict
 		}
-		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET not_found_monitor=?,settings_version=?,updated_at=? WHERE site_id=?"),
-			monitor, updated.Version, now, s.id(siteID))
+		if setting.KeepExcludedIPs {
+			updated.ExcludedIPs = existingIPs
+		}
+		var storedIPs any
+		if updated.ExcludedIPs != "" {
+			storedIPs = updated.ExcludedIPs
+		}
+		_, err = tx.ExecContext(ctx, s.bind("UPDATE analytics_settings SET not_found_monitor=?,excluded_ips=?,settings_version=?,updated_at=? WHERE site_id=?"),
+			monitor, storedIPs, updated.Version, now, s.id(siteID))
 		return err
 	}()
 	if err != nil {

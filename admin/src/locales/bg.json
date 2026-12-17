@@ -1616,7 +1616,20 @@
     "404 counts cover {from} to {to}.": "Броят на грешките 404 е за периода от {from} до {to}.",
     "All listed paths are hidden by the bot filter.": "Филтърът за ботове скрива всички пътища в списъка.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Класацията съдържа до 100 пътя. CSV файлът в „Инструменти“ включва всички съхранени пътища.",
-    "404 history has expired for this period.": "Срокът за съхранение на историята на грешките 404 за този период е изтекъл."
+    "404 history has expired for this period.": "Срокът за съхранение на историята на грешките 404 за този период е изтекъл.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Посещения от влезли служители, изключени IP адреси или изключени браузъри.",
+    "Excluded IP addresses": "Изключени IP адреси",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "По един IPv4/IPv6 адрес или CIDR диапазон на ред. Съвпадащите заявки пропускат статистиката, броенето на 404, анонимния HTML кеш и външните тагове (GA4, Clarity, Cloudflare). Промените достигат всеки сървър до 15 секунди.",
+    "Add my current IP ({ip})": "Добави текущия ми IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "Текущият ви IP ({ip}) е изключен.",
+    "Your current IP: {ip}": "Текущият ви IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Сървърни изключения (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Изключи този браузър",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Задава дългосрочна бисквитка в този браузър, за да останат посещенията ви изключени дори след изход или промяна на IP адреса.",
+    "Do not count visits from this browser": "Не отчитай посещенията от този браузър",
+    "This browser carries the exclusion cookie ({cookie}).": "Този браузър има бисквитка за изключване ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Панелът работи на отделен хост от публичния сайт, така че тази бисквитка важи само за хоста на панела. Използвайте изключени IP адреси за публичния сайт.",
+    "Could not update browser exclusion.": "Изключването на браузъра не можа да бъде обновено."
   },
   "features/content/library/library-messages": {
     "All": "Всички",

@@ -124,7 +124,7 @@ func issueAnalyticsOAuth(t *testing.T, ctx context.Context, s *Store, session Ed
 }
 
 func TestAnalyticsOperationsContract(t *testing.T) {
-	ctx, s, _, _ := contractStore(t, false)
+	ctx, s, engine, _ := contractStore(t, false)
 	s.now = func() time.Time { return sharedMCPClock }
 	must := func(err error) {
 		t.Helper()
@@ -304,6 +304,7 @@ func TestAnalyticsOperationsContract(t *testing.T) {
 	if !errors.Is(s.FenceOperationRelease(ctx, release), ErrEditorialCredentials) {
 		t.Fatal("revoked OAuth release not fenced")
 	}
+	testAnalyticsExcludedIPsDowngradeGuard(t, ctx, engine, s, uuid.New())
 }
 
 // An access token can expire while a settings transaction runs. The expiry

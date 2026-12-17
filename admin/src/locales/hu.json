@@ -1616,7 +1616,20 @@
     "404 counts cover {from} to {to}.": "A 404-es hibák számlálási időszaka: {from} – {to}.",
     "All listed paths are hidden by the bot filter.": "A botszűrő a lista összes útvonalát elrejti.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "A rangsor legfeljebb 100 útvonalat tartalmaz. Az Eszközök alatt elérhető CSV az összes megőrzött útvonalat tartalmazza.",
-    "404 history has expired for this period.": "Az időszak 404-es hibaelőzményeinek megőrzési ideje lejárt."
+    "404 history has expired for this period.": "Az időszak 404-es hibaelőzményeinek megőrzési ideje lejárt.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Bejelentkezett munkatársak, kizárt IP-címek vagy kizárt böngészők látogatásai.",
+    "Excluded IP addresses": "Kizárt IP-címek",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Soronként egy IPv4/IPv6-cím vagy CIDR-tartomány. Az egyező kérések kihagyják a saját statisztikákat, a 404-es számlálást, az anonim HTML gyorsítótárat és az opcionális külső címkéket (GA4, Clarity, Cloudflare). A módosítások 15 másodpercen belül minden szerverhez eljutnak.",
+    "Add my current IP ({ip})": "Jelenlegi IP-címem hozzáadása ({ip})",
+    "Your current IP ({ip}) is excluded.": "A jelenlegi IP-címe ({ip}) ki van zárva.",
+    "Your current IP: {ip}": "Jelenlegi IP-címe: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Szerverszintű kizárások (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Böngésző kizárása",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Hosszú élettartamú saját sütit állít be ebben a böngészőben, így látogatásai kijelentkezés vagy IP-cím-változás után is kizárva maradnak.",
+    "Do not count visits from this browser": "Ne számolja a látogatásokat ebből a böngészőből",
+    "This browser carries the exclusion cookie ({cookie}).": "Ez a böngésző tartalmazza a kizárási sütit ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Az adminisztrációs felület külön hoszton fut a nyilvános webhelytől, így ez a süti csak a felületre érvényes. A nyilvános webhelyhez használja a kizárt IP-címeket.",
+    "Could not update browser exclusion.": "Nem sikerült frissíteni a böngésző kizárását."
   },
   "features/content/library/library-messages": {
     "All": "Összes",

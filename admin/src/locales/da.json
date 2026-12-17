@@ -1616,7 +1616,20 @@
     "404 counts cover {from} to {to}.": "Antallet af 404-fejl dækker perioden fra {from} til {to}.",
     "All listed paths are hidden by the bot filter.": "Botfilteret skjuler alle stier på listen.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Listen rangerer op til 100 stier. CSV-filen under Værktøjer indeholder alle gemte stier.",
-    "404 history has expired for this period.": "Opbevaringsperioden for 404-historik fra denne periode er udløbet."
+    "404 history has expired for this period.": "Opbevaringsperioden for 404-historik fra denne periode er udløbet.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Besøg fra indlogget personale, udelukkede IP-adresser eller udelukkede browsere.",
+    "Excluded IP addresses": "Udelukkede IP-adresser",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Én IPv4/IPv6-adresse eller ét CIDR-område pr. linje. Matchende forespørgsler springer førstepartsstatistik, 404-optælling, anonym HTML-cache og valgfrie tredjepartstags (GA4, Clarity, Cloudflare) over. Ændringer når alle servere inden for 15 sekunder.",
+    "Add my current IP ({ip})": "Tilføj min nuværende IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "Din nuværende IP ({ip}) er udelukket.",
+    "Your current IP: {ip}": "Din nuværende IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Serverdækkende udelukkelser (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Udeluk denne browser",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Sætter en langtidsholdbar førstepartscookie i denne browser, så dine besøg forbliver udelukket, selv efter du logger ud, eller din IP-adresse ændres.",
+    "Do not count visits from this browser": "Tæl ikke besøg fra denne browser",
+    "This browser carries the exclusion cookie ({cookie}).": "Denne browser har udelukkelses-cookien ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Administrationspanelet kører på en anden vært end det offentlige site, så denne cookie gælder kun for panelet. Brug udelukkede IP-adresser til det offentlige site.",
+    "Could not update browser exclusion.": "Kunne ikke opdatere browserudelukkelsen."
   },
   "features/content/library/library-messages": {
     "All": "Alle",

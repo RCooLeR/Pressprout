@@ -35,7 +35,8 @@ type analyticsInput struct {
 	Page            int    `json:"page,omitempty"`
 	PerPage         int    `json:"per_page,omitempty"`
 	Limit           int    `json:"limit,omitempty"`
-	NotFoundMonitor *bool  `json:"not_found_monitor,omitempty"`
+	NotFoundMonitor *bool   `json:"not_found_monitor,omitempty"`
+	ExcludedIPs     *string `json:"excluded_ips,omitempty"`
 }
 
 func analyticsInputFields(operation string) (map[string]any, []string) {
@@ -71,7 +72,7 @@ func analyticsInputFields(operation string) (map[string]any, []string) {
 		stringField("report", "cursor")
 		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "maximum": analyticsservice.MaxExportPageRows}
 	case "setAnalyticsSettings":
-		stringField("if_match")
+		stringField("if_match", "excluded_ips")
 		fields["not_found_monitor"] = map[string]any{"type": "boolean"}
 		required = []string{"if_match", "not_found_monitor"}
 	}
@@ -180,7 +181,14 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 		if err != nil || expected < 0 || strongDraftTag(expected) != in.IfMatch {
 			return toolFailure("Supply one strong if_match version."), nil
 		}
-		r, err := service.WriteSettings(ctx, a, expected, storage.AnalyticsSetting{NotFoundMonitor: *in.NotFoundMonitor})
+		nextSetting := storage.AnalyticsSetting{
+			NotFoundMonitor: *in.NotFoundMonitor,
+			KeepExcludedIPs: in.ExcludedIPs == nil,
+		}
+		if in.ExcludedIPs != nil {
+			nextSetting.ExcludedIPs = *in.ExcludedIPs
+		}
+		r, err := service.WriteSettings(ctx, a, expected, nextSetting)
 		if err != nil {
 			return toolFailure("The analytics settings could not be saved."), nil
 		}
@@ -196,6 +204,9 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 				result.IsError = true
 			}
 			return result, err
+		}
+		if s.AnalyticsExclusions != nil {
+			s.AnalyticsExclusions.SetSiteExcludedIPs(r.Setting.ExcludedIPs)
 		}
 		result, err := analyticsToolResult(ctx, s, analyticsservice.Result[analyticsSettingsEnvelope]{Data: analyticsSettingsEnvelope{r.Setting, strongDraftTag(r.Setting.Version)}, Release: r.Release}, nil)
 		if err != nil || result.IsError {

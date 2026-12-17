@@ -3,6 +3,8 @@ package httpserver
 import (
 	"html/template"
 	"net/http"
+
+	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 )
@@ -24,13 +26,11 @@ func publicConsentSlot(eligible bool) template.HTML {
 }
 
 func consentEligibleRequest(r *http.Request) bool {
-	if len(r.Header.Values("Authorization")) != 0 || !builtinmodules.FromContext(r.Context()).On(builtinmodules.Consent) {
+	if !builtinmodules.FromContext(r.Context()).On(builtinmodules.Consent) {
 		return false
 	}
-	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
-		if _, err := r.Cookie(name); err == nil {
-			return false
-		}
+	if analytics.HasStaffCredentials(r) || analytics.HasNoTrackCookie(r) || analytics.IsExcludedIP(r.Context()) {
+		return false
 	}
 	return true
 }

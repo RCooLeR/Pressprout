@@ -1621,7 +1621,20 @@
     "404 counts cover {from} to {to}.": "Broj pogrešaka 404 odnosi se na razdoblje od {from} do {to}.",
     "All listed paths are hidden by the bot filter.": "Filtar botova skriva sve putanje s popisa.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Poredak obuhvaća najviše 100 putanja. CSV datoteka u Alatima sadrži sve zadržane putanje.",
-    "404 history has expired for this period.": "Istekao je rok čuvanja povijesti pogrešaka 404 za ovo razdoblje."
+    "404 history has expired for this period.": "Istekao je rok čuvanja povijesti pogrešaka 404 za ovo razdoblje.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Posjeti prijavljenog osoblja, isključenih IP adresa ili isključenih preglednika.",
+    "Excluded IP addresses": "Isključene IP adrese",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Jedna IPv4/IPv6 adresa ili CIDR raspon po retku. Odgovarajući zahtjevi preskaču vlastitu statistiku, brojanje 404, anonimnu HTML predmemoriju i opcijske oznake trećih strana (GA4, Clarity, Cloudflare). Promjene stižu na svaki poslužitelj unutar 15 sekundi.",
+    "Add my current IP ({ip})": "Dodaj moju trenutnu IP adresu ({ip})",
+    "Your current IP ({ip}) is excluded.": "Vaša trenutna IP adresa ({ip}) je isključena.",
+    "Your current IP: {ip}": "Vaša trenutna IP adresa: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Isključenja na razini poslužitelja (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Isključi ovaj preglednik",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Postavlja dugotrajni kolačić prve strane u ovom pregledniku kako bi vaši posjeti ostali isključeni čak i nakon odjave ili promjene IP adrese.",
+    "Do not count visits from this browser": "Ne broji posjete iz ovog preglednika",
+    "This browser carries the exclusion cookie ({cookie}).": "Ovaj preglednik ima kolačić isključenja ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Nadzorna ploča radi na zasebnom poslužitelju od javne stranice, pa ovaj kolačić vrijedi samo za nadzornu ploču. Za javnu stranicu upotrijebite isključene IP adrese.",
+    "Could not update browser exclusion.": "Nije moguće ažurirati isključenje preglednika."
   },
   "features/content/library/library-messages": {
     "All": "Svi",

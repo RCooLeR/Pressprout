@@ -1712,7 +1712,20 @@
     "404 counts cover {from} to {to}.": "تغطي أعداد أخطاء 404 الفترة من {from} إلى {to}.",
     "All listed paths are hidden by the bot filter.": "يخفي مرشح الروبوتات كل المسارات المدرجة.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "ترتب القائمة 100 مسار على الأكثر. يتضمن ملف CSV في الأدوات كل المسارات المحفوظة.",
-    "404 history has expired for this period.": "انتهت مدة الاحتفاظ بسجل أخطاء 404 لهذه الفترة."
+    "404 history has expired for this period.": "انتهت مدة الاحتفاظ بسجل أخطاء 404 لهذه الفترة.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "الزيارات من الموظفين المسجلين أو عناوين IP المستثناة أو المتصفحات المستثناة.",
+    "Excluded IP addresses": "عناوين IP المستثناة",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "عنوان IPv4/IPv6 أو نطاق CIDR واحد في كل سطر. تتخطى الطلبات المطابقة الإحصائيات وعدادات 404 وتخزين HTML المؤقت وعلامات الجهات الخارجية (GA4 وClarity وCloudflare). تصل التغييرات إلى كل خادم خلال 15 ثانية.",
+    "Add my current IP ({ip})": "إضافة عنوان IP الحالي ({ip})",
+    "Your current IP ({ip}) is excluded.": "عنوان IP الحالي ({ip}) مستثنى بالفعل.",
+    "Your current IP: {ip}": "عنوان IP الحالي: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "الاستثناءات على مستوى الخادم (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "استثناء هذا المتصفح",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "يضبط ملف تعريف ارتباط طويل الأمد في هذا المتصفح لإبقاء زياراتك مستثناة حتى بعد تسجيل الخروج أو تغير عنوان IP.",
+    "Do not count visits from this browser": "عدم احتساب الزيارات من هذا المتصفح",
+    "This browser carries the exclusion cookie ({cookie}).": "يحمل هذا المتصفح ملف تعريف ارتباط الاستثناء ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "تعمل لوحة التحكم على مضيف منفصل عن الموقع العام، لذا ينطبق ملف تعريف الارتباط هذا على مضيف لوحة التحكم فقط. استخدم عناوين IP المستثناة للموقع العام.",
+    "Could not update browser exclusion.": "تعذر تحديث استثناء المتصفح."
   },
   "features/content/library/library-messages": {
     "All": "الكل",

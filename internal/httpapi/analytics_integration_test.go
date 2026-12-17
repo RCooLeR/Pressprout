@@ -177,19 +177,78 @@ func TestAnalyticsHTTPContract(t *testing.T) {
 		if initial.Header().Get("ETag") != versionTag(0) || setting != (storage.AnalyticsSetting{NotFoundMonitor: true}) {
 			t.Fatalf("default setting %+v", setting)
 		}
-		// Statistics follow the analytics module; the setting is the 404 monitor.
+		// Statistics follow the analytics module; the setting is the 404 monitor and excluded IPs.
 		off := map[string]bool{"not_found_monitor": false}
 		request("PUT", path, editor, versionTag(0), off, 403)
 		request("PUT", path, operator, "", off, 428)
 		request("PUT", path, operator, versionTag(0), map[string]any{}, 422)
 		request("PUT", path, operator, versionTag(0), map[string]bool{"enabled": false, "not_found_monitor": true}, 400)
-		saved := request("PUT", path, operator, versionTag(0), off, 200)
+		request("PUT", path, operator, versionTag(0), map[string]any{"not_found_monitor": true, "excluded_ips": "not-an-ip"}, 422)
+		saved := request("PUT", path, operator, versionTag(0), map[string]any{"not_found_monitor": false, "excluded_ips": "203.0.113.10, 2001:db8::/32"}, 200)
 		decodeBody(saved, &setting)
-		if saved.Header().Get("ETag") != versionTag(1) || setting.NotFoundMonitor {
+		if saved.Header().Get("ETag") != versionTag(1) || setting.NotFoundMonitor || setting.ExcludedIPs != "203.0.113.10\n2001:db8::/32" {
 			t.Fatalf("saved setting %+v", setting)
 		}
-		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"not_found_monitor": true}, 409); stale.Header().Get("ETag") != versionTag(1) {
+		// Omitting excluded_ips preserves the saved list.
+		preserved := request("PUT", path, operator, versionTag(1), map[string]any{"not_found_monitor": false}, 200)
+		decodeBody(preserved, &setting)
+		if preserved.Header().Get("ETag") != versionTag(2) || setting.ExcludedIPs != "203.0.113.10\n2001:db8::/32" {
+			t.Fatalf("omitting excluded_ips should preserve saved list: %+v", setting)
+		}
+		if stale := request("PUT", path, operator, versionTag(0), map[string]bool{"not_found_monitor": true}, 409); stale.Header().Get("ETag") != versionTag(2) {
 			t.Fatal("a stale save must report the current version")
+		}
+		cleared := request("PUT", path, operator, versionTag(2), map[string]any{"not_found_monitor": false, "excluded_ips": ""}, 200)
+		decodeBody(cleared, &setting)
+		if cleared.Header().Get("ETag") != versionTag(3) || setting.ExcludedIPs != "" {
+			t.Fatalf("clearing excluded_ips failed: %+v", setting)
+		}
+		// Browser exclusion endpoint sets/clears the first-party no-track cookie.
+		const browserPath = "/api/v1/analytics/browser-exclusion"
+		request("GET", browserPath, editor, "", nil, 403)
+		var browserStatus struct {
+			Excluded         bool   `json:"excluded"`
+			CookieName       string `json:"cookie_name"`
+			SharedOrigin     bool   `json:"shared_origin"`
+			ClientAddress    string `json:"client_address"`
+			ClientIPExcluded bool   `json:"client_ip_excluded"`
+			EnvExcludedIPs   string `json:"env_excluded_ips"`
+		}
+		decodeBody(request("GET", browserPath, analyst, "", nil, 200), &browserStatus)
+		if browserStatus.Excluded || browserStatus.CookieName != analytics.NoTrackCookieName || !browserStatus.SharedOrigin {
+			t.Fatalf("initial browser exclusion status %+v", browserStatus)
+		}
+		request("PUT", browserPath, analyst, "", map[string]any{}, 422)
+		enabledReply := request("PUT", browserPath, analyst, "", map[string]any{"excluded": true}, 200)
+		decodeBody(enabledReply, &browserStatus)
+		if !browserStatus.Excluded {
+			t.Fatalf("browser exclusion enable status %+v", browserStatus)
+		}
+		var setCookie *http.Cookie
+		for _, c := range enabledReply.Result().Cookies() {
+			if c.Name == analytics.NoTrackCookieName {
+				setCookie = c
+			}
+		}
+		if setCookie == nil || setCookie.Value != "1" || !setCookie.HttpOnly || !setCookie.Secure || setCookie.MaxAge <= 0 {
+			t.Fatalf("expected secure HttpOnly no-track cookie, got %+v", setCookie)
+		}
+		checkReq := httptest.NewRequest("GET", origin.String()+browserPath, nil)
+		checkReq.AddCookie(&http.Cookie{Name: api.cookie, Value: analyst})
+		checkReq.AddCookie(setCookie)
+		checkRec := httptest.NewRecorder()
+		api.ServeHTTP(checkRec, checkReq)
+		if checkRec.Code != 200 {
+			t.Fatalf("GET browser exclusion with cookie HTTP %d", checkRec.Code)
+		}
+		decodeBody(checkRec, &browserStatus)
+		if !browserStatus.Excluded {
+			t.Fatalf("expected excluded=true when cookie sent, got %+v", browserStatus)
+		}
+		disabledReply := request("PUT", browserPath, analyst, "", map[string]any{"excluded": false}, 200)
+		decodeBody(disabledReply, &browserStatus)
+		if browserStatus.Excluded {
+			t.Fatalf("expected excluded=false after disabling, got %+v", browserStatus)
 		}
 		// With the analytics module off its routes answer module_disabled and nothing reaches the database.
 		_, err := store.SetModule(ctx, builtinmodules.Analytics, false)

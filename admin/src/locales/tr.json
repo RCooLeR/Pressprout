@@ -1692,7 +1692,20 @@
     "404 counts cover {from} to {to}.": "404 sayıları {from} ile {to} arasını kapsar.",
     "All listed paths are hidden by the bot filter.": "Bot filtresi listedeki tüm yolları gizliyor.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Listede en fazla 100 yol sıralanır. Araçlar bölümündeki CSV dosyası saklanan tüm yolları içerir.",
-    "404 history has expired for this period.": "Bu döneme ait 404 geçmişinin saklama süresi doldu."
+    "404 history has expired for this period.": "Bu döneme ait 404 geçmişinin saklama süresi doldu.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Oturum açmış personel, hariç tutulan IP adresleri veya hariç tutulan tarayıcılardan gelen ziyaretler.",
+    "Excluded IP addresses": "Hariç tutulan IP adresleri",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Satır başına bir IPv4/IPv6 adresi veya CIDR aralığı. Eşleşen istekler kendi istatistiklerini, 404 sayımını, anonim HTML önbelleğini ve isteğe bağlı üçüncü taraf etiketlerini (GA4, Clarity, Cloudflare) atlar. Değişiklikler 15 saniye içinde tüm sunuculara ulaşır.",
+    "Add my current IP ({ip})": "Mevcut IP adresimi ekle ({ip})",
+    "Your current IP ({ip}) is excluded.": "Mevcut IP adresiniz ({ip}) hariç tutuluyor.",
+    "Your current IP: {ip}": "Mevcut IP adresiniz: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Sunucu genelinde hariç tutmalar (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Bu tarayıcıyı hariç tut",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Bu tarayıcıda uzun ömürlü bir birinci taraf çerezi ayarlar; böylece oturumu kapatsanız veya IP adresiniz değişse bile ziyaretleriniz hariç tutulmaya devam eder.",
+    "Do not count visits from this browser": "Bu tarayıcıdan gelen ziyaretleri sayma",
+    "This browser carries the exclusion cookie ({cookie}).": "Bu tarayıcı hariç tutma çerezini ({cookie}) taşıyor.",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Yönetim paneli herkese açık siteden ayrı bir ana bilgisayarda çalışır; bu nedenle bu çerez yalnızca panel için geçerlidir. Herkese açık site için hariç tutulan IP adreslerini kullanın.",
+    "Could not update browser exclusion.": "Tarayıcı hariç tutma ayarı güncellenemedi."
   },
   "features/content/library/library-messages": {
     "All": "Tümü",

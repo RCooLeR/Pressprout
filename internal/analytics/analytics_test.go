@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -36,6 +37,16 @@ func pageRequest(headers ...string) *http.Request {
 func TestClassify(t *testing.T) {
 	head := pageRequest()
 	head.Method = http.MethodHead
+	staffCookie := pageRequest()
+	staffCookie.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: "sess"})
+	devStaffCookie := pageRequest()
+	devStaffCookie.AddCookie(&http.Cookie{Name: "pressprout_dev", Value: "sess"})
+	noTrack := pageRequest()
+	noTrack.AddCookie(&http.Cookie{Name: NoTrackCookieName, Value: "1"})
+	noTrackDev := pageRequest()
+	noTrackDev.AddCookie(&http.Cookie{Name: NoTrackDevCookieName, Value: "1"})
+	excludedIPReq := pageRequest()
+	excludedIPReq = excludedIPReq.WithContext(WithExcludedIP(excludedIPReq.Context(), true))
 	cases := []struct {
 		name string
 		r    *http.Request
@@ -44,6 +55,12 @@ func TestClassify(t *testing.T) {
 		{"browser", pageRequest(), counted},
 		{"navigation headers", pageRequest("Sec-Fetch-Dest", "document", "Sec-Fetch-Mode", "navigate"), counted},
 		{"head", head, skipped},
+		{"staff cookie", staffCookie, skipped},
+		{"dev staff cookie", devStaffCookie, skipped},
+		{"authorization header", pageRequest("Authorization", "Bearer key"), skipped},
+		{"no-track cookie", noTrack, skipped},
+		{"dev no-track cookie", noTrackDev, skipped},
+		{"excluded ip context", excludedIPReq, skipped},
 		{"do not track", pageRequest("DNT", "1"), skipped},
 		{"do not track off", pageRequest("DNT", "0"), counted},
 		{"global privacy control", pageRequest("Sec-GPC", "1"), skipped},
@@ -283,5 +300,80 @@ func TestReferrerCategory(t *testing.T) {
 		if got := ReferrerCategory(host); got != want {
 			t.Errorf("ReferrerCategory(%q) = %q, want %q", host, got, want)
 		}
+	}
+}
+
+func TestExclusionFilterAndRecorderMetrics(t *testing.T) {
+	siteList := "198.51.100.0/24"
+	filter, err := NewExclusionFilter("203.0.113.10, 2001:db8::/48", func(context.Context) (string, error) {
+		return siteList, nil
+	})
+	if err != nil {
+		t.Fatalf("NewExclusionFilter: %v", err)
+	}
+	if err := filter.Refresh(context.Background()); err != nil {
+		t.Fatalf("Refresh: %v", err)
+	}
+	if filter.EnvExcludedIPs() != "203.0.113.10\n2001:db8::/48" {
+		t.Fatalf("EnvExcludedIPs = %q", filter.EnvExcludedIPs())
+	}
+	for ip, want := range map[string]bool{
+		"203.0.113.10":      true,
+		"203.0.113.11":      false,
+		"198.51.100.42":     true,
+		"2001:db8::99":      true,
+		"::ffff:198.51.100.5": true,
+		"192.0.2.1":         false,
+	} {
+		if got := filter.ExcludedIP(netip.MustParseAddr(ip)); got != want {
+			t.Errorf("ExcludedIP(%s) = %v, want %v", ip, got, want)
+		}
+	}
+	filter.SetSiteExcludedIPs("192.0.2.0/24")
+	if filter.ExcludedIP(netip.MustParseAddr("198.51.100.42")) || !filter.ExcludedIP(netip.MustParseAddr("192.0.2.5")) {
+		t.Fatal("SetSiteExcludedIPs did not replace site prefixes immediately")
+	}
+
+	store := &fakeStore{}
+	recorder := NewRecorder(store)
+	recorder.SetExclusions(filter, func(r *http.Request) netip.Addr {
+		addr, _ := netip.ParseAddr(r.Header.Get("X-Test-IP"))
+		return addr
+	})
+	site, host, article := uuid.New(), uuid.New(), uuid.New()
+	staff := pageRequest()
+	staff.AddCookie(&http.Cookie{Name: "__Host-pressprout", Value: "tok"})
+	optOut := pageRequest()
+	optOut.AddCookie(&http.Cookie{Name: NoTrackCookieName, Value: "1"})
+	recorder.View(staff, site, host, "example.test", article, "en")
+	recorder.View(optOut, site, host, "example.test", article, "en")
+	recorder.View(pageRequest("X-Test-IP", "203.0.113.10"), site, host, "example.test", article, "en")
+	recorder.View(pageRequest("DNT", "1"), site, host, "example.test", article, "en")
+	recorder.View(pageRequest("Sec-Purpose", "prefetch"), site, host, "example.test", article, "en")
+	recorder.View(pageRequest("User-Agent", "curl/8.0"), site, host, "example.test", article, "en")
+	recorder.View(pageRequest("X-Test-IP", "198.51.100.1", "Referer", "https://google.com/"), site, host, "example.test", article, "en")
+	recorder.Listing(pageRequest("X-Test-IP", "198.51.100.1"), site, host, "example.test", storage.ListingHome, "", "en")
+	recorder.Search(pageRequest("X-Test-IP", "198.51.100.1"), site, host, "en", "apples", false)
+	recorder.Search(pageRequest("X-Test-IP", "198.51.100.1"), site, host, "en", "pears", true)
+	if err := recorder.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	got := recorder.Metrics()
+	want := RecorderMetrics{
+		ArticleViews:          1,
+		ListingViews:          1,
+		DirectViews:           1,
+		SearchViews:           1,
+		SearchesMatched:       1,
+		SearchesEmpty:         1,
+		BotRequests:           1,
+		ExcludedStaff:         1,
+		ExcludedBrowserCookie: 1,
+		ExcludedIP:            1,
+		ExcludedPrivacy:       1,
+		ExcludedPrefetch:      1,
+	}
+	if got != want {
+		t.Fatalf("Metrics() = %+v, want %+v", got, want)
 	}
 }

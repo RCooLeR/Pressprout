@@ -1697,7 +1697,20 @@
     "404 counts cover {from} to {to}.": "ספירת שגיאות 404 מכסה את התקופה מ־{from} עד {to}.",
     "All listed paths are hidden by the bot filter.": "מסנן הבוטים מסתיר את כל הנתיבים ברשימה.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "הרשימה מדרגת עד 100 נתיבים. קובץ ה־CSV בכלים כולל את כל הנתיבים שנשמרו.",
-    "404 history has expired for this period.": "תקופת השמירה של היסטוריית שגיאות 404 לטווח זה הסתיימה."
+    "404 history has expired for this period.": "תקופת השמירה של היסטוריית שגיאות 404 לטווח זה הסתיימה.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "ביקורים מאנשי צוות מחוברים, כתובות IP מוחרגות או דפדפנים מוחרגים.",
+    "Excluded IP addresses": "כתובות IP מוחרגות",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "כתובת IPv4/IPv6 אחת או טווח CIDR אחד בכל שורה. בקשות תואמות מדלגות על סטטיסטיקות, ספירת 404, מטמון HTML אנונימי ותגיות צד שלישי אופציונליות (GA4, Clarity, Cloudflare). השינויים מגיעים לכל שרת תוך 15 שניות.",
+    "Add my current IP ({ip})": "הוסף את ה-IP הנוכחי שלי ({ip})",
+    "Your current IP ({ip}) is excluded.": "כתובת ה-IP הנוכחית שלך ({ip}) מוחרגת.",
+    "Your current IP: {ip}": "כתובת ה-IP הנוכחית שלך: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "החרגות ברמת השרת (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "החרג דפדפן זה",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "מגדיר עוגייה ממושכת בדפדפן זה כך שהביקורים שלך יישארו מוחרגים גם לאחר יציאה מהחשבון או שינוי כתובת IP.",
+    "Do not count visits from this browser": "אל תספור ביקורים מדפדפן זה",
+    "This browser carries the exclusion cookie ({cookie}).": "לדפדפן זה יש עוגיית החרגה ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "לוח הניהול פועל על מארח נפרד מהאתר הציבורי, ולכן עוגייה זו חלה רק על לוח הניהול. השתמש בכתובות IP מוחרגות עבור האתר הציבורי.",
+    "Could not update browser exclusion.": "לא ניתן היה לעדכן את החרגת הדפדפן."
   },
   "features/content/library/library-messages": {
     "All": "הכול",

@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "404 错误统计涵盖 {from} 至 {to}。",
     "All listed paths are hidden by the bot filter.": "机器人筛选器已隐藏列表中的所有路径。",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "列表最多显示排名前 100 的路径。“工具”中的 CSV 包含所有保留的路径。",
-    "404 history has expired for this period.": "此期间的 404 历史记录已过保存期限。"
+    "404 history has expired for this period.": "此期间的 404 历史记录已过保存期限。",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "已登录工作人员、已排除 IP 地址或已排除浏览器的访问。",
+    "Excluded IP addresses": "已排除的 IP 地址",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "每行一个 IPv4/IPv6 地址或 CIDR 网段。匹配的请求将跳过自有统计、404 计数、匿名 HTML 缓存及可选第三方标签（GA4、Clarity、Cloudflare）。更改将在 15 秒内同步到所有服务器。",
+    "Add my current IP ({ip})": "添加我当前的 IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "您当前的 IP ({ip}) 已被排除。",
+    "Your current IP: {ip}": "您当前的 IP：{ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "服务器级排除列表 (PRESSPROUT_ANALYTICS_EXCLUDE_IPS)：",
+    "Exclude this browser": "排除此浏览器",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "在此浏览器中设置长期第一方 Cookie，即使退出登录或 IP 地址变更，您的访问仍会被排除。",
+    "Do not count visits from this browser": "不统计来自此浏览器的访问",
+    "This browser carries the exclusion cookie ({cookie}).": "此浏览器已设置排除 Cookie ({cookie})。",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "管理后台与公开站点运行在不同主机上，因此该 Cookie 仅适用于后台域名。公开站点请使用已排除的 IP 地址。",
+    "Could not update browser exclusion.": "无法更新浏览器排除设置。"
   },
   "features/content/library/library-messages": {
     "All": "全部",
