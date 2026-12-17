@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "Jumlah kesalahan 404 mencakup periode {from} hingga {to}.",
     "All listed paths are hidden by the bot filter.": "Filter bot menyembunyikan semua jalur dalam daftar.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Daftar ini memeringkat hingga 100 jalur. Berkas CSV di Alat mencakup semua jalur yang disimpan.",
-    "404 history has expired for this period.": "Masa penyimpanan riwayat 404 untuk periode ini telah berakhir."
+    "404 history has expired for this period.": "Masa penyimpanan riwayat 404 untuk periode ini telah berakhir.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Kunjungan dari staf yang masuk, alamat IP yang dikecualikan, atau browser yang dikecualikan.",
+    "Excluded IP addresses": "Alamat IP yang dikecualikan",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Satu alamat IPv4/IPv6 atau rentang CIDR per baris. Permintaan yang cocok melewati statistik internal, penghitungan 404, cache HTML anonim, dan tag pihak ketiga opsional (GA4, Clarity, Cloudflare). Perubahan menjangkau setiap server dalam 15 detik.",
+    "Add my current IP ({ip})": "Tambahkan IP saya saat ini ({ip})",
+    "Your current IP ({ip}) is excluded.": "IP Anda saat ini ({ip}) dikecualikan.",
+    "Your current IP: {ip}": "IP Anda saat ini: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Pengecualian tingkat server (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Kecualikan browser ini",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Menetapkan cookie pihak pertama jangka panjang di browser ini agar kunjungan Anda tetap dikecualikan meski setelah keluar atau saat alamat IP berubah.",
+    "Do not count visits from this browser": "Jangan hitung kunjungan dari browser ini",
+    "This browser carries the exclusion cookie ({cookie}).": "Browser ini memiliki cookie pengecualian ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Panel berjalan di host terpisah dari situs publik, sehingga cookie ini hanya berlaku untuk asal panel. Gunakan alamat IP yang dikecualikan untuk situs publik.",
+    "Could not update browser exclusion.": "Tidak dapat memperbarui pengecualian browser."
   },
   "features/content/library/library-messages": {
     "All": "Semua",

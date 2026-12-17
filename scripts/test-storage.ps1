@@ -982,6 +982,7 @@ try {
                 }
                 if ($MeasurementPart -in @('all','host','public-backup')) {
                     Invoke-ManagedDatabaseContract app.test TestConsentPublicContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestAnalyticsAndConsentExclusionsPublicContract -Required
                     Invoke-BackupCLIContract TestConsentBackupContract
                 }
                 continue
@@ -1220,6 +1221,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestConsentHistoryPages -Required
                     Invoke-ManagedDatabaseContract storage.test TestConsentUntilChangeContract -Required
                     Invoke-ManagedDatabaseContract app.test TestConsentPublicContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestAnalyticsAndConsentExclusionsPublicContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestAnalyticsRetention -Required
                     Invoke-ManagedDatabaseContract storage.test TestTransferOwnerContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestImportJobsContract -Required

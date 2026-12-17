@@ -1621,7 +1621,20 @@
     "404 counts cover {from} to {to}.": "Los recuentos de errores 404 abarcan del {from} al {to}.",
     "All listed paths are hidden by the bot filter.": "El filtro de bots oculta todas las rutas de la lista.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "La clasificación incluye hasta 100 rutas. El CSV de Herramientas incluye todas las rutas conservadas.",
-    "404 history has expired for this period.": "El historial de errores 404 de este periodo ha caducado."
+    "404 history has expired for this period.": "El historial de errores 404 de este periodo ha caducado.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Visitas del personal con sesión iniciada, direcciones IP excluidas o navegadores excluidos.",
+    "Excluded IP addresses": "Direcciones IP excluidas",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Una dirección IPv4/IPv6 o rango CIDR por línea. Las solicitudes coincidentes omiten estadísticas propias, conteos 404, caché HTML anónima y etiquetas opcionales de terceros (GA4, Clarity, Cloudflare). Los cambios llegan a cada servidor en 15 segundos.",
+    "Add my current IP ({ip})": "Añadir mi IP actual ({ip})",
+    "Your current IP ({ip}) is excluded.": "Tu IP actual ({ip}) está excluida.",
+    "Your current IP: {ip}": "Tu IP actual: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Exclusiones a nivel de servidor (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Excluir este navegador",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Establece una cookie propia de larga duración en este navegador para que tus visitas sigan excluidas incluso tras cerrar sesión o cambiar de dirección IP.",
+    "Do not count visits from this browser": "No contar visitas desde este navegador",
+    "This browser carries the exclusion cookie ({cookie}).": "Este navegador tiene la cookie de exclusión ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "El panel se ejecuta en un host distinto al del sitio público, por lo que esta cookie solo aplica al origen del panel. Usa direcciones IP excluidas para el sitio público.",
+    "Could not update browser exclusion.": "No se pudo actualizar la exclusión del navegador."
   },
   "features/content/library/library-messages": {
     "All": "Todos",

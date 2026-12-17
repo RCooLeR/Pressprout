@@ -5,7 +5,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -53,11 +55,51 @@ type slotCounts struct {
 	searches  map[termKey]storage.AnalyticsSearchCount
 }
 
+// RecorderMetrics holds process-local monotonic counters exposed on /metrics.
+type RecorderMetrics struct {
+	ArticleViews          int64
+	ListingViews          int64
+	DirectViews           int64
+	InternalViews         int64
+	SearchViews           int64
+	SocialViews           int64
+	OtherReferrerViews    int64
+	SearchesMatched       int64
+	SearchesEmpty         int64
+	BotRequests           int64
+	ExcludedStaff         int64
+	ExcludedBrowserCookie int64
+	ExcludedIP            int64
+	ExcludedPrivacy       int64
+	ExcludedPrefetch      int64
+}
+
+type recorderCounters struct {
+	articleViews          atomic.Int64
+	listingViews          atomic.Int64
+	directViews           atomic.Int64
+	internalViews         atomic.Int64
+	searchViews           atomic.Int64
+	socialViews           atomic.Int64
+	otherReferrerViews    atomic.Int64
+	searchesMatched       atomic.Int64
+	searchesEmpty         atomic.Int64
+	botRequests           atomic.Int64
+	excludedStaff         atomic.Int64
+	excludedBrowserCookie atomic.Int64
+	excludedIP            atomic.Int64
+	excludedPrivacy       atomic.Int64
+	excludedPrefetch      atomic.Int64
+}
+
 // Recorder aggregates views and searches across serving hosts in memory and
 // writes them as daily counts. It is safe for concurrent use.
 type Recorder struct {
-	store Store
-	now   func() time.Time
+	store      Store
+	now        func() time.Time
+	exclusions *ExclusionFilter
+	clientIP   func(*http.Request) netip.Addr
+	metrics    recorderCounters
 
 	mu        sync.Mutex
 	pending   map[bucket]*slotCounts
@@ -74,6 +116,69 @@ type Recorder struct {
 // NewRecorder creates a recorder that writes to store. Start Run once.
 func NewRecorder(store Store) *Recorder {
 	return &Recorder{store: store, now: time.Now, pending: make(map[bucket]*slotCounts), disabled: make(map[uuid.UUID]bool)}
+}
+
+// SetExclusions configures an IP/CIDR exclusion filter used in addition to
+// request-context tagging, staff session detection and the browser opt-out cookie.
+// Call before serving requests.
+func (r *Recorder) SetExclusions(filter *ExclusionFilter, clientIP func(*http.Request) netip.Addr) {
+	if r == nil {
+		return
+	}
+	r.exclusions = filter
+	r.clientIP = clientIP
+}
+
+// Metrics returns a point-in-time snapshot of live process analytics counters.
+func (r *Recorder) Metrics() RecorderMetrics {
+	if r == nil {
+		return RecorderMetrics{}
+	}
+	return RecorderMetrics{
+		ArticleViews:          r.metrics.articleViews.Load(),
+		ListingViews:          r.metrics.listingViews.Load(),
+		DirectViews:           r.metrics.directViews.Load(),
+		InternalViews:         r.metrics.internalViews.Load(),
+		SearchViews:           r.metrics.searchViews.Load(),
+		SocialViews:           r.metrics.socialViews.Load(),
+		OtherReferrerViews:    r.metrics.otherReferrerViews.Load(),
+		SearchesMatched:       r.metrics.searchesMatched.Load(),
+		SearchesEmpty:         r.metrics.searchesEmpty.Load(),
+		BotRequests:           r.metrics.botRequests.Load(),
+		ExcludedStaff:         r.metrics.excludedStaff.Load(),
+		ExcludedBrowserCookie: r.metrics.excludedBrowserCookie.Load(),
+		ExcludedIP:            r.metrics.excludedIP.Load(),
+		ExcludedPrivacy:       r.metrics.excludedPrivacy.Load(),
+		ExcludedPrefetch:      r.metrics.excludedPrefetch.Load(),
+	}
+}
+
+func (r *Recorder) isExcludedIP(req *http.Request) bool {
+	if req == nil {
+		return false
+	}
+	if IsExcludedIP(req.Context()) {
+		return true
+	}
+	if r.exclusions != nil && r.clientIP != nil {
+		return r.exclusions.ExcludedIP(r.clientIP(req))
+	}
+	return false
+}
+
+func (r *Recorder) recordExcluded(reason string) {
+	switch reason {
+	case exclusionStaff:
+		r.metrics.excludedStaff.Add(1)
+	case exclusionBrowserCookie:
+		r.metrics.excludedBrowserCookie.Add(1)
+	case exclusionIP:
+		r.metrics.excludedIP.Add(1)
+	case exclusionPrivacy:
+		r.metrics.excludedPrivacy.Add(1)
+	case exclusionPrefetch:
+		r.metrics.excludedPrefetch.Add(1)
+	}
 }
 
 // Run writes the counts every 15 seconds until ctx is canceled, then writes
@@ -105,6 +210,7 @@ func (r *Recorder) View(req *http.Request, site, host uuid.UUID, ownHost string,
 	}
 	r.page(req, site, host, ownHost, func(counts *slotCounts) {
 		counts.totals.Views++
+		r.metrics.articleViews.Add(1)
 		if item, ok := counts.articles[contentID]; ok || r.articles < maxArticleKeys {
 			if !ok {
 				r.articles++
@@ -126,6 +232,7 @@ func (r *Recorder) Listing(req *http.Request, site, host uuid.UUID, ownHost, kin
 	}
 	r.page(req, site, host, ownHost, func(counts *slotCounts) {
 		counts.totals.ListingViews++
+		r.metrics.listingViews.Add(1)
 		key := listingKey{kind, ref, locale}
 		if _, ok := counts.listings[key]; ok || r.listings < maxListingKeys {
 			if !ok {
@@ -142,8 +249,9 @@ func (r *Recorder) page(req *http.Request, site, host uuid.UUID, ownHost string,
 	if site == uuid.Nil || host == uuid.Nil {
 		return
 	}
-	verdict := classify(req)
+	verdict, reason := classifyRequest(req, r.isExcludedIP(req))
 	if verdict == skipped {
+		r.recordExcluded(reason)
 		return
 	}
 	from, referrerHost := referrer(req, ownHost)
@@ -155,21 +263,28 @@ func (r *Recorder) page(req *http.Request, site, host uuid.UUID, ownHost string,
 	}
 	if verdict == bot {
 		counts.totals.BotRequests++
+		r.metrics.botRequests.Add(1)
 		return
 	}
 	count(counts)
 	switch from {
 	case direct:
 		counts.totals.DirectViews++
+		r.metrics.directViews.Add(1)
 	case internal:
 		counts.totals.InternalViews++
+		r.metrics.internalViews.Add(1)
 	default:
 		counts.totals.ReferredViews++
 		switch ReferrerCategory(referrerHost) {
 		case ReferrerSearch:
 			counts.totals.SearchViews++
+			r.metrics.searchViews.Add(1)
 		case ReferrerSocial:
 			counts.totals.SocialViews++
+			r.metrics.socialViews.Add(1)
+		default:
+			r.metrics.otherReferrerViews.Add(1)
 		}
 		_, known := counts.referrers[referrerHost]
 		if referrerHost == "" || !known && r.referrers >= maxReferrerKeys {
@@ -189,8 +304,9 @@ func (r *Recorder) Search(req *http.Request, site, host uuid.UUID, locale, query
 	if r == nil || site == uuid.Nil || host == uuid.Nil {
 		return
 	}
-	verdict := classify(req)
+	verdict, reason := classifyRequest(req, r.isExcludedIP(req))
 	if verdict == skipped {
+		r.recordExcluded(reason)
 		return
 	}
 	term, keep := NormalizeSearchTerm(query)
@@ -202,11 +318,15 @@ func (r *Recorder) Search(req *http.Request, site, host uuid.UUID, locale, query
 	}
 	if verdict == bot {
 		counts.totals.BotRequests++
+		r.metrics.botRequests.Add(1)
 		return
 	}
 	counts.totals.Searches++
 	if empty {
 		counts.totals.EmptySearches++
+		r.metrics.searchesEmpty.Add(1)
+	} else {
+		r.metrics.searchesMatched.Add(1)
 	}
 	key := termKey{locale, term}
 	item, known := counts.searches[key]

@@ -96,6 +96,7 @@ type siteConfig struct {
 	onOperationalApplier                                                  func(func(storage.OperationalSettings))
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
+	analyticsExclusions                                                   *analytics.ExclusionFilter
 	downloadGrantKey                                                      []byte
 	backupDir                                                             string
 	backupAllowDownload                                                   bool
@@ -427,7 +428,11 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		// Every public request carries the module state its renderers read
 		// (.Modules.<id>, consent slots).
 		modules := store.Modules(r.Context())
-		r = r.WithContext(builtinmodules.NewContext(r.Context(), modules))
+		ctx := builtinmodules.NewContext(r.Context(), modules)
+		if c.analyticsExclusions != nil && c.analyticsExclusions.ExcludedIP(c.clientAddress(r)) {
+			ctx = analytics.WithExcludedIP(ctx, true)
+		}
+		r = r.WithContext(ctx)
 		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.DiscussionPrefix) {
 			if !modules.On(builtinmodules.Discussion) {
 				publicModuleDisabled(w, builtinmodules.Discussion)
@@ -593,6 +598,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if remote != nil {
 		remote.Traces, remote.Logs, remote.Cache, remote.JobPool = traces, c.logs, cacheCtrl, c.jobPool
 		remote.Themes, remote.PublicOrigin, remote.PublicHandler, remote.Modules = managedThemes, publicOrigin, qualityPublic, registry
+		remote.AnalyticsExclusions = c.analyticsExclusions
 		if c.onRemoteMCP != nil {
 			c.onRemoteMCP(remote)
 		}
@@ -627,7 +633,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		DownloadGrantKey: c.downloadGrantKey, BackupDir: c.backupDir, BackupJobs: backupJobs, PublicHandler: qualityPublic,
 		TextAssistant: assistant, ImageGeneration: c.imageGeneration, RemoteMCP: remote, Search: c.hybridSearch,
 		AuthenticatorKey: key, RecoveryKey: c.recoveryKey, RecoveryFrom: c.recoveryFrom, MailFrom: c.mailFrom, MailSecretsDir: c.mailSecretsDir, Federation: sharedLogin, SecurityAdmin: gateAdmin(c.gate, siteID.String()),
-		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, RecaptchaSecretConfigured: c.recaptcha.Configured(), ImportJobs: imports, SecurityEvents: c.securityEventSink()})
+		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, RecaptchaSecretConfigured: c.recaptcha.Configured(), ImportJobs: imports, SecurityEvents: c.securityEventSink(), AnalyticsExclusions: c.analyticsExclusions})
 	if err != nil {
 		return nil, err
 	}

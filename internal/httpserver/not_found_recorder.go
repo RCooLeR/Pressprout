@@ -10,10 +10,12 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/quality"
@@ -57,12 +59,21 @@ type notFoundBucket struct {
 // Each site's 404 monitor setting is read on every flush: misses of a site
 // whose monitor is off are dropped, and once known it is not counted at all.
 type NotFoundRecorder struct {
-	writer notFoundWriter
+	writer   notFoundWriter
+	recorded atomic.Int64
 
 	mu       sync.Mutex
 	pending  map[notFoundKey]storage.NotFoundHit
 	closed   bool
 	disabled map[uuid.UUID]bool
+}
+
+// RecordedTotal returns the process-local count of captured 404 misses for /metrics.
+func (r *NotFoundRecorder) RecordedTotal() int64 {
+	if r == nil {
+		return 0
+	}
+	return r.recorded.Load()
 }
 
 func NewNotFoundRecorder(writer notFoundWriter) *NotFoundRecorder {
@@ -97,6 +108,7 @@ func (r *NotFoundRecorder) record(host notFoundHost, path string, now time.Time)
 	if r.closed || r.disabled[host.site] {
 		return
 	}
+	r.recorded.Add(1)
 	if _, known := r.disabled[host.site]; !known {
 		r.disabled[host.site] = false
 	}
@@ -201,7 +213,7 @@ func (r *NotFoundRecorder) refreshSettings(ctx context.Context) (map[uuid.UUID]b
 
 func (h *publicHandler) captureNotFound(r *http.Request, escapedPath string) {
 	if h.notFound == nil || diagnostics.IsDebug(r.Context()) || quality.IsLinkProbe(r.Context()) || r.URL.User != nil ||
-		len(r.Header.Values("Authorization")) != 0 || len(r.Header.Values("Cookie")) != 0 {
+		len(r.Header.Values("Authorization")) != 0 || len(r.Header.Values("Cookie")) != 0 || analytics.IsExcludedIP(r.Context()) {
 		return
 	}
 	path, err := storage.NormalizeArticleRedirectPath(escapedPath)

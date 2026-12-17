@@ -1692,7 +1692,20 @@
     "404 counts cover {from} to {to}.": "آمار خطاهای 404 بازهٔ {from} تا {to} را پوشش می‌دهد.",
     "All listed paths are hidden by the bot filter.": "فیلتر ربات‌ها همهٔ مسیرهای فهرست را پنهان کرده است.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "در فهرست حداکثر 100 مسیر رتبه‌بندی می‌شوند. فایل CSV در بخش ابزارها همهٔ مسیرهای نگهداری‌شده را در بر دارد.",
-    "404 history has expired for this period.": "مدت نگهداری سابقهٔ خطاهای 404 این بازه به پایان رسیده است."
+    "404 history has expired for this period.": "مدت نگهداری سابقهٔ خطاهای 404 این بازه به پایان رسیده است.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "بازدیدهای کارکنان واردشده، نشانی‌های IP مستثناشده یا مرورگرهای مستثناشده.",
+    "Excluded IP addresses": "نشانی‌های IP مستثناشده",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "یک نشانی IPv4/IPv6 یا بازه CIDR در هر خط. درخواست‌های منطبق از آمار، شمارش 404، حافظه پنهان HTML و برچسب‌های اختیاری (GA4، Clarity، Cloudflare) صرف‌نظر می‌کنند. تغییرات ظرف ۱۵ ثانیه به همه سرورها می‌رسد.",
+    "Add my current IP ({ip})": "افزودن IP فعلی من ({ip})",
+    "Your current IP ({ip}) is excluded.": "IP فعلی شما ({ip}) مستثنا شده است.",
+    "Your current IP: {ip}": "IP فعلی شما: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "استثناهای سطح سرور (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "استثنا کردن این مرورگر",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "یک کوکی ماندگار در این مرورگر تنظیم می‌کند تا بازدیدهای شما حتی پس از خروج یا تغییر IP مستثنا بمانند.",
+    "Do not count visits from this browser": "بازدیدهای این مرورگر شمارش نشود",
+    "This browser carries the exclusion cookie ({cookie}).": "این مرورگر دارای کوکی استثنا ({cookie}) است.",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "میز کار روی میزبانی جدا از سایت عمومی اجرا می‌شود، بنابراین این کوکی فقط برای میز کار اعمال می‌شود. برای سایت عمومی از نشانی‌های IP مستثناشده استفاده کنید.",
+    "Could not update browser exclusion.": "به‌روزرسانی استثنای مرورگر ممکن نشد."
   },
   "features/content/library/library-messages": {
     "All": "همه",

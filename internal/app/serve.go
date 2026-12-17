@@ -63,6 +63,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringSliceFlag{Name: "consent-region-proxy", Usage: "Immediate proxy address or CIDR trusted to overwrite consent country/subdivision headers; disabled by default", Sources: cli.EnvVars("PRESSPROUT_CONSENT_REGION_PROXIES")},
 			&cli.StringSliceFlag{Name: "trusted-proxy", Usage: "Proxy address, CIDR, or private/docker trusted to append forwarding headers; repeat for each proxy network", Sources: cli.EnvVars("PRESSPROUT_TRUSTED_PROXIES")},
 			&cli.StringFlag{Name: "client-ip-header", Usage: "Optional single-IP header from a trusted proxy: x-forwarded-for (default), x-real-ip, or cf-connecting-ip", Sources: cli.EnvVars("PRESSPROUT_CLIENT_IP_HEADER")},
+			&cli.StringSliceFlag{Name: "analytics-exclude-ip", Usage: "Client IP address or CIDR excluded from first-party statistics, 404 monitoring and optional vendor tags; repeat or comma-separate", Sources: cli.EnvVars("PRESSPROUT_ANALYTICS_EXCLUDE_IPS")},
 			&cli.BoolFlag{Name: "watch-theme", Usage: "Reload a selected local theme or prepared source on requests during development"},
 			&cli.StringFlag{Name: "theme-dir", Usage: "Directory containing a trusted local theme", Sources: cli.EnvVars("PRESSPROUT_THEME_DIR")},
 			&cli.StringFlag{Name: "theme-source", Usage: "Preview a prepared theme package and assets without installing (development)"},
@@ -146,6 +147,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			clientIPHeader, err := httpserver.ParseClientIPHeader(c.String("client-ip-header"))
 			if err != nil {
 				return err
+			}
+			envExcludedIPs, _, err := storage.ParseAnalyticsExcludedIPs(strings.Join(c.StringSlice("analytics-exclude-ip"), "\n"))
+			if err != nil {
+				return fmt.Errorf("analytics-exclude-ip: %w", err)
 			}
 			proxyConfig := httpserver.NewDynamicProxyConfig(proxies, clientIPHeader)
 			resolveClientIP := proxyConfig.Resolve
@@ -257,10 +262,24 @@ func serveCommand(output io.Writer) *cli.Command {
 				}
 				cacheTag = fmt.Sprintf("%x", sha256.Sum256([]byte(epoch.String()+"/"+cacheTag)))
 			}
-			// The 404 monitor and site statistics follow the desk settings
+			// The 404 monitor, excluded IPs and site statistics follow the desk settings
 			// (Analytics › Analytics settings), both on by default.
 			recorder := httpserver.NewNotFoundRecorder(store)
 			statistics := analytics.NewRecorder(store)
+			analyticsExclusions, err := analytics.NewExclusionFilter(envExcludedIPs, func(ctx context.Context) (string, error) {
+				setting, err := store.GetAnalyticsSetting(ctx, siteID)
+				if err != nil {
+					return "", err
+				}
+				return setting.ExcludedIPs, nil
+			})
+			if err != nil {
+				return fmt.Errorf("analytics-exclude-ip: %w", err)
+			}
+			if err := analyticsExclusions.Refresh(ctx); err != nil {
+				slog.WarnContext(ctx, "could not load site analytics IP exclusions; using server defaults", "error", err)
+			}
+			statistics.SetExclusions(analyticsExclusions, resolveClientIP)
 			var grantKey []byte
 			if path := c.String("download-grant-key-file"); path != "" {
 				key, err := readBoundedTextFile(path, 256)
@@ -402,7 +421,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				maintenanceMode:       activeOp.MaintenanceMode,
 				maintenanceMessage:    activeOp.MaintenanceMessage,
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, analyticsExclusions: analyticsExclusions, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),
@@ -460,7 +479,19 @@ func serveCommand(output io.Writer) *cli.Command {
 			flushed := make(chan error, 2)
 			go func() { flushed <- statistics.Run(recording) }()
 			go func() { flushed <- recorder.Run(recording) }()
-			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{store: store, siteID: siteID, cache: cacheCtrl, logs: logStore, mcp: mcpServer, http: httpMetrics}))
+			serveErr := runServers(ctx, pub, public, ops, operationsHandler(ready, metricsSources{
+				store:        store,
+				siteID:       siteID,
+				hostID:       hostID,
+				publicOrigin: publicOrigin,
+				environment:  environment,
+				cache:        cacheCtrl,
+				logs:         logStore,
+				mcp:          mcpServer,
+				http:         httpMetrics,
+				analytics:    statistics,
+				notFound:     recorder,
+			}))
 			stopRecording()
 			for range 2 {
 				serveErr = errors.Join(serveErr, <-flushed)
@@ -547,18 +578,27 @@ func runOperationalSettingsSync(
 }
 
 type metricsSources struct {
-	store  *storage.Store
-	siteID uuid.UUID
-	cache  httpserver.CacheController
-	logs   *diagnostics.LogStore
-	mcp    *remotemcp.Server
-	http   *httpRequestMetrics
+	store          *storage.Store
+	siteID         uuid.UUID
+	hostID         uuid.UUID
+	publicOrigin   string
+	environment    string
+	cache          httpserver.CacheController
+	logs           *diagnostics.LogStore
+	mcp            *remotemcp.Server
+	http           *httpRequestMetrics
+	analytics      *analytics.Recorder
+	notFound       *httpserver.NotFoundRecorder
+	analyticsCache *analyticsMetricsCache
 }
 
 func operationsHandler(ready func(context.Context) error, sources ...metricsSources) http.Handler {
 	var src metricsSources
 	if len(sources) > 0 {
 		src = sources[0]
+	}
+	if src.analyticsCache == nil && src.store != nil && src.siteID != uuid.Nil {
+		src.analyticsCache = newAnalyticsMetricsCache(src.store, src.siteID, src.hostID)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -649,6 +689,7 @@ func operationsHandler(ready func(context.Context) error, sources ...metricsSour
 				fmt.Fprintf(w, "# TYPE pressprout_worker_heartbeats_active gauge\npressprout_worker_heartbeats_active %d\n", len(ov.Workers))
 			}
 		}
+		writeAnalyticsMetrics(w, r.Context(), src.publicOrigin, src.environment, src.analytics, src.notFound, src.analyticsCache)
 	})
 	return mux
 }

@@ -1343,7 +1343,20 @@
     "404 counts cover {from} to {to}.": "Кількість помилок 404 наведено за період з {from} до {to}.",
     "All listed paths are hidden by the bot filter.": "Фільтр ботів приховує всі шляхи зі списку.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Рейтинг містить до 100 шляхів. Файл CSV у розділі «Інструменти» містить усі збережені шляхи.",
-    "404 history has expired for this period.": "Термін зберігання історії помилок 404 за цей період минув."
+    "404 history has expired for this period.": "Термін зберігання історії помилок 404 за цей період минув.",
+    "Excluded IP addresses": "Виключені IP-адреси",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "По одній IPv4/IPv6-адресі або CIDR-діапазону в рядку. Запити з них не враховуються у статистиці й лічильнику 404, обходять анонімний HTML-кеш і не завантажують сторонні теги (GA4, Clarity, Cloudflare). Зміни доходять до всіх серверів за 15 секунд.",
+    "Add my current IP ({ip})": "Додати мій поточний IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "Ваш поточний IP ({ip}) уже виключено.",
+    "Your current IP: {ip}": "Ваш поточний IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Серверні виключення (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Виключити цей браузер",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Встановлює тривалий власний cookie у цьому браузері, щоб ваші візити не враховувалися навіть після виходу з панелі або зміни IP-адреси.",
+    "Do not count visits from this browser": "Не враховувати відвідування з цього браузера",
+    "This browser carries the exclusion cookie ({cookie}).": "У цьому браузері встановлено cookie виключення ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Панель працює на окремому хості від публічного сайту, тому цей cookie діє лише на хості панелі. Для публічного сайту скористайтеся списком виключених IP-адрес.",
+    "Could not update browser exclusion.": "Не вдалося оновити виключення браузера.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Візити авторизованих редакторів, виключених IP-адрес або виключених браузерів."
   },
   "features/content/library/library-messages": {
     "All": "Усі",

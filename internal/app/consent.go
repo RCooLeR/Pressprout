@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	consentapi "github.com/RCooLeR/consent/httpapi"
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
@@ -163,13 +163,8 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 }
 
 func consentAnonymousRequest(r *http.Request) bool {
-	if len(r.Header.Values("Authorization")) != 0 {
+	if analytics.HasStaffCredentials(r) || analytics.HasNoTrackCookie(r) || analytics.IsExcludedIP(r.Context()) {
 		return false
-	}
-	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
-		if _, err := r.Cookie(name); err == nil || !errors.Is(err, http.ErrNoCookie) {
-			return false
-		}
 	}
 	return true
 }

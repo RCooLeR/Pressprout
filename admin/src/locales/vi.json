@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "Số lỗi 404 được thống kê từ {from} đến {to}.",
     "All listed paths are hidden by the bot filter.": "Bộ lọc bot đang ẩn tất cả đường dẫn trong danh sách.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Danh sách xếp hạng tối đa 100 đường dẫn. Tệp CSV trong Công cụ bao gồm tất cả đường dẫn còn được lưu.",
-    "404 history has expired for this period.": "Đã hết thời hạn lưu lịch sử lỗi 404 cho giai đoạn này."
+    "404 history has expired for this period.": "Đã hết thời hạn lưu lịch sử lỗi 404 cho giai đoạn này.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Lượt truy cập từ nhân viên đã đăng nhập, địa chỉ IP bị loại trừ hoặc trình duyệt bị loại trừ.",
+    "Excluded IP addresses": "Địa chỉ IP bị loại trừ",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Mỗi dòng một địa chỉ IPv4/IPv6 hoặc dải CIDR. Các yêu cầu khớp sẽ bỏ qua thống kê nội bộ, đếm 404, bộ nhớ đệm HTML ẩn danh và thẻ bên thứ ba tùy chọn (GA4, Clarity, Cloudflare). Thay đổi áp dụng trên mọi máy chủ trong vòng 15 giây.",
+    "Add my current IP ({ip})": "Thêm IP hiện tại của tôi ({ip})",
+    "Your current IP ({ip}) is excluded.": "IP hiện tại của bạn ({ip}) đã bị loại trừ.",
+    "Your current IP: {ip}": "IP hiện tại của bạn: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Loại trừ toàn máy chủ (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Loại trừ trình duyệt này",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Đặt cookie nội bộ dài hạn trong trình duyệt này để lượt truy cập của bạn vẫn bị loại trừ ngay cả khi đăng xuất hoặc đổi địa chỉ IP.",
+    "Do not count visits from this browser": "Không tính lượt truy cập từ trình duyệt này",
+    "This browser carries the exclusion cookie ({cookie}).": "Trình duyệt này đang có cookie loại trừ ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Bảng điều khiển chạy trên máy chủ riêng với trang công khai nên cookie này chỉ áp dụng cho bảng điều khiển. Hãy dùng danh sách địa chỉ IP bị loại trừ cho trang công khai.",
+    "Could not update browser exclusion.": "Không thể cập nhật loại trừ trình duyệt."
   },
   "features/content/library/library-messages": {
     "All": "Tất cả",

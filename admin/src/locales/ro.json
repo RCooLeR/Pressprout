@@ -1697,7 +1697,20 @@
     "404 counts cover {from} to {to}.": "Numărul de erori 404 acoperă perioada de la {from} la {to}.",
     "All listed paths are hidden by the bot filter.": "Filtrul pentru roboți ascunde toate căile listate.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Clasamentul include maximum 100 de căi. Fișierul CSV din Instrumente include toate căile păstrate.",
-    "404 history has expired for this period.": "Perioada de păstrare a istoricului erorilor 404 pentru acest interval a expirat."
+    "404 history has expired for this period.": "Perioada de păstrare a istoricului erorilor 404 pentru acest interval a expirat.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Vizitele personalului autentificat, ale adreselor IP excluse sau ale browserelor excluse.",
+    "Excluded IP addresses": "Adrese IP excluse",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "O adresă IPv4/IPv6 sau un interval CIDR pe linie. Cererile potrivite omit statisticile interne, contorizarea 404, cache-ul HTML anonim și etichetele terțe opționale (GA4, Clarity, Cloudflare). Modificările ajung la fiecare server în 15 secunde.",
+    "Add my current IP ({ip})": "Adaugă IP-ul meu curent ({ip})",
+    "Your current IP ({ip}) is excluded.": "IP-ul tău curent ({ip}) este exclus.",
+    "Your current IP: {ip}": "IP-ul tău curent: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Excluderi la nivel de server (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Exclude acest browser",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Setează un cookie propriu de lungă durată în acest browser, astfel încât vizitele tale să rămână excluse chiar și după deconectare sau schimbarea adresei IP.",
+    "Do not count visits from this browser": "Nu contoriza vizitele din acest browser",
+    "This browser carries the exclusion cookie ({cookie}).": "Acest browser are cookie-ul de excludere ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Panoul rulează pe o gazdă separată față de site-ul public, deci acest cookie se aplică doar panoului. Folosește adrese IP excluse pentru site-ul public.",
+    "Could not update browser exclusion.": "Nu s-a putut actualiza excluderea browserului."
   },
   "features/content/library/library-messages": {
     "All": "Toate",

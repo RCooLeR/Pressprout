@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "404 집계 기간은 {from}부터 {to}까지입니다.",
     "All listed paths are hidden by the bot filter.": "봇 필터가 목록의 모든 경로를 숨겼습니다.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "목록에는 상위 100개 경로까지 표시됩니다. 도구의 CSV에는 보관된 모든 경로가 포함됩니다.",
-    "404 history has expired for this period.": "이 기간의 404 기록 보관 기간이 만료되었습니다."
+    "404 history has expired for this period.": "이 기간의 404 기록 보관 기간이 만료되었습니다.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "로그인한 관리자, 제외된 IP 주소 또는 제외된 브라우저의 방문.",
+    "Excluded IP addresses": "제외된 IP 주소",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "한 줄에 하나의 IPv4/IPv6 주소 또는 CIDR 범위를 입력하세요. 일치하는 요청은 자체 통계, 404 집계, 익명 HTML 캐시 및 외부 태그(GA4, Clarity, Cloudflare)를 건너뜁니다. 변경 사항은 15초 이내에 모든 서버에 반영됩니다.",
+    "Add my current IP ({ip})": "현재 내 IP 추가 ({ip})",
+    "Your current IP ({ip}) is excluded.": "현재 IP({ip})가 제외되어 있습니다.",
+    "Your current IP: {ip}": "현재 IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "서버 전체 제외 목록 (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "이 브라우저 제외",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "이 브라우저에 장기 자사 쿠키를 설정하여 로그아웃하거나 IP 주소가 바뀌어도 방문이 집계되지 않도록 합니다.",
+    "Do not count visits from this browser": "이 브라우저에서의 방문을 집계하지 않기",
+    "This browser carries the exclusion cookie ({cookie}).": "이 브라우저에 제외 쿠키({cookie})가 설정되어 있습니다.",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "관리 화면이 공개 사이트와 별도 호스트에서 실행되므로 이 쿠키는 관리 화면 출처에만 적용됩니다. 공개 사이트에는 제외된 IP 주소를 사용하세요.",
+    "Could not update browser exclusion.": "브라우저 제외 설정을 업데이트할 수 없습니다."
   },
   "features/content/library/library-messages": {
     "All": "모두",

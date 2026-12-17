@@ -30,6 +30,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--preview-origin` | `PRESSPROUT_PREVIEW_ORIGIN` | *(disabled)* | Enable private `/preview/` links on `public` or a dedicated origin (requires `--admin-origin`). |
 | `--trusted-proxy` | `PRESSPROUT_TRUSTED_PROXIES` | *(none)* | Initial trusted reverse-proxy CIDRs or `private`/`docker` (also editable live in **Settings › Operations**). |
 | `--client-ip-header` | `PRESSPROUT_CLIENT_IP_HEADER` | `x-forwarded-for` | Header for real client IP: `x-forwarded-for`, `x-real-ip`, or `cf-connecting-ip`. |
+| `--analytics-exclude-ip` | `PRESSPROUT_ANALYTICS_EXCLUDE_IPS` | *(none)* | Client IP addresses or CIDR prefixes excluded from first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (combined with per-site exclusions in **Analytics › Analytics settings**). |
 | `--consent-region-proxy` | `PRESSPROUT_CONSENT_REGION_PROXIES` | *(disabled)* | Proxy CIDRs trusted to supply consent country/subdivision headers. |
 
 ---

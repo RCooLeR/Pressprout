@@ -1,8 +1,11 @@
 package storage
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -74,12 +77,25 @@ func TestAnalyticsContract(t *testing.T) {
 		if got, err := peer.GetAnalyticsSetting(ctx, site); err != nil || got != off {
 			t.Fatalf("saved setting = %+v, %v", got, err)
 		}
-		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{NotFoundMonitor: true}); err != nil || on != (AnalyticsSetting{NotFoundMonitor: true, Version: 2}) {
-			t.Fatalf("enable = %+v, %v", on, err)
+		if on, err := peer.SetAnalyticsSetting(ctx, site, 1, AnalyticsSetting{NotFoundMonitor: true, ExcludedIPs: "203.0.113.10/32, 2001:db8::1/48\n203.0.113.10"}); err != nil ||
+			on != (AnalyticsSetting{NotFoundMonitor: true, ExcludedIPs: "203.0.113.10\n2001:db8::/48", Version: 2}) {
+			t.Fatalf("enable with excluded IPs = %+v, %v", on, err)
 		}
-		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.NotFoundMonitor || got.Version != 0 {
+		if preserved, err := store.SetAnalyticsSetting(ctx, site, 2, AnalyticsSetting{NotFoundMonitor: false, KeepExcludedIPs: true}); err != nil ||
+			preserved != (AnalyticsSetting{NotFoundMonitor: false, ExcludedIPs: "203.0.113.10\n2001:db8::/48", Version: 3}) {
+			t.Fatalf("preserve excluded IPs = %+v, %v", preserved, err)
+		}
+		if _, err := store.SetAnalyticsSetting(ctx, site, 3, AnalyticsSetting{NotFoundMonitor: true, ExcludedIPs: "not-an-ip"}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("invalid excluded IP: %v", err)
+		}
+		if cleared, err := peer.SetAnalyticsSetting(ctx, site, 3, AnalyticsSetting{NotFoundMonitor: true}); err != nil ||
+			cleared != (AnalyticsSetting{NotFoundMonitor: true, Version: 4}) {
+			t.Fatalf("clear excluded IPs = %+v, %v", cleared, err)
+		}
+		if got, err := store.GetAnalyticsSetting(ctx, otherSite); err != nil || !got.NotFoundMonitor || got.ExcludedIPs != "" || got.Version != 0 {
 			t.Fatalf("setting crossed sites: %+v, %v", got, err)
 		}
+		testAnalyticsExcludedIPsDowngradeGuard(t, ctx, engine, store, otherSite)
 	})
 
 	first, second := uuid.New(), uuid.New()
@@ -298,4 +314,76 @@ func TestAnalyticsContract(t *testing.T) {
 			t.Fatalf("pruning crossed sites: %+v, %v", days, err)
 		}
 	})
+}
+
+func TestParseAnalyticsExcludedIPs(t *testing.T) {
+	canonical, prefixes, err := ParseAnalyticsExcludedIPs(" 203.0.113.10/32 , 198.51.100.7/24\r\n::ffff:203.0.113.10\n2001:db8::5/128 2001:db8:1::9/48\n")
+	if err != nil {
+		t.Fatalf("valid list failed: %v", err)
+	}
+	want := "203.0.113.10\n198.51.100.0/24\n2001:db8::5\n2001:db8:1::/48"
+	if canonical != want || len(prefixes) != 4 {
+		t.Fatalf("got (%q, %d), want (%q, 4)", canonical, len(prefixes), want)
+	}
+	if empty, list, err := ParseAnalyticsExcludedIPs(" \n,\t "); err != nil || empty != "" || len(list) != 0 {
+		t.Fatalf("blank input = (%q, %d, %v)", empty, len(list), err)
+	}
+	for _, bad := range []string{
+		"example.com",
+		"203.0.113.999",
+		"fe80::1%eth0",
+		"::ffff:203.0.113.0/80",
+		strings.Repeat("1", MaxAnalyticsExcludedIPBytes+1),
+	} {
+		if _, _, err := ParseAnalyticsExcludedIPs(bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("ParseAnalyticsExcludedIPs(%q) err = %v, want ErrInvalid", bad, err)
+		}
+	}
+	var tooMany strings.Builder
+	for i := range MaxAnalyticsExcludedIPs + 1 {
+		fmt.Fprintf(&tooMany, "10.0.%d.%d\n", i/256, i%256)
+	}
+	if _, _, err := ParseAnalyticsExcludedIPs(tooMany.String()); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("over limit err = %v, want ErrInvalid", err)
+	}
+}
+
+func testAnalyticsExcludedIPsDowngradeGuard(t *testing.T, ctx context.Context, engine Engine, store *Store, site uuid.UUID) {
+	t.Helper()
+	source, err := newCoreMigrationSource(engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runStep := func(read func(uint) (io.ReadCloser, string, error)) error {
+		r, _, err := read(382)
+		if err != nil {
+			return err
+		}
+		body, err := io.ReadAll(r)
+		r.Close()
+		if err != nil {
+			return err
+		}
+		if engine != PostgreSQL && strings.HasPrefix(string(body), "-- require") {
+			return (mysqlMigrationDriver{db: store.db, ctx: ctx}).Run(strings.NewReader(string(body)))
+		}
+		_, err = store.db.ExecContext(ctx, string(body))
+		return err
+	}
+	saved, err := store.SetAnalyticsSetting(ctx, site, 0, AnalyticsSetting{NotFoundMonitor: true, ExcludedIPs: "198.51.100.7"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := runStep(source.ReadDown); err == nil {
+		t.Fatal("downgraded below schema 382 while analytics_settings.excluded_ips holds values")
+	}
+	if _, err := store.SetAnalyticsSetting(ctx, site, saved.Version, AnalyticsSetting{NotFoundMonitor: true, ExcludedIPs: ""}); err != nil {
+		t.Fatal(err)
+	}
+	if err := runStep(source.ReadDown); err != nil {
+		t.Fatalf("downgrade 382 after clearing excluded_ips: %v", err)
+	}
+	if err := runStep(source.ReadUp); err != nil {
+		t.Fatalf("re-apply 382 after downgrade: %v", err)
+	}
 }

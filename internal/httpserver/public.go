@@ -510,13 +510,11 @@ func adLandingQuery(raw string) bool {
 }
 
 func measurementEligibleRequest(r *http.Request) bool {
-	if !adLandingQuery(r.URL.RawQuery) || r.URL.ForceQuery || len(r.Header.Values("Authorization")) != 0 {
+	if !adLandingQuery(r.URL.RawQuery) || r.URL.ForceQuery {
 		return false
 	}
-	for _, name := range []string{"__Host-pressprout", "pressprout_dev"} {
-		if _, err := r.Cookie(name); err == nil {
-			return false
-		}
+	if analytics.HasStaffCredentials(r) || analytics.HasNoTrackCookie(r) || analytics.IsExcludedIP(r.Context()) {
+		return false
 	}
 	return true
 }

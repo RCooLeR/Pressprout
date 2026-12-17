@@ -1687,7 +1687,20 @@
     "404 counts cover {from} to {to}.": "จำนวนข้อผิดพลาด 404 ครอบคลุมช่วง {from} ถึง {to}",
     "All listed paths are hidden by the bot filter.": "ตัวกรองบอตซ่อนเส้นทางทั้งหมดในรายการ",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "รายการนี้จัดอันดับเส้นทางสูงสุด 100 รายการ ไฟล์ CSV ในเครื่องมือมีเส้นทางที่เก็บไว้ทั้งหมด",
-    "404 history has expired for this period.": "ประวัติข้อผิดพลาด 404 สำหรับช่วงเวลานี้หมดอายุการเก็บรักษาแล้ว"
+    "404 history has expired for this period.": "ประวัติข้อผิดพลาด 404 สำหรับช่วงเวลานี้หมดอายุการเก็บรักษาแล้ว",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "การเข้าชมจากเจ้าหน้าที่ที่ลงชื่อเข้าใช้ ที่อยู่ IP ที่ยกเว้น หรือเบราว์เซอร์ที่ยกเว้น",
+    "Excluded IP addresses": "ที่อยู่ IP ที่ยกเว้น",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "หนึ่งที่อยู่ IPv4/IPv6 หรือช่วง CIDR ต่อบรรทัด คำขอที่ตรงกันจะข้ามสถิติ การนับ 404 แคช HTML และแท็กบุคคลที่สาม (GA4, Clarity, Cloudflare) การเปลี่ยนแปลงจะมีผลกับทุกเซิร์ฟเวอร์ภายใน 15 วินาที",
+    "Add my current IP ({ip})": "เพิ่ม IP ปัจจุบันของฉัน ({ip})",
+    "Your current IP ({ip}) is excluded.": "IP ปัจจุบันของคุณ ({ip}) ถูกยกเว้นแล้ว",
+    "Your current IP: {ip}": "IP ปัจจุบันของคุณ: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "การยกเว้นระดับเซิร์ฟเวอร์ (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "ยกเว้นเบราว์เซอร์นี้",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "ตั้งค่าคุกกี้ระยะยาวในเบราว์เซอร์นี้เพื่อให้การเข้าชมของคุณยังคงถูกยกเว้นแม้หลังจากลงชื่อออกหรือเมื่อ IP เปลี่ยน",
+    "Do not count visits from this browser": "ไม่นับการเข้าชมจากเบราว์เซอร์นี้",
+    "This browser carries the exclusion cookie ({cookie}).": "เบราว์เซอร์นี้มีคุกกี้ยกเว้น ({cookie})",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "แผงควบคุมทำงานบนโฮสต์แยกจากเว็บไซต์สาธารณะ คุกกี้นี้จึงมีผลเฉพาะแผงควบคุมเท่านั้น ใช้ที่อยู่ IP ที่ยกเว้นสำหรับเว็บไซต์สาธารณะ",
+    "Could not update browser exclusion.": "ไม่สามารถอัปเดตการยกเว้นเบราว์เซอร์ได้"
   },
   "features/content/library/library-messages": {
     "All": "ทั้งหมด",

@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -109,6 +110,8 @@ func cacheBypass(r *http.Request) string {
 		return "bypass_authorization"
 	case len(r.Header.Values("Cookie")) != 0:
 		return "bypass_cookie"
+	case analytics.IsExcludedIP(r.Context()):
+		return "bypass_excluded_ip"
 	case r.URL.ForceQuery || r.URL.RawQuery != "":
 		return "bypass_query"
 	default:

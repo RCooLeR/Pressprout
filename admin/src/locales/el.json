@@ -1692,7 +1692,20 @@
     "404 counts cover {from} to {to}.": "Οι μετρήσεις 404 καλύπτουν το διάστημα από {from} έως {to}.",
     "All listed paths are hidden by the bot filter.": "Το φίλτρο ρομπότ κρύβει όλες τις διαδρομές της λίστας.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Η λίστα κατατάσσει έως 100 διαδρομές. Το CSV στα Εργαλεία περιλαμβάνει όλες τις αποθηκευμένες διαδρομές.",
-    "404 history has expired for this period.": "Η περίοδος διατήρησης του ιστορικού 404 για αυτό το διάστημα έχει λήξει."
+    "404 history has expired for this period.": "Η περίοδος διατήρησης του ιστορικού 404 για αυτό το διάστημα έχει λήξει.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Επισκέψεις από συνδεδεμένο προσωπικό, εξαιρεμένες διευθύνσεις IP ή εξαιρεμένα προγράμματα περιήγησης.",
+    "Excluded IP addresses": "Εξαιρεμένες διευθύνσεις IP",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Μία διεύθυνση IPv4/IPv6 ή εύρος CIDR ανά γραμμή. Τα αντίστοιχα αιτήματα παραλείπουν τα στατιστικά, τις μετρήσεις 404, την ανώνυμη προσωρινή μνήμη HTML και τις προαιρετικές ετικέτες τρίτων (GA4, Clarity, Cloudflare). Οι αλλαγές φτάνουν σε κάθε διακομιστή εντός 15 δευτερολέπτων.",
+    "Add my current IP ({ip})": "Προσθήκη της τρέχουσας IP μου ({ip})",
+    "Your current IP ({ip}) is excluded.": "Η τρέχουσα IP σας ({ip}) εξαιρείται.",
+    "Your current IP: {ip}": "Η τρέχουσα IP σας: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Εξαιρέσεις σε επίπεδο διακομιστή (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Εξαίρεση αυτού του προγράμματος περιήγησης",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Ορίζει ένα μακροχρόνιο cookie πρώτου μέρους σε αυτό το πρόγραμμα περιήγησης, ώστε οι επισκέψεις σας να παραμένουν εξαιρεμένες ακόμη και μετά την αποσύνδεση ή την αλλαγή IP.",
+    "Do not count visits from this browser": "Να μην καταμετρώνται επισκέψεις από αυτό το πρόγραμμα περιήγησης",
+    "This browser carries the exclusion cookie ({cookie}).": "Αυτό το πρόγραμμα περιήγησης διαθέτει το cookie εξαίρεσης ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Ο πίνακας ελέγχου εκτελείται σε ξεχωριστό κεντρικό υπολογιστή από τον δημόσιο ιστότοπο, επομένως αυτό το cookie ισχύει μόνο για τον πίνακα. Χρησιμοποιήστε εξαιρεμένες διευθύνσεις IP για τον δημόσιο ιστότοπο.",
+    "Could not update browser exclusion.": "Δεν ήταν δυνατή η ενημέρωση της εξαίρεσης προγράμματος περιήγησης."
   },
   "features/content/library/library-messages": {
     "All": "Όλα",

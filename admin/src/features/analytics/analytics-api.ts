@@ -96,8 +96,18 @@ export interface NotFoundStats {
   can_redirect: boolean;
 }
 
-/** The 404 monitor switch; statistics follow the Analytics module (Settings › Modules). */
-export interface CollectionSetting {not_found_monitor: boolean; version: number}
+/** The 404 monitor switch and site-level excluded IPs; statistics follow the Analytics module (Settings › Modules). */
+export interface CollectionSetting {not_found_monitor: boolean; excluded_ips: string; version: number}
+
+/** Current browser exclusion cookie state and server-resolved caller IP status. */
+export interface BrowserExclusionStatus {
+  excluded: boolean;
+  cookie_name: string;
+  shared_origin: boolean;
+  client_address: string;
+  client_ip_excluded: boolean;
+  env_excluded_ips: string;
+}
 
 /** The summary the Overview dashboard widget reads: views for the last 7 days in the site time zone. */
 export interface Summary {
@@ -153,8 +163,14 @@ export const readNotFound = (signal?: AbortSignal) => api<NotFoundStats>("/analy
 
 export const readSetting = (signal?: AbortSignal) => api<CollectionSetting>("/analytics/settings", "GET", undefined, undefined, signal);
 
-export const saveSetting = (notFoundMonitor: boolean, version: number) =>
-  api<CollectionSetting>("/analytics/settings", "PUT", {not_found_monitor: notFoundMonitor}, version);
+export const saveSetting = (notFoundMonitor: boolean, excludedIPs: string, version: number) =>
+  api<CollectionSetting>("/analytics/settings", "PUT", {not_found_monitor: notFoundMonitor, excluded_ips: excludedIPs}, version);
+
+export const readBrowserExclusion = (signal?: AbortSignal) =>
+  api<BrowserExclusionStatus>("/analytics/browser-exclusion", "GET", undefined, undefined, signal);
+
+export const saveBrowserExclusion = (excluded: boolean) =>
+  api<BrowserExclusionStatus>("/analytics/browser-exclusion", "PUT", {excluded});
 
 export function exportHref(report: ExportReport, range: Range) {
   return "/api/v1/analytics/export.csv" + query({report, from: range.from, to: range.to});

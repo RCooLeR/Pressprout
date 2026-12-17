@@ -1626,7 +1626,20 @@
     "404 counts cover {from} to {to}.": "Počty chyb 404 pokrývají období od {from} do {to}.",
     "All listed paths are hidden by the bot filter.": "Filtr robotů skrývá všechny cesty v seznamu.",
     "The list ranks up to 100 paths. The CSV in Tools includes all retained paths.": "Žebříček obsahuje nejvýše 100 cest. Soubor CSV v Nástrojích obsahuje všechny uchované cesty.",
-    "404 history has expired for this period.": "Doba uchování historie chyb 404 za toto období vypršela."
+    "404 history has expired for this period.": "Doba uchování historie chyb 404 za toto období vypršela.",
+    "Visits from signed-in staff, excluded IP addresses or excluded browsers.": "Návštěvy přihlášeného personálu, vyloučených IP adres nebo vyloučených prohlížečů.",
+    "Excluded IP addresses": "Vyloučené IP adresy",
+    "One IPv4/IPv6 address or CIDR range per line. Matching requests skip first-party statistics, 404 counts, anonymous HTML caching and optional vendor tags (GA4, Clarity, Cloudflare). Changes reach every server within 15 seconds.": "Jedna adresa IPv4/IPv6 nebo rozsah CIDR na řádek. Odpovídající požadavky vynechají vlastní statistiky, počítání 404, anonymní HTML cache a volitelné značky třetích stran (GA4, Clarity, Cloudflare). Změny se projeví na všech serverech do 15 sekund.",
+    "Add my current IP ({ip})": "Přidat mou aktuální IP ({ip})",
+    "Your current IP ({ip}) is excluded.": "Vaše aktuální IP ({ip}) je vyloučena.",
+    "Your current IP: {ip}": "Vaše aktuální IP: {ip}",
+    "Server-wide exclusions (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):": "Výjimky na úrovni serveru (PRESSPROUT_ANALYTICS_EXCLUDE_IPS):",
+    "Exclude this browser": "Vyloučit tento prohlížeč",
+    "Sets a long-lived first-party cookie in this browser so your visits stay excluded even after signing out or when your IP address changes.": "Nastaví v tomto prohlížeči dlouhodobý soubor cookie první strany, takže vaše návštěvy zůstanou vyloučené i po odhlášení nebo změně IP adresy.",
+    "Do not count visits from this browser": "Nepočítat návštěvy z tohoto prohlížeče",
+    "This browser carries the exclusion cookie ({cookie}).": "Tento prohlížeč má nastavený soubor cookie pro vyloučení ({cookie}).",
+    "The Desk runs on a separate host from the public site, so this cookie applies only to the Desk origin. Use Excluded IP addresses for the public site.": "Administrace běží na jiném hostiteli než veřejný web, takže tento soubor cookie platí jen pro administraci. Pro veřejný web použijte vyloučené IP adresy.",
+    "Could not update browser exclusion.": "Nepodařilo se aktualizovat vyloučení prohlížeče."
   },
   "features/content/library/library-messages": {
     "All": "Vše",
