@@ -37,6 +37,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/origin"
 	"github.com/RCooLeR/Pressprout/internal/preview"
+	"github.com/RCooLeR/Pressprout/internal/provideranalytics"
 	"github.com/RCooLeR/Pressprout/internal/recaptcha"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
@@ -94,6 +95,7 @@ type siteConfig struct {
 	onCacheController                                                     func(httpserver.CacheController)
 	onRemoteMCP                                                           func(*remotemcp.Server)
 	onOperationalApplier                                                  func(func(storage.OperationalSettings))
+	onProviderAnalytics                                                   func(*provideranalytics.Service)
 	notFoundRecorder                                                      *httpserver.NotFoundRecorder
 	analytics                                                             *analytics.Recorder
 	analyticsExclusions                                                   *analytics.ExclusionFilter
@@ -636,6 +638,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		IPAccess: c.ipAccess, TrustedProxies: c.trustedProxies, ProxyConfig: c.proxyConfig, OperationalEnvDefaults: c.operationalEnvDefaults, OnOperationalSettingsChanged: applyOperational, GeoIP: c.geoIP, GeoIPUpdater: c.geoIPUpdater, GeoIPLicenseKeyFile: c.geoIPLicenseKeyFile, GeoIPLicenseKeyWritable: c.geoIPLicenseKeyWritable, RecaptchaSecretConfigured: c.recaptcha.Configured(), ImportJobs: imports, SecurityEvents: c.securityEventSink(), AnalyticsExclusions: c.analyticsExclusions})
 	if err != nil {
 		return nil, err
+	}
+	if c.onProviderAnalytics != nil {
+		c.onProviderAnalytics(api.ProviderAnalytics())
 	}
 	mux := http.NewServeMux()
 	if remote != nil {

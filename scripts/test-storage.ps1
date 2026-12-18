@@ -1211,6 +1211,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestSiteInitCLIContract -Required
                     Invoke-ManagedDatabaseContract app.test TestManualSiteInitCLIContract -Required
                     Invoke-ManagedDatabaseContract provideranalytics.test TestGoogleDashboardContract -Required
+                    Invoke-ManagedDatabaseContract provideranalytics.test TestRefreshMetricsCacheContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestRevisionPruneContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestManagedAccountRecoveryFenceContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestDiscussionOperationsContract -Required
