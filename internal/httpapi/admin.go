@@ -624,6 +624,14 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	return api, nil
 }
 
+// ProviderAnalytics returns the site's external analytics provider service when available.
+func (a *API) ProviderAnalytics() *provideranalytics.Service {
+	if a == nil {
+		return nil
+	}
+	return a.providerAnalytics
+}
+
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("CDN-Cache-Control", "no-store")

@@ -27,6 +27,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/provideranalytics"
 	"github.com/RCooLeR/Pressprout/internal/recaptcha"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -400,8 +401,9 @@ func serveCommand(output io.Writer) *cli.Command {
 			var cacheCtrl httpserver.CacheController
 			var mcpServer *remotemcp.Server
 			var applyOperational func(storage.OperationalSettings)
+			var providerAnalytics *provideranalytics.Service
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn },
+				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicVideoCORS:         c.Bool("public-video-cors"),
@@ -470,6 +472,18 @@ func serveCommand(output io.Writer) *cli.Command {
 					runOperationalSettingsSync(syncCtx, store.ReadOperationalSettings, siteID, activeOp.Version, 5*time.Second, applyOperational)
 				}()
 				defer func() { stopSync(); <-syncDone }()
+			}
+
+			// Periodically refresh stale Google (GA4 / Search Console) and Bing
+			// Webmaster caches so /metrics stays current without waiting for a Desk visit.
+			if providerAnalytics != nil {
+				provCtx, stopProv := context.WithCancel(ctx)
+				provDone := make(chan struct{})
+				go func() {
+					defer close(provDone)
+					runProviderMetricsRefresh(provCtx, providerAnalytics, siteID, publicOrigin)
+				}()
+				defer func() { stopProv(); <-provDone }()
 			}
 
 			// Requests draining after a shutdown signal can still return a page or

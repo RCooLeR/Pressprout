@@ -484,3 +484,99 @@ func TestGoogleDashboardContract(t *testing.T) {
 		t.Fatal("new owner could not connect")
 	}
 }
+
+func TestRefreshMetricsCacheContract(t *testing.T) {
+	engine, dsn := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE")), os.Getenv("PRESSPROUT_TEST_DSN")
+	if engine == "" || dsn == "" || os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" {
+		t.Skip("requires a disposable storage contract database")
+	}
+	ctx := t.Context()
+	if err := storage.Migrate(ctx, engine, dsn); err != nil {
+		t.Fatal(err)
+	}
+	store, err := storage.Open(ctx, engine, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	site := uuid.New()
+	box, err := NewSecretBox(nil, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ga4Calls, gscCalls, bingCalls, clarityCalls int
+	mux := http.NewServeMux()
+	mux.HandleFunc("/ga4/", func(w http.ResponseWriter, r *http.Request) {
+		ga4Calls++
+		_, _ = w.Write([]byte(`{"reports":[]}`))
+	})
+	mux.HandleFunc("/search/", func(w http.ResponseWriter, r *http.Request) {
+		gscCalls++
+		_, _ = w.Write([]byte(`{"rows":[]}`))
+	})
+	mux.HandleFunc("/bing/", func(w http.ResponseWriter, r *http.Request) {
+		bingCalls++
+		_, _ = w.Write([]byte(`{"d":[]}`))
+	})
+	mux.HandleFunc("/clarity/", func(w http.ResponseWriter, r *http.Request) {
+		clarityCalls++
+		http.Error(w, "clarity must not be auto-refreshed", 500)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	svc := NewService(store, box).WithEndpoints(srv.Client(), Endpoints{
+		GA4DataBase:       srv.URL + "/ga4",
+		SearchConsoleBase: srv.URL + "/search",
+		BingBase:          srv.URL + "/bing",
+		ClarityBase:       srv.URL + "/clarity",
+	})
+
+	gSec, err := box.SealJSON(site, ProviderGoogle, GoogleSecrets{
+		OAuthClientSecret: "s", OAuthRefreshToken: "r", OAuthAccessToken: "live-token", OAuthTokenExpiry: time.Now().Add(time.Hour),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gCfg, _ := json.Marshal(GoogleConfig{OAuthClientID: "c", GA4PropertyID: "123", SearchConsoleSite: "https://example.org/"})
+	if _, err := store.SaveAnalyticsProviderConnection(ctx, site, 0, storage.AnalyticsProviderConnection{
+		Provider: ProviderGoogle, Enabled: true, ConfigJSON: gCfg, SecretsEnc: gSec,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	mSec, err := box.SealJSON(site, ProviderMicrosoft, MicrosoftSecrets{ClarityAPIToken: "clarity-tok", BingAPIKey: "bing-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mCfg, _ := json.Marshal(MicrosoftConfig{ClarityProjectID: "proj1", BingEnabled: true, BingSiteURL: "https://example.org/"})
+	if _, err := store.SaveAnalyticsProviderConnection(ctx, site, 0, storage.AnalyticsProviderConnection{
+		Provider: ProviderMicrosoft, Enabled: true, ConfigJSON: mCfg, SecretsEnc: mSec,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// First refresh populates GA4, Search Console, and Bing caches without touching Clarity.
+	svc.RefreshMetricsCache(ctx, site, "https://example.org", 2*time.Hour)
+	if ga4Calls == 0 || gscCalls == 0 || bingCalls == 0 || clarityCalls != 0 {
+		t.Fatalf("unexpected call counts after first refresh: ga4=%d gsc=%d bing=%d clarity=%d", ga4Calls, gscCalls, bingCalls, clarityCalls)
+	}
+	for _, want := range [][3]string{
+		{ProviderGoogle, "ga4", "28d"},
+		{ProviderGoogle, "search_console", "28d"},
+		{ProviderMicrosoft, "bing", "28d"},
+	} {
+		if _, err := store.ReadAnalyticsProviderCache(ctx, site, want[0], want[1], want[2]); err != nil {
+			t.Fatalf("missing cached report %v: %v", want, err)
+		}
+	}
+
+	// Second refresh within maxAge must skip all providers.
+	prevGA4, prevGSC, prevBing := ga4Calls, gscCalls, bingCalls
+	svc.RefreshMetricsCache(ctx, site, "https://example.org", 2*time.Hour)
+	if ga4Calls != prevGA4 || gscCalls != prevGSC || bingCalls != prevBing || clarityCalls != 0 {
+		t.Fatalf("fresh caches should not re-fetch: ga4 %d->%d gsc %d->%d bing %d->%d clarity=%d",
+			prevGA4, ga4Calls, prevGSC, gscCalls, prevBing, bingCalls, clarityCalls)
+	}
+}

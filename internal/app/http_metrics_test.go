@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
+	"github.com/RCooLeR/Pressprout/internal/provideranalytics"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -41,11 +44,17 @@ func TestHTTPDurationHistogramExactBoundaries(t *testing.T) {
 }
 
 type stubAnalyticsMetricsStore struct {
-	enabled  bool
-	loc      *time.Location
-	days     []storage.AnalyticsDayTotals
-	notFound map[int64]int64
-	queries  atomic.Int32
+	enabled       bool
+	loc           *time.Location
+	days          []storage.AnalyticsDayTotals
+	notFound      map[int64]int64
+	referrers     []storage.AnalyticsReferrerCount
+	searches      storage.AnalyticsSearchReport
+	articles      []storage.AnalyticsArticleTotal
+	notFoundPaths []storage.NotFoundHit
+	consent       storage.ConsentAcceptanceSummary
+	providerCache map[string]storage.AnalyticsProviderCacheEntry
+	queries       atomic.Int32
 }
 
 func (s *stubAnalyticsMetricsStore) ModuleOn(context.Context, string) bool { return s.enabled }
@@ -61,6 +70,37 @@ func (s *stubAnalyticsMetricsStore) AnalyticsDays(context.Context, uuid.UUID, in
 
 func (s *stubAnalyticsMetricsStore) AnalyticsNotFoundDays(context.Context, uuid.UUID, uuid.UUID, int64, int64) (map[int64]int64, error) {
 	return s.notFound, nil
+}
+
+func (s *stubAnalyticsMetricsStore) AnalyticsReferrers(context.Context, uuid.UUID, int64, int64, int, int) ([]storage.AnalyticsReferrerCount, int, error) {
+	return s.referrers, len(s.referrers), nil
+}
+
+func (s *stubAnalyticsMetricsStore) AnalyticsSearches(context.Context, uuid.UUID, int64, int64, bool, int, int) (storage.AnalyticsSearchReport, error) {
+	return s.searches, nil
+}
+
+func (s *stubAnalyticsMetricsStore) AnalyticsArticles(context.Context, uuid.UUID, int64, int64, string, int, int) ([]storage.AnalyticsArticleTotal, int, error) {
+	return s.articles, len(s.articles), nil
+}
+
+func (s *stubAnalyticsMetricsStore) NotFoundReport(context.Context, uuid.UUID, uuid.UUID, int) ([]storage.NotFoundHit, error) {
+	return s.notFoundPaths, nil
+}
+
+func (s *stubAnalyticsMetricsStore) SummarizeConsentReceipts(context.Context, uuid.UUID) (storage.ConsentAcceptanceSummary, error) {
+	return s.consent, nil
+}
+
+func (s *stubAnalyticsMetricsStore) ReadAnalyticsProviderCache(_ context.Context, _ uuid.UUID, provider, reportKey, rangeKey string) (storage.AnalyticsProviderCacheEntry, error) {
+	if s.providerCache == nil {
+		return storage.AnalyticsProviderCacheEntry{}, storage.ErrNotFound
+	}
+	entry, ok := s.providerCache[provider+"|"+reportKey+"|"+rangeKey]
+	if !ok {
+		return storage.AnalyticsProviderCacheEntry{}, storage.ErrNotFound
+	}
+	return entry, nil
 }
 
 func TestAnalyticsMetricsExportAndCaching(t *testing.T) {
@@ -209,5 +249,153 @@ func TestAnalyticsMetricsExportAndCaching(t *testing.T) {
 	_ = scrape()
 	if got := stub.queries.Load(); got != 2 {
 		t.Fatalf("expected 2 DB queries after TTL expiry, got %d", got)
+	}
+}
+
+func TestAnalyticsTopAndProviderMetricsExport(t *testing.T) {
+	site, host := uuid.New(), uuid.New()
+	now := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
+
+	mustMarshal := func(v any) []byte {
+		t.Helper()
+		b, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+
+	gscReport := provideranalytics.SearchConsoleReport{
+		SiteURL:     "https://kahanets.org/",
+		Days:        28,
+		Clicks:      provideranalytics.MetricComparison{Current: 420},
+		Impressions: provideranalytics.MetricComparison{Current: 12500},
+		CTR:         provideranalytics.MetricComparison{Current: 3.36},
+		Position:    provideranalytics.MetricComparison{Current: 8.4},
+		TopQueries: []provideranalytics.TopQueryItem{
+			{Query: "графік відключень", Clicks: 150, Impressions: 3200, CTR: 4.69, Position: 3.2},
+			{Query: "quoted \"term\"\nwith\\slash", Clicks: 10, Impressions: 200, CTR: 5.0, Position: 11.5},
+		},
+	}
+	bingReport := provideranalytics.BingWebmasterReport{
+		SiteURL:      "https://kahanets.org/",
+		Clicks:       provideranalytics.MetricComparison{Current: 42},
+		Impressions:  provideranalytics.MetricComparison{Current: 980},
+		CTR:          provideranalytics.MetricComparison{Current: 4.29},
+		Position:     provideranalytics.MetricComparison{Current: 6.1},
+		IndexedPages: 84,
+		CrawlErrors:  2,
+		TopQueries: []provideranalytics.TopQueryItem{
+			{Query: "kahanets app", Clicks: 21, Impressions: 310, CTR: 6.77, Position: 2.1},
+		},
+	}
+	ga4Report := provideranalytics.GA4Report{
+		PropertyID:     "12345",
+		Days:           28,
+		Visitors:       provideranalytics.MetricComparison{Current: 2100},
+		Sessions:       provideranalytics.MetricComparison{Current: 3400},
+		Pageviews:      provideranalytics.MetricComparison{Current: 6800},
+		EngagementRate: provideranalytics.MetricComparison{Current: 64.5},
+		Channels: []provideranalytics.BreakdownItem{
+			{Label: "Organic Search", Value: 1400},
+			{Label: "Direct", Value: 1200},
+		},
+		Locations: []provideranalytics.BreakdownItem{
+			{Label: "Ukraine", Value: 1850},
+			{Label: "Poland", Value: 140},
+		},
+	}
+	psMobile := provideranalytics.PageSpeedStrategyReport{
+		Strategy: "mobile", Performance: 94, Accessibility: 98, BestPractices: 100, SEO: 100,
+	}
+
+	stub := &stubAnalyticsMetricsStore{
+		enabled: true,
+		loc:     time.UTC,
+		referrers: []storage.AnalyticsReferrerCount{
+			{Host: "google.com", Views: 88},
+			{Host: "t.me", Views: 25},
+			{Host: "github.com", Views: 14},
+		},
+		searches: storage.AnalyticsSearchReport{
+			Items: []storage.AnalyticsSearchCount{
+				{Locale: "uk", Term: "графік світла", Searches: 19, Empty: 4},
+				{Locale: "en", Term: "schedule\tnow", Searches: 7, Empty: 0},
+			},
+		},
+		articles: []storage.AnalyticsArticleTotal{
+			{ContentID: uuid.New(), Locale: "uk", Path: "/uk/schedule", Title: "Графік \"світла\"", Status: "published", Views: 312},
+			// Duplicate sanitized label key must deduplicate instead of emitting invalid Prometheus duplicates.
+			{ContentID: uuid.New(), Locale: "uk", Path: "/uk/schedule", Title: "Графік \"світла\"", Status: "published", Views: 8},
+		},
+		notFoundPaths: []storage.NotFoundHit{
+			{Path: "/old-link", Hits: 41},
+		},
+		consent: storage.ConsentAcceptanceSummary{
+			Total: 200, Preferences: 150, Analytics: 130, Marketing: 40,
+		},
+		providerCache: map[string]storage.AnalyticsProviderCacheEntry{
+			"google|search_console|28d": {PayloadJSON: mustMarshal(gscReport)},
+			"microsoft|bing|28d":        {PayloadJSON: mustMarshal(bingReport)},
+			"google|ga4|28d":            {PayloadJSON: mustMarshal(ga4Report)},
+			"google|pagespeed_mobile|default": {
+				PayloadJSON: mustMarshal(psMobile),
+			},
+		},
+	}
+
+	cache := newAnalyticsMetricsCache(stub, site, host)
+	cache.now = func() time.Time { return now }
+
+	rec := httptest.NewRecorder()
+	operationsHandler(nil, metricsSources{
+		publicOrigin:   "https://kahanets.org",
+		environment:    "production",
+		analyticsCache: cache,
+	}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/metrics HTTP %d", rec.Code)
+	}
+	body := rec.Body.String()
+
+	wantLines := []string{
+		`pressprout_analytics_top_referrer_views{window="7d",host="google.com",category="search"} 88`,
+		`pressprout_analytics_top_referrer_views{window="30d",host="t.me",category="social"} 25`,
+		`pressprout_analytics_top_referrer_views{window="30d",host="github.com",category="other"} 14`,
+		`pressprout_analytics_top_search_term_searches{window="30d",locale="uk",term="графік світла"} 19`,
+		`pressprout_analytics_top_search_term_empty{window="30d",locale="uk",term="графік світла"} 4`,
+		`pressprout_analytics_top_search_term_searches{window="30d",locale="en",term="schedule now"} 7`,
+		`pressprout_analytics_top_article_views{window="30d",locale="uk",path="/uk/schedule",title="Графік \"світла\""} 320`,
+		`pressprout_analytics_top_not_found_hits{path="/old-link"} 41`,
+		`pressprout_consent_receipts_sampled{category="total"} 200`,
+		`pressprout_consent_receipts_sampled{category="analytics"} 130`,
+		`pressprout_search_console_clicks{provider="google",window="28d"} 420`,
+		`pressprout_search_console_impressions{provider="google",window="28d"} 12500`,
+		`pressprout_search_console_ctr{provider="google",window="28d"} 3.36`,
+		`pressprout_search_console_position{provider="google",window="28d"} 8.4`,
+		`pressprout_search_console_clicks{provider="bing",window="28d"} 42`,
+		`pressprout_search_console_indexed_pages{provider="bing"} 84`,
+		`pressprout_search_console_crawl_errors{provider="bing"} 2`,
+		`pressprout_search_console_top_query_clicks{provider="google",window="28d",query="графік відключень"} 150`,
+		`pressprout_search_console_top_query_clicks{provider="google",window="28d",query="quoted \"term\" with\\slash"} 10`,
+		`pressprout_search_console_top_query_impressions{provider="bing",window="28d",query="kahanets app"} 310`,
+		`pressprout_ga4_visitors{window="28d"} 2100`,
+		`pressprout_ga4_engagement_rate{window="28d"} 64.5`,
+		`pressprout_ga4_channel_sessions{window="28d",channel="Organic Search"} 1400`,
+		`pressprout_ga4_country_visitors{window="28d",country="Ukraine"} 1850`,
+		`pressprout_pagespeed_score{strategy="mobile",category="performance"} 94`,
+	}
+	for _, want := range wantLines {
+		if !strings.Contains(body, want+"\n") {
+			t.Errorf("missing metric line %q in:\n%s", want, body)
+		}
+	}
+
+	// Ensure UTF-8 Cyrillic was never Go-%q escaped to \uXXXX and NaN/Inf clamp cleanly.
+	if strings.Contains(body, `\u04`) {
+		t.Fatalf("Prometheus labels must keep UTF-8 literal, found \\u escape in:\n%s", body)
+	}
+	if promFloat(math.NaN()) != "0" || promFloat(math.Inf(1)) != "0" {
+		t.Fatalf("promFloat did not clamp NaN/Inf to 0")
 	}
 }

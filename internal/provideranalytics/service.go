@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/outboundhttp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -765,6 +767,79 @@ func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provide
 	out.MatchedHosts = out.MatchedHosts[:min(200, len(out.MatchedHosts))]
 	return out
 }
+// RefreshMetricsCache refreshes stale 28-day cached reports for connected
+// Google (GA4, Search Console) and Bing Webmaster providers so Prometheus
+// /metrics exports remain current without waiting for a Desk visit.
+// Clarity (strict daily quota) and PageSpeed are never auto-refreshed.
+func (s *Service) RefreshMetricsCache(ctx context.Context, siteID uuid.UUID, publicOrigin string, maxAge time.Duration) {
+	if s == nil || s.store == nil || s.secrets == nil || siteID == uuid.Nil {
+		return
+	}
+	if maxAge <= 0 {
+		maxAge = 2 * time.Hour
+	}
+	modules := s.store.Modules(ctx)
+	if !modules.On(builtinmodules.Analytics) && !modules.On(builtinmodules.Consent) {
+		return
+	}
+
+	const rangeKey = "28d"
+	if conn, err := s.store.ReadAnalyticsProviderConnection(ctx, siteID, ProviderGoogle); err == nil && conn.Enabled {
+		var cfg GoogleConfig
+		_ = json.Unmarshal(conn.ConfigJSON, &cfg)
+		needGA4 := cfg.GA4PropertyID != "" && !s.isCacheFresh(ctx, siteID, ProviderGoogle, "ga4", rangeKey, maxAge)
+		needGSC := cfg.SearchConsoleSite != "" && !s.isCacheFresh(ctx, siteID, ProviderGoogle, "search_console", rangeKey, maxAge)
+		if needGA4 || needGSC {
+			tok, resolvedCfg, _, authErr := s.GoogleAccessToken(ctx, siteID)
+			if authErr != nil {
+				slog.WarnContext(ctx, "background google analytics token refresh failed", "error", authErr)
+			} else {
+				if needGA4 && resolvedCfg.GA4PropertyID != "" {
+					if fresh, err := s.FetchGA4Report(ctx, tok, resolvedCfg.GA4PropertyID, resolvedCfg.GA4PropertyName, 28); err != nil {
+						slog.WarnContext(ctx, "background ga4 cache refresh failed", "error", err)
+					} else {
+						s.writeCache(ctx, siteID, ProviderGoogle, "ga4", rangeKey, fresh, 30*time.Minute)
+					}
+				}
+				if needGSC && resolvedCfg.SearchConsoleSite != "" {
+					if fresh, err := s.FetchSearchConsoleReport(ctx, tok, resolvedCfg.SearchConsoleSite, 28); err != nil {
+						slog.WarnContext(ctx, "background search console cache refresh failed", "error", err)
+					} else {
+						s.writeCache(ctx, siteID, ProviderGoogle, "search_console", rangeKey, fresh, time.Hour)
+					}
+				}
+			}
+		}
+	}
+
+	if conn, err := s.store.ReadAnalyticsProviderConnection(ctx, siteID, ProviderMicrosoft); err == nil && conn.Enabled {
+		var cfg MicrosoftConfig
+		_ = json.Unmarshal(conn.ConfigJSON, &cfg)
+		var sec MicrosoftSecrets
+		if s.secrets.OpenJSON(siteID, ProviderMicrosoft, conn.SecretsEnc, &sec) == nil {
+			bingSite := strings.TrimSpace(cfg.BingSiteURL)
+			if bingSite == "" {
+				bingSite = strings.TrimSpace(publicOrigin)
+			}
+			if sec.BingAPIKey != "" && bingSite != "" && !s.isCacheFresh(ctx, siteID, ProviderMicrosoft, "bing", rangeKey, maxAge) {
+				if fresh, err := s.FetchBingWebmasterReport(ctx, sec.BingAPIKey, bingSite, 28); err != nil {
+					slog.WarnContext(ctx, "background bing webmaster cache refresh failed", "error", err)
+				} else {
+					s.writeCache(ctx, siteID, ProviderMicrosoft, "bing", rangeKey, fresh, time.Hour)
+				}
+			}
+		}
+	}
+}
+
+func (s *Service) isCacheFresh(ctx context.Context, siteID uuid.UUID, provider, reportKey, rangeKey string, maxAge time.Duration) bool {
+	entry, err := s.store.ReadAnalyticsProviderCache(ctx, siteID, provider, reportKey, rangeKey)
+	if err != nil || entry.FetchedAt.IsZero() {
+		return false
+	}
+	return time.Since(entry.FetchedAt) < maxAge
+}
+
 func (s *Service) readCache(ctx context.Context, siteID uuid.UUID, provider, reportKey, rangeKey string, out any) bool {
 	entry, err := s.store.ReadAnalyticsProviderCache(ctx, siteID, provider, reportKey, rangeKey)
 	if err != nil || time.Now().UTC().After(entry.ExpiresAt) {

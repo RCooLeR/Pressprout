@@ -218,3 +218,12 @@ In addition to Go runtime, database pool, HTML cache, log, Remote MCP, HTTP late
   - `pressprout_analytics_period_entrances{window}`, `pressprout_analytics_period_search_views{window}`, `pressprout_analytics_period_social_views{window}`, `pressprout_analytics_period_direct_views{window}`, `pressprout_analytics_period_referred_views{window}`
   - `pressprout_analytics_period_searches{window}`, `pressprout_analytics_period_empty_searches{window}`
   - `pressprout_analytics_period_bot_requests{window}`, `pressprout_analytics_period_not_found{window}`
+- **Bounded Top-N first-party and cached provider gauges** (cached for 60 seconds; connected Google Search Console, GA4, and Bing Webmaster 28-day caches refresh in the background every 2 hours while Clarity and PageSpeed remain cache-read-only):
+  - `pressprout_analytics_top_referrer_views{window="7d|30d",host,category}` (Top 15 referrer domains)
+  - `pressprout_analytics_top_search_term_searches{window="30d",locale,term}` and `pressprout_analytics_top_search_term_empty{window="30d",locale,term}` (Top 15 on-site search terms meeting the privacy threshold)
+  - `pressprout_analytics_top_article_views{window="7d|30d",locale,path,title}` (Top 15 articles)
+  - `pressprout_analytics_top_not_found_hits{path}` (Top 15 retained 404 paths)
+  - `pressprout_consent_receipts_sampled{category="total|preferences|analytics|marketing"}`
+  - `pressprout_search_console_{clicks,impressions,ctr,position}{provider="google|bing",window}`, `pressprout_search_console_{indexed_pages,crawl_errors}{provider="bing"}`, and `pressprout_search_console_top_query_{clicks,impressions,ctr,position}{provider,window,query}` (Top 15 Google / Top 10 Bing organic queries)
+  - `pressprout_ga4_{visitors,sessions,pageviews,engagement_rate}{window}`, `pressprout_ga4_channel_sessions{window,channel}` (Top 8), and `pressprout_ga4_country_visitors{window,country}` (Top 10)
+  - `pressprout_pagespeed_score{strategy="mobile|desktop",category="performance|accessibility|best_practices|seo"}` (when cached)
