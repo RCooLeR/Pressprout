@@ -11,6 +11,13 @@ import (
 	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
+// CollectionQuery bounds match storage.maxPostsPerPage (100) because
+// readArticleCollection queries Limit+1 rows to exclude the current article.
+const (
+	maxCollectionLimit  = 100
+	maxEntryCollections = 8
+)
+
 // CollectionQuery is a bounded public type query prepared for an article template.
 type CollectionQuery struct {
 	Entry      string            `json:"entry"`
@@ -38,7 +45,7 @@ func prepareCollections(entries map[string]string, declarations map[string]Colle
 			strings.HasPrefix(query.Entry, "single-") || strings.HasPrefix(query.Entry, "layout-") || articleOverrideName(query.Entry)
 		if !present || !isArticle || !article.ValidLayoutKey(name) ||
 			!typeKeyPattern.MatchString(query.Namespace) || !typeKeyPattern.MatchString(query.Type) ||
-			query.Limit < 1 || query.Limit > 12 || len(query.Filters) > 8 || len(result[query.Entry]) >= 4 {
+			query.Limit < 1 || query.Limit > maxCollectionLimit || len(query.Filters) > 8 || len(result[query.Entry]) >= maxEntryCollections {
 			return nil, fmt.Errorf("invalid collection declaration %q", name)
 		}
 		_, used := query.Filters[query.MatchField]
