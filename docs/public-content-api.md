@@ -56,7 +56,7 @@ returned name. There is no `limit`, `locale`, `type` or `sort` override.
 | --- | --- |
 | `posts` | A designated posts page takes precedence. Follow the native sticky order and the site's posts-per-page setting. |
 | `archive` | A public page layout binds an enabled type archive. The archive uses the site's page size and can be empty before the first publication. |
-| `related` | The selected article template can supply up to four named collections. Each excludes the source and contains at most the declared 1–12 cards. These fixed lists accept no filters or continuation. |
+| `related` | The selected article template can supply up to eight named collections. Each excludes the source and contains at most the declared 1–100 cards. These fixed lists accept no filters or continuation. |
 
 Each entry has `name`, `kind`, `type`, `url`, `items`, `choices` and `filters`.
 Cards contain public summaries, `sticky`, a `fields` object and an optional
