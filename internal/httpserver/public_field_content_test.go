@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -59,6 +60,25 @@ func TestPublicFieldContentAPI(t *testing.T) {
 		t.Fatal("missing cursor")
 	}
 	request(path+"&after="+data.Next, 200)
+	for _, value := range []string{strings.Repeat("x", 975), strings.Repeat("я", storage.MaxPublicFieldFilterBytes/2)} {
+		params := url.Values{"locale": {"en"}, "type": {"site/documentation"}, "limit": {"1"}}
+		for _, field := range []string{"a", "b", "c", "d"} {
+			params.Set("filter."+field, value)
+		}
+		page := request("/content?"+params.Encode(), 200)
+		var continuation struct {
+			Next string `json:"next_cursor"`
+		}
+		if err := json.Unmarshal(page.Body.Bytes(), &continuation); err != nil || continuation.Next == "" {
+			t.Fatalf("missing cursor with %d-byte values: %v", len(value), err)
+		}
+		params.Set("after", continuation.Next)
+		request("/content?"+params.Encode(), 200)
+		if f.got.After == nil || len(f.got.Filters) != 4 || f.got.Filters[3].Value != value {
+			t.Fatal("continuation did not preserve the cursor and all four values")
+		}
+	}
+	request("/content?locale=en&type=site%2Fdocumentation&filter.a="+strings.Repeat("x", maxContentQueryBytes("content")), 400)
 	f.epoch = uuid.New()
 	request(path+"&after="+data.Next, 400)
 	f.epoch = uuid.Nil

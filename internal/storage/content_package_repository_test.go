@@ -435,6 +435,18 @@ func TestRepositoryContentPackageLargeBaselineContract(t *testing.T) {
 	correction := input
 	correction.Package.Entries = slices.Clone(input.Package.Entries)
 	correction.Package.Entries[0].Revision = 2
+	correction.Package.Entries[0].Document.Title = "Updated source title"
+	correction.Package.Entries[0].Document.Values = slices.Clone(values)
+	correction.Targets = slices.Clone(input.Targets)
+	choices := map[string]string{"title": "local"}
+	for i, field := range fields {
+		correction.Package.Entries[0].Document.Values[i].Text = new(strings.Repeat("u", 3072))
+		choices["field."+field.ID.String()] = "local"
+	}
+	if got := len(f.plan(correction).Entries[0].Conflicts); got != MaxSchemaFields+1 {
+		t.Fatalf("expected one conflict per root and the title, got %d", got)
+	}
+	correction.Targets[0].Choices = choices
 	f.apply(correction)
 	link, err := store.ContentPromotionLink(ctx, f.site, f.actor, receipt.Entries[0].ContentID)
 	f.must(err)

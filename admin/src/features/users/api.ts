@@ -1,4 +1,5 @@
 import {api, APIError} from "../../api";
+import {catalogResponses} from "../../desk/catalog-pages";
 
 // The users and account endpoints the feature calls. Every capability check stays on the server:
 // these screens only hide what the session says the reader cannot do.
@@ -50,7 +51,13 @@ export const listGrantHistory = (id: string, before: string, signal?: AbortSigna
 export const listNetworkSites = (after: string, signal?: AbortSignal) =>
   api<Page<NetworkSite>>("/network/sites" + query({limit: 100, after}), "GET", undefined, undefined, signal);
 
-export const readSessions = (signal?: AbortSignal) => api<Page<AccountSession>>("/session/sessions", "GET", undefined, undefined, signal);
+export async function readSessions(signal?: AbortSignal): Promise<Page<AccountSession>> {
+  const items: AccountSession[] = [];
+  for await (const page of catalogResponses<Page<AccountSession>>("/session/sessions", signal)) {
+    items.push(...page.items);
+  }
+  return {items};
+}
 export const endOtherSessions = () => api<{ended: number}>("/session/sessions", "DELETE");
 export const endSession = (id: string) => api<null>("/session/sessions/" + encodeURIComponent(id), "DELETE");
 export const replaceRecoveryCodes = (password: string, code: string) =>

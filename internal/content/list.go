@@ -51,7 +51,7 @@ func readBlockSelection(body, marker json.RawMessage, selector string) (map[uuid
 		return nil, err
 	}
 	var ids []uuid.UUID
-	if err := json.Unmarshal(marker, &ids); err != nil || ids == nil || len(ids) > maxBlocks {
+	if err := json.Unmarshal(marker, &ids); err != nil || ids == nil || len(ids) > MaxBlocks {
 		return nil, fmt.Errorf("%s: expected an array of block IDs", selector)
 	}
 	selected := make(map[uuid.UUID]bool, len(ids))

@@ -128,6 +128,18 @@ func TestSiteGeneralContract(t *testing.T) {
 	if got := months(); !slices.Equal(got, []string{"2026-11", "2026-09"}) || count("2026-10") != 0 || count("2026-11") != 2 {
 		t.Fatalf("Kyiv months %q", got)
 	}
+	// Tied drafts on the same UTC date as the November draft still contribute October.
+	store.now = func() time.Time { return time.Date(2026, time.October, 31, 21, 59, 59, 0, time.UTC) }
+	for range 2 {
+		if _, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: owner, EditorID: owner,
+			Locale: "en", Title: "Before midnight", Slug: "draft-" + uuid.NewString(), Body: []byte(`[]`)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store.now = time.Now
+	if got := months(); !slices.Equal(got, []string{"2026-11", "2026-10", "2026-09"}) || count("2026-10") != 2 || count("2026-11") != 2 {
+		t.Fatalf("Kyiv boundary months %q", got)
+	}
 	dates, err := store.SiteDates(ctx, contractSite)
 	if err != nil || dates.ForLocale("uk").Date(time.Date(2026, time.October, 31, 22, 30, 0, 0, time.UTC)) != "1 листопада 2026" {
 		t.Fatalf("site dates: %+v %v", dates, err)

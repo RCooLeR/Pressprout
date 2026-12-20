@@ -2,11 +2,35 @@ package extension
 
 import (
 	"context"
+	"math"
 	"testing"
 	"testing/fstest"
 
 	"github.com/google/uuid"
 )
+
+func TestModuleJobTimeBounds(t *testing.T) {
+	m := Manifest{ID: "acme.sync", ExtensionAPI: "^1.3.0",
+		Jobs:      []JobSpec{{ID: "acme.sync.push"}},
+		Schedules: []ScheduleSpec{{ID: "acme.sync.daily", Job: "acme.sync.push"}}}
+	handlers := map[string]JobHandler{"acme.sync.push": func(context.Context, JobInput) error { return nil }}
+	capabilities := map[string]bool{JobsEnqueue: true, JobsSchedule: true}
+	for _, tc := range []struct {
+		timeout  int
+		interval int64
+		valid    bool
+	}{
+		{0, 60, true}, {1, 60, true}, {4, math.MaxInt32, true}, {3600, 60, true},
+		{-1, 60, false}, {3601, 60, false}, {1, 59, false}, {1, math.MaxInt32 + 1, false},
+	} {
+		m.Jobs[0].TimeoutSeconds = tc.timeout
+		m.Schedules[0].IntervalSeconds = int(tc.interval)
+		err := validateJobsAndSchedules(m, handlers, capabilities, map[string]bool{})
+		if (err == nil) != tc.valid {
+			t.Fatalf("timeout %d, interval %d: got %v", tc.timeout, tc.interval, err)
+		}
+	}
+}
 
 func TestModuleJobsAndSchedulesContract(t *testing.T) {
 	files := fstest.MapFS{

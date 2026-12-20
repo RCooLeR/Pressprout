@@ -1,4 +1,5 @@
 import {api, APIError} from "../../api";
+import {catalogResponses} from "../../desk/catalog-pages";
 
 // The mail endpoints of the desk: the redacted log, templates per notification and locale, the
 // transport health report and test messages to the signed-in operator's own address.
@@ -102,7 +103,19 @@ export interface TemplateProblem {field: "subject" | "body"; code: string; varia
 export interface TemplatePreview {subject: string; text: string; html: string; problems: TemplateProblem[];}
 
 const templatePath = (notification: string, locale: string) => `/mail/templates/${encodeURIComponent(notification)}/${encodeURIComponent(locale)}`;
-export const templateCatalog = (signal?: AbortSignal) => api<TemplateCatalog>("/mail/templates", "GET", undefined, undefined, signal);
+export async function templateCatalog(signal?: AbortSignal): Promise<TemplateCatalog> {
+  const notifications = new Map<string, NotificationSummary>();
+  const locales = new Set<string>();
+  for await (const page of catalogResponses<TemplateCatalog>("/mail/templates", signal)) {
+    for (const locale of page.locales) locales.add(locale);
+    for (const summary of page.notifications) {
+      const prior = notifications.get(summary.key);
+      if (prior) prior.saved.push(...summary.saved);
+      else notifications.set(summary.key, {...summary, saved: [...summary.saved]});
+    }
+  }
+  return {notifications: [...notifications.values()], locales: [...locales].sort()};
+}
 export const templateView = (notification: string, locale: string, signal?: AbortSignal) =>
   api<TemplateView>(templatePath(notification, locale), "GET", undefined, undefined, signal);
 export const saveTemplate = (notification: string, locale: string, text: TemplateText, expectedVersion: number) =>

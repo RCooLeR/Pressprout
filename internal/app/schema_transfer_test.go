@@ -10,9 +10,40 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
+
+func TestSchemaTransferIncludesGroups(t *testing.T) {
+	def := storage.TypeDefinition{SiteID: uuid.New(), TypeID: uuid.New(), Namespace: "test", Key: "article", Label: "Article"}
+	for range 950 {
+		def.Fields = append(def.Fields, storage.FieldDefinition{ID: uuid.New(), Key: "f" + uuid.NewString(), Kind: "text", Instructions: strings.Repeat("x", storage.MaxFieldInstructionRunes)})
+	}
+	for range storage.MaxFieldGroups {
+		def.Groups = append(def.Groups, storage.FieldGroup{Key: "g" + uuid.NewString(), Description: strings.Repeat("例", 1000)})
+	}
+	encoded, err := storage.NewSchemaEnvelope(storage.TypeSchemaStatus{Version: 1, Definition: def}).Encode()
+	if err != nil || len(encoded) <= storage.MaxJSONBytes+4096 {
+		t.Fatalf("expected an envelope above the former cap, got %d bytes: %v", len(encoded), err)
+	}
+	path := filepath.Join(t.TempDir(), "schema.json")
+	if err := saveTransferFile(path, encoded); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	export, err := readSchemaEnvelope(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := export.Destination(uuid.New(), uuid.New())
+	if err != nil || !slices.Equal(got.Fields, def.Fields) || !slices.Equal(got.Groups, def.Groups) {
+		t.Fatalf("large definition did not round-trip: %v", err)
+	}
+}
 
 func TestSchemaImportFileLimits(t *testing.T) {
 	for _, input := range []string{

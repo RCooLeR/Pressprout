@@ -4,9 +4,9 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 type AdminModule struct {
@@ -29,11 +29,13 @@ func (s *Service) AdminCatalog(ctx context.Context, authority storage.ModuleMana
 	if err != nil {
 		return result, err
 	}
+	active := make(map[storage.ModulePackage]int64, len(states))
+	for _, state := range states {
+		active[state.ModulePackage] = state.Generation
+	}
 	for _, binding := range extension.DescribeAdminModules(s.registry).Modules {
-		for _, state := range states {
-			if state.Enabled && state.ModulePackage == binding.Package {
-				result.Modules = append(result.Modules, AdminModule{binding, strconv.FormatInt(state.Generation, 10)})
-			}
+		if generation, ok := active[binding.Package]; ok {
+			result.Modules = append(result.Modules, AdminModule{binding, strconv.FormatInt(generation, 10)})
 		}
 	}
 	return result, nil

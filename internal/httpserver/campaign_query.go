@@ -9,7 +9,11 @@ import (
 // them separate from WordPress routing parameters and archive cursors so
 // analytics never change which resource is selected or its canonical URL.
 func campaignQuery(raw string) (route, campaign string) {
-	if raw == "" || len(raw) > 8192 {
+	return splitCampaignQuery(raw, 8192)
+}
+
+func splitCampaignQuery(raw string, maxBytes int) (route, campaign string) {
+	if raw == "" || len(raw) > maxBytes {
 		return raw, ""
 	}
 	values, err := url.ParseQuery(raw)

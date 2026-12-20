@@ -28,6 +28,40 @@ func TestTranslationPolicyDefinitions(t *testing.T) {
 	}
 }
 
+func TestSharedEditionHiddenMinimum(t *testing.T) {
+	toggle, rows, label := uuid.New(), uuid.New(), uuid.New()
+	show, err := NewFieldConditions([][]FieldPredicate{{{Controller: toggle, Operator: FieldEqual, Value: "1"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := []FieldDefinition{
+		{ID: toggle, Key: "enabled", Kind: "boolean"},
+		{ID: rows, Key: "rows", Kind: "container", Layout: "row", TranslationPolicy: TranslationShared, Conditions: show, MinRows: 1, MaxRows: 1},
+		{ID: label, ParentID: rows, Key: "label", Kind: "text", Required: true},
+	}
+	control := FieldValue{ID: uuid.New(), FieldID: toggle, Kind: "boolean", State: "scalar", Boolean: new(false)}
+	row := FieldValue{ID: uuid.New(), FieldID: rows, Kind: "container", State: "container", RowID: new(uuid.New()), Layout: new("row"), Ordinal: 1}
+	shared := sharedDefinitions(fields, translationPolicies(fields))
+	for _, values := range [][]FieldValue{nil, {row}} {
+		if _, err := validateValues(fields, append([]FieldValue{control}, values...)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := encodeFieldValues(shared, values); err != nil {
+			t.Fatalf("isolated edition reintroduced a hidden requirement: %v", err)
+		}
+		visible := control
+		visible.Boolean = new(true)
+		if _, err := validateValues(fields, append([]FieldValue{visible}, values...)); !errors.Is(err, ErrInvalid) {
+			t.Fatal("visible requirement was lost")
+		}
+	}
+	other := row
+	other.ID, other.RowID, other.Ordinal = uuid.New(), new(uuid.New()), 2
+	if _, err := encodeFieldValues(shared, []FieldValue{row, other}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("detached edition lost its maximum row count")
+	}
+}
+
 func TestTranslationContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
 	local, copied, excluded, shared := uuid.New(), uuid.New(), uuid.New(), uuid.New()

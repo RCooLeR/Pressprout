@@ -221,7 +221,7 @@ Initial certification targets are patched PostgreSQL 17, MySQL 8.4 LTS and Maria
 
 Type registration writes a registry entry and its versioned field definition in one transaction. A competing registration with identical identities and definition converges on the same type. An incompatible definition fails. An interruption before commit leaves no partially usable type.
 
-The 2 MiB field-definition limit applies to the compact JSON encoding Pressprout writes. PostgreSQL and MySQL can change whitespace, escapes and object key order when returning native JSON. Reads allow bounded expansion and enforce the compact limit while preserving field and choice order. The portable schema file adds up to 4 KiB for the type identity and transfer metadata.
+The 2 MiB field-definition limit applies to the compact JSON encoding Pressprout writes. PostgreSQL and MySQL can change whitespace, escapes and object key order when returning native JSON. Reads allow bounded expansion and enforce the compact limit while preserving field and choice order. Private field group transfers reserve another 4 KiB for the title and transfer metadata. Content type schemas also reserve 512 KiB for the separate group definitions. The Desk reads both transfer limits from the session.
 
 A registered type can acquire a successor schema through `schema update`. The caller supplies the complete definition and the expected active version. Field-key renames, reordering, new optional fields and changes to filterability preserve existing values by field ID. Conversions that change an existing field’s kind, parent, layout, validation limits or required flag need a separate migration. Each new draft pins the active schema. Historical reads keep their original version.
 

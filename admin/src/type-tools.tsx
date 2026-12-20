@@ -80,7 +80,7 @@ export function TypeRegistration({disabled, onCreated}: {disabled: boolean; onCr
 }
 
 /** Exports a type's schema and imports a schema export after a reviewed preview. */
-export function TypeTools({selected, disabled, onApplied}: {selected: string; disabled: boolean; onApplied: (schema: TypeSchema) => void;}) {
+export function TypeTools({selected, disabled, onApplied, maxBytes}: {selected: string; disabled: boolean; onApplied: (schema: TypeSchema) => void; maxBytes?: number;}) {
   const t = useMessages(typeToolsMessages);
   const [source, setSource] = useState<SchemaExport | null>(null);
   const [destination, setDestination] = useState("");
@@ -95,7 +95,9 @@ export function TypeTools({selected, disabled, onApplied}: {selected: string; di
     if (!file) return;
     setBusy(true);
     try {
-      if (file.size > (2 << 20) + 4096) throw new Error("Choose a schema export no larger than 2 MiB.");
+      // Older servers predate the session limit and accepted 2 MiB plus framing.
+      if (maxBytes === undefined && file.size > (2 << 20) + 4096) throw new Error("Choose a schema export no larger than 2 MiB.");
+      if (maxBytes !== undefined && file.size > maxBytes) throw new Error(`Choose a schema export no larger than ${maxBytes} bytes.`);
       const parsed = parseJSON(await file.text()) as SchemaExport | null;
       if (parsed?.format !== "pressprout.schema" || parsed.version !== 1 || !parsed.definition?.type_id) {
         throw new Error("Select a supported Pressprout schema export.");

@@ -60,11 +60,10 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
   if (!accountFixed && parsed.account_download_limit !== undefined && isZero(parsed.account_download_limit)) {
     errors.account_download_limit = t("Enter a whole number from 1 to 9223372036854775807.");
   }
-  const instant = draft.noExpiry ? undefined : expiryFromInput(draft.expiry);
-  const expiryChanged = draft.noExpiry !== stored.noExpiry || draft.expiry !== stored.expiry;
+  const instant = draft.noExpiry ? undefined : expiryFromInput(draft.expiry, detail.expires_at);
   const expiryError = draft.noExpiry ? undefined
     : !instant ? t("Enter a date and time in UTC.")
-      : expiryChanged && Date.parse(instant) <= Date.now() ? t("Choose a time in the future.") : undefined;
+      : Date.parse(instant) <= Date.now() ? t("Choose a time in the future.") : undefined;
   const invalid = packageLimitKeys.some(key => errors[key]) || !!expiryError;
 
   const lineText = (line: ImpactLine) => line.kind === "stopped" ? t("Active grants that stop because they reached the new download limit: {count}.", {count: formatCount(line.count, locale)})
@@ -82,6 +81,11 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
         : code === "invalid" ? t("The expiry must be in the future.") : errorText(error));
   };
   const save = async (limits: LimitsInput) => {
+    if (limits.expires_at && Date.parse(limits.expires_at) <= Date.now()) {
+      setPending(undefined);
+      setProblem(t("Choose a time in the future."));
+      return;
+    }
     setBusy(true);
     setProblem("");
     try {
@@ -148,7 +152,7 @@ export function DownloadLimitsBox({detail, deny, onSaved, onStale, onDirty, onBu
       <label htmlFor={`${field}-expiry`}>{t("Expiry (UTC)")}</label>
       <label className="ps-dl-check"><input type="checkbox" checked={draft.noExpiry} disabled={busy}
         onChange={event => edit({...draft, noExpiry: event.target.checked})}/> {t("No expiry")}</label>
-      <input id={`${field}-expiry`} type="datetime-local" min="2000-01-01T00:00" max="9999-12-30T23:59" value={draft.expiry} disabled={busy || draft.noExpiry}
+      <input id={`${field}-expiry`} type="datetime-local" step={1} min="1000-01-01T00:00" max="9999-12-31T23:59:59" value={draft.expiry} disabled={busy || draft.noExpiry}
         aria-invalid={!!expiryError} aria-describedby={`${field}-expiry-help`}
         onChange={event => edit({...draft, expiry: event.target.value})}/>
       <p id={`${field}-expiry-help`} className={expiryError ? "ps-dl-error" : "ps-dl-help"}>

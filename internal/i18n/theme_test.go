@@ -1,9 +1,82 @@
 package i18n
 
 import (
+	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
+
+	"golang.org/x/text/language"
+
+	"github.com/RCooLeR/Pressprout/internal/themelimits"
 )
+
+func TestThemeCatalogBudgetAndInheritance(t *testing.T) {
+	catalogs := make(Catalogs)
+	input := map[string]string{}
+	for i := range 2048 {
+		input[fmt.Sprintf("library.label%d", i)] = strings.Repeat("x", 150)
+	}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := catalogs.Overlay("uk.json", raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalogs.Overlay("uk.json", []byte(`{"library.label0":"changed","library.new":"new"}`)); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []string{`{"library.label0":"lost"} {}`, `{"library.label0":"lost",`, `{"library.label0":"lost","library.label0":""}`, `{"library.label0":"lost","bad":1}`} {
+		if err := catalogs.Overlay("uk.json", []byte(invalid)); err == nil {
+			t.Fatalf("accepted %s", invalid)
+		}
+	}
+	bundle, err := NewBundle("uk", catalogs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{"library.label0": "changed", "library.new": "new", "library.label2047": input["library.label2047"]} {
+		if got, err := bundle.Translate("uk", key); err != nil || got != want {
+			t.Fatalf("%s returned %q, %v", key, got, err)
+		}
+	}
+}
+
+func TestThemeCatalogBudgetEdges(t *testing.T) {
+	c := make(Catalogs)
+	raw := []byte("{}" + strings.Repeat(" ", themelimits.FileBytes-2))
+	if err := c.Overlay("en.json", raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Overlay("en.json", append(raw, ' ')); err == nil {
+		t.Fatal("accepted an oversized file")
+	}
+	// Simulate the other locales consuming all but one exact phrase.
+	entry := []byte(`{"ui.key":"x"}`)
+	c[language.Ukrainian] = map[string]phrase{"ui.used": {cost: themelimits.PackageBytes - messageOverhead - len("ui.key") - len(`"x"`)}}
+	for range 2 {
+		if err := c.Overlay("en.json", entry); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Overlay("en.json", []byte(`{"ui.key":"xx"}`)); err == nil {
+		t.Fatal("accepted a replacement one byte past the budget")
+	}
+	if err := c.Overlay("en.json", []byte(`{"ui.extra":"x"}`)); err == nil || len(c[language.English]) != 1 {
+		t.Fatal("failed addition modified the catalog")
+	}
+	c = make(Catalogs)
+	for i := range MaxLocales {
+		if err := c.Overlay(fmt.Sprintf("en-x-c%d.json", i), entry); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Overlay("uk.json", entry); err == nil || len(c) != MaxLocales {
+		t.Fatal("failed locale addition modified the catalog")
+	}
+}
 
 func TestThemeCatalogPluralAndFallback(t *testing.T) {
 	catalogs := make(Catalogs)

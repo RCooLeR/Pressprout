@@ -29,6 +29,7 @@ type NumberedPage struct {
 	Total   int64                        `json:"total"`
 	Page    int                          `json:"page"`
 	PerPage int                          `json:"per_page"`
+	MaxPage int                          `json:"max_page,omitempty"`
 }
 type ListResult struct {
 	Keyset   *KeysetPage
@@ -74,6 +75,9 @@ func (s Service) List(ctx context.Context, a storage.OperationAuthority, raw str
 			data, err = s.Store.ContentLibrary(ctx, query)
 		}
 		result.Numbered = &NumberedPage{Items: data.Items, Total: data.Total, Page: q.Page, PerPage: q.PerPage}
+		if last := storage.MaxLibraryOffset/q.PerPage + 1; data.Total > int64(last*q.PerPage) {
+			result.Numbered.MaxPage = last
+		}
 	} else {
 		items := []storage.EditorialItem{}
 		if visible {
@@ -115,7 +119,7 @@ func (s Service) Filters(ctx context.Context, a storage.OperationAuthority, raw 
 	scope, visible := applyScope(authority, q)
 	data := storage.ContentLibraryFilters{Authors: []storage.LibraryAuthor{}, Months: []string{}, Locales: []string{}, Categories: []storage.LibraryCategory{}}
 	if visible {
-		data, err = s.Store.ContentLibraryFilters(ctx, scope, authority.ActorID, authority.CanPublish)
+		data, err = s.Store.ContentLibraryFilterPage(ctx, scope, authority.ActorID, authority.CanPublish, q.FilterAfter)
 	} else if authority.CanPublish {
 		data.Counts.Trash = new(int64)
 	}

@@ -4,10 +4,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type article = editorialservice.Article
@@ -149,7 +149,7 @@ func (a *API) schema(w http.ResponseWriter, r *http.Request, p access.Principal)
 			return
 		}
 		var def storage.TypeDefinition
-		if !decode(w, r, &def, storage.MaxJSONBytes) {
+		if !decode(w, r, &def, storage.MaxSchemaTransferBytes) {
 			return
 		}
 		if def.SiteID != a.siteID || def.TypeID != id {

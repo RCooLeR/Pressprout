@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,6 +21,12 @@ const (
 	JobsSchedule = "jobs.schedule"
 	// MaxJobAggregates bounds the owned aggregates one job may change.
 	MaxJobAggregates = 8
+	// MaxJobTimeoutSeconds bounds a single worker attempt.
+	MaxJobTimeoutSeconds = 3600
+	// MinScheduleIntervalSeconds is the fastest recurring module schedule.
+	MinScheduleIntervalSeconds = 60
+	// MaxScheduleIntervalSeconds fits interval_seconds on every supported database.
+	MaxScheduleIntervalSeconds = math.MaxInt32
 )
 
 var (
@@ -152,7 +159,7 @@ func validateJobsAndSchedules(m Manifest, handlers map[string]JobHandler, capabi
 		if spec.Queue != "" && !queueNamePattern.MatchString(spec.Queue) {
 			return fmt.Errorf("job %q has invalid queue %q", spec.ID, spec.Queue)
 		}
-		if spec.MaxAttempts < 0 || spec.MaxAttempts > 25 || spec.TimeoutSeconds < 0 || spec.TimeoutSeconds > 3600 {
+		if spec.MaxAttempts < 0 || spec.MaxAttempts > 25 || spec.TimeoutSeconds < 0 || spec.TimeoutSeconds > MaxJobTimeoutSeconds {
 			return fmt.Errorf("job %q has invalid retry or timeout bounds", spec.ID)
 		}
 		if err := validateJobAggregates(m, spec); err != nil {
@@ -166,8 +173,11 @@ func validateJobsAndSchedules(m Manifest, handlers map[string]JobHandler, capabi
 	}
 	for _, spec := range m.Schedules {
 		if !strings.HasPrefix(spec.ID, m.ID+".") || !namePattern.MatchString(spec.ID) || len(spec.ID) > 64 ||
-			seen[spec.ID] || !declaredJobs[spec.Job] || spec.IntervalSeconds < 60 || !capabilities[JobsSchedule] {
+			seen[spec.ID] || !declaredJobs[spec.Job] || !capabilities[JobsSchedule] {
 			return fmt.Errorf("invalid schedule %q", spec.ID)
+		}
+		if spec.IntervalSeconds < MinScheduleIntervalSeconds || spec.IntervalSeconds > MaxScheduleIntervalSeconds {
+			return fmt.Errorf("schedule %q requires interval_seconds between %d and %d", spec.ID, MinScheduleIntervalSeconds, MaxScheduleIntervalSeconds)
 		}
 		if spec.Queue != "" && !queueNamePattern.MatchString(spec.Queue) {
 			return fmt.Errorf("schedule %q has invalid queue %q", spec.ID, spec.Queue)

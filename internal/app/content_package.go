@@ -4,12 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
-	"errors"
 	"io"
 	"os"
 
-	"github.com/urfave/cli/v3"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/urfave/cli/v3"
 )
 
 func contentPackageCommand(output io.Writer) *cli.Command {
@@ -76,13 +75,12 @@ func runContentPackage(ctx context.Context, c *cli.Command, output io.Writer) er
 		if err != nil {
 			return err
 		}
-		name := c.String("output")
-		file, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		encoded, err := artifact.Encode()
 		if err != nil {
 			return err
 		}
-		if err := errors.Join(json.NewEncoder(file).Encode(artifact), file.Close()); err != nil {
-			return errors.Join(err, os.Remove(name))
+		if err := saveTransferFile(c.String("output"), encoded); err != nil {
+			return err
 		}
 		return json.NewEncoder(output).Encode(struct {
 			Entries int `json:"entries"`

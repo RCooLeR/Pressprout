@@ -24,6 +24,8 @@ func contentCollectionFields(op string) (map[string]any, []string) {
 			fields[name] = map[string]any{"type": "integer", "minimum": 1}
 		}
 		fields["q"] = map[string]any{"type": "string", "description": "Native current-draft search; up to 256 UTF-8 bytes and eight native terms."}
+	} else if op == "listArticleFilters" {
+		fields["after"] = map[string]any{"type": "string", "maxLength": 2048}
 	}
 	return fields, nil
 }

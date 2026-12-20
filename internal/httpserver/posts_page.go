@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -30,7 +31,7 @@ func hostArchivePresentation(ctx context.Context, source any, site, host uuid.UU
 	} else if settings, ok := source.(archiveSizeReader); ok {
 		size, err = settings.ArchivePageSize(ctx, site, host)
 	}
-	if err == nil && (size < 1 || size > 100) {
+	if err == nil && (size < 1 || size > content.MaxArchivePageSize) {
 		err = errors.New("archive reader returned an invalid page size")
 	}
 	return size, profile, err
@@ -73,7 +74,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	canonical, ok := seo.AbsoluteURL(h.origin, result.Page.Path)
-	if !ok || canonical.EscapedPath() != path || result.PostsPerPage < 1 || result.PostsPerPage > 100 {
+	if !ok || canonical.EscapedPath() != path || result.PostsPerPage < 1 || result.PostsPerPage > content.MaxArchivePageSize {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}

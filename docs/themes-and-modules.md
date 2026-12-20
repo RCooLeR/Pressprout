@@ -462,6 +462,8 @@ Keep interface messages in `locales/<tag>.json`, using canonical BCP 47 tags suc
 
 Call `{{t .Locale "library.welcome" .Content.Title}}` with a literal namespaced key. A message string can use positional placeholders `{0}` through `{7}`. A plural message is an object containing `other` and any applicable cardinal forms `zero`, `one`, `two`, `few` and `many`. In `{{t .Locale "library.revisions" .Content.Revision}}`, the nonnegative integer first argument selects the form for the resolved locale and can also appear as `{0}`. Keep the same argument count and plural shape for a key across locales. Installation checks that calls have a default fallback and the expected argument count. Values remain plain text and go through the template's contextual escaping.
 
+Theme messages use the package file limit of 4 MiB per locale file. A theme may use up to 256 locale tags, subject to the package directory limit. All effective locales share a 16 MiB budget. Each distinct key in a locale costs 256 bytes for bookkeeping plus the UTF-8 bytes of its key and JSON value. Overriding an inherited key replaces its cost. Adding a new key charges the same budget. The loader rejects the complete change when it would exceed that budget. This allows more than 512 short messages in a locale. Text and each plural form still allow up to 4,096 UTF-8 bytes, with up to 32 KiB of rendered output per call.
+
 Install the three packages into the theme repository used by `serve`.
 
 ```sh

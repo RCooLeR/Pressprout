@@ -219,21 +219,28 @@ func (s *Store) ExportContentPackage(ctx context.Context, site, actor uuid.UUID,
 		if err != nil {
 			return err
 		}
-		artifact = ContentPackage{Format: contentPackageFormat, Version: contentPackageVersion, SourceSiteID: site}
+		artifact = ContentPackage{Format: contentPackageFormat, Version: contentPackageVersion, SourceSiteID: site, Entries: []ContentPackageEntry{}}
+		header, err := json.Marshal(artifact)
+		if err != nil {
+			return err
+		}
+		// The empty array already accounts for its brackets. Reserve commas
+		// between entries before reading any revision.
+		budget := packageExportBudget(MaxContentPackageBytes - len(header) - (len(selections) - 1))
 		seen := make(map[uuid.UUID]bool, len(selections))
 		for _, selection := range selections {
-			if selection.ContentID == uuid.Nil || selection.Revision < 1 || selection.BaseRevision < 0 ||
+			if budget <= 0 || selection.ContentID == uuid.Nil || selection.Revision < 1 || selection.BaseRevision < 0 ||
 				selection.BaseRevision >= selection.Revision || seen[selection.ContentID] {
 				return ErrInvalid
 			}
 			seen[selection.ContentID] = true
-			entry, err := s.exportContentPackageEntry(ctx, tx, site, grant, selection)
+			entry, err := s.exportContentPackageEntry(ctx, tx, site, grant, selection, &budget)
 			if err != nil {
 				return err
 			}
 			artifact.Entries = append(artifact.Entries, entry)
 		}
-		return validateContentPackage(artifact)
+		return validateContentPackageMetadata(artifact)
 	})
 	if err != nil {
 		return ContentPackage{}, err
@@ -241,7 +248,33 @@ func (s *Store) ExportContentPackage(ctx context.Context, site, actor uuid.UUID,
 	return artifact, nil
 }
 
-func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site uuid.UUID, grant UserGrant, selection ContentPackageSelection) (ContentPackageEntry, error) {
+type packageExportBudget int
+
+// Charge the selected entry before fetching the optional base revision.
+// The empty base pointer omits its JSON key, so reserve it separately.
+func (remaining *packageExportBudget) chargeEntry(entry ContentPackageEntry) error {
+	if err := remaining.charge(entry); err != nil {
+		return err
+	}
+	if entry.BaseRevision > 0 {
+		*remaining -= packageExportBudget(len(",\"base\":"))
+		if *remaining <= 0 {
+			return ErrInvalid
+		}
+	}
+	return nil
+}
+
+func (remaining *packageExportBudget) charge(value any) error {
+	encoded, err := json.Marshal(value)
+	if err != nil || len(encoded) > int(*remaining) {
+		return ErrInvalid
+	}
+	*remaining -= packageExportBudget(len(encoded))
+	return nil
+}
+
+func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site uuid.UUID, grant UserGrant, selection ContentPackageSelection, budget *packageExportBudget) (ContentPackageEntry, error) {
 	entry := ContentPackageEntry{ContentPackageSelection: selection}
 	var typeID uuid.UUID
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT c.type_id,c.locale,t.namespace,t.api_key
@@ -280,6 +313,11 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 	if len(snapshot.ModuleOverrides) != 0 {
 		entry.Dependencies = append(entry.Dependencies, "module_overrides")
 	}
+	slices.Sort(entry.Dependencies)
+	entry.Dependencies = slices.Compact(entry.Dependencies)
+	if err := budget.chargeEntry(entry); err != nil {
+		return ContentPackageEntry{}, err
+	}
 	if selection.BaseRevision > 0 {
 		base, err := s.readRevision(ctx, tx, selection.ContentID, typeID, selection.BaseRevision)
 		if err != nil {
@@ -292,10 +330,11 @@ func (s *Store) exportContentPackageEntry(ctx context.Context, tx *sql.Tx, site 
 		if err != nil {
 			return ContentPackageEntry{}, err
 		}
+		if err := budget.charge(document); err != nil {
+			return ContentPackageEntry{}, err
+		}
 		entry.Base = &document
 	}
-	slices.Sort(entry.Dependencies)
-	entry.Dependencies = slices.Compact(entry.Dependencies)
 	return entry, nil
 }
 
@@ -351,6 +390,23 @@ func promotionDependencies(doc ContentPromotionDocument) []string {
 }
 
 func validateContentPackage(artifact ContentPackage) error {
+	if err := validateContentPackageMetadata(artifact); err != nil {
+		return err
+	}
+	_, err := artifact.Encode()
+	return err
+}
+
+// Encode returns the exact compact bytes accepted by the package reader.
+func (artifact ContentPackage) Encode() ([]byte, error) {
+	raw, err := json.Marshal(artifact)
+	if err != nil || len(raw) > MaxContentPackageBytes {
+		return nil, ErrInvalid
+	}
+	return raw, nil
+}
+
+func validateContentPackageMetadata(artifact ContentPackage) error {
 	if artifact.Format != contentPackageFormat || !artifact.validSource() ||
 		len(artifact.Entries) == 0 || len(artifact.Entries) > MaxContentPackageItems {
 		return ErrInvalid
@@ -370,10 +426,6 @@ func validateContentPackage(artifact ContentPackage) error {
 			return ErrInvalid
 		}
 		seen[entry.ContentID] = true
-	}
-	raw, err := json.Marshal(artifact)
-	if err != nil || len(raw) > MaxContentPackageBytes {
-		return ErrInvalid
 	}
 	return nil
 }

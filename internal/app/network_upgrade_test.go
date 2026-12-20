@@ -18,7 +18,7 @@ func TestNetworkUpgradeManifest(t *testing.T) {
 		t.Fatal(err)
 	}
 	valid := `{"sites":[` + string(entry) + `]}`
-	parsed, err := parseNetworkUpgradeTargets([]byte(valid))
+	parsed, err := readNetworkUpgradeTargets(strings.NewReader(valid), 1)
 	if err != nil || parsed[target.SiteID] != target {
 		t.Fatalf("valid target manifest: %+v, %v", parsed, err)
 	}
@@ -30,7 +30,7 @@ func TestNetworkUpgradeManifest(t *testing.T) {
 		strings.Replace(valid, `"postgres"`, `"unknown"`, 1),
 		`{"sites":[{"site_id":"` + target.SiteID.String() + `","engine":"postgres","dsn_file":"relative.dsn"}]}`,
 	} {
-		if _, err := parseNetworkUpgradeTargets([]byte(input)); err == nil {
+		if _, err := readNetworkUpgradeTargets(strings.NewReader(input), 2); err == nil {
 			t.Fatal("invalid target manifest was accepted")
 		}
 	}
@@ -48,5 +48,32 @@ func TestNetworkUpgradeManifest(t *testing.T) {
 	}
 	if _, err := selectNetworkUpgradeSites(entries, primary, nil); err == nil {
 		t.Fatal("an incomplete target manifest was accepted")
+	}
+}
+
+func TestNetworkUpgradeDirectoryBudget(t *testing.T) {
+	var sites []networkUpgradeTarget
+	var directory []storage.NetworkSite
+	path := filepath.Join(t.TempDir(), strings.Repeat("a", 1100))
+	for range 1001 {
+		id := uuid.New()
+		sites = append(sites, networkUpgradeTarget{SiteID: id, Engine: storage.PostgreSQL, DSNFile: path})
+		directory = append(directory, storage.NetworkSite{SiteID: id, ProvisionState: "ready"})
+	}
+	raw, err := json.Marshal(map[string]any{"sites": sites})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int{-1, 0, len(directory) - 1} {
+		if _, err := readNetworkUpgradeTargets(strings.NewReader(string(raw)), size); err == nil {
+			t.Fatalf("accepted manifest with directory size %d", size)
+		}
+	}
+	targets, err := readNetworkUpgradeTargets(strings.NewReader(string(raw)), len(directory))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if selected, err := selectNetworkUpgradeSites(directory, uuid.New(), targets); err != nil || len(selected) != len(directory) {
+		t.Fatalf("selected %d sites: %v", len(selected), err)
 	}
 }

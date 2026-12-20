@@ -7,9 +7,9 @@ import (
 	"errors"
 	"io"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func documentationImportCommands(output io.Writer) []*cli.Command {
@@ -61,7 +61,7 @@ func runDocumentationImport(ctx context.Context, c *cli.Command, output io.Write
 	in := storage.DocumentationImportInput{SiteID: site, ActorID: actor, TypeID: kind, Bundle: bundle,
 		TopicID: c.String("topic"), Locales: c.StringSlice("locale"), InitialLayoutKey: c.String("layout")}
 	if c.IsSet("choices-file") {
-		raw, err := readDocumentationBytes(c.String("choices-file"), 256<<10)
+		raw, err := readDocumentationBytes(c.String("choices-file"), storage.MaxDocumentationChoiceBytes)
 		if err != nil {
 			return err
 		}

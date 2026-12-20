@@ -49,7 +49,7 @@ export function logResult(entry: DownloadLogEntry): LogResult {
 
 export const shortID = (id: string) => id.slice(0, 8);
 
-const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+const isoDay = /^[1-9]\d{3}-\d{2}-\d{2}$/;
 /** Midnight UTC of a YYYY-MM-DD day, or NaN. */
 export function utcDay(value: string) {
   if (!isoDay.test(value)) return NaN;
@@ -64,7 +64,7 @@ export interface DayWindow {fromDay: string; throughDay: string; from: string; u
 export function dayWindow(fromDay: string, throughDay: string): DayWindow | undefined {
   const start = utcDay(fromDay);
   const end = utcDay(throughDay);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start >= maxWindowDays * dayMs) return undefined;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || throughDay === "9999-12-31" || end < start || end - start >= maxWindowDays * dayMs) return undefined;
   return {fromDay, throughDay, from: new Date(start).toISOString(), until: new Date(end + dayMs).toISOString()};
 }
 
@@ -90,13 +90,14 @@ export function formatUTC(value: string, locale: string, withTime = true) {
     format = new Intl.DateTimeFormat(locale, withTime ? {timeZone: "UTC", dateStyle: "medium", timeStyle: "short"} : {timeZone: "UTC", dateStyle: "medium"});
     utcFormats.set(key, format);
   }
-  return format.format(new Date(value));
+  const instant = Date.parse(value);
+  return Number.isFinite(instant) ? format.format(instant) : "—";
 }
 
 /** The expiry a "Available through" day means: the next midnight UTC. */
 export function expiryAfterDay(day: string) {
   const time = utcDay(day);
-  return Number.isFinite(time) ? new Date(time + dayMs).toISOString() : undefined;
+  return Number.isFinite(time) && day !== "9999-12-31" ? new Date(time + dayMs).toISOString() : undefined;
 }
 
 /** The most UTF-8 bytes a version's notes and a title may hold, as the server enforces. */
@@ -105,17 +106,21 @@ export const maxLabelBytes = 255;
 const encoder = new TextEncoder();
 export const utf8Bytes = (text: string) => encoder.encode(text).length;
 
-const inputTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const inputTime = /^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 /** The value a datetime-local input shows for an RFC 3339 instant, in UTC; empty for none. */
 export function expiryInputValue(value?: string) {
   const time = value ? Date.parse(value) : NaN;
-  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 16) : "";
+  if (!Number.isFinite(time)) return "";
+  const seconds = new Date(time).toISOString().slice(0, 19);
+  return inputTime.test(seconds) ? seconds.replace(/:00$/, "") : "";
 }
-/** The RFC 3339 instant a UTC date and time input means, or undefined when it is not a real minute. */
-export function expiryFromInput(value: string) {
+/** Keep the server's exact instant, including microseconds, for quota-only edits. */
+export function expiryFromInput(value: string, original?: string) {
   if (!inputTime.test(value)) return undefined;
-  const time = Date.parse(value + ":00Z");
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 16) === value ? new Date(time).toISOString().replace(".000Z", "Z") : undefined;
+  const seconds = value.length === 16 ? value + ":00" : value;
+  const time = Date.parse(seconds + "Z");
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 19) !== seconds) return undefined;
+  return original && expiryInputValue(original) === seconds.replace(/:00$/, "") ? original : seconds + "Z";
 }
 
 /** One line of what a limits change does to grants already issued. */

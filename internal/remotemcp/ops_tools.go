@@ -309,19 +309,27 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 		// Outbound Webhooks
 		server.AddTool(&mcp.Tool{
 			Name:        "list_webhooks",
-			Description: "List configured outbound webhooks (target URLs, subscribed events, enabled state; signing secrets are never returned) and supported event names.",
-			InputSchema: objectSchema(nil),
+			Description: "List webhook subscriptions without signing secrets. Pass next as after until next is absent.",
+			InputSchema: objectSchema(map[string]any{"after": map[string]any{"type": "string"}}),
 			Annotations: readonly,
-		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			after, ok := inventoryAfter(req.Params.Arguments)
+			if !ok {
+				return toolFailure("Invalid webhook page request."), nil
+			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.SiteWide("settings") {
 				return toolFailure("Webhook management requires a site-wide settings grant."), nil
 			}
-			items, err := s.Store.ListWebhooks(ctx, s.Site)
+			page, err := s.Store.ListWebhooks(ctx, s.Site, after)
 			if err != nil {
 				return toolFailure("Could not list webhooks."), nil
 			}
-			return jsonResult(map[string]any{"supported_events": storage.SupportedWebhookEvents, "items": items})
+			result := map[string]any{"supported_events": storage.SupportedWebhookEvents, "items": page.Items}
+			if page.Next != "" {
+				result["next"] = page.Next
+			}
+			return jsonResult(result)
 		})
 
 		server.AddTool(&mcp.Tool{
@@ -484,24 +492,27 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 
 		server.AddTool(&mcp.Tool{
 			Name:        "list_mail_templates",
-			Description: "List notification mail template keys, available variables, built-in locales, and customized site overrides.",
-			InputSchema: objectSchema(nil),
+			Description: "List notification keys, variables, built-in locales and one page of saved overrides. Pass next as after to continue.",
+			InputSchema: objectSchema(map[string]any{"after": map[string]any{"type": "string"}}),
 			Annotations: readonly,
-		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			after, ok := inventoryAfter(req.Params.Arguments)
+			if !ok {
+				return toolFailure("Invalid mail template page request."), nil
+			}
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.SiteWide("settings") {
 				return toolFailure("Listing mail templates requires a site-wide settings grant."), nil
 			}
-			saved, err := s.Store.MailTemplates(ctx, s.Site)
+			page, err := s.Store.MailTemplates(ctx, s.Site, after)
 			if err != nil {
 				return toolFailure("Could not list mail templates."), nil
 			}
 			var summaries []map[string]any
 			for _, n := range templates.Notifications() {
 				overrides := []storage.MailTemplate{}
-				for _, t := range saved {
+				for _, t := range page.Items {
 					if t.Notification == n.Key {
-						t.Body = ""
 						overrides = append(overrides, t)
 					}
 				}
@@ -514,7 +525,11 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 					"saved":            overrides,
 				})
 			}
-			return jsonResult(map[string]any{"notifications": summaries})
+			result := map[string]any{"notifications": summaries}
+			if page.Next != "" {
+				result["next"] = page.Next
+			}
+			return jsonResult(result)
 		})
 
 		server.AddTool(&mcp.Tool{

@@ -152,7 +152,9 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, locale, kind string, archive, typed, home bool,
 	namespace, key string, typedReader typedCollectionReader, canonicalURL, archiveSlug string, attached *attachedArchivePage) bool {
 	pageQuery := r.URL.RawQuery
-	if archive {
+	if typed {
+		pageQuery, _ = splitCampaignQuery(pageQuery, maxTypedArchiveQueryBytes)
+	} else if archive {
 		pageQuery, _ = campaignQuery(pageQuery)
 	}
 	stickyFirst := kind == "archive"

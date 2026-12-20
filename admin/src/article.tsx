@@ -5,6 +5,7 @@ import type {SnackbarNotice} from "@rcooler/react-admin";
 import {useDeskLanguage, useDocumentTitle, useMessages} from "./desk-language";
 import {useTypeLabels} from "./features/types/type-labels";
 import {languageLabel, SiteLanguageSelect} from "./site-language-select";
+import {canonicalLocale} from "./canonical-locale";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
@@ -237,6 +238,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [lastArtwork, setLastArtwork] = useState<ApprovedArtwork>();
   const [busy, setBusy] = useState(false);
   const [outstandingProposal, setOutstandingProposal] = useState("");
+  const [termsBusy, setTermsBusy] = useState(false);
   const [stagingProposal, setStagingProposal] = useState(false);
   const [pendingBodySource, setPendingBodySource] = useState(false);
   const [message, setMessage] = useState<{text: ArticleMessage; eventID?: string; revision?: string; dropped?: string[]}>();
@@ -396,7 +398,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const live = useEditingPresence({contentID: session.live_editing ? article?.content_id : undefined, userID: session.user_id, canLock: can(session, "content") || can(session, "seo"),
     root: editorRoot, onSaved: event => void liveSyncRef.current(event), onChanged: () => void liveSyncRef.current(),
     onTaken: (path, by) => liveTakenRef.current(path, by)});
-  const locked = busy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
+  const locked = busy || termsBusy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
   const publicURL = article?.path?.startsWith("/") ? new URL(article.path, session.public_origin).href : undefined;
@@ -900,7 +902,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       adopt={editionID => void perform(() => api(`/content/${article.content_id}/shared-editions`, "POST",
         {edition_id:editionID}, article.version), "Shared edition adopted in this draft.", true)}/>}
   </>};
-  const termsDisabled = !can(session, "content") || locked;
+  // Keep incomplete free-text language tags in the draft until they can select a vocabulary.
+  const termLocale = article || session.locale || canonicalLocale(draft.locale) ? draft.locale : "";
+  const termProps = {canCreate: can(session, "taxonomy"), locale: termLocale, value: draft.termIDs,
+    disabled: !termLocale || !can(session, "content") || locked, limit: session.max_terms_per_revision, onBusy: setTermsBusy,
+    change: (value: string) => set("termIDs", value)};
   const fieldBoxes: (ColumnBox & {position: FieldGroup["position"]})[] = groups.map((group, index) => ({id:fieldGroupBoxID(group),
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
@@ -936,9 +942,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         article={article} allowed={can(session, "publish")} blocked={saveBlocked || dirty}/> : undefined}/>},
     ...(!article ? [documentBox, languageBox] : []),
     ...(supported("categories") ? [{id:"categories", title:tx("Categories"), className:"ps-taxonomy-box ps-categories-box", render:() =>
-      <CategoryBox canCreate={can(session, "taxonomy")} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>}] : []),
+      <CategoryBox {...termProps}/>}] : []),
     ...(supported("tags") ? [{id:"tags", title:tx("Tags"), className:"ps-taxonomy-box ps-tags-box", render:() =>
-      <TagBox canCreate={can(session, "taxonomy")} locale={draft.locale} value={draft.termIDs} disabled={termsDisabled} change={value => set("termIDs", value)}/>}] : []),
+      <TagBox {...termProps}/>}] : []),
     ...(!reusableSection && supported("featured_image") ? [{id:"featured", title:t("Featured image"), className:"ps-featured-box", render:() => <FeaturedImageBox session={session}
       value={draft.featuredImage} media={typeof featuredSummary === "object" ? featuredSummary.media : undefined}
       loading={!!featuredID && featuredSummary === undefined} failed={featured.failed || featuredSummary === "failed"} onRetry={featured.retry}

@@ -8,6 +8,48 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestFieldValueBudget(t *testing.T) {
+	outer := FieldDefinition{ID: uuid.New(), Key: "outer", Kind: "container", Layout: "outer", MinRows: 100}
+	inner := FieldDefinition{ID: uuid.New(), Key: "inner", ParentID: outer.ID, Kind: "container", Layout: "inner", MinRows: 99}
+	check := func(want bool, fields ...FieldDefinition) {
+		t.Helper()
+		err := ValidateTypeDefinition(TypeDefinition{SiteID: uuid.New(), TypeID: uuid.New(), Namespace: "test", Key: "article", Label: "Article", Fields: fields})
+		if want && err != nil || !want && !errors.Is(err, ErrInvalid) {
+			t.Fatalf("want feasible=%v, got %v", want, err)
+		}
+	}
+	check(true, outer, inner) // 100 parents and 9,900 children
+	inner.MinRows = 100
+	check(false, outer, inner)
+	outer.MinRows = 0
+	check(true, outer, inner)
+	outer.MinRows = MaxFieldValues
+	toggle := FieldDefinition{ID: uuid.New(), Key: "enabled", Kind: "boolean"}
+	outer.Conditions, _ = NewFieldConditions([][]FieldPredicate{{{Controller: toggle.ID, Operator: FieldEqual, Value: "1"}}})
+	check(true, toggle, outer, inner)
+	outer.Conditions = ""
+	chain := []FieldDefinition{outer}
+	for range MaxNestingDepth {
+		next := outer
+		next.ID, next.ParentID = uuid.New(), chain[len(chain)-1].ID
+		chain = append(chain, next)
+	}
+	check(false, chain...)
+
+	outer.OneLayout, outer.MinRows, inner.MinRows = true, MaxFieldValues/2, 0
+	check(true, outer, inner)
+	outer.MinRows++
+	check(false, outer, inner)
+	outer.MinRows--
+	other := FieldDefinition{ID: uuid.New(), Key: "other", ParentID: outer.ID, Kind: "container", Layout: "other"}
+	child := FieldDefinition{ID: uuid.New(), Key: "label", ParentID: other.ID, Kind: "text", Required: true}
+	check(true, outer, inner, other, child)
+	inner.LayoutMaxRows = outer.MinRows - 1
+	check(false, outer, inner, other, child)
+	inner.LayoutMaxRows, other.LayoutMinRows = 0, 1
+	check(false, outer, inner, other, child)
+}
+
 func TestFlexibleLayoutQuotas(t *testing.T) {
 	group, list, toggle, gated := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	plain, limited, conditional := uuid.New(), uuid.New(), uuid.New()

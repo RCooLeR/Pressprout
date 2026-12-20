@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
@@ -37,7 +38,7 @@ type ReadingSettings struct {
 const (
 	maxHomepageLocales  = 32
 	defaultPostsPerPage = 20
-	maxPostsPerPage     = 100
+	maxPostsPerPage     = content.MaxArchivePageSize
 )
 
 func defaultReadingSettings() ReadingSettings {

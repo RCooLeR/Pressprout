@@ -40,7 +40,7 @@ func ValidateTypeDefinition(t TypeDefinition) error {
 	if reserved != (t.Namespace == "core" && t.Key == sectionTypeKey) || (reserved && len(t.Fields) != 0) {
 		return fmt.Errorf("%w: reusable sections use the reserved body-only type", ErrInvalid)
 	}
-	if err := validateFields(t.Fields); err != nil {
+	if err := validateNewFields(t.Fields); err != nil {
 		return err
 	}
 	if reserved && len(t.Groups) != 0 {

@@ -48,35 +48,47 @@ type UserSession struct {
 	ExpiresAt time.Time
 }
 
-// UserSessions lists an account's live sessions, latest expiry first, at most 100.
+// UserSessions lists all live sessions for a local account operation.
 func (s *Store) UserSessions(ctx context.Context, siteID, userID uuid.UUID) ([]UserSession, error) {
-	if siteID == uuid.Nil || userID == uuid.Nil {
-		return nil, ErrInvalid
+	sessions := []UserSession{}
+	err := s.VisitUserSessions(ctx, siteID, userID, [sha256.Size]byte{}, func(session UserSession) bool {
+		sessions = append(sessions, session)
+		return true
+	})
+	return sessions, err
+}
+
+// VisitUserSessions streams live sessions until visit returns false. A digest
+// stays server-side even when multiple sessions expire in the same instant.
+func (s *Store) VisitUserSessions(ctx context.Context, siteID, userID uuid.UUID, current [sha256.Size]byte, visit func(UserSession) bool) error {
+	if siteID == uuid.Nil || userID == uuid.Nil || visit == nil {
+		return ErrInvalid
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT sess.token_digest,sess.expires_at FROM user_sessions sess
 		JOIN site_users u ON u.site_id=sess.site_id AND u.user_id=sess.user_id AND u.credential_version=sess.credential_version
 			AND u.username IS NOT NULL AND u.erased_at IS NULL
 		WHERE sess.site_id=? AND sess.user_id=? AND sess.expires_at>?
-		ORDER BY sess.expires_at DESC LIMIT 100`), s.id(siteID), s.id(userID), s.now().UTC())
+		ORDER BY CASE WHEN sess.token_digest=? THEN 0 ELSE 1 END, sess.expires_at DESC, sess.token_digest`), s.id(siteID), s.id(userID), s.now().UTC(), current[:])
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
-	sessions := []UserSession{}
 	for rows.Next() {
 		var session UserSession
 		var digest []byte
 		if err := rows.Scan(&digest, &session.ExpiresAt); err != nil {
-			return nil, err
+			return err
 		}
 		if len(digest) != sha256.Size {
-			return nil, errors.New("invalid stored session digest")
+			return errors.New("invalid stored session digest")
 		}
 		session.Digest = [sha256.Size]byte(digest)
 		session.ExpiresAt = session.ExpiresAt.UTC()
-		sessions = append(sessions, session)
+		if !visit(session) {
+			break
+		}
 	}
-	return sessions, rows.Err()
+	return rows.Err()
 }
 
 // RevokeOtherUserSessions ends every session of the account except the live

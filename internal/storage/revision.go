@@ -538,6 +538,31 @@ func (s *Store) writeDraft(ctx context.Context, write func(*sql.Tx) (Snapshot, e
 	return snap, nil
 }
 
+// snapshotPayload checks the complete canonical revision, including values
+// and the layout and overrides a promotion retains from the destination.
+// Return the encoded overrides so persistence writes exactly what we counted.
+func snapshotPayload(snap Snapshot) ([]byte, error) {
+	var overrides []byte
+	if len(snap.ModuleOverrides) != 0 {
+		var err error
+		overrides, err = json.Marshal(snap.ModuleOverrides)
+		if err != nil {
+			return nil, err
+		}
+	}
+	size := len(snap.Body) + len(snap.Title) + len(snap.Slug) + len(snap.LayoutKey) + len(overrides)
+	for _, value := range snap.Values {
+		size += len(value.JSON)
+		if value.Text != nil {
+			size += len(*value.Text)
+		}
+	}
+	if size > MaxSnapshotBytes {
+		return nil, fmt.Errorf("%w: snapshot payload exceeds limit", ErrInvalid)
+	}
+	return overrides, nil
+}
+
 func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, snap *Snapshot, fields []FieldDefinition, inlineImages map[uuid.UUID]bool, sectionImages []content.SectionImageUse) error {
 	if _, err := s.postSticky(ctx, tx, site, snap.TypeID, snap.Body); err != nil {
 		return err
@@ -558,24 +583,11 @@ func (s *Store) insertSnapshot(ctx context.Context, tx *sql.Tx, site uuid.UUID, 
 	if err := s.validateVideoFields(ctx, tx, site, fields, values); err != nil {
 		return err
 	}
-	var encodedOverrides []byte
-	if len(snap.ModuleOverrides) != 0 {
-		encodedOverrides, err = json.Marshal(snap.ModuleOverrides)
-		if err != nil {
-			return err
-		}
-	}
-	payloadBytes := len(snap.Body) + len(snap.Title) + len(snap.Slug) + len(snap.LayoutKey) + len(encodedOverrides)
-	for _, value := range values {
-		payloadBytes += len(value.JSON)
-		if value.Text != nil {
-			payloadBytes += len(*value.Text)
-		}
-	}
-	if payloadBytes > MaxSnapshotBytes {
-		return fmt.Errorf("%w: snapshot payload exceeds limit", ErrInvalid)
-	}
 	snap.Values = values
+	encodedOverrides, err := snapshotPayload(*snap)
+	if err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO article_revisions
 		(content_id,revision,type_id,schema_version,title,slug,layout_key,body,fields,editor_id,created_at,featured_image_version_id,has_public_article_links,module_overrides,agent_name)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(snap.ContentID), snap.Revision, s.id(snap.TypeID), snap.SchemaVersion, snap.Title, snap.Slug, snap.LayoutKey,

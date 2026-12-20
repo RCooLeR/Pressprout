@@ -272,14 +272,18 @@ The writer applies the same rules as a
   Calls outside the declared aggregates, after a lost lease or after the
   handler returned get `extension.ErrAggregateRefused`. Do not keep the writer.
 
-A job runs until its `timeout_seconds` (60 by default, at most 3600) and holds
-none of the three-second hook slots that renderers and presenters share. A
-returned error fails the attempt; the queue retries it with backoff from five
-seconds, five attempts by default. The recorded failure keeps the names of the
-errors above and `extension.ErrInvalidInput`; any other handler error is
-recorded as a generic module failure without its text. A schedule enqueues at
-most one waiting run: while a run is queued, retrying or still running, the
-next interval is skipped rather than overlapped.
+A job receives a context deadline of 1 through 3,600 seconds. Omitting
+`timeout_seconds` or setting it to zero selects 60 seconds. A recurring module
+schedule accepts `interval_seconds` from 60 through 2,147,483,647 on all
+supported databases. Jobs hold none of the three-second hook slots that
+renderers and presenters share.
+
+A returned error fails the attempt. The queue retries it with backoff starting
+at five seconds and allows five attempts by default. The recorded failure
+keeps the names of the errors above and `extension.ErrInvalidInput`. Other
+handler errors appear as a generic module failure without their text.
+The scheduler skips the next interval while a run is queued, retrying or
+still running.
 
 Write only what changed. Pages with public aggregate views are `private,
 no-store`, so a reader sees a committed change on the next request, but a

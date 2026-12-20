@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // totpAt computes an authenticator code the way an authenticator app does (RFC 6238, SHA-1, 30 s, 6 digits).
@@ -174,6 +175,24 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 	// One other session ends on its own; this one ends by signing out.
 	problemType(request("DELETE", "/api/v1/session/sessions/"+sessions.Items[0].ID, editorToken, "", nil, 409), "current-session")
 	request("DELETE", "/api/v1/session/sessions/unknown", editorToken, "", nil, 404)
+	// Newer sessions with identical expiry times move the listed session off
+	// page one. Its original ID must still address exactly that session.
+	expires := time.Now().Add(access.SessionLifetime + time.Hour)
+	for range storage.InventoryPageSize {
+		var digest [32]byte
+		rand.Read(digest[:])
+		must(store.CreateUserSession(ctx, site, editor, 1, digest, expires))
+	}
+	var firstPage, lastPage userAdminPage[accountSessionResponse]
+	must(json.Unmarshal(request("GET", "/api/v1/session/sessions", editorToken, "", nil, 200).Body.Bytes(), &firstPage))
+	if len(firstPage.Items) != storage.InventoryPageSize || firstPage.Items[0].ID != sessions.Items[0].ID || firstPage.Next == "" {
+		t.Fatalf("unexpected first session page: %d items, next=%q", len(firstPage.Items), firstPage.Next)
+	}
+	must(json.Unmarshal(request("GET", "/api/v1/session/sessions?after="+url.QueryEscape(firstPage.Next), editorToken, "", nil, 200).Body.Bytes(), &lastPage))
+	if len(lastPage.Items) != 2 || lastPage.Items[1].ID != sessions.Items[1].ID || lastPage.Next != "" {
+		t.Fatalf("unexpected last session page: %+v", lastPage)
+	}
+	request("GET", "/api/v1/session/sessions?after=unknown", editorToken, "", nil, 400)
 	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[1].ID, secondToken, "", nil, 409)
 	request("DELETE", "/api/v1/session/sessions/"+sessions.Items[1].ID, editorToken, "", nil, 204)
 	request("GET", "/api/v1/session", secondToken, "", nil, 401)
@@ -184,7 +203,7 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		Ended int64 `json:"ended"`
 	}
 	must(json.Unmarshal(request("DELETE", "/api/v1/session/sessions", editorToken, "", nil, 200).Body.Bytes(), &ended))
-	if ended.Ended != 1 {
+	if ended.Ended != storage.InventoryPageSize+1 {
 		t.Fatalf("ended = %d", ended.Ended)
 	}
 	request("GET", "/api/v1/session", secondToken, "", nil, 401)

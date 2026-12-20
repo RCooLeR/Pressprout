@@ -1,6 +1,7 @@
 import type {ListColumn} from "@rcooler/react-admin";
 import type {ContentType} from "../../../api";
 import type {DeskLocale} from "../../../desk-language-packs";
+import {formatDeskDateTime} from "../../../desk-time";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
 import type {LibraryItem, LibraryState} from "./library-api";
 import type {libraryMessages} from "./library-messages";
@@ -31,13 +32,6 @@ const stateSuffix: Record<Exclude<LibraryState, "published">, "Draft" | "Private
 
 export function articleTitle(item: LibraryItem, t: Translate) {
   return item.title || t("Untitled article");
-}
-
-function formatInstant(value: string | undefined, locale: DeskLocale) {
-  if (!value) return undefined;
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return undefined;
-  return new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(date);
 }
 
 function TitleCell({item, context}: {item: LibraryItem; context: LibraryColumnContext}) {
@@ -88,8 +82,8 @@ function DateCell({item, context}: {item: LibraryItem; context: LibraryColumnCon
   const state = libraryState(item);
   const [label, value] = !trash && item.published_revision && item.published_at ? [t("Published on"), item.published_at] :
     !trash && state === "scheduled" ? [t("Scheduled for"), item.scheduled_at] : [t("Last modified"), item.modified_at];
-  const text = formatInstant(value, locale);
-  if (!text) return <span className="ps-muted">—</span>;
+  const text = formatDeskDateTime(value, locale);
+  if (text === "—") return <span className="ps-muted">—</span>;
   return <><span className="ps-muted">{label}</span><br/><time dateTime={value}>{text}</time></>;
 }
 

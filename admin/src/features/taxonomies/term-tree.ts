@@ -1,6 +1,5 @@
-// Ordering, filtering and paging of one language's terms. The screen loads every term of a
-// taxonomy in a language, so these run in the browser: the hierarchy needs the whole set, as in
-// WordPress, and vocabularies stay small enough for that.
+// The hierarchy needs all terms in one language, including parents from later pages.
+import {canonicalLocale} from "../../canonical-locale";
 
 export interface TreeTerm {
   term_id: string;
@@ -31,7 +30,7 @@ export function parseTermOrder(orderby: string | null, order: string | null): Te
 }
 
 function comparator<T extends TreeTerm>(order: TermOrder, locale: string) {
-  const collator = new Intl.Collator(locale, {sensitivity: "base", numeric: true});
+  const collator = new Intl.Collator(canonicalLocale(locale) || undefined, {sensitivity: "base", numeric: true});
   const sign = order.direction === "desc" ? -1 : 1;
   // The chosen column follows the direction; ties always read by name, then id.
   return (left: T, right: T) => {
@@ -58,39 +57,54 @@ export function orderTerms<T extends TreeTerm>(terms: readonly T[], order: TermO
   for (const term of terms) {
     const parent = term.parent_id && term.parent_id !== term.term_id && ids.has(term.parent_id) ? term.parent_id : "";
     if (!parent) roots.push(term);
-    else children.set(parent, [...(children.get(parent) ?? []), term]);
+    else {
+      const siblings = children.get(parent);
+      if (siblings) siblings.push(term);
+      else children.set(parent, [term]);
+    }
   }
   const rows: TermRow<T>[] = [];
   const visited = new Set<string>();
-  const walk = (branch: T[], depth: number) => {
-    for (const term of branch.sort(compare)) {
+  const walk = (branch: T[]) => {
+    const pending: TermRow<T>[] = [];
+    const enqueue = (siblings: T[], depth: number) => {
+      siblings.sort(compare);
+      for (let i = siblings.length - 1; i >= 0; i--) pending.push({term: siblings[i], depth});
+    };
+    enqueue(branch, 0);
+    while (pending.length) {
+      const {term, depth} = pending.pop()!;
       if (visited.has(term.term_id)) continue;
       visited.add(term.term_id);
       rows.push({term, depth});
-      walk(children.get(term.term_id) ?? [], depth + 1);
+      const nested = children.get(term.term_id);
+      if (nested) enqueue(nested, depth + 1);
     }
   };
-  walk(roots, 0);
+  walk(roots);
   // A cycle cannot be stored, but a list read across two saves could still show one: keep
   // every term visible.
-  walk(terms.filter(term => !visited.has(term.term_id)), 0);
+  walk(terms.filter(term => !visited.has(term.term_id)));
   return rows;
 }
 
-const fold = (value: string, locale: string) => value.normalize("NFC").toLocaleLowerCase(locale);
-
 /** Terms whose name, slug or description contains the query, ignoring case. */
 export function filterTerms<T extends TreeTerm>(terms: readonly T[], query: string, locale: string): T[] {
-  const needle = fold(query.trim(), locale);
+  const tag = canonicalLocale(locale) || undefined;
+  const fold = (value: string) => value.normalize("NFC").toLocaleLowerCase(tag);
+  const needle = fold(query.trim());
   if (!needle) return [...terms];
-  return terms.filter(term => [term.label, term.slug, term.description ?? ""].some(value => fold(value, locale).includes(needle)));
+  return terms.filter(term => [term.label, term.slug, term.description ?? ""].some(value => fold(value).includes(needle)));
 }
 
 /** The term and every term below it: none of them can become its parent. */
 export function subtreeOf(terms: readonly TreeTerm[], termID: string): Set<string> {
   const below = new Map<string, string[]>();
   for (const term of terms) {
-    if (term.parent_id) below.set(term.parent_id, [...(below.get(term.parent_id) ?? []), term.term_id]);
+    if (!term.parent_id) continue;
+    const siblings = below.get(term.parent_id);
+    if (siblings) siblings.push(term.term_id);
+    else below.set(term.parent_id, [term.term_id]);
   }
   const found = new Set<string>();
   const pending = [termID];
@@ -98,7 +112,7 @@ export function subtreeOf(terms: readonly TreeTerm[], termID: string): Set<strin
     const id = pending.pop() as string;
     if (found.has(id)) continue;
     found.add(id);
-    pending.push(...(below.get(id) ?? []));
+    for (const child of below.get(id) ?? []) pending.push(child);
   }
   return found;
 }
@@ -117,7 +131,7 @@ export interface TermPage<T> {
 
 /** One page of rows; a page past the end shows the last page. */
 export function pageOf<T>(rows: readonly T[], page: number, perPage: number): TermPage<T> {
-  const size = Math.max(1, Math.floor(perPage));
+  const size = Number.isFinite(perPage) ? Math.max(1, Math.floor(perPage)) : 1;
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
   return {rows: rows.slice((current - 1) * size, current * size), page: current, pageCount, total: rows.length};

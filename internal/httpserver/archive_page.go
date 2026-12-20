@@ -19,6 +19,13 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+const (
+	maxChoiceKeyBytes         = 128
+	maxFilterKeyBytes         = len("&filter.=") + maxChoiceKeyBytes
+	maxEncodedChoiceFilters   = 3 * content.MaxArchiveChoiceFilters * (maxFilterKeyBytes + content.MaxChoiceValueBytes)
+	maxTypedArchiveQueryBytes = 8192 + maxEncodedChoiceFilters
+)
+
 type attachedArchivePage struct {
 	page    storage.PublicPage
 	theme   *rendering.Renderer
@@ -26,7 +33,7 @@ type attachedArchivePage struct {
 }
 
 func readTypedArchiveQuery(raw string) (map[string]string, *storage.ArchiveCursor, bool) {
-	if len(raw) > 8192 {
+	if len(raw) > maxTypedArchiveQueryBytes {
 		return nil, nil, false
 	}
 	if raw == "" {
@@ -44,7 +51,7 @@ func readTypedArchiveQuery(raw string) (map[string]string, *storage.ArchiveCurso
 	filters := make(map[string]string)
 	var after *storage.ArchiveCursor
 	for name, items := range values {
-		if len(items) != 1 || name == "" || len(name) > 128 || !validArchiveFilterText(name) {
+		if len(items) != 1 || !validArchiveChoiceKey(name) {
 			return nil, nil, false
 		}
 		value := items[0]
@@ -56,19 +63,19 @@ func readTypedArchiveQuery(raw string) (map[string]string, *storage.ArchiveCurso
 			}
 			continue
 		}
-		if !validArchiveFilterText(value) {
-			return nil, nil, false
-		}
 		// A blank selection in a standard GET form clears the filter.
 		if value != "" {
+			if !content.ValidArchiveChoice(value) {
+				return nil, nil, false
+			}
 			filters[name] = value
 		}
 	}
 	return filters, after, true
 }
 
-func validArchiveFilterText(value string) bool {
-	return utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) < 0
+func validArchiveChoiceKey(key string) bool {
+	return key != "" && len(key) <= maxChoiceKeyBytes && utf8.ValidString(key) && strings.IndexFunc(key, unicode.IsControl) < 0
 }
 
 // Archive layouts only attach to ordinary public CMS Pages. The article

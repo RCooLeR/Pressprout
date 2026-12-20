@@ -2,12 +2,49 @@ package storage
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/modules/commerce/catalog"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
+
+func TestModuleAdminPagesContract(t *testing.T) {
+	ctx, store, _, _ := contractStore(t, false)
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	const prefix = "fixture.adminpages"
+	for i := 1; i <= 130; i++ {
+		_, err := tx.ExecContext(ctx, store.bind("INSERT INTO module_states(module_id,enabled,package_version,package_digest) VALUES (?,?,?,?)"),
+			fmt.Sprintf("%s%03d", prefix, i), i <= 129, "1.0.0", strings.Repeat("a", 64))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 128 || i == 130 {
+			states, err := store.readModuleAdminStates(ctx, tx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			count := 0
+			for _, state := range states {
+				if strings.HasPrefix(state.ID, prefix) {
+					count++
+					if state.ID != fmt.Sprintf("%s%03d", prefix, count) {
+						t.Fatalf("missing or duplicated module at %d: %s", count, state.ID)
+					}
+				}
+			}
+			if count != min(i, 129) {
+				t.Fatalf("expected %d enabled fixtures, got %d", min(i, 129), count)
+			}
+		}
+	}
+}
 
 func TestModuleAdminContextContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)

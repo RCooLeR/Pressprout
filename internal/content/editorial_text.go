@@ -114,7 +114,7 @@ func SelectDraftText(title string, body json.RawMessage, fields []string) (map[s
 	}
 	var doc document
 	if err := jsonv2.Unmarshal(body, &doc); err != nil || doc.Format != documentFormat ||
-		doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > maxBlocks {
+		doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > MaxBlocks {
 		return nil, false
 	}
 	if needSEO {

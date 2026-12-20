@@ -1,6 +1,7 @@
 // Requests of the Content types feature: type settings, type schemas and the field groups of the
 // other locations (options pages, taxonomy terms, user profiles).
 import {api} from "../../api";
+import {catalogPages} from "../../desk/catalog-pages";
 import type {ContentType, Definition, Field, SchemaFieldGroup, TypeSchema, TypeSettings} from "../../api";
 
 export type {TypeSettings};
@@ -76,28 +77,14 @@ export async function saveGroup(group: LoadedGroup, title: string, fields: Field
   return {...group, title: document.title, version: document.version, fields: document.fields ?? []};
 }
 
-interface Page<T> {items: T[]; next?: string}
-
-async function allPages<T extends {key: string}>(path: string, signal?: AbortSignal): Promise<T[]> {
-  const items: T[] = [];
-  let after = "";
-  // Ten pages of a hundred groups is far beyond what a site defines by hand.
-  for (let page = 0; page < 10; page++) {
-    const result = await api<Page<T>>(`${path}?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`, "GET", undefined, undefined, signal);
-    items.push(...result.items);
-    if (!result.next) break;
-    after = result.next;
-  }
-  return items;
-}
-
 /** The field groups outside content types, each location read on its own. */
 export async function listPrivateGroups(signal?: AbortSignal): Promise<FieldGroupSummary[]> {
+  const allPages = catalogPages<{key: string; title: string; version: number}>;
   const [options, categories, tags, users] = await Promise.all([
-    allPages<{key: string; title: string; version: number}>("/options", signal),
-    allPages<{key: string; title: string; version: number}>("/taxonomy/field-groups/category", signal),
-    allPages<{key: string; title: string; version: number}>("/taxonomy/field-groups/tag", signal),
-    allPages<{key: string; title: string; version: number}>("/user-field-groups", signal),
+    allPages("/options", signal),
+    allPages("/taxonomy/field-groups/category", signal),
+    allPages("/taxonomy/field-groups/tag", signal),
+    allPages("/user-field-groups", signal),
   ]);
   const summaries = (location: GroupLocation, items: {key: string; title: string; version: number}[]) =>
     items.map(item => ({location, key: item.key, title: item.title, version: item.version}));

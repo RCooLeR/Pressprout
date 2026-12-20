@@ -26,7 +26,15 @@ export const trashPath = "trash";
 const activeStatuses: readonly LibraryStatus[] = ["mine", "published", "drafts", "scheduled", "private"];
 const orders: readonly LibraryOrderBy[] = ["date", "title", "author"];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+const monthPattern = /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/;
+
+/** The offset is zero-based. A page starting exactly at the limit is valid. */
+export function lastLibraryPage(perPage: number, maxOffset?: number): number {
+  if (!Number.isSafeInteger(perPage) || perPage < 1) return 1;
+  if (maxOffset === undefined) return Math.floor((Number.MAX_SAFE_INTEGER - 1) / perPage) + 1;
+  if (!Number.isSafeInteger(maxOffset) || maxOffset < 0) return 1;
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.floor(maxOffset / perPage) + 1);
+}
 
 export const emptyLibraryQuery: LibraryQuery = {status: "", type: "", lang: "", category: "", author: "", month: "", s: "",
   orderby: "", order: "", paged: 1};

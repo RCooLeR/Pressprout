@@ -3,9 +3,11 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
 
-// ModuleAdminStates is a bounded metadata snapshot for an authenticated operator.
+// ModuleAdminStates reads enabled metadata in pages under one operator grant
+// and repeatable-read snapshot.
 // UI visibility is informational; every aggregate operation checks authority again.
 func (s *Store) ModuleAdminStates(ctx context.Context, authority ModuleManagementAuthority) ([]InstalledModuleState, error) {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
@@ -16,29 +18,41 @@ func (s *Store) ModuleAdminStates(ctx context.Context, authority ModuleManagemen
 	if err := s.lockModuleManagementGrant(ctx, tx, authority); err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT "+installedModuleColumns+" FROM module_states WHERE enabled=TRUE AND "+compiledModuleRows+" ORDER BY module_id LIMIT 129")
+	result, err := s.readModuleAdminStates(ctx, tx)
 	if err != nil {
 		return nil, err
-	}
-	result := []InstalledModuleState{}
-	for rows.Next() {
-		state, err := scanInstalledModule(rows.Scan)
-		if err != nil {
-			rows.Close()
-			return nil, err
-		}
-		result = append(result, state)
-	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return nil, err
-	}
-	if len(result) > 128 {
-		return nil, ErrInvalid
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return result, nil
+}
+
+func (s *Store) readModuleAdminStates(ctx context.Context, tx *sql.Tx) ([]InstalledModuleState, error) {
+	const pageSize = 128
+	query := s.bind("SELECT " + installedModuleColumns + " FROM module_states WHERE enabled=TRUE AND " + compiledModuleRows + " AND module_id>? ORDER BY module_id LIMIT ?")
+	result := []InstalledModuleState{}
+	after := ""
+	for {
+		rows, err := tx.QueryContext(ctx, query, after, pageSize)
+		if err != nil {
+			return nil, err
+		}
+		start := len(result)
+		for rows.Next() {
+			state, err := scanInstalledModule(rows.Scan)
+			if err != nil {
+				rows.Close()
+				return nil, err
+			}
+			result = append(result, state)
+			after = state.ID
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return nil, err
+		}
+		if len(result)-start < pageSize {
+			return result, nil
+		}
+	}
 }

@@ -122,6 +122,10 @@ func (s *Service) FetchMetaStats(ctx context.Context, accessToken, pixelID, adAc
 
 // FetchPlausibleStats fetches Plausible Stats API v1 aggregate, timeseries, and top pages.
 func (s *Service) FetchPlausibleStats(ctx context.Context, apiKey, domain, apiHost string, days int) (*ExternalLiveStats, error) {
+	return s.fetchPlausibleStats(ctx, apiKey, domain, apiHost, days, time.Now().UTC())
+}
+
+func (s *Service) fetchPlausibleStats(ctx context.Context, apiKey, domain, apiHost string, days int, today time.Time) (*ExternalLiveStats, error) {
 	apiKey = strings.TrimSpace(apiKey)
 	domain = strings.TrimSpace(domain)
 	if apiKey == "" || domain == "" {
@@ -134,15 +138,12 @@ func (s *Service) FetchPlausibleStats(ctx context.Context, apiKey, domain, apiHo
 	if !validAPIHost(base) {
 		return nil, storage.ErrInvalid
 	}
-	period := "30d"
-	if days <= 7 {
-		period = "7d"
-	} else if days >= 90 {
-		period = "6mo"
+	if today.IsZero() || (days != 7 && days != 28 && days != 90) {
+		return nil, storage.ErrInvalid
 	}
-
-	aggURL := fmt.Sprintf("%s/api/v1/stats/aggregate?site_id=%s&period=%s&metrics=visitors,pageviews,bounce_rate,visit_duration&compare=previous_period",
-		base, url.QueryEscape(domain), period)
+	dates := today.AddDate(0, 0, 1-days).Format(time.DateOnly) + "," + today.Format(time.DateOnly)
+	query := url.Values{"site_id": {domain}, "period": {"custom"}, "date": {dates}}.Encode()
+	aggURL := base + "/api/v1/stats/aggregate?" + query + "&metrics=visitors,pageviews,bounce_rate,visit_duration&compare=previous_period"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, aggURL, nil)
 	if err != nil {
 		return nil, err
@@ -170,8 +171,7 @@ func (s *Service) FetchPlausibleStats(ctx context.Context, apiKey, domain, apiHo
 	}
 
 	// Timeseries
-	tsURL := fmt.Sprintf("%s/api/v1/stats/timeseries?site_id=%s&period=%s&metrics=visitors,pageviews",
-		base, url.QueryEscape(domain), period)
+	tsURL := base + "/api/v1/stats/timeseries?" + query + "&metrics=visitors,pageviews"
 	if tsReq, err := http.NewRequestWithContext(ctx, http.MethodGet, tsURL, nil); err == nil {
 		tsReq.Header.Set("Authorization", "Bearer "+apiKey)
 		var ts struct {
@@ -189,8 +189,7 @@ func (s *Service) FetchPlausibleStats(ctx context.Context, apiKey, domain, apiHo
 	}
 
 	// Top pages
-	pgURL := fmt.Sprintf("%s/api/v1/stats/breakdown?site_id=%s&period=%s&property=event:page&metrics=visitors,pageviews&limit=10",
-		base, url.QueryEscape(domain), period)
+	pgURL := base + "/api/v1/stats/breakdown?" + query + "&property=event:page&metrics=visitors,pageviews&limit=10"
 	if pgReq, err := http.NewRequestWithContext(ctx, http.MethodGet, pgURL, nil); err == nil {
 		pgReq.Header.Set("Authorization", "Bearer "+apiKey)
 		var pg struct {

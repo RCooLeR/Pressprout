@@ -29,6 +29,10 @@ test("day windows cover whole UTC days and refuse more than 31 days or a reverse
   assert.equal(utcDay("2026-11-28"), Date.parse("2026-11-28T00:00:00Z"));
   assert.equal(expiryAfterDay("2026-12-31"), "2027-01-01T00:00:00.000Z");
   assert.equal(expiryAfterDay("31.12.2026"), undefined);
+  assert.equal(expiryAfterDay("9999-12-30"), "9999-12-31T00:00:00.000Z");
+  assert.equal(expiryAfterDay("9999-12-31"), undefined);
+  assert.equal(dayWindow("9999-12-31", "9999-12-31"), undefined);
+  assert.equal(dayWindow("0999-12-31", "1000-01-01"), undefined);
 });
 
 test("states follow revocation, expiry and used-up grants; log results follow the response", async () => {
@@ -86,10 +90,19 @@ test("notes and titles are counted in UTF-8 bytes", async () => {
   assert.equal(maxLabelBytes, 255);
 });
 
-test("expiry inputs are UTC minutes that survive a round trip", async () => {
+test("expiry inputs retain seconds and quota-only edits preserve the exact expiry", async () => {
   const {expiryInputValue, expiryFromInput} = await load();
   assert.equal(expiryInputValue("2027-03-04T05:06:00Z"), "2027-03-04T05:06");
-  assert.equal(expiryInputValue("2027-03-04T05:06:59.500+02:00"), "2027-03-04T03:06");
+  assert.equal(expiryInputValue("2027-03-04T05:06:59.500+02:00"), "2027-03-04T03:06:59");
+  const original = "2027-04-03T12:34:59.999999Z";
+  const unchanged = expiryFromInput(expiryInputValue(original), original);
+  assert.equal(unchanged, original);
+  assert.ok(Date.parse(unchanged) > Date.parse("2027-04-03T12:34:58Z"));
+  assert.equal(expiryFromInput("2027-04-03T12:34:57", original), "2027-04-03T12:34:57Z");
+  assert.equal(expiryFromInput("2027-04-03T12:34:60"), undefined);
+  assert.equal(expiryFromInput("9999-12-31T23:59:59"), "9999-12-31T23:59:59Z");
+  assert.equal(expiryFromInput("10000-01-01T00:00"), undefined);
+  assert.equal(expiryInputValue("9999-12-31T23:59:59-01:00"), "");
   assert.equal(expiryInputValue(undefined), "");
   assert.equal(expiryInputValue("not a date"), "");
   assert.equal(expiryFromInput("2027-03-04T05:06"), "2027-03-04T05:06:00Z");

@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -42,6 +44,35 @@ func TestProviderDestinations(t *testing.T) {
 		}
 		if _, err := fetch(ctx, "fixture", "site", "https://stats.example/reports", 7); err == nil || !strings.Contains(err.Error(), "canceled") || strings.Contains(err.Error(), "stats.example") {
 			t.Error("valid HTTPS base should reach the cancelled transport")
+		}
+	}
+}
+
+type plausibleTransport func(*http.Request) (*http.Response, error)
+
+func (f plausibleTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestPlausibleSiteCalendarRanges(t *testing.T) {
+	today := time.Date(2026, time.March, 31, 0, 0, 0, 0, time.FixedZone("site", 3*3600))
+	for days, start := range map[int]string{7: "2026-03-25", 28: "2026-03-04", 90: "2026-01-01"} {
+		calls := 0
+		svc := &Service{client: &http.Client{Transport: plausibleTransport(func(req *http.Request) (*http.Response, error) {
+			calls++
+			query := req.URL.Query()
+			if query.Get("period") != "custom" || query.Get("date") != start+",2026-03-31" || query.Get("site_id") != "site.example" {
+				t.Errorf("%dd %s: unexpected query %v", days, req.URL.Path, query)
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+		})}}
+		if _, err := svc.fetchPlausibleStats(t.Context(), "fixture", "site.example", "", days, today); err != nil || calls != 3 {
+			t.Fatalf("%dd made %d requests: %v", days, calls, err)
+		}
+	}
+	for _, days := range []int{math.MinInt, 0, 30, math.MaxInt} {
+		if _, err := new(Service).fetchPlausibleStats(t.Context(), "fixture", "site.example", "", days, today); !errors.Is(err, storage.ErrInvalid) {
+			t.Errorf("accepted invalid day count %d: %v", days, err)
 		}
 	}
 }

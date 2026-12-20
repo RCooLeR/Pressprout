@@ -13,8 +13,12 @@ import (
 
 const schemaTransferFormat = "pressprout.schema"
 
-// MaxSchemaTransferBytes bounds a compact envelope and limited transport metadata.
-const MaxSchemaTransferBytes = MaxJSONBytes + 4096
+// Reserve framing for the name, identity, version and target selector in
+// addition to the independently validated field and group documents.
+const (
+	MaxFieldGroupTransferBytes = MaxJSONBytes + 4096
+	MaxSchemaTransferBytes     = MaxFieldGroupTransferBytes + maxFieldGroupDocumentBytes
+)
 
 var (
 	ErrSchemaFormat          = errors.New("unsupported schema transfer format")
@@ -33,6 +37,18 @@ type SchemaEnvelope struct {
 func NewSchemaEnvelope(status TypeSchemaStatus) SchemaEnvelope {
 	return SchemaEnvelope{Format: schemaTransferFormat, Version: 1,
 		SourceSchemaVersion: status.Version, Definition: status.Definition}
+}
+
+// Encode returns a complete, newline-terminated CLI or HTTP export.
+func (e SchemaEnvelope) Encode() ([]byte, error) {
+	raw, err := json.Marshal(e)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) >= MaxSchemaTransferBytes {
+		return nil, fmt.Errorf("%w: schema export exceeds %d bytes", ErrInvalid, MaxSchemaTransferBytes)
+	}
+	return append(raw, '\n'), nil
 }
 
 // Destination applies the caller's site and optional target type identity.

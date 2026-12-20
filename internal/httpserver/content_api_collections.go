@@ -14,10 +14,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type publicTypeCollectionReader interface {
@@ -104,7 +104,7 @@ func decodeCollectionCursor(token, scope string, sticky bool) (*publicCollection
 	var cursor publicCollectionCursor
 	if err != nil || jsonv2.Unmarshal(raw, &cursor, jsonv2.RejectUnknownMembers(true)) != nil ||
 		cursor.Version != 1 || cursor.Scope != scope || !cursor.Position.Valid() ||
-		!sticky && cursor.Position.Sticky || cursor.Policy < 0 || cursor.PageSize < 1 || cursor.PageSize > 100 {
+		!sticky && cursor.Position.Sticky || cursor.Policy < 0 || cursor.PageSize < 1 || cursor.PageSize > content.MaxArchivePageSize {
 		return nil, storage.ErrInvalid
 	}
 	return &cursor, nil
@@ -120,7 +120,7 @@ func encodeCollectionCursor(scope string, row storage.PublishedItem, policy int6
 // It never marshals a raw page, field definition or revision.
 func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epoch uuid.UUID) (collectionProjection, error) {
 	target, name := values.Get("path"), values.Get("name")
-	if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || len(target) > 1536 || strings.ContainsAny(target, "?#\\") ||
+	if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || len(target) > maxContentPathBytes || strings.ContainsAny(target, "?#\\") ||
 		name != "" && !content.ValidLayoutKey(name) {
 		return collectionProjection{}, storage.ErrInvalid
 	}
@@ -150,13 +150,13 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 	filters := map[string]string{}
 	for key, entries := range values {
 		if field, ok := strings.CutPrefix(key, "filter."); ok {
-			if field == "" || len(field) > 128 || len(entries[0]) > 256 || !validArchiveFilterText(field) || !validArchiveFilterText(entries[0]) {
+			if !validArchiveChoiceKey(field) || !content.ValidArchiveChoice(entries[0]) {
 				return collectionProjection{}, storage.ErrInvalid
 			}
 			filters[field] = entries[0]
 		}
 	}
-	if len(filters) > 8 {
+	if len(filters) > content.MaxArchiveChoiceFilters {
 		return collectionProjection{}, storage.ErrInvalid
 	}
 	var theme *rendering.Renderer
@@ -248,8 +248,8 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 				return collectionProjection{}, err
 			}
 			rows, policy = collection.Items, collection.Policy
-			entry.Choices = collection.Choices
-			for _, choice := range collection.Choices {
+			entry.Choices = collectionChoices(collection.Choices)
+			for _, choice := range entry.Choices {
 				if choice.Key == binding.IndexFilter {
 					entry.IndexFilter = binding.IndexFilter
 					break
@@ -257,7 +257,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 			}
 			entry.Type = apiType(binding.Namespace, binding.Type, publicTypeLabel(page.Locale, binding.Namespace, binding.Type, collection.Label))
 		}
-		if size < 1 || size > 100 || len(rows) > size+1 {
+		if size < 1 || size > content.MaxArchivePageSize || len(rows) > size+1 {
 			return collectionProjection{}, errors.New("invalid public collection bound")
 		}
 		if cursor != nil && (cursor.Policy != policy || cursor.PageSize != size) {
@@ -323,6 +323,28 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		return collectionProjection{}, storage.ErrNotFound
 	}
 	return result, nil
+}
+
+// Only offer selectors that can round-trip through the reader. Preserve
+// editorial options and the reader's snapshot for the independent recheck.
+func collectionChoices(choices []storage.PublicArchiveChoice) []storage.PublicArchiveChoice {
+	result := make([]storage.PublicArchiveChoice, 0, len(choices))
+	for _, choice := range choices {
+		if !validArchiveChoiceKey(choice.Key) {
+			continue
+		}
+		options := make([]storage.FieldChoice, 0, len(choice.Options))
+		for _, option := range choice.Options {
+			if content.ValidArchiveChoice(option.Value) {
+				options = append(options, option)
+			}
+		}
+		if len(options) != 0 {
+			choice.Options = options
+			result = append(result, choice)
+		}
+	}
+	return result
 }
 
 func (a *ContentAPI) serveCollections(ctx context.Context, w http.ResponseWriter, r *http.Request, values url.Values, epoch uuid.UUID) {

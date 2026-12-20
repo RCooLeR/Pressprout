@@ -230,6 +230,26 @@ test("Edit download renames the title and takes the current download after a sta
   }
 });
 
+test("a quota-only change preserves a grant expiring in the final second of the same minute", {timeout: 90_000}, async () => {
+  const {browser, page, data, errors} = await openDesk();
+  const minute = new Date(Date.now() + day).toISOString().slice(0, 16);
+  const expiry = minute + ":59.999999Z";
+  data.packages[0].expires_at = expiry;
+  data.grants[0].expires_at = minute + ":59Z";
+  try {
+    await page.goto(origin + `/admin/downloads/${id(1)}`);
+    const limits = page.getByRole("region", {name: "Limits"});
+    assert.equal(await limits.getByLabel("Expiry (UTC)", {exact: true}).inputValue(), minute + ":59");
+    await limits.getByLabel("Grant quota", {exact: true}).fill("600");
+    await limits.getByRole("button", {name: "Save limits"}).click();
+    await page.getByRole("status").filter({hasText: "Limits saved."}).waitFor();
+    assert.equal(data.limits[0].body.expires_at, expiry);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Edit download previews and confirms limit changes, then saves them at the revision", {timeout: 90_000}, async () => {
   const {browser, page, data, errors} = await openDesk();
   try {

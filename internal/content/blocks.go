@@ -17,15 +17,16 @@ import (
 )
 
 const (
-	documentFormat       = "pressprout.blocks"
-	maxBlocks            = 1000
+	documentFormat = "pressprout.blocks"
+	// MaxBlocks bounds a single native block document.
+	MaxBlocks            = 1000
 	maxRuns              = 10000
 	MaxImageAltBytes     = 2048
 	MaxImageCaptionBytes = 8192
 )
 
 // ErrBlockLimit identifies a document with more blocks than can be saved.
-var ErrBlockLimit = fmt.Errorf("block document exceeds the limit of %d blocks", maxBlocks)
+var ErrBlockLimit = fmt.Errorf("block document exceeds the limit of %d blocks", MaxBlocks)
 
 var blockType = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
 
@@ -145,9 +146,9 @@ func parseBlocks(raw json.RawMessage, retainOpaqueImage func(uuid.UUID, json.Raw
 	}
 	var doc document
 	if err := decodeObject(trimmed, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil {
-		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", maxBlocks)
+		return nil, true, fmt.Errorf("expected a version 1 block document with at most %d blocks", MaxBlocks)
 	}
-	if len(doc.Blocks) > maxBlocks {
+	if len(doc.Blocks) > MaxBlocks {
 		return nil, true, ErrBlockLimit
 	}
 	if validateWrite {

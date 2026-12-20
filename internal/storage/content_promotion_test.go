@@ -13,6 +13,114 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
+func TestPackageExportBudget(t *testing.T) {
+	entry := ContentPackageEntry{ContentPackageSelection: ContentPackageSelection{ContentID: uuid.New(), Revision: 2, BaseRevision: 1},
+		Document: ContentPromotionDocument{Title: "<article>", Body: json.RawMessage("[]")},
+		Base:     &ContentPromotionDocument{Title: "a & b", Body: json.RawMessage("{}")}}
+	full, err := json.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := entry.Base
+	entry.Base = nil
+	exact := packageExportBudget(len(full))
+	if exact.chargeEntry(entry) != nil || exact.charge(base) != nil || exact != 0 {
+		t.Fatalf("incremental charge differs from JSON by %d bytes", exact)
+	}
+	tight := packageExportBudget(len(full) - 1)
+	if tight.chargeEntry(entry) != nil || !errors.Is(tight.charge(base), ErrInvalid) {
+		t.Fatal("oversized base accepted")
+	}
+	if !errors.Is(tight.chargeEntry(entry), ErrInvalid) {
+		t.Fatal("did not stop before fetching another base")
+	}
+}
+
+func TestPromotionChoiceBudget(t *testing.T) {
+	id := uuid.New()
+	choices := map[string]string{"title": "source", "slug": "local", "term_ids": "source", "featured_image_version_id": "local", "body.order": "source", "body.meta": "local"}
+	for range MaxSchemaFields {
+		choices["field."+uuid.NewString()] = "source"
+	}
+	for range 3 * content.MaxBlocks {
+		choices["body.blocks."+uuid.NewString()] = "source"
+	}
+	in := ContentPromotionInput{SiteID: uuid.New(), ActorID: uuid.New(),
+		Package: ContentPackage{Format: contentPackageFormat, Version: 2, SourceSiteID: uuid.New(),
+			Entries: []ContentPackageEntry{{ContentPackageSelection: ContentPackageSelection{ContentID: id, Revision: 1}, Namespace: "test", TypeKey: "post", Locale: "en", SchemaDigest: strings.Repeat("0", 64), Document: ContentPromotionDocument{Body: json.RawMessage("[]"), Assignments: &ContentPromotionAssignments{}}}}},
+		Targets: []ContentPromotionTarget{{SourceContentID: id, TypeID: uuid.New(), Locale: "en", Choices: choices}}}
+	if err := validateContentPromotion(in); err != nil {
+		t.Fatal(err)
+	}
+	choices["extra"] = "local"
+	if !errors.Is(validateContentPromotion(in), ErrInvalid) {
+		t.Fatal("oversized resolution accepted")
+	}
+}
+
+func TestPromotionRootOrdinals(t *testing.T) {
+	a, b, nested := uuid.New(), uuid.New(), uuid.New()
+	fields := []FieldDefinition{
+		{ID: a, Key: "a", Kind: "container", Layout: "row"},
+		{ID: nested, ParentID: a, Key: "nested", Kind: "text"},
+		{ID: b, Key: "b", Kind: "text"},
+	}
+	row := func(index int64) FieldValue {
+		return FieldValue{ID: uuid.New(), FieldID: a, Kind: "container", State: "container", Layout: new("row"), RowID: new(uuid.New()), Ordinal: index}
+	}
+	first, second, third := row(1), row(0), row(2)
+	child := FieldValue{ID: uuid.New(), FieldID: nested, ParentID: &first.ID, Kind: "text", State: "scalar", Text: new("child"), Ordinal: 17}
+	left := ContentPromotionDocument{Values: []FieldValue{first, child, second, third}}
+	right := ContentPromotionDocument{Values: []FieldValue{{ID: uuid.New(), FieldID: b, Kind: "text", State: "scalar", Text: new("other")}}}
+	for _, pair := range [][2]ContentPromotionDocument{{left, right}, {right, left}} {
+		var merge contentPromotionMerge
+		doc, err := merge.documents(ContentPromotionDocument{}, pair[0], pair[1], fields)
+		if err != nil || len(merge.conflicts) != 0 || len(doc.Values) != 5 {
+			t.Fatalf("merge failed: %v %v", err, merge.conflicts)
+		}
+		if _, err := validateValues(fields, doc.Values); err != nil {
+			t.Fatal(err)
+		}
+		if doc.Values[0].Ordinal <= doc.Values[2].Ordinal || !reflect.DeepEqual(doc.Values[1], child) {
+			t.Fatal("merge changed repeat order or nested data")
+		}
+		var replay contentPromotionMerge
+		again, err := replay.documents(pair[0], pair[0], doc, fields)
+		if err != nil || len(replay.conflicts) != 0 || !reflect.DeepEqual(again, doc) || !slices.Equal(merge.overrides, replay.overrides) {
+			t.Fatal("replay changed the merged draft or invented an override")
+		}
+	}
+	source, local := left, left
+	source.Values, local.Values = slices.Clone(left.Values), slices.Clone(left.Values)
+	source.Values[0].Ordinal, source.Values[2].Ordinal = 0, 1
+	local.Values[0].Ordinal, local.Values[3].Ordinal = 2, 1
+	var merge contentPromotionMerge
+	if _, err := merge.documents(left, source, local, fields); err != nil || !slices.Contains(merge.conflicts, "concurrent_change:field."+a.String()) {
+		t.Fatal("conflicting repeat reorders should require a choice")
+	}
+}
+
+func TestPromotionSnapshotBudget(t *testing.T) {
+	local := Snapshot{LayoutKey: "article", ModuleOverrides: map[string]int64{"test": 1}}
+	doc := ContentPromotionDocument{Title: "title", Slug: "slug", Body: json.RawMessage("[]")}
+	raw, err := json.Marshal(local.ModuleOverrides)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room := MaxSnapshotBytes - len(raw) - len(local.LayoutKey) - len(doc.Body) - len(doc.Title) - len(doc.Slug)
+	values := []FieldValue{{Text: new(strings.Repeat("x", room))}}
+	var item ContentPromotionItem
+	item.checkPromotionPayload(doc, values, local)
+	if len(item.Conflicts) != 0 {
+		t.Fatalf("exact fit rejected: %v", item.Conflicts)
+	}
+	doc.Title += "!"
+	item.checkPromotionPayload(doc, values, local)
+	if !slices.Equal(item.Conflicts, []string{"snapshot_payload_limit"}) {
+		t.Fatalf("one extra byte missed: %v", item.Conflicts)
+	}
+}
+
 func TestDraftPromotionConflictExcerpts(t *testing.T) {
 	var merge contentPromotionMerge
 	merge.choose("body", rawPromotionValue("old"), rawPromotionValue("source"), rawPromotionValue("local"))

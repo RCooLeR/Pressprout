@@ -17,7 +17,7 @@ type QueryError struct {
 func (e *QueryError) Error() string                     { return e.Detail }
 func problem(status int, category, detail string) error { return &QueryError{status, category, detail} }
 
-type FiltersQuery struct{ TypeKey, Locale string }
+type FiltersQuery struct{ TypeKey, Locale, FilterAfter string }
 type ListQuery struct {
 	FiltersQuery
 	Numbered      bool
@@ -86,7 +86,16 @@ func ParseFilters(raw string) (FiltersQuery, error) {
 	if err != nil {
 		return FiltersQuery{}, problem(400, "query", "Invalid query encoding.")
 	}
-	return filters(values)
+	q, err := filters(values)
+	if err != nil {
+		return q, err
+	}
+	var ok bool
+	q.FilterAfter, ok = single(values, "after")
+	if !ok {
+		return q, storage.ErrInvalid
+	}
+	return q, nil
 }
 func ParseList(raw string, canPublish bool) (ListQuery, error) {
 	values, err := url.ParseQuery(raw)
@@ -168,7 +177,7 @@ func parseNumbered(values url.Values, canPublish bool) (ListQuery, error) {
 		}
 	}
 	var ok bool
-	result.Page, ok = number(values, "page", 1, 1, storage.MaxLibraryOffset)
+	result.Page, ok = number(values, "page", 1, 1, storage.MaxLibraryOffset+1)
 	if !ok {
 		return result, problem(400, "page", "Invalid page number.")
 	}

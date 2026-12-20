@@ -14,13 +14,14 @@ import (
 	"strings"
 
 	"github.com/RCooLeR/Pressprout/internal/rendering"
+	"github.com/RCooLeR/Pressprout/internal/themelimits"
 )
 
 const (
-	maxFiles        = 256
+	maxFiles        = themelimits.Entries
 	maxDepth        = 8
-	maxFileBytes    = 4 << 20
-	maxPackageBytes = 16 << 20
+	maxFileBytes    = themelimits.FileBytes
+	maxPackageBytes = themelimits.PackageBytes
 )
 
 func readPackage(root *os.Root) (map[string][]byte, error) {

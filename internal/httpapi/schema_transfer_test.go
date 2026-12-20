@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func TestSchemaTransferRejectsInvalidRequests(t *testing.T) {
@@ -68,10 +68,12 @@ func TestSchemaTransferExportIsAcceptedByImportDecoder(t *testing.T) {
 	status := storage.TypeSchemaStatus{Version: 12, Definition: storage.TypeDefinition{
 		SiteID: source, TypeID: uuid.New(), Namespace: "site", Key: "post", Label: "Post", Fields: []storage.FieldDefinition{field},
 	}}
-	export := httptest.NewRecorder()
-	writeJSON(export, http.StatusOK, storage.NewSchemaEnvelope(status))
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/types/import", export.Body)
-	request.Header.Set("Content-Type", export.Header().Get("Content-Type"))
+	encoded, err := storage.NewSchemaEnvelope(status).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/types/import", strings.NewReader(string(encoded)))
+	request.Header.Set("Content-Type", "application/json")
 	var input schemaTransferRequest
 	if !decode(httptest.NewRecorder(), request, &input, storage.MaxSchemaTransferBytes) {
 		t.Fatal("the import decoder rejected the compact export")

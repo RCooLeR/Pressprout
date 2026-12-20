@@ -25,6 +25,24 @@ import (
 
 const ContentAPIPath = "/_pressprout/api/v1"
 const maxContentAPIBytes = 16 << 20
+const maxContentPathBytes = 1536
+
+// Reserve the selector and cursor budget independently of filters. Every
+// byte of a key or value can occupy three bytes after query encoding.
+func maxContentQueryBytes(kind string) int {
+	const selectorBytes = 4096
+	switch kind {
+	case "content", "search":
+		return selectorBytes + 3*storage.MaxPublicFieldFilters*(maxFilterKeyBytes+storage.MaxPublicFieldFilterBytes)
+	case "content/collections":
+		// The source path is already URL-escaped before query encoding.
+		return selectorBytes + 3*maxContentPathBytes + maxEncodedChoiceFilters
+	case "content/resolve":
+		return selectorBytes + 3*maxContentPathBytes
+	default:
+		return selectorBytes
+	}
+}
 
 //go:embed content_api_openapi.json
 var contentAPIOpenAPI []byte
@@ -149,8 +167,12 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !a.applyCORS(w, r) {
 		return
 	}
+	if r.URL.ForceQuery || len(r.URL.RawQuery) > maxContentQueryBytes(kind) {
+		a.problem(w, r, 400)
+		return
+	}
 	values, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil || r.URL.ForceQuery || len(r.URL.RawQuery) > 4096 {
+	if err != nil {
 		a.problem(w, r, 400)
 		return
 	}
@@ -231,7 +253,7 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "content/resolve" {
 		target := values.Get("path")
-		if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || len(target) > 1536 || strings.ContainsAny(target, "?#\\") {
+		if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || len(target) > maxContentPathBytes || strings.ContainsAny(target, "?#\\") {
 			a.problem(w, r, 400)
 			return
 		}

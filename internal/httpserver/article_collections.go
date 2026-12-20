@@ -62,7 +62,7 @@ func readArticleCollection(ctx context.Context, reader typedCollectionReader, si
 		}
 		filters[query.MatchField] = value
 	}
-	q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: page.Locale, Limit: query.Limit + 1, ChoiceFilters: filters}
+	q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: page.Locale, Limit: query.Limit + 1, RelatedTo: page.ContentID, ChoiceFilters: filters}
 	label, rows, err := reader.ListPublishedType(ctx, q, query.Namespace, query.Type)
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
 		return "", nil, false, nil
@@ -70,6 +70,7 @@ func readArticleCollection(ctx context.Context, reader typedCollectionReader, si
 	if err != nil {
 		return "", nil, false, err
 	}
+	// Alternate readers may return the full candidate window.
 	rows = slices.DeleteFunc(rows, func(row storage.PublishedItem) bool { return row.ContentID == page.ContentID })
 	rows = rows[:min(len(rows), query.Limit)]
 	return label, rows, true, nil

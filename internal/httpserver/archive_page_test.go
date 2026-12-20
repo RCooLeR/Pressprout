@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -46,6 +47,7 @@ func TestAttachedTypedArchiveFilters(t *testing.T) {
 				Fields: content.ThemeFields{"species": {Kind: "text", State: "value", Value: "cat"}}}}
 	}
 	cursor := encodeArchiveCursor(rows[archivePageSize-1])
+	longChoice := strings.Repeat("я", content.MaxChoiceValueBytes/2)
 	theme, err := rendering.LoadLocalizedTheme(map[string]string{
 		"layout-pets.html": "ordinary page",
 		"archive-pet.html": `{{.Head}}{{with .Archive}}<h1>{{.Title}}</h1>{{range .Translations}}<bdi lang="{{.Locale}}">{{.Label}}</bdi>{{end}}{{.Intro}}<form action="{{.BaseURL}}">{{index .ChoiceFilters "species"}}</form>{{if .Next}}<a href="{{.Next}}">Older</a>{{end}}{{range .Items}}<img src="{{.FeaturedImageURL}}" width="{{.FeaturedImageWidth}}">{{with index .Fields "species"}}{{.Value}}{{end}} {{.Title}}{{else}}Empty archive{{end}}{{end}}`,
@@ -70,6 +72,8 @@ func TestAttachedTypedArchiveFilters(t *testing.T) {
 				{name: "one other facet", query: "?age_group=young", robots: "noindex, follow", next: "?after=" + cursor + "&amp;age_group=young", filters: map[string]string{"age_group": "young"}, status: 200},
 				{name: "combined", query: "?species=cat&age_group=young", robots: "noindex, follow", next: "?after=" + cursor + "&amp;age_group=young&amp;species=cat", filters: map[string]string{"species": "cat", "age_group": "young"}, status: 200},
 				{name: "continuation", query: "?species=cat&after=" + cursor, robots: "noindex, follow", filters: map[string]string{"species": "cat"}, status: 200, continuation: true},
+				{name: "encoded continuation", query: "?species=" + url.QueryEscape(longChoice) + "&utm_source=test&after=" + cursor, robots: "noindex, follow", filters: map[string]string{"species": longChoice}, status: 200, continuation: true},
+				{name: "oversize choice", query: "?species=" + url.QueryEscape(longChoice) + "x", status: 400},
 				{name: "blank form", query: "?species=&age_group=", next: "?after=" + cursor, status: 200},
 				{name: "missing typed archive", status: 200, empty: true},
 				{name: "repeated choice", query: "?species=cat&species=", status: 400},

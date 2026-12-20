@@ -12,11 +12,52 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
+
+func TestContentPackageFileBoundary(t *testing.T) {
+	artifact := storage.ContentPackage{Format: "pressprout.content", Version: 2, SourceSiteID: uuid.New()}
+	for range 2 {
+		artifact.Entries = append(artifact.Entries, storage.ContentPackageEntry{
+			ContentPackageSelection: storage.ContentPackageSelection{ContentID: uuid.New(), Revision: 1},
+			Namespace:               "test", TypeKey: "post", Locale: "en", SchemaDigest: strings.Repeat("0", 64),
+			Document: storage.ContentPromotionDocument{Body: json.RawMessage("[]"), Assignments: &storage.ContentPromotionAssignments{},
+				Values: []storage.FieldValue{{ID: uuid.New(), FieldID: uuid.New(), State: "scalar", Kind: "text", Text: new("")}}},
+		})
+	}
+	raw, err := artifact.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	spare := storage.MaxContentPackageBytes - len(raw)
+	artifact.Entries[0].Document.Values[0].Text = new(strings.Repeat("a", spare/2))
+	artifact.Entries[1].Document.Values[0].Text = new(strings.Repeat("b", spare-spare/2))
+	raw, err = artifact.Encode()
+	if err != nil || len(raw) != storage.MaxContentPackageBytes {
+		t.Fatalf("exact size %d: %v", len(raw), err)
+	}
+	path := filepath.Join(t.TempDir(), "package.json")
+	if err := saveTransferFile(path, raw); err != nil {
+		t.Fatal(err)
+	}
+	var got storage.ContentPackage
+	if err := readContentPackageFile(path, &got); err != nil || len(got.Entries) != 2 {
+		t.Fatalf("package rejected at the cap: %v", err)
+	}
+	artifact.Entries[1].Document.Title = "x"
+	if _, err := artifact.Encode(); err == nil {
+		t.Fatal("oversized package accepted")
+	}
+	if err := os.WriteFile(path, append(raw, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := readContentPackageFile(path, &got); err == nil {
+		t.Fatal("reader accepted an extra byte")
+	}
+}
 
 func TestContentPackageCLIContract(t *testing.T) {
 	engine := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE"))

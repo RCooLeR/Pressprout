@@ -16,6 +16,7 @@ import (
 )
 
 const MaxPublicFieldFilters = 4
+const MaxPublicFieldFilterBytes = 1024
 const MaxPublicFieldSchemaVersions = 128
 
 // PublicFieldFilter is an exact match against a public, indexed scalar field.
@@ -53,7 +54,7 @@ func (s *Store) ListPublicFieldContent(ctx context.Context, q PublicFieldQuery) 
 	}
 	seen := map[string]bool{}
 	for _, f := range q.Filters {
-		if f.Key == "" || len(f.Key) > 128 || !portableText(f.Key) || seen[f.Key] || f.Value == "" || len(f.Value) > 1024 || !portableText(f.Value) {
+		if f.Key == "" || len(f.Key) > 128 || !portableText(f.Key) || seen[f.Key] || f.Value == "" || len(f.Value) > MaxPublicFieldFilterBytes || !portableText(f.Value) {
 			return page, ErrInvalid
 		}
 		seen[f.Key] = true

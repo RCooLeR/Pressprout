@@ -18,7 +18,7 @@ test("type registration and schema review preserve form state across language sw
           const [selected, setSelected] = useState("");
           return <DeskLanguageProvider><DeskLanguageSelect />
             <TypeRegistration disabled={false} onCreated={schema => setSelected(schema.definition.type_id)} />
-            <TypeTools selected={selected} disabled={false} onApplied={schema => setSelected(schema.definition.type_id)} />
+            <TypeTools selected={selected} maxBytes={2200000} disabled={false} onApplied={schema => setSelected(schema.definition.type_id)} />
           </DeskLanguageProvider>;
         }
         createRoot(document.querySelector("#root")).render(<Harness />);
@@ -110,7 +110,11 @@ test("type registration and schema review preserve form state across language sw
     await text("Виберіть підтримуваний файл експорту схеми Pressprout.").waitFor();
     await field("Мова інтерфейсу").selectOption("en");
     await text("Select a supported Pressprout schema export.").waitFor();
-    await field("Schema export file").setInputFiles(file(JSON.stringify(source)));
+    const encoded = JSON.stringify(source);
+    const full = encoded + " ".repeat(2200000 - Buffer.byteLength(encoded));
+    await field("Schema export file").setInputFiles(file(full + " "));
+    await text("Choose a schema export no larger than 2200000 bytes.").waitFor();
+    await field("Schema export file").setInputFiles(file(full));
     await text("Authored label {version}").waitFor();
     await page.getByText(/Source version 9/).waitFor();
     const destination = field("Destination type ID");
