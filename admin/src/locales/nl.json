@@ -4379,6 +4379,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sitemeldingen gaan naar dit adres. Als meldingen zijn ingeschakeld, moet een nieuw adres eerst worden bevestigd voordat het meldingen ontvangt."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Verfrissende statistieken",
+    "Dismissals": "Sluitingen",
+    "Estimated browsers": "Geschat aantal browsers",
+    "Removing an announcement also deletes its statistics.": "Als je een aankondiging verwijdert, worden ook de statistieken ervan gewist.",
     "Add announcement": "Aankondiging toevoegen",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Bezoekers zien het eerste actieve bericht dat bij de pagina en de taal past. Zet een bericht hoger om het voorrang te geven.",
     "No announcements yet.": "Nog geen aankondigingen.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "De onderhoudsmelding mag maximaal 500 tekens bevatten."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistieken voor aankondigingen",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

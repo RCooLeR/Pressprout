@@ -4379,6 +4379,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "A webhely értesítései erre a címre érkeznek. Ha az értesítések be vannak kapcsolva, az új címet meg kell erősíteni, mielőtt értesítéseket kaphat."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Frissítés statisztika",
+    "Dismissals": "Bezárások",
+    "Estimated browsers": "Böngészők becsült száma",
+    "Removing an announcement also deletes its statistics.": "A közlemény eltávolításával a statisztikái is törlődnek.",
     "Add announcement": "Közlemény hozzáadása",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "A látogatók az oldalhoz és a nyelvhez illő első aktív üzenetet látják. A fontosabb üzeneteket helyezze előrébb.",
     "No announcements yet.": "Még nincsenek közlemények.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "A karbantartási üzenet legfeljebb 500 karakterből állhat."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Közlemények statisztikái",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -4465,6 +4465,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "הודעות האתר נשלחות לכתובת הזו. כשההתראות פעילות, יש לאשר כתובת חדשה לפני שתוכל לקבל הודעות."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "סטטיסטיקה רעננה",
+    "Dismissals": "סגירות",
+    "Estimated browsers": "מספר דפדפנים משוער",
+    "Removing an announcement also deletes its statistics.": "מחיקת הודעה מוחקת גם את הנתונים הסטטיסטיים שלה.",
     "Add announcement": "הוספת הודעה",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "המבקרים יראו את ההודעה הפעילה הראשונה שמתאימה לעמוד ולשפה. כדי לתת להודעה עדיפות, העבירו אותה למעלה.",
     "No announcements yet.": "עדיין אין הודעות.",
@@ -7476,6 +7480,7 @@
     "The maintenance message cannot exceed 500 characters.": "הודעת התחזוקה מוגבלת ל־500 תווים."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "נתוני הודעות",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

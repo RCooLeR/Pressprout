@@ -44,7 +44,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
-      render: ({session, setDirty, setBusy}) => <AnnouncementsScreen languages={session.site_languages?.locales ?? []} onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),

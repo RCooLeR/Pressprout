@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "站点通知将发送到此地址。启用通知后，新地址须经确认才能接收通知。"
   },
   "features/settings/announcements": {
+    "Refresh statistics": "更新统计",
+    "Dismissals": "关闭次数",
+    "Estimated browsers": "估计的浏览器数",
+    "Removing an announcement also deletes its statistics.": "删除公告时也会删除其统计数据。",
     "Add announcement": "添加公告",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "访客会看到与页面和语言匹配的第一条有效公告。将重要公告上移可提高优先级。",
     "No announcements yet.": "暂无公告。",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "维护消息不能超过 500 个字符。"
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "公告分析",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -4455,6 +4455,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Οι ειδοποιήσεις του ιστότοπου αποστέλλονται σε αυτή τη διεύθυνση. Όταν είναι ενεργές, πρέπει να επιβεβαιώσετε κάθε νέα διεύθυνση για να τις λαμβάνει."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Στατιστικά ανανεώσιμα",
+    "Dismissals": "Κλεισίματα",
+    "Estimated browsers": "Εκτιμώμενος αριθμός προγραμμάτων περιήγησης",
+    "Removing an announcement also deletes its statistics.": "Η διαγραφή μιας ανακοίνωσης διαγράφει και τα στατιστικά της.",
     "Add announcement": "Προσθήκη ανακοίνωσης",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Οι επισκέπτες βλέπουν το πρώτο ενεργό μήνυμα που αντιστοιχεί στη σελίδα και τη γλώσσα. Μετακινήστε ένα μήνυμα πιο πάνω για να του δώσετε προτεραιότητα.",
     "No announcements yet.": "Δεν υπάρχουν ακόμα ανακοινώσεις.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Το μήνυμα συντήρησης δεν μπορεί να υπερβαίνει τους 500 χαρακτήρες."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Στατιστικά ανακοινώσεων",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

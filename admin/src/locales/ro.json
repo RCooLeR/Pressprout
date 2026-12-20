@@ -4465,6 +4465,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Notificările site-ului sunt trimise la această adresă. Dacă notificările sunt activate, noua adresă trebuie confirmată înainte de a le primi."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Statistică de răcire",
+    "Dismissals": "Închideri",
+    "Estimated browsers": "Număr estimat de browsere",
+    "Removing an announcement also deletes its statistics.": "Ștergerea unui anunț elimină și statisticile acestuia.",
     "Add announcement": "Adaugă un anunț",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Vizitatorii văd primul mesaj activ care corespunde paginii și limbii. Mută mesajul mai sus pentru a-i da prioritate.",
     "No announcements yet.": "Nu există încă anunțuri.",
@@ -7476,6 +7480,7 @@
     "The maintenance message cannot exceed 500 characters.": "Mesajul de mentenanță nu poate depăși 500 de caractere."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistici pentru anunțuri",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

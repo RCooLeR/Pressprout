@@ -579,7 +579,9 @@ The [Announcements module](guides/platform-features.md#announcements) adds a sam
 
 Only the loader and page language enter the HTML cache. On each page load the browser requests `GET /_pressprout/announcements/current` with the language and decoded pathname, omitting credentials, query parameters from the page and the referrer. The server checks the rules in priority order and returns one public message or HTTP 204 with `Cache-Control: private, no-store`. Start times are inclusive and end times exclusive. Targeting controls placement. Anyone can request a path and language, so keep sensitive data out of published messages.
 
-The loader renders plain text in a shadow root. It stores a content digest in session storage only after dismissal and sends no click or impression events. The native dialog supports Escape and yields to the site's consent prompt. Disabling the module removes the loader and gates all three public routes.
+The loader renders plain text in a shadow root. It stores a content digest in session storage only after dismissal. The native dialog supports Escape and yields to the site's consent prompt. Disabling the module removes the loader and gates all four public routes.
+
+[Announcement analytics](consent.md#announcement-events) also needs the host's consent slot. With permission, the browser posts actions to `/_pressprout/announcements/event` and uses the existing Google adapters where eligible. Keep the consent slot in the document head so the controller initializes before the announcement loader.
 
 ### Modules in templates
 

@@ -28,6 +28,27 @@ Pressprout sends no Content-Security-Policy on public article and archive pages.
 
 Embeds in server-rendered content need no script: `<div data-consent-embed="SERVICE_ID" data-consent-src="https://www.youtube.com/embed/ID" data-consent-title="…"></div>` stays inert until the named service is allowed, and offers click-to-load for one frame.
 
+## Announcement events
+
+[Set up Announcement analytics](guides/platform-features.md#announcement-analytics) to declare the `announcement-analytics` custom service in the analytics category. Keep its ID and the `pressprout-announcements` local storage declaration. The existing consent controller clears these browser flags on withdrawal. The display and the functional dismissal setting work independently of analytics.
+
+The loader waits for an acknowledged analytics choice and checks service eligibility on every action. DNT, GPC, staff credentials, browser exclusions and excluded IPs suppress measurement. A page with no consent slot or an unavailable controller shows the announcement without recording it. The local counter can run on listing pages. This does not extend vendor eligibility beyond the existing page and regional rules.
+
+| Event | Trigger |
+| --- | --- |
+| `announcement_view` | The message becomes visible while consent is active. |
+| `announcement_click` | The visitor activates its link. |
+| `announcement_dismiss` | The visitor closes the message. |
+
+Each event includes `announcement_id` (the ID shown in the editor) and `announcement_placement` (`bar`, `card` or `dialog`). The loader sends no announcement text, target URL or receipt reference to Google. Review the page information and other variables your own tags collect.
+
+- **Direct GA4** uses the [Google tag event command](https://developers.google.com/tag-platform/gtagjs/reference#event) for the approved measurement ID and the same page address restrictions as direct page views. If GTM is present with direct delivery, the loader sends only the direct command. Register the two parameters as event-scoped custom dimensions if you want to break down GA4 reports by them.
+- **GTM** uses a [data layer event](https://developers.google.com/tag-platform/tag-manager/datalayer) for an approved analytics container when GA4 delivery is `gtm` or the container runs alone. Create a Custom Event trigger matching `^announcement_(view|click|dismiss)$` with regex matching enabled. Map the two parameters as Data Layer Variables. In a GA4 Event tag, use the event name variable, the two parameters and the approved `rcooler_ga4_measurement_id` when using managed GA4 delivery. Require `rcooler_consent.analytics` and analytics storage consent. Test the container in Preview before publishing it.
+
+The loader never installs a second Google tag. Even in advanced mode it sends no announcement events under denied consent. Ad blockers, tag startup timing and network failures can make vendor counts differ from local totals.
+
+Turning off **Analytics** stops local recording and hides the local report. Google delivery follows the consent policy independently. To stop both kinds of measurement while keeping the messages visible, remove **Announcement analytics** from **Services & Consent** and save. Existing counters stay with each announcement.
+
 ## Choices and history
 
 Optional categories default off. Visitors can accept all, reject optional categories, customize them and reopen preferences. A grant waits for the local database to acknowledge its receipt. Refusal and withdrawal apply immediately even if recording fails. An active SDK that cannot reliably stop is denied and the page reloads. Previously transmitted requests, third-party cookies and provider-held data require provider-specific follow-up.

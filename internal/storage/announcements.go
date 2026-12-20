@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,7 @@ type Announcements struct {
 }
 
 type Announcement struct {
+	ID           uuid.UUID `json:"id,omitzero"`
 	Enabled      bool      `json:"enabled"`
 	Title        string    `json:"title"`
 	Message      string    `json:"message"`
@@ -42,10 +44,22 @@ type Announcement struct {
 	EndsAt       time.Time `json:"ends_at,omitzero"`
 }
 
+// Key changes with the displayed revision. The stable ID owns the counters.
+func (a Announcement) Key() string {
+	raw, err := json.Marshal(a)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(raw))
+}
+
+func (a Announcement) active(now time.Time) bool {
+	return a.Enabled && !now.Before(a.StartsAt) && (a.EndsAt.IsZero() || now.Before(a.EndsAt))
+}
+
 func (list Announcements) Match(locale, pagePath string, now time.Time) (Announcement, bool) {
 	for _, item := range list.Items {
-		if !item.Enabled || item.Locale != "" && item.Locale != locale ||
-			now.Before(item.StartsAt) || !item.EndsAt.IsZero() && !now.Before(item.EndsAt) {
+		if !item.active(now) || item.Locale != "" && item.Locale != locale {
 			continue
 		}
 		if item.Path == "" || pagePath == item.Path ||
@@ -61,7 +75,14 @@ func normalizeAnnouncements(items []Announcement) ([]Announcement, error) {
 		return nil, fmt.Errorf("%w: supply a list of up to 32 announcements", ErrInvalid)
 	}
 	clean := slices.Clone(items)
+	seen := make(map[uuid.UUID]bool, len(clean))
 	for i := range clean {
+		if id := clean[i].ID; id != uuid.Nil {
+			if seen[id] {
+				return nil, fmt.Errorf("%w: repeated announcement ID", ErrInvalid)
+			}
+			seen[id] = true
+		}
 		if err := clean[i].normalize(); err != nil {
 			return nil, fmt.Errorf("%w: announcement %d: %v", ErrInvalid, i+1, err)
 		}
@@ -125,10 +146,17 @@ func announcementLink(raw string) bool {
 	return err == nil && (strings.HasPrefix(raw, "/") || u.Scheme == "https" && u.Hostname() != "")
 }
 
-func decodeAnnouncements(version int64, raw []byte) (Announcements, error) {
+func decodeAnnouncements(site uuid.UUID, version int64, raw []byte) (Announcements, error) {
 	var items []Announcement
 	if version < 1 || json.Unmarshal(raw, &items) != nil {
 		return Announcements{}, errors.New("invalid stored announcements")
+	}
+	// Schema 383 stored no IDs. Give each legacy row a stable identity until
+	// the next save persists it, even if several messages have the same text.
+	for i := range items {
+		if items[i].ID == uuid.Nil {
+			items[i].ID = uuid.NewSHA1(site, fmt.Appendf(nil, "announcement/%d/%d", version, i))
+		}
 	}
 	clean, err := normalizeAnnouncements(items)
 	if err != nil {
@@ -144,16 +172,20 @@ func (s *Store) ReadAnnouncements(ctx context.Context, site uuid.UUID) (Announce
 	if !s.ModuleOn(ctx, builtinmodules.Announcements) {
 		return Announcements{}, ErrModuleDisabled
 	}
+	return s.readAnnouncements(ctx, s.db, site, "")
+}
+
+func (s *Store) readAnnouncements(ctx context.Context, q rowQueryer, site uuid.UUID, lock string) (Announcements, error) {
 	var version int64
 	var raw []byte
-	err := s.db.QueryRowContext(ctx, s.bind("SELECT version,items FROM site_announcements WHERE site_id=?"), s.id(site)).Scan(&version, &raw)
+	err := q.QueryRowContext(ctx, s.bind("SELECT version,items FROM site_announcements WHERE site_id=?"+lock), s.id(site)).Scan(&version, &raw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Announcements{Items: []Announcement{}}, nil
 	}
 	if err != nil {
 		return Announcements{}, err
 	}
-	return decodeAnnouncements(version, raw)
+	return decodeAnnouncements(site, version, raw)
 }
 
 // SaveAnnouncements rechecks the desk session, site grant and module switch
@@ -165,6 +197,11 @@ func (s *Store) SaveAnnouncements(ctx context.Context, a EditorialAuthority, exp
 	clean, err := normalizeAnnouncements(items)
 	if err != nil {
 		return Announcements{}, err
+	}
+	for i := range clean {
+		if clean[i].ID == uuid.Nil {
+			clean[i].ID = uuid.New()
+		}
 	}
 	raw, err := json.Marshal(clean)
 	if err != nil {
@@ -182,6 +219,33 @@ func (s *Store) SaveAnnouncements(ctx context.Context, a EditorialAuthority, exp
 			return err
 		} else if !on {
 			return ErrModuleDisabled
+		}
+		previous, err := s.readAnnouncements(ctx, tx, a.SiteID, " FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		if previous.Version != expected {
+			return ErrConflict
+		}
+		removed := make(map[uuid.UUID]bool, len(previous.Items))
+		for _, old := range previous.Items {
+			removed[old.ID] = true
+		}
+		for _, item := range items {
+			if item.ID != uuid.Nil && !removed[item.ID] {
+				return fmt.Errorf("%w: unknown announcement ID", ErrInvalid)
+			}
+			delete(removed, item.ID)
+		}
+		if len(removed) > 0 {
+			args := []any{s.id(a.SiteID)}
+			for id := range removed {
+				args = append(args, s.id(id))
+			}
+			query := "DELETE FROM announcement_statistics WHERE site_id=? AND announcement_id IN (" + placeholders(len(removed)) + ")"
+			if _, err = tx.ExecContext(ctx, s.bind(query), args...); err != nil {
+				return err
+			}
 		}
 		if expected == 0 {
 			_, err = tx.ExecContext(ctx, s.bind("INSERT INTO site_announcements(site_id,version,items) VALUES (?,1,?)"), s.id(a.SiteID), string(raw))
@@ -233,7 +297,7 @@ func (s *Store) VerifyAnnouncements(ctx context.Context) error {
 		if site == uuid.Nil {
 			return errors.New("invalid announcement site")
 		}
-		if _, err := decodeAnnouncements(version, raw); err != nil {
+		if _, err := decodeAnnouncements(site, version, raw); err != nil {
 			return err
 		}
 	}

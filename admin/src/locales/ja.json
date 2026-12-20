@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "サイトの通知はこのアドレスに届きます。通知が有効な場合、新しいアドレスで通知を受け取るには確認が必要です。"
   },
   "features/settings/announcements": {
+    "Refresh statistics": "リフレッシュ統計",
+    "Dismissals": "閉じた回数",
+    "Estimated browsers": "推定ブラウザー数",
+    "Removing an announcement also deletes its statistics.": "お知らせを削除すると、その統計情報も削除されます。",
     "Add announcement": "お知らせを追加",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "ページと言語に一致する有効なメッセージのうち、最も上にあるものが表示されます。優先するメッセージを上に移動してください。",
     "No announcements yet.": "お知らせはまだありません。",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "メンテナンスメッセージは 500 文字以内で入力してください。"
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "お知らせの分析",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

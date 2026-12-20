@@ -155,3 +155,14 @@ Use an announcement for a product launch, an offer or a service update. A site o
 Visitors see the first active match in list order. Use the arrows to move a time-limited offer above a general update. When the offer ends, the next matching message appears on the next page load. Closing a message hides that version for the rest of the browser tab's session if session storage is available. A changed message can appear again.
 
 Delivery requires JavaScript. [Public rendering and caching](../themes-and-modules.md#announcements) work without editing the theme. Switching the module off retains your messages.
+
+#### Announcement analytics
+
+1. Enable **Announcements**, **Consent** and **Analytics** in **Settings › Modules**. Make sure your public templates include [the consent slot](../consent.md#public-templates-and-services).
+2. Open **Analytics › Services & Consent › Add service**, choose **Announcement analytics** and click **Add to site**. The service starts paused. In **Banner texts, regions & advanced policy**, review its description, local storage use, privacy link, translations and regional rules. Mark **Data uses reviewed** and set the data uses to match your setup. Services marked as using sensitive data or requiring separate authorization stay paused. Save the changes.
+3. For Google events, also configure and review [GA4 or an analytics-category Tag Manager container](../consent.md#announcement-events). Local reporting works without a Google account.
+4. Return to **Settings › Announcements** with site-wide settings and analytics access. Choose **Refresh statistics** to see the latest saved counts. The report shows totals for each saved message and the estimated number of browsers behind each total. CTR is link clicks divided by views.
+
+A view counts once per display when at least half the message is in the viewport of a visible tab. Granting consent while it is still visible can count that view. A link click includes middle-clicking to open a new tab. The close button and Escape on a dialog count as dismissals. Expiry and giving way to the consent controls do not. Actions taken before permission are never replayed.
+
+Browser estimates use local flags per announcement and action. Shared browsers, multiple devices, clearing storage, withdrawing consent, blocked storage and concurrent tabs can affect them. A person using two browsers can count twice. Counts cover the life of a saved announcement, including edits and pauses. Create a new announcement for a fresh campaign. **Removing an announcement and saving also deletes its local statistics.**

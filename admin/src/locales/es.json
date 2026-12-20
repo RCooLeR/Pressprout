@@ -4389,6 +4389,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Los avisos del sitio se envían a esta dirección. Si las notificaciones están activadas, deberá confirmar la nueva dirección antes de recibir avisos en ella."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Refrigeración de estadísticas",
+    "Dismissals": "Cierres",
+    "Estimated browsers": "Navegadores estimados",
+    "Removing an announcement also deletes its statistics.": "Al eliminar un anuncio también se borran sus estadísticas.",
     "Add announcement": "Añadir anuncio",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Los visitantes ven el primer mensaje activo que coincida con la página y el idioma. Sube un mensaje para darle prioridad.",
     "No announcements yet.": "Aún no hay anuncios.",
@@ -7476,6 +7480,7 @@
     "The maintenance message cannot exceed 500 characters.": "El mensaje de mantenimiento no puede superar los 500 caracteres."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Estadísticas de anuncios",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/RCooLeR/consent"
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
@@ -173,7 +174,34 @@ func TestBuiltinModuleCLIContract(t *testing.T) {
 	if response := get("/"); response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "/announcements/runtime.js") {
 		t.Fatalf("enabled homepage loader: %d", response.Code)
 	}
+	turnOnModules(t, store, builtinmodules.Analytics)
+	if response := get("/_pressprout/announcements/event"); response.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected POST-only announcement endpoint: %d", response.Code)
+	}
+	settings, err := store.GetConsentSetting(ctx, receipt.SiteID)
+	must(err)
+	settings.Services = []consent.Service{{
+		ID: storage.AnnouncementAnalytics, Kind: "custom", Category: "analytics", Name: "Announcement analytics",
+		Description: "Counts announcement actions.", Provider: "Pressprout", PolicyURL: "/", Processing: &consent.Processing{},
+		Storage: []consent.Storage{{Name: "pressprout-announcements", Type: "localStorage"}},
+	}}
+	_, err = store.SetConsentSetting(ctx, receipt.SiteID, settings.Version, settings)
+	must(err)
+	checkConsent := func(want bool) {
+		t.Helper()
+		req := httptest.NewRequest("GET", "https://public.example/_pressprout/consent/config?lang=en&path=%2F", nil)
+		req.Header.Set("User-Agent", "Mozilla/5.0 Firefox/130")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, req)
+		var config consent.Config
+		must(json.Unmarshal(response.Body.Bytes(), &config))
+		if slices.Contains(config.AllowedServices, storage.AnnouncementAnalytics) != want {
+			t.Fatalf("homepage announcement service eligibility: %v, expected %v", config.AllowedServices, want)
+		}
+	}
+	checkConsent(true)
 	turnOffModules(t, store, builtinmodules.Announcements)
+	checkConsent(false)
 	if response := get("/"); strings.Contains(response.Body.String(), "/announcements/runtime.js") {
 		t.Fatal("homepage kept the loader after disabling announcements")
 	}

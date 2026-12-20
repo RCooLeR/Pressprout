@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Pemberitahuan situs dikirim ke alamat ini. Jika notifikasi diaktifkan, alamat baru harus dikonfirmasi sebelum dapat menerima pemberitahuan."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Statistik pembersihan",
+    "Dismissals": "Penutupan",
+    "Estimated browsers": "Perkiraan jumlah peramban",
+    "Removing an announcement also deletes its statistics.": "Menghapus pengumuman juga menghapus statistiknya.",
     "Add announcement": "Tambah pengumuman",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Pengunjung melihat pesan aktif pertama yang cocok dengan halaman dan bahasa. Pindahkan pesan ke atas untuk memprioritaskannya.",
     "No announcements yet.": "Belum ada pengumuman.",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "Pesan pemeliharaan tidak boleh melebihi 500 karakter."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistik pengumuman",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -4399,6 +4399,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Na tuto adresu se odesílají oznámení webu. Pokud jsou oznámení zapnutá, musíte novou adresu před jejich příjmem potvrdit."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Statistiky osvěžení",
+    "Dismissals": "Zavření",
+    "Estimated browsers": "Odhad počtu prohlížečů",
+    "Removing an announcement also deletes its statistics.": "Odstraněním oznámení se smažou i jeho statistiky.",
     "Add announcement": "Přidat oznámení",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Návštěvníci uvidí první aktivní zprávu pro danou stránku a jazyk. Přesunutím výše zvýšíte její prioritu.",
     "No announcements yet.": "Zatím tu nejsou žádná oznámení.",
@@ -7492,6 +7496,7 @@
     "The maintenance message cannot exceed 500 characters.": "Oznámení o údržbě smí mít nejvýše 500 znaků."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistiky oznámení",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -3,10 +3,8 @@ package httpserver
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
-	"fmt"
 	"html"
 	"net/http"
 	"time"
@@ -62,15 +60,17 @@ type announcementReader interface {
 
 // The public response has no drafts, other candidates, or targeting rules.
 type publicAnnouncement struct {
-	Key          string `json:"key"`
-	Title        string `json:"title"`
-	Message      string `json:"message"`
-	LinkLabel    string `json:"link_label"`
-	LinkURL      string `json:"link_url"`
-	Placement    string `json:"placement"`
-	DelaySeconds int    `json:"delay_seconds"`
-	ExpiresInMS  int64  `json:"expires_in_ms,omitempty"`
-	CloseLabel   string `json:"close_label"`
+	ID           uuid.UUID `json:"id"`
+	Statistics   bool      `json:"statistics,omitempty"`
+	Key          string    `json:"key"`
+	Title        string    `json:"title"`
+	Message      string    `json:"message"`
+	LinkLabel    string    `json:"link_label"`
+	LinkURL      string    `json:"link_url"`
+	Placement    string    `json:"placement"`
+	DelaySeconds int       `json:"delay_seconds"`
+	ExpiresInMS  int64     `json:"expires_in_ms,omitempty"`
+	CloseLabel   string    `json:"close_label"`
 }
 
 func AnnouncementHandler(site uuid.UUID, store announcementReader) http.Handler {
@@ -110,14 +110,11 @@ func AnnouncementHandler(site uuid.UUID, store announcementReader) http.Handler 
 		}
 		// Editing a message gives it a fresh dismissal key. Reordering or
 		// changing unrelated messages leaves dismissed messages alone.
-		data, err := json.Marshal(item)
-		if err != nil {
-			publicError(w, r, http.StatusInternalServerError)
-			return
-		}
+		modules := builtinmodules.FromContext(ctx)
 		out := publicAnnouncement{
-			Key: fmt.Sprintf("%x", sha256.Sum256(data)), Title: item.Title, Message: item.Message,
-			LinkLabel: item.LinkLabel, LinkURL: item.LinkURL, Placement: item.Placement,
+			ID: item.ID, Key: item.Key(), Title: item.Title, Message: item.Message,
+			Statistics: modules.On(builtinmodules.Analytics) && modules.On(builtinmodules.Consent),
+			LinkLabel:  item.LinkLabel, LinkURL: item.LinkURL, Placement: item.Placement,
 			DelaySeconds: item.DelaySeconds, CloseLabel: publicText(locale, "Close"),
 		}
 		if !item.EndsAt.IsZero() {
