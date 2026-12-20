@@ -45,6 +45,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/themes"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 type siteConfig struct {
@@ -58,6 +59,7 @@ type siteConfig struct {
 	// moduleConfig reports which built-in modules have their serve settings.
 	moduleConfig   moduleServerConfig
 	adminBundle    *admin.Bundle
+	metadata       metadata.Hooks
 	postmarkEvents http.Handler
 	watchTheme     bool
 	themeSource    string
@@ -215,6 +217,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		MaintenanceMessage:    c.maintenanceMessage,
 	})
 	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
+		Metadata:              c.metadata,
 		SearchFallbackLocale:  c.searchFallbackLocale,
 		ContentFallbackLocale: c.contentFallbackLocale,
 		NewsPublicationName:   c.newsPublicationName,

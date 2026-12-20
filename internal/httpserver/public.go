@@ -25,6 +25,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 const publicLookupTimeout = 5 * time.Second
@@ -110,6 +111,7 @@ type publicHandler struct {
 	patternRedirects      patternRedirectReader
 	passwords             *ArticlePasswordAccess
 	moduleBlocks          rendering.ModuleBlocks
+	metadata              metadata.Hooks
 	traceStore            *diagnostics.Store
 	traceEvery            uint64
 	traceCount            atomic.Uint64
@@ -130,6 +132,7 @@ type PublicPageOptions struct {
 	NotFoundRecorder  *NotFoundRecorder
 	Analytics         *analytics.Recorder // counts article views and site searches
 	ModuleBlocks      rendering.ModuleBlocks
+	Metadata          metadata.Hooks
 	TraceStore        *diagnostics.Store
 	TraceEvery        uint64
 	// HybridSearch enables ranked search on the existing public search route.
@@ -193,7 +196,7 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 		siteID: siteID, hostID: hostID, origin: parsed, lookup: lookup, omitArticleImages: options.OmitArticleImages,
 		measurement: options.Measurement, notFound: options.NotFoundRecorder, analytics: options.Analytics, passwords: options.PasswordAccess, moduleBlocks: options.ModuleBlocks, traceStore: options.TraceStore, traceEvery: options.TraceEvery,
 		hybridSearch: options.HybridSearch, searchFallbackLocale: options.SearchFallbackLocale,
-		liveOptions: options.LiveOptions,
+		liveOptions: options.LiveOptions, metadata: options.Metadata,
 	}
 	// Prefix redirects apply whenever the site has any; exact routes come first.
 	if resolve, ok := lookup.(patternRedirectReader); ok {
@@ -239,7 +242,8 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 			newsNameFunc = func() string { return options.LiveOptions.Snapshot().NewsPublicationName }
 		}
 		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
-			NewsReader: newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader}
+			SitemapLastModified: options.Metadata.SitemapLastModified,
+			NewsReader:          newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader}
 	}
 	h.collections, _ = lookup.(collectionReader)
 	h.feedSlots = make(chan struct{}, 4)
@@ -747,7 +751,19 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 			metadata.Breadcrumbs = breadcrumbs
 		}
 	}
-	head, err := seo.Head(metadata)
+	resolved := seo.Resolve(metadata)
+	changes, err := h.pageMetadata(ctx, page.PublishedItem, page.TypeNamespace, page.TypeKey, preferred, page.SEOSettings.SchemaTypeFor(page.TypeKey), resolved)
+	if err != nil {
+		return representation{}, err
+	}
+	var validity *metadataValidity
+	if requireDeclared {
+		if len(changes.Dependencies) > 0 && h.metadata.Version == nil {
+			return representation{}, errUnknownDependencies
+		}
+		validity = h.metadataValidity(changes)
+	}
+	head, err := seo.HeadWithMetadata(metadata, resolved, changes)
 	if err != nil {
 		return representation{}, err
 	}
@@ -803,6 +819,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	name := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
 	return representation{
 		aggregates: page.PublicAggregates,
+		metadata:   validity,
 		body:       body.Bytes(), language: page.Locale, robots: robots, etag: fmt.Sprintf(`"%x"`, digest.Sum(nil)),
 		template: name, templateSource: theme.TemplateSource(name), contentID: page.ContentID,
 	}, nil
