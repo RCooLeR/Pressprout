@@ -51,8 +51,8 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
   const [pendingLoading, setPendingLoading] = useState(true);
   const [articles, setArticles] = useState<ArticleSummary[]>([]);
   const [selected, setSelected] = useState("");
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [articleCursors, setArticleCursors] = useState([""]);
+  const [articleNext, setArticleNext] = useState("");
   const [text, setText] = useState(false);
   const [seo, setSEO] = useState(false);
   const [media, setMedia] = useState(false);
@@ -91,12 +91,16 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
     const controller = new AbortController();
     setSelected("");
     setArticles([]);
-    api<{items?: ArticleSummary[]; total?: number}>(`/content?page=${page}&per_page=50`, "GET", undefined, undefined, controller.signal).then(
-      result => { if (!controller.signal.aborted) { setArticles(result.items ?? []); setTotal(result.total ?? 0); } },
+    setArticleNext("");
+    const query = new URLSearchParams({limit: "50"});
+    const cursor = articleCursors[articleCursors.length - 1];
+    if (cursor) query.set("after", cursor);
+    api<{items?: ArticleSummary[]; next?: string}>(`/content?${query}`, "GET", undefined, undefined, controller.signal).then(
+      result => { if (!controller.signal.aborted) { setArticles(result.items ?? []); setArticleNext(result.next ?? ""); } },
       error => { if (!controller.signal.aborted) setProblem(errorText(error)); },
     );
     return () => controller.abort();
-  }, [consent, page, pending]);
+  }, [consent, articleCursors, pending]);
 
   useEffect(() => {
     if (consent) return;
@@ -209,9 +213,9 @@ export function RemoteMCPScreen({rest}: {rest: string}) {
           <option key={item.content_id} value={item.content_id}>{item.title} ({item.locale})</option>)}
       </select>
       {articles.length === 0 && <p>{t("No saved articles on this page.")}</p>}
-      <p>{t("Page")} {page}</p>
-      <button type="button" disabled={page <= 1 || busy} onClick={() => setPage(page - 1)}>{t("Previous")}</button>
-      <button type="button" disabled={page * 50 >= total || busy} onClick={() => setPage(page + 1)}>{t("Next")}</button>
+      <p>{t("Page")} {articleCursors.length}</p>
+      <button type="button" disabled={articleCursors.length === 1 || busy} onClick={() => setArticleCursors(articleCursors.slice(0, -1))}>{t("Previous")}</button>
+      <button type="button" disabled={!articleNext || busy} onClick={() => setArticleCursors([...articleCursors, articleNext])}>{t("Next")}</button>
       <fieldset disabled={busy}>
         <legend>{t("Requested access")}</legend>
         {pending.requested_scopes.includes("article:text") && <label><input type="checkbox" checked={text} disabled={!canText} onChange={event => setText(event.target.checked)}/>{t("Article text")}</label>}

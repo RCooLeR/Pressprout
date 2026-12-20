@@ -9,6 +9,7 @@ import type {LibraryItem, PathContext} from "./library-api";
 // and report each failure, so a partial result is never hidden.
 
 export const pendingMessage = "Manage the pending schedule in Edit.";
+export const termLimitMessage = "term-limit";
 export const skippedMessage = "Skipped. Manage the pending schedule in Edit before making this article private.";
 export const conflictMessage = "The article changed. Reload the list and try again.";
 
@@ -46,13 +47,14 @@ export function transferOwnership(items: readonly LibraryItem[], ownerID: string
   });
 }
 
-export function retagDrafts(items: readonly LibraryItem[], tag: string, add: boolean) {
+export function retagDrafts(items: readonly LibraryItem[], tag: string, add: boolean, limit?: number) {
   return each(items, async item => {
     const path = `/content/${item.content_id}`;
     const article = await api<Article>(path);
     if (article.version !== item.version) throw new APIError(412, conflictMessage);
     const terms = article.term_ids ?? [];
     if (terms.includes(tag) === add) return item;
+    if (add && limit !== undefined && new Set(terms).size >= limit) throw new Error(termLimitMessage);
     const saved = await api<Article>(path, "PUT", {
       title: article.title, slug: article.slug, body: article.body, values: article.values,
       term_ids: add ? [...terms, tag] : terms.filter(id => id !== tag),

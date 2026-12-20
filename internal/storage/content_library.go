@@ -3,7 +3,8 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"errors"
+	"encoding/base64"
+	"encoding/json"
 	"slices"
 	"strings"
 	"time"
@@ -133,16 +134,49 @@ type ContentLibraryFilters struct {
 	Months     []string             `json:"months"`
 	Locales    []string             `json:"locales"`
 	Categories []LibraryCategory    `json:"categories"`
+	Next       string               `json:"next,omitempty"`
 }
 
 const (
-	maxLibraryAuthors = 200
-	maxLibraryMonths  = 240
-	// maxLibraryEdgeInstants bounds the items near month boundaries read to
-	// place them in the site's time zone.
-	maxLibraryEdgeInstants = 50_000
-	maxLibraryCategories   = 500
+	maxLibraryAuthors    = 200
+	maxLibraryMonths     = 240
+	maxLibraryCategories = 500
 )
+
+// Resume each non-exhausted list at its last complete choice. These sort
+// keys never replace any scope predicate, even for a caller-supplied cursor.
+type libraryFilterCursor struct {
+	Author   *LibraryAuthor `json:"author,omitempty"`
+	Category uuid.UUID      `json:"category,omitzero"`
+	Month    string         `json:"month,omitempty"`
+}
+
+func (c libraryFilterCursor) encode() (string, error) {
+	if c == (libraryFilterCursor{}) {
+		return "", nil
+	}
+	data, err := json.Marshal(c)
+	return base64.RawURLEncoding.EncodeToString(data), err
+}
+
+func parseLibraryFilterCursor(after string) (libraryFilterCursor, error) {
+	var c libraryFilterCursor
+	if after == "" {
+		return c, nil
+	}
+	if len(after) > 2048 {
+		return c, ErrInvalid
+	}
+	data, err := base64.RawURLEncoding.DecodeString(after)
+	if err != nil || json.Unmarshal(data, &c) != nil || c == (libraryFilterCursor{}) ||
+		(c.Author != nil && (c.Author.UserID == uuid.Nil || strings.ContainsRune(c.Author.Username, 0))) {
+		return c, ErrInvalid
+	}
+	if c.Month != "" {
+		_, _, err = LibraryMonthRange(c.Month)
+	}
+	return c, err
+}
 
 // The list date: the publication instant, the due instant of a pending
 // schedule for an unpublished item, otherwise when the draft was saved.
@@ -437,7 +471,17 @@ func libraryState(visibility sql.NullString, scheduled bool) string {
 // locales and categories of the active items in scope. Trash is counted only
 // when the caller may open it.
 func (s *Store) ContentLibraryFilters(ctx context.Context, scope EditorialScope, actor uuid.UUID, countTrash bool) (ContentLibraryFilters, error) {
+	return s.ContentLibraryFilterPage(ctx, scope, actor, countTrash, "")
+}
+
+// ContentLibraryFilterPage continues authors, months and categories in parallel.
+func (s *Store) ContentLibraryFilterPage(ctx context.Context, scope EditorialScope, actor uuid.UUID, countTrash bool, after string) (ContentLibraryFilters, error) {
 	result := ContentLibraryFilters{Authors: []LibraryAuthor{}, Months: []string{}, Locales: []string{}, Categories: []LibraryCategory{}}
+	cursor, err := parseLibraryFilterCursor(after)
+	if err != nil {
+		return result, err
+	}
+	var next libraryFilterCursor
 	if scope.SiteID == uuid.Nil || actor == uuid.Nil || (scope.TypeKey != "" && ValidateEditorialTypeKey(scope.TypeKey) != nil) {
 		return result, ErrInvalid
 	}
@@ -464,15 +508,19 @@ func (s *Store) ContentLibraryFilters(ctx context.Context, scope EditorialScope,
 	if c.All == 0 {
 		return result, nil
 	}
-	if err := s.libraryAuthors(ctx, where, args, &result); err != nil {
-		return result, err
+	if after == "" || cursor.Author != nil {
+		if err := s.libraryAuthors(ctx, where, args, cursor.Author, &result, &next); err != nil {
+			return result, err
+		}
 	}
-	location, err := s.siteLocation(ctx, scope.SiteID)
-	if err != nil {
-		return result, err
-	}
-	if err := s.libraryMonths(ctx, where, args, location, &result); err != nil {
-		return result, err
+	if after == "" || cursor.Month != "" {
+		location, err := s.siteLocation(ctx, scope.SiteID)
+		if err != nil {
+			return result, err
+		}
+		if err := s.libraryMonths(ctx, where, args, location, cursor.Month, &result, &next); err != nil {
+			return result, err
+		}
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind("SELECT DISTINCT i.locale"+libraryFromSQL+where+" ORDER BY i.locale"), args...)
 	if err != nil {
@@ -493,13 +541,24 @@ func (s *Store) ContentLibraryFilters(ctx context.Context, scope EditorialScope,
 		return result, err
 	}
 	rows.Close()
-	return result, s.libraryCategoryChoices(ctx, where, args, &result)
+	if after == "" || cursor.Category != uuid.Nil {
+		if err := s.libraryCategoryChoices(ctx, where, args, cursor.Category, &result, &next); err != nil {
+			return result, err
+		}
+	}
+	result.Next, err = next.encode()
+	return result, err
 }
 
-func (s *Store) libraryAuthors(ctx context.Context, where string, args []any, result *ContentLibraryFilters) error {
+func (s *Store) libraryAuthors(ctx context.Context, where string, args []any, after *LibraryAuthor, result *ContentLibraryFilters, next *libraryFilterCursor) error {
+	args = slices.Clone(args)
+	if after != nil {
+		where += ` AND (COALESCE(u.username,'')>? OR (COALESCE(u.username,'')=? AND i.owner_id>?))`
+		args = append(args, after.Username, after.Username, s.id(after.UserID))
+	}
 	query := `SELECT DISTINCT i.owner_id,COALESCE(u.username,'') AS username` + libraryFromSQL +
 		` LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=i.owner_id` + where + " ORDER BY username,i.owner_id LIMIT ?"
-	rows, err := s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), maxLibraryAuthors)...)
+	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, maxLibraryAuthors+1)...)
 	if err != nil {
 		return err
 	}
@@ -509,60 +568,50 @@ func (s *Store) libraryAuthors(ctx context.Context, where string, args []any, re
 		if err = rows.Scan(&author.UserID, &author.Username); err != nil {
 			return err
 		}
+		if len(result.Authors) == maxLibraryAuthors {
+			next.Author = &result.Authors[maxLibraryAuthors-1]
+			break
+		}
 		result.Authors = append(result.Authors, author)
 	}
 	return rows.Err()
 }
 
-// libraryMonths lists the civil months of the site's time zone that have
-// items, newest first. Engines cannot all convert to an IANA zone in SQL, so
-// items more than 14 hours from a UTC month boundary keep their UTC month (no
-// zone is further from UTC) and only the items near a boundary are converted here.
-func (s *Store) libraryMonths(ctx context.Context, where string, args []any, location *time.Location, result *ContentLibraryFilters) error {
-	months := map[string]bool{}
-	edge := ""
-	if location != time.UTC {
-		edge = `EXTRACT(MONTH FROM ` + libraryDateSQL + ` + INTERVAL '14' HOUR)<>EXTRACT(MONTH FROM ` + libraryDateSQL + `)
-			OR EXTRACT(MONTH FROM ` + libraryDateSQL + ` - INTERVAL '14' HOUR)<>EXTRACT(MONTH FROM ` + libraryDateSQL + `)`
-	}
-	inner := where
-	if edge != "" {
-		inner += " AND NOT (" + edge + ")"
-	}
-	query := `SELECT y,m FROM (SELECT EXTRACT(YEAR FROM ` + libraryDateSQL + `) AS y,EXTRACT(MONTH FROM ` + libraryDateSQL + `) AS m` +
-		libraryFromSQL + inner + `) dated GROUP BY y,m ORDER BY y DESC,m DESC LIMIT ?`
-	rows, err := s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), maxLibraryMonths)...)
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var year, month float64
-		if err = rows.Scan(&year, &month); err != nil {
-			rows.Close()
-			return err
-		}
-		months[time.Date(int(year), time.Month(int(month)), 1, 0, 0, 0, 0, time.UTC).Format("2006-01")] = true
-	}
-	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
-		return err
-	}
-	if edge != "" {
-		query = `SELECT DISTINCT ` + libraryDateSQL + libraryFromSQL + where + " AND (" + edge + ") LIMIT ?"
-		rows, err = s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), maxLibraryEdgeInstants)...)
+// A UTC day can straddle a local month boundary. Its earliest and latest
+// instants capture both populated months without sampling boundary rows or
+// depending on database time zone tables. Grouping in SQL bounds the result
+// to at most 33 UTC dates per local month including both adjacent dates.
+func (s *Store) libraryMonths(ctx context.Context, where string, args []any, location *time.Location, after string, result *ContentLibraryFilters, next *libraryFilterCursor) error {
+	if after != "" {
+		before, _, err := libraryMonthBounds(after, location)
 		if err != nil {
 			return err
 		}
-		for rows.Next() {
-			var instant time.Time
-			if err = rows.Scan(&instant); err != nil {
-				rows.Close()
-				return err
-			}
-			months[instant.In(location).Format("2006-01")] = true
-		}
-		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+		where += " AND " + libraryDateSQL + "<?"
+		args = append(slices.Clone(args), before)
+	}
+	query := `SELECT MIN(d),MAX(d) FROM (SELECT ` + libraryDateSQL + ` AS d` + libraryFromSQL + where +
+		`) dated GROUP BY EXTRACT(YEAR FROM d),EXTRACT(MONTH FROM d),EXTRACT(DAY FROM d)
+		ORDER BY MAX(d) DESC LIMIT ?`
+	rows, err := s.db.QueryContext(ctx, s.bind(query), append(slices.Clone(args), 33*(maxLibraryMonths+1))...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	months := map[string]bool{}
+	for rows.Next() {
+		var first, last time.Time
+		if err = rows.Scan(&first, &last); err != nil {
 			return err
 		}
+		months[first.In(location).Format("2006-01")] = true
+		months[last.In(location).Format("2006-01")] = true
+		if len(months) > maxLibraryMonths {
+			break
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
 	}
 	for month := range months {
 		result.Months = append(result.Months, month)
@@ -570,14 +619,20 @@ func (s *Store) libraryMonths(ctx context.Context, where string, args []any, loc
 	slices.SortFunc(result.Months, func(a, b string) int { return strings.Compare(b, a) })
 	if len(result.Months) > maxLibraryMonths {
 		result.Months = result.Months[:maxLibraryMonths]
+		next.Month = result.Months[maxLibraryMonths-1]
 	}
 	return nil
 }
 
-func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args []any, result *ContentLibraryFilters) error {
+func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args []any, after uuid.UUID, result *ContentLibraryFilters, next *libraryFilterCursor) error {
 	query := `SELECT l.term_id,l.locale,l.label FROM taxonomy_localizations l WHERE l.site_id=? AND l.kind='category' AND l.term_id IN (
 		SELECT ta.term_id FROM term_assignments ta WHERE ta.site_id=? AND EXISTS (SELECT 1` + libraryFromSQL + where +
-		` AND i.content_id=ta.content_id AND i.draft_revision=ta.revision)) ORDER BY l.term_id,l.locale`
+		` AND i.content_id=ta.content_id AND i.draft_revision=ta.revision))`
+	if after != uuid.Nil {
+		query += " AND l.term_id>?"
+		args = append(slices.Clone(args), s.id(after))
+	}
+	query += " ORDER BY l.term_id,l.locale"
 	site := args[0]
 	rows, err := s.db.QueryContext(ctx, s.bind(query), append([]any{site, site}, args...)...)
 	if err != nil {
@@ -594,6 +649,7 @@ func (s *Store) libraryCategoryChoices(ctx context.Context, where string, args [
 		last := len(result.Categories) - 1
 		if last < 0 || result.Categories[last].TermID != term {
 			if len(result.Categories) == maxLibraryCategories {
+				next.Category = result.Categories[last].TermID
 				break
 			}
 			result.Categories = append(result.Categories, LibraryCategory{TermID: term, Labels: map[string]string{}})

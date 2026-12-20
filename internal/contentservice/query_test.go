@@ -50,6 +50,25 @@ func TestNativeContentLibraryQueryAndScope(t *testing.T) {
 		})
 	}
 }
+func TestLibraryFilterPaging(t *testing.T) {
+	q, err := ParseFilters("locale=uk&after=opaque")
+	if err != nil || q.FilterAfter != "opaque" || q.Locale != "uk" {
+		t.Fatal(q, err)
+	}
+	if _, err := ParseFilters("after=x&after=y"); !errors.Is(err, storage.ErrInvalid) {
+		t.Fatal("repeated cursor", err)
+	}
+	for _, raw := range []string{"page=1000001&per_page=1", "page=50001&per_page=20"} {
+		q, err := ParseList(raw, true)
+		if err != nil || q.Library.Offset != storage.MaxLibraryOffset {
+			t.Fatal(raw, q, err)
+		}
+	}
+	if _, err := ParseList("page=50002&per_page=20", true); err == nil {
+		t.Fatal("accepted an offset past the last page")
+	}
+}
+
 func TestNativeContentKeysetModesAndProblems(t *testing.T) {
 	for _, tc := range []struct {
 		raw      string

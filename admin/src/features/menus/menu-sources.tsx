@@ -100,7 +100,7 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<{items: ArticleChoice[]; total: number; perPage: number}>();
+  const [result, setResult] = useState<{items: ArticleChoice[]; total: number; perPage: number; maxPage?: number}>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -115,7 +115,7 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
       error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
   }, [type.key, locale, order, page, search, attempt]);
-  const pages = result ? Math.max(1, Math.ceil(result.total / result.perPage)) : 1;
+  const pages = result?.maxPage ?? (result ? Math.max(1, Math.ceil(result.total / result.perPage)) : 1);
   const untitled = t("(no title)");
   const choices = (result?.items ?? []).map(article => ({id: article.content_id, label: article.title || untitled,
     note: article.published ? undefined : <span className="ps-menus-draft">{t("Draft")}</span>}));

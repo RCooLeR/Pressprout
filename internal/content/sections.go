@@ -49,7 +49,7 @@ func sectionDocument(raw json.RawMessage) (document, bool, error) {
 		return document{}, false, nil
 	}
 	var doc document
-	if err := decodeObject(raw, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > maxBlocks {
+	if err := decodeObject(raw, &doc); err != nil || doc.Version != 1 || doc.Blocks == nil || len(doc.Blocks) > MaxBlocks {
 		return document{}, true, errors.New("invalid native section document")
 	}
 	return doc, true, nil
@@ -268,7 +268,7 @@ func ExpandSectionsRetaining(raw json.RawMessage, source, copySeed uuid.UUID, re
 				keepDesign(id.String(), design)
 			}
 			totalBytes += len(rawBlock)
-			if len(result.Blocks) >= maxBlocks || totalBytes > maxSectionBodyBytes {
+			if len(result.Blocks) >= MaxBlocks || totalBytes > maxSectionBodyBytes {
 				return errors.New("expanded reusable section exceeds the body limit")
 			}
 			result.Blocks = append(result.Blocks, rawBlock)

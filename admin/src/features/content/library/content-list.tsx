@@ -9,19 +9,20 @@ import {DeskIcon} from "../../../desk-icons";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
 import type {DeskLocation} from "../../../desk/router";
-import {displayedArticleCount} from "../../../workspace-messages";
+import {displayedArticleCount, workspaceMessages} from "../../../workspace-messages";
+import {fieldMessages} from "../../../custom-field-messages";
 import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, trashArticles} from "./library-actions";
+import {conflictMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
 import type {ActionResult, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
 import {articleTitle, libraryColumns, optionalLibraryColumns} from "./library-columns";
 import {libraryMessages, libraryViewMessages} from "./library-messages";
 import type {LibraryMessage} from "./library-messages";
-import {changeLibraryQuery, emptyLibraryQuery, filtersRequest, libraryFiltered, libraryHref, libraryRequest, librarySort, readLibraryQuery} from "./library-query";
+import {changeLibraryQuery, emptyLibraryQuery, filtersRequest, lastLibraryPage, libraryFiltered, libraryHref, libraryRequest, librarySort, readLibraryQuery} from "./library-query";
 import type {LibraryQuery, LibraryStatus} from "./library-query";
 import {TransferOwner} from "./transfer-owner";
 import {BulkEdit} from "./bulk-edit";
@@ -83,6 +84,8 @@ export function ContentList(props: ContentListProps) {
   const t = useMessages(libraryMessages);
   const tv = useMessages(libraryViewMessages);
   const tt = useMessages(trashMessages);
+  const workspace = useMessages(workspaceMessages);
+  const field = useMessages(fieldMessages);
   const {locale} = useDeskLanguage();
   const typeLabels = useTypeLabels();
   const labels = useAdminPatternLabels();
@@ -92,12 +95,17 @@ export function ContentList(props: ContentListProps) {
   // While the editor covers the list, the address is the editor's: keep the list's own query.
   const query = active ? addressQuery : shown;
   const [perPage, setPerPage] = useStoredPreference(perPageKey, parsePerPage, String);
+  const lastPage = lastLibraryPage(perPage, session.max_library_offset);
   const [hidden, setHidden] = useStoredPreference(hiddenKey, parseHidden, serializeHidden);
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [total, setTotal] = useState(0);
   const [pending, setPending] = useState(true);
   const [problem, setProblem] = useState("");
   const [filters, setFilters] = useState<LibraryFilters>(noLibraryFilters);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [filterProblem, setFilterProblem] = useState("");
+  const moreFilters = useRef<AbortController | null>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
   const [searchText, setSearchText] = useState(query.s);
   const [draft, setDraft] = useState<FilterDraft>(() => filterDraft(query));
   const [editing, setEditing] = useState<string>();
@@ -116,6 +124,11 @@ export function ContentList(props: ContentListProps) {
   // Every visit reads the page again, except a return from the editor with nothing changed.
   useEffect(() => {
     if (!active) return;
+    if (query.paged > lastPage) {
+      read.current?.abort();
+      navigate(href({paged: lastPage}), {replace: true, force: true});
+      return;
+    }
     const request = `${mode}?${libraryRequest(query, perPage)}`;
     const quiet = props.quietReturn?.() ?? false;
     const previous = loaded.current;
@@ -149,13 +162,35 @@ export function ContentList(props: ContentListProps) {
       setProblem(errorText(error));
       setPending(false);
     });
-  }, [active, location.key, perPage, revision, reload, mode]);
+  }, [active, location.key, perPage, lastPage, revision, reload, mode]);
   useEffect(() => () => read.current?.abort(), []);
 
   // Counts and filter choices follow the type and language filters and every change.
   const filterScope = `${filtersRequest(query)}|${revision}|${reload}`;
   useEffect(() => {
+    setLoadingMore(false);
+    setFilterProblem("");
+    return () => moreFilters.current?.abort();
+  }, [active, filterScope]);
+  const loadMore = async () => {
+    if (loadingMore || filtersLoaded.current !== filterScope) return;
+    const controller = new AbortController();
+    moreFilters.current = controller;
+    setLoadingMore(true);
+    setFilterProblem("");
+    try {
+      const result = await loadLibraryFilters(query, controller.signal, filters);
+      if (!controller.signal.aborted) setFilters(result);
+    } catch (error) {
+      if (!controller.signal.aborted) setFilterProblem(errorText(error));
+    } finally {
+      if (!controller.signal.aborted) setLoadingMore(false);
+    }
+  };
+  useEffect(() => {
     if (!active || filtersLoaded.current === filterScope) return;
+    filtersLoaded.current = null;
+    setFilters(noLibraryFilters);
     const controller = new AbortController();
     loadLibraryFilters(query, controller.signal).then(result => {
       if (controller.signal.aborted) return;
@@ -252,6 +287,7 @@ export function ContentList(props: ContentListProps) {
     <select key={name} className="rc-input" aria-label={label} value={draft[name]} disabled={busy}
       onChange={event => setDraft(previous => ({...previous, [name]: event.target.value}))}>
       <option value="">{all}</option>
+      {draft[name] && !options.some(([value]) => value === draft[name]) && <option value={draft[name]}>{draft[name]}</option>}
       {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
     </select>;
   const categoryLabel = (labelsByLocale: Record<string, string>) =>
@@ -268,8 +304,10 @@ export function ContentList(props: ContentListProps) {
       filters.authors.map(author => [author.user_id, author.username || t("Unknown owner")])),
     !trash && (filters.months.length > 0 || draft.month) && select("month", t("Filter by date"), t("All dates"), filters.months.map(month => [month, monthLabel(month)])),
   ].filter(Boolean);
-  const filterBar = filterControls.length ? <div className="ps-list-filters" role="group" aria-label={t("Filter articles")}>
+  const filterBar = filterControls.length ? <div ref={filterBarRef} className="ps-list-filters" role="group" aria-label={t("Filter articles")}>
     {filterControls}
+    {!trash && filters.next && <button type="button" className="rc-button" disabled={busy || loadingMore} onClick={() => void loadMore()}>{workspace("Load more")}</button>}
+    {filterProblem && <span role="alert" lang="en">{filterProblem}</span>}
     <button type="button" className="rc-button" disabled={busy} onClick={() => navigate(href(draft))}>{t("Filter")}</button>
   </div> : undefined;
 
@@ -294,7 +332,9 @@ export function ContentList(props: ContentListProps) {
       {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
     </div>
   </div>;
-  const failureText = (reason: string) => [conflictMessage, pendingMessage, skippedMessage, ...ownershipMessages].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
+  const failureText = (reason: string) => reason === termLimitMessage && session.max_terms_per_revision !== undefined ?
+    field("{label} allows at most {count}.", {label: workspace("Categories and tags"), count: session.max_terms_per_revision}) :
+    [conflictMessage, pendingMessage, skippedMessage, ...ownershipMessages].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
     const count = current.done.length;
     switch (current.action) {
@@ -330,6 +370,10 @@ export function ContentList(props: ContentListProps) {
           if (query.paged > 1) navigate(href({paged: 1}), {replace: true});
         }}}/>}>
       {props.notice}
+      {!pending && total > lastPage * perPage && <Notice tone="warning">
+        <p>{displayedArticleCount(locale, lastPage * perPage)} / {new Intl.NumberFormat(locale).format(total)}</p>
+        {filterBar && <button type="button" className="rc-button" onClick={() => filterBarRef.current?.querySelector("select")?.focus()}>{t("Filter articles")}</button>}
+      </Notice>}
       {outcome && outcome.done.length > 0 && <Notice tone="success" onDismiss={() => setOutcome({...outcome, done: []})} dismissLabel={labels.dismiss}>
         <p>{successText(outcome)}</p>
         {outcome.action === "trash" && can(session, "publish") && <button type="button" className="rc-button" disabled={busy}
@@ -365,7 +409,7 @@ export function ContentList(props: ContentListProps) {
       bulkActions={bulkActions.length ? {actions: bulkActions, label: labels.bulkActions, applyLabel: labels.apply, disabled: busy || pending,
         selectedLabel: count => t("{count} selected", {count}), onApply: applyBulk} : undefined}
       filters={filterBar}
-      pagination={{page: query.paged, pageCount: Math.max(1, Math.ceil(total / perPage)), total, labels: labels.paginationLabels,
+      pagination={{page: Math.min(query.paged, lastPage), pageCount: Math.min(lastPage, Math.max(1, Math.ceil(total / perPage))), total, labels: labels.paginationLabels,
         hrefFor: page => href({paged: page}), disabled: busy}}
       editing={editingItem ? {key: editingItem.content_id, render: item => <QuickEdit item={item} paths={paths} canPublish={can(session, "publish")}
         onCancel={() => { focusAfter.current = item.content_id; setEditing(undefined); }}
@@ -379,7 +423,7 @@ export function ContentList(props: ContentListProps) {
       panel={bulkEditing === "transfer" && selectedItems.length > 0 ? <TransferOwner count={selectedItems.length} busy={busy}
         cancel={() => setBulkEditing(false)} transfer={owner => void run("transfer", () => transferOwnership(selectedItems, owner))}/> :
         bulkEditing && bulkEditing !== "transfer" && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
-        onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag"))} items={selectedItems} types={types} busy={busy}
+        onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag", session.max_terms_per_revision))} items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}

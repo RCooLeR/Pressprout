@@ -33,6 +33,7 @@ export interface LibraryCounts {
 }
 
 export interface LibraryFilters {
+  next?: string;
   counts?: LibraryCounts;
   authors: {user_id: string; username: string}[];
   months: string[];
@@ -49,13 +50,20 @@ export async function loadLibraryPage(query: LibraryQuery, perPage: number, sign
 }
 
 /** Counts and choices are a convenience: without them the list still works, unfiltered by them. */
-export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal): Promise<LibraryFilters> {
-  const search = filtersRequest(query);
+export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal, previous: LibraryFilters = noLibraryFilters): Promise<LibraryFilters> {
+  const params = new URLSearchParams(filtersRequest(query));
+  if (previous.next) params.set("after", previous.next);
+  const search = params.toString();
   const result = await api<Partial<LibraryFilters>>(`/content/filters${search ? `?${search}` : ""}`, "GET", undefined, undefined, signal);
   const list = <T>(value: T[] | undefined) => Array.isArray(value) ? value : [];
   const counts = result.counts && typeof result.counts.all === "number" ? result.counts : undefined;
-  return {counts, authors: list(result.authors), months: list(result.months), locales: list(result.locales),
-    categories: list(result.categories)};
+  if (result.next && result.next === previous.next) throw new Error("Invalid filter cursor.");
+  const authors = [...previous.authors, ...list(result.authors)];
+  const categories = [...previous.categories, ...list(result.categories)];
+  return {counts, next: result.next, locales: list(result.locales),
+    authors: [...new Map(authors.map(author => [author.user_id, author])).values()],
+    months: [...new Set([...previous.months, ...list(result.months)])],
+    categories: [...new Map(categories.map(term => [term.term_id, term])).values()]};
 }
 
 /** Where the article stands: live, live behind a password, waiting for its schedule, or a draft. */

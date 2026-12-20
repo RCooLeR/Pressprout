@@ -78,6 +78,11 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 		return snapshot
 	}
 	cat := publish("open-cat", "cat", "open", "public", &cover)
+	related := q
+	related.RelatedTo, related.Limit = cat.ContentID, content.MaxArchivePageSize+1
+	if rows := read(related, "Pets", nil); len(rows) != 0 {
+		t.Fatal("sole source should leave an available, empty related collection")
+	}
 	publish("closed-cat", "cat", "closed", "public", nil)
 	publish("open-dog", "dog", "open", "public", nil)
 	publish("private-rabbit", "rabbit", "open", "private", nil)

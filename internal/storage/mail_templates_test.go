@@ -3,6 +3,7 @@ package storage
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -25,7 +26,7 @@ func TestMailTemplateContract(t *testing.T) {
 	}
 
 	// Templates: versions, validation and site isolation.
-	if saved, err := store.MailTemplates(ctx, site); err != nil || len(saved) != 0 {
+	if saved, err := store.MailTemplates(ctx, site, ""); err != nil || len(saved.Items) != 0 {
 		t.Fatalf("empty site: %+v %v", saved, err)
 	}
 	if _, err := store.MailTemplate(ctx, site, templates.PasswordReset, "uk"); !errors.Is(err, ErrNotFound) {
@@ -243,8 +244,20 @@ func TestMailTemplateContract(t *testing.T) {
 	if _, err := store.MailTemplate(ctx, site, templates.PasswordReset, "uk"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("reset template still saved: %v", err)
 	}
-	saved, err := store.MailTemplates(ctx, site)
-	if err != nil || len(saved) != 1 || saved[0].Notification != templates.FormSubmission {
+	saved, err := store.MailTemplates(ctx, site, "")
+	if err != nil || len(saved.Items) != 1 || saved.Items[0].Notification != templates.FormSubmission || saved.Items[0].Body != "" {
 		t.Fatalf("remaining templates: %+v %v", saved, err)
+	}
+	for i := range InventoryPageSize {
+		_, err = store.SaveMailTemplate(ctx, site, actor, templates.PasswordReset, fmt.Sprintf("en-x-test%03d", i), 0, reset)
+		must(err)
+	}
+	saved, err = store.MailTemplates(ctx, site, "")
+	if err != nil || len(saved.Items) != InventoryPageSize || saved.Next == "" {
+		t.Fatalf("first template page: %d items, next=%q, %v", len(saved.Items), saved.Next, err)
+	}
+	last, err := store.MailTemplates(ctx, site, saved.Next)
+	if err != nil || len(last.Items) != 1 || last.Items[0].Notification != templates.FormSubmission || last.Next != "" {
+		t.Fatalf("last template page: %+v, %v", last, err)
 	}
 }

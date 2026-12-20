@@ -14,6 +14,26 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func inventoryAfter(raw []byte) (string, bool) {
+	if len(raw) == 0 {
+		return "", true
+	}
+	args, ok := decodeTool[struct {
+		After string `json:"after"`
+	}](raw, 2048)
+	return args.After, ok
+}
+
+const typePagePrefix = "pressprout://types/page/"
+
+func typeResourcePage(items []storage.TypeSummary) ([]storage.TypeSummary, string) {
+	if len(items) <= storage.InventoryPageSize {
+		return items, ""
+	}
+	page := items[:storage.InventoryPageSize]
+	return page, typePagePrefix + page[len(page)-1].TypeID.String()
+}
+
 func jsonResource(uri string, payload any) (*mcp.ReadResourceResult, error) {
 	body, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
@@ -58,8 +78,12 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			overview["theme"] = theme
 		}
 		if live.CanReadDraft() || live.SiteWide("settings") {
-			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, 100); err == nil {
-				overview["content_types"] = types
+			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, storage.InventoryPageSize+1); err == nil {
+				items, next := typeResourcePage(types)
+				overview["content_types"] = items
+				if next != "" {
+					overview["content_types_next"] = next
+				}
 			}
 		}
 		return jsonResource(req.Params.URI, overview)
@@ -67,22 +91,33 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 
 	if grant.CanReadDraft() || grant.SiteWide("settings") {
 		// 2. pressprout://types — content type list.
-		server.AddResource(&mcp.Resource{
-			URI:         "pressprout://types",
-			Name:        "Content types",
-			Description: "All content types configured on this Pressprout site.",
-			MIMEType:    "application/json",
-		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		readTypes := func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || (!live.CanReadDraft() && !live.SiteWide("settings")) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
-			types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, 100)
+			var after uuid.UUID
+			if req.Params.URI != "pressprout://types" {
+				after, err = uuid.Parse(strings.TrimPrefix(req.Params.URI, typePagePrefix))
+				if err != nil || after == uuid.Nil || req.Params.URI != typePagePrefix+after.String() {
+					return nil, mcp.ResourceNotFoundError(req.Params.URI)
+				}
+			}
+			types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), after, storage.InventoryPageSize+1)
 			if err != nil {
 				return nil, err
 			}
-			return jsonResource(req.Params.URI, map[string]any{"items": types})
-		})
+			items, next := typeResourcePage(types)
+			return jsonResource(req.Params.URI, storage.HistoryPage[storage.TypeSummary]{Items: items, Next: next})
+		}
+		server.AddResource(&mcp.Resource{
+			URI: "pressprout://types", Name: "Content types", MIMEType: "application/json",
+			Description: "Configured content types. Read the next resource URI to continue when present.",
+		}, readTypes)
+		server.AddResourceTemplate(&mcp.ResourceTemplate{
+			URITemplate: typePagePrefix + "{after}", Name: "More content types", MIMEType: "application/json",
+			Description: "The next page of configured content types.",
+		}, readTypes)
 
 		// 3. pressprout://types/{id}/schema — schema for one content type.
 		server.AddResourceTemplate(&mcp.ResourceTemplate{

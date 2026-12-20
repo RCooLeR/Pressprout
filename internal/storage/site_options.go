@@ -60,7 +60,7 @@ func validatePrivateFieldPolicies(fields []FieldDefinition) error {
 }
 
 func encodePrivateFieldDefinition(fields []FieldDefinition) ([]byte, error) {
-	if err := validateFields(fields); err != nil {
+	if err := validateNewFields(fields); err != nil {
 		return nil, err
 	}
 	if err := validatePrivateFieldPolicies(fields); err != nil {

@@ -16,7 +16,7 @@ export async function exportGroup(ref: GroupRef) {
   if (group.location === "type") return;
   const payload: FieldGroupExport = {format: "pressprout.field-group", version: 1, location: group.location, key: group.key,
     title: group.title, source_version: group.version, fields: group.fields};
-  const url = URL.createObjectURL(new Blob([writeJSON(payload, true)], {type: "application/json"}));
+  const url = URL.createObjectURL(new Blob([writeJSON(payload)], {type: "application/json"}));
   const link = Object.assign(document.createElement("a"), {href: url, download: `pressprout-field-group-${group.location}-${group.key}.json`});
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

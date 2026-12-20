@@ -17,6 +17,7 @@ import (
 	article "github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/themelimits"
 )
 
 const (
@@ -305,16 +306,24 @@ func readTemplateDir(root *os.Root, name string, limit int, supported func(strin
 		return nil, fmt.Errorf("%s directory exceeds %d entries", name, limit)
 	}
 	sources := make(map[string]string)
+	remaining := themelimits.PackageBytes
 	for _, entry := range entries {
 		base := entry.Name()
 		if !supported(base) {
 			continue
 		}
-		source, err := readEntry(templates, base)
+		size := maxTemplateBytes
+		if name == "locales" {
+			size = min(themelimits.FileBytes, remaining)
+		}
+		source, err := readEntryLimit(templates, base, size)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", filepath.Join(name, base), err)
 		}
 		sources[base] = source
+		if name == "locales" {
+			remaining -= len(source)
+		}
 	}
 	return sources, nil
 }
@@ -328,10 +337,15 @@ func typeTemplateName(key string) string {
 
 // IsEntryName reports whether name is a supported public page template.
 func IsEntryName(name string) bool {
-	if name == "single.html" || name == "index.html" || name == archiveEntryName || name == searchEntryName || name == discussionEntryName || name == notFoundEntryName {
+	if name == archiveEntryName || name == searchEntryName || name == discussionEntryName || name == notFoundEntryName {
 		return true
 	}
-	if _, _, ok := archiveTaxonomy(name); ok || archiveTypeKey(name) != "" || articleOverrideName(name) || isSectionEntryName(name) {
+	_, _, taxonomy := archiveTaxonomy(name)
+	return taxonomy || archiveTypeKey(name) != "" || isArticleEntryName(name)
+}
+
+func isArticleEntryName(name string) bool {
+	if name == "single.html" || name == "index.html" || articleOverrideName(name) || isSectionEntryName(name) {
 		return true
 	}
 	if !strings.HasPrefix(name, "single-") || !strings.HasSuffix(name, ".html") {
@@ -342,24 +356,28 @@ func IsEntryName(name string) bool {
 }
 
 func readEntry(root *os.Root, name string) (string, error) {
+	return readEntryLimit(root, name, maxTemplateBytes)
+}
+
+func readEntryLimit(root *os.Root, name string, limit int) (string, error) {
 	info, err := root.Stat(name)
 	if err != nil {
 		return "", err
 	}
-	if !info.Mode().IsRegular() || info.Size() > maxTemplateBytes {
-		return "", fmt.Errorf("%s must be a regular file no larger than %d bytes", name, maxTemplateBytes)
+	if !info.Mode().IsRegular() || info.Size() > int64(limit) {
+		return "", fmt.Errorf("%s must be a regular file no larger than %d bytes", name, limit)
 	}
 	file, err := root.Open(name)
 	if err != nil {
 		return "", err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxTemplateBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, int64(limit)+1))
 	if err != nil {
 		return "", err
 	}
-	if len(data) > maxTemplateBytes {
-		return "", fmt.Errorf("%s exceeds %d bytes", name, maxTemplateBytes)
+	if len(data) > limit {
+		return "", fmt.Errorf("%s exceeds %d bytes", name, limit)
 	}
 	return string(data), nil
 }

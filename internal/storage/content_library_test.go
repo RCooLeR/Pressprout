@@ -3,11 +3,38 @@ package storage
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+func TestLibraryFilterCursor(t *testing.T) {
+	cursor := libraryFilterCursor{Author: &LibraryAuthor{UserID: uuid.New(), Username: "Їжак"}, Category: uuid.New(), Month: "2026-09"}
+	after, err := cursor.encode()
+	if err != nil || after == "" {
+		t.Fatal("missing cursor", err)
+	}
+	got, err := parseLibraryFilterCursor(after)
+	if err != nil || got.Author == nil || *got.Author != *cursor.Author || got.Category != cursor.Category || got.Month != cursor.Month {
+		t.Fatal("cursor round trip", got, err)
+	}
+	for _, bad := range []libraryFilterCursor{{Author: &LibraryAuthor{}}, {Month: "2026-13"}} {
+		encoded, err := bad.encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = parseLibraryFilterCursor(encoded); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("accepted invalid cursor: %+v", bad)
+		}
+	}
+	for _, bad := range []string{"!", "e30", strings.Repeat("a", 2049)} {
+		if _, err = parseLibraryFilterCursor(bad); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("accepted invalid cursor with length %d", len(bad))
+		}
+	}
+}
 
 func TestContentLibraryContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)
@@ -226,6 +253,15 @@ func TestContentLibraryContract(t *testing.T) {
 	}
 	if len(labels) != 2 || labels[growing]["uk"] != "Вирощування" || labels[growing]["en"] != "Growing" || labels[soil]["en"] != "Soil" {
 		t.Fatalf("categories: %+v", filters.Categories)
+	}
+	after, err := (libraryFilterCursor{Author: &filters.Authors[0], Category: filters.Categories[0].TermID, Month: filters.Months[0]}).encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := store.ContentLibraryFilterPage(ctx, everything, editor, true, after)
+	if err != nil || next.Next != "" || next.Counts.All != c.All || !slices.Equal(next.Authors, filters.Authors[1:]) ||
+		!slices.Equal(next.Months, filters.Months[1:]) || len(next.Categories) != 1 || next.Categories[0].TermID != filters.Categories[1].TermID {
+		t.Fatalf("continued filters: %+v, %v", next, err)
 	}
 	pages, err := store.ContentLibraryFilters(ctx, EditorialScope{SiteID: contractSite, TypeKey: "page"}, editor, false)
 	if err != nil {

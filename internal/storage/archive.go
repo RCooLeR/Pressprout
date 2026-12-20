@@ -36,6 +36,9 @@ type ArchiveQuery struct {
 	// the public renderer after resolving an explicit article layout binding.
 	ArchiveSlug  string
 	AttachedPage bool
+	// RelatedTo identifies the source of a fixed related list. Limit includes
+	// one extra candidate in case the source appears among the results.
+	RelatedTo uuid.UUID
 
 	SiteID, TypeID uuid.UUID
 	HostID         uuid.UUID
@@ -71,7 +74,7 @@ type FilterExpr struct {
 // ListPublished reads the current public selection. A field filter requires one
 // explicit content type to resolve its field IDs and comparison rules.
 func (s *Store) ListPublished(ctx context.Context, q ArchiveQuery) ([]PublishedItem, error) {
-	if len(q.ChoiceFilters) != 0 || q.ArchiveSlug != "" || q.AttachedPage {
+	if len(q.ChoiceFilters) != 0 || q.ArchiveSlug != "" || q.AttachedPage || q.RelatedTo != uuid.Nil {
 		return nil, ErrInvalid
 	}
 	return s.listPublished(ctx, q, uuid.Nil, nil, nil)

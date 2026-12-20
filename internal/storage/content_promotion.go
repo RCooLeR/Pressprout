@@ -13,6 +13,19 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
+// Each document contributes at most MaxBlocks distinct IDs. Order and metadata
+// replace the single whole-body choice when native blocks can be split.
+const (
+	maxBodyChoices = 3*content.MaxBlocks + 2
+	// MaxDocumentationChoiceBytes includes the title, body paths and the
+	// locale object framing for each selected edition.
+	MaxDocumentationChoiceBytes = MaxContentPackageItems * (maxBodyChoices + 2) * 64
+	maxPromotionChoices         = MaxSchemaFields + maxBodyChoices + 4 // title, slug, cover, terms
+	// MaxContentPromotionRequestBytes reserves 64 bytes per compact JSON choice
+	// (longest path is body.blocks.<uuid>) plus the existing mappings allowance.
+	MaxContentPromotionRequestBytes = MaxContentPackageBytes + (1 << 20) + MaxContentPackageItems*maxPromotionChoices*64
+)
+
 type preparedContentPromotion struct {
 	item        ContentPromotionItem
 	target      ContentPromotionTarget
@@ -34,7 +47,7 @@ func validateContentPromotion(in ContentPromotionInput) error {
 		seen[entry.ContentID] = true
 	}
 	for _, target := range in.Targets {
-		if target.TypeID == uuid.Nil || !seen[target.SourceContentID] || len(target.Choices) > 1024 ||
+		if target.TypeID == uuid.Nil || !seen[target.SourceContentID] || len(target.Choices) > maxPromotionChoices ||
 			(target.Path != "" && in.HostID == uuid.Nil) {
 			return ErrInvalid
 		}
@@ -241,7 +254,8 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 			translation.report.ProvenanceAction = "create"
 			translation.report.RecordedSourceRevision = translation.seed.Revision
 		}
-		if _, err := normalizePromotionDocument(entry.Document); err != nil {
+		doc, err := normalizePromotionDocument(entry.Document)
+		if err != nil {
 			item.Conflicts = append(item.Conflicts, "invalid_source_document")
 		}
 		createValues := entry.Document.Values
@@ -254,8 +268,10 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 				return work, nil
 			}
 		}
-		if _, err := validateValues(fields, createValues); err != nil {
+		if values, err := validateValues(fields, createValues); err != nil {
 			item.Conflicts = append(item.Conflicts, "incompatible_field_values")
+		} else if len(item.Conflicts) == 0 {
+			item.checkPromotionPayload(doc, values, Snapshot{})
 		}
 		if len(target.Choices) != 0 {
 			item.Conflicts = append(item.Conflicts, "choices_require_existing_draft")
@@ -390,7 +406,8 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	slices.Sort(merge.overrides)
 	item.LocalOverridePaths = merge.overrides
 	item.Conflicts = append(item.Conflicts, merge.conflicts...)
-	if doc, err := normalizePromotionDocument(work.document); err != nil {
+	doc, err := normalizePromotionDocument(work.document)
+	if err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_document_invalid")
 	} else {
 		draft := SaveDraftInput{ContentID: item.ContentID, TypeID: target.TypeID, ExpectedVersion: item.CurrentVersion}
@@ -402,8 +419,10 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 			return work, err
 		}
 	}
-	if _, err := validateValues(fields, work.document.Values); err != nil {
+	if values, err := validateValues(fields, work.document.Values); err != nil {
 		item.Conflicts = append(item.Conflicts, "merged_field_values_invalid")
+	} else if len(item.Conflicts) == 0 {
+		item.checkPromotionPayload(doc, values, local)
 	}
 	if translation != nil && len(item.Conflicts) == 0 {
 		if ok, err := chargePromotionTranslationFields(translation, fields, work.document.Values); err != nil {
@@ -416,6 +435,13 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 		item.Action = "unchanged"
 	}
 	return work, nil
+}
+
+func (item *ContentPromotionItem) checkPromotionPayload(doc ContentPromotionDocument, values []FieldValue, local Snapshot) {
+	local.Title, local.Slug, local.Body, local.Values = doc.Title, doc.Slug, doc.Body, values
+	if _, err := snapshotPayload(local); err != nil {
+		item.Conflicts = append(item.Conflicts, "snapshot_payload_limit")
+	}
 }
 
 func (s *Store) checkContentPromotionRoute(ctx context.Context, tx *sql.Tx, in ContentPromotionInput, target ContentPromotionTarget, item *ContentPromotionItem) error {

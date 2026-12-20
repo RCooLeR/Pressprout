@@ -188,12 +188,19 @@ For `list_queue_jobs`, `list_audit_log` and `list_backups`, pass `next` as `befo
 The page tree resource and `get_page_tree` return the full hierarchy and a page of unplaced groups.
 Pass `tree.outside_next` as `outside_after` to `get_page_tree` to continue. Stop when the response omits the cursor.
 
+For `list_webhooks` and `list_mail_templates`, pass each response's `next` value as
+`after` until the response omits `next`. The mail catalog repeats notification
+metadata on each page. Combine the `saved` entries by notification key before
+deciding that a locale uses its built-in text.
+
 ### MCP Resources, Prompts, Tool Profiles & Observability
 
 - **MCP Resources (`resources/list`, `resources/templates/list`, `resources/read`):** Permission-fenced live
-  JSON resources: `pressprout://site/overview`, `pressprout://types`, `pressprout://types/{id}/schema`,
+  JSON resources include `pressprout://site/overview`, `pressprout://types`, `pressprout://types/page/{after}`, `pressprout://types/{id}/schema`,
   `pressprout://writing-guides/{locale}`, `pressprout://page-tree`, `pressprout://articles/{id}`,
   `pressprout://diagnostics/logs`, and `pressprout://queue/overview`.
+  The overview's `content_types_next` and the type list's `next` are complete resource URIs.
+  Read the returned URI to get the next page until no URI remains.
 - **MCP Prompts (`prompts/list`, `prompts/get`):** Curated workflow prompts: `draft-article`,
   `translate-article`, `seo-audit`, `triage-404s`, and `site-health-check`.
 - **Tool Profiles (`X-Pressprout-MCP-Profile`):** Clients with tight tool-list budgets may send an optional

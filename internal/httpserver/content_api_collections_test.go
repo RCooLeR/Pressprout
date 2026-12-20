@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type collectionAPIFixture struct {
@@ -171,6 +171,61 @@ func TestContentAPICollectionsArchivePaginationAndPrivacy(t *testing.T) {
 	}
 	collectionRequest(t, api, "OPTIONS", "", "", 204)
 }
+func TestContentAPICollectionChoiceRoundTrip(t *testing.T) {
+	api, f, _ := newCollectionAPI(t)
+	options := []storage.FieldChoice{
+		{Value: "", Label: "Clear"}, {Value: "invalid\nvalue"},
+		{Value: strings.Repeat("a", 256)}, {Value: strings.Repeat("b", 257)},
+		{Value: strings.Repeat("я", content.MaxChoiceValueBytes/2)},
+	}
+	choices := []storage.PublicArchiveChoice{{Key: "species", Options: options[:2]}, {Key: "invalid\nkey", Options: options}}
+	for _, key := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		choices = append(choices, storage.PublicArchiveChoice{Key: key, Options: options})
+	}
+	row := storage.PublishedItem{ContentID: uuid.New(), Locale: "en", Path: "/cat", PublishedAt: time.Unix(100, 0).UTC()}
+	var got storage.ArchiveQuery
+	f.query = func(q storage.ArchiveQuery, ns, key string) (storage.PublicTypeCollection, error) {
+		got = q
+		page := storage.PublicTypeCollection{Label: "Pets", Choices: choices, Policy: 1}
+		if q.After == nil {
+			page.Items = []storage.PublishedItem{row, {ContentID: uuid.New()}}
+		}
+		return page, nil
+	}
+	read := func(query string) contentAPICollection {
+		t.Helper()
+		w := collectionRequest(t, api, "GET", "?"+query, "", 200)
+		var dto contentAPICollections
+		if err := json.Unmarshal(w.Body.Bytes(), &dto); err != nil || len(dto.Collections) != 1 {
+			t.Fatalf("archive projection: %v", err)
+		}
+		return dto.Collections[0]
+	}
+	discovery := read("path=%2Fanimals")
+	if discovery.IndexFilter != "" || len(discovery.Choices) != 8 || len(discovery.Choices[0].Options) != 3 || options[0].Value != "" {
+		t.Fatal("invalid choices leaked, valid choices lost or reader snapshot mutated")
+	}
+	for i, option := range discovery.Choices[0].Options {
+		if option.Value != options[i+2].Value {
+			t.Fatal("choice order or spelling changed")
+		}
+		params := url.Values{"path": {"/animals"}}
+		for _, choice := range discovery.Choices {
+			params.Set("filter."+choice.Key, option.Value)
+		}
+		page := read(params.Encode())
+		continuation, err := url.Parse(page.URL)
+		if err != nil || page.Next == "" {
+			t.Fatalf("missing collection continuation: %v", err)
+		}
+		read(continuation.RawQuery + "&after=" + page.Next)
+		if got.After == nil || got.After.ContentID != row.ContentID || len(got.ChoiceFilters) != 8 || got.ChoiceFilters["h"] != option.Value {
+			t.Fatalf("lost cursor or selectors with %d-byte option", len(option.Value))
+		}
+	}
+	collectionRequest(t, api, "GET", "?path=%2Fanimals&filter.a="+strings.Repeat("a", content.MaxChoiceValueBytes+1), "", 400)
+}
+
 func TestContentAPICollectionsRecheckWithdrawalAndChange(t *testing.T) {
 	for _, change := range []string{"withdraw", "epoch", "choices", "membership", "source", "theme"} {
 		t.Run(change, func(t *testing.T) {
@@ -181,7 +236,7 @@ func TestContentAPICollectionsRecheckWithdrawalAndChange(t *testing.T) {
 				calls++
 				page := storage.PublicTypeCollection{Label: "Pets", Policy: 1, Items: []storage.PublishedItem{}, Choices: []storage.PublicArchiveChoice{}}
 				if changed && calls == 2 && change == "choices" {
-					page.Choices = append(page.Choices, storage.PublicArchiveChoice{Key: "changed"})
+					page.Choices = append(page.Choices, storage.PublicArchiveChoice{Key: "changed", Options: []storage.FieldChoice{{Value: "cat"}}})
 				}
 				if changed && calls == 2 && change == "membership" {
 					page.Items = append(page.Items, storage.PublishedItem{ContentID: uuid.New(), Path: "/new", Title: "New"})

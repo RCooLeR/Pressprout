@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/google/uuid"
 )
 
 var (
@@ -157,7 +157,7 @@ func prepareDocumentationInput(in DocumentationImportInput) (preparedDocumentati
 		return result, ErrInvalid
 	}
 	for locale, choices := range in.Choices {
-		if !slices.Contains(in.Locales, locale) || len(choices) > 1024 {
+		if !slices.Contains(in.Locales, locale) || len(choices) > maxBodyChoices+1 {
 			return result, ErrInvalid
 		}
 		for key, choice := range choices {

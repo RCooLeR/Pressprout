@@ -279,11 +279,11 @@ func sharedDefinitions(fields []FieldDefinition, policies map[uuid.UUID]string) 
 	var shared []FieldDefinition
 	for _, field := range fields {
 		if policies[field.ID] == TranslationShared {
-			// An isolated edition has no translated controller values. The
-			// full localized snapshot enforces conditional requirements.
-			if field.Conditions != "" {
-				field.Conditions, field.Required = "", false
-			}
+			// Only the full localized snapshot can enforce visibility-dependent
+			// requirements. A hidden ancestor also waives its children's minima.
+			// Keep structural maxima and the one-layout-per-row invariant.
+			field.Conditions, field.Required = "", false
+			field.MinRows, field.LayoutMinRows = 0, 0
 			field.ConditionalDefaults = "" // An edition holds saved values, not editor insertion rules.
 			shared = append(shared, field)
 		}

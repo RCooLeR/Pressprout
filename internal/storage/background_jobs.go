@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
 const (
@@ -149,6 +151,18 @@ type QueueOverview struct {
 	OutboxPendingDiscovery int64             `json:"outbox_pending_discovery"`
 }
 
+func normalizedJobTimeout(seconds int) int {
+	if seconds <= 0 {
+		return DefaultBackgroundJobTimeout
+	}
+	return min(seconds, extension.MaxJobTimeoutSeconds)
+}
+
+// Timeout bounds persisted seconds before conversion to nanoseconds.
+func (job BackgroundJob) Timeout() time.Duration {
+	return time.Duration(normalizedJobTimeout(job.TimeoutSeconds)) * time.Second
+}
+
 func normalizeJobInput(in BackgroundJobInput, now time.Time) (BackgroundJobInput, error) {
 	if in.SiteID == uuid.Nil || strings.TrimSpace(in.JobType) == "" || len(in.JobType) > 128 {
 		return in, ErrInvalid
@@ -175,12 +189,7 @@ func normalizeJobInput(in BackgroundJobInput, now time.Time) (BackgroundJobInput
 	if in.MaxAttempts > 25 {
 		in.MaxAttempts = 25
 	}
-	if in.TimeoutSeconds <= 0 {
-		in.TimeoutSeconds = DefaultBackgroundJobTimeout
-	}
-	if in.TimeoutSeconds > 3600 {
-		in.TimeoutSeconds = 3600
-	}
+	in.TimeoutSeconds = normalizedJobTimeout(in.TimeoutSeconds)
 	if in.AvailableAt.IsZero() {
 		in.AvailableAt = now
 	} else {
@@ -946,9 +955,25 @@ func (s *Store) ReconcileModuleSchedules(ctx context.Context, siteID uuid.UUID, 
 	})
 }
 
+func (task ScheduledTask) interval() (time.Duration, error) {
+	// Internal tasks historically support shorter intervals than modules.
+	minimum := 10
+	if task.ModuleOwner != "" {
+		minimum = extension.MinScheduleIntervalSeconds
+	}
+	if task.IntervalSeconds < minimum || task.IntervalSeconds > extension.MaxScheduleIntervalSeconds {
+		return 0, fmt.Errorf("%w: interval_seconds must be between %d and %d", ErrInvalid, minimum, extension.MaxScheduleIntervalSeconds)
+	}
+	return time.Duration(task.IntervalSeconds) * time.Second, nil
+}
+
 func (s *Store) upsertScheduledTask(ctx context.Context, tx *sql.Tx, task ScheduledTask) error {
-	if task.SiteID == uuid.Nil || task.TaskKey == "" || task.JobType == "" || task.IntervalSeconds < 10 {
+	if task.SiteID == uuid.Nil || task.TaskKey == "" || task.JobType == "" {
 		return ErrInvalid
+	}
+	interval, err := task.interval()
+	if err != nil {
+		return err
 	}
 	if task.Queue == "" {
 		task.Queue = "default"
@@ -959,19 +984,14 @@ func (s *Store) upsertScheduledTask(ctx context.Context, tx *sql.Tx, task Schedu
 	if task.MaxAttempts > 25 {
 		task.MaxAttempts = 25
 	}
-	if task.TimeoutSeconds <= 0 {
-		task.TimeoutSeconds = DefaultBackgroundJobTimeout
-	}
-	if task.TimeoutSeconds > 3600 {
-		task.TimeoutSeconds = 3600
-	}
+	task.TimeoutSeconds = normalizedJobTimeout(task.TimeoutSeconds)
 	now, err := s.outboxNow(ctx, tx)
 	if err != nil {
 		return err
 	}
 	nextRun := task.NextRunAt
 	if nextRun.IsZero() {
-		nextRun = now.Add(time.Duration(task.IntervalSeconds) * time.Second)
+		nextRun = now.Add(interval)
 	}
 	q := `INSERT INTO scheduled_tasks(site_id,task_key,module_owner,job_type,queue,interval_seconds,max_attempts,timeout_seconds,enabled,next_run_at,updated_at)
 			VALUES (?,?,?,?,?,?,?,?,?,?,?)`
@@ -1079,6 +1099,10 @@ func (s *Store) DispatchDueScheduledTasks(ctx context.Context, siteID uuid.UUID)
 			return err
 		}
 		for _, t := range due {
+			interval, err := t.interval()
+			if err != nil {
+				return err
+			}
 			job, created, err := s.EnqueueJobTx(ctx, tx, BackgroundJobInput{
 				SiteID:         siteID,
 				Queue:          t.Queue,
@@ -1096,7 +1120,7 @@ func (s *Store) DispatchDueScheduledTasks(ctx context.Context, siteID uuid.UUID)
 			if !created {
 				outcome = "deduped"
 			}
-			nextRun := now.Add(time.Duration(t.IntervalSeconds) * time.Second)
+			nextRun := now.Add(interval)
 			if _, err := tx.ExecContext(ctx, s.bind(`UPDATE scheduled_tasks SET next_run_at=?,last_run_at=?,last_job_id=?,last_outcome=?,updated_at=?
 				WHERE site_id=? AND task_key=?`), nextRun, now, s.id(job.JobID), outcome, now, s.id(siteID), t.TaskKey); err != nil {
 				return err

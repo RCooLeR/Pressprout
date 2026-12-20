@@ -39,7 +39,7 @@ var (
 const (
 	// maxDesignEntries bounds the body's design map: every block of a full
 	// document and as many flexible rows.
-	maxDesignEntries  = 2 * maxBlocks
+	maxDesignEntries  = 2 * MaxBlocks
 	maxDesignElements = 32
 )
 

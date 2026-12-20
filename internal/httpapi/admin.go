@@ -889,7 +889,11 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale),
 		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
+	info["max_terms_per_revision"] = storage.MaxTermsPerRevision
+	info["max_library_offset"] = storage.MaxLibraryOffset
 	info["site_languages"] = a.siteLanguagesInfo(r)
+	info["max_schema_transfer_bytes"] = storage.MaxSchemaTransferBytes
+	info["max_field_group_transfer_bytes"] = storage.MaxFieldGroupTransferBytes
 	if p.Allows(access.ReadDraft, p.Locale) {
 		if preview := a.seoPreviewInfo(r, p.Locale); preview != nil {
 			info["seo_preview"] = preview

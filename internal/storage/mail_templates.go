@@ -49,26 +49,36 @@ func validMailTemplateKey(site uuid.UUID, notification, locale string) bool {
 	return site != uuid.Nil && known && templates.ValidLocale(locale)
 }
 
-// MailTemplates lists a site's saved templates by notification and locale.
-func (s *Store) MailTemplates(ctx context.Context, site uuid.UUID) ([]MailTemplate, error) {
+// MailTemplates loads summaries only. The editor reads a body by its exact key.
+func (s *Store) MailTemplates(ctx context.Context, site uuid.UUID, after string) (HistoryPage[MailTemplate], error) {
+	var empty HistoryPage[MailTemplate]
 	if site == uuid.Nil {
-		return nil, ErrInvalid
+		return empty, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind("SELECT "+mailTemplateColumns+
-		" FROM mail_templates WHERE site_id=? ORDER BY notification,locale LIMIT 1000"), s.id(site))
+	query := "SELECT notification,locale,subject,'',version,updated_at,updated_by FROM mail_templates WHERE site_id=?"
+	args := []any{s.id(site)}
+	if after != "" {
+		notification, locale, ok := strings.Cut(after, ":")
+		if !ok || !validMailTemplateKey(site, notification, locale) {
+			return empty, ErrInvalid
+		}
+		query += " AND (notification>? OR (notification=? AND locale>?))"
+		args = append(args, notification, notification, locale)
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY notification,locale LIMIT ?"), append(args, InventoryPageSize+1)...)
 	if err != nil {
-		return nil, err
+		return empty, err
 	}
 	defer rows.Close()
 	saved := make([]MailTemplate, 0)
 	for rows.Next() {
 		t, err := scanMailTemplate(rows)
 		if err != nil {
-			return nil, err
+			return empty, err
 		}
 		saved = append(saved, t)
 	}
-	return saved, rows.Err()
+	return inventoryPage(saved, func(t MailTemplate) string { return t.Notification + ":" + t.Locale }), rows.Err()
 }
 
 // MailTemplate reads one saved template, or ErrNotFound when the built-in text applies.

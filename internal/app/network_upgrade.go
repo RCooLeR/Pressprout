@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"io"
+	"math"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,7 +23,7 @@ import (
 )
 
 const (
-	maxNetworkUpgradeTargets     = 1000
+	maxNetworkTargetPathBytes    = 4096
 	networkUpgradeRebuildBatches = 16
 )
 
@@ -44,14 +47,11 @@ func networkUpgradeCommand(output io.Writer) *cli.Command {
 			if c.NArg() != 0 {
 				return errors.New("network upgrade takes named options only")
 			}
-			config, err := readBoundedTextFile(c.String("targets-file"), 1<<20)
+			file, err := os.Open(c.String("targets-file"))
 			if err != nil {
 				return errors.New("could not read the network upgrade target manifest")
 			}
-			targets, err := parseNetworkUpgradeTargets([]byte(config))
-			if err != nil {
-				return err
-			}
+			defer file.Close()
 			primary, err := openCommandStore(ctx, c)
 			if err != nil {
 				return errors.New("could not connect to the primary installation")
@@ -68,6 +68,10 @@ func networkUpgradeCommand(output io.Writer) *cli.Command {
 			entries, err := primary.NetworkDirectorySnapshot(ctx, receipt.SiteID)
 			if err != nil {
 				return errors.New("an enabled primary network directory is required")
+			}
+			targets, err := readNetworkUpgradeTargets(file, len(entries))
+			if err != nil {
+				return err
 			}
 			selected, err := selectNetworkUpgradeSites(entries, receipt.SiteID, targets)
 			if err != nil {
@@ -93,19 +97,37 @@ func networkUpgradeCommand(output io.Writer) *cli.Command {
 	}
 }
 
-func parseNetworkUpgradeTargets(raw []byte) (map[uuid.UUID]networkUpgradeTarget, error) {
-	var document struct {
-		Sites []networkUpgradeTarget `json:"sites"`
+// Decode one target at a time. The directory snapshot bounds the target count.
+// Allow for JSON escaping of a full path and retain the old whitespace allowance.
+func readNetworkUpgradeTargets(reader io.Reader, sites int) (map[uuid.UUID]networkUpgradeTarget, error) {
+	const allowance, perTarget = 1 << 20, 6*maxNetworkTargetPathBytes + 512
+	if sites < 0 || int64(sites) > (math.MaxInt64-allowance-1)/perTarget {
+		return nil, errors.New("invalid network directory size")
 	}
-	if err := jsonv2.Unmarshal(raw, &document, jsonv2.RejectUnknownMembers(true)); err != nil || document.Sites == nil {
-		return nil, errors.New("the target manifest must contain one JSON object with a sites array and known fields")
+	input := &io.LimitedReader{R: reader, N: allowance + int64(sites)*perTarget + 1}
+	decoder := jsontext.NewDecoder(input)
+	invalid := errors.New("the target manifest must contain one JSON object with a sites array and known fields")
+	expect := func(kind byte) bool {
+		token, err := decoder.ReadToken()
+		return err == nil && byte(token.Kind()) == kind
 	}
-	if len(document.Sites) > maxNetworkUpgradeTargets {
-		return nil, errors.New("the target manifest exceeds the site limit")
+	if !expect('{') {
+		return nil, invalid
 	}
-	targets := make(map[uuid.UUID]networkUpgradeTarget, len(document.Sites))
-	for _, target := range document.Sites {
-		if target.SiteID == uuid.Nil || len(target.DSNFile) > 4096 ||
+	name, err := decoder.ReadToken()
+	if err != nil || name.Kind() != '"' || name.String() != "sites" || !expect('[') {
+		return nil, invalid
+	}
+	targets := make(map[uuid.UUID]networkUpgradeTarget)
+	for decoder.PeekKind() != ']' {
+		if len(targets) >= sites {
+			return nil, errors.New("the target manifest has more entries than the network directory")
+		}
+		var target networkUpgradeTarget
+		if err := jsonv2.UnmarshalDecode(decoder, &target, jsonv2.RejectUnknownMembers(true)); err != nil {
+			return nil, invalid
+		}
+		if target.SiteID == uuid.Nil || len(target.DSNFile) > maxNetworkTargetPathBytes ||
 			strings.ContainsAny(target.DSNFile, "\x00\r\n") || !filepath.IsAbs(target.DSNFile) {
 			return nil, errors.New("each target needs a nonzero site UUID and an absolute DSN file path")
 		}
@@ -118,6 +140,12 @@ func parseNetworkUpgradeTargets(raw []byte) (map[uuid.UUID]networkUpgradeTarget,
 			return nil, errors.New("the target manifest repeats a site UUID")
 		}
 		targets[target.SiteID] = target
+	}
+	if !expect(']') || !expect('}') {
+		return nil, invalid
+	}
+	if _, err := decoder.ReadToken(); err != io.EOF || input.N == 0 {
+		return nil, invalid
 	}
 	return targets, nil
 }

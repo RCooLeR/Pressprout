@@ -70,7 +70,7 @@ func (a *API) fieldGroup(w http.ResponseWriter, r *http.Request, p access.Princi
 			return
 		}
 		var input fieldGroupInput
-		if !decode(w, r, &input, storage.MaxJSONBytes) {
+		if !decode(w, r, &input, storage.MaxFieldGroupTransferBytes) {
 			return
 		}
 		// The operator CLI (options define and its taxonomy and user siblings) refuses a

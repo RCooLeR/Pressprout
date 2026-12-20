@@ -118,9 +118,9 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 		t.Fatalf("expected 1 deduplicated webhook job, got %+v err=%v", queued, err)
 	}
 
-	list, err := store.ListWebhooks(ctx, site)
-	if err != nil || len(list) != 1 {
-		t.Fatalf("ListWebhooks = %d, err=%v", len(list), err)
+	list, err := store.ListWebhooks(ctx, site, "")
+	if err != nil || len(list.Items) != 1 || list.Next != "" {
+		t.Fatalf("ListWebhooks = %d, err=%v", len(list.Items), err)
 	}
 	if err := store.RecordWebhookDelivery(ctx, site, OutboundWebhookDelivery{
 		WebhookID: hook.WebhookID, EventName: "webhook.test", StatusCode: 200, DurationMS: 45, Outcome: "delivered",
@@ -133,6 +133,36 @@ func TestWebhooksAndAuditFeedContract(t *testing.T) {
 	}
 	if err := store.DeleteWebhook(ctx, site, hook.WebhookID); err != nil {
 		t.Fatalf("DeleteWebhook: %v", err)
+	}
+	// Fill an independent site with equal timestamps to force the ID tie-break.
+	inventory := uuid.New()
+	stamp := time.Now().UTC().Truncate(time.Microsecond)
+	want := make(map[uuid.UUID]bool)
+	var values []string
+	var args []any
+	for range InventoryPageSize + 1 {
+		id := uuid.New()
+		want[id] = true
+		values = append(values, "(?,?,?,?,?,?,?,?,?)")
+		args = append(args, store.id(inventory), store.id(id), "Hook", "https://example.com/hook", `["content.published"]`, "", false, stamp, stamp)
+	}
+	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO outbound_webhooks(site_id,webhook_id,name,target_url,events_json,secret_hmac,enabled,created_at,updated_at) VALUES `+strings.Join(values, ",")), args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after := ""
+	for _, size := range []int{InventoryPageSize, 1} {
+		page, err := store.ListWebhooks(ctx, inventory, after)
+		if err != nil || len(page.Items) != size || (page.Next != "") != (size == InventoryPageSize) {
+			t.Fatalf("webhook page: %d items, next=%q, %v", len(page.Items), page.Next, err)
+		}
+		for _, item := range page.Items {
+			if !want[item.WebhookID] {
+				t.Fatal("repeated or unexpected webhook")
+			}
+			delete(want, item.WebhookID)
+		}
+		after = page.Next
 	}
 
 	auditEntries, err := store.ListAuditEntries(ctx, site, "", 20)

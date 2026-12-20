@@ -146,6 +146,20 @@ func TestConsentStorageContract(t *testing.T) {
 	if _, err = adapter.Record(ctx, policy, old, old.DecidedAt); err != nil {
 		t.Fatal(err)
 	}
+	for _, window := range []struct {
+		from, until time.Time
+		total       int64
+	}{
+		{old.DecidedAt, now, 1},
+		{now, now.Add(time.Microsecond), 1},
+		{old.DecidedAt, now.Add(time.Microsecond), 2},
+		{now.Add(time.Microsecond), now.Add(time.Hour), 0},
+	} {
+		got, err := s.ConsentReceiptsBetween(ctx, contractSite, window.from, window.until)
+		if err != nil || got.Total != window.total || got.Analytics != got.Total {
+			t.Fatalf("consent window %+v: %+v %v", window, got, err)
+		}
+	}
 	if _, err = s.PruneConsent(ctx, contractSite); err != nil {
 		t.Fatal(err)
 	}

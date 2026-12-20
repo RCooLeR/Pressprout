@@ -65,7 +65,7 @@ func (a *API) mailTemplates(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !mailOperator(w, p) {
 		return
 	}
-	saved, err := a.store.MailTemplates(r.Context(), p.SiteID)
+	page, err := a.store.MailTemplates(r.Context(), p.SiteID, r.URL.Query().Get("after"))
 	if err != nil {
 		failure(w, err)
 		return
@@ -75,9 +75,8 @@ func (a *API) mailTemplates(w http.ResponseWriter, r *http.Request, p access.Pri
 	for _, n := range templates.Notifications() {
 		summary := mailTemplateSummary{Key: n.Key, Variables: n.Variables, Audience: n.Audience, Optional: n.Optional,
 			BuiltInLocales: n.BuiltInLocales(), Saved: []storage.MailTemplate{}}
-		for _, t := range saved {
+		for _, t := range page.Items {
 			if t.Notification == n.Key {
-				t.Body = ""
 				summary.Saved = append(summary.Saved, t)
 				locales = append(locales, t.Locale)
 			}
@@ -86,7 +85,11 @@ func (a *API) mailTemplates(w http.ResponseWriter, r *http.Request, p access.Pri
 		summaries = append(summaries, summary)
 	}
 	slices.Sort(locales)
-	writeJSON(w, http.StatusOK, map[string]any{"notifications": summaries, "locales": slices.Compact(locales)})
+	result := map[string]any{"notifications": summaries, "locales": slices.Compact(locales)}
+	if page.Next != "" {
+		result["next"] = page.Next
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 type mailTemplateView struct {

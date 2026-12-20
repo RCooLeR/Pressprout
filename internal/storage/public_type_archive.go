@@ -45,6 +45,9 @@ func (s *Store) ReadPublishedTypeCollection(ctx context.Context, q ArchiveQuery,
 }
 
 func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery, namespace, key string, includeChoices bool) (PublicTypeCollection, error) {
+	if q.RelatedTo != uuid.Nil && (q.Limit < 2 || q.After != nil || q.AttachedPage || q.ArchiveSlug != "") {
+		return PublicTypeCollection{}, ErrInvalid
+	}
 	if q.SiteID == uuid.Nil || q.HostID == uuid.Nil || q.TypeID != uuid.Nil || q.Filter != nil ||
 		len(namespace) == 0 || len(namespace) > 64 || len(key) == 0 || len(key) > 64 || !portableText(namespace+key) {
 		return PublicTypeCollection{}, ErrInvalid
@@ -128,6 +131,12 @@ func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery,
 		if len(public) == 0 {
 			return PublicTypeCollection{}, ErrNotFound
 		}
+	}
+	// Establish type eligibility before excluding the source so a one-item
+	// type still produces an available, empty related collection.
+	if q.RelatedTo != uuid.Nil {
+		rows = slices.DeleteFunc(rows, func(row PublishedItem) bool { return row.ContentID == q.RelatedTo })
+		rows = rows[:min(len(rows), q.Limit-1)]
 	}
 	if len(rows) != 0 || includeChoices {
 		if policy == 0 {
@@ -266,8 +275,10 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 		WHERE p.site_id=? AND p.content_id IN (` + strings.Repeat("?,", len(items)-1) + "?)"
 	args := []any{s.id(q.SiteID)}
 	type card struct {
-		schema int64
-		raw    []byte
+		schema  int64
+		raw     []byte
+		visible map[uuid.UUID]FieldDefinition
+		values  []FieldValue
 	}
 	cards := make(map[uuid.UUID]card, len(items))
 	index := make(map[uuid.UUID]*PublishedItem, len(items))
@@ -307,6 +318,7 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 	if fieldColumn == "NULL" {
 		return nil
 	}
+	targets := make(articleTargets)
 	for i := range items {
 		item := &items[i]
 		data := cards[item.ContentID]
@@ -335,7 +347,22 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 		if err != nil {
 			return err
 		}
-		item.Fields, err = s.projectRevisionThemeFields(ctx, tx, *item, data.schema, policy, visible, active, values)
+		targets.collect(visible, values)
+		data.raw, data.visible, data.values = nil, visible, values
+		cards[item.ContentID] = data
+	}
+	// All cards share one archive snapshot, host and locale. Each card
+	// still applies its own retained field policy and reference order.
+	if err := s.resolveArticleTargets(ctx, tx, items[0], targets); err != nil {
+		return err
+	}
+	for i := range items {
+		item := &items[i]
+		data := cards[item.ContentID]
+		if len(data.visible) == 0 {
+			continue
+		}
+		item.Fields, err = s.projectRevisionThemeFields(ctx, tx, *item, data.schema, policy, data.visible, active, data.values, targets)
 		if err != nil {
 			return err
 		}

@@ -84,7 +84,7 @@ func runFieldGroupCommand(ctx context.Context, c *cli.Command, output io.Writer,
 		if expected < 0 {
 			return errors.New("expected-version must be nonnegative")
 		}
-		input, err := readBoundedTextFile(c.String("file"), storage.MaxJSONBytes)
+		input, err := readBoundedTextFile(c.String("file"), storage.MaxFieldGroupTransferBytes)
 		if err != nil {
 			return fmt.Errorf("read field group definition: %w", err)
 		}
@@ -200,8 +200,8 @@ type optionPageInput struct {
 
 func decodeOptionPageInput(raw []byte) (optionPageInput, error) {
 	var input optionPageInput
-	if len(raw) > storage.MaxJSONBytes {
-		return optionPageInput{}, errors.New("field group definition exceeds 2 MiB")
+	if len(raw) > storage.MaxFieldGroupTransferBytes {
+		return optionPageInput{}, fmt.Errorf("field group definition exceeds %d bytes", storage.MaxFieldGroupTransferBytes)
 	}
 	if err := jsonv2.Unmarshal(raw, &input, jsonv2.RejectUnknownMembers(true)); err != nil {
 		return optionPageInput{}, fmt.Errorf("read field group definition: %w", err)

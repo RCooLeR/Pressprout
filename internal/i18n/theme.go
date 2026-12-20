@@ -2,9 +2,11 @@
 package i18n
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"fmt"
+	"io"
 	"iter"
 	"maps"
 	"math"
@@ -16,12 +18,14 @@ import (
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
+
+	"github.com/RCooLeR/Pressprout/internal/themelimits"
 )
 
 const (
-	MaxLocales      = 32
-	maxCatalogBytes = 64 << 10
-	maxMessages     = 512
+	MaxLocales = themelimits.Entries
+	// Reserve space for keys, maps and compiled forms even for empty translations.
+	messageOverhead = 256
 	maxTextBytes    = 4096
 	maxOutputBytes  = 32 << 10
 	maxArguments    = 8
@@ -40,6 +44,7 @@ type argument struct {
 }
 
 type phrase struct {
+	cost   int
 	forms  map[plural.Form][]argument
 	count  int
 	plural bool
@@ -62,39 +67,80 @@ func ParseLocale(raw string) (language.Tag, error) {
 // Overlay adds a single release's catalog. By logical key, a child replaces
 // the whole message for the same locale and keeps the remaining parent messages.
 func (c Catalogs) Overlay(filename string, raw []byte) error {
+	if c == nil {
+		return fmt.Errorf("catalogs must be initialized")
+	}
 	name, ok := strings.CutSuffix(filename, ".json")
 	tag, err := ParseLocale(name)
 	if !ok || err != nil || tag.String() != name {
 		return fmt.Errorf("catalog filename %q must use a canonical BCP 47 tag and .json", filename)
 	}
-	if len(raw) > maxCatalogBytes {
-		return fmt.Errorf("catalog %q exceeds %d bytes", filename, maxCatalogBytes)
+	if len(raw) > themelimits.FileBytes {
+		return fmt.Errorf("catalog %q exceeds %d bytes", filename, themelimits.FileBytes)
 	}
-	var input map[string]jsontext.Value
-	if err := json.Unmarshal(raw, &input); err != nil || input == nil || len(input) > maxMessages {
-		return fmt.Errorf("catalog %q must be an unambiguous JSON object with at most %d messages", filename, maxMessages)
+	if _, present := c[tag]; !present && len(c) >= MaxLocales {
+		return fmt.Errorf("inherited catalogs exceed %d locales", MaxLocales)
 	}
-	resolved := maps.Clone(c[tag])
-	if resolved == nil {
-		resolved = make(map[string]phrase)
+	// Charge the effective catalogs across all locales. An override releases its
+	// previous cost, including when a child replaces a large inherited phrase.
+	remaining := themelimits.PackageBytes
+	for locale, catalog := range c {
+		if locale == tag {
+			continue
+		}
+		for _, message := range catalog {
+			remaining -= message.cost
+		}
 	}
-	for _, key := range slices.Sorted(maps.Keys(input)) {
+	input := jsontext.NewDecoder(bytes.NewReader(raw))
+	if start, err := input.ReadToken(); err != nil || start.Kind() != '{' {
+		return fmt.Errorf("catalog %q must be a JSON object", filename)
+	}
+	resolved := make(map[string]phrase)
+	charge := func(key string, message phrase) error {
+		if message.cost > remaining {
+			return fmt.Errorf("catalog %q exceeds the shared %d-byte theme message budget", filename, themelimits.PackageBytes)
+		}
+		remaining -= message.cost
+		resolved[key] = message
+		return nil
+	}
+	for input.PeekKind() != '}' {
+		name, err := input.ReadToken()
+		if err != nil || name.Kind() != '"' {
+			return fmt.Errorf("catalog %q requires distinct message keys", filename)
+		}
+		key := name.String()
 		if len(key) > 128 || !messageKey.MatchString(key) {
 			return fmt.Errorf("catalog %q has an invalid namespaced message key", filename)
 		}
-		message, err := parsePhrase(input[key])
+		value, err := input.ReadValue()
 		if err != nil {
 			return fmt.Errorf("catalog %q message %q: %w", filename, key, err)
 		}
-		resolved[key] = message
+		message, err := parsePhrase(value)
+		if err != nil {
+			return fmt.Errorf("catalog %q message %q: %w", filename, key, err)
+		}
+		message.cost = messageOverhead + len(key) + len(value)
+		if err := charge(key, message); err != nil {
+			return err
+		}
 	}
-	if len(resolved) > maxMessages {
-		return fmt.Errorf("inherited catalog %q exceeds %d messages", filename, maxMessages)
+	if _, err := input.ReadToken(); err != nil {
+		return fmt.Errorf("catalog %q: %w", filename, err)
+	}
+	if _, err := input.ReadToken(); err != io.EOF {
+		return fmt.Errorf("catalog %q must contain exactly one JSON object", filename)
+	}
+	for key, inherited := range c[tag] {
+		if _, replaced := resolved[key]; !replaced {
+			if err := charge(key, inherited); err != nil {
+				return err
+			}
+		}
 	}
 	c[tag] = resolved
-	if len(c) > MaxLocales {
-		return fmt.Errorf("inherited catalogs exceed %d locales", MaxLocales)
-	}
 	return nil
 }
 

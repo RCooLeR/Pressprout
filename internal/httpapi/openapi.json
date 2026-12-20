@@ -9287,10 +9287,12 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary": "List the notifications sent by mail, their variables, built-in languages and the site's saved templates",
+        "summary": "List notifications and one page of saved mail template overrides",
+        "parameters": [{"name":"after","in":"query","schema":{"type":"string"},"description":"Pass next from the previous response to continue the saved overrides."}],
         "responses": {
           "200": {"description":"Notifications and saved template versions (bodies omitted)","content":{"application/json":{"schema":{
             "type":"object","required":["notifications","locales"],"properties":{
+              "next":{"type":"string","description":"Continuation of the saved overrides, omitted after the final page."},
               "notifications":{"type":"array","items":{"type":"object","required":["key","variables","audience","built_in_locales","saved"],"properties":{
                 "key":{"type":"string"},"variables":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateVariable"}},
                 "audience":{"type":"string","enum":["recovery","pending-address","previous-address","account","site","form"],"description":"Who receives it: the recovery address, a recovery address waiting for confirmation, the replaced recovery address, the account (notification address or recovery address), the administration address, or a form's notification address."},
@@ -12112,7 +12114,8 @@
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
         "summary": "List site outbound webhook subscriptions",
-        "responses": {"200": {"description": "Webhook list"}, "default": {"$ref": "#/components/responses/Problem"}}
+        "parameters": [{"name":"after","in":"query","schema":{"type":"string"},"description":"Pass next from the previous response."}],
+        "responses": {"200": {"description": "Webhook subscriptions, newest first. Continue with next when present.", "content":{"application/json":{"schema":{"type":"object","required":["supported_events","items"],"properties":{"supported_events":{"type":"array","items":{"type":"string"}},"items":{"type":"array","items":{"type":"object"}},"next":{"type":"string"}}}}}}, "default": {"$ref": "#/components/responses/Problem"}}
       },
       "post": {
         "operationId": "createWebhook",
@@ -13548,8 +13551,10 @@
           "admin_mcp": "unsupported"
         },
         "summary": "List the current account's live sessions",
+        "parameters": [{"name":"after","in":"query","schema":{"type":"string"},"description":"Pass next from the previous response. Restart the list if the session expires."}],
         "responses": {
-          "200":{"description":"This session first, then by expiry, at most 100.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+          "200":{"description":"This session first, then by expiry. Continue with next when present.","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{
+            "next":{"type":"string"},
             "items":{"type":"array","items":{"type":"object","required":["id","signed_in_at","expires_at","current"],"properties":{
               "id":{"type":"string","description":"An opaque name for the session while it lives; never a credential."},
               "signed_in_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},
@@ -14804,7 +14809,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000001
             },
             "description": "Selects the numbered list and its page, from 1. A page past the end returns no items and the total."
           },
@@ -14859,7 +14864,7 @@
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Numbered list only. Articles whose list date falls in this UTC month: the publication instant, the due instant of a pending schedule for an unpublished article, otherwise when the draft was saved."
+            "description": "Numbered list only. The article's local month in the site time zone follows the publication instant, the pending due instant of an unpublished article, or the draft's save time."
           },
           {
             "name": "orderby",
@@ -15299,8 +15304,13 @@
           }
         },
         "summary": "Count the article list's status views and list its filter choices",
-        "description": "Requires draft read access. Counts and choices cover active articles within the caller's grant, narrowed by the type and locale filters. The trash count is present only for accounts with publication access. Authors are capped at 200, months at 240 and categories at 500. Personal keys and general delegated MCP require this independent exact read operation and the owner's current draft reading rights. The owner's and key's language restrictions apply before SQL selection, pagination, totals and filter choices. Native publication rights remain required to view Trash or redirect-destination mode. The real consenting actor determines Mine counts. This read permission grants no create, save, publish, schedule, trash or restore mutation. Existing selected-article MCP grants do not gain collection access. Private results are bounded to 8 MiB and fenced against current issuing credential, owner rights, revocation, expiry and restore epoch before release.",
+        "description": "Requires draft read access. Counts and choices cover active articles within the caller's grant, narrowed by the type and locale filters. The trash count is present only for accounts with publication access. Each page includes up to 200 authors, 240 months and 500 categories. Supply next as after to continue the remaining choices with the same scope. Personal keys and general delegated MCP require this independent exact read operation and the owner's current draft reading rights. The owner's and key's language restrictions apply before SQL selection, pagination, totals and filter choices. Native publication rights remain required to view Trash or redirect-destination mode. The real consenting actor determines Mine counts. This read permission grants no create, save, publish, schedule, trash or restore mutation. Existing selected-article MCP grants do not gain collection access. Private results are bounded to 8 MiB and fenced against current issuing credential, owner rights, revocation, expiry and restore epoch before release.",
         "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {"type":"string","maxLength":2048}
+          },
           {
             "name": "type_key",
             "in": "query",
@@ -20585,6 +20595,7 @@
         "properties": {
           "items": {"type":"array","items":{"$ref":"#/components/schemas/ArticleLibraryItem"}},
           "total": {"type":"integer","format":"int64"},
+          "max_page": {"type":"integer","description":"Last reachable page when the offset limit applies. Narrow filters to browse more."},
           "page": {"type":"integer"},
           "per_page": {"type":"integer"}
         }
@@ -20600,7 +20611,8 @@
             "trash":{"type":"integer","format":"int64"}}},
           "authors": {"type":"array","items":{"type":"object","required":["user_id","username"],
             "properties":{"user_id":{"type":"string","format":"uuid"},"username":{"type":"string"}}}},
-          "months": {"type":"array","description":"YYYY-MM in UTC, newest first.","items":{"type":"string"}},
+          "months": {"type":"array","description":"YYYY-MM in the site time zone, newest first.","items":{"type":"string"}},
+          "next": {"type":"string","description":"Opaque continuation for the remaining choices."},
           "locales": {"type":"array","items":{"type":"string"}},
           "categories": {"type":"array","items":{"type":"object","required":["term_id","labels"],"properties":{
             "term_id":{"type":"string","format":"uuid"},
@@ -22046,6 +22058,10 @@
       "Session": {
         "type": "object",
         "properties": {
+          "max_terms_per_revision": {"type":"integer","minimum":1,"description":"Maximum combined categories and tags assigned to a revision."},
+          "max_schema_transfer_bytes": {"type":"integer","minimum":1,"description":"Maximum size of the complete schema transfer envelope in bytes."},
+          "max_field_group_transfer_bytes": {"type":"integer","minimum":1,"description":"Maximum size of the complete private field group transfer envelope in bytes."},
+          "max_library_offset": {"type":"integer","minimum":0,"description":"Largest start offset of a numbered article page."},
           "site_dates": {
             "type": "object",
             "description": "The public part of the General settings: the site's time zone, date and time formats and week start.",

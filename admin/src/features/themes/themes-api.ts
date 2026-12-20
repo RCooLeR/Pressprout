@@ -1,6 +1,7 @@
 // The theme endpoints the Appearance screens read and write. Every request takes an abort signal;
 // the screens abort on unmount and when a newer request replaces an older one.
 import {api} from "../../api";
+import {catalogPages} from "../../desk/catalog-pages";
 import type {Article, JSONInteger, ThemeRelease, ThemeSelection} from "../../api";
 
 export type {ThemeRelease, ThemeSelection};
@@ -48,19 +49,9 @@ export interface ThemeActivation {
   activated_at?: string;
 }
 
-/** The catalog is small (one directory per release); read every page, 100 at a time. */
+/** Rollback checks require the complete installed catalog. */
 export async function loadAllReleases(signal: AbortSignal): Promise<ThemeRelease[]> {
-  const releases: ThemeRelease[] = [];
-  let after = "";
-  for (let page = 0; page < 50; page++) {
-    const query = new URLSearchParams({limit: "100"});
-    if (after) query.set("after", after);
-    const result = await api<{items: ThemeRelease[]; next?: string}>(`${releasesPath}?${query}`, "GET", undefined, undefined, signal);
-    releases.push(...result.items);
-    if (!result.next) break;
-    after = result.next;
-  }
-  return releases;
+  return catalogPages<ThemeRelease>(releasesPath, signal);
 }
 
 function releaseAddress(release: ThemeRelease, suffix = "") {

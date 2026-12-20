@@ -440,7 +440,7 @@ func (s *Service) GoogleDashboard(ctx context.Context, siteID uuid.UUID, publicO
 	dash := GoogleDashboard{
 		Connection: view,
 		Days:       days,
-		FirstParty: s.firstPartyStats(ctx, siteID, ProviderGoogle, days),
+		FirstParty: s.firstPartyStats(ctx, siteID, ProviderGoogle, days, s.siteToday(ctx, siteID)),
 	}
 	rangeKey := fmt.Sprintf("%dd", days)
 
@@ -554,7 +554,7 @@ func (s *Service) MicrosoftDashboard(ctx context.Context, siteID uuid.UUID, publ
 	dash := MicrosoftDashboard{
 		Connection: view,
 		Days:       days,
-		FirstParty: s.firstPartyStats(ctx, siteID, ProviderMicrosoft, days),
+		FirstParty: s.firstPartyStats(ctx, siteID, ProviderMicrosoft, days, s.siteToday(ctx, siteID)),
 	}
 	conn, err := s.store.ReadAnalyticsProviderConnection(ctx, siteID, ProviderMicrosoft)
 	if err != nil {
@@ -626,10 +626,11 @@ func (s *Service) GenericDashboard(ctx context.Context, siteID uuid.UUID, provid
 	if err != nil {
 		return GenericProviderDashboard{}, err
 	}
+	today := s.siteToday(ctx, siteID)
 	dash := GenericProviderDashboard{
 		Connection: view,
 		Days:       days,
-		FirstParty: s.firstPartyStats(ctx, siteID, provider, days),
+		FirstParty: s.firstPartyStats(ctx, siteID, provider, days, today),
 	}
 	conn, err := s.store.ReadAnalyticsProviderConnection(ctx, siteID, provider)
 	if err != nil {
@@ -649,8 +650,13 @@ func (s *Service) GenericDashboard(ctx context.Context, siteID uuid.UUID, provid
 	}
 
 	rangeKey := liveRangeKey(conn, days, tagID, tagDest)
+	if provider == ProviderPlausible {
+		// Invalidate old preset reports without creating a cache row for every date.
+		rangeKey = liveRangeKey(conn, days, tagID, "custom/"+today.Location().String()+"/"+tagDest)
+	}
 	var cached ExternalLiveStats
-	if !forceRefresh && s.readCache(ctx, siteID, provider, "live", rangeKey, &cached) {
+	if !forceRefresh && s.readCache(ctx, siteID, provider, "live", rangeKey, &cached) &&
+		(provider != ProviderPlausible || !today.IsZero() && !cached.FetchedAt.Before(today)) {
 		cached.Cached = true
 		dash.Live = &cached
 		return dash, nil
@@ -669,7 +675,7 @@ func (s *Service) GenericDashboard(ctx context.Context, siteID uuid.UUID, provid
 			if domain == "" {
 				domain = tagID
 			}
-			fresh, fetchErr = s.FetchPlausibleStats(ctx, sec.APIKey, domain, cfg.APIHost, days)
+			fresh, fetchErr = s.fetchPlausibleStats(ctx, sec.APIKey, domain, cfg.APIHost, days, today)
 		}
 	case ProviderMatomo:
 		if sec.APIKey != "" {
@@ -708,10 +714,26 @@ func liveRangeKey(conn storage.AnalyticsProviderConnection, days int, tagID, des
 	return fmt.Sprintf("%x", sha256.Sum256(identity))
 }
 
-func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provider string, days int) FirstPartyPlatformStats {
+func (s *Service) siteToday(ctx context.Context, siteID uuid.UUID) time.Time {
+	loc, err := s.store.SiteLocation(ctx, siteID)
+	if err != nil {
+		return time.Time{}
+	}
+	if loc == nil {
+		loc = time.UTC
+	}
+	year, month, day := time.Now().In(loc).Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, loc)
+}
+
+func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provider string, days int, day time.Time) FirstPartyPlatformStats {
 	cat := providerConsentCategory(provider)
 	out := FirstPartyPlatformStats{ConsentCategory: cat}
-	if summary, err := s.store.SummarizeConsentReceipts(ctx, siteID); err == nil {
+	if day.IsZero() {
+		out.ReferralsUnavailable = true
+		return out
+	}
+	if summary, err := s.store.ConsentReceiptsBetween(ctx, siteID, day.AddDate(0, 0, 1-days), day.AddDate(0, 0, 1)); err == nil {
 		out.ConsentTotal = summary.Total
 		switch cat {
 		case "marketing":
@@ -725,16 +747,11 @@ func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provide
 			out.ConsentAcceptRate = (float64(out.ConsentAccepted) / float64(summary.Total)) * 100
 		}
 	}
-	loc, err := s.store.SiteLocation(ctx, siteID)
-	if err != nil {
-		out.ReferralsUnavailable = true
-		return out
-	}
-	today := storage.SiteDay(time.Now().UTC(), loc)
+	today := storage.SiteDay(day, day.Location())
 	start := today - int64(days) + 1
 	hosts := make(map[string]int64)
 	var current, previous int64
-	err = s.store.VisitAnalyticsReferrerDays(ctx, siteID, start-int64(days), today, func(r storage.AnalyticsReferrerDayRow) error {
+	err := s.store.VisitAnalyticsReferrerDays(ctx, siteID, start-int64(days), today, func(r storage.AnalyticsReferrerDayRow) error {
 		if hostMatchesProvider(r.Host, provider) {
 			if r.Day >= start {
 				hosts[r.Host] += r.Views
@@ -767,6 +784,7 @@ func (s *Service) firstPartyStats(ctx context.Context, siteID uuid.UUID, provide
 	out.MatchedHosts = out.MatchedHosts[:min(200, len(out.MatchedHosts))]
 	return out
 }
+
 // RefreshMetricsCache refreshes stale 28-day cached reports for connected
 // Google (GA4, Search Console) and Bing Webmaster providers so Prometheus
 // /metrics exports remain current without waiting for a Desk visit.

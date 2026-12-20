@@ -107,8 +107,12 @@ test("readers manage their own password, authenticator, sessions and linked sign
         return route.fulfill({json: {items: []}});
       case "GET /api/v1/session/authenticator": return route.fulfill({json: state.authenticator});
       case "GET /api/v1/session/federation": return route.fulfill({json: {enabled: true, linked: state.linked, social_providers: ["google", "github"]}});
-      case "GET /api/v1/session/sessions":
-        return route.fulfill({json: {items: state.sessions}});
+      case "GET /api/v1/session/sessions": {
+        const after = new URL(request.url()).searchParams.get("after");
+        if (!after) return route.fulfill({json: {items: state.sessions.slice(0, 2), next: state.sessions.length > 2 ? "phone" : undefined}});
+        assert.equal(after, "phone");
+        return route.fulfill({json: {items: state.sessions.slice(2)}});
+      }
       case "DELETE /api/v1/session/sessions":
         if (++state.bulkAttempts === 1) return route.fulfill({status: 503, json: {title: "Try later."}});
         state.sessions = state.sessions.filter(entry => entry.current);

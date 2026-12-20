@@ -311,6 +311,10 @@ func (p *Pool) runQueueWorker(ctx context.Context, queue string) {
 	}
 }
 
+func jobRunContext(parent context.Context, job storage.BackgroundJob) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(parent), job.Timeout())
+}
+
 func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease time.Duration) {
 	p.active.Add(1)
 	defer p.active.Add(-1)
@@ -328,8 +332,7 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 		return
 	}
 
-	timeout := time.Duration(max(5, job.TimeoutSeconds)) * time.Second
-	runCtx, cancel := context.WithTimeout(context.WithoutCancel(parent), timeout)
+	runCtx, cancel := jobRunContext(parent, job)
 	defer cancel()
 
 	// Renew the database lease periodically for long-running jobs.

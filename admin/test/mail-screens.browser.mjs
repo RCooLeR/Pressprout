@@ -157,9 +157,14 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
         : detail(item));
     }
     if (path === "/api/v1/mail/templates") {
-      return reply({locales:["en", "pl", "uk", ...Object.keys(state.saved).map(key => key.split("/")[1])].filter((v, i, all) => all.indexOf(v) === i).sort(),
+      const after = url.searchParams.get("after") ?? "";
+      const rows = Object.entries(state.saved).sort(([a], [b]) => a.localeCompare(b))
+        .filter(([key]) => key.replace("/", ":").localeCompare(after) > 0);
+      const saved = rows.slice(0, 1);
+      return reply({locales:["en", "pl", "uk", ...saved.map(([key]) => key.split("/")[1])].filter((v, i, all) => all.indexOf(v) === i).sort(),
+        next:rows.length > 1 ? rows[0][0].replace("/", ":") : undefined,
         notifications:Object.keys(builtIn).map(key => ({key, variables:variables[key], built_in_locales:Object.keys(builtIn[key]).sort(),
-          saved:Object.entries(state.saved).filter(([name]) => name.startsWith(key + "/")).map(([name, saved]) => ({notification:key, locale:name.split("/")[1], subject:saved.subject, body:"", version:saved.version, updated_at:saved.updated_at}))}))});
+          saved:saved.filter(([name]) => name.startsWith(key + "/")).map(([name, saved]) => ({notification:key, locale:name.split("/")[1], subject:saved.subject, body:"", version:saved.version, updated_at:saved.updated_at}))}))});
     }
     const template = path.match(/^\/api\/v1\/mail\/templates\/([a-z_.]+)\/([A-Za-z-]+)(\/preview|\/test)?$/);
     if (template) {
@@ -288,10 +293,15 @@ test("Template editor previews, refuses unsafe text, saves, sends a test and res
   const browser = await launch();
   try {
     const {page, calls, state, errors} = await openDesk(browser);
+    state.saved["form.submit/en"] = {subject:"First", body:"Form", version:1, updated_at:minutesAgo(2)};
+    state.saved["form.submit/uk"] = {subject:"Друга", body:"Форма", version:1, updated_at:minutesAgo(1)};
     await page.goto(origin + "/admin/tools/mail/templates");
     const list = page.getByRole("table", {name:"Notifications", exact:true});
     await list.getByRole("link", {name:"Password reset link", exact:true}).waitFor();
     assert.equal(await list.locator("tbody tr").count(), 3);
+    await page.locator("#ps-mail-template-lang").selectOption({label:"All languages"});
+    await list.locator("tbody tr").nth(2).getByRole("link", {name:/Ukrainian\s*Customized/}).waitFor();
+    assert.ok(calls.some(call => call.path === "/api/v1/mail/templates" && call.query.after === "form.submit:en"));
     await list.locator("tbody tr").nth(2).getByRole("link", {name:/Polish\s*Not translated/}).waitFor();
     await auditExpandedLayout(page, "Mail templates list");
     await list.getByRole("link", {name:"Password reset link", exact:true}).click();
@@ -463,7 +473,7 @@ test("Mailgun route editor saves a regional connection", {timeout:90_000}, async
     await form.getByRole("radio", {name:"Mailgun API"}).check();
     await form.getByLabel("Mailgun region").selectOption("eu");
     await form.getByLabel("Sending domain").fill("example.test");
-    await form.getByLabel("Token file").fill("/run/secrets/mailgun");
+    await form.getByPlaceholder("/run/secrets/mailgun-token").fill("/run/secrets/mailgun");
     await form.getByRole("button", {name:"Keep connection"}).click();
     await page.getByRole("button", {name:"Save routes", exact:true}).click();
     await page.getByText("Mail routes saved. Workers reload them within a few seconds.", {exact:true}).waitFor();
@@ -485,7 +495,7 @@ test("SendGrid route editor saves a regional connection", {timeout:90_000}, asyn
     await form.getByLabel("Name", {exact:true}).fill("sendgrid");
     await form.getByRole("radio", {name:"SendGrid API"}).check();
     await form.getByLabel("SendGrid region").selectOption("eu");
-    await form.getByLabel("Token file").fill("/run/secrets/sendgrid");
+    await form.getByPlaceholder("/run/secrets/sendgrid-token").fill("/run/secrets/sendgrid");
     await form.getByRole("button", {name:"Keep connection"}).click();
     await page.getByRole("button", {name:"Save routes", exact:true}).click();
     await page.getByText("Mail routes saved. Workers reload them within a few seconds.", {exact:true}).waitFor();

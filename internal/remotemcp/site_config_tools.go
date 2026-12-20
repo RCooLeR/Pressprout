@@ -11,6 +11,8 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+const optionEditionInputBytes = storage.MaxFieldsDocumentBytes + 4096
+
 type publicFormInput struct {
 	Key string `json:"key"`
 	storage.FormEdit
@@ -110,7 +112,7 @@ func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant cal
 					SchemaVersion   int64                `json:"schema_version"`
 					ExpectedVersion int64                `json:"expected_version"`
 					Values          []storage.FieldValue `json:"values"`
-				}](req.Params.Arguments, int(storage.MaxFieldsDocumentBytes+4096))
+				}](req.Params.Arguments, optionEditionInputBytes)
 				if !ok || !storage.ValidOptionPageKey(in.Key) || in.Locale == "" || in.SchemaVersion < 1 || in.ExpectedVersion < 0 || in.Values == nil {
 					return toolFailure("Provide key, locale, schema_version >= 1, expected_version >= 0, and values."), nil
 				}

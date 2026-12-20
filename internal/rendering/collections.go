@@ -4,17 +4,12 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	article "github.com/RCooLeR/Pressprout/internal/content"
 )
 
-// CollectionQuery bounds match storage.maxPostsPerPage (100) because
-// readArticleCollection queries Limit+1 rows to exclude the current article.
 const (
-	maxCollectionLimit  = 100
+	maxCollectionLimit  = article.MaxArchivePageSize
 	maxEntryCollections = 8
 )
 
@@ -41,11 +36,9 @@ func prepareCollections(entries map[string]string, declarations map[string]Colle
 	for _, name := range slices.Sorted(maps.Keys(declarations)) {
 		query := declarations[name]
 		_, present := entries[query.Entry]
-		isArticle := query.Entry == "index.html" || query.Entry == "single.html" ||
-			strings.HasPrefix(query.Entry, "single-") || strings.HasPrefix(query.Entry, "layout-") || articleOverrideName(query.Entry)
-		if !present || !isArticle || !article.ValidLayoutKey(name) ||
+		if !present || !isArticleEntryName(query.Entry) || !article.ValidLayoutKey(name) ||
 			!typeKeyPattern.MatchString(query.Namespace) || !typeKeyPattern.MatchString(query.Type) ||
-			query.Limit < 1 || query.Limit > maxCollectionLimit || len(query.Filters) > 8 || len(result[query.Entry]) >= maxEntryCollections {
+			query.Limit < 1 || query.Limit > maxCollectionLimit || len(query.Filters) > article.MaxArchiveChoiceFilters || len(result[query.Entry]) >= maxEntryCollections {
 			return nil, fmt.Errorf("invalid collection declaration %q", name)
 		}
 		_, used := query.Filters[query.MatchField]
@@ -53,7 +46,7 @@ func prepareCollections(entries map[string]string, declarations map[string]Colle
 			return nil, fmt.Errorf("invalid match field for collection %q", name)
 		}
 		for key, value := range query.Filters {
-			if !typeKeyPattern.MatchString(key) || value == "" || len(value) > 256 || !utf8.ValidString(value) || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+			if !typeKeyPattern.MatchString(key) || !article.ValidArchiveChoice(value) {
 				return nil, fmt.Errorf("invalid choice filter for collection %q", name)
 			}
 		}

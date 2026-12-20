@@ -7,7 +7,6 @@ import (
 	"errors"
 	"math"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
@@ -114,27 +113,32 @@ func (a *API) accountSessions(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	sessions, err := a.store.UserSessions(r.Context(), a.siteID, p.UserID)
+	after := r.URL.Query().Get("after")
+	page := userAdminPage[accountSessionResponse]{Items: []accountSessionResponse{}}
+	err := a.store.VisitUserSessions(r.Context(), a.siteID, p.UserID, current, func(session storage.UserSession) bool {
+		id := accountSessionID(session.Digest)
+		if after != "" {
+			if id == after {
+				after = ""
+			}
+			return true
+		}
+		if len(page.Items) == storage.InventoryPageSize {
+			page.Next = page.Items[len(page.Items)-1].ID
+			return false
+		}
+		page.Items = append(page.Items, accountSessionResponse{ID: id,
+			SignedInAt: session.ExpiresAt.Add(-access.SessionLifetime), ExpiresAt: session.ExpiresAt, Current: session.Digest == current})
+		return true
+	})
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	page := userAdminPage[accountSessionResponse]{Items: make([]accountSessionResponse, 0, len(sessions))}
-	for _, session := range sessions {
-		page.Items = append(page.Items, accountSessionResponse{ID: accountSessionID(session.Digest),
-			SignedInAt: session.ExpiresAt.Add(-access.SessionLifetime), ExpiresAt: session.ExpiresAt, Current: session.Digest == current})
+	if after != "" {
+		problem(w, http.StatusBadRequest, "invalid-cursor", "Restart the session list. The continuation is invalid or has expired.")
+		return
 	}
-	// The current session first, then by expiry.
-	slices.SortStableFunc(page.Items, func(left, right accountSessionResponse) int {
-		if left.Current != right.Current {
-			if left.Current {
-				return -1
-			}
-			return 1
-		}
-		return 0
-	})
-
 	writeJSON(w, http.StatusOK, page)
 }
 
@@ -159,20 +163,25 @@ func (a *API) endAccountSession(w http.ResponseWriter, r *http.Request, p access
 		return
 	}
 	id := r.PathValue("id")
-	sessions, err := a.store.UserSessions(r.Context(), a.siteID, p.UserID)
+	var target storage.UserSession
+	found := false
+	err := a.store.VisitUserSessions(r.Context(), a.siteID, p.UserID, current, func(session storage.UserSession) bool {
+		if subtle.ConstantTimeCompare([]byte(accountSessionID(session.Digest)), []byte(id)) == 1 {
+			target, found = session, true
+			return false
+		}
+		return true
+	})
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	for _, session := range sessions {
-		if subtle.ConstantTimeCompare([]byte(accountSessionID(session.Digest)), []byte(id)) != 1 {
-			continue
-		}
-		if session.Digest == current {
+	if found {
+		if target.Digest == current {
 			problem(w, http.StatusConflict, "current-session", "Sign out to end this session.")
 			return
 		}
-		if err := a.store.RevokeOwnUserSession(r.Context(), a.siteID, p.UserID, session.Digest); err != nil && !errors.Is(err, storage.ErrNotFound) {
+		if err := a.store.RevokeOwnUserSession(r.Context(), a.siteID, p.UserID, target.Digest); err != nil && !errors.Is(err, storage.ErrNotFound) {
 			failure(w, err)
 			return
 		}

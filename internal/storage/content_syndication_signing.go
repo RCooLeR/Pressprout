@@ -172,7 +172,8 @@ func (s *Store) ExportSyndicationUpdate(ctx context.Context, site, actor, id uui
 		if err != nil {
 			return err
 		}
-		entry, err := s.exportContentPackageEntry(ctx, tx, site, grant, ContentPackageSelection{ContentID: id, Revision: revision})
+		budget := packageExportBudget(MaxContentPackageBytes)
+		entry, err := s.exportContentPackageEntry(ctx, tx, site, grant, ContentPackageSelection{ContentID: id, Revision: revision}, &budget)
 		if err != nil {
 			return err
 		}

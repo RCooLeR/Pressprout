@@ -116,6 +116,10 @@ export interface Session {
   aegrail_gate?: boolean;
   /** The site's General settings for dates (time zone, formats, first weekday), for the calendar and list filters. */
   site_dates?: {time_zone: string; date_format: string; time_format: string; week_start: number};
+  max_terms_per_revision?: number;
+  max_schema_transfer_bytes?: number;
+  max_field_group_transfer_bytes?: number;
+  max_library_offset?: number;
   /** The public host's languages (Reading settings): the default is served at /, the others below /<tag>/. */
   site_languages?: SiteLanguages;
   seo_preview?: {

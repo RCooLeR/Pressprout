@@ -68,8 +68,14 @@ For an attached archive, build controls from `choices`. Each choice has a
 optional `index_filter` names a choice that is still available. For example,
 use `filter.species=cat` only if `species` offers `cat`. Supply up to eight
 distinct keys, each with one exact value. All must match. Keys and values
-are limited to 128 and 256 UTF-8 bytes respectively. The `filters` object
-reports the selected values without the `filter.` prefix.
+are limited to 128 and 4,096 UTF-8 bytes respectively before query encoding.
+Discovery omits empty options, keys or values containing control characters,
+and choices with no selectable options. The `filters` object reports the
+selected values without the `filter.` prefix.
+
+The API reserves space for the cursor in addition to the encoded filters on
+collections, content lists and search. When using long selectors, check the
+request URL limit on any reverse proxy serving the API.
 
 For posts or archives, add `after=` followed by the encoded `next_cursor` to
 the entry's `url`. It already includes the name and selected filters. Stop

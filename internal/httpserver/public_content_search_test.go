@@ -110,6 +110,22 @@ func TestPublicContentSearchAPI(t *testing.T) {
 	request("GET", strings.Replace(filteredPath, "filter.position=1", "filter.position=2", 1)+"&after="+url.QueryEscape(filteredPage.Next), 400)
 	request("GET", filteredPath+"&filter.position=2", 400)
 	request("GET", path+"&mode=hybrid&filter.release=v1", 400)
+	encoded := url.Values{}
+	for _, key := range []string{"a", "b", "c", "d"} {
+		encoded.Set("filter."+key, strings.Repeat("я", storage.MaxPublicFieldFilterBytes/2))
+	}
+	longPath := path + "&" + encoded.Encode()
+	longPage := request("GET", longPath, 200)
+	var continuation struct {
+		Next string `json:"next_cursor"`
+	}
+	if json.Unmarshal(longPage.Body.Bytes(), &continuation) != nil || continuation.Next == "" {
+		t.Fatal("no search cursor for percent-encoded filters")
+	}
+	request("GET", longPath+"&after="+url.QueryEscape(continuation.Next), 200)
+	if f.fieldAfter == nil || len(f.filters) != 4 || f.filters[3].Value != encoded.Get("filter.d") {
+		t.Fatal("search continuation lost its cursor or filters")
+	}
 	f.drop = true
 	shortened := request("GET", path, 200)
 	var short struct {

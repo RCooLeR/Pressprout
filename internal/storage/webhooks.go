@@ -242,12 +242,26 @@ func validateWebhookInput(in OutboundWebhookInput) (OutboundWebhookInput, error)
 	return in, nil
 }
 
-// ListWebhooks lists all configured outbound webhooks for a site (secrets redacted).
-func (s *Store) ListWebhooks(ctx context.Context, siteID uuid.UUID) ([]OutboundWebhook, error) {
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT site_id,webhook_id,name,target_url,events_json,secret_hmac,enabled,created_at,updated_at
-		FROM outbound_webhooks WHERE site_id=? ORDER BY created_at DESC LIMIT 100`), s.id(siteID))
+// ListWebhooks pages through every configured subscription, including disabled ones.
+func (s *Store) ListWebhooks(ctx context.Context, siteID uuid.UUID, after string) (HistoryPage[OutboundWebhook], error) {
+	var empty HistoryPage[OutboundWebhook]
+	if siteID == uuid.Nil {
+		return empty, ErrInvalid
+	}
+	query := `SELECT site_id,webhook_id,name,target_url,events_json,secret_hmac,enabled,created_at,updated_at
+		FROM outbound_webhooks WHERE site_id=?`
+	args := []any{s.id(siteID)}
+	if after != "" {
+		stamp, id, err := parseHistoryCursor(after)
+		if err != nil {
+			return empty, err
+		}
+		query += " AND (created_at<? OR (created_at=? AND webhook_id<?))"
+		args = append(args, stamp, stamp, s.id(id))
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY created_at DESC,webhook_id DESC LIMIT ?"), append(args, InventoryPageSize+1)...)
 	if err != nil {
-		return nil, err
+		return empty, err
 	}
 	defer rows.Close()
 	out := []OutboundWebhook{}
@@ -255,13 +269,13 @@ func (s *Store) ListWebhooks(ctx context.Context, siteID uuid.UUID) ([]OutboundW
 		var w OutboundWebhook
 		var evJSON, secret string
 		if err := rows.Scan(&w.SiteID, &w.WebhookID, &w.Name, &w.TargetURL, &evJSON, &secret, &w.Enabled, &w.CreatedAt, &w.UpdatedAt); err != nil {
-			return nil, err
+			return empty, err
 		}
 		_ = json.Unmarshal([]byte(evJSON), &w.Events)
 		w.HasSecret = secret != ""
 		out = append(out, w)
 	}
-	return out, rows.Err()
+	return inventoryPage(out, func(w OutboundWebhook) string { return historyCursor(w.CreatedAt, w.WebhookID) }), rows.Err()
 }
 
 // ReadWebhookWithSecret loads a single webhook including its signing secret for delivery workers.

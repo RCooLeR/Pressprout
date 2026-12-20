@@ -20,7 +20,7 @@ import {typesMessages} from "./types-messages";
 import type {TypesMessage} from "./types-messages";
 
 
-function FieldGroupImport() {
+function FieldGroupImport({maxBytes}: {maxBytes?: number}) {
   const t = useMessages(typesMessages);
   const {locale} = useDeskLanguage();
   const [file, setFile] = useState<File>();
@@ -33,7 +33,7 @@ function FieldGroupImport() {
     setFile(file);
     setSource(undefined); setTarget(undefined); setProblem(undefined); setDone(undefined);
     if (!file) return;
-    if (file.size > (2 << 20) + 4096) { setProblem("Choose a file no larger than 2 MiB."); return; }
+    if (file.size > (maxBytes ?? (2 << 20) + 4096)) { setProblem("Choose a file no larger than 2 MiB."); return; }
     setBusy(true);
     try {
       const parsed = parseExport(await file.text());
@@ -89,7 +89,7 @@ export function TypeToolsScreen({context}: {context: DeskScreenContext}) {
         <label>{t("Content type")}<select aria-label={t("Content type")} className="form-select ps-types-short" value={selected} onChange={event => setSelected(event.target.value)}>
           {types.map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
         </select></label>
-        <TypeTools selected={selected} disabled={false} onApplied={schema => { setSelected(schema.definition.type_id); context.reloadTypes(); }}/>
+        <TypeTools selected={selected} maxBytes={context.session.max_schema_transfer_bytes} disabled={false} onApplied={schema => { setSelected(schema.definition.type_id); context.reloadTypes(); }}/>
       </section>
       <section className="ps-types-panel" aria-labelledby="field-group-export">
         <h2 id="field-group-export">{t("Export a field group")}</h2>
@@ -101,7 +101,7 @@ export function TypeToolsScreen({context}: {context: DeskScreenContext}) {
           <button type="button" className="rc-button" disabled={!chosen} onClick={() => chosen && void exportGroup(chosen)}>{t("Download JSON")}</button>
         </div> : <p className="ps-muted">{t("No field groups outside content types yet.")}</p>}
       </section>
-      <FieldGroupImport/>
+      <FieldGroupImport maxBytes={context.session.max_field_group_transfer_bytes}/>
     </div>
   </main>;
 }

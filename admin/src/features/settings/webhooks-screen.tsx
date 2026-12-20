@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "../../api";
+import {catalogResponses} from "../../desk/catalog-pages";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {formatDeskDateTime} from "../../desk-time";
 import {defineMessages} from "../../desk-language-packs";
@@ -89,10 +90,13 @@ export function WebhooksScreen() {
     const seq = ++loadSeq.current;
     setError("");
     try {
-      const res = await api<{supported_events: string[]; items: Webhook[]}>("/webhooks");
-      if (seq !== loadSeq.current) return;
-      setHooks(res.items ?? []);
-      if (res.supported_events?.length) setSupported(res.supported_events);
+      const items: Webhook[] = [];
+      for await (const page of catalogResponses<{supported_events: string[]; items: Webhook[]}>("/webhooks")) {
+        if (seq !== loadSeq.current) return;
+        items.push(...page.items);
+        if (page.supported_events?.length) setSupported(page.supported_events);
+      }
+      if (seq === loadSeq.current) setHooks(items);
     } catch (e) {
       if (seq === loadSeq.current) setError(errorText(e));
     }

@@ -133,6 +133,7 @@ export interface ArticlePage {
   total: number;
   page: number;
   perPage: number;
+  maxPage?: number;
 }
 
 interface LibraryItem {content_id: string; title: string; type_id: string; published_revision?: number; published_at?: string}
@@ -144,11 +145,12 @@ export async function loadArticles(typeKey: string, locale: string, order: Artic
   if (order === "all") query.set("orderby", "title"), query.set("order", "asc");
   else query.set("orderby", "date"), query.set("order", "desc");
   if (order === "search") query.set("q", search);
-  const result = await api<{items: LibraryItem[]; total: number; page: number; per_page: number}>(`/content?${query}`, "GET", undefined, undefined, signal);
+  const result = await api<{items: LibraryItem[]; total: number; page: number; per_page: number; max_page?: number}>(`/content?${query}`, "GET", undefined, undefined, signal);
   return {
     items: (result.items ?? []).map(item => ({content_id: item.content_id, title: item.title, type_id: item.type_id,
       published: item.published_revision !== undefined || item.published_at !== undefined})),
     total: result.total, page: result.page, perPage: result.per_page,
+    maxPage: result.max_page,
   };
 }
 

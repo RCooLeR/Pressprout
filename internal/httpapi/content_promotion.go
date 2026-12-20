@@ -3,9 +3,9 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 func (a *API) exportContentPackage(w http.ResponseWriter, r *http.Request, principal access.Principal) {
@@ -20,7 +20,13 @@ func (a *API) exportContentPackage(w http.ResponseWriter, r *http.Request, princ
 		failure(w, err)
 		return
 	}
-	writeJSON(w, 200, artifact)
+	encoded, err := artifact.Encode()
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(encoded)
 }
 
 func (a *API) contentPromotion(w http.ResponseWriter, r *http.Request, principal access.Principal) {
@@ -30,7 +36,7 @@ func (a *API) contentPromotion(w http.ResponseWriter, r *http.Request, principal
 		RequestID   uuid.UUID                        `json:"request_id"`
 		Fingerprint string                           `json:"expected_plan"`
 	}
-	if !decode(w, r, &request, storage.MaxContentPackageBytes+(1<<20)) {
+	if !decode(w, r, &request, storage.MaxContentPromotionRequestBytes) {
 		return
 	}
 	in := storage.ContentPromotionInput{SiteID: a.siteID, ActorID: principal.UserID, HostID: a.hostID, Package: request.Package, Targets: request.Targets}

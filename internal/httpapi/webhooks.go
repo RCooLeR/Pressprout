@@ -23,15 +23,15 @@ func (a *API) listWebhooks(w http.ResponseWriter, r *http.Request, p access.Prin
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
-	items, err := a.store.ListWebhooks(r.Context(), a.siteID)
+	page, err := a.store.ListWebhooks(r.Context(), a.siteID, r.URL.Query().Get("after"))
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"supported_events": storage.SupportedWebhookEvents,
-		"items":            items,
-	})
+	writeJSON(w, http.StatusOK, struct {
+		storage.HistoryPage[storage.OutboundWebhook]
+		SupportedEvents []string `json:"supported_events"`
+	}{page, storage.SupportedWebhookEvents})
 }
 
 func (a *API) createWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {

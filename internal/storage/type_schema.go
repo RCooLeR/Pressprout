@@ -31,7 +31,7 @@ func (s *Store) UpdateTypeSchema(ctx context.Context, def TypeDefinition, expect
 	if def.TypeID == SectionTypeID(def.SiteID) && (len(def.Fields) != 0 || len(def.Groups) != 0) {
 		return 0, fmt.Errorf("%w: reusable sections have a body-only schema", ErrInvalid)
 	}
-	if err := validateFields(def.Fields); err != nil {
+	if err := validateNewFields(def.Fields); err != nil {
 		return 0, err
 	}
 	if len(def.Groups) == 0 {

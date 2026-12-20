@@ -2694,12 +2694,12 @@
       "get": {
         "operationId": "getPublicContentCollections",
         "summary": "Read the collections displayed by a public article or page",
-        "description": "Posts and attached archives use native page sizes. Theme-related collections are fixed windows of up to twelve cards excluding the source article. GET and HEAD recheck public eligibility and output before a conditional response.",
+        "description": "Posts and attached archives use native page sizes. A template can declare up to 8 related collections, each a fixed window of 1 to 100 cards excluding the source article. GET and HEAD recheck public eligibility and output before a conditional response.",
         "parameters": [
           {"name":"path","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":1536},"description":"URL-escaped site path of the source publication, up to 1536 bytes. Use collections_url from article detail. Canonical redirects retain the other selectors."},
           {"name":"name","in":"query","schema":{"type":"string","maxLength":64,"pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},"description":"Exact collection name from discovery. Omit to read all available collections for this publication."},
           {"name":"after","in":"query","schema":{"type":"string","maxLength":1024},"description":"Opaque next_cursor for posts or an attached archive. Append to the returned collection url without changing filters. Related collections have no continuation."},
-          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":256},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 256 UTF-8 bytes respectively. All selections must match."}
+          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":4096},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 4096 UTF-8 bytes respectively. All selections must match."}
         ],
         "responses": {
           "200": {"description":"Current public collections, possibly empty. No revision data or raw theme queries.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PublicCollections"}}}},
@@ -2722,7 +2722,7 @@
           {"name":"path","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":1536},"description":"URL-escaped site path of the source publication, up to 1536 bytes. Use collections_url from article detail. Canonical redirects retain the other selectors."},
           {"name":"name","in":"query","schema":{"type":"string","maxLength":64,"pattern":"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},"description":"Exact collection name from discovery. Omit to read all available collections for this publication."},
           {"name":"after","in":"query","schema":{"type":"string","maxLength":1024},"description":"Opaque next_cursor for posts or an attached archive. Append to the returned collection url without changing filters. Related collections have no continuation."},
-          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":256},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 256 UTF-8 bytes respectively. All selections must match."}
+          {"name":"filter.<field-key>","in":"query","schema":{"type":"string","minLength":1,"maxLength":4096},"description":"Attached archives only. Use up to eight distinct public choice keys and one exact option value each, for example filter.species=cat. Keys and values allow up to 128 and 4096 UTF-8 bytes respectively. All selections must match."}
         ],
         "responses": {
           "200": {"description":"Current GET headers without a body.","headers":{"ETag":{"schema":{"type":"string"},"description":"Strong validator for the freshly read representation and restore epoch."},"Cache-Control":{"schema":{"type":"string"}},"Content-Language":{"schema":{"type":"string"}},"Access-Control-Allow-Origin":{"$ref":"#/components/headers/PublicCORSOrigin"},"Vary":{"$ref":"#/components/headers/PublicCORSVary"}}},
@@ -5258,7 +5258,7 @@
           "content_id": {"type":"string","format":"uuid"},
           "locale": {"type":"string"},
           "canonical_url": {"type":"string","format":"uri"},
-          "collections": {"type":"array","maxItems":4,"items":{"$ref":"#/components/schemas/PublicCollection"}}
+          "collections": {"type":"array","maxItems":8,"items":{"$ref":"#/components/schemas/PublicCollection"}}
         }
       },
       "PublicCollection": {

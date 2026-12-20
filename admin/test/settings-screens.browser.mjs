@@ -612,7 +612,13 @@ test("Webhook edits preserve disabled status and refresh delivery references", {
     await page.route(origin + "/api/v1/webhooks**", route => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
-      if (path === "/api/v1/webhooks") return route.fulfill({json:{items:removed ? [] : [hook]}});
+      if (path === "/api/v1/webhooks") {
+        if (removed) return route.fulfill({json:{items:[]}});
+        const after = new URL(request.url()).searchParams.get("after");
+        if (!after) return route.fulfill({json:{items:[{...hook, webhook_id:typeID(80), name:"Newer", enabled:true}], next:"next+hook"}});
+        assert.equal(after, "next+hook");
+        return route.fulfill({json:{items:[hook]}});
+      }
       if (path === `/api/v1/webhooks/${id}/deliveries`) return route.fulfill({json:{items:attempts}});
       if (path === `/api/v1/webhooks/${id}/test` && request.method() === "POST") {
         attempts.push({...attempts[1], delivery_id:typeID(73), job_id:typeID(76)});
@@ -634,6 +640,7 @@ test("Webhook edits preserve disabled status and refresh delivery references", {
     const button = name => page.getByRole("button", {name, exact:true});
     await page.goto(origin + "/admin/tools/webhooks");
     await page.getByText("Enable the webhook before sending a test.").waitFor();
+    await button("Edit: Newer").waitFor();
     assert.ok(await button("Send test: Deploy").isDisabled());
     await button("Deliveries: Deploy").click();
     const reference = page.getByText(typeID(75), {exact:true});

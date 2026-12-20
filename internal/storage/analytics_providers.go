@@ -276,8 +276,20 @@ func (s *Store) SummarizeConsentReceipts(ctx context.Context, siteID uuid.UUID) 
 	if siteID == uuid.Nil {
 		return ConsentAcceptanceSummary{}, ErrInvalid
 	}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT receipt_json FROM consent_receipts
-		WHERE site_id = ? ORDER BY received_at DESC LIMIT 1000`), s.id(siteID))
+	return s.consentCounts(ctx, "WHERE site_id = ? ORDER BY received_at DESC LIMIT 1000", s.id(siteID))
+}
+
+// ConsentReceiptsBetween counts the dashboard's entire half-open site interval.
+// The operational metric uses a separately labelled sample.
+func (s *Store) ConsentReceiptsBetween(ctx context.Context, siteID uuid.UUID, from, until time.Time) (ConsentAcceptanceSummary, error) {
+	if siteID == uuid.Nil || from.IsZero() || !from.Before(until) {
+		return ConsentAcceptanceSummary{}, ErrInvalid
+	}
+	return s.consentCounts(ctx, "WHERE site_id=? AND received_at>=? AND received_at<?", s.id(siteID), from.UTC(), until.UTC())
+}
+
+func (s *Store) consentCounts(ctx context.Context, predicate string, args ...any) (ConsentAcceptanceSummary, error) {
+	rows, err := s.db.QueryContext(ctx, s.bind("SELECT receipt_json FROM consent_receipts "+predicate), args...)
 	if err != nil {
 		return ConsentAcceptanceSummary{}, err
 	}

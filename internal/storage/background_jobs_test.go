@@ -3,11 +3,29 @@ package storage
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+func TestScheduledTaskInterval(t *testing.T) {
+	for _, tc := range []struct {
+		owner   string
+		seconds int64
+		valid   bool
+	}{
+		{"", 10, true}, {"", 9, false}, {"acme.sync", 59, false}, {"acme.sync", 60, true},
+		{"acme.sync", math.MaxInt32, true}, {"acme.sync", math.MaxInt32 + 1, false}, {"", math.MaxInt64, false},
+	} {
+		task := ScheduledTask{ModuleOwner: tc.owner, IntervalSeconds: int(tc.seconds)}
+		duration, err := task.interval()
+		if tc.valid && (err != nil || duration != time.Duration(tc.seconds)*time.Second) || !tc.valid && (err == nil || duration != 0) {
+			t.Fatalf("%q interval %d: got %v, %v", tc.owner, tc.seconds, duration, err)
+		}
+	}
+}
 
 func TestBackgroundJobsContract(t *testing.T) {
 	ctx, store, _, _ := contractStore(t, false)

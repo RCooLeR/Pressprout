@@ -9,8 +9,11 @@ async function load() {
     define:{"process.env.NODE_ENV":'"production"'}, stdin:{
       contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
       export * from './features/content/library/library-query';
-        export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath} from './features/content/library/library-api';
-        export {failureReason, conflictMessage, quickEditArticle, setArticleStatus, skippedMessage} from './features/content/library/library-actions';
+        export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath, loadLibraryFilters} from './features/content/library/library-api';
+        export {failureReason, conflictMessage, quickEditArticle, setArticleStatus, skippedMessage, retagDrafts, termLimitMessage} from './features/content/library/library-actions';
+        export {planTags} from './taxonomy-values';
+        export {listPrivateGroups} from './features/types/types-api';
+        export {loadAllReleases} from './features/themes/themes-api';
         export {deskHref} from './desk/router';
         export {APIError} from './api';
         export {libraryMessages, libraryViewMessages} from './features/content/library/library-messages';
@@ -24,6 +27,76 @@ async function load() {
 }
 
 const id = "0193a5f0-0000-7000-8000-00000000000a";
+
+test("numbered pages stop at the last valid start and filter choices continue in scope", async t => {
+  const {lastLibraryPage, loadLibraryFilters, emptyLibraryQuery, readLibraryQuery} = await load();
+  assert.equal(lastLibraryPage(20, 1_000_000), 50001);
+  assert.equal(lastLibraryPage(1, 1_000_000), 1000001);
+  assert.equal(lastLibraryPage(20, 39), 2);
+  assert.equal(lastLibraryPage(0, 39), 1);
+  assert.equal(lastLibraryPage(20, -1), 1);
+  assert.equal(lastLibraryPage(20, Infinity), 1);
+  assert.equal(lastLibraryPage(1, Number.MAX_SAFE_INTEGER), Number.MAX_SAFE_INTEGER);
+  assert.equal(readLibraryQuery(new URLSearchParams("month=0000-01")).month, "");
+  const query = {...emptyLibraryQuery, type:"post", lang:"uk"};
+  const choices = (start, count, field) => Array.from({length:count}, (_, i) => ({[field]:String(i+start)}));
+  const months = Array.from({length:241}, (_, i) => new Date(Date.UTC(2026, 9-i, 1)).toISOString().slice(0, 7));
+  t.mock.method(globalThis, "fetch", async path => {
+    const params = new URL(path, "https://example.test").searchParams;
+    assert.equal(params.get("type_key"), "post");
+    assert.equal(params.get("locale"), "uk");
+    if (!params.has("after")) return Response.json({authors:choices(1,200,"user_id"), categories:choices(1,500,"term_id"), months:months.slice(0,240), next:"abc+"});
+    assert.equal(params.get("after"), "abc+");
+    return Response.json({authors:choices(200,2,"user_id"), categories:choices(501,1,"term_id"), months:months.slice(240)});
+  });
+  const {signal} = new AbortController();
+  const first = await loadLibraryFilters(query, signal);
+  const all = await loadLibraryFilters(query, signal, first);
+  assert.equal(all.next, undefined);
+  assert.deepEqual(all.authors, choices(1,201,"user_id"));
+  assert.deepEqual(all.categories, choices(1,501,"term_id"));
+  assert.deepEqual(all.months, months);
+});
+
+test("the combined assignment budget counts unique existing and new tags before writing", async t => {
+  const {planTags, retagDrafts, termLimitMessage} = await load();
+  const selected = new Set(Array.from({length:49}, (_, i) => String(i)));
+  const known = new Map([["assigned", {term_id:"1"}], ["existing", {term_id:"99"}]]);
+  assert.equal(planTags("Assigned, New, new", selected, known).count, 50);
+  assert.equal(planTags("New name, Another new name", selected, known).count, 51);
+  assert.equal(planTags("Existing, New", selected, known).count, 51);
+  selected.add("99");
+  assert.equal(planTags("Existing, Assigned", selected, known).count, 50);
+  const item = {content_id:id, version:3};
+  const methods = [];
+  t.mock.method(globalThis, "fetch", async (path, {method}) => {
+    methods.push(method);
+    return Response.json({...item, term_ids:[...selected]});
+  });
+  assert.deepEqual((await retagDrafts([item], "new", true, 50)).failed, [{item, reason:termLimitMessage}]);
+  assert.deepEqual((await retagDrafts([item], "99", true, 50)).done, [item]);
+  assert.deepEqual(methods, ["GET", "GET"]);
+});
+
+test("group and installed theme catalogs consume the final page and reject cursor cycles", async t => {
+  const {listPrivateGroups, loadAllReleases} = await load();
+  let repeat = false;
+  t.mock.method(globalThis, "fetch", async path => {
+    const {pathname, searchParams} = new URL(path, "https://example.test");
+    assert.equal(searchParams.get("limit"), "100");
+    const start = Number(searchParams.get("after"));
+    const total = pathname.endsWith("/themes/releases") ? 5001 : 1001;
+    const items = Array.from({length:Math.min(100, total - start)}, (_, i) => ({key:String(start+i+1)}));
+    return Response.json({items, next:repeat ? "100" : start + 100 < total ? String(start+100) : undefined});
+  });
+  const {signal} = new AbortController();
+  const groups = await listPrivateGroups(signal);
+  assert.equal(groups.length, 4004);
+  assert.deepEqual(groups.filter(group => group.key === "1001").map(group => group.location), ["options", "category", "tag", "users"]);
+  assert.equal((await loadAllReleases(signal)).at(-1).key, "5001");
+  repeat = true;
+  await assert.rejects(loadAllReleases(signal), /cursor/i);
+});
 
 test("list addresses keep every filter, drop defaults and ignore values the server would refuse", async () => {
   const {readLibraryQuery, libraryHref, changeLibraryQuery, deskHref, emptyLibraryQuery} = await load();

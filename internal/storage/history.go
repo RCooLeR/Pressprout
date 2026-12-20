@@ -15,6 +15,17 @@ type HistoryPage[T any] struct {
 	Next  string `json:"next,omitempty"`
 }
 
+// InventoryPageSize bounds one management response. A lookahead row supplies
+// the continuation without a second count query.
+const InventoryPageSize = 100
+
+func inventoryPage[T any](items []T, cursor func(T) string) HistoryPage[T] {
+	if len(items) <= InventoryPageSize {
+		return HistoryPage[T]{Items: items}
+	}
+	return HistoryPage[T]{Items: items[:InventoryPageSize], Next: cursor(items[InventoryPageSize-1])}
+}
+
 func historyCursor(at time.Time, id uuid.UUID) string {
 	return strconv.FormatInt(at.UnixMicro(), 10) + "_" + id.String()
 }

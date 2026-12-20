@@ -1,7 +1,9 @@
 package themes
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"os"
@@ -14,6 +16,45 @@ import (
 )
 
 const installExpectedManifest = `{"id":"studio.reviewed","version":"1.0.0","theme_api":"^1.0.0","entrypoints":["single"],"assets":{"site":"assets/site.css"},"tokens":{"accent":{"type":"color","label":"Accent","value":"#123456"}}}`
+
+func TestInspectAndLoadLargeThemeCatalog(t *testing.T) {
+	messages := make(map[string]string)
+	for i := range 513 {
+		messages[fmt.Sprintf("article.title%d", i)] = strings.Repeat("x", 520)
+	}
+	messages["article.title512"] = "Останній заголовок"
+	raw, err := json.Marshal(messages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := writePackage(t, map[string]string{
+		"theme.json":            `{"id":"studio.translated","version":"1.0.0","theme_api":"1.0.0","default_locale":"uk"}`,
+		"templates/single.html": `{{t .Locale "article.title512"}}`,
+		"locales/en.json":       `{"article.title512":"Last title"}`,
+		"locales/uk.json":       string(raw),
+	})
+	repo := newTestRepository(t)
+	if _, err := repo.Inspect(source); err != nil {
+		t.Fatal(err)
+	}
+	release, err := repo.Install(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, load := range []func() (*rendering.Renderer, error){
+		func() (*rendering.Renderer, error) { return repo.Load(release.Reference) },
+		func() (*rendering.Renderer, error) { return rendering.Load(source) },
+	} {
+		r, err := load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out strings.Builder
+		if err := r.Render(&out, rendering.Page{Locale: "uk"}); err != nil || out.String() != messages["article.title512"] {
+			t.Fatalf("rendered %q: %v", out.String(), err)
+		}
+	}
+}
 
 func expectedSource(t *testing.T) string {
 	t.Helper()

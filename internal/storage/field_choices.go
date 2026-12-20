@@ -5,6 +5,8 @@ import (
 	json "encoding/json/v2"
 	"fmt"
 	"unicode/utf8"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 type FieldChoice struct {
@@ -88,7 +90,7 @@ func validateChoiceOptions(options []FieldChoice) error {
 	}
 	seen := make(map[string]bool, len(options))
 	for _, option := range options {
-		if len(option.Value) > 4096 || len(option.Label) > 4096 || !portableText(option.Value) || !portableText(option.Label) || seen[option.Value] {
+		if len(option.Value) > content.MaxChoiceValueBytes || len(option.Label) > 4096 || !portableText(option.Value) || !portableText(option.Label) || seen[option.Value] {
 			return fmt.Errorf("%w: choices require bounded, distinct text values and labels", ErrInvalid)
 		}
 		seen[option.Value] = true
@@ -141,7 +143,7 @@ func validChoiceTokens(values []*string, allowed map[string]bool, maxLength int)
 	}
 	seen := make(map[string]bool, len(values))
 	for _, value := range values {
-		if value == nil || !portableText(*value) || len(*value) > 4096 || seen[*value] || allowed != nil && !allowed[*value] ||
+		if value == nil || !portableText(*value) || len(*value) > content.MaxChoiceValueBytes || seen[*value] || allowed != nil && !allowed[*value] ||
 			maxLength > 0 && utf8.RuneCountInString(*value) > maxLength {
 			return false
 		}

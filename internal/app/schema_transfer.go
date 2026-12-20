@@ -9,9 +9,9 @@ import (
 	"io"
 	"os"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func schemaExportCommand(output io.Writer) *cli.Command {
@@ -40,25 +40,29 @@ func schemaExportCommand(output io.Writer) *cli.Command {
 			if err != nil {
 				return err
 			}
-			envelope := storage.NewSchemaEnvelope(status)
-			if path := c.String("output"); path != "" {
-				return saveSchemaEnvelope(path, envelope)
+			encoded, err := storage.NewSchemaEnvelope(status).Encode()
+			if err != nil {
+				return err
 			}
-			return json.NewEncoder(output).Encode(envelope)
+			if path := c.String("output"); path != "" {
+				return saveTransferFile(path, encoded)
+			}
+			_, err = output.Write(encoded)
+			return err
 		},
 	}
 }
 
 // Exclusive creation protects a previous export even when two releases export
-// to the same path. Encode compactly so the artifact fits the HTTP import limit.
-func saveSchemaEnvelope(path string, envelope storage.SchemaEnvelope) error {
+// to the same path. Write the exact bytes that passed the transfer limit.
+func saveTransferFile(path string, encoded []byte) error {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
-		return fmt.Errorf("create schema export: %w", err)
+		return fmt.Errorf("create export: %w", err)
 	}
-	writeErr := json.NewEncoder(file).Encode(envelope)
+	_, writeErr := file.Write(encoded)
 	if err := errors.Join(writeErr, file.Close()); err != nil {
-		return errors.Join(fmt.Errorf("write schema export: %w", err), os.Remove(path))
+		return errors.Join(fmt.Errorf("write export: %w", err), os.Remove(path))
 	}
 	return nil
 }

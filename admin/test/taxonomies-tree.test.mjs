@@ -39,6 +39,26 @@ test("other orders, flat taxonomies and searches list terms flat", () => {
   assert.equal(tree.filterTerms(terms, "", "en").length, terms.length);
 });
 
+test("partial language tags stay usable while typing and clearing a locale", () => {
+  for (const tag of ["u", "uk-", "", "-", "uk", "uk-UA"]) {
+    assert.deepEqual(tree.orderTerms([], tree.defaultTermOrder, tag, true), []);
+    assert.equal(tree.orderTerms(terms, tree.defaultTermOrder, tag, true).length, terms.length);
+    assert.equal(tree.filterTerms(terms, "compost", tag).length, 1);
+  }
+});
+
+test("deep trees and non-finite page sizes do not overflow", () => {
+  const chain = Array.from({length: 20000}, (_, i) => term(String(i), "Child", {parent_id: String(i-1)}));
+  const rows = tree.orderTerms(chain, tree.defaultTermOrder, "uk", true);
+  assert.equal(rows.at(-1).depth, chain.length-1);
+  assert.equal(tree.subtreeOf(chain, "0").size, chain.length);
+  for (const size of [NaN, Infinity, 0, -1]) {
+    const page = tree.pageOf(rows, Infinity, size);
+    assert.equal(page.page, rows.length);
+    assert.deepEqual(page.rows, [rows.at(-1)]);
+  }
+});
+
 test("a cycle read across two saves still lists every term once", () => {
   const cyclic = [term("x", "X", {parent_id:"y"}), term("y", "Y", {parent_id:"x"}), term("z", "Z")];
   const rows = tree.orderTerms(cyclic, tree.defaultTermOrder, "en", true);

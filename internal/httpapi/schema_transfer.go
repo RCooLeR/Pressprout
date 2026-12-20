@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 type schemaTransferRequest struct {
@@ -77,9 +77,15 @@ func (a *API) exportSchema(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
+	encoded, err := storage.NewSchemaEnvelope(current).Encode()
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	w.Header().Set("ETag", versionTag(current.Version))
+	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", `attachment; filename="pressprout-schema-`+id.String()+`.json"`)
-	writeJSON(w, http.StatusOK, storage.NewSchemaEnvelope(current))
+	_, _ = w.Write(encoded)
 }
 
 func (a *API) importSchema(w http.ResponseWriter, r *http.Request, p access.Principal) {

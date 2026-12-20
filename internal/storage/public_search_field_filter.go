@@ -39,7 +39,7 @@ func validPublicSearchFilters(filters []PublicFieldFilter) bool {
 	}
 	seen := map[string]bool{}
 	for _, f := range filters {
-		if f.Key == "" || len(f.Key) > 128 || !portableText(f.Key) || seen[f.Key] || f.Value == "" || len(f.Value) > 1024 || !portableText(f.Value) {
+		if f.Key == "" || len(f.Key) > 128 || !portableText(f.Key) || seen[f.Key] || f.Value == "" || len(f.Value) > MaxPublicFieldFilterBytes || !portableText(f.Value) {
 			return false
 		}
 		seen[f.Key] = true

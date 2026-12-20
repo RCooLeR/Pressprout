@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -43,15 +44,16 @@ func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item Pu
 	if err != nil {
 		return nil, err
 	}
-	return s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values)
-}
-
-func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64,
-	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue) (content.ThemeFields, error) {
 	links, err := s.themeArticleLinks(ctx, tx, item, visible, values)
 	if err != nil {
 		return nil, err
 	}
+	return s.projectRevisionThemeFields(ctx, tx, item, schemaVersion, policyVersion, visible, active, values, links)
+}
+
+func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64,
+	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue, links map[uuid.UUID]content.ArticleLink) (content.ThemeFields, error) {
+	var err error
 	var images map[uuid.UUID]content.BlockImage
 	if slices.ContainsFunc(values, func(v FieldValue) bool {
 		f := visible[v.FieldID]
@@ -107,22 +109,30 @@ func hasPublicArticleLinks(fields []FieldDefinition, values []FieldValue) bool {
 	})
 }
 
-// Resolve unique IDs in bounded batches within the render snapshot. The value
-// tree supplies the editorial order. SQL supplies only current public titles
-// and canonical routes on the same site, public host and language.
 func (s *Store) themeArticleLinks(ctx context.Context, tx *sql.Tx, item PublishedItem, visible map[uuid.UUID]FieldDefinition, values []FieldValue) (map[uuid.UUID]content.ArticleLink, error) {
-	var ids []uuid.UUID
-	links := make(map[uuid.UUID]content.ArticleLink)
+	targets := make(articleTargets)
+	targets.collect(visible, values)
+	if err := s.resolveArticleTargets(ctx, tx, item, targets); err != nil {
+		return nil, err
+	}
+	return targets, nil
+}
+
+type articleTargets map[uuid.UUID]content.ArticleLink
+
+func (targets articleTargets) collect(visible map[uuid.UUID]FieldDefinition, values []FieldValue) {
 	for _, v := range values {
 		f := visible[v.FieldID]
-		if v.Reference == nil || !f.ReferenceList || f.ReferenceEditor != "article" {
-			continue
-		}
-		if _, exists := links[*v.Reference]; !exists {
-			ids = append(ids, *v.Reference)
-			links[*v.Reference] = content.ArticleLink{}
+		if v.Reference != nil && f.ReferenceList && f.ReferenceEditor == "article" {
+			targets[*v.Reference] = content.ArticleLink{}
 		}
 	}
+}
+
+// Resolve unique IDs within one render snapshot and public site, host and
+// language. The value tree supplies editorial order independently of SQL.
+func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item PublishedItem, links articleTargets) error {
+	ids := slices.Collect(maps.Keys(links))
 	for batch := range slices.Chunk(ids, 200) {
 		query := `SELECT p.content_id,p.title,p.canonical_path FROM published_items p` + publicArticleTargetJoins +
 			publicArticleTargetPredicate + strings.Repeat("?,", len(batch)-1) + "?)"
@@ -134,24 +144,24 @@ func (s *Store) themeArticleLinks(ctx context.Context, tx *sql.Tx, item Publishe
 		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 		diagnostics.SQL(ctx, "public_article_field_targets", query, started)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for rows.Next() {
 			var id uuid.UUID
 			var title, path string
 			if err := rows.Scan(&id, &title, &path); err != nil {
 				rows.Close()
-				return nil, err
+				return err
 			}
 			links[id] = content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
-	return links, nil
+	return nil
 }
 
 func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldDefinition {

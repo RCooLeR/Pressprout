@@ -2,11 +2,14 @@ package storage
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"maps"
 	"slices"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 type contentPromotionMerge struct {
@@ -171,19 +174,57 @@ func (merge *contentPromotionMerge) documents(base, incoming, local ContentPromo
 		if field.ParentID != uuid.Nil {
 			continue
 		}
-		selected := merge.choose("field."+field.ID.String(), rawPromotionValue(before[field.ID]), rawPromotionValue(next[field.ID]), rawPromotionValue(current[field.ID]))
-		var values []FieldValue
-		if err := json.Unmarshal(selected, &values); err != nil {
-			return ContentPromotionDocument{}, err
+		old, source, here := before[field.ID], next[field.ID], current[field.ID]
+		localValue := promotionFieldValue(here)
+		selected := merge.choose("field."+field.ID.String(), promotionFieldValue(old), promotionFieldValue(source), localValue)
+		if bytes.Equal(selected, localValue) {
+			result.Values = append(result.Values, here...)
+		} else {
+			result.Values = append(result.Values, source...)
 		}
-		result.Values = append(result.Values, values...)
 	}
+	rankPromotionRoots(result.Values, true)
 	for _, path := range slices.Sorted(maps.Keys(merge.choices)) {
 		if !merge.used[path] {
 			merge.conflicts = append(merge.conflicts, "unknown_or_unchanged_choice:"+path)
 		}
 	}
 	return result, nil
+}
+
+// A root occurrence's absolute ordinal includes other fields. Compare its rank
+// within its own field so a previous merge does not create a local override.
+func promotionFieldValue(values []FieldValue) json.RawMessage {
+	group := slices.Clone(values)
+	rankPromotionRoots(group, false)
+	return rawPromotionValue(group)
+}
+
+// Only root siblings can collide across independently chosen field trees.
+// Keep nested ordinals and break root ties in schema order.
+func rankPromotionRoots(values []FieldValue, onlyCollisions bool) {
+	var roots []int
+	for i := range values {
+		if values[i].ParentID == nil {
+			roots = append(roots, i)
+		}
+	}
+	slices.SortStableFunc(roots, func(i, j int) int { return cmp.Compare(values[i].Ordinal, values[j].Ordinal) })
+	if onlyCollisions {
+		collision := false
+		for j := 1; j < len(roots); j++ {
+			if values[roots[j]].Ordinal == values[roots[j-1]].Ordinal {
+				collision = true
+				break
+			}
+		}
+		if !collision {
+			return
+		}
+	}
+	for rank, i := range roots {
+		values[i].Ordinal = int64(rank)
+	}
 }
 
 func promotionFieldRoots(fields []FieldDefinition) map[uuid.UUID]uuid.UUID {
@@ -214,7 +255,7 @@ func splitPromotionBlocks(raw json.RawMessage) (contentPromotionBlocks, bool) {
 		return view, false
 	}
 	var blocks []json.RawMessage
-	if json.Unmarshal(view.meta["blocks"], &blocks) != nil || blocks == nil {
+	if json.Unmarshal(view.meta["blocks"], &blocks) != nil || blocks == nil || len(blocks) > content.MaxBlocks {
 		return view, false
 	}
 	delete(view.meta, "blocks")
