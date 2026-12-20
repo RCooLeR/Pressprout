@@ -52,6 +52,7 @@ var errRenderBusy = errors.New("public render capacity exceeded")
 type representation struct {
 	body           []byte
 	aggregates     *storage.PublicAggregatePage
+	metadata       *metadataValidity
 	language       string
 	robots         string
 	etag           string
@@ -128,6 +129,9 @@ func (c *htmlCache) resolve(ctx context.Context, key htmlCacheKey, load func(con
 			c.bypasses.Add(1)
 			return representation{}, "bypass_dependencies", errUnknownDependencies
 		}
+		if err := c.revalidate(ctx, key, cached.value.metadata); err != nil {
+			return representation{}, "revalidate", err
+		}
 		c.hits.Add(1)
 		return cached.value, "hit", nil
 	}
@@ -152,11 +156,35 @@ func (c *htmlCache) resolve(ctx context.Context, key htmlCacheKey, load func(con
 	case <-ctx.Done():
 		return representation{}, decision, ctx.Err()
 	case <-flight.done:
+		if flight.err == nil {
+			if err := c.revalidate(ctx, key, flight.value.metadata); err != nil {
+				return representation{}, decision, err
+			}
+		}
 		if decision == "miss" && flight.err == nil && !flight.stored {
 			decision = "miss_size_limit"
 		}
 		return flight.value, decision, flight.err
 	}
+}
+
+// Check external versions outside the cache lock, before a hit or a shared
+// render can answer even a conditional request. Another reader may already
+// have replaced this entry while the host was checking its dependencies.
+func (c *htmlCache) revalidate(ctx context.Context, key htmlCacheKey, check *metadataValidity) error {
+	if check == nil {
+		return nil
+	}
+	current, err := check.current(ctx)
+	if err != nil || current {
+		return err
+	}
+	c.mu.Lock()
+	if entry := c.entries[key]; entry != nil && entry.Value.(*cacheEntry).value.metadata == check {
+		c.remove(entry)
+	}
+	c.mu.Unlock()
+	return errGateChanged
 }
 
 func (c *htmlCache) load(ctx context.Context, key htmlCacheKey, flight *renderFlight, load func(context.Context) (representation, error)) {
@@ -198,21 +226,28 @@ func (c *htmlCache) insert(key htmlCacheKey, value representation, bypass bool) 
 	size := cap(value.body) + len(key.fallback) + len(key.Item.Title) + len(key.Item.Path) + len(key.Item.Locale) +
 		len(key.TypeKey) + len(key.Theme.ID) + len(key.Theme.Version) + len(key.Theme.Digest) +
 		len(value.language) + len(value.etag) + len(value.template) + len(value.templateSource) + entryOverhead
+	if check := value.metadata; check != nil {
+		size += check.bytes
+	}
 	if size > c.maxEntry || size > c.maxBytes {
 		return false
 	}
 	for c.lru.Len() >= c.maxEntries || size > c.maxBytes-c.bytes {
-		tail := c.lru.Back()
-		entry := tail.Value.(*cacheEntry)
-		c.bytes -= entry.bytes
-		delete(c.entries, entry.key)
-		c.lru.Remove(tail)
-		c.evictions.Add(1)
+		c.remove(c.lru.Back())
 	}
 	entry := &cacheEntry{key: key, value: value, bytes: size, bypass: bypass}
 	c.entries[key] = c.lru.PushFront(entry)
 	c.bytes += size
 	return true
+}
+
+// remove runs under the cache lock.
+func (c *htmlCache) remove(element *list.Element) {
+	entry := element.Value.(*cacheEntry)
+	c.bytes -= entry.bytes
+	delete(c.entries, entry.key)
+	c.lru.Remove(element)
+	c.evictions.Add(1)
 }
 
 func (c *htmlCache) recordBypass() {

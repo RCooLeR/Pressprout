@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 type Alternate struct {
@@ -204,8 +205,26 @@ func SiteHead(title, siteURL, locale string) (template.HTML, error) {
 
 // Head renders a trusted fragment using contextual escaping for all values.
 func Head(page Page) (template.HTML, error) {
-	metadata := Resolve(page)
-	if metadata.NoIndex {
+	return HeadWithMetadata(page, Resolve(page), metadata.Overrides{})
+}
+
+// ApplyDescriptions changes only explicitly selected text, after fallbacks.
+func ApplyDescriptions(resolved *content.SEO, changes metadata.Overrides) {
+	if changes.Description != nil {
+		resolved.Description = *changes.Description
+	}
+	if changes.OpenGraphDescription != nil {
+		resolved.SocialDescription = *changes.OpenGraphDescription
+	}
+	if changes.TwitterDescription != nil {
+		resolved.TwitterDescription = *changes.TwitterDescription
+	}
+}
+
+// HeadWithMetadata renders resolved public metadata and a host's plain-text
+// changes in the same template and graph as Head.
+func HeadWithMetadata(page Page, resolved content.SEO, changes metadata.Overrides) (template.HTML, error) {
+	if resolved.NoIndex {
 		page.Alternates = nil
 	}
 	articleID := page.Canonical + "#article"
@@ -220,13 +239,19 @@ func Head(page Page) (template.HTML, error) {
 	// describes the page alone.
 	schema := page.Settings.SchemaTypeFor(page.TypeKey)
 	nodes := []entity{{
-		Type: "WebPage", ID: page.Canonical, URL: page.Canonical, Name: metadata.Title,
-		Description: metadata.Description, InLanguage: page.Locale,
+		Type: "WebPage", ID: page.Canonical, URL: page.Canonical, Name: resolved.Title,
+		Description: resolved.Description, InLanguage: page.Locale,
 	}}
+	if changes.WebPageDescription != nil {
+		nodes[0].Description = *changes.WebPageDescription
+	}
+	if !changes.WebPageDateModified.IsZero() {
+		nodes[0].DateModified = changes.WebPageDateModified.UTC().Format(time.RFC3339)
+	}
 	if schema != content.SchemaWebPage {
 		nodes[0].MainEntity = &entityRef{ID: articleID}
 		nodes = append(nodes, entity{
-			Type: schema, ID: articleID, Headline: firstText(page.Override.Title, page.Title), Description: metadata.Description,
+			Type: schema, ID: articleID, Headline: firstText(page.Override.Title, page.Title), Description: resolved.Description,
 			InLanguage: page.Locale, DatePublished: published, DateModified: modified,
 			MainEntityOfPage: &entityRef{ID: page.Canonical}, Image: page.FeaturedImageURL,
 		})
@@ -255,6 +280,8 @@ func Head(page Page) (template.HTML, error) {
 	if page.Settings.XUsername != "" {
 		xSite = "@" + page.Settings.XUsername
 	}
+	// The Article retains its published description and editorial dates.
+	ApplyDescriptions(&resolved, changes)
 	var out bytes.Buffer
 	if err := publicHead.Execute(&out, struct {
 		content.SEO
@@ -267,8 +294,8 @@ func Head(page Page) (template.HTML, error) {
 		SiteTitle        string
 		XSite            string
 		SiteMeta         []MetaTag
-	}{metadata, page.Canonical, firstText(socialImage(page.FeaturedImageURL), page.SocialImageURL), page.Alternates, page.Collection,
-		graph{"https://schema.org", nodes}, PublicRobots(metadata), page.SiteTitle, xSite, SiteMetaTags(page.Settings)}); err != nil {
+	}{resolved, page.Canonical, firstText(socialImage(page.FeaturedImageURL), page.SocialImageURL), page.Alternates, page.Collection,
+		graph{"https://schema.org", nodes}, PublicRobots(resolved), page.SiteTitle, xSite, SiteMetaTags(page.Settings)}); err != nil {
 		return "", err
 	}
 	return template.HTML(out.String()), nil

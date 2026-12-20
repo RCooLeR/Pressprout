@@ -400,6 +400,8 @@ An offline Edge check exposed the same authored headings and focusable links in 
 
 ## Release gates
 
+For [custom host page metadata](publishing.md#custom-host-page-metadata), check the [compiled host with a module](../internal/app/custom_module_host_integration_test.go) and [raw HTTP responses](../internal/httpserver/page_metadata_test.go). Cover unchanged output without overrides, escaped descriptions, independent WebPage and Article dates, optional sitemap dates and conditional requests across a local date or data change.
+
 Exercise public download selection and withdrawal alongside protected transfers on each certified engine. Check that an upgrade leaves existing packages private. The [download HTTP contract](../internal/httpapi/download_edit_integration_test.go) covers the operator and anonymous routes. Include later pages of media versions, menu choices, unplaced pages, queue jobs, audit history and backup manifests in Desk acceptance. Verify a filtered audit export beyond 500 rows. Test delayed and out-of-order editor updates, preservation of local typing, an unconfirmed approval, provider disconnect during refresh, and a paused queue with `worker --once`. Restore a public download with its transfer history.
 
 Each gate closes one stage of the [implementation roadmap](roadmap.md). A stage is finished when its exit condition has been demonstrated on every certified engine.

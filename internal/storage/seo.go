@@ -97,8 +97,11 @@ func scanLanguageAlternates(rows *sql.Rows) ([]LanguageAlternate, error) {
 
 // SitemapEntry is a canonical indexable publication at the selected host.
 type SitemapEntry struct {
-	Path      string
-	UpdatedAt time.Time
+	ContentID, TypeID      uuid.UUID
+	TypeNamespace, TypeKey string
+	Locale, Path           string
+	Revision               int64
+	PublishedAt, UpdatedAt time.Time
 }
 
 // SitemapAnchors finds the start UUID of each shard with one ordered index
@@ -134,7 +137,8 @@ func (s *Store) SitemapEntries(ctx context.Context, siteID, hostID, start, end u
 	if siteID == uuid.Nil || hostID == uuid.Nil || (end != uuid.Nil && bytes.Compare(start[:], end[:]) >= 0) {
 		return nil, ErrInvalid
 	}
-	query := `SELECT p.canonical_path,COALESCE(p.updated_at,p.published_at) FROM published_items p` + canonicalPublicationJoins +
+	query := `SELECT p.content_id,p.type_id,t.namespace,t.api_key,p.locale,p.canonical_path,
+		p.revision,p.published_at,COALESCE(p.updated_at,p.published_at) FROM published_items p` + canonicalPublicationJoins +
 		` WHERE ` + indexablePublication + ` AND p.content_id>=?`
 	args := []any{s.id(siteID), s.id(hostID), s.id(start)}
 	if end != uuid.Nil {
@@ -149,9 +153,11 @@ func (s *Store) SitemapEntries(ctx context.Context, siteID, hostID, start, end u
 	var entries []SitemapEntry
 	for rows.Next() {
 		var entry SitemapEntry
-		if err := rows.Scan(&entry.Path, &entry.UpdatedAt); err != nil {
+		if err := rows.Scan(&entry.ContentID, &entry.TypeID, &entry.TypeNamespace, &entry.TypeKey,
+			&entry.Locale, &entry.Path, &entry.Revision, &entry.PublishedAt, &entry.UpdatedAt); err != nil {
 			return nil, err
 		}
+		entry.PublishedAt = entry.PublishedAt.UTC()
 		entry.UpdatedAt = entry.UpdatedAt.UTC()
 		entries = append(entries, entry)
 	}

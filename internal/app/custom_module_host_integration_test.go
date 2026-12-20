@@ -15,9 +15,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/app"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 	"github.com/RCooLeR/Pressprout/pkg/host"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 type serverNotice chan string
@@ -108,17 +110,25 @@ func TestCustomBlockHTTPIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(filepath.Join("templates", "single-news.html"), []byte(
-		`<article>{{range .Content.Blocks}}<p>{{.Text}}</p>{{end}}</article>`))
+		`<head>{{.Head}}</head><article>{{range .Content.Blocks}}<p>{{.Text}}</p>{{end}}</article>`))
 
+	hooks := metadata.Hooks{Page: func(_ context.Context, page metadata.Page) (metadata.Overrides, error) {
+		if page.ContentID != item || page.SiteID != site || page.HostID != publicationHost ||
+			page.TypeID != typ || page.TypeKey != "news" || page.CanonicalURL != "https://"+originHost+route {
+			return metadata.Overrides{}, fmt.Errorf("unexpected public edition: %+v", page.Identity)
+		}
+		description := page.Locale + " | " + page.Resolved.Title
+		return metadata.Overrides{Description: &description}, nil
+	}}
 	serverCtx, stop := context.WithCancel(ctx)
 	defer stop()
 	notice, stopped := make(serverNotice, 1), make(chan error, 1)
 	go func() {
-		stopped <- host.Run(serverCtx, slices.Concat(args, []string{
+		stopped <- host.RunWithMetadata(serverCtx, slices.Concat(args, []string{
 			"serve", "--site-id", site.String(), "--host-id", publicationHost.String(),
 			"--listen", "127.0.0.1:0", "--ops-listen", "127.0.0.1:0",
 			"--public-origin", "https://" + originHost, "--theme-dir", dir,
-		}), notice, register)
+		}), notice, host.Options{Modules: []func(*extension.Builder) error{register}}, hooks)
 	}()
 	var address, operations string
 	select {
@@ -162,6 +172,7 @@ func TestCustomBlockHTTPIntegration(t *testing.T) {
 		}
 		html := string(body)
 		if response.StatusCode != http.StatusOK || !strings.Contains(html, "<p>Native paragraph</p>") ||
+			!strings.Contains(html, `<meta name="description" content="en | Custom block">`) ||
 			strings.Contains(html, "<p>en: Compiled &lt;banner&gt;</p>") != enabled {
 			t.Fatalf("module enabled=%t: got status %d and body %q", enabled, response.StatusCode, html)
 		}

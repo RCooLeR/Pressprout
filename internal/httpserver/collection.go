@@ -253,7 +253,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		page.Next = page.BaseURL + "?" + nextQuery.Encode()
 	}
 	if attached != nil {
-		if err := h.presentAttachedArchive(ctx, &page, attached.page); err != nil {
+		if err := h.presentAttachedArchive(ctx, &page, attached.page, pageQuery); err != nil {
 			publicReadError(w, r, err)
 			return true
 		}
@@ -333,6 +333,14 @@ func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.Arch
 	return items
 }
 
+// Callers choose which route parameters belong in the canonical URL.
+func archiveCanonicalURL(base, pageQuery string) string {
+	if pageQuery != "" {
+		return base + "?" + pageQuery
+	}
+	return base
+}
+
 // writeArchive renders a listing page and reports whether it answered with the
 // page (200, or 304 for an unchanged one) rather than an error.
 func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, navigation hostNavigation, page rendering.ArchivePage, pageQuery string) bool {
@@ -347,11 +355,8 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 			page.Newest += "?" + filters.Encode()
 		}
 	}
-	// Callers choose which route parameters belong in the canonical URL.
 	// Next is already resolved against the query-free archive URL.
-	if pageQuery != "" {
-		page.CanonicalURL += "?" + pageQuery
-	}
+	page.CanonicalURL = archiveCanonicalURL(page.CanonicalURL, pageQuery)
 	theme, err := current(ctx)
 	if err != nil || theme == nil {
 		publicError(w, r, http.StatusServiceUnavailable)

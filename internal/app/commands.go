@@ -5,19 +5,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/RCooLeR/Pressprout/admin"
 	"io"
 	"os"
 	"strings"
 
+	"github.com/RCooLeR/Pressprout/admin"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 	"github.com/urfave/cli/v3"
 )
 
 const registryKey = "pressprout.modules"
+const metadataKey = "pressprout.metadata"
 
 // Every subcommand belongs to the root created by Run. Its registry is built
 // once, before a command can open the database or start a worker.
@@ -26,10 +28,12 @@ func commandRegistry(c *cli.Command) *extension.Registry {
 }
 
 func Run(ctx context.Context, args []string, output io.Writer, register ...func(*extension.Builder) error) error {
-	return RunWithAdmin(ctx, args, output, nil, register...)
+	return RunWithOptions(ctx, args, output, nil, metadata.Hooks{}, register...)
 }
 
-func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *admin.Bundle, register ...func(*extension.Builder) error) error {
+// RunWithOptions binds the custom host's modules, desk and metadata to this
+// command tree only.
+func RunWithOptions(ctx context.Context, args []string, output io.Writer, bundle *admin.Bundle, hooks metadata.Hooks, register ...func(*extension.Builder) error) error {
 	registry, err := modules.Compile(register...)
 	if err != nil {
 		return fmt.Errorf("validate compiled modules: %w", err)
@@ -37,7 +41,9 @@ func RunWithAdmin(ctx context.Context, args []string, output io.Writer, bundle *
 	if err := bundle.CheckRegistry(registry); err != nil {
 		return err
 	}
-	return rootCommand(output, registry, bundle).Run(ctx, args)
+	root := rootCommand(output, registry, bundle)
+	root.Metadata[metadataKey] = hooks
+	return root.Run(ctx, args)
 }
 
 // rootCommand builds the whole command tree without opening anything.
