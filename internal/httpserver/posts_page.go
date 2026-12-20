@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -84,6 +85,10 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	override.NoIndex = override.NoIndex || result.NoIndex
+	if err := h.archiveMetadata(ctx, result.Page, cmp.Or(preferred, archiveCanonicalURL(canonical.String(), pageQuery)), &override); err != nil {
+		publicReadError(w, r, err)
+		return
+	}
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(r.Context()),
 		Locale: result.Page.Locale, Title: result.Page.Title, CanonicalURL: canonical.String(),
 		SEOTitle: override.Title, Description: override.Description, Sharing: &override, SEOCanonical: preferred,

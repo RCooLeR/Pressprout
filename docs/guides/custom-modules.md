@@ -104,6 +104,8 @@ go build -o mysite ./cmd/mysite
 
 The check validates the compiled registrations. The list includes `acme.newsletter` on every installation using this executable.
 
+To customize public SEO text, the existing Schema.org WebPage or sitemap modification dates, pass your module registrations in `host.Options.Modules` and call [`host.RunWithMetadata`](../publishing.md#custom-host-page-metadata). The [schedule example](../../examples/schedulemetadata/schedules.go) shows how to refresh cached HTML on a data change and at local midnight.
+
 ## 5. Activate the module per installation
 
 Select the intended database in your installation environment, back it up and run the custom executable.

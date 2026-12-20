@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 const (
@@ -44,6 +45,8 @@ type Discovery struct {
 	NewsReader     NewsSitemapReader
 	NewsName       string
 	NewsNameFunc   func() string
+	// SitemapLastModified applies only to ordinary indexable page entries.
+	SitemapLastModified func(context.Context, metadata.Identity) (time.Time, error)
 	// Settings supplies the site's own robots.txt rules; without it, or
 	// without rules, robots.txt allows every crawler.
 	Settings SiteSEOReader
@@ -208,14 +211,31 @@ func (d Discovery) shard(ctx context.Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 	entries := make([]sitemapLoc, 0, len(rows))
+	now := time.Now().UTC()
 	for _, row := range rows {
 		link, ok := AbsoluteURL(d.Origin, row.Path)
 		if !ok || len(link.String()) > maxURLLength {
 			continue
 		}
 		entry := sitemapLoc{Location: link.String()}
-		if !row.UpdatedAt.IsZero() {
-			entry.LastMod = row.UpdatedAt.UTC().Format(time.RFC3339)
+		modified := row.UpdatedAt
+		if d.SitemapLastModified != nil {
+			override, err := d.SitemapLastModified(ctx, metadata.Identity{
+				SiteID: d.SiteID, HostID: d.HostID, ContentID: row.ContentID, TypeID: row.TypeID,
+				TypeNamespace: row.TypeNamespace, TypeKey: row.TypeKey, Locale: row.Locale,
+				Path: row.Path, CanonicalURL: entry.Location, Revision: row.Revision,
+				PublishedAt: row.PublishedAt, UpdatedAt: row.UpdatedAt, RenderedAt: now,
+			})
+			if err != nil {
+				sitemapUnavailable(w, r)
+				return
+			}
+			if !override.IsZero() {
+				modified = override
+			}
+		}
+		if !modified.IsZero() {
+			entry.LastMod = modified.UTC().Format(time.RFC3339)
 		}
 		entries = append(entries, entry)
 	}

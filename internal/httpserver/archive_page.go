@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"cmp"
 	"context"
 	"html/template"
 	"net/http"
@@ -87,12 +88,15 @@ func (h *publicHandler) serveAttachedArchive(ctx context.Context, w http.Respons
 		&attachedArchivePage{page: page, theme: theme, binding: binding})
 }
 
-func (h *publicHandler) presentAttachedArchive(ctx context.Context, archive *rendering.ArchivePage, page storage.PublicPage) error {
+func (h *publicHandler) presentAttachedArchive(ctx context.Context, archive *rendering.ArchivePage, page storage.PublicPage, pageQuery string) error {
 	override := content.ReadSEO(page.Body)
 	override.NoIndex = override.NoIndex || page.NoIndex || archive.NoIndex
 	override = seo.Resolve(seo.Page{Title: page.Title, TypeKey: page.TypeKey, SiteTitle: page.SiteTitle, Settings: page.SEOSettings, Override: override})
 	preferred, err := h.canonicalOverride(ctx, override.CanonicalContentID)
 	if err != nil {
+		return err
+	}
+	if err := h.archiveMetadata(ctx, page.PublishedItem, cmp.Or(preferred, archiveCanonicalURL(archive.CanonicalURL, pageQuery)), &override); err != nil {
 		return err
 	}
 	archive.SEOCanonical, archive.Sharing = preferred, &override

@@ -31,6 +31,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/recaptcha"
 	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 func newsPublicationFlag() *cli.StringFlag {
@@ -402,8 +403,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			var mcpServer *remotemcp.Server
 			var applyOperational func(storage.OperationalSettings)
 			var providerAnalytics *provideranalytics.Service
+			hooks, _ := c.Root().Metadata[metadataKey].(metadata.Hooks)
 			public, err := newSiteHandler(ctx, siteID, hostID, store, registry, siteConfig{adminBundle: commandAdminBundle(c), gate: securityGate, gatePeer: func(r *http.Request) string { return resolveClientIP(r).String() },
-				logs: logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
+				metadata: hooks,
+				logs:     logStore, jobPool: jobPool, environment: environment, onCacheController: func(cc httpserver.CacheController) { cacheCtrl = cc }, onRemoteMCP: func(rm *remotemcp.Server) { mcpServer = rm }, onOperationalApplier: func(fn func(storage.OperationalSettings)) { applyOperational = fn }, onProviderAnalytics: func(pa *provideranalytics.Service) { providerAnalytics = pa },
 				ipAccess: ipAccess, securityEvents: securityEvents, clientAddr: resolveClientIP, trustedProxies: proxies, proxyConfig: proxyConfig, operationalEnvDefaults: envOpDefaults, geoIP: geoDB, geoIPUpdater: geoUpdater, geoIPLicenseKeyFile: maxMindKeyFile, geoIPLicenseKeyWritable: geoKeyWritable, consentRegionResolver: consentRegions, public: publicOrigin, admin: adminOrigin, hybridSearch: search, postmarkEvents: postmarkEvents,
 				searchFallbackLocale:    activeOp.SearchFallbackLocale,
 				publicVideoCORS:         c.Bool("public-video-cors"),

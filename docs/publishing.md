@@ -296,6 +296,68 @@ Schema 368 stores the original public date on the item so a private interval or 
 
 Publication is what moves the cache. The transaction that changes public state advances the item's publication generation and the dependency generations for the listings, alternates and menus it affects, so every cached page that read them stops matching at commit. Every delivery path reads the current generations and access policy before it serves a cache hit. Withdrawn content is therefore never exposed while an invalidation worker is delayed. Authenticated, personalized, private, preview and debug output never enters the anonymous cache, and protected files are never cached as public assets. An external CDN serves public HTML only under the strict revalidating policy or under a bounded delay the operator has accepted. Keys, the gate, dependency scopes and HTTP policy are specified in [Caching](platform-services.md#caching).
 
+### Custom host page metadata
+
+Use [`host.RunWithMetadata`](../pkg/host/host.go) for a site whose public descriptions depend on data outside the published revision. Existing `host.Run`, `host.RunWithOptions` and `host.Options` callers need no changes. The callbacks belong to one invocation. A module can supply the Go functions and the host chooses whether to register them. A theme renders `{{.Head}}` once, as usual. The initial HTTP response contains the complete metadata.
+
+For example, this host uses the localized search description for a resource's WebPage and social cards. The `options` argument keeps any compiled modules and the site's Desk bundle.
+
+```go
+import (
+    "context"
+    "os"
+
+    "github.com/RCooLeR/Pressprout/pkg/host"
+    "github.com/RCooLeR/Pressprout/pkg/host/metadata"
+)
+
+func run(ctx context.Context, options host.Options) error {
+    hooks := metadata.Hooks{
+        Page: func(_ context.Context, page metadata.Page) (metadata.Overrides, error) {
+            if page.TypeNamespace != "library" || page.TypeKey != "resource" {
+                return metadata.Overrides{}, nil
+            }
+            text := page.Resolved.Description
+            if text == "" {
+                return metadata.Overrides{}, nil
+            }
+            return metadata.Overrides{
+                OpenGraphDescription: &text, TwitterDescription: &text,
+                WebPageDescription: &text,
+            }, nil
+        },
+    }
+    return host.RunWithMetadata(ctx, os.Args, os.Stdout, options, hooks)
+}
+```
+
+The [typed API](../pkg/host/metadata/metadata.go) supplies the site, host, content and type IDs, type namespace and key, revision, locale, published title, decoded path, canonical URL, publication and update times and the UTC render instant. The HTML canonical includes any eligible editorial target. `Resolved` contains the final titles, descriptions, schema type and robots directives after site, content type and localized defaults.
+
+| Override | Effect |
+| --- | --- |
+| `Description`, `OpenGraphDescription`, `TwitterDescription` | Set the three meta tags independently. A nil pointer keeps the resolved text. A pointer to an empty string omits that tag. |
+| `WebPageDescription`, `WebPageDateModified` | Change the existing WebPage in the connected JSON-LD graph. The same pointer rule applies. A zero time leaves the date absent. Article text, publication dates, links, breadcrumbs and publisher stay intact. |
+| `SitemapLastModified` on `Hooks` | Set `lastmod` independently for each eligible URL in an ordinary sitemap shard. The callback receives the listed URL and edition identity. A zero time keeps the publication update clock. The callback never changes membership, image or news sitemaps, or feeds. |
+
+Supply plain text. Pressprout escapes each value in its HTML or JSON context and formats dates as UTC RFC 3339. A CMS Page assigned to a posts or typed archive can customize its three descriptions. That listing has no WebPage node. Private previews, password-protected pages, redirects and standalone collections skip the page hook. Errors fail the affected response without returning stale HTML or a partial sitemap. Keep callbacks concurrent, cancellation-aware and independent of the visitor. For large shards, use an indexed or in-memory snapshot so each URL needs only a cheap lookup.
+
+#### Daily schedules and real changes
+
+The [regional schedule example](../examples/schedulemetadata/schedules.go) maps English and Ukrainian content IDs to the same regional key. A host like Kahanets can supply its own `latest` function and mapping.
+
+```go
+// Import "github.com/RCooLeR/Pressprout/examples/schedulemetadata".
+hooks, err := schedulemetadata.Hooks(regions, latest)
+if err != nil {
+    return err
+}
+return host.RunWithMetadata(ctx, os.Args, os.Stdout, options, hooks)
+```
+
+The importer compares the public schedule with its previous committed state. When the schedule changes, store the new version and its actual change time together. A successful poll with identical data leaves both values alone. Use that time for `WebPageDateModified` and, optionally, sitemap `lastmod`. To keep publication-based sitemap dates, leave `hooks.SitemapLastModified` nil.
+
+Use `page.RenderedAt.In(kyiv)` for today's date and construct the next local midnight with `time.Date` in `Europe/Kyiv`. A local day can last 23 or 25 hours. Return that midnight as `ExpiresAt` and the snapshot's key and version in `Dependencies`. The [HTML cache](platform-services.md#caching) checks both before reusing the response. At midnight the wording changes even if the schedule stays the same. A real change during the day refreshes both editions on the next request. Neither clock depends on the last visit.
+
 ## Bilingual resource acceptance scenario
 
 During live editing, delay a saved revision response while the other editor types. The merge must use the draft current when the response arrives. An older response must never replace a newer revision. A change received during a save or recovery is fetched again when that operation finishes.
@@ -315,6 +377,7 @@ Acceptance requires the following evidence.
 - Two simultaneous route claims produce one success and one conflict with no partial listing or redirect changes. A canceled or superseded schedule cannot publish.
 - A worker restart after commit can repeat outbox delivery without repeating local projection effects. External integrations demonstrate deduplication where supported and expose ambiguous delivery where it is not. No response mixes article and metadata revisions.
 - A draft, preview or unauthorized file URL never enters public cache, sitemap or language alternates. Range requests check the current public selection or the private grant according to the download policy.
+- With [custom host metadata](#custom-host-page-metadata), verify both locales in raw HTML, including a conditional request at local midnight and one after a source change. Check that the WebPage clock stays fixed across midnight and default hosts retain their original graph and validators. [HTTP tests](../internal/httpserver/page_metadata_test.go)
 - Unpublish and permission revocation block delivery despite delayed cache/index workers. Restoring history neither resurrects a schedule nor bypasses current access policy.
 - A second instance that holds the page warm stops serving it on the first request after withdrawal, and a conditional request with the old validator does not receive 304. A menu edit and a sibling-locale publication each change the cached pages that declared that scope. A page that declared neither keeps its entry.
 - Publish one eligible resource version at a stable package URL. Verify that adding a replacement does not publish it. Switch versions explicitly and verify anonymous full and range responses at the same URL. Withdraw the link and confirm that a private grant still follows its own policy.
