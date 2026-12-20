@@ -196,10 +196,16 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 	off("/api/v1/form-submissions")
 	t.Run("announcements", func(t *testing.T) {
 		const path = "/api/v1/site/announcements"
+		const report = "/api/v1/analytics/announcements"
 		off(path)
+		off(report)
 		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": true}, 200)
 		request("GET", path, "", "", nil, 401)
 		request("GET", path, editor, "", nil, 403)
+		request("GET", report, "", "", nil, 401)
+		request("GET", report, editor, "", nil, 403)
+		request("GET", report+"?from=bad", admin, "", nil, 422)
+		request("GET", report+"?to=today&to=yesterday", admin, "", nil, 422)
 		if reply := request("GET", path, admin, "", nil, 200); reply.Header().Get("ETag") != versionTag(0) {
 			t.Fatal("missing initial announcements version")
 		}
@@ -216,7 +222,13 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 			!strings.Contains(reply.Body.String(), `"id":`) || !strings.Contains(reply.Body.String(), `"statistics":{}`) {
 			t.Fatal("lost announcement or wrong version")
 		}
+		daily := request("GET", report, admin, "", nil, 200)
+		if !strings.Contains(daily.Body.String(), `"label":"Launch"`) || !strings.Contains(daily.Body.String(), `"days":[]`) ||
+			strings.Contains(daily.Body.String(), `"message"`) || !strings.Contains(daily.Header().Get("Cache-Control"), "no-store") {
+			t.Fatalf("unexpected announcement report: %s", daily.Body)
+		}
 		request("PUT", "/api/v1/site/modules/analytics", admin, "", map[string]bool{"on": false}, 200)
+		off(report)
 		if strings.Contains(request("GET", path, admin, "", nil, 200).Body.String(), `"statistics"`) {
 			t.Fatal("statistics exposed with analytics off")
 		}

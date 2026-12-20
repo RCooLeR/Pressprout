@@ -205,7 +205,7 @@ test("Operators turn the 404 monitor off and on; analysts read reports and edito
     await monitor.uncheck();
     await page.getByRole("button", {name: "Save changes"}).click();
     await page.getByText("Settings saved.").waitFor();
-    assert.deepEqual(data.saved, [{tag: '"0"', body: {not_found_monitor: false}}]);
+    assert.deepEqual(data.saved, [{tag: '"0"', body: {not_found_monitor: false, excluded_ips: ""}}]);
     await page.goto(origin + "/admin/analytics/not-found");
     await page.getByText("The 404 monitor is off, so no new missing pages are counted.", {exact: false}).waitFor();
     assert.equal(await page.getByRole("link", {name: "Turn it on in Analytics settings."}).getAttribute("href"), "/admin/analytics/settings");
@@ -231,7 +231,118 @@ test("Operators turn the 404 monitor off and on; analysts read reports and edito
     await page.goto(origin + "/admin/");
     await page.locator("nav.rc-admin-menu").waitFor();
     assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics"]').count(), 0, "no Analytics section without the analytics capability");
+    assert.equal(await page.locator('nav.rc-admin-menu a[href="/admin/analytics/announcements"]').count(), 0);
   } finally {
     await editor.browser.close();
+  }
+});
+
+test("Announcement charts follow the selection, custom dates and calendar months", {timeout: 90_000}, async () => {
+  const {page, browser, errors} = await openDesk();
+  const route = "/admin/analytics/announcements";
+  const requests = [];
+  try {
+    await page.route(origin + "/api/v1/analytics/announcements**", request => {
+      const query = new URL(request.request().url()).searchParams;
+      const from = query.get("from"), to = query.get("to");
+      requests.push({from, to});
+      const days = [
+        {date: daysAgo(5), views: 8, clicks: 2, dismissals: 1},
+        {date: daysAgo(3), views: 2, clicks: 0, dismissals: 1},
+        {date: today(), views: 10, clicks: 1, dismissals: 0},
+      ].filter(day => day.date >= from && day.date <= to);
+      return request.fulfill({json: {from, to, items: [
+        {id: id(1), label: "New issue", days},
+        {id: id(2), label: "Launch", days: [{date: daysAgo(4), views: 12, clicks: 3, dismissals: 5}]},
+        {id: id(3), label: "Coming soon", days: []},
+      ]}});
+    });
+    await page.goto(origin + "/admin/analytics");
+    await page.locator('nav.rc-admin-menu a[href="' + route + '"]').click();
+    const main = page.locator("main");
+    const list = main.getByRole("region", {name: "All announcements"});
+    const picker = main.getByRole("combobox", {name: /^Announcements/});
+    const totals = main.locator(".ps-an-tile-value");
+    const charts = main.locator(".ps-an-chart");
+    await list.waitFor();
+    assert.equal(await main.getByRole("link", {name: "Settings"}).getAttribute("href"), "/admin/settings/announcements");
+    assert.deepEqual(requests, [{from: daysAgo(29), to: today()}]);
+    assert.deepEqual(await totals.allTextContents(), ["32", "6", "7"]);
+    assert.equal(await charts.count(), 3);
+    await list.getByRole("link", {name: /New issue/}).click();
+    await page.waitForURL(origin + route + "?announcement=" + id(1));
+    assert.equal(await picker.inputValue(), id(1));
+    assert.deepEqual(await totals.allTextContents(), ["20", "3", "2"]);
+    assert.equal(requests.length, 1);
+    await page.getByLabel("From", {exact: true}).fill(daysAgo(5));
+    await page.getByLabel("To", {exact: true}).fill(daysAgo(3));
+    await main.getByRole("button", {name: "Apply"}).click();
+    await charts.first().locator(".ps-an-column").nth(2).waitFor();
+    await list.getByText("20%", {exact: true}).waitFor();
+    assert.deepEqual(requests.at(-1), {from: daysAgo(5), to: daysAgo(3)});
+    assert.equal(new URL(page.url()).searchParams.get("announcement"), id(1));
+    assert.deepEqual(await totals.allTextContents(), ["10", "2", "2"]);
+    for (const [index, values] of [["8", "0", "2"], ["2", "0", "0"], ["1", "0", "1"]].entries()) {
+      const chart = charts.nth(index);
+      await chart.getByRole("button", {name: "Show as table"}).click();
+      assert.deepEqual(await chart.locator("tbody td").allTextContents(), values);
+      await chart.getByRole("button", {name: "Hide table"}).click();
+    }
+    await picker.selectOption(id(3));
+    await main.getByText(/No views in this period/).waitFor();
+    assert.deepEqual(await totals.allTextContents(), ["0", "0", "0"]);
+    await picker.selectOption(id(2));
+    await page.reload();
+    await list.waitFor();
+    assert.equal(await picker.inputValue(), id(2));
+    assert.deepEqual(requests.at(-1), {from: daysAgo(5), to: daysAgo(3)});
+    assert.deepEqual(await totals.allTextContents(), ["12", "3", "5"]);
+    await picker.selectOption("");
+    await main.getByRole("combobox", {name: /^Period/}).selectOption("365");
+    await main.getByRole("button", {name: "Apply"}).click();
+    await page.waitForURL(origin + route + "?range=365");
+    await main.getByText(/Monthly totals/).waitFor();
+    assert.deepEqual(requests.at(-1), {from: daysAgo(364), to: today()});
+    assert.deepEqual(await totals.allTextContents(), ["32", "6", "7"]);
+    const months = new Set(Array.from({length: 365}, (_, index) => daysAgo(index).slice(0, 7)));
+    assert.equal(await charts.first().locator(".ps-an-column").count(), months.size);
+    const values = await charts.first().locator("tbody td").allTextContents();
+    assert.equal(values.reduce((sum, value) => sum + Number(value), 0), 32);
+    await page.setViewportSize({width: 390, height: 844});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await list.locator(".ps-announcement-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("The announcement report respects the modules and an analyst's access", {timeout: 90_000}, async () => {
+  const session = {...editorSession, modules: ["analytics", "announcements"], capabilities: ["analytics"]};
+  const {page, browser, errors} = await openDesk({session});
+  try {
+    let failed = false;
+    await page.route(origin + "/api/v1/analytics/announcements**", route => {
+      if (!failed) {
+        failed = true;
+        return route.fulfill({status: 503, json: {title: "Unavailable"}});
+      }
+      return route.fulfill({json: {from: daysAgo(29), to: today(), items: []}});
+    });
+    await page.goto(origin + "/admin/analytics/announcements");
+    await page.getByRole("button", {name: "Retry"}).click();
+    await page.getByText("No announcements yet.").waitFor();
+    assert.equal(await page.locator('main a[href="/admin/settings/announcements"]').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+  const off = await openDesk({session: {...session, modules: ["analytics"]}});
+  try {
+    await off.page.goto(origin + "/admin/analytics");
+    await off.page.getByRole("heading", {name: "Analytics", level: 1}).waitFor();
+    assert.equal(await off.page.locator('nav.rc-admin-menu a[href="/admin/analytics/announcements"]').count(), 0);
+  } finally {
+    await off.browser.close();
   }
 });

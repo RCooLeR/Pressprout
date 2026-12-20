@@ -1482,6 +1482,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Denní součty",
+    "Monthly totals": "Měsíční součty",
+    "Month": "Měsíc",
+    "All announcements": "Všechna oznámení",
+    "Only actions recorded with analytics consent appear here.": "Zobrazují se pouze akce zaznamenané se souhlasem s analytikou.",
+    "Dismissals": "Zavření",
+    "No announcements yet.": "Zatím tu nejsou žádná oznámení.",
     "Analytics": "analytické",
     "Article views": "Článek názory",
     "Listing views": "Seznam názorů",

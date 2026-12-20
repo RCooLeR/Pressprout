@@ -14,7 +14,7 @@ Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodu
 | `collaboration` | Collaboration | **Yes** | — | — | — | Real-time editing presence avatars, held field/block locks, and live save merging. |
 | `aegrail-gate` | Aegrail Gate | **Yes** | — | — | `--aegrail-gate-state` | Built-in application firewall filtering public requests (pass-through until state flag is set). |
 | `forms` | Forms | No | — | `forms` | — | Visual Form Builder, public forms, submissions, and email/module actions. |
-| `announcements` | Announcements | No | — | — | — | [Scheduled public messages](../guides/platform-features.md#announcements) managed with site-wide `settings`. Reading [local counts](../guides/platform-features.md#announcement-analytics) also requires site-wide `analytics`. |
+| `announcements` | Announcements | No | — | — | — | Site-wide `settings` manages [scheduled messages](../guides/platform-features.md#announcements). Site-wide `analytics` opens the [date range report](../guides/platform-features.md#announcement-analytics) when Analytics is enabled. Lifetime totals and unpublished titles require both grants in the reports. |
 | `discussion` | Discussion | No | — | `discussion` | — | Visitor comments, moderation queue, policies, and comment feeds. |
 | `downloads` | Downloads | No | — | `downloads` | `--private-files-dir` | Stable public links, private packages, quotas, terms of use and S3 mirror. Issuing grants also needs `--download-grant-key-file`. |
 | `consent` | Consent | No | — | — | — | Regional consent banner, policies, receipts, and vendor tags (GA4, GTM, Ads, Clarity, UET, pixels, embeds). |

@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 384
+const coreSchemaVersion = 385
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -376,6 +376,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "site_announcements", migration.sql)
 	case 384:
 		return migrationTableApplied(ctx, db, "announcement_statistics", migration.sql)
+	case 385:
+		return migrationTableApplied(ctx, db, "analytics_announcement_days", migration.sql)
 	default:
 		return false, nil
 	}
@@ -455,6 +457,7 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_no_announcement_days":       {"analytics_announcement_days WRITE", "analytics_announcement_days", "remove announcements with daily statistics before downgrading"},
 	"-- require_no_announcement_statistics": {"announcement_statistics WRITE", "announcement_statistics", "remove announcements with statistics before downgrading"},
 	"-- require_no_announcements":           {"site_announcements WRITE", "site_announcements WHERE items <> '[]'", "remove announcements before downgrading"},
 	"-- require_no_excluded_analytics_ips":  {"analytics_settings WRITE", "analytics_settings WHERE excluded_ips IS NOT NULL AND excluded_ips <> ''", "clear excluded analytics IPs before downgrading"},

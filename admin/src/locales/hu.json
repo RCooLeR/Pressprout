@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Napi összesítés",
+    "Monthly totals": "Havi összesítés",
+    "Month": "Hónap",
+    "All announcements": "Minden közlemény",
+    "Only actions recorded with analytics consent appear here.": "Itt csak az analitikai hozzájárulással rögzített műveletek jelennek meg.",
+    "Dismissals": "Bezárások",
+    "No announcements yet.": "Még nincsenek közlemények.",
     "Analytics": "elemző",
     "Article views": "Cikk vélemények",
     "Listing views": "Lásd a nézetek listáját",

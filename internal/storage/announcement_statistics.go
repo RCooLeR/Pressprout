@@ -122,11 +122,25 @@ func (s *Store) RecordAnnouncementEvent(ctx context.Context, site uuid.UUID, e A
 		}) {
 			return ErrNotFound
 		}
+		general, err := scanSiteGeneral(tx.QueryRowContext(ctx, s.bind(readSiteGeneral), s.id(site)))
+		if err != nil {
+			return err
+		}
+		day := SiteDay(now, general.Dates().Location())
 		query := `INSERT INTO announcement_statistics
 			(site_id,announcement_id,views,clicks,dismissals,viewers,clickers,dismissers) VALUES (?,?,?,?,?,?,?,?)` +
 			s.conflictUpdate("announcement_statistics", "site_id,announcement_id", "views", "clicks", "dismissals", "viewers", "clickers", "dismissers")
 		_, err = tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(e.ID), delta.Views, delta.Clicks, delta.Dismissals,
 			delta.Viewers, delta.Clickers, delta.Dismissers)
+		if err != nil {
+			return err
+		}
+		// Commit both counters together. A browser's first action over the
+		// life of a message cannot establish its reach for an arbitrary range.
+		query = `INSERT INTO analytics_announcement_days
+			(site_id,announcement_id,utc_day,views,clicks,dismissals) VALUES (?,?,?,?,?,?)` +
+			s.conflictUpdate("analytics_announcement_days", "site_id,announcement_id,utc_day", "views", "clicks", "dismissals")
+		_, err = tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(e.ID), day, delta.Views, delta.Clicks, delta.Dismissals)
 		return err
 	})
 }

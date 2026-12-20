@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Tagessummen",
+    "Monthly totals": "Monatssummen",
+    "Month": "Monat",
+    "All announcements": "Alle Ankündigungen",
+    "Only actions recorded with analytics consent appear here.": "Hier erscheinen nur Aktionen, die mit Zustimmung zur Analyse erfasst wurden.",
+    "Dismissals": "Schließungen",
+    "No announcements yet.": "Noch keine Ankündigungen.",
     "Analytics": "Analyse",
     "Article views": "Artikel Ansichten",
     "Listing views": "Liste der Ansichten",

@@ -1548,6 +1548,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Dagssummor",
+    "Monthly totals": "Månadssummor",
+    "Month": "Månad",
+    "All announcements": "Alla meddelanden",
+    "Only actions recorded with analytics consent appear here.": "Här visas bara åtgärder som registrerats med samtycke till analys.",
+    "Dismissals": "Stängningar",
+    "No announcements yet.": "Inga meddelanden ännu.",
     "Analytics": "Analysera",
     "Article views": "Artikel synpunkter",
     "Listing views": "Lista över åsikter",

@@ -1553,6 +1553,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "סיכומים יומיים",
+    "Monthly totals": "סיכומים חודשיים",
+    "Month": "חודש",
+    "All announcements": "כל ההודעות",
+    "Only actions recorded with analytics consent appear here.": "כאן מוצגות רק פעולות שנרשמו בהסכמה לניתוח נתונים.",
+    "Dismissals": "סגירות",
+    "No announcements yet.": "עדיין אין הודעות.",
     "Analytics": "אנליטיקה",
     "Article views": "Articles views",
     "Listing views": "רשימת דעות",

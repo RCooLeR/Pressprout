@@ -1543,6 +1543,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Total harian",
+    "Monthly totals": "Total bulanan",
+    "Month": "Bulan",
+    "All announcements": "Semua pengumuman",
+    "Only actions recorded with analytics consent appear here.": "Hanya tindakan yang dicatat dengan persetujuan untuk analitik yang ditampilkan di sini.",
+    "Dismissals": "Penutupan",
+    "No announcements yet.": "Belum ada pengumuman.",
     "Analytics": "Analisis",
     "Article views": "Artikel Pandangan",
     "Listing views": "Daftar pandangan",

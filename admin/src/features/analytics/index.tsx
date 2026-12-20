@@ -1,7 +1,10 @@
 import {can} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {deskMessage, defineDeskFeature, type DeskMenuEntry, type DeskScreen} from "../../desk/registry";
+import {modulesMessages} from "../settings/modules-messages";
 import {canViewAnalytics} from "./analytics-api";
 import {analyticsMessages} from "./analytics-messages";
+import {AnalyticsAnnouncements} from "./announcements";
 import {AnalyticsArticle} from "./article-stats";
 import {AnalyticsArticles} from "./articles";
 import {AnalyticsListings} from "./listings";
@@ -57,6 +60,9 @@ export const analyticsFeature = defineDeskFeature({
         : <AnalyticsArticles session={session} location={location}/>},
     {id: "analytics-listings", module: "analytics", path: "analytics/listings", title: deskMessage(analyticsMessages, "Listing views"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsListings location={location}/>)},
+    {id: "analytics-announcements", module: "analytics", path: "analytics/announcements", title: deskMessage(modulesMessages, "Announcements"),
+      visible: session => canViewAnalytics(session) && moduleOn(session, "announcements"),
+      render: ({session, location}) => (zoned(session), <AnalyticsAnnouncements session={session} location={location}/>)},
     {id: "analytics-referrers", module: "analytics", path: "analytics/referrers", title: deskMessage(analyticsMessages, "Referrers"), visible: canViewAnalytics,
       render: ({session, location}) => (zoned(session), <AnalyticsReferrers location={location}/>)},
     {id: "analytics-searches", module: "analytics", path: "analytics/searches", title: deskMessage(analyticsMessages, "Site searches"), visible: canViewAnalytics,
@@ -81,6 +87,7 @@ export const analyticsFeature = defineDeskFeature({
     {section: "analytics", screen: "analytics", label: deskMessage(analyticsMessages, "Statistics"), order: 10},
     {section: "analytics", screen: "analytics-articles", order: 20},
     {section: "analytics", screen: "analytics-listings", order: 25},
+    {section: "analytics", screen: "analytics-announcements", order: 27},
     {section: "analytics", screen: "analytics-referrers", order: 30},
     {section: "analytics", screen: "analytics-searches", label: deskMessage(analyticsMessages, "Searches"), order: 40},
     {section: "analytics", screen: "analytics-not-found", order: 50},

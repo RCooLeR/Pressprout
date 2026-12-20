@@ -78,6 +78,7 @@ test("announcement totals, estimated browsers and click-through rates follow the
     await page.goto(origin + "/admin/settings/announcements");
     const report = page.getByRole("region",{name:"Announcement analytics"});
     await report.getByText("12.5%").waitFor();
+    assert.equal(await report.getByRole("link", {name:"Launch"}).getAttribute("href"), "/admin/analytics/announcements?announcement=launch");
     assert.deepEqual(await report.locator("tbody tr").last().locator("td small").allTextContents(), ["32","4","6"]);
     assert.equal(await report.locator("tbody tr").first().locator("td").last().textContent(), "—");
     await page.setViewportSize({width:390,height:844});

@@ -1553,6 +1553,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Totaluri zilnice",
+    "Monthly totals": "Totaluri lunare",
+    "Month": "Lună",
+    "All announcements": "Toate anunțurile",
+    "Only actions recorded with analytics consent appear here.": "Aici apar doar acțiunile înregistrate cu acordul pentru analiză.",
+    "Dismissals": "Închideri",
+    "No announcements yet.": "Nu există încă anunțuri.",
     "Analytics": "Analiza",
     "Article views": "Articolul Opinii",
     "Listing views": "Lista de opinii",

@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Daglige totaler",
+    "Monthly totals": "Månedlige totaler",
+    "Month": "Måned",
+    "All announcements": "Alle meddelelser",
+    "Only actions recorded with analytics consent appear here.": "Her vises kun handlinger, der er registreret med samtykke til analyse.",
+    "Dismissals": "Lukninger",
+    "No announcements yet.": "Der er ingen meddelelser endnu.",
     "Analytics": "Analyse af",
     "Article views": "Artikel synspunkter",
     "Listing views": "Liste over synspunkter",

@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Dagtotalen",
+    "Monthly totals": "Maandtotalen",
+    "Month": "Maand",
+    "All announcements": "Alle aankondigingen",
+    "Only actions recorded with analytics consent appear here.": "Hier staan alleen acties die met toestemming voor analyse zijn geregistreerd.",
+    "Dismissals": "Sluitingen",
+    "No announcements yet.": "Nog geen aankondigingen.",
     "Analytics": "Analyseer",
     "Article views": "Artikel van mening",
     "Listing views": "Lijst van meningen",

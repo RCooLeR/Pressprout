@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Päivittäiset summat",
+    "Monthly totals": "Kuukausittaiset summat",
+    "Month": "Kuukausi",
+    "All announcements": "Kaikki ilmoitukset",
+    "Only actions recorded with analytics consent appear here.": "Tässä näkyvät vain toimet, jotka on kirjattu käyttäjän suostumuksella analytiikkaan.",
+    "Dismissals": "Sulkemiset",
+    "No announcements yet.": "Ei vielä ilmoituksia.",
     "Analytics": "analyyttinen",
     "Article views": "Artikkelin näkemykset",
     "Listing views": "Luettelo näkemyksiä",

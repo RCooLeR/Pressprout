@@ -1477,6 +1477,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Dnevni zbrojevi",
+    "Monthly totals": "Mjesečni zbrojevi",
+    "Month": "Mjesec",
+    "All announcements": "Sve obavijesti",
+    "Only actions recorded with analytics consent appear here.": "Ovdje se prikazuju samo radnje zabilježene uz privolu za analitiku.",
+    "Dismissals": "Zatvaranja",
+    "No announcements yet.": "Još nema obavijesti.",
     "Analytics": "Analitičari",
     "Article views": "Članak pogleda",
     "Listing views": "Popis pogleda",
