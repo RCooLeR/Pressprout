@@ -1472,6 +1472,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Общо по дни",
+    "Monthly totals": "Общо по месеци",
+    "Month": "Месец",
+    "All announcements": "Всички съобщения",
+    "Only actions recorded with analytics consent appear here.": "Тук се показват само действията, записани със съгласие за анализ.",
+    "Dismissals": "Затваряния",
+    "No announcements yet.": "Все още няма съобщения.",
     "Analytics": "Анализът",
     "Article views": "Статия мнения",
     "Listing views": "Списък на мненията",

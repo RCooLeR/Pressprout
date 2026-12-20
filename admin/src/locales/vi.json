@@ -1543,6 +1543,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Tổng theo ngày",
+    "Monthly totals": "Tổng theo tháng",
+    "Month": "Tháng",
+    "All announcements": "Tất cả thông báo",
+    "Only actions recorded with analytics consent appear here.": "Ở đây chỉ hiển thị các hành động được ghi nhận khi người dùng đồng ý cho phép phân tích.",
+    "Dismissals": "Lượt đóng",
+    "No announcements yet.": "Chưa có thông báo nào.",
     "Analytics": "phân tích",
     "Article views": "Bài viết view",
     "Listing views": "Danh sách views",

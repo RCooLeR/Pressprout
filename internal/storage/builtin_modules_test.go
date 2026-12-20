@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
@@ -172,6 +173,7 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		_, err := store.SetModule(ctx, id, on)
 		must(err)
 	}
+	store.now = func() time.Time { return time.Date(2026, 10, 3, 14, 59, 0, 0, time.UTC) }
 	admin := agentContractSession(t, store, "announcements-admin", UserGrant{Role: "admin"}, true)
 	items := []Announcement{{Message: "Вітаємо!", Placement: "card"}}
 	if _, err := store.SaveAnnouncements(ctx, admin, 0, items); !errors.Is(err, ErrModuleDisabled) {
@@ -192,6 +194,9 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		t.Fatalf("retained announcements: %+v", saved)
 	}
 	version := checkAnnouncementStatistics(t, ctx, store, admin, saved)
+	if err := run(385, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded daily announcement statistics")
+	}
 	if err := run(384, source.ReadDown); err == nil {
 		t.Fatal("downgrade discarded announcement statistics")
 	}
@@ -200,10 +205,12 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 	if counts, err := store.AnnouncementStatistics(ctx, contractSite); err != nil || len(counts) != 0 {
 		t.Fatalf("removed announcement retained statistics: %+v, %v", counts, err)
 	}
+	must(run(385, source.ReadDown))
 	must(run(384, source.ReadDown))
 	must(run(383, source.ReadDown))
 	must(run(383, source.ReadUp))
 	must(run(384, source.ReadUp))
+	must(run(385, source.ReadUp))
 	set(builtinmodules.Analytics, false)
 	// The agents module is on after the migration; connections_enabled would come back off.
 	if err := run(337, source.ReadDown); err == nil {

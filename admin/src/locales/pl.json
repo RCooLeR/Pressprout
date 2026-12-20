@@ -975,6 +975,13 @@
     "Open Consent & services": "Otwórz Zgody i usługi"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Sumy dzienne",
+    "Monthly totals": "Sumy miesięczne",
+    "Month": "Miesiąc",
+    "All announcements": "Wszystkie ogłoszenia",
+    "Only actions recorded with analytics consent appear here.": "Widać tu tylko działania zarejestrowane za zgodą na analitykę.",
+    "Dismissals": "Zamknięcia",
+    "No announcements yet.": "Nie ma jeszcze ogłoszeń.",
     "Analytics": "Analityka",
     "Article views": "Wyświetlenia artykułów",
     "Article statistics": "Statystyki artykułu",

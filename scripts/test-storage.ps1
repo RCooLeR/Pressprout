@@ -28,7 +28,7 @@ param(
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
     [switch]$BuiltinModulesOnly,
-    [ValidateSet('all','announcements')]
+    [ValidateSet('all','announcements','analytics')]
     [string]$BuiltinModulesPart = 'all',
     [switch]$MeasurementOnly,
     [ValidateSet('all','storage','host','public-backup')]
@@ -1000,10 +1000,14 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleContract -Required
                 }
                 Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleMigrationContract -Required
-                if ($BuiltinModulesPart -eq 'all' -and -not $isPostgres) {
+                if ($BuiltinModulesPart -ne 'announcements' -and -not $isPostgres) {
                     Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
                 }
                 Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
+                if ($BuiltinModulesPart -eq 'analytics') {
+                    Invoke-ManagedDatabaseContract storage.test TestAnalyticsContract -Required
+                    continue
+                }
                 Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
                 Invoke-ManagedDatabaseContract app.test TestConsentPublicContract -Required
                 Invoke-ManagedDatabaseContract app.test TestAnalyticsAndConsentExclusionsPublicContract -Required

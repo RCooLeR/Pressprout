@@ -1199,6 +1199,13 @@
     "Open Consent & services": "Відкрити «Згода та сервіси»"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Підсумки за днями",
+    "Monthly totals": "Підсумки за місяцями",
+    "Month": "Місяць",
+    "All announcements": "Усі оголошення",
+    "Only actions recorded with analytics consent appear here.": "Тут показано лише дії, записані за згодою на аналітику.",
+    "Dismissals": "Закриття",
+    "No announcements yet.": "Оголошень поки немає.",
     "Analytics": "Аналітика",
     "Article views": "Перегляди статей",
     "Article statistics": "Статистика статті",

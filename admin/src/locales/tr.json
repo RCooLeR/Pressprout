@@ -1548,6 +1548,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Günlük toplamlar",
+    "Monthly totals": "Aylık toplamlar",
+    "Month": "Ay",
+    "All announcements": "Tüm duyurular",
+    "Only actions recorded with analytics consent appear here.": "Burada yalnızca analiz izniyle kaydedilen işlemler gösterilir.",
+    "Dismissals": "Kapatmalar",
+    "No announcements yet.": "Henüz duyuru yok.",
     "Analytics": "Analizi",
     "Article views": "Makale Görüşleri",
     "Listing views": "Listelenen Görüşler",

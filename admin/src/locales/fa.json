@@ -1548,6 +1548,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "مجموع روزانه",
+    "Monthly totals": "مجموع ماهانه",
+    "Month": "ماه",
+    "All announcements": "همهٔ اطلاعیه‌ها",
+    "Only actions recorded with analytics consent appear here.": "فقط اقداماتی که با رضایت کاربر برای تحلیل ثبت شده‌اند اینجا نمایش داده می‌شوند.",
+    "Dismissals": "دفعات بستن",
+    "No announcements yet.": "هنوز اطلاعیه‌ای وجود ندارد.",
     "Analytics": "تحلیل",
     "Article views": "مقالات دیدگاه",
     "Listing views": "لیست دیدگاه ها",

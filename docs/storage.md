@@ -632,9 +632,13 @@ Migration 383 adds `site_announcements`. A site's row holds the ordered JSON lis
 
 Migration 384 adds `announcement_statistics` with six aggregate counters per site and announcement. Pass back each saved `id` on edits and reordering. Omit it for new items. Older lists receive stable IDs on read. The settings version changes only for list edits. An analytics reader with the site-wide settings grant also receives a `statistics` map keyed by ID. Removing an item deletes its counters in the same transaction.
 
+Migration 385 adds `analytics_announcement_days`. Each accepted view, link click or dismissal increments the lifetime and daily counters in one transaction. The day key uses the site time zone in effect at collection. The Analytics cleanup job retains 730 days. Removing a message cascades to its daily rows. Existing lifetime counts have no timestamps and cannot be backfilled.
+
+The [Desk report](guides/platform-features.md#announcement-analytics) uses `GET /api/v1/analytics/announcements?from=YYYY-MM-DD&to=YYYY-MM-DD`. It requires a session, site-wide analytics access and both modules. The response groups days with activity by announcement ID. Missing dates within the range count as zero. Browser estimates remain lifetime figures.
+
 The [consented event endpoint](consent.md#announcement-events) accepts a bounded same-origin JSON POST. It checks the live modules, site, consent policy version and epoch, receipt expiry, region, service restrictions and current published revision before incrementing the counters. The consent event reference is used only to verify the receipt. No visitor identifier, page path, announcement text or individual event log is stored in the statistics table. The browser keeps action flags for up to 128 announcements to estimate unique browsers.
 
-Restore verification checks the saved lists, including drafts retained while the module is disabled. Downgrading past 384 requires empty counters and past 383 requires empty lists. To downgrade, back up the site and save an empty list first.
+Restore verification checks the saved lists, including drafts retained while the module is disabled. Downgrading past 385 requires empty daily counters, past 384 requires empty lifetime counters and past 383 requires empty lists. To downgrade, back up the site and save an empty list first.
 
 ## Security controls
 

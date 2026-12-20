@@ -1543,6 +1543,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "日別の合計",
+    "Monthly totals": "月別の合計",
+    "Month": "月",
+    "All announcements": "すべてのお知らせ",
+    "Only actions recorded with analytics consent appear here.": "アクセス解析への同意を得て記録した操作のみが表示されます。",
+    "Dismissals": "閉じた回数",
+    "No announcements yet.": "お知らせはまだありません。",
     "Analytics": "アナリティクス",
     "Article views": "記事の見解",
     "Listing views": "リスト 見解",

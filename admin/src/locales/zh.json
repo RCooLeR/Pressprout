@@ -1543,6 +1543,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "每日总计",
+    "Monthly totals": "每月总计",
+    "Month": "月",
+    "All announcements": "所有公告",
+    "Only actions recorded with analytics consent appear here.": "此处仅显示在用户同意数据分析后记录的操作。",
+    "Dismissals": "关闭次数",
+    "No announcements yet.": "暂无公告。",
     "Analytics": "分析",
     "Article views": "文章观点",
     "Listing views": "列表观点",

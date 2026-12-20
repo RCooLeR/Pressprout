@@ -1568,6 +1568,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "الإجماليات اليومية",
+    "Monthly totals": "الإجماليات الشهرية",
+    "Month": "الشهر",
+    "All announcements": "كل الإعلانات",
+    "Only actions recorded with analytics consent appear here.": "تظهر هنا فقط الإجراءات المسجّلة بعد الموافقة على التحليلات.",
+    "Dismissals": "مرات الإغلاق",
+    "No announcements yet.": "لا توجد إعلانات بعد.",
     "Analytics": "تحليلات",
     "Article views": "مقالات نظر",
     "Listing views": "قائمة الأفكار",

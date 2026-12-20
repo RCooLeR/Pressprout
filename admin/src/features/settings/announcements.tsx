@@ -87,8 +87,11 @@ function AnnouncementReport({saved, session, disabled}: {saved: Receipt; session
           const counts = item.id ? saved.statistics?.[item.id] : undefined;
           const views = Number(counts?.views ?? 0);
           const clicks = Number(counts?.clicks ?? 0);
+          const name = item.title || item.message.slice(0, 70);
           return <tr key={item.id ?? index}>
-            <th scope="row">{index + 1}. {item.title || item.message.slice(0, 70)}<small>{t("Estimated browsers")}</small></th>
+            <th scope="row"><span>{index + 1}. {item.id
+              ? <a href={deskHref("analytics/announcements", {announcement: item.id})}>{name}</a>
+              : name}</span><small>{t("Estimated browsers")}</small></th>
             <td data-label={report("Views")}>{count.format(views)}<small>{count.format(Number(counts?.viewers ?? 0))}</small></td>
             <td data-label={report("Clicks")}>{count.format(clicks)}<small>{count.format(Number(counts?.clickers ?? 0))}</small></td>
             <td data-label={t("Dismissals")}>{count.format(Number(counts?.dismissals ?? 0))}<small>{count.format(Number(counts?.dismissers ?? 0))}</small></td>

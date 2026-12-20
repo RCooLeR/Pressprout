@@ -1548,6 +1548,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "Ημερήσια σύνολα",
+    "Monthly totals": "Μηνιαία σύνολα",
+    "Month": "Μήνας",
+    "All announcements": "Όλες οι ανακοινώσεις",
+    "Only actions recorded with analytics consent appear here.": "Εδώ εμφανίζονται μόνο ενέργειες που καταγράφηκαν με συγκατάθεση για ανάλυση.",
+    "Dismissals": "Κλεισίματα",
+    "No announcements yet.": "Δεν υπάρχουν ακόμα ανακοινώσεις.",
     "Analytics": "Αναλυτικά",
     "Article views": "Άρθρο απόψεις",
     "Listing views": "Λίστα απόψεων",

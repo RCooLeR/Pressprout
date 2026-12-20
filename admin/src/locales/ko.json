@@ -1543,6 +1543,13 @@
     "Open Consent & services": "Open Consent & services"
   },
   "features/analytics/analytics-messages": {
+    "Daily totals": "일별 합계",
+    "Monthly totals": "월별 합계",
+    "Month": "월",
+    "All announcements": "모든 공지사항",
+    "Only actions recorded with analytics consent appear here.": "분석에 동의한 후 기록된 활동만 여기에 표시됩니다.",
+    "Dismissals": "닫기 횟수",
+    "No announcements yet.": "아직 공지사항이 없습니다.",
     "Analytics": "분석",
     "Article views": "기사 보기",
     "Listing views": "Listing views 의견",
