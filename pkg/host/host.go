@@ -11,6 +11,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/app"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
 
 // Run executes one command. Pass os.Args, including the executable name, and
@@ -32,8 +33,15 @@ type Options struct {
 // deliberately no editor upload, remote script URL or mutable runtime loader.
 func LoadAdminBundle(files fs.FS) (*AdminBundle, error) { return admin.LoadBundle(files) }
 
+// RunWithOptions runs a custom command with the selected modules and desk.
 func RunWithOptions(ctx context.Context, args []string, output io.Writer, options Options) error {
-	return app.RunWithAdmin(ctx, args, output, options.Admin, options.Modules...)
+	return RunWithMetadata(ctx, args, output, options, metadata.Hooks{})
+}
+
+// RunWithMetadata runs the same commands as RunWithOptions with optional
+// public page and sitemap hooks. Existing Options literals remain compatible.
+func RunWithMetadata(ctx context.Context, args []string, output io.Writer, options Options, hooks metadata.Hooks) error {
+	return app.RunWithOptions(ctx, args, output, options.Admin, hooks, options.Modules...)
 }
 
 // DescribeAdminModules can run before frontend build and before Go embedding.

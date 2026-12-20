@@ -94,6 +94,12 @@ func TestSEOContract(t *testing.T) {
 	if err != nil || len(entries) != 1 || entries[0].Path != "/en/guide" {
 		t.Fatalf("unexpected sitemap after noindex publication: %v, %v", entries, err)
 	}
+	entry := entries[0]
+	if entry.ContentID != en.ContentID || entry.TypeID != contractType || entry.TypeNamespace != "contract" ||
+		entry.TypeKey != "resource" || entry.Locale != "en" || entry.Revision != en.Revision ||
+		!entry.PublishedAt.Equal(page.PublishedAt) || !entry.UpdatedAt.Equal(page.UpdatedAt) {
+		t.Fatalf("sitemap did not retain the published edition identity and dates: %+v", entry)
+	}
 	if err := store.Unpublish(ctx, PublicationChange{SiteID: contractSite, ContentID: uk.ContentID, ActorID: contractActor, ExpectedVersion: 4}); err != nil {
 		t.Fatal(err)
 	}
