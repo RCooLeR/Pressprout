@@ -384,6 +384,7 @@ func writeArchive(ctx context.Context, w http.ResponseWriter, r *http.Request, c
 	} else if page.NoIndex {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
+	addPublicAnnouncements(&body, r, page.Locale)
 	writeCollection(w, r, page.Locale, "text/html; charset=utf-8", body.Bytes())
 	return true
 }

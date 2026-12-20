@@ -34,7 +34,7 @@ ID segments (`<vendor>.<name>`) and targets extension API `1.3.0`.
 Critical naming & manifest rules:
 - **Compiled module IDs MUST contain a dot** (`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`,
   max 48 chars, never starting with `core.`). Single-segment IDs are reserved for
-  Pressprout's 19 built-in modules.
+  Pressprout's 20 built-in modules.
 - **Manifest filename is `module.json`** (max 64 KiB, embedded via `//go:embed`
   into an `fs.FS`, parsed with `RejectUnknownMembers(true)`).
 - Required manifest fields: `id`, `version` (`major.minor.patch`),

@@ -559,19 +559,27 @@ Each discussion request checks the current publication on that host and reads ap
 
 ## Built-in modules
 
-A built-in module is a feature area of the Pressprout executable that a site turns on or off. The registry is `internal/builtinmodules`. It lists the modules, their titles, whether each is on for a new site, the modules each depends on and the serve settings each needs. The [user guide](../README.md#turn-built-in-modules-on-and-off) lists them and shows the commands.
+A built-in module is a feature area of the Pressprout executable that a site turns on or off. The registry is `internal/builtinmodules`. It lists the modules, their titles, whether each is on for a new site, the modules each depends on and the serve settings each needs. The [user guide](reference/modules-and-capabilities.md) lists them and shows the commands.
 
 A built-in module ID is one word, such as `forms` or `headless-api`. A compiled module ID always has a dot, such as `library.resource-tools` ([extension packages](#extension-packages-and-ownership)). Both kinds keep their state in `module_states`, and the dot keeps their IDs apart ([storage](storage.md#built-in-module-state)). A row missing for a built-in module added later means that module's default. A running instance reads the state at most once a second, so a change by the command line or another instance reaches it within a second. A change on the instance itself applies at once.
 
 While a built-in module is off:
 
 - Every desk API operation of the module answers 404 `urn:pressprout:problem:module_disabled` before authentication, because the module is "not there". `x-pressprout-operation.module` in the [OpenAPI document](../internal/httpapi/openapi.json) names the module of each operation ([catalog](api-operation-catalog.md)).
-- Its public routes answer the same problem: consent and measurement, the headless API and `/llms.txt`, forms, downloads and discussion. The WordPress comment feed addresses stop redirecting while `import` or `discussion` is off. `/mcp`, `/oauth/*` and the agents' OAuth well-known documents follow `agents`.
+- Its public routes answer the same problem: announcements, consent and measurement, the headless API and `/llms.txt`, forms, downloads and discussion. The WordPress comment feed addresses stop redirecting while `import` or `discussion` is off. `/mcp`, `/oauth/*` and the agents' OAuth well-known documents follow `agents`.
 - Its machine operations leave remote MCP tool lists, and an integration key's calls answer 404 `module_disabled` while `api-keys` is off. Storage refuses them for every credential.
 - Its commands refuse, its background jobs wait or skip, and its desk screens, menu entries and role capabilities are hidden. A role keeps the capability bits it already holds.
 - Its data stays, and backups include `module_states` like every table. Turning `agents` off also ends every live agent connection.
 
 A module that depends on another needs it on: turning `agents` on needs `api-keys`. The desk answers 409 `module-required` when a change would break a dependency or an active theme's requirement.
+
+### Announcements
+
+The [Announcements module](guides/platform-features.md#announcements) adds a same-origin loader to successful public articles, pages, archives, search results and discussions. Previews, password-protected content, feeds and headless API responses use separate rendering paths. The loader goes immediately before `</body>`. Include that closing tag in your theme's full pages. Fragments without it stay unchanged. A custom content security policy must allow same-origin script, style and fetch requests.
+
+Only the loader and page language enter the HTML cache. On each page load the browser requests `GET /_pressprout/announcements/current` with the language and decoded pathname, omitting credentials, query parameters from the page and the referrer. The server checks the rules in priority order and returns one public message or HTTP 204 with `Cache-Control: private, no-store`. Start times are inclusive and end times exclusive. Targeting controls placement. Anyone can request a path and language, so keep sensitive data out of published messages.
+
+The loader renders plain text in a shadow root. It stores a content digest in session storage only after dismissal and sends no click or impression events. The native dialog supports Escape and yields to the site's consent prompt. Disabling the module removes the loader and gates all three public routes.
 
 ### Modules in templates
 

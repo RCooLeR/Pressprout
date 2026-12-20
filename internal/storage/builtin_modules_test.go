@@ -28,11 +28,10 @@ func TestBuiltinModuleContract(t *testing.T) {
 			t.Fatalf("expected %s to need %s, got %v", by, module, err)
 		}
 	}
-	// Migration 334 records the behavior before modules: on, except the
-	// headless API and site sections.
+	// Migration 334 predates announcements. Missing switches use their default.
 	initial, err := s.ReadModules(ctx)
 	must(err)
-	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Sections, false); initial != want {
+	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Sections, false).With(builtinmodules.Announcements, false); initial != want {
 		t.Fatalf("migrated module state %v, want %v", initial, want)
 	}
 	states, err := s.BuiltinModuleStates(ctx)
@@ -173,6 +172,29 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		_, err := store.SetModule(ctx, id, on)
 		must(err)
 	}
+	admin := agentContractSession(t, store, "announcements-admin", UserGrant{Role: "admin"}, true)
+	items := []Announcement{{Message: "Вітаємо!", Placement: "card"}}
+	if _, err := store.SaveAnnouncements(ctx, admin, 0, items); !errors.Is(err, ErrModuleDisabled) {
+		t.Fatalf("save while disabled: %v", err)
+	}
+	set(builtinmodules.Announcements, true)
+	_, err = store.SaveAnnouncements(ctx, admin, 0, items)
+	must(err)
+	set(builtinmodules.Announcements, false)
+	must(store.VerifyAnnouncements(ctx))
+	if err := run(383, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded an announcement draft")
+	}
+	set(builtinmodules.Announcements, true)
+	saved, err := store.ReadAnnouncements(ctx, contractSite)
+	must(err)
+	if saved.Version != 1 || !slices.Equal(saved.Items, items) {
+		t.Fatalf("retained announcements: %+v", saved)
+	}
+	_, err = store.SaveAnnouncements(ctx, admin, 1, []Announcement{})
+	must(err)
+	must(run(383, source.ReadDown))
+	must(run(383, source.ReadUp))
 	set(builtinmodules.Analytics, false)
 	// The agents module is on after the migration; connections_enabled would come back off.
 	if err := run(337, source.ReadDown); err == nil {

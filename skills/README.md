@@ -11,7 +11,7 @@ Codex**, and any `SKILL.md`-compatible AI coding agent.
 | [`pressprout-mcp-operator`](./pressprout-mcp-operator/SKILL.md) | Operating or authoring content on a live Pressprout site via Remote MCP (`/mcp`) or Admin REST API (`/api/v1/*`) — tool profiles, read-first schema discovery, exact `pressprout.blocks` v1 JSON AST, 4-step media rendition pipeline, Approval Inbox discipline, diagnostics & queue triage. |
 | [`pressprout-theme-dev`](./pressprout-theme-dev/SKILL.md) | Building or customizing runtime Go `html/template` themes and child themes — strict `theme.json`, template lookup & `missingkey=error` smoke checks, `.Content` context, `FuncMap` helpers, `design` scale & `tokens`, Site Sections, `--watch-theme` live reload. |
 | [`pressprout-module-dev`](./pressprout-module-dev/SKILL.md) | Building declarative packages or compiled Go modules (`pkg/extension` `1.3.0`) and custom `pkg/host` binaries — embedded `module.json`, 3-engine `{{prefix}}` migrations, custom blocks, durable jobs with `MCPExpose: true`, recurring schedules. |
-| [`pressprout-site-architect`](./pressprout-site-architect/SKILL.md) | Designing new Pressprout sites, content models, multilingual URL layouts, Page Trees, Site Sections, choosing among the 19 built-in modules & 16 capabilities, or planning WordPress/ACF migrations. |
+| [`pressprout-site-architect`](./pressprout-site-architect/SKILL.md) | Designing new Pressprout sites, content models, multilingual URL layouts, Page Trees, Site Sections, choosing among the 20 built-in modules & 16 capabilities, or planning WordPress/ACF migrations. |
 
 ---
 

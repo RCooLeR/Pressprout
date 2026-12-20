@@ -56,6 +56,7 @@
     "Sat": "周六"
   },
   "public": {
+    "Close": "关闭",
     "Published articles": "已发布的文章",
     "Post": "博文",
     "Page": "页面",

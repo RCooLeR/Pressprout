@@ -264,6 +264,79 @@
 
   .ps-settings-latest ul { margin: 0; padding-inline-start: 1.25rem; }
 
+  .ps-announcements, .ps-announcement-fields {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ps-announcements {
+    max-inline-size: 54rem;
+    .rc-postbox-title { min-width: 0; overflow-wrap: anywhere; }
+    .rc-postbox-header { flex-wrap: wrap; }
+    @media (max-width: 36rem) {
+      .rc-postbox-title { flex-basis: 100%; }
+      .ps-badge { margin-inline: .75rem auto; }
+    }
+  }
+  .ps-announcement-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0;
+    padding-block: .75rem;
+    background: var(--ps-wash);
+    border-block-start: 1px solid var(--ps-border);
+  }
+  .ps-announcement-fields {
+    border: 0;
+    margin: 0;
+    padding: .25rem;
+    .ps-settings-profile { max-inline-size: none; }
+    > label:not(.rc-switch), .ps-settings-profile label {
+      display: grid;
+      gap: .3rem;
+      min-width: 0;
+      font-size: .875rem;
+      font-weight: 600;
+    }
+    :is(input, textarea, select):not([type=checkbox]) { min-width: 0; max-width: 100%; font-weight: 400; }
+    .ps-actions { justify-content: space-between; }
+  }
+  .ps-announcement-preview {
+    padding: 1rem;
+    border-radius: .5rem;
+    background: var(--ps-rail);
+    > div {
+      display: flex;
+      align-items: flex-start;
+      gap: .65rem;
+      margin-top: .5rem;
+      padding: 1rem;
+      background: var(--ps-paper);
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    b { padding: .3rem .75rem; border-radius: .4rem; background: var(--ps-green); color: var(--ps-on-green); }
+    &[data-placement=bar] > div {
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      background: var(--ps-ink);
+      color: var(--ps-paper);
+      b { background: var(--ps-soft); color: var(--ps-ink); }
+    }
+    &:not([data-placement=bar]) > div {
+      flex-direction: column;
+      border-block-start: .25rem solid var(--ps-green);
+      border-radius: .75rem;
+      max-inline-size: 23rem;
+      margin-inline-start: auto;
+      > * { max-inline-size: 100%; }
+    }
+    &[data-placement=dialog] > div { margin-inline: auto; max-inline-size: 30rem; }
+  }
+
   .ps-inline-controls {
     display: flex;
     flex-wrap: wrap;

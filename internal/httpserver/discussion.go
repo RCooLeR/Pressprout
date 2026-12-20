@@ -217,6 +217,9 @@ func (h *discussionHandler) writeDiscussion(ctx context.Context, w http.Response
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}
+	if status == http.StatusOK {
+		addPublicAnnouncements(&body, r, page.Locale)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", page.Locale)
 	w.Header().Set("Content-Length", strconv.Itoa(body.Len()))

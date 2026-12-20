@@ -626,6 +626,12 @@ Each refusal stops a downgrade that would change a feature silently, because the
 
 Storage refuses an operation of a module that is off for every credential (`ErrModuleDisabled`), and refuses a module change that would break a dependency or the active theme's `module:<id>` requirement (`ModuleRequiredError`); both checks serialize on the `core.content` row lock. Backups include `module_states` like every table, and a restore turns the `consent` module off.
 
+## Announcements
+
+Migration 383 adds `site_announcements`. A site's row holds the ordered JSON list and a version that starts at 1. A missing row reads as an empty list at version 0. The [Desk endpoint](../internal/httpapi/openapi.json) at `/api/v1/site/announcements` returns an ETag. A PUT replaces the list with `If-Match` after checking the current session, site-wide settings grant and module state in the write transaction. Stale versions return 409. No background job is needed for [scheduled display](themes-and-modules.md#announcements).
+
+Restore verification checks all rows, including drafts retained while the module is disabled. A downgrade refuses while any messages remain. To downgrade, back up the site and save an empty list first.
+
 ## Security controls
 
 `security_ip_rules` holds a site's own allow and block entries, each a masked CIDR network (a single address is /32 or /128, IPv4-mapped IPv6 is stored as IPv4) that is unique per site, with an optional one-line note, the time and the operator who added it. At most 256 entries per list keep matching cheap; each serving process holds the lists in memory and reloads them in the background after 15 seconds. The counting window and the attempt limits of password sign-in and recovery are built in and the same for every site (`storage.SignInLimits`). `sign_in_limits` has `scope` and `attempt_limit` columns, so the lockout report can count exhausted buckets by kind and recompute the digests of live account names to name locked accounts; client addresses stay digests. A refused attempt records a lowered limit, and a bucket without a scope reports as unscoped until its next attempt. [IP lists](../internal/storage/security_ip_rules.go) · [Sign-in policy](../internal/storage/sign_in_policy.go) · [Lockouts](../internal/storage/sign_in_limit.go) · [Contract](../internal/storage/security_test.go)
@@ -712,6 +718,8 @@ Version 331 adds `editing_settings`: one versioned row per site with `exclusive_
 Each server instance reads the item, presence and hold rows of the articles its live streams follow, once per second, in at most four queries per poll; it uses no engine-specific notification, so presence works on every certified line and across instances. A draft write (`saveDraftWithEdition`, which every save, restore, translation adoption and import path shares, and the SEO revision path) refuses with `ErrEditingLocked` while the site enforces exclusive editing and another account holds a live `article` lock. Presence and hold rows are short-lived and need no downgrade guard; the version 331 downgrade refuses while exclusive editing is on. [Storage implementation](../internal/storage/editing_presence.go) · [Contract](../internal/storage/editing_presence_test.go)
 
 ## Required test contracts
+
+- Run `scripts/test-storage.ps1 -BuiltinModulesOnly` on both engine lines. Cover first save, stale versions, authorization, module toggling, retained announcements and refusal to drop a nonempty list.
 
 - Check public download selection, unchanged addresses after a switch, withdrawal, stale writes and retained version attribution alongside private grants. Exercise GET, HEAD and range delivery on every supported engine.
 - Traverse unplaced pages within a language grant and audit and queue histories with tied timestamps. Compare the full filtered audit CSV to the stored entries, including rows beyond the first 500.

@@ -21,6 +21,7 @@ type Key = Parameters<ReturnType<typeof useMessages<typeof modulesMessages>>>[0]
 /** The catalog texts of each module's title and description, the server's English copies. */
 const moduleTexts: Readonly<Record<ModuleID, {title: Key; description: Key}>> = {
   "forms": {title: "Forms", description: "Public forms, submissions and their notifications."},
+  "announcements": {title: "Announcements", description: "Schedule banners, cards and dialogs for public pages."},
   "discussion": {title: "Discussion", description: "Visitor comments, moderation and comment feeds."},
   "downloads": {title: "Downloads", description: "Download packages, grants, quotas, terms and the S3 mirror."},
   "analytics": {title: "Analytics", description: "Built-in site statistics and the 404 monitor."},
@@ -43,6 +44,7 @@ const moduleTexts: Readonly<Record<ModuleID, {title: Key; description: Key}>> = 
 
 const moduleIcons: Readonly<Record<ModuleID, DeskIconName>> = {
   "forms": "inbox",
+  "announcements": "announcements",
   "discussion": "contributions",
   "downloads": "downloads",
   "analytics": "analytics",
@@ -64,7 +66,7 @@ const moduleIcons: Readonly<Record<ModuleID, DeskIconName>> = {
 };
 
 const moduleGroups: readonly {key: string; title: Key; icon: DeskIconName; ids: readonly ModuleID[]}[] = [
-  {key: "content", title: "Content & editorial", icon: "articles", ids: ["forms", "discussion", "downloads", "quality", "sections", "collaboration"]},
+  {key: "content", title: "Content & editorial", icon: "articles", ids: ["forms", "announcements", "discussion", "downloads", "quality", "sections", "collaboration"]},
   {key: "ai", title: "AI & search", icon: "sparkles", ids: ["ai-assistant", "image-generation", "semantic-search"]},
   {key: "integrations", title: "Analytics, privacy & APIs", icon: "plug", ids: ["analytics", "consent", "headless-api", "api-keys", "agents", "syndication", "import"]},
   {key: "security", title: "Access, security & network", icon: "security", ids: ["sso", "network", "aegrail-gate"]},

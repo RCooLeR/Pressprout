@@ -298,6 +298,8 @@ Publication is what moves the cache. The transaction that changes public state a
 
 ## Bilingual resource acceptance scenario
 
+Schedule an [announcement](guides/platform-features.md#announcements) for the Ukrainian resources path, including subpages. Check that its English counterpart and both private previews omit the message. Confirm that moving a general notice above the scheduled one changes the first public match.
+
 During live editing, delay a saved revision response while the other editor types. The merge must use the draft current when the response arrives. An older response must never replace a newer revision. A change received during a save or recovery is fetched again when that operation finishes.
 
 Create a resource type with title, native body blocks, an ordered related-resources repeater, translated summary, shared document identity and a protected PDF attachment. English and Ukrainian items share a `translation_group_id` and initially publish revision 3. The PDF is an immutable private file version, served through an authorized download service. Knowing its storage path grants no access.

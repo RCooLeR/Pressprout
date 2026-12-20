@@ -2,7 +2,7 @@
 
 Pressprout is an all-in-one, self-hosted publishing and content platform written in Go — shipping a single static executable, an embedded React/TypeScript publishing Desk, three-engine SQL support (PostgreSQL, MySQL, MariaDB), native AI and Remote MCP integration, built-in firewall and security controls, privacy-first analytics and regional consent, a durable SQL job queue, and a live developer diagnostics stack out of the box.
 
-> **Current baseline:** Core schema version `372` · Extension API `1.3.0` · Theme API `1.0.0` · 19 switchable built-in modules · 16 role capabilities · 30 Desk interface languages.
+> **Current baseline:** Core schema version `383` · Extension API `1.3.0` · Theme API `1.0.0` · 20 switchable built-in modules · 16 role capabilities · 30 Desk interface languages.
 
 ---
 
@@ -25,13 +25,13 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 ### Architecture & Internals
 - [Filesystem Layout](architecture/filesystem-layout.md) — Repository tree and production runtime directories (`--private-files-dir`, `--themes-dir`, `--backup-dir`, `--import-dir`, `--mail-secrets-dir`, Aegrail Gate state, GeoIP MMDB, and secret `*_FILE` discipline).
 - [Code Structure & Request Lifecycle](architecture/code-structure.md) — Accurate map of `cmd/`, `pkg/host`, `pkg/extension` (`1.4.0`), all `internal/*` packages by layer, the React/TypeScript Desk (`admin/src/features/*`), Mermaid request diagrams, invariants, and trust boundaries.
-- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `372`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 190+ tables by domain.
+- [Database Schemas & 3-Engine Storage](architecture/database-schemas.md) — PostgreSQL 17+, MySQL 8.4+, and MariaDB 11.4+ contract, schema `383`, baseline `000317` + single-statement DDL migrations, Mermaid ER diagrams, custom-field indexing, and a complete catalog of all 190+ tables by domain.
 
 ### Guides
 - [Quickstart](guides/quickstart.md) — Install locally in 5 minutes, initialize a site, run the bilingual demo, or deploy in a single container.
 - [Site Layouts & Architecture Blueprints](guides/site-layouts.md) — Multilingual URL layout (`/` vs `/<tag>/`), static homepage + separate blog, Page Tree & Site Sections inheritance, reusable sections, headless/hybrid patterns, and 4 complete real-world blueprints.
 - [Editorial & Publishing](guides/editorial-and-publishing.md) — Desk workspace, visual/code block editor, multilingual editions, revisions & diff/restore, live collaboration (presence, locks, merge), reviews, scheduling & campaigns, content quality, media library, and forms.
-- [Platform Features](guides/platform-features.md) — Complete guide to all 19 built-in modules plus Admin Bar, In-Page Debug Bar, Telescope Diagnostics, Error & Warning Log, HTML Cache & `/metrics`, Durable Job Queue & Workers, Outbound Webhooks, Visual Form Builder, Audit Log, Maintenance Mode, SEO, Analytics & Regional Consent, Protected Downloads, Mail, Syndication, and Network.
+- [Platform Features](guides/platform-features.md) — Complete guide to all 20 built-in modules plus Admin Bar, In-Page Debug Bar, Telescope Diagnostics, Error & Warning Log, HTML Cache & `/metrics`, Durable Job Queue & Workers, Outbound Webhooks, Visual Form Builder, Audit Log, Maintenance Mode, SEO, Analytics & Regional Consent, Protected Downloads, Mail, Syndication, and Network.
 - [Custom Themes](guides/custom-themes.md) — `pressprout theme scaffold`, `theme.json`, Go `html/template` hierarchy & presentation context, `--watch-theme` live-reload SSE, Visual Theme Designer tokens & child themes, compatibility preflight, and code samples.
 - [Custom Go Modules](guides/custom-modules.md) — Declarative packages vs compiled Go modules (`pkg/extension` `1.4.0`), `pressprout module scaffold`, custom host builds, migrations, projections, public aggregates, blocks, form actions, management APIs, admin extensions, durable `JobSpec` (including `MCPExpose`) and `ScheduleSpec`.
 - [AI & Remote MCP](guides/ai-and-mcp.md) — Zero-config Remote MCP (`/mcp`), OAuth 2.1 + PKCE, 180+ tools, 8 Resources, 5 Prompts, Tool Profiles, Approval Inbox (9 operations), opt-in loopback DCR, Compiled Module MCP Bridge, Stdio Editorial MCP, local Ollama editorial AI, image generation, and semantic vector search.
@@ -44,7 +44,7 @@ Pressprout is an all-in-one, self-hosted publishing and content platform written
 - [CLI Reference](reference/cli-reference.md) — Complete `pressprout` subcommand catalog and examples.
 - [Configuration & Environment Variables](reference/configuration.md) — Complete boot flags, `PRESSPROUT_*` variables, secret `*_FILE` options, and live Desk settings.
 - [API & Remote MCP Reference](reference/api-and-mcp.md) — Public Content API, Admin REST API, Personal Integration Keys, and Remote MCP tools, resources, prompts, and profiles.
-- [Built-in Modules & Capabilities Matrix](reference/modules-and-capabilities.md) — All 19 built-in modules and the 4 built-in roles × 16 capabilities matrix.
+- [Built-in Modules & Capabilities Matrix](reference/modules-and-capabilities.md) — All 20 built-in modules and the 4 built-in roles × 16 capabilities matrix.
 - [Frequently Asked Questions (FAQ)](reference/faq.md) — Answers on architecture, databases, themes, modules, AI/MCP, security, performance, and migration.
 - [Glossary](reference/glossary.md) — Core Pressprout terms and concepts.
 

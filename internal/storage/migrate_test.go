@@ -146,10 +146,10 @@ func TestMySQLPublicDownloadMigrationRecoveryContract(t *testing.T) {
 	exec(string(down))
 	for _, script := range scripts {
 		switch script.version {
-		case 318, 364, 365, 373, 375, 378, 379:
+		case 318, 364, 365, 373, 375, 378, 379, 383:
 			applied, err := migrationAlreadyApplied(ctx, store.db, script)
 			if err != nil || !applied {
-				table := map[uint]string{318: "page_tree", 364: "public_video_media", 365: "video_companions", 373: "deleted_form_versions", 375: "pending_admin_emails", 378: "publication_subscriptions", 379: "feed_changes"}[script.version]
+				table := map[uint]string{318: "page_tree", 364: "public_video_media", 365: "video_companions", 373: "deleted_form_versions", 375: "pending_admin_emails", 378: "publication_subscriptions", 379: "feed_changes", 383: "site_announcements"}[script.version]
 				var name, definition string
 				if err := store.db.QueryRowContext(ctx, "SHOW CREATE TABLE "+table).Scan(&name, &definition); err != nil {
 					t.Fatal(err)
