@@ -4379,6 +4379,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Известията от сайта се изпращат на този адрес. Когато са включени, новият адрес трябва да се потвърди, преди да получава известия."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Статистика за освежаване",
+    "Dismissals": "Затваряния",
+    "Estimated browsers": "Приблизителен брой браузъри",
+    "Removing an announcement also deletes its statistics.": "Изтриването на съобщение премахва и статистиката му.",
     "Add announcement": "Добавяне на съобщение",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Посетителите виждат първото активно съобщение за съответната страница и език. Преместете го нагоре за по-висок приоритет.",
     "No announcements yet.": "Все още няма съобщения.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Съобщението за поддръжка не може да надвишава 500 знака."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Анализ на съобщенията",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

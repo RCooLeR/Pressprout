@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "사이트 알림은 이 주소로 전송됩니다. 알림을 켠 경우 새 주소를 확인해야 알림을 받을 수 있습니다."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "냉각 통계",
+    "Dismissals": "닫기 횟수",
+    "Estimated browsers": "예상 브라우저 수",
+    "Removing an announcement also deletes its statistics.": "공지사항을 삭제하면 해당 통계도 삭제됩니다.",
     "Add announcement": "공지사항 추가",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "방문자에게는 페이지와 언어가 일치하는 활성 메시지 중 맨 위의 메시지가 표시됩니다. 우선 표시할 메시지를 위로 옮기세요.",
     "No announcements yet.": "아직 공지사항이 없습니다.",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "유지보수 메시지는 500자를 초과할 수 없습니다."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "공지사항 분석",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

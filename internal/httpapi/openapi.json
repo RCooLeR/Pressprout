@@ -17576,6 +17576,7 @@
             "items": {
               "type": "object", "additionalProperties": false, "required": ["message", "placement"],
               "properties": {
+                "id": {"type": "string", "format": "uuid", "description": "Keep the saved ID on edits. Omit it for new announcements."},
                 "enabled": {"type": "boolean", "default": false},
                 "title": {"type": "string", "maxLength": 100},
                 "message": {"type": "string", "minLength": 1, "maxLength": 500},
@@ -17596,7 +17597,21 @@
       "Announcements": {
         "allOf": [
           {"$ref": "#/components/schemas/AnnouncementList"},
-          {"type": "object", "required": ["version"], "properties": {"version": {"type": "integer", "minimum": 0}}}
+          {"type": "object", "required": ["version", "tracking"], "properties": {
+            "version": {"type": "integer", "minimum": 0},
+            "tracking": {"type": "boolean", "description": "The site has configured the announcement consent service."},
+            "statistics": {"type": "object", "description": "Aggregate counts by saved announcement ID, for analytics readers only. Browser counts are estimates.", "additionalProperties": {
+              "type": "object", "required": ["views", "clicks", "dismissals", "viewers", "clickers", "dismissers"],
+              "properties": {
+                "views": {"type": "integer", "minimum": 0},
+                "clicks": {"type": "integer", "minimum": 0},
+                "dismissals": {"type": "integer", "minimum": 0},
+                "viewers": {"type": "integer", "minimum": 0},
+                "clickers": {"type": "integer", "minimum": 0},
+                "dismissers": {"type": "integer", "minimum": 0}
+              }
+            }}
+          }}
         ]
       },
       "AuditFeedEntryPage": {

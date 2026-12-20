@@ -4455,6 +4455,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meddelanden från webbplatsen skickas till den här adressen. När aviseringar är aktiverade måste en ny adress bekräftas innan den får meddelanden."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Uppfriskande statistik",
+    "Dismissals": "Stängningar",
+    "Estimated browsers": "Uppskattat antal webbläsare",
+    "Removing an announcement also deletes its statistics.": "När du tar bort ett meddelande raderas även statistiken för det.",
     "Add announcement": "Lägg till meddelande",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Besökare ser det första aktiva meddelandet som matchar sidan och språket. Flytta upp ett meddelande för att ge det högre prioritet.",
     "No announcements yet.": "Inga meddelanden ännu.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Underhållsmeddelandet får innehålla högst 500 tecken."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistik för meddelanden",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

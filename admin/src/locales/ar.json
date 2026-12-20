@@ -4495,6 +4495,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "تُرسل إشعارات الموقع إلى هذا العنوان. عند تفعيل الإشعارات، يجب تأكيد أي عنوان جديد قبل أن يتلقاها."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "إعادة تقييم الإحصائيات",
+    "Dismissals": "مرات الإغلاق",
+    "Estimated browsers": "عدد المتصفحات المقدّر",
+    "Removing an announcement also deletes its statistics.": "يؤدي حذف الإعلان إلى حذف إحصاءاته أيضًا.",
     "Add announcement": "إضافة إعلان",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "يرى الزائر أول رسالة نشطة تطابق الصفحة واللغة. انقل الرسالة إلى أعلى لزيادة أولويتها.",
     "No announcements yet.": "لا توجد إعلانات بعد.",
@@ -7524,6 +7528,7 @@
     "The maintenance message cannot exceed 500 characters.": "لا يمكن أن تتجاوز رسالة الصيانة 500 حرف."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "تحليلات الإعلانات",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

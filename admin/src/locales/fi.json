@@ -4379,6 +4379,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Sivuston ilmoitukset lähetetään tähän osoitteeseen. Kun ilmoitukset ovat käytössä, uusi osoite on vahvistettava ennen kuin siihen lähetetään ilmoituksia."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Tilastojen virkistämistä",
+    "Dismissals": "Sulkemiset",
+    "Estimated browsers": "Arvioitu selainten määrä",
+    "Removing an announcement also deletes its statistics.": "Ilmoituksen poistaminen poistaa myös sen tilastot.",
     "Add announcement": "Lisää ilmoitus",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Kävijälle näytetään ensimmäinen aktiivinen viesti, joka vastaa sivua ja kieltä. Nosta tärkeimmät viestit ylemmäs.",
     "No announcements yet.": "Ei vielä ilmoituksia.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Huoltoviestissä saa olla enintään 500 merkkiä."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Ilmoitusten tilastot",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

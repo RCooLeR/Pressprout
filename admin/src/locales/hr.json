@@ -4389,6 +4389,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Obavijesti web-stranice šalju se na ovu adresu. Kad su obavijesti uključene, nova adresa mora se potvrditi prije primanja obavijesti."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Osvježavajuća statistika",
+    "Dismissals": "Zatvaranja",
+    "Estimated browsers": "Procijenjeni broj preglednika",
+    "Removing an announcement also deletes its statistics.": "Uklanjanjem obavijesti briše se i njezina statistika.",
     "Add announcement": "Dodaj obavijest",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Posjetitelji vide prvu aktivnu poruku koja odgovara stranici i jeziku. Pomaknite poruku prema gore da biste joj dali prednost.",
     "No announcements yet.": "Još nema obavijesti.",
@@ -7476,6 +7480,7 @@
     "The maintenance message cannot exceed 500 characters.": "Obavijest o održavanju ne smije biti dulja od 500 znakova."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistika obavijesti",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -3,8 +3,13 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"slices"
+
+	"github.com/RCooLeR/consent"
+	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -42,6 +47,27 @@ func (a *API) announcements(w http.ResponseWriter, r *http.Request, p access.Pri
 		editorialAuthorityFailure(w, err)
 		return
 	}
+	response := struct {
+		storage.Announcements
+		Tracking   bool                                          `json:"tracking"`
+		Statistics *map[uuid.UUID]storage.AnnouncementStatistics `json:"statistics,omitempty"`
+	}{Announcements: list}
+	ctx := r.Context()
+	if a.store.ModuleOn(ctx, builtinmodules.Consent) {
+		if settings, err := a.store.GetConsentSetting(ctx, a.siteID); err == nil {
+			response.Tracking = slices.ContainsFunc(settings.Services, func(service consent.Service) bool {
+				return storage.AnnouncementService(service) && consent.ServiceAllowed(service, consent.Choices{Analytics: true}, consent.Processing{}, false)
+			})
+		}
+	}
+	// Counters are a live snapshot. Only the editable list owns the write
+	// version, and a statistics outage must never turn a saved edit into a failure.
+	if canViewAnalytics(p) && a.store.ModuleOn(ctx, builtinmodules.Analytics) {
+		if counts, err := a.store.AnnouncementStatistics(ctx, a.siteID); err == nil {
+			response.Statistics = &counts
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("ETag", versionTag(list.Version))
-	writeJSON(w, http.StatusOK, list)
+	writeJSON(w, http.StatusOK, response)
 }

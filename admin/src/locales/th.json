@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "ประกาศของไซต์จะส่งไปยังที่อยู่นี้ เมื่อเปิดการแจ้งเตือน ต้องยืนยันที่อยู่ใหม่ก่อนจึงจะรับประกาศได้"
   },
   "features/settings/announcements": {
+    "Refresh statistics": "สถิติสดชื่น",
+    "Dismissals": "จำนวนครั้งที่ปิด",
+    "Estimated browsers": "จำนวนเบราว์เซอร์โดยประมาณ",
+    "Removing an announcement also deletes its statistics.": "เมื่อลบประกาศ สถิติของประกาศนั้นจะถูกลบด้วย",
     "Add announcement": "เพิ่มประกาศ",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "ผู้เข้าชมจะเห็นข้อความแรกที่เปิดใช้งานและตรงกับหน้าและภาษา เลื่อนข้อความขึ้นเพื่อให้แสดงก่อน",
     "No announcements yet.": "ยังไม่มีประกาศ",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "ข้อความแจ้งปิดปรับปรุงต้องไม่เกิน 500 อักขระ"
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "สถิติประกาศ",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

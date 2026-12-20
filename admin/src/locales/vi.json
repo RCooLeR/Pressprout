@@ -4445,6 +4445,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Thông báo của trang được gửi đến địa chỉ này. Khi bật thông báo, bạn phải xác nhận địa chỉ mới trước khi địa chỉ đó có thể nhận thông báo."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Refrigeration thống kê",
+    "Dismissals": "Lượt đóng",
+    "Estimated browsers": "Số trình duyệt ước tính",
+    "Removing an announcement also deletes its statistics.": "Khi xóa thông báo, số liệu thống kê của thông báo cũng bị xóa.",
     "Add announcement": "Thêm thông báo",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Khách truy cập sẽ thấy thông báo đang hoạt động đầu tiên khớp với trang và ngôn ngữ. Di chuyển thông báo lên trên để ưu tiên hiển thị.",
     "No announcements yet.": "Chưa có thông báo nào.",
@@ -7444,6 +7448,7 @@
     "The maintenance message cannot exceed 500 characters.": "Thông báo bảo trì không được vượt quá 500 ký tự."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Thống kê thông báo",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

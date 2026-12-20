@@ -4455,6 +4455,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "اعلان‌های سایت به این نشانی فرستاده می‌شوند. وقتی اعلان‌ها فعال‌اند، نشانی جدید باید پیش از دریافت اعلان تأیید شود."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "آمار تازه سازی",
+    "Dismissals": "دفعات بستن",
+    "Estimated browsers": "تعداد تخمینی مرورگرها",
+    "Removing an announcement also deletes its statistics.": "با حذف اطلاعیه، آمار آن نیز حذف می‌شود.",
     "Add announcement": "افزودن اطلاعیه",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "بازدیدکننده اولین پیام فعال متناسب با صفحه و زبان را می‌بیند. برای اولویت بیشتر، پیام را بالاتر ببرید.",
     "No announcements yet.": "هنوز اطلاعیه‌ای وجود ندارد.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "پیام تعمیر و نگهداری نباید بیش از 500 نویسه باشد."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "آمار اطلاعیه‌ها",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

@@ -4379,6 +4379,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Meldinger fra nettstedet sendes til denne adressen. Når varsler er aktivert, må en ny adresse bekreftes før den mottar meldinger."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Oppfrisket statistikk",
+    "Dismissals": "Lukkinger",
+    "Estimated browsers": "Anslått antall nettlesere",
+    "Removing an announcement also deletes its statistics.": "Når du fjerner en kunngjøring, slettes også statistikken for den.",
     "Add announcement": "Legg til kunngjøring",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Besøkende ser den første aktive meldingen som passer til siden og språket. Flytt meldinger opp for å gi dem høyere prioritet.",
     "No announcements yet.": "Ingen kunngjøringer ennå.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Vedlikeholdsmeldingen kan ikke være lengre enn 500 tegn."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Statistikk for kunngjøringer",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

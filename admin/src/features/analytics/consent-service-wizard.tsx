@@ -9,7 +9,7 @@ import {consentWizardMessages} from "./consent-wizard-messages";
 import {saveProviderConnection, type ProviderConnectionView, type ProviderID} from "./provider-api";
 
 export interface ConsentVendorPreset {
-  kind: Exclude<ServiceKind, "ga4" | "iframe" | "script" | "custom">;
+  kind: Exclude<ServiceKind, "ga4" | "iframe" | "script">;
   group: "analytics" | "advertising" | "media";
   providerHub?: ProviderID;
   id: string;
@@ -72,6 +72,12 @@ export const searchPerfPresets: readonly SearchPerfPreset[] = [
 ];
 
 export const consentVendorPresets: readonly ConsentVendorPreset[] = [
+  {
+    kind: "custom", group: "analytics", id: "announcement-analytics", name: "Announcement analytics", provider: "Pressprout",
+    category: "analytics", description: "Counts announcement views, link clicks and dismissals. Remembers which actions this browser has already counted. Also sends events to Google Analytics or Tag Manager when configured and allowed.",
+    policyURL: "/", storage: [{name: "pressprout-announcements", type: "localStorage"}],
+    requiresTagID: false, badgeText: "PP", badgeBg: "#e0f6ef", badgeColor: "#00685b",
+  },
   {
     kind: "gtm", group: "analytics", providerHub: "google", id: "gtm", name: "Google Tag Manager", provider: "Google LLC",
     category: "analytics", description: "Loads site tags according to Google Consent Mode signals.",
@@ -258,8 +264,8 @@ export const consentVendorPresets: readonly ConsentVendorPreset[] = [
   },
 ];
 
-function presetForKind(kind: string): ConsentVendorPreset | undefined {
-  return consentVendorPresets.find(p => p.kind === kind);
+function presetForService(service: Service): ConsentVendorPreset | undefined {
+  return consentVendorPresets.find(p => p.kind === service.kind && (p.kind !== "custom" || p.id === service.id));
 }
 
 function validHttpsURL(raw: string): boolean {
@@ -273,6 +279,7 @@ function validHttpsURL(raw: string): boolean {
 
 export function ConsentServiceCatalog({
   draft,
+  announcements,
   onChange,
   onReview,
   disabled,
@@ -291,6 +298,7 @@ export function ConsentServiceCatalog({
   onProviderSaved,
 }: {
   draft: ConsentSettingsValue;
+  announcements: boolean;
   onChange: (next: ConsentSettingsValue) => void;
   onReview: () => void;
   disabled: boolean;
@@ -442,7 +450,7 @@ export function ConsentServiceCatalog({
       kind: activePreset.kind,
       ...(activePreset.requiresTagID ? {tag_id: normalizedTag} : {}),
       ...(trimmedDest ? {destination: trimmedDest} : {}),
-      policy_url: existing?.policy_url || activePreset.policyURL,
+      policy_url: existing?.policy_url || (activePreset.kind === "custom" && draft.notices.en?.privacy_url) || activePreset.policyURL,
       storage: existing?.storage?.length ? existing.storage : activePreset.storage,
       ...(existing?.processing ? {processing: existing.processing} : {}),
       ...(existing?.requires_authorization ? {requires_authorization: true} : {}),
@@ -499,7 +507,7 @@ export function ConsentServiceCatalog({
       </div>}
 
       {draft.services.map(service => {
-        const preset = presetForKind(service.kind);
+        const preset = presetForService(service);
         const isMedia = service.kind === "youtube" || service.kind === "google_maps" || service.kind === "iframe";
         const hub = preset?.providerHub;
         const paused = serviceRestricted(service, {sale: false, sharing: false, targeted_advertising: false, sensitive_data: false});
@@ -632,18 +640,18 @@ export function ConsentServiceCatalog({
       </div>
 
       {(["analytics", "advertising", "media"] as const).map(group => {
-        const items = consentVendorPresets.filter(p => p.group === group);
+        const items = consentVendorPresets.filter(p => p.group === group && (p.kind !== "custom" || announcements));
         const title = group === "analytics" ? t("Analytics & UX") : group === "advertising" ? t("Advertising & Social") : t("Embedded media");
         return <div key={group} className="ps-consent-picker-group">
           <div className="ps-consent-picker-heading">{title}</div>
           <div className="ps-consent-picker-grid">
             {items.map(item => {
-              const alreadyAdded = existingKinds.has(item.kind);
+              const alreadyAdded = item.kind === "custom" ? draft.services.some(s => s.id === item.id) : existingKinds.has(item.kind);
               return <button key={item.kind} type="button" className={`ps-consent-pick ${alreadyAdded ? "is-added" : ""}`}
                 disabled={disabled || alreadyAdded} onClick={() => openPreset(item)}>
                 <span className="ps-consent-logo" style={{background: item.badgeBg, color: item.badgeColor}}>{item.badgeText}</span>
                 <span className="ps-consent-pick-text">
-                  <strong>{item.name}</strong>
+                  <strong>{item.kind === "custom" ? t("Announcement analytics") : item.name}</strong>
                   <small>{alreadyAdded ? t("Added") : item.provider}</small>
                 </span>
               </button>;
@@ -720,7 +728,7 @@ export function ConsentServiceCatalog({
             </div>}
           </FormTableRow>}
         </FormTable>
-        : <p className="ps-muted">{t("No ID required — embeds show a privacy placeholder until the visitor consents.")}</p>}
+        : activePreset.kind !== "custom" && <p className="ps-muted">{t("No ID required — embeds show a privacy placeholder until the visitor consents.")}</p>}
       <FormActions>
         <button type="button" className="ps-primary btn btn-primary" disabled={disabled || !tagValid || !destValid} onClick={savePresetService}>
           {editingServiceID ? t("Update service") : t("Add to site")}

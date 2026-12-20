@@ -4455,6 +4455,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "Site duyuruları bu adrese gönderilir. Bildirimler etkinken yeni adresin duyuru alabilmesi için onaylanması gerekir."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "İstatistikleri Yenileme",
+    "Dismissals": "Kapatmalar",
+    "Estimated browsers": "Tahmini tarayıcı sayısı",
+    "Removing an announcement also deletes its statistics.": "Duyuruyu kaldırdığınızda istatistikleri de silinir.",
     "Add announcement": "Duyuru ekle",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Ziyaretçiler sayfa ve dille eşleşen ilk etkin mesajı görür. Öncelik vermek istediğiniz mesajı yukarı taşıyın.",
     "No announcements yet.": "Henüz duyuru yok.",
@@ -7460,6 +7464,7 @@
     "The maintenance message cannot exceed 500 characters.": "Bakım mesajı 500 karakteri aşamaz."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Duyuru istatistikleri",
     "Services": "Services",
     "Each optional service loads only after the visitor consents to its category.": "Each optional service loads only after the visitor consents to its category.",
     "Add service": "Add service",

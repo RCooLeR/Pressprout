@@ -179,6 +179,32 @@ async function consentDesk() {
   return {...desk, value, writes};
 }
 
+test("operators can declare announcement analytics beside an unrelated custom service", {timeout:60000}, async () => {
+  const {page,browser,writes,value} = await consentDesk();
+  try {
+    value.services.push({id:"other",kind:"custom",category:"analytics",provider:"Other",name:"Other",description:"Other",policy_url:"/privacy",storage:[]});
+    await page.goto(origin + "/admin/analytics/consent");
+    await page.locator(".ps-consent-add-card").click();
+    await page.locator(".ps-consent-pick").filter({hasText:"Announcement analytics"}).click();
+    await page.getByText("Add to site",{exact:true}).click();
+    const card = page.locator(".ps-consent-card").filter({hasText:"Announcement analytics"});
+    await card.getByText("Paused",{exact:true}).waitFor();
+    await card.getByRole("button",{name:"Banner texts, regions & advanced policy"}).click();
+    await page.getByLabel("Data uses reviewed",{exact:true}).last().check();
+    await page.getByLabel("Sensitive data",{exact:true}).last().uncheck();
+    await card.getByText("Enabled",{exact:true}).waitFor();
+    await page.locator(".ps-consent-advanced summary").click();
+    await page.getByRole("button",{name:"Save changes",exact:true}).click();
+    await page.getByText("Settings saved.",{exact:true}).waitFor();
+    const service = writes[0].services[1];
+    assert.equal(service.kind,"custom");
+    assert.equal(service.category,"analytics");
+    assert.equal(service.id,"announcement-analytics");
+    assert.equal(service.policy_url,"/privacy");
+    assert.deepEqual(service.storage,[{name:"pressprout-announcements",type:"localStorage"}]);
+  } finally { await browser.close(); }
+});
+
 test("consent duration survives a save and reload", {timeout:60000}, async () => {
   const {page,browser,writes} = await consentDesk();
   try {

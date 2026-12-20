@@ -4052,6 +4052,10 @@
     "Site notices go to this address. When notifications are enabled, a new address must be confirmed before it receives notices.": "На цю адресу надходять сповіщення сайту. Якщо сповіщення ввімкнено, нову адресу потрібно підтвердити, перш ніж на неї почнуть надходити повідомлення."
   },
   "features/settings/announcements": {
+    "Refresh statistics": "Оновити статистику",
+    "Dismissals": "Закриття",
+    "Estimated browsers": "Орієнтовна кількість браузерів",
+    "Removing an announcement also deletes its statistics.": "Видалення оголошення також видаляє його статистику.",
     "Add announcement": "Додати оголошення",
     "Visitors see the first active message that matches the page and language. Move messages up to give them priority.": "Відвідувачі бачать перше активне оголошення, що відповідає сторінці й мові. Перемістіть важливіші оголошення вище.",
     "No announcements yet.": "Оголошень поки немає.",
@@ -7492,6 +7496,7 @@
     "The maintenance message cannot exceed 500 characters.": "Повідомлення про технічні роботи не може перевищувати 500 символів."
   },
   "features/analytics/consent-wizard-messages": {
+    "Announcement analytics": "Аналітика оголошень",
     "Services": "Сервіси",
     "Each optional service loads only after the visitor consents to its category.": "Кожен необов'язковий сервіс завантажується лише після згоди відвідувача на його категорію.",
     "Add service": "Додати сервіс",

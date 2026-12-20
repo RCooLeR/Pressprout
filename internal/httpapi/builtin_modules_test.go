@@ -212,9 +212,15 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		request("PUT", path, admin, versionTag(1), body, 200)
 		request("PUT", path, admin, versionTag(1), body, 409)
 		reply := request("GET", path, admin, "", nil, 200)
-		if reply.Header().Get("ETag") != versionTag(2) || !strings.Contains(reply.Body.String(), "Launch") {
+		if reply.Header().Get("ETag") != versionTag(2) || !strings.Contains(reply.Body.String(), "Launch") ||
+			!strings.Contains(reply.Body.String(), `"id":`) || !strings.Contains(reply.Body.String(), `"statistics":{}`) {
 			t.Fatal("lost announcement or wrong version")
 		}
+		request("PUT", "/api/v1/site/modules/analytics", admin, "", map[string]bool{"on": false}, 200)
+		if strings.Contains(request("GET", path, admin, "", nil, 200).Body.String(), `"statistics"`) {
+			t.Fatal("statistics exposed with analytics off")
+		}
+		request("PUT", "/api/v1/site/modules/analytics", admin, "", map[string]bool{"on": true}, 200)
 		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": false}, 200)
 		off(path)
 	})

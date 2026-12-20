@@ -178,7 +178,7 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		t.Fatalf("save while disabled: %v", err)
 	}
 	set(builtinmodules.Announcements, true)
-	_, err = store.SaveAnnouncements(ctx, admin, 0, items)
+	created, err := store.SaveAnnouncements(ctx, admin, 0, items)
 	must(err)
 	set(builtinmodules.Announcements, false)
 	must(store.VerifyAnnouncements(ctx))
@@ -188,13 +188,22 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 	set(builtinmodules.Announcements, true)
 	saved, err := store.ReadAnnouncements(ctx, contractSite)
 	must(err)
-	if saved.Version != 1 || !slices.Equal(saved.Items, items) {
+	if saved.Version != 1 || !slices.Equal(saved.Items, created.Items) {
 		t.Fatalf("retained announcements: %+v", saved)
 	}
-	_, err = store.SaveAnnouncements(ctx, admin, 1, []Announcement{})
+	version := checkAnnouncementStatistics(t, ctx, store, admin, saved)
+	if err := run(384, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded announcement statistics")
+	}
+	_, err = store.SaveAnnouncements(ctx, admin, version, []Announcement{})
 	must(err)
+	if counts, err := store.AnnouncementStatistics(ctx, contractSite); err != nil || len(counts) != 0 {
+		t.Fatalf("removed announcement retained statistics: %+v, %v", counts, err)
+	}
+	must(run(384, source.ReadDown))
 	must(run(383, source.ReadDown))
 	must(run(383, source.ReadUp))
+	must(run(384, source.ReadUp))
 	set(builtinmodules.Analytics, false)
 	// The agents module is on after the migration; connections_enabled would come back off.
 	if err := run(337, source.ReadDown); err == nil {
@@ -219,6 +228,8 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		t.Fatalf("schema 333 kept %d built-in module rows", rows)
 	}
 	// The old switches, as an older binary would have saved them.
+	_, err = store.db.ExecContext(ctx, store.bind("UPDATE consent_settings SET enabled=TRUE WHERE site_id=?"), store.id(contractSite))
+	must(err)
 	_, err = store.db.ExecContext(ctx, store.bind("INSERT INTO analytics_settings(site_id,enabled,not_found_monitor,settings_version,updated_at) VALUES (?,FALSE,TRUE,1,?)"),
 		store.id(contractSite), store.now().UTC())
 	must(err)

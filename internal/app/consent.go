@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -54,14 +55,20 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		}
 		path := query.Get("path")
 		decoded, err := url.PathUnescape(path)
-		if err != nil || !strings.HasPrefix(decoded, "/") || strings.HasPrefix(decoded, "/_pressprout/") || strings.ContainsAny(decoded, "?#") {
+		if err != nil || !strings.HasPrefix(decoded, "/") || strings.ContainsAny(decoded, "?#") {
 			return config, nil
+		}
+		// Only the host's announcement counter can run on non-article
+		// listings. Vendor eligibility still requires the article gate below.
+		announcements := store.ModuleOn(ctx, builtinmodules.Announcements) && analytics.AllowsEvent(r)
+		if strings.HasPrefix(decoded, "/_pressprout/") {
+			return allowedPageServices(ctx, config, announcements, false, false)
 		}
 		// Global choices do not establish page eligibility. Keep the existing live
 		// public article check separate, including the canonical escaped path.
 		_, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, decoded)
 		if err != nil {
-			return config, nil
+			return allowedPageServices(ctx, config, announcements && errors.Is(err, storage.ErrNotFound), false, false)
 		}
 		address, ok := seo.AbsoluteURL(*origin, gate.Item.Path)
 		if !ok || address.EscapedPath() != path {
@@ -79,28 +86,7 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 			}
 			_, archive = renderer.ArchivePageBinding(gate.LayoutKey)
 		}
-		location, headerGPC, _ := consent.RequestPrivacyFromContext(ctx)
-		selection, err := consent.ResolveRegion(currentPolicy, location)
-		if err != nil {
-			return consent.Config{}, err
-		}
-		eligible := config
-		eligible.Region = &selection
-		for _, service := range currentPolicy.Services {
-			if service.ID == "ga4" && archive {
-				continue
-			}
-			eligible.AllowedServices = append(eligible.AllowedServices, service.ID)
-		}
-		// Apply profile exclusions and the header before exposing page eligibility.
-		// The browser still checks the visitor's actual choices and restrictions.
-		all := consent.Choices{Preferences: true, Analytics: true, Marketing: true}
-		for _, id := range eligible.AllowedServices {
-			if eligible.ServiceAllowed(id, all, consent.Processing{}, headerGPC) {
-				config.AllowedServices = append(config.AllowedServices, id)
-			}
-		}
-		return config, nil
+		return allowedPageServices(ctx, config, announcements, true, archive)
 	})
 	api, err := consentapi.New(consentapi.Options{ConfigProvider: provider, Store: storage.ConsentReceiptStore{Store: store, Site: site}, Origin: origin.Scheme + "://" + origin.Host, RegionResolver: func(r *http.Request) (consent.Location, error) {
 		location, _ := r.Context().Value(consentLocationKey{}).(consent.Location)
@@ -160,6 +146,35 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		clean.Header.Del("X-Pressprout-Subdivision")
 		api.ServeHTTP(w, clean.WithContext(context.WithValue(clean.Context(), consentRequestKey{}, clean)))
 	}), nil
+}
+
+func allowedPageServices(ctx context.Context, config consent.Config, announcements, article, archive bool) (consent.Config, error) {
+	location, headerGPC, _ := consent.RequestPrivacyFromContext(ctx)
+	selection, err := consent.ResolveRegion(config.Policy, location)
+	if err != nil {
+		return consent.Config{}, err
+	}
+	eligible := config
+	eligible.Region = &selection
+	for _, service := range config.Policy.Services {
+		if service.ID == storage.AnnouncementAnalytics {
+			if !announcements || !storage.AnnouncementService(service) {
+				continue
+			}
+		} else if !article || service.ID == "ga4" && archive {
+			continue
+		}
+		eligible.AllowedServices = append(eligible.AllowedServices, service.ID)
+	}
+	// Apply profile exclusions and the header before exposing page eligibility.
+	// The browser still checks the visitor's actual choices and restrictions.
+	all := consent.Choices{Preferences: true, Analytics: true, Marketing: true}
+	for _, id := range eligible.AllowedServices {
+		if eligible.ServiceAllowed(id, all, consent.Processing{}, headerGPC) {
+			config.AllowedServices = append(config.AllowedServices, id)
+		}
+	}
+	return config, nil
 }
 
 func consentAnonymousRequest(r *http.Request) bool {

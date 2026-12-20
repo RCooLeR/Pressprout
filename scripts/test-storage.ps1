@@ -28,6 +28,8 @@ param(
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
     [switch]$BuiltinModulesOnly,
+    [ValidateSet('all','announcements')]
+    [string]$BuiltinModulesPart = 'all',
     [switch]$MeasurementOnly,
     [ValidateSet('all','storage','host','public-backup')]
     [string]$MeasurementPart = 'all',
@@ -168,7 +170,7 @@ if ($CommerceOrdersOnly) {
 }
 if ($BuiltinModulesOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
-        if ($key -notin @('Engine','Line','BuiltinModulesOnly','Verbose','Debug')) { throw '-BuiltinModulesOnly runs the built-in module contracts in isolation.' }
+        if ($key -notin @('Engine','Line','BuiltinModulesOnly','BuiltinModulesPart','Verbose','Debug')) { throw '-BuiltinModulesOnly runs the built-in module contracts in isolation.' }
     }
 }
 if ($CommerceQuotesOnly) {
@@ -994,13 +996,17 @@ try {
                 continue
             }
             if ($BuiltinModulesOnly) {
-                Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleContract -Required
+                if ($BuiltinModulesPart -eq 'all') {
+                    Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleContract -Required
+                }
                 Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleMigrationContract -Required
-                if (-not $isPostgres) {
+                if ($BuiltinModulesPart -eq 'all' -and -not $isPostgres) {
                     Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
                 }
                 Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
                 Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
+                Invoke-ManagedDatabaseContract app.test TestConsentPublicContract -Required
+                Invoke-ManagedDatabaseContract app.test TestAnalyticsAndConsentExclusionsPublicContract -Required
                 continue
             }
             if ($SearchSettingsOnly) {
