@@ -27,7 +27,7 @@ Pressprout/
 │   ├── themes/                  # Theme manifests, validation, compatibility preflight, visual/ theme designer
 │   ├── jobs/                    # Durable SQL job queue, goroutine worker pool, schedules, retries & heartbeats
 │   ├── diagnostics/             # Request trace recorder (Telescope), slog warning/error ring buffer, Prometheus metrics
-│   ├── builtinmodules/          # Leaf registry of the 19 switchable built-in modules
+│   ├── builtinmodules/          # Leaf registry of the 20 switchable built-in modules
 │   ├── modules/                 # Compiled module runtime, migrations, projections, aggregates & management dispatch
 │   ├── i18n/                    # Server-side translation catalogs (locales/<tag>.json) & CLDR date names
 │   ├── mail/                    # Outbound mail transports (SMTP, Mailgun, SendGrid, SES, Postmark) & templates/locales/

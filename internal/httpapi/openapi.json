@@ -9951,6 +9951,43 @@
         ]
       }
     },
+    "/site/announcements": {
+      "get": {
+        "operationId": "getAnnouncements",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "settings", "module": "announcements",
+          "credential": "cookie_session", "scope": "site", "interaction": "business",
+          "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Read the site's announcements in priority order, including drafts",
+        "responses": {
+          "200": {"description": "Current announcements and version", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Announcements"}}}},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setAnnouncements",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "settings", "module": "announcements",
+          "credential": "cookie_session", "scope": "site", "interaction": "business",
+          "effects": ["state_write"], "preconditions": ["admin_origin", "if_match"], "replay": "conditional_version",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Replace the ordered announcements for a site with a site-wide settings grant",
+        "parameters": [
+          {"$ref": "#/components/parameters/origin"},
+          {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnnouncementList"}}}},
+        "responses": {
+          "200": {"description": "Saved announcements and next version", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Announcements"}}}},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/site/discussion": {
       "get": {
         "operationId": "getDiscussionSettings",
@@ -17531,6 +17568,37 @@
 }
 },
     "schemas": {
+      "AnnouncementList": {
+        "type": "object", "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array", "maxItems": 32,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["message", "placement"],
+              "properties": {
+                "enabled": {"type": "boolean", "default": false},
+                "title": {"type": "string", "maxLength": 100},
+                "message": {"type": "string", "minLength": 1, "maxLength": 500},
+                "link_label": {"type": "string", "maxLength": 60},
+                "link_url": {"type": "string", "maxLength": 2048, "description": "HTTPS or site-relative URL with a matching label."},
+                "placement": {"type": "string", "enum": ["bar", "card", "dialog"]},
+                "delay_seconds": {"type": "integer", "minimum": 0, "maximum": 60},
+                "locale": {"type": "string", "maxLength": 35},
+                "path": {"type": "string", "maxLength": 2048},
+                "descendants": {"type": "boolean"},
+                "starts_at": {"type": "string", "format": "date-time"},
+                "ends_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          }
+        }
+      },
+      "Announcements": {
+        "allOf": [
+          {"$ref": "#/components/schemas/AnnouncementList"},
+          {"type": "object", "required": ["version"], "properties": {"version": {"type": "integer", "minimum": 0}}}
+        ]
+      },
       "AuditFeedEntryPage": {
         "type": "object",
         "required": ["items"],

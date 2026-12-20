@@ -146,11 +146,12 @@ func TestBuiltinModuleCLIContract(t *testing.T) {
 		return response
 	}
 	routes := map[string][]string{
-		builtinmodules.Consent:     {"/_pressprout/consent/config", "/_pressprout/measurement/config"},
-		builtinmodules.HeadlessAPI: {"/_pressprout/api/v1/locales", "/llms.txt"},
-		builtinmodules.Forms:       {"/_pressprout/forms/contact"},
-		builtinmodules.Downloads:   {"/download/" + uuid.NewString()},
-		builtinmodules.Discussion:  {"/_pressprout/discussion/feed.rss"},
+		builtinmodules.Announcements: {"/_pressprout/announcements/runtime.js", "/_pressprout/announcements/style.css", "/_pressprout/announcements/current?locale=en&path=/"},
+		builtinmodules.Consent:       {"/_pressprout/consent/config", "/_pressprout/measurement/config"},
+		builtinmodules.HeadlessAPI:   {"/_pressprout/api/v1/locales", "/llms.txt"},
+		builtinmodules.Forms:         {"/_pressprout/forms/contact"},
+		builtinmodules.Downloads:     {"/download/" + uuid.NewString()},
+		builtinmodules.Discussion:    {"/_pressprout/discussion/feed.rss"},
 	}
 	for module, paths := range routes {
 		turnOffModules(t, store, module)
@@ -165,6 +166,16 @@ func TestBuiltinModuleCLIContract(t *testing.T) {
 				t.Fatalf("%s with %s on: %d %s", path, module, response.Code, response.Body)
 			}
 		}
+	}
+	if response := get("/_pressprout/announcements/current?locale=en&path=/"); response.Code != http.StatusNoContent {
+		t.Fatalf("new site announcement: %d %s", response.Code, response.Body)
+	}
+	if response := get("/"); response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "/announcements/runtime.js") {
+		t.Fatalf("enabled homepage loader: %d", response.Code)
+	}
+	turnOffModules(t, store, builtinmodules.Announcements)
+	if response := get("/"); strings.Contains(response.Body.String(), "/announcements/runtime.js") {
+		t.Fatal("homepage kept the loader after disabling announcements")
 	}
 	// WordPress comment feed addresses follow the import module.
 	if response := get("/comments/feed/"); response.Code != http.StatusPermanentRedirect {

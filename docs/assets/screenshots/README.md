@@ -25,7 +25,7 @@ The screenshots are `1440 × 900` light-mode captures in **English** of the Publ
 | `desk-security-aegrail.png` | **Security › Aegrail Gate** built-in firewall status, rules, lockouts, and authenticator status. |
 | `desk-analytics.png` | **Analytics** first-party cookie-free traffic overview and top articles. |
 | `desk-consent.png` | **Analytics › Consent** regional consent banner, policies, vendor tags, and consent receipts. |
-| `desk-modules-matrix.png` | **Settings › Modules** toggle grid for all 19 switchable built-in modules. |
+| `desk-modules-matrix.png` | **Settings › Modules** toggle grid for built-in modules. |
 | `desk-operations.png` | **Settings › Operations** reverse proxy trust, client IP header, and language fallbacks. |
 | `desk-maintenance-mode.png` | **Settings › Operations** trace sampling, backup download toggle, and Maintenance Mode controls. |
 | `desk-operations-backups.png` | **Tools › Backups** backup bundle list, 1-click backup trigger, and CLI instructions. |

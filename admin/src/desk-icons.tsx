@@ -1,6 +1,7 @@
 // Outline icons for the desk shell. Each icon is one path on a 24-unit grid,
 // drawn with the current text colour so it follows the light and dark themes.
 const paths = {
+  announcements: "M3 9h5l11-5v16L8 15H3zM8 9v6M5 15l2 6h4l-2-6M22 10v4",
   plus: "M12 5v14M5 12h14",
   overview: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   analytics: "M4 20V11M10 20V5M16 20v-6M21 20H3",

@@ -82,7 +82,7 @@ the parent's design scale completely.
   - `{{.Consent}}` and `{{.Measurement}}` — consent banner & gated analytics.
   - `{{.TokensURL}}` (or `{{asset "tokens"}}`) — active token stylesheet
     (section token set if inside a Site Section, else theme tokens).
-  - `{{.Modules.<id>}}` — map of all 19 built-in module flags (`true`/`false`),
+  - `{{.Modules.<id>}}` — map of all 20 built-in module flags (`true`/`false`),
     safe under `missingkey=error`.
 - **Built-in helpers**: `renderBlocks`, `renderNavigation`, `renderBreadcrumbs`,
   `renderField`, `flexibleRow`, `asset`, `rtl`, and `t` (when locale catalogs

@@ -110,7 +110,7 @@ test("a built-in module that is off hides its screens, menu entries and capabili
   // The real screens of switched-off modules are hidden; the Modules screen and core screens stay.
   const screens = new Map(deskFeatures.flatMap(item => item.screens).map(screen => [screen.id, screen]));
   const none = {...operator, capabilities:[...operator.capabilities, "agents"], modules:[], remote_mcp:true, can_manage_network:true, live_editing:true};
-  for (const id of ["contributions", "quality", "downloads", "analytics", "consent-settings", "integration-keys", "remote-mcp", "site-sections", "import", "network", "writing", "discussion"]) {
+  for (const id of ["contributions", "quality", "downloads", "analytics", "consent-settings", "integration-keys", "remote-mcp", "site-sections", "import", "network", "writing", "discussion", "announcements"]) {
     assert.equal(screens.get(id)?.visible(none), false, id);
     assert.equal(screens.get(id)?.visible({...none, modules:undefined}), true, id);
   }

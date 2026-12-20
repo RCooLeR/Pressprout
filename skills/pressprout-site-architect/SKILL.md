@@ -15,7 +15,7 @@ description: >-
 Use this skill when designing a new Pressprout site, restructuring an existing
 one, choosing built-in modules, or planning a WordPress/ACF migration. Read
 [references/blueprints-and-modules.md](./references/blueprints-and-modules.md)
-for the complete 19-module catalog, 16 capabilities, and 4 tested real-world
+for the complete 20-module catalog, 16 capabilities, and 4 tested real-world
 site blueprints.
 
 ## 1. Core Architectural Primitives

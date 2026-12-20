@@ -27,6 +27,7 @@ param(
     [switch]$ThemeExamplesOnly,
     [switch]$NetworkOnly,
     [switch]$SearchSettingsOnly,
+    [switch]$BuiltinModulesOnly,
     [switch]$MeasurementOnly,
     [ValidateSet('all','storage','host','public-backup')]
     [string]$MeasurementPart = 'all',
@@ -165,12 +166,17 @@ if ($CommerceOrdersOnly) {
         if ($key -notin @('Engine','Line','CommerceOrdersOnly','Verbose','Debug')) { throw '-CommerceOrdersOnly uses isolated prepared-order upgrade and restore contracts.' }
     }
 }
+if ($BuiltinModulesOnly) {
+    foreach ($key in $PSBoundParameters.Keys) {
+        if ($key -notin @('Engine','Line','BuiltinModulesOnly','Verbose','Debug')) { throw '-BuiltinModulesOnly runs the built-in module contracts in isolation.' }
+    }
+}
 if ($CommerceQuotesOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','CommerceQuotesOnly','Verbose','Debug')) { throw '-CommerceQuotesOnly uses isolated immutable quote and opposite-dependency contracts.' }
     }
 }
-$fullRun = -not $RepositoryContentPackagesOnly -and -not $ContentPackageTranslationsOnly -and -not $MCPSharedDraftsOnly -and -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $SVGMediaOnly -and -not $VideoMediaOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
+$fullRun = -not $BuiltinModulesOnly -and -not $RepositoryContentPackagesOnly -and -not $ContentPackageTranslationsOnly -and -not $MCPSharedDraftsOnly -and -not $PersonalKeysOnly -and -not $EditorialAuthorityOnly -and -not $CommerceOrdersOnly -and -not $MeasurementOnly -and -not $CommerceQuotesOnly -and -not $RemoteMCPOnly -and -not $PublicAggregateViewsOnly -and -not $ResponsiveImagesOnly -and -not $SVGMediaOnly -and -not $VideoMediaOnly -and -not $ThemeExamplesOnly -and -not $CrawlerReadinessOnly -and -not $UpgradePlanOnly -and -not $AdminExtensionOnly -and $ScaleItems -eq 0 -and -not $BackupOnly -and -not $DiscussionFeedOnly -and -not $AccountRecoveryOnly -and -not $ThemeManagementOnly -and -not $NetworkOnly -and -not $SearchSettingsOnly -and -not $DocumentationImportOnly -and -not $SearchLanguagesOnly -and -not $ModuleManagementOnly -and -not $PublicContentOnly -and -not $MailRoutesOnly -and -not $PublicDocumentationOnly -and -not $previousReleaseOnly
 if ($useCandidate -and -not ($fullRun -or $previousReleaseOnly)) {
     throw '-CandidateReleaseBinary requires a functional run with worker restart or an upgrade rehearsal.'
 }
@@ -521,7 +527,7 @@ try {
     if (-not ($RepositoryContentPackagesOnly -and $RepositoryContentPackagesPart -notin @('all','adapters','remaining')) -and -not ($ContentPackageTranslationsOnly -and $ContentPackageTranslationsPart -in @('storage','retirement')) -and -not ($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('storage','remaining'))) {
     Build-TestBinary ./internal/app $appBin 'CLI test build failed.'
     }
-    if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly -or $SVGMediaOnly -or $VideoMediaOnly) {
+    if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly -or $SVGMediaOnly -or $VideoMediaOnly -or $BuiltinModulesOnly) {
         Build-TestBinary ./internal/httpapi $httpBin 'Editorial HTTP test build failed.'
     }
     if ($fullRun) {
@@ -608,7 +614,7 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the rehearsal binaries.' }
                 if ($stagePriorRuntime) { Copy-PreviousReleaseRuntime }
             }
-            if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly -or $SVGMediaOnly -or $VideoMediaOnly) {
+            if (($MCPSharedDraftsOnly -and $MCPSharedDraftsPart -in @('all','app')) -or $PersonalKeysOnly -or $EditorialAuthorityOnly -or $MeasurementOnly -or $CrawlerReadinessOnly -or $fullRun -or $ThemeManagementOnly -or $NetworkOnly -or $SearchSettingsOnly -or $SearchLanguagesOnly -or $MailRoutesOnly -or $SVGMediaOnly -or $VideoMediaOnly -or $BuiltinModulesOnly) {
                 docker cp $httpBin "${containerID}:/tmp/httpapi.test"
                 if ($LASTEXITCODE -ne 0) { throw 'Could not copy HTTP test binary.' }
                 docker exec $containerID chmod 755 /tmp/httpapi.test
@@ -985,6 +991,16 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestAnalyticsAndConsentExclusionsPublicContract -Required
                     Invoke-BackupCLIContract TestConsentBackupContract
                 }
+                continue
+            }
+            if ($BuiltinModulesOnly) {
+                Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleContract -Required
+                Invoke-ManagedDatabaseContract storage.test TestBuiltinModuleMigrationContract -Required
+                if (-not $isPostgres) {
+                    Invoke-ManagedDatabaseContract storage.test TestMySQLPublicDownloadMigrationRecoveryContract -Required
+                }
+                Invoke-ManagedDatabaseContract httpapi.test TestBuiltinModuleHTTPContract -Required
+                Invoke-ManagedDatabaseContract app.test TestBuiltinModuleCLIContract -Required
                 continue
             }
             if ($SearchSettingsOnly) {

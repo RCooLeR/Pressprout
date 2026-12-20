@@ -149,7 +149,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 			if !slices.Equal(m.Dependencies, []string{builtinmodules.APIKeys}) || m.Default {
 				t.Fatalf("agents %+v", m)
 			}
-		case builtinmodules.HeadlessAPI, builtinmodules.Sections:
+		case builtinmodules.HeadlessAPI, builtinmodules.Sections, builtinmodules.Announcements:
 			if m.On {
 				t.Fatalf("%s is on after the migration", m.ID)
 			}
@@ -194,6 +194,30 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		}
 	}
 	off("/api/v1/form-submissions")
+	t.Run("announcements", func(t *testing.T) {
+		const path = "/api/v1/site/announcements"
+		off(path)
+		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": true}, 200)
+		request("GET", path, "", "", nil, 401)
+		request("GET", path, editor, "", nil, 403)
+		if reply := request("GET", path, admin, "", nil, 200); reply.Header().Get("ETag") != versionTag(0) {
+			t.Fatal("missing initial announcements version")
+		}
+		body := map[string]any{"items": []map[string]any{{"message": "Launch", "placement": "bar", "enabled": true}}}
+		request("PUT", path, editor, versionTag(0), body, 403)
+		request("PUT", path, admin, "", body, 428)
+		request("PUT", path, admin, versionTag(0), map[string]any{}, 422)
+		request("PUT", path, admin, versionTag(0), body, 200)
+		request("PUT", path, admin, versionTag(0), body, 409)
+		request("PUT", path, admin, versionTag(1), body, 200)
+		request("PUT", path, admin, versionTag(1), body, 409)
+		reply := request("GET", path, admin, "", nil, 200)
+		if reply.Header().Get("ETag") != versionTag(2) || !strings.Contains(reply.Body.String(), "Launch") {
+			t.Fatal("lost announcement or wrong version")
+		}
+		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": false}, 200)
+		off(path)
+	})
 	for _, module := range []string{builtinmodules.Discussion, builtinmodules.Quality, builtinmodules.Downloads, builtinmodules.Analytics, builtinmodules.Consent} {
 		_, err := store.SetModule(ctx, module, false)
 		must(err)

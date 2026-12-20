@@ -1,6 +1,6 @@
 # Platform Features
 
-Pressprout goes far beyond traditional CMS publishing. Out of the box — in a single Go binary with zero third-party plugin bloat — it includes a complete **developer & operator platform**, **first-party security and privacy stack**, **AI & Remote MCP engine**, and **19 switchable built-in modules**.
+Pressprout goes far beyond traditional CMS publishing. Out of the box — in a single Go binary with zero third-party plugin bloat — it includes a complete **developer & operator platform**, **first-party security and privacy stack**, **AI & Remote MCP engine**, and **20 switchable built-in modules**.
 
 ---
 
@@ -131,13 +131,27 @@ The analytics client connects directly to public addresses and refuses redirects
 
 ## 8. Built-in Modules Overview
 
-All **19 switchable built-in modules** ship inside every binary and can be toggled live per site in **Settings › Modules** (`module_states`):
+All **20 switchable built-in modules** ship inside every binary and can be toggled live per site in **Settings › Modules** (`module_states`):
 
 | Category | Modules |
 | --- | --- |
-| **Content & Community** | `forms`, `discussion`, `downloads`, `quality`, `collaboration`, `sections` |
+| **Content & Community** | `forms`, `announcements`, `discussion`, `downloads`, `quality`, `collaboration`, `sections` |
 | **AI, Search & APIs** | `agents`, `api-keys`, `headless-api`, `ai-assistant`, `image-generation`, `semantic-search` |
 | **Analytics & Security** | `analytics`, `consent`, `aegrail-gate`, `sso` |
 | **Scale & Migration** | `import`, `syndication`, `network` |
 
 See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-and-capabilities.md) for dependencies, owned capabilities, and required server flags.
+
+### Announcements
+
+Use an announcement for a product launch, an offer or a service update. A site operator with the site-wide `settings` capability can manage up to 32 messages.
+
+1. Open **Settings › Modules** and turn on **Announcements**. New and upgraded sites start with it off.
+2. Open **Settings › Announcements** and choose **Add announcement**. Write a message and optionally add a title. To include a button, provide both **Link text** and **Link URL**. Use a site path such as `/releases` or an HTTPS address.
+3. Choose **Top bar**, **Corner card** or **Dialog**. The preview updates as you type. The delay runs from page load and can be up to 60 seconds.
+4. Choose a language or keep **All languages**. Leave **Path** empty to reach all eligible pages. Use `/` for the default homepage, or enter a public path such as `/uk/news`. **Include subpages** also matches `/uk/news/today` while keeping `/uk/newsletter` separate. Omit the domain, query and fragment.
+5. Set optional start and end times in UTC. Turn on **Publish** and click **Save changes**. Leaving **Publish** off saves a draft. To pause a message, switch **Publish** off and save again.
+
+Visitors see the first active match in list order. Use the arrows to move a time-limited offer above a general update. When the offer ends, the next matching message appears on the next page load. Closing a message hides that version for the rest of the browser tab's session if session storage is available. A changed message can appear again.
+
+Delivery requires JavaScript. [Public rendering and caching](../themes-and-modules.md#announcements) work without editing the theme. Switching the module off retains your messages.

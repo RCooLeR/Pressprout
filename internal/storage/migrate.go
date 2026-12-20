@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 382
+const coreSchemaVersion = 383
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -372,6 +372,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "consent_settings", "remember_until_change", "tinyint(1)"
 	case 382:
 		table, column, expected = "analytics_settings", "excluded_ips", "text"
+	case 383:
+		return migrationTableApplied(ctx, db, "site_announcements", migration.sql)
 	default:
 		return false, nil
 	}
@@ -451,6 +453,7 @@ type mysqlMigrationDriver struct {
 type mysqlDowngradeGuard struct{ locks, selection, message string }
 
 var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
+	"-- require_no_announcements":           {"site_announcements WRITE", "site_announcements WHERE items <> '[]'", "remove announcements before downgrading"},
 	"-- require_no_excluded_analytics_ips":  {"analytics_settings WRITE", "analytics_settings WHERE excluded_ips IS NOT NULL AND excluded_ips <> ''", "clear excluded analytics IPs before downgrading"},
 	"-- require_timed_consent":              {"consent_settings WRITE", "consent_settings WHERE remember_until_change", "switch to timed consent before downgrading"},
 	"-- require_no_sealed_webhooks":         {"outbound_webhooks WRITE", "outbound_webhooks WHERE secret_hmac LIKE 'enc:v1:%' OR CHAR_LENGTH(secret_hmac)>128", "sealed webhooks require a verified pre-update backup"},
