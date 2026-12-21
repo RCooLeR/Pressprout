@@ -101,8 +101,15 @@ func TestAccountErasureContract(t *testing.T) {
 	}
 	_, _, err = store.ResolvePublic(ctx, site, contractHost, futurePath)
 	want(err, ErrNotFound)
+	_, err = store.SaveMailPatterns(ctx, site, publisher, 0, []MailPattern{{Name: "Signature", Source: "<mj-text>Publisher</mj-text>"}})
+	must(err)
 	receipt, err := store.EraseSiteAccount(ctx, site, publisher)
 	must(err)
+	patterns, err := store.MailPatterns(ctx, site, publisher)
+	must(err)
+	if patterns.Version != 0 || len(patterns.Preferences) != 0 {
+		t.Fatal("erased account retained mail patterns")
+	}
 	if receipt.SiteID != site || receipt.UserID != publisher || !receipt.ErasedAt.Equal(now) || generation() != before+1 {
 		t.Fatal("erasure did not record the expected minimal receipt and generation")
 	}

@@ -9360,7 +9360,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Save the site's text for a notification in one language",
-        "description": "Placeholders such as {{reset_link}} name the notification's variables; there is no other template syntax. Pass expected_version 0 to create.",
+        "description": "Use plain text or a marked MJML body. Placeholders such as {{reset_link}} name the notification's variables. Pass expected_version 0 to create.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
         "responses": {
@@ -9425,13 +9425,13 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary": "Render a draft text with sample values, as plain text and as the HTML part built from it",
+        "summary": "Render the plain text and HTML alternatives of a draft with sample values",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
         "responses": {
           "200": {"description":"Rendered sample and any problems","content":{"application/json":{"schema":{
             "type":"object","required":["subject","text","html","problems"],"properties":{
-              "subject":{"type":"string"},"text":{"type":"string"},"html":{"type":"string","description":"Every character of the text escaped; web addresses linked."},
+              "subject":{"type":"string"},"text":{"type":"string"},"html":{"type":"string","description":"Generated from escaped text with linked web addresses or compiled from the validated MJML design."},
               "problems":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateProblemItem"}}
             }
           }}}},
@@ -14122,6 +14122,64 @@
         "responses": {
           "200": {"description": "Updated toolbar preferences"},
           "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/session/preferences/mail-patterns": {
+      "get": {
+        "operationId": "getMailPatterns",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Read the current account's reusable email blocks and sections",
+        "description": "Site operators can read their own library across templates and languages. The empty library starts at version 0.",
+        "responses": {
+          "200":{"description":"Mail patterns","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailPatternsStatus"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setMailPatterns",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "identity",
+          "credential": "cookie_session",
+          "scope": "self",
+          "interaction": "self_account",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Replace the current account's reusable email blocks and sections",
+        "description": "Requires the configured admin Origin. Saving an identical document keeps the version. A stale If-Match returns 412 without replacing the current library.",
+        "parameters": [{"$ref":"#/components/parameters/origin"},
+          {"name":"If-Match","in":"header","required":true,"schema":{"type":"string"},"description":"Strong quoted preferences version, quoted zero before the first save."}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailPatterns"}}}},
+        "responses": {
+          "200":{"description":"Saved mail patterns","headers":{"ETag":{"schema":{"type":"string"}}},"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailPatternsStatus"}}}},
+          "default":{"$ref":"#/components/responses/Problem"}
         }
       }
     },
@@ -19441,7 +19499,7 @@
       "MailTemplateInput": {
         "type":"object","additionalProperties":false,"required":["subject","body"],
         "properties":{
-          "subject":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":16384},
+          "subject":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":10000,"description":"At most 16 KiB. Plain text unless the first line is <!-- pressprout:mjml --> followed by a newline and one mjml/mj-body with 1–40 mj-section elements. Each section has 1–4 mj-column elements with equal widths by default or explicit whole percentages totaling 100. The message supports up to 40 mj-text, mj-button, mj-image, mj-divider or mj-spacer blocks in total. Use XML escaping. Raw HTML, CSS and includes are forbidden."},
           "expected_version":{"type":"integer","format":"int64","minimum":0,"description":"Required when saving."}
         }
       },
@@ -19449,7 +19507,7 @@
         "type":"object","required":["field","code"],
         "properties":{
           "field":{"type":"string","enum":["subject","body"]},
-          "code":{"type":"string","enum":["required","too-long","multiple-lines","invalid-text","malformed-placeholder","unknown-variable","variable-not-allowed","missing-variable"]},
+          "code":{"type":"string","enum":["required","too-long","multiple-lines","invalid-text","malformed-placeholder","unknown-variable","variable-not-allowed","missing-variable","invalid-mjml"]},
           "variable":{"type":"string"}
         }
       },
@@ -20015,6 +20073,17 @@
           "style": {"enum": ["boxed", "seamless"], "default": "boxed", "description": "Seamless draws the fields without the box frame."},
           "label_placement": {"enum": ["top", "left"], "default": "top", "description": "Labels above or beside their controls."}
         }
+      },
+      "MailPatterns": {
+        "type":"array","maxItems":64,"description":"Up to 64 KiB of encoded patterns. Names are unique within the library.",
+        "items":{"type":"object","additionalProperties":false,"required":["name","source"],"properties":{
+          "name":{"type":"string","minLength":1,"maxLength":80},
+          "source":{"type":"string","maxLength":10000,"description":"One MJML section or content block, with template variables intact."}
+        }}
+      },
+      "MailPatternsStatus": {
+        "type":"object","required":["version","preferences"],
+        "properties":{"version":{"type":"integer","format":"int64","minimum":0},"preferences":{"$ref":"#/components/schemas/MailPatterns"}}
       },
       "EditorPreferences": {
         "type": "object",

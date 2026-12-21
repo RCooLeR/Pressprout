@@ -1,5 +1,5 @@
-import {useEffect, useState} from "react";
-import type {ReactNode} from "react";
+import {createElement, useEffect, useState} from "react";
+import type {CSSProperties, ReactNode} from "react";
 
 // Small product-neutral pieces of the mail screens. Extraction candidates for
 // @rcooler/react-admin (see the session note): StatusPill, DateTime, formatRelative,
@@ -43,26 +43,63 @@ export function useNow(intervalMs = 30_000) {
 }
 
 /**
- * The body of a simple HTML document as React elements: paragraphs, line breaks and http(s)
- * links keep their structure, every other element only its text. The markup is parsed into an
- * inert document (no scripts run, nothing loads) and never inserted as HTML, so the desk's
- * content security policy, which allows no frames or inline styles, needs no exception.
+ * Rebuild the mail's tables, typography and links as React elements. Never
+ * mount the returned HTML, images, stylesheets or arbitrary attributes.
  */
 export function HtmlPreview({html, label, lang}: {html: string; label: string; lang?: string}) {
   const body = new DOMParser().parseFromString(html, "text/html").body;
-  return <div className="ps-mail-html-preview" role="document" aria-label={label} lang={lang}>{Array.from(body.childNodes, previewNode)}</div>;
+  const layout = !!body.querySelector("table");
+  return <div className={`ps-mail-html-preview${layout ? " is-layout" : ""}`} role="document" aria-label={label}
+    lang={lang} dir={body.ownerDocument.documentElement.dir || "auto"}>{Array.from(body.childNodes, previewNode)}</div>;
+}
+
+// Only properties used by the mail designer. In particular, no URL-bearing
+// background, font or image properties are copied to the desk.
+function previewStyle(node: HTMLElement): CSSProperties {
+  const style: CSSProperties = {};
+  const source = node.style;
+  for (const property of ["color", "backgroundColor", "borderTopColor"] as const) {
+    if (/^rgb\([\d, ]+\)$/.test(source[property])) style[property] = source[property];
+  }
+  for (const property of ["fontSize", "lineHeight", "padding", "maxWidth", "height", "borderRadius", "borderTopWidth"] as const) {
+    if (/^\d+(?:\.\d+)?(?:px|%)?(?: \d+px){0,3}$/.test(source[property])) style[property] = source[property];
+  }
+  if (source.borderTopStyle === "solid") style.borderTopStyle = "solid";
+  if (source.fontWeight === "bold" || source.fontWeight === "700") style.fontWeight = "bold";
+  if (source.display === "inline-block") style.display = "inline-block";
+  if (source.verticalAlign === "top") style.verticalAlign = "top";
+  if (source.direction === "ltr" || source.direction === "rtl") style.direction = source.direction;
+  if (source.width === "100%") style.width = "100%";
+  const align = source.textAlign || node.getAttribute("align");
+  if (align === "left" || align === "center" || align === "right") style.textAlign = align;
+  return style;
 }
 
 function previewNode(node: ChildNode, index: number): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent;
-  if (!(node instanceof Element)) return null;
+  if (!(node instanceof HTMLElement)) return null;
   const children = Array.from(node.childNodes, previewNode);
   switch (node.tagName) {
-  case "P": return <p key={index}>{children}</p>;
+  case "DIV": {
+    // The compiler puts desktop percentages in media queries. Reconstruct
+    // them against the preview width without importing its stylesheet.
+    const match = node.className.match(/(?:^|\s)mj-column-per-(\d{1,3}(?:-\d+)?)(?:\s|$)/);
+    const width = Number(match?.[1].replace("-", "."));
+    const style = previewStyle(node);
+    if (width > 0 && width <= 100) {
+      return <div key={index} className="ps-mail-preview-column"
+        style={{...style, "--mail-column-width": width + "%"} as CSSProperties}>{children}</div>;
+    }
+    return <div key={index} style={style}>{children}</div>;
+  }
+  case "TABLE": case "TBODY": case "TR": case "TD": case "P":
+    return createElement(node.tagName.toLowerCase(), {key: index, style: previewStyle(node),
+      role: node.tagName === "TABLE" ? "presentation" : undefined}, children);
+  case "IMG": return <span key={index} className="ps-mail-image">{node.getAttribute("alt") || "▧"}</span>;
   case "BR": return <br key={index}/>;
   case "A": {
     const href = node.getAttribute("href") ?? "";
-    return /^https?:\/\//i.test(href) ? <a key={index} href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <span key={index}>{children}</span>;
+    return /^https?:\/\//i.test(href) ? <a key={index} href={href} style={previewStyle(node)} target="_blank" rel="noopener noreferrer">{children}</a> : <span key={index}>{children}</span>;
   }
   default: return <span key={index}>{children}</span>;
   }

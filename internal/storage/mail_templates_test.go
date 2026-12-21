@@ -12,6 +12,36 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 )
 
+func TestMailPatternLibraryValidation(t *testing.T) {
+	block := MailPattern{Name: "Footer", Source: "<mj-text>Thank you</mj-text>"}
+	for _, items := range [][]MailPattern{
+		nil, {{}}, {{Name: " Heading", Source: block.Source}}, {block, {Name: "footer", Source: "<mj-divider/>"}},
+		{{Name: strings.Repeat("x", 81), Source: block.Source}},
+		{{Name: "Test", Source: "<mj-text>Hi</mj-text><mj-divider/>"}},
+		{{Name: "Test", Source: `<mj-image src="https://example.org/{{reset_link}}"/>`}},
+		make([]MailPattern, 65),
+	} {
+		if !errors.Is(validateMailPatterns(items), ErrInvalid) {
+			t.Fatal("accepted an invalid pattern library")
+		}
+	}
+	for _, items := range [][]MailPattern{{}, {block, {Name: "Logo", Source: `<mj-image src="https://example.org/logo.png"/>`}}} {
+		raw, err := json.Marshal(items)
+		if err != nil {
+			t.Fatal(err)
+		}
+		decoded, err := decodeMailPatterns(raw)
+		if err != nil || len(decoded) != len(items) {
+			t.Fatalf("could not load saved patterns: %v", err)
+		}
+		for i, item := range items {
+			if item != decoded[i] {
+				t.Fatal("loading changed a saved pattern")
+			}
+		}
+	}
+}
+
 // TestMailTemplateContract covers saved notification templates, their use by
 // form notifications, the desk's mail log filters, queue health, worker
 // transport reports and the operator's own test address.
