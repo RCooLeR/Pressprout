@@ -5,9 +5,11 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func draftCreationInputFields() (map[string]any, []string) {
@@ -16,7 +18,7 @@ func draftCreationInputFields() (map[string]any, []string) {
 		"locale":  map[string]any{"type": "string"},
 		"title":   map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"},
 		"body":                      map[string]any{"description": "Native editor document. Omit it, or send [], for an empty draft."},
-		"values":                    map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "object"}},
+		"values":                    map[string]any{"type": []string{"array", "null"}, "description": "New custom fields use field_id from typeSchema, kind, state (usually scalar) and the matching typed value e.g. text_value or integer_value. Omit value_id to allocate one. Omit all ordinals to use array order, or give siblings distinct zero-based ordinals.", "items": map[string]any{"type": "object", "required": []string{"field_id", "kind", "state"}}},
 		"term_ids":                  map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "string"}},
 		"layout_key":                map[string]any{"type": []string{"string", "null"}},
 		"featured_image_version_id": map[string]any{"type": []string{"string", "null"}},
@@ -28,6 +30,42 @@ func parseDraftCreation(raw []byte) (editorialservice.CreateDraft, error) {
 	var in *editorialservice.CreateDraft
 	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit || jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)) != nil || in == nil {
 		return editorialservice.CreateDraft{}, storage.ErrInvalid
+	}
+	if len(in.Values) != 0 {
+		var positions struct {
+			Values []struct {
+				Ordinal *int64 `json:"ordinal"`
+			} `json:"values"`
+		}
+		if jsonv2.Unmarshal(raw, &positions) != nil || len(positions.Values) != len(in.Values) {
+			return editorialservice.CreateDraft{}, storage.ErrInvalid
+		}
+		automatic := true
+		for _, v := range positions.Values {
+			if v.Ordinal != nil {
+				automatic = false
+				break
+			}
+		}
+		next := map[uuid.UUID]int64{}
+		for i := range in.Values {
+			v := &in.Values[i]
+			if v.ID == uuid.Nil {
+				id, err := uuid.NewV7()
+				if err != nil {
+					return editorialservice.CreateDraft{}, err
+				}
+				v.ID = id
+			}
+			if automatic {
+				var parent uuid.UUID
+				if v.ParentID != nil {
+					parent = *v.ParentID
+				}
+				v.Ordinal = next[parent]
+				next[parent]++
+			}
+		}
 	}
 	return *in, nil
 }

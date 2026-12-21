@@ -11,8 +11,12 @@ selected=("$@")
 if (( ! $# )); then
   mapfile -t selected < "$manifest"
 fi
+package=./internal/storage
+if [[ $# == 1 && $1 == TestRemoteMCPWorkflowContract ]]; then
+  package=./internal/app
+fi
 for name in "${selected[@]}"; do
-  if ! grep -Fxq -- "$name" "$manifest"; then
+  if [[ $package == ./internal/storage ]] && ! grep -Fxq -- "$name" "$manifest"; then
     echo "Unknown fresh contract: $name" >&2
     exit 2
   fi
@@ -34,7 +38,7 @@ cleanup() {
   release_fixture
 }
 trap cleanup EXIT
-go test -c -o "$binary" ./internal/storage
+go test -tags pressprout_test_schema -c -o "$binary" "$package"
 failed=0
 export PRESSPROUT_TEST_DATABASE="$PGDATABASE" PRESSPROUT_TEST_ENGINE=postgres
 for name in "${selected[@]}"; do

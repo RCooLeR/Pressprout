@@ -18,13 +18,13 @@ func toolFailure(message string) *mcp.CallToolResult {
 func strongDraftTag(version int64) string { return `"` + strconv.FormatInt(version, 10) + `"` }
 
 func articleViewField() map[string]any {
-	return map[string]any{"type": "string", "enum": []string{"full", "summary"}, "description": "Default full. Use summary for title, slug, content_id, version and etag without the block document."}
+	return map[string]any{"type": "string", "enum": []string{"full", "summary"}, "description": "Default full. Use summary for title, slug, content_id, version, draft_revision and etag without the block document."}
 }
 
 func (s *Server) articleSummary(ctx context.Context, current storage.EditorialDraftResult, saved bool) (*mcp.CallToolResult, error) {
 	data := map[string]any{
 		"etag": strongDraftTag(current.Status.Version), "can_edit": current.CanEdit,
-		"summary": map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version},
+		"summary": map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version, "draft_revision": current.Snapshot.Revision},
 	}
 	out, err := jsonResult(data)
 	if err != nil || s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
