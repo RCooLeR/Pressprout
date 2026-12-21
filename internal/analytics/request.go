@@ -78,17 +78,30 @@ func classifyRequest(r *http.Request, excludedIP bool) (decision, string) {
 	if dest := r.Header.Get("Sec-Fetch-Dest"); dest != "" && dest != "document" {
 		return skipped, exclusionPrefetch
 	}
-	agent := r.UserAgent()
-	if !strings.HasPrefix(agent, "Mozilla/") || !strings.Contains(r.Header.Get("Accept"), "text/html") {
+	if !hasBrowserAgent(r) || !strings.Contains(r.Header.Get("Accept"), "text/html") {
 		return bot, exclusionNone
 	}
-	agent = strings.ToLower(agent)
+	return counted, exclusionNone
+}
+
+// AllowsEvent applies the same browser exclusions to a first-party event
+// POST as to a page navigation, without requiring a document fetch.
+func AllowsEvent(r *http.Request) bool {
+	return !HasStaffCredentials(r) && !HasNoTrackCookie(r) && !IsExcludedIP(r.Context()) &&
+		r.Header.Get("DNT") != "1" && r.Header.Get("Sec-GPC") != "1" && !prefetch(r) && hasBrowserAgent(r)
+}
+
+func hasBrowserAgent(r *http.Request) bool {
+	if !strings.HasPrefix(r.UserAgent(), "Mozilla/") {
+		return false
+	}
+	agent := strings.ToLower(r.UserAgent())
 	for _, token := range botTokens {
 		if strings.Contains(agent, token) {
-			return bot, exclusionNone
+			return false
 		}
 	}
-	return counted, exclusionNone
+	return true
 }
 
 func prefetch(r *http.Request) bool {

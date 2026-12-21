@@ -27,6 +27,8 @@ export const modulesMessages = defineMessages("features/settings/modules-message
   "Version {version}",
   "Forms",
   "Public forms, submissions and their notifications.",
+  "Announcements",
+  "Schedule banners, cards and dialogs for public pages.",
   "Discussion",
   "Visitor comments, moderation and comment feeds.",
   "Downloads",

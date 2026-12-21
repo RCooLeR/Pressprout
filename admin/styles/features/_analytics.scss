@@ -20,7 +20,7 @@
     font-size: .875rem;
   }
   .ps-an-lead { max-width: 60rem; }
-  .ps-an-period { color: var(--ps-ink); }
+  .ps-an-period { color: var(--ps-ink); overflow-wrap: anywhere; }
   .ps-an-error { flex-basis: 100%; margin: 0; color: var(--ps-danger); font-size: .875rem; }
   .ps-an-crumbs { margin: .75rem 0 -.5rem; font-size: .875rem; }
   .ps-an-number { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -101,6 +101,29 @@
   }
   @media (max-width: 880px) {
     .ps-an-columns.is-wide-first { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .ps-an-announcement-filter {
+    flex: 1 1 15rem;
+    min-inline-size: 0;
+    max-inline-size: 24rem;
+    select { width: 100%; text-overflow: ellipsis; }
+  }
+  .ps-an-announcement-charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    .ps-an-tile-value { margin-inline-end: .75rem; font-size: 1.375rem; }
+    .ps-an-plot { block-size: 9rem; gap: 1px; }
+    .ps-an-axis { text-align: center; }
+    .ps-an-axis:has(:nth-child(5)) span:nth-child(even) { display: none; }
+    @media (max-width: 66rem) { grid-template-columns: minmax(0, 1fr); }
+  }
+  .ps-announcement-report.ps-an-announcement-list {
+    table { margin: 0; }
+    tr:has([aria-current]) { background: var(--ps-wash); }
+    @media (max-width: 42rem) {
+      th:first-child { grid-template-columns: minmax(0, 1fr); }
+      td { grid-template-columns: minmax(0, 1fr) auto; }
+    }
   }
 
   // Compact report tables inside postboxes.

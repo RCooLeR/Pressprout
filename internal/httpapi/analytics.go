@@ -13,6 +13,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -24,6 +25,7 @@ func (a *API) registerAnalytics() {
 	a.mux.HandleFunc("GET /api/v1/analytics/articles", a.auth(a.analyticsArticles))
 	a.mux.HandleFunc("GET /api/v1/analytics/articles/{id}", a.auth(a.analyticsArticle))
 	a.mux.HandleFunc("GET /api/v1/analytics/listings", a.auth(a.analyticsListings))
+	a.mux.HandleFunc("GET /api/v1/analytics/announcements", a.auth(a.analyticsAnnouncements))
 	a.mux.HandleFunc("GET /api/v1/analytics/referrers", a.auth(a.analyticsReferrers))
 	a.mux.HandleFunc("GET /api/v1/analytics/searches", a.auth(a.analyticsSearches))
 	a.mux.HandleFunc("GET /api/v1/analytics/not-found", a.auth(a.analyticsNotFound))
@@ -233,6 +235,31 @@ func (a *API) analyticsArticles(w http.ResponseWriter, r *http.Request, p access
 
 func (a *API) analyticsArticle(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	a.sessionAnalytics(w, r, p, "getAnalyticsArticle")
+}
+
+func (a *API) analyticsAnnouncements(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	if !a.store.ModuleOn(r.Context(), builtinmodules.Announcements) {
+		moduleDisabled(w, builtinmodules.Announcements)
+		return
+	}
+	if !canViewAnalytics(p) {
+		failure(w, storage.ErrForbidden)
+		return
+	}
+	authority, ok := a.draftAuthority(w, r, p)
+	if !ok {
+		return
+	}
+	report, err := a.analyticsService().Announcements(r.Context(), authority, analyticsservice.HTTPQuery(r.URL.Query()))
+	if err != nil {
+		analyticsFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }
 
 func (a *API) analyticsListings(w http.ResponseWriter, r *http.Request, p access.Principal) {

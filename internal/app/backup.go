@@ -263,6 +263,9 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 	if err := s.VerifySearchSettings(ctx); err != nil {
 		return err
 	}
+	if err := s.VerifyAnnouncements(ctx); err != nil {
+		return err
+	}
 	if err := s.VerifyNetworkDirectory(ctx); err != nil {
 		return err
 	}

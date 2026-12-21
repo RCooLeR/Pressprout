@@ -240,6 +240,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.registerSecurity()
 	api.registerGeoIP()
 	api.registerOperationalSettings()
+	api.mux.HandleFunc("GET /api/v1/site/announcements", api.auth(api.announcements))
+	api.mux.HandleFunc("PUT /api/v1/site/announcements", api.auth(api.announcements))
 	api.registerPermalinkSettings()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {

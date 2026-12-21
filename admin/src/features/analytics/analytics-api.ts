@@ -122,6 +122,10 @@ export interface Summary {
 }
 
 export interface Range {from: string; to: string}
+export interface AnnouncementDay {date: string; views: number; clicks: number; dismissals: number}
+export interface AnnouncementReport extends Range {
+  items: {id: string; label: string; days: AnnouncementDay[]}[];
+}
 export type ExportReport = "days" | "articles" | "listings" | "referrers" | "searches";
 
 function query(values: Readonly<Record<string, string | number | undefined>>) {
@@ -151,6 +155,9 @@ export const readArticle = (id: string, range: Range, signal?: AbortSignal) =>
 
 export const readListings = (range: Range, page: number, perPage: number, signal?: AbortSignal) =>
   api<ListingsPage>("/analytics/listings" + query({from: range.from, to: range.to, page, per_page: perPage}), "GET", undefined, undefined, signal);
+
+export const readAnnouncements = (range: Range, signal?: AbortSignal) =>
+  api<AnnouncementReport>("/analytics/announcements" + query({from: range.from, to: range.to}), "GET", undefined, undefined, signal);
 
 export const readReferrers = (range: Range, page: number, perPage: number, signal?: AbortSignal) =>
   api<ReferrersPage>("/analytics/referrers" + query({from: range.from, to: range.to, page, per_page: perPage}), "GET", undefined, undefined, signal);

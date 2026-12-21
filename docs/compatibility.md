@@ -402,6 +402,12 @@ An offline Edge check exposed the same authored headings and focusable links in 
 
 For [custom host page metadata](publishing.md#custom-host-page-metadata), check the [compiled host with a module](../internal/app/custom_module_host_integration_test.go) and [raw HTTP responses](../internal/httpserver/page_metadata_test.go). Cover unchanged output without overrides, escaped descriptions, independent WebPage and Article dates, optional sitemap dates and conditional requests across a local date or data change.
 
+Verify [announcements](guides/platform-features.md#announcements) on each engine with the module off and on. Exercise dismissal, priority and schedule boundaries on cached pages and confirm the public response omits drafts.
+
+Check [announcement analytics](consent.md#announcement-events) before and after a receipt, after withdrawal and with a restricted destination. Test direct GA4, managed GTM delivery and an analytics container alone. Check that editing a message preserves counts and removing it deletes them.
+
+Run `scripts/test-storage.ps1 -BuiltinModulesOnly -BuiltinModulesPart analytics` on both engine lines for daily counts across site midnight, retention, permissions and migration checks. In **Analytics › Announcements**, check the dates, zero-activity days, monthly totals and links to individual messages.
+
 Exercise public download selection and withdrawal alongside protected transfers on each certified engine. Check that an upgrade leaves existing packages private. The [download HTTP contract](../internal/httpapi/download_edit_integration_test.go) covers the operator and anonymous routes. Include later pages of media versions, menu choices, unplaced pages, queue jobs, audit history and backup manifests in Desk acceptance. Verify a filtered audit export beyond 500 rows. Test delayed and out-of-order editor updates, preservation of local typing, an unconfirmed approval, provider disconnect during refresh, and a paused queue with `worker --once`. Restore a public download with its transfer history.
 
 Each gate closes one stage of the [implementation roadmap](roadmap.md). A stage is finished when its exit condition has been demonstrated on every certified engine.

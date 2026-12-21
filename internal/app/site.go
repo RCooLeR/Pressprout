@@ -333,11 +333,20 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, err
 		}
 	}
-	consentPublic, err := consentHandler(siteID, hostID, publicOrigin, store, passwordTheme, c.consentRegionResolver)
+	resolveRegion := c.consentRegionResolver
+	if resolveRegion == nil {
+		resolveRegion, err = newConsentRegionResolver(nil)
+		if err != nil {
+			return nil, err
+		}
+	}
+	consentPublic, err := consentHandler(siteID, hostID, publicOrigin, store, passwordTheme, resolveRegion)
 	if err != nil {
 		return nil, err
 	}
 	measurementPublic := measurementHandler(siteID, hostID, publicOrigin, store)
+	announcements := httpserver.AnnouncementHandler(siteID, store)
+	events := announcementEvents(siteID, publicOrigin.Scheme+"://"+publicOrigin.Host, store, resolveRegion)
 	postmarkHooks := http.NewServeMux()
 	if c.postmarkEvents != nil {
 		postmarkHooks.Handle("POST /hooks/postmark/{generation}", c.postmarkEvents)
@@ -345,6 +354,16 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
 		modules := builtinmodules.FromContext(r.Context())
+		if strings.HasPrefix(path, httpserver.AnnouncementsPrefix) {
+			if !modules.On(builtinmodules.Announcements) {
+				publicModuleDisabled(w, builtinmodules.Announcements)
+			} else if path == httpserver.AnnouncementsPrefix+"event" {
+				events(w, r)
+			} else {
+				announcements.ServeHTTP(w, r)
+			}
+			return
+		}
 		if strings.HasPrefix(path, consentPrefix) || strings.HasPrefix(path, measurementPrefix) {
 			if !modules.On(builtinmodules.Consent) {
 				publicModuleDisabled(w, builtinmodules.Consent)

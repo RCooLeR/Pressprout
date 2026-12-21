@@ -256,6 +256,24 @@ func (s Service) Referrers(ctx context.Context, a storage.OperationAuthority, q 
 	})
 }
 
+type AnnouncementReport struct {
+	From  string                        `json:"from"`
+	To    string                        `json:"to"`
+	Items []storage.AnnouncementHistory `json:"items"`
+}
+
+func (s Service) Announcements(ctx context.Context, a storage.EditorialAuthority, q Query) (AnnouncementReport, error) {
+	p, _, err := s.dateRange(ctx, a.SiteID, q)
+	if err != nil {
+		return AnnouncementReport{}, err
+	}
+	items, err := s.Store.AnalyticsAnnouncements(ctx, a, p.from, p.to)
+	if err != nil {
+		return AnnouncementReport{}, err
+	}
+	return AnnouncementReport{From: date(p.from), To: date(p.to), Items: items}, nil
+}
+
 type Listings struct {
 	Page[storage.AnalyticsListingTotal]
 	ListingViews int64 `json:"listing_views"`

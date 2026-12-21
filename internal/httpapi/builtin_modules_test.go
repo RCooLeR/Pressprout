@@ -149,7 +149,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 			if !slices.Equal(m.Dependencies, []string{builtinmodules.APIKeys}) || m.Default {
 				t.Fatalf("agents %+v", m)
 			}
-		case builtinmodules.HeadlessAPI, builtinmodules.Sections:
+		case builtinmodules.HeadlessAPI, builtinmodules.Sections, builtinmodules.Announcements:
 			if m.On {
 				t.Fatalf("%s is on after the migration", m.ID)
 			}
@@ -194,6 +194,48 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		}
 	}
 	off("/api/v1/form-submissions")
+	t.Run("announcements", func(t *testing.T) {
+		const path = "/api/v1/site/announcements"
+		const report = "/api/v1/analytics/announcements"
+		off(path)
+		off(report)
+		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": true}, 200)
+		request("GET", path, "", "", nil, 401)
+		request("GET", path, editor, "", nil, 403)
+		request("GET", report, "", "", nil, 401)
+		request("GET", report, editor, "", nil, 403)
+		request("GET", report+"?from=bad", admin, "", nil, 422)
+		request("GET", report+"?to=today&to=yesterday", admin, "", nil, 422)
+		if reply := request("GET", path, admin, "", nil, 200); reply.Header().Get("ETag") != versionTag(0) {
+			t.Fatal("missing initial announcements version")
+		}
+		body := map[string]any{"items": []map[string]any{{"message": "Launch", "placement": "bar", "enabled": true}}}
+		request("PUT", path, editor, versionTag(0), body, 403)
+		request("PUT", path, admin, "", body, 428)
+		request("PUT", path, admin, versionTag(0), map[string]any{}, 422)
+		request("PUT", path, admin, versionTag(0), body, 200)
+		request("PUT", path, admin, versionTag(0), body, 409)
+		request("PUT", path, admin, versionTag(1), body, 200)
+		request("PUT", path, admin, versionTag(1), body, 409)
+		reply := request("GET", path, admin, "", nil, 200)
+		if reply.Header().Get("ETag") != versionTag(2) || !strings.Contains(reply.Body.String(), "Launch") ||
+			!strings.Contains(reply.Body.String(), `"id":`) || !strings.Contains(reply.Body.String(), `"statistics":{}`) {
+			t.Fatal("lost announcement or wrong version")
+		}
+		daily := request("GET", report, admin, "", nil, 200)
+		if !strings.Contains(daily.Body.String(), `"label":"Launch"`) || !strings.Contains(daily.Body.String(), `"days":[]`) ||
+			strings.Contains(daily.Body.String(), `"message"`) || !strings.Contains(daily.Header().Get("Cache-Control"), "no-store") {
+			t.Fatalf("unexpected announcement report: %s", daily.Body)
+		}
+		request("PUT", "/api/v1/site/modules/analytics", admin, "", map[string]bool{"on": false}, 200)
+		off(report)
+		if strings.Contains(request("GET", path, admin, "", nil, 200).Body.String(), `"statistics"`) {
+			t.Fatal("statistics exposed with analytics off")
+		}
+		request("PUT", "/api/v1/site/modules/analytics", admin, "", map[string]bool{"on": true}, 200)
+		request("PUT", "/api/v1/site/modules/announcements", admin, "", map[string]bool{"on": false}, 200)
+		off(path)
+	})
 	for _, module := range []string{builtinmodules.Discussion, builtinmodules.Quality, builtinmodules.Downloads, builtinmodules.Analytics, builtinmodules.Consent} {
 		_, err := store.SetModule(ctx, module, false)
 		must(err)

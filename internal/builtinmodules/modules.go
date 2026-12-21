@@ -14,6 +14,7 @@ import (
 // manifests require them as "module:<id>".
 const (
 	Forms           = "forms"
+	Announcements   = "announcements"
 	Discussion      = "discussion"
 	Downloads       = "downloads"
 	Analytics       = "analytics"
@@ -54,6 +55,7 @@ type Module struct {
 
 var modules = []Module{
 	{ID: Forms, Title: "Forms", Description: "Public forms, submissions and their notifications.", Capability: "forms"},
+	{ID: Announcements, Title: "Announcements", Description: "Schedule banners, cards and dialogs for public pages."},
 	{ID: Discussion, Title: "Discussion", Description: "Visitor comments, moderation and comment feeds.", Capability: "discussion"},
 	{ID: Downloads, Title: "Downloads", Description: "Download packages, grants, quotas, terms and the S3 mirror.", Capability: "downloads",
 		ServerConfig: []string{"private-files-dir"}},

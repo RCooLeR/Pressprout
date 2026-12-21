@@ -807,6 +807,7 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if err != nil {
 		return representation{}, err
 	}
+	addAnnouncementLoader(&body, page.Modules, page.Locale)
 	digest := sha256.New()
 	// Include SEO-related headers when a custom theme omits the head, and
 	// rotate validators on a restore when the operator selects a new epoch.

@@ -6,6 +6,7 @@ import {api, APIError, errorText, type Session} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
+import {moduleOn} from "../../desk/modules";
 import type {SiteModules} from "../settings/modules";
 import {consentMessages} from "./consent-messages";
 import {ConsentServiceCatalog} from "./consent-service-wizard";
@@ -310,6 +311,7 @@ export function ConsentSettings({session, onDirty, onBusy, refreshSession}: {
           <PostBox title={tw("Services")}>
             <ConsentServiceCatalog
               draft={draft}
+              announcements={!!session && moduleOn(session, "announcements")}
               onReview={() => {
                 const details = advancedPolicy.current;
                 if (!details) return;

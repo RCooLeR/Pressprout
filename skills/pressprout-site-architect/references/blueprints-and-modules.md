@@ -5,7 +5,7 @@ Verified against `internal/builtinmodules/modules.go` and
 
 ---
 
-## 1. All 19 Built-in Modules
+## 1. All 20 Built-in Modules
 
 Built-in module IDs are single-segment identifiers (compiled Go modules always
 contain a dot, e.g. `acme.newsletter`).
@@ -17,6 +17,7 @@ contain a dot, e.g. `acme.newsletter`).
 | `aegrail-gate` | **On** | — | `--aegrail-gate-state` | Built-in WAF/firewall (fails open without state) |
 | `consent` | Off | — | — | Consent banner, regional policy, GA4/GTM/Ads/Clarity/UET/pixels |
 | `forms` | Off | — | — | Visual form builder, submissions, notifications, actions |
+| `announcements` | Off | — | — | Scheduled public banners, corner cards and dialogs by language and path |
 | `discussion` | Off | — | — | Visitor comments, moderation, comment feeds |
 | `downloads` | Off | — | `--private-files-dir`, `--download-grant-key-file` | Gated downloads, grants, quotas, terms, S3 mirror |
 | `headless-api` | Off | — | *(optional)* `--public-content-api-origin` | Public read API (`/_pressprout/api/v1/*`) & `/llms.txt` |
