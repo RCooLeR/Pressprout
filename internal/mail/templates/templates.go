@@ -7,6 +7,7 @@
 package templates
 
 import (
+	"html"
 	"slices"
 	"strconv"
 	"strings"
@@ -85,7 +86,7 @@ type Variable struct {
 	Sample string `json:"sample"`
 }
 
-// Text is a subject and a plain-text body.
+// Text is a subject and a plain-text or explicitly marked MJML body.
 type Text struct {
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
@@ -367,8 +368,8 @@ func SiteVersion(notification string, version int64) string {
 
 // Problem explains why a text cannot be saved. Code is one of
 // "required", "too-long", "multiple-lines", "invalid-text",
-// "malformed-placeholder", "unknown-variable", "variable-not-allowed" and
-// "missing-variable".
+// "malformed-placeholder", "unknown-variable", "variable-not-allowed",
+// "missing-variable" and "invalid-mjml".
 type Problem struct {
 	Field    string `json:"field"`
 	Code     string `json:"code"`
@@ -402,6 +403,10 @@ func (n Notification) Validate(t Text) []Problem {
 		problems = append(problems, Problem{Field: "body", Code: "invalid-text"})
 	case len(t.Body) > MaxBodyBytes || utf8.RuneCountInString(t.Body) > MaxBodyRunes:
 		problems = append(problems, Problem{Field: "body", Code: "too-long"})
+	case strings.HasPrefix(t.Body, MJMLPrefix):
+		if _, err := emailMarkup(strings.TrimPrefix(t.Body, MJMLPrefix), "en", &n); err != nil {
+			problems = append(problems, Problem{Field: "body", Code: "invalid-mjml"})
+		}
 	}
 	used := map[string]bool{}
 	for _, field := range []struct{ name, text string }{{"subject", t.Subject}, {"body", t.Body}} {
@@ -428,6 +433,14 @@ func (n Notification) Validate(t Text) []Problem {
 			problems = append(problems, Problem{Field: "body", Code: "missing-variable", Variable: v.Name})
 		}
 	}
+	// Check the compiler with sample values before a design can be saved or
+	// queued. In particular, a URL must still be valid after substitution.
+	if len(problems) == 0 && strings.HasPrefix(t.Body, MJMLPrefix) {
+		_, body := n.Render(t, n.Samples())
+		if _, err := MessageParts(body, "en"); err != nil {
+			problems = append(problems, Problem{Field: "body", Code: "invalid-mjml"})
+		}
+	}
 	return dedupe(problems)
 }
 
@@ -441,7 +454,7 @@ func dedupe(problems []Problem) []Problem {
 	return out
 }
 
-// Render fills a valid text with values. Subject values are flattened to one
+// Render fills a valid template for the queue. Subject values are flattened to one
 // line; body values keep only line breaks and tabs among control characters.
 // A missing value renders as an empty string.
 func (n Notification) Render(t Text, values map[string]string) (subject, body string) {
@@ -453,12 +466,20 @@ func (n Notification) Render(t Text, values map[string]string) (subject, body st
 		}
 		s.WriteString(subjectValue(values[piece.variable]))
 	}
-	for _, piece := range parse(t.Body) {
+	source, designed := strings.CutPrefix(t.Body, MJMLPrefix)
+	if designed {
+		b.WriteString(queuedMJML)
+	}
+	for _, piece := range parse(source) {
 		if piece.variable == "" {
 			b.WriteString(piece.text)
 			continue
 		}
-		b.WriteString(bodyValue(values[piece.variable]))
+		value := bodyValue(values[piece.variable])
+		if designed {
+			value = html.EscapeString(value)
+		}
+		b.WriteString(value)
 	}
 	return clipBytes(strings.TrimSpace(s.String()), maxSubjectBytes), b.String()
 }

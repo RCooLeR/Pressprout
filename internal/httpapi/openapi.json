@@ -9360,7 +9360,7 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Save the site's text for a notification in one language",
-        "description": "Placeholders such as {{reset_link}} name the notification's variables; there is no other template syntax. Pass expected_version 0 to create.",
+        "description": "Use plain text or a marked single-column MJML body. Placeholders such as {{reset_link}} name the notification's variables. Pass expected_version 0 to create.",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
         "responses": {
@@ -9425,13 +9425,13 @@
           "machine_http": "unsupported",
           "admin_mcp": "unsupported"
         },
-        "summary": "Render a draft text with sample values, as plain text and as the HTML part built from it",
+        "summary": "Render the plain text and HTML alternatives of a draft with sample values",
         "parameters": [{"$ref":"#/components/parameters/origin"}],
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/MailTemplateInput"}}}},
         "responses": {
           "200": {"description":"Rendered sample and any problems","content":{"application/json":{"schema":{
             "type":"object","required":["subject","text","html","problems"],"properties":{
-              "subject":{"type":"string"},"text":{"type":"string"},"html":{"type":"string","description":"Every character of the text escaped; web addresses linked."},
+              "subject":{"type":"string"},"text":{"type":"string"},"html":{"type":"string","description":"Generated from escaped text with linked web addresses or compiled from the validated MJML design."},
               "problems":{"type":"array","items":{"$ref":"#/components/schemas/MailTemplateProblemItem"}}
             }
           }}}},
@@ -19441,7 +19441,7 @@
       "MailTemplateInput": {
         "type":"object","additionalProperties":false,"required":["subject","body"],
         "properties":{
-          "subject":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":16384},
+          "subject":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":10000,"description":"At most 16 KiB. Plain text unless the first line is <!-- pressprout:mjml --> followed by a newline and one mjml/mj-body/mj-section/mj-column containing up to 40 mj-text, mj-button, mj-image, mj-divider or mj-spacer blocks. Use XML escaping. Raw HTML, CSS and includes are forbidden."},
           "expected_version":{"type":"integer","format":"int64","minimum":0,"description":"Required when saving."}
         }
       },
@@ -19449,7 +19449,7 @@
         "type":"object","required":["field","code"],
         "properties":{
           "field":{"type":"string","enum":["subject","body"]},
-          "code":{"type":"string","enum":["required","too-long","multiple-lines","invalid-text","malformed-placeholder","unknown-variable","variable-not-allowed","missing-variable"]},
+          "code":{"type":"string","enum":["required","too-long","multiple-lines","invalid-text","malformed-placeholder","unknown-variable","variable-not-allowed","missing-variable","invalid-mjml"]},
           "variable":{"type":"string"}
         }
       },

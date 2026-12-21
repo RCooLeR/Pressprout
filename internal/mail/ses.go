@@ -13,7 +13,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 
-	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -75,7 +74,7 @@ func (s *sesTransport) sesClient(ctx context.Context) (*awsses.Client, error) {
 }
 
 func (s *sesTransport) send(ctx context.Context, claim storage.MailClaim, beforeSubmit func(context.Context) error) (outcome, error) {
-	body, result := deliveryBody(claim.Intent, s.recoveryKey)
+	body, result := deliveryParts(claim.Intent, s.recoveryKey)
 	if result.state != "" {
 		return result, nil
 	}
@@ -91,7 +90,7 @@ func (s *sesTransport) send(ctx context.Context, claim storage.MailClaim, before
 	}
 	input := &sesv2.SendEmailInput{FromEmailAddress: aws.String(from), Destination: &types.Destination{ToAddresses: []string{claim.Intent.To}},
 		Content: &types.EmailContent{Simple: &types.Message{Subject: &types.Content{Charset: aws.String("UTF-8"), Data: aws.String(claim.Intent.Subject)},
-			Body: &types.Body{Text: &types.Content{Charset: aws.String("UTF-8"), Data: aws.String(body)}, Html: &types.Content{Charset: aws.String("UTF-8"), Data: aws.String(templates.HTML(body, claim.Intent.Locale))}}}}}
+			Body: &types.Body{Text: &types.Content{Charset: aws.String("UTF-8"), Data: aws.String(body.Text)}, Html: &types.Content{Charset: aws.String("UTF-8"), Data: aws.String(body.HTML)}}}}}
 	if s.configurationSet != "" {
 		input.ConfigurationSetName = aws.String(s.configurationSet)
 	}

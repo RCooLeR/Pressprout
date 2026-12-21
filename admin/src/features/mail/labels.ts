@@ -108,6 +108,7 @@ export function problemMessage(field: "subject" | "body", code: string): Message
   case "too-long": return field === "subject" ? "The subject is longer than 200 characters." : "The message is longer than 10,000 characters.";
   case "multiple-lines": return "The subject must be one line.";
   case "invalid-text": return "Remove control characters from the text.";
+  case "invalid-mjml": return "Check the MJML layout. Fill in each block and use a web address or a complete link variable for buttons.";
   case "malformed-placeholder": return "A placeholder is incomplete. Write it as {example} with a listed variable.";
   case "unknown-variable": return "{variable} is not a variable of this notification.";
   case "variable-not-allowed": return "{variable} can be used only in the message, not in the subject.";

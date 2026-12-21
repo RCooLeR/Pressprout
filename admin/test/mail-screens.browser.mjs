@@ -175,6 +175,11 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
         const body = request.postDataJSON();
         const fill = text => text.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, name) => variables[notification].find(variable => variable.name === name)?.sample ?? "");
         const text = fill(body.body.replace(/\r\n/g, "\n"));
+        if (text.startsWith("<!-- pressprout:mjml -->")) {
+          const link = variables["account.password_reset"][0].sample;
+          return reply({subject:fill(body.subject), text:"Reset now (" + link + ")", problems:problems(notification, body),
+            html:`<html lang="en"><body><table style="width:100%"><tbody><tr><td><a href="${link}" style="background-color:#276b43;color:#ffffff">Reset now</a></td></tr></tbody></table></body></html>`});
+        }
         return reply({subject:fill(body.subject), text, problems:problems(notification, body),
           html:`<!DOCTYPE html><html lang="${locale}"><body><p>${escapeHTML(text).replace(/\n\n/g, "</p><p>").replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p></body></html>`});
       }
@@ -366,6 +371,73 @@ test("Template editor previews, refuses unsafe text, saves, sends a test and res
     await page.getByText("No text in this language yet; English is used.", {exact:true}).waitFor();
     await page.goto(origin + "/admin/tools/mail/templates?notification=account.unknown&locale=en");
     await page.getByText("This notification or language does not exist.", {exact:true}).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("MJML designer preserves variables and source through drag, preview, save, reload and test", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, calls, errors} = await openDesk(browser);
+    const button = name => page.getByRole("button", {name, exact:true});
+    const canvas = page.locator(".ps-mail-sheet");
+    const input = index => canvas.locator("[data-block]").nth(index).locator("textarea");
+    await page.goto(origin + "/admin/tools/mail/templates?notification=account.password_reset&locale=en");
+    await button("Design with MJML").click();
+    await canvas.waitFor();
+    assert.equal(await input(0).inputValue(), "Open this link within 30 minutes.");
+    await input(1).fill("Reset now");
+    assert.equal(await page.getByLabel("Button link").inputValue(), "{{reset_link}}");
+    await input(0).fill("Hello <b> & wait ");
+    await input(0).press("End");
+    await button("Insert {{expires_minutes}}").click();
+    assert.equal(await input(0).inputValue(), "Hello <b> & wait {{expires_minutes}}");
+    await button("Heading").click();
+    await input(3).fill("Garden Commons");
+    await button("Move block 4 up").click();
+    assert.equal(await input(2).inputValue(), "Garden Commons");
+    await canvas.locator(".ps-mail-grip").nth(2).dragTo(input(0), {targetPosition:{x:5, y:2}});
+    assert.equal(await input(0).inputValue(), "Garden Commons");
+    await button("Divider").click();
+    await button("Duplicate").click();
+    await button("Remove block").click();
+    await button("MJML").click();
+    const source = page.getByRole("textbox", {name:"MJML"});
+    const markup = await source.inputValue();
+    assert.match(markup, /Hello &lt;b&gt; &amp; wait \{\{expires_minutes\}\}/);
+    assert.match(markup, /href="\{\{reset_link\}\}"/);
+    assert.equal(markup.match(/mj-divider/g).length, 1);
+    await source.fill(markup.replace("Garden Commons", "<script>bad()</script>"));
+    assert.equal(await button("Visual editor").isDisabled(), true);
+    await source.fill(markup.replace("Garden Commons", "The garden"));
+    await button("Visual editor").click();
+    assert.equal(await input(0).inputValue(), "The garden");
+    await button("Phone preview").click();
+    const preview = page.getByRole("document", {name:"HTML preview"});
+    const link = preview.getByRole("link", {name:"Reset now"});
+    await link.waitFor();
+    assert.equal(await link.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(39, 107, 67)");
+    assert.ok((await preview.boundingBox()).width <= 375);
+    await button("Save template").click();
+    await page.getByText("Customized, version 1", {exact:true}).waitFor();
+    const saved = state.saved["account.password_reset/en"].body;
+    assert.ok(saved.startsWith("<!-- pressprout:mjml -->\n<mjml>"));
+    assert.ok(!saved.includes("sample-link-for-preview"));
+    await page.reload();
+    await canvas.waitFor();
+    assert.equal(await input(2).inputValue(), "Reset now");
+    await button("Send test").click();
+    await page.getByText("Accepted by transactional.", {exact:true}).waitFor({timeout:15_000});
+    assert.equal(calls.find(call => call.path.endsWith("/en/test")).body.body, saved);
+    await auditExpandedLayout(page, "Mail designer");
+    await page.setViewportSize({width:360, height:800});
+    assert.equal(await overflows(page), false);
+    await button("Convert to plain text").click();
+    await button("Convert to plain text").click();
+    const text = await page.getByLabel("Message", {exact:true}).inputValue();
+    assert.ok(text.includes("Reset now\n{{reset_link}}") && !text.includes("<mj-"));
+    await button("Discard changes").click();
+    await canvas.waitFor();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

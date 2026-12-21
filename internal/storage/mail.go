@@ -37,7 +37,7 @@ type MailIntent struct {
 	Key, From, To, Subject, Body, Locale, Template, Action string
 }
 
-// MaxMailBodyBytes bounds the persisted and rendered plain-text message body.
+// MaxMailBodyBytes bounds the queued text, filled design or sealed envelope.
 const MaxMailBodyBytes = 64 << 10
 
 // ValidateMailIntent checks an intent without sending or persisting its contents.

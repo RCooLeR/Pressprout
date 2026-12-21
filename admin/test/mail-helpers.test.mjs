@@ -13,6 +13,7 @@ async function load() {
       export {canonicalLocale, problemMessage, placeholder, actionLabel} from './features/mail/labels';
       export {connectionRows, workersDisagree} from './features/mail/mail-transport';
       export {languageState} from './features/mail/template-list';
+      export {designFromText, designText, newBlock, writeDesign} from './features/mail/mail-design';
       export {mailMessages} from './features/mail/mail-messages';
       export {catalogTranslation} from './desk-language-packs';
       export {APIError} from './api';`,
@@ -54,7 +55,7 @@ test("locale input, problems and labels", async () => {
   assert.equal(actionLabel("form.submit"), "Form submission");
   assert.equal(actionLabel("module.custom"), undefined);
   // Every code the server can send has its own text, and every text is translated.
-  for (const code of ["required", "too-long", "multiple-lines", "invalid-text", "malformed-placeholder", "unknown-variable", "variable-not-allowed", "missing-variable"]) {
+  for (const code of ["required", "too-long", "multiple-lines", "invalid-text", "invalid-mjml", "malformed-placeholder", "unknown-variable", "variable-not-allowed", "missing-variable"]) {
     for (const field of ["subject", "body"]) {
       const key = problemMessage(field, code);
       assert.notEqual(key, "The template cannot be used.", code);
@@ -67,6 +68,22 @@ test("locale input, problems and labels", async () => {
   assert.equal(problemCode(new APIError(409, "x", {type:"urn:pressprout:problem:operator-mailbox"})), "operator-mailbox");
   assert.deepEqual(templateProblems(new Error("x")), []);
   for (const key of Object.keys(mailMessages)) assert.ok(catalogTranslation("pl", mailMessages, key) || /^[A-Z0-9 ]+$|^(HTML|SMTP|HTTPS|STARTTLS)$/.test(key), `Polish for ${key}`);
+});
+
+test("mail design keeps literal text, escapes attributes and preserves link variables on conversion", async () => {
+  const {designFromText, designText, newBlock, writeDesign, deskLocales, catalogTranslation, mailMessages} = await load();
+  const source = designFromText("Hello <b> & welcome\n\n{{reset_link}}\n\n", "Reset password");
+  assert.match(source, /Hello &lt;b&gt; &amp; welcome/);
+  assert.match(source, /href="\{\{reset_link\}\}".*>Reset password<\/mj-button>/);
+  const link = newBlock("Button", "Open", "{{invite_link}}");
+  const blocks = [newBlock("Text", "Hi {{username}}"), newBlock("Divider"), link];
+  assert.equal(designText({blocks}), "Hi {{username}}\n\nOpen\n{{invite_link}}");
+  assert.match(writeDesign({blocks:[newBlock("Button", "Open", 'https://example.org/?a="&b=2')]}), /a=&quot;&amp;b=2/);
+  for (const locale of deskLocales.filter(tag => tag !== "en")) {
+    for (const key of ["Design with MJML", "Convert to plain text", "Button link", "Phone preview", "Desktop preview"]) {
+      assert.ok(catalogTranslation(locale, mailMessages, key), locale + ": " + key);
+    }
+  }
 });
 
 test("connection rows join the reported configuration with recent attempts", async () => {
