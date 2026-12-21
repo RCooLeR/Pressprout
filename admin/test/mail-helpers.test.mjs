@@ -13,7 +13,7 @@ async function load() {
       export {canonicalLocale, problemMessage, placeholder, actionLabel} from './features/mail/labels';
       export {connectionRows, workersDisagree} from './features/mail/mail-transport';
       export {languageState} from './features/mail/template-list';
-      export {designFromText, designText, newBlock, writeDesign} from './features/mail/mail-design';
+      export {designFromText, designText, newBlock, writeDesign, layoutSection, placeBlock, writePattern} from './features/mail/mail-design';
       export {mailMessages} from './features/mail/mail-messages';
       export {catalogTranslation} from './desk-language-packs';
       export {APIError} from './api';`,
@@ -77,13 +77,29 @@ test("mail design keeps literal text, escapes attributes and preserves link vari
   assert.match(source, /href="\{\{reset_link\}\}".*>Reset password<\/mj-button>/);
   const link = newBlock("Button", "Open", "{{invite_link}}");
   const blocks = [newBlock("Text", "Hi {{username}}"), newBlock("Divider"), link];
-  assert.equal(designText({blocks}), "Hi {{username}}\n\nOpen\n{{invite_link}}");
-  assert.match(writeDesign({blocks:[newBlock("Button", "Open", 'https://example.org/?a="&b=2')]}), /a=&quot;&amp;b=2/);
+  const design = blocks => ({sections:[{attrs:{}, columns:[{attrs:{}, blocks}]}]});
+  assert.equal(designText(design(blocks)), "Hi {{username}}\n\nOpen\n{{invite_link}}");
+  assert.match(writeDesign(design([newBlock("Button", "Open", 'https://example.org/?a="&b=2')])), /a=&quot;&amp;b=2/);
   for (const locale of deskLocales.filter(tag => tag !== "en")) {
-    for (const key of ["Design with MJML", "Convert to plain text", "Button link", "Phone preview", "Desktop preview"]) {
+    for (const key of ["Design with MJML", "Convert to plain text", "Button link", "Phone preview", "Desktop preview",
+      "Add section", "Width", "Column", "Save section", "Save block", "Mobile layout"]) {
       assert.ok(catalogTranslation(locale, mailMessages, key), locale + ": " + key);
     }
   }
+});
+
+test("mail layouts retain order when moving blocks and collapsing columns", async () => {
+  const {newBlock, designText, layoutSection, placeBlock, writePattern} = await load();
+  const row = layoutSection([25, 50, 25]);
+  row.columns[0].blocks.push(newBlock("Text", "A"), newBlock("Text", "B"));
+  row.columns[1].blocks.push(newBlock("Text", "C"));
+  const next = placeBlock({sections:[row]}, {section:0, column:0, block:0}, {section:0, column:2, block:0}).next;
+  assert.equal(designText(next), "B\n\nC\n\nA");
+  assert.equal(designText({sections:[row]}), "A\n\nB\n\nC");
+  const merged = layoutSection([100], next.sections[0]);
+  assert.equal(designText({sections:[merged]}), "B\n\nC\n\nA");
+  assert.ok(!writePattern(merged).includes("width="));
+  assert.ok(writePattern(row).includes('width="50%"'));
 });
 
 test("connection rows join the reported configuration with recent attempts", async () => {

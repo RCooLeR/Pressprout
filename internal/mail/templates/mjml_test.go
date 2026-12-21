@@ -66,6 +66,68 @@ func TestDesignSubstitutesOnlyTextAndLinkTargets(t *testing.T) {
 	}
 }
 
+func TestMultiColumnDesign(t *testing.T) {
+	n, _ := Lookup(PasswordReset)
+	sections := `<mj-section padding="8px"><mj-column><mj-text>Welcome</mj-text></mj-column></mj-section>
+	<mj-section><mj-column width="35%" background-color="#ffffff" padding="4px">
+	<mj-image width="100px" align="left" src="https://example.org/logo.png" alt="Logo"/>
+	<mj-text padding="0px">Left side</mj-text></mj-column>
+	<mj-column width="65%"><mj-divider border-width="1px"/>
+	<mj-button font-size="15px" border-radius="6px" href="{{reset_link}}">Reset now</mj-button></mj-column></mj-section>
+	<mj-section><mj-column><mj-text>Footer</mj-text></mj-column><mj-column/><mj-column/></mj-section>`
+	draft := Text{Subject: "Reset", Body: MJMLPrefix + "<mjml><mj-body>" + sections + "</mj-body></mjml>"}
+	if problems := n.Validate(draft); len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	_, body := n.Render(draft, n.Samples())
+	parts, err := MessageParts(body, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"mj-column-per-35", "mj-column-per-65", "mj-column-per-33", "@media", "width:35%", "border-radius:6px"} {
+		if !strings.Contains(parts.HTML, want) {
+			t.Errorf("missing %q in responsive HTML", want)
+		}
+	}
+	text := parts.Text
+	for _, want := range []string{"Welcome", "Left side", "Reset now", n.Samples()["reset_link"], "Footer"} {
+		var ok bool
+		_, text, ok = strings.Cut(text, want)
+		if !ok {
+			t.Fatalf("missing or misplaced %q in %q", want, parts.Text)
+		}
+	}
+}
+
+func TestMailLayoutBoundaries(t *testing.T) {
+	n, _ := Lookup(PasswordChanged)
+	const valid = `<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>`
+	for _, extra := range []string{
+		`<mj-section/>`, `<mj-column/>`, `</mj-body><mj-body>`, `</mj-body></mjml><mjml><mj-body>`,
+		`<mj-section><mj-column width="40%"/><mj-column/></mj-section>`,
+		`<mj-section><mj-column width="40%"/><mj-column width="65%"/></mj-section>`,
+		`<mj-section><mj-column width="100px"/></mj-section>`,
+		`<mj-section padding="100px"><mj-column/></mj-section>`,
+		`<mj-section>` + strings.Repeat("<mj-column/>", 5) + `</mj-section>`,
+		strings.Repeat("<mj-section><mj-column/></mj-section>", 40),
+	} {
+		if _, err := emailMarkup("<mjml><mj-body>"+valid+extra+"</mj-body></mjml>", "en", &n); err == nil {
+			t.Errorf("accepted %s", extra)
+		}
+	}
+	for _, source := range []string{valid, `<mj-divider/>`, `<mj-button href="{{invite_link}}">Invite</mj-button>`} {
+		if !ValidPattern(source) {
+			t.Errorf("refused pattern %q", source)
+		}
+	}
+	for _, source := range []string{"", valid + valid, "<mj-body/>", "<mj-text/>", "<mj-text>{{unknown}}</mj-text>",
+		"<mj-image/>", `<mj-button href="javascript:alert(1)">Go</mj-button>`, `<mj-text>Hi</mj-text><mj-divider/>`} {
+		if ValidPattern(source) {
+			t.Errorf("accepted pattern %q", source)
+		}
+	}
+}
+
 func TestDesignWithoutOptionalDeskOrigin(t *testing.T) {
 	n, _ := Lookup(ReviewRequested)
 	draft := Text{Subject: "Review", Body: design(`<mj-text>Review requested</mj-text><mj-button href="{{review_link}}">Open the desk</mj-button>`)}

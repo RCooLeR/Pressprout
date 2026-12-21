@@ -24,6 +24,8 @@ import (
 // operator's own recovery address, through the queue and the worker.
 
 func (a *API) registerMailTemplates() {
+	a.mux.HandleFunc("GET /api/v1/session/preferences/mail-patterns", a.auth(a.mailPatterns))
+	a.mux.HandleFunc("PUT /api/v1/session/preferences/mail-patterns", a.auth(a.mailPatterns))
 	a.mux.HandleFunc("GET /api/v1/mail/health", a.auth(a.mailHealth))
 	a.mux.HandleFunc("POST /api/v1/mail/test", a.auth(a.mailTransportTest))
 	a.mux.HandleFunc("GET /api/v1/mail/templates", a.auth(a.mailTemplates))
@@ -32,6 +34,42 @@ func (a *API) registerMailTemplates() {
 	a.mux.HandleFunc("DELETE /api/v1/mail/templates/{notification}/{locale}", a.auth(a.resetMailTemplate))
 	a.mux.HandleFunc("POST /api/v1/mail/templates/{notification}/{locale}/preview", a.auth(a.previewMailTemplate))
 	a.mux.HandleFunc("POST /api/v1/mail/templates/{notification}/{locale}/test", a.auth(a.testMailTemplate))
+}
+
+func (a *API) mailPatterns(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !mailOperator(w, p) {
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	var status storage.UserPreferencesStatus[[]storage.MailPattern]
+	var err error
+	if r.Method == http.MethodPut {
+		expected, ok := requiredVersion(w, r, 0, "mail patterns")
+		if !ok {
+			return
+		}
+		var items []storage.MailPattern
+		if !decode(w, r, &items, 96<<10) {
+			return
+		}
+		status, err = a.store.SaveMailPatterns(r.Context(), p.SiteID, p.UserID, expected, items)
+		if errors.Is(err, storage.ErrConflict) {
+			problem(w, http.StatusPreconditionFailed, "stale", "Your mail patterns changed in another window. Refresh the library and try again.")
+			return
+		}
+		if errors.Is(err, storage.ErrInvalid) {
+			problem(w, http.StatusUnprocessableEntity, "invalid", "Check the pattern names, markup and library size.")
+			return
+		}
+	} else {
+		status, err = a.store.MailPatterns(r.Context(), p.SiteID, p.UserID)
+	}
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(status.Version))
+	writeJSON(w, http.StatusOK, status)
 }
 
 func mailOperator(w http.ResponseWriter, p access.Principal) bool {

@@ -362,6 +362,8 @@ Use `page.RenderedAt.In(kyiv)` for today's date and construct the next local mid
 
 ## Bilingual resource acceptance scenario
 
+Copy a saved [email section](platform-services.md#design-a-notification-email) into the English and Ukrainian publication notifications. Edit the Ukrainian copy and check that the English preview and the saved pattern stay unchanged.
+
 Schedule an [announcement](guides/platform-features.md#announcements) for the Ukrainian resources path, including subpages. Check that its English counterpart and both private previews omit the message. Confirm that moving a general notice above the scheduled one changes the first public match.
 
 During live editing, delay a saved revision response while the other editor types. The merge must use the draft current when the response arrives. An older response must never replace a newer revision. A change received during a save or recovery is fetched again when that operation finishes.

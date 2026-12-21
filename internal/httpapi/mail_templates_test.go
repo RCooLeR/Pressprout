@@ -11,7 +11,34 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/mail/templates"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+func TestMailPatternRequestChecks(t *testing.T) {
+	api := &API{store: &storage.Store{}}
+	for _, tc := range []struct {
+		role          access.Role
+		version, body string
+		want          int
+	}{
+		{access.Editor, `"0"`, "[]", 403},
+		{access.Admin, "", "[]", 428},
+		{access.Admin, "0", "[]", 412},
+		{access.Admin, `"0"`, `[{"name":"test","source":"<mj-raw/>"}]`, 422},
+		{access.Admin, `"0"`, `[{"name":"test","source":"<mj-divider/>","user":"another"}]`, 400},
+	} {
+		r := httptest.NewRequest("PUT", "/", strings.NewReader(tc.body))
+		r.Header.Set("Content-Type", "application/json")
+		if tc.version != "" {
+			r.Header.Set("If-Match", tc.version)
+		}
+		w := httptest.NewRecorder()
+		api.mailPatterns(w, r, access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: tc.role})
+		if w.Code != tc.want {
+			t.Errorf("role %s version %q returned %d, want %d", tc.role, tc.version, w.Code, tc.want)
+		}
+	}
+}
 
 func TestMailDesignPreview(t *testing.T) {
 	api := &API{}

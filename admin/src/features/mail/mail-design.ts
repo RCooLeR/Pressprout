@@ -1,66 +1,170 @@
-// Keep the editable source in the versioned template body. The leading comment
-// is the explicit opt-in shared with internal/mail/templates.
+// The editor, preview, and queue share one versioned MJML source.
 export const mjmlPrefix = "<!-- pressprout:mjml -->\n";
 export const blockLimit = 40;
+export const sectionLimit = 40;
+export const layouts = [[100], [50, 50], [33, 67], [67, 33], [33, 34, 33], [25, 50, 25], [25, 25, 25, 25]];
 
 const blockAttrs = {
   "mj-text": ["color", "font-size", "font-weight", "align"],
-  "mj-button": ["background-color", "color", "href", "align"],
-  "mj-image": ["src", "alt"],
-  "mj-divider": ["border-color"],
+  "mj-button": ["background-color", "color", "href", "align", "font-size", "border-radius"],
+  "mj-image": ["src", "alt", "width", "align"],
+  "mj-divider": ["border-color", "border-width"],
   "mj-spacer": ["height"],
 };
-export type Tag = keyof typeof blockAttrs;
-export type Block = {tag: Tag; attrs: Record<string, string>; text: string};
-export type Design = {background?: string; paper?: string; blocks: Block[]};
+type Attributes = Record<string, string>;
+export type Block = {tag: keyof typeof blockAttrs; attrs: Attributes; text: string};
+export type Column = {attrs: Attributes; blocks: Block[]};
+export type Section = {attrs: Attributes; columns: Column[]};
+export type Design = {background?: string; sections: Section[]};
+export type Position = {section: number; column: number; block: number};
+export type Pattern = Block | Section;
+
+export function allBlocks({sections}: Design) {
+  return sections.flatMap(section => section.columns.flatMap(column => column.blocks));
+}
+
+export function widthsOf(section: Section) {
+  return section.columns.map(column => parseInt(column.attrs.width) || 100 / section.columns.length);
+}
+
+// Keep the reading order when switching to fewer columns. A narrower layout
+// moves the remaining blocks into the last column instead of deleting them.
+export function layoutSection(widths: number[], section?: Section): Section {
+  const previous = section?.columns ?? [];
+  const columns = widths.map((width, i) => {
+    const attrs = {...previous[i]?.attrs};
+    if (widths.length > 1) attrs.width = width + "%";
+    else delete attrs.width;
+    const blocks = i === widths.length - 1 ? previous.slice(i).flatMap(item => item.blocks) : previous[i]?.blocks ?? [];
+    return {attrs, blocks};
+  });
+  return {attrs: section?.attrs ?? {"background-color": "#ffffff"}, columns};
+}
+
+// Block destinations are gaps in the original column, including either end.
+// A move in its own column shifts the later gaps by one.
+export function placeBlock(design: Design, item: Block | Position, to: Position) {
+  const next = structuredClone(design);
+  const target = next.sections[to.section].columns[to.column].blocks;
+  let index = to.block;
+  let block: Block;
+  if ("tag" in item) {
+    block = item;
+  } else {
+    const from = next.sections[item.section].columns[item.column].blocks;
+    block = from.splice(item.block, 1)[0];
+    if (from === target && item.block < index) index--;
+  }
+  target.splice(index, 0, block);
+  return {next, position: {...to, block: index}};
+}
 
 function escapeXML(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-export function writeDesign({background, paper, blocks}: Design) {
-  const fill = (value?: string) => value ? ` background-color="${escapeXML(value)}"` : "";
+function attributes(attrs: Attributes) {
+  return Object.entries(attrs).map(([name, value]) => ` ${name}="${escapeXML(value)}"`).join("");
+}
+
+export function writePattern(item: Pattern, indent = ""): string {
+  if ("tag" in item) {
+    const {tag, attrs, text} = item;
+    return `${indent}<${tag}${attributes(attrs)}` + (text ? `>${escapeXML(text)}</${tag}>` : "/>");
+  }
   return [
-    "<mjml>", `  <mj-body${fill(background)}>`, `    <mj-section${fill(paper)}>`, "      <mj-column>",
-    ...blocks.map(({tag, attrs, text}) => {
-      const attributes = Object.entries(attrs).map(([name, value]) => ` ${name}="${escapeXML(value)}"`).join("");
-      return `        <${tag}${attributes}` + (text ? `>${escapeXML(text)}</${tag}>` : "/>");
-    }),
-    "      </mj-column>", "    </mj-section>", "  </mj-body>", "</mjml>",
+    `${indent}<mj-section${attributes(item.attrs)}>`,
+    ...item.columns.flatMap(column => [
+      `${indent}  <mj-column${attributes(column.attrs)}>`,
+      ...column.blocks.map(block => writePattern(block, indent + "    ")),
+      indent + "  </mj-column>",
+    ]),
+    indent + "</mj-section>",
   ].join("\n");
 }
 
-// Only round-trip a structure the canvas can represent. Keep anything else
-// in the source editor so switching views can't silently discard markup.
-export function readDesign(source: string): Design | undefined {
+export function writeDesign({background, sections}: Design) {
+  return [
+    "<mjml>", `  <mj-body${background ? attributes({"background-color": background}) : ""}>`,
+    ...sections.map(section => writePattern(section, "    ")), "  </mj-body>", "</mjml>",
+  ].join("\n");
+}
+
+// Only round-trip markup the canvas can represent. Never drop unsupported
+// nodes or pass arbitrary CSS from the source to an element in the desk.
+function parseXML(source: string) {
   if (source.includes("<!") || source.includes("<?")) return;
-  const doc = new DOMParser().parseFromString(source, "application/xml");
-  let node: Element = doc.documentElement;
-  const design: Design = {blocks: []};
-  for (const name of ["mjml", "mj-body", "mj-section", "mj-column"]) {
-    if (node?.tagName !== name || Array.from(node.childNodes).some(child => child.nodeType !== Node.ELEMENT_NODE && child.textContent?.trim())) return;
-    const color = node.getAttribute("background-color") ?? undefined;
-    if (node.attributes.length && (node.attributes.length !== 1 || !color || !["mj-body", "mj-section"].includes(name))) return;
-    if (name === "mj-body") design.background = color;
-    if (name === "mj-section") design.paper = color;
-    if (name !== "mj-column") {
-      if (node.children.length !== 1) return;
-      node = node.children[0];
-    }
+  return new DOMParser().parseFromString(source, "application/xml").documentElement;
+}
+
+function readAttrs(node: Element, names: string[], container = true) {
+  if (container && Array.from(node.childNodes).some(child => child.nodeType !== Node.ELEMENT_NODE && child.textContent?.trim())) return;
+  const attrs: Attributes = {};
+  for (const {name, value} of Array.from(node.attributes)) {
+    if (!names.includes(name)) return;
+    if (name.endsWith("color") && !/^#[a-f0-9]{6}$/i.test(value)) return;
+    if (name === "width" && !(node.tagName === "mj-column" ? /^([1-9]\d|100)%$/ : /^([1-9]\d?|[1-5]\d{2}|600)px$/).test(value)) return;
+    if (name === "font-size" && !/^(1[2-9]|[23]\d|40)px$/.test(value)) return;
+    if (name === "border-width" && !/^([1-9]|10)px$/.test(value)) return;
+    if (name === "height" && !/^([4-9]|[1-5]\d|6[0-4])px$/.test(value)) return;
+    if ((name === "padding" || name === "border-radius") && !/^(\d|[1-5]\d|6[0-4])px$/.test(value)) return;
+    if (name === "align" && !["left", "center", "right"].includes(value)) return;
+    if (name === "font-weight" && !["normal", "bold"].includes(value)) return;
+    attrs[name] = value;
   }
+  return attrs;
+}
+
+function readBlock(node: Element): Block | undefined {
+  const tag = node.tagName as Block["tag"];
+  if (!Object.hasOwn(blockAttrs, tag) || node.children.length) return;
+  const attrs = readAttrs(node, [...blockAttrs[tag], "padding"], false);
+  const text = node.textContent ?? "";
+  if (!attrs || tag !== "mj-text" && tag !== "mj-button" && text.trim()) return;
+  return {tag, attrs, text};
+}
+
+function readSection(node: Element): Section | undefined {
+  if (node.tagName !== "mj-section" || !node.children.length || node.children.length > 4) return;
+  const attrs = readAttrs(node, ["background-color", "padding"]);
+  if (!attrs) return;
+  const columns: Column[] = [];
   for (const child of Array.from(node.children)) {
-    const tag = child.tagName as Tag;
-    if (!Object.hasOwn(blockAttrs, tag) || child.children.length) return;
-    const attrs: Record<string, string> = {};
-    for (const {name, value} of Array.from(child.attributes)) {
-      if (!blockAttrs[tag].includes(name)) return;
-      attrs[name] = value;
+    const column = readAttrs(child, ["background-color", "padding", "width"]);
+    if (child.tagName !== "mj-column" || !column) return;
+    const blocks: Block[] = [];
+    for (const element of Array.from(child.children)) {
+      const block = readBlock(element);
+      if (!block) return;
+      blocks.push(block);
     }
-    const text = child.textContent ?? "";
-    if (tag !== "mj-text" && tag !== "mj-button" && text.trim()) return;
-    design.blocks.push({tag, attrs, text});
+    columns.push({attrs: column, blocks});
   }
-  return design;
+  const widths = columns.map(column => column.attrs.width);
+  if (widths.some(Boolean) && widths.reduce((sum, width) => sum + parseInt(width), 0) !== 100) return;
+  return {attrs, columns};
+}
+
+export function readPattern(source: string) {
+  const node = parseXML(source);
+  if (!node) return;
+  return node.tagName === "mj-section" ? readSection(node) : readBlock(node);
+}
+
+export function readDesign(source: string): Design | undefined {
+  const root = parseXML(source);
+  if (root?.tagName !== "mjml" || !readAttrs(root, []) || root.children.length !== 1) return;
+  const body = root.children[0];
+  const attrs = readAttrs(body, ["background-color"]);
+  if (body.tagName !== "mj-body" || !attrs || !body.children.length || body.children.length > sectionLimit) return;
+  const sections: Section[] = [];
+  for (const node of Array.from(body.children)) {
+    const section = readSection(node);
+    if (!section) return;
+    sections.push(section);
+  }
+  const design = {background: attrs["background-color"], sections};
+  if (allBlocks(design).length <= blockLimit) return design;
 }
 
 export const blockTypes = ["Heading", "Text", "Button", "Image", "Divider", "Spacer"] as const;
@@ -82,13 +186,12 @@ export function designFromText(body: string, subject: string) {
   const blocks = (paragraphs.length > blockLimit ? [body] : paragraphs).map(text =>
     /^\{\{\s*[a-z_]+_link\s*\}\}$/.test(text.trim()) && subject.trim()
       ? newBlock("Button", subject, text.trim()) : newBlock("Text", text));
-  return writeDesign({background: "#f1f4f2", paper: "#ffffff", blocks});
+  return writeDesign({background: "#f1f4f2", sections: [{attrs: {"background-color": "#ffffff"}, columns: [{attrs: {}, blocks}]}]});
 }
 
-// Preserve placeholders when deliberately removing the design. The preview
-// contains sample values and must never be used to reconstruct a template.
+// A preview contains sample values and must never be used to reconstruct a template.
 export function designText(design: Design) {
-  return design.blocks.map(({tag, text, attrs}) => {
+  return allBlocks(design).map(({tag, text, attrs}) => {
     if (tag === "mj-button") return [text, attrs.href].filter(Boolean).join("\n");
     if (tag === "mj-image") return attrs.alt;
     return text;
