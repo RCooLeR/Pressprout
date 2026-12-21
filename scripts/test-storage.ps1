@@ -61,6 +61,7 @@ param(
     [switch]$CrawlerReadinessOnly,
     [switch]$PublicDocumentationOnly,
     [switch]$MailRoutesOnly,
+    [switch]$MailTemplatesOnly,
     [switch]$UpgradePlanOnly,
     [switch]$PublicAggregateViewsOnly,
     [switch]$PostmarkGuardOnly,
@@ -130,6 +131,7 @@ if ($UpgradePlanOnly -and ($BackupOnly -or $DiscussionFeedOnly -or $AccountRecov
 if ($PostmarkGuardOnly -and -not $MailRoutesOnly) { throw '-PostmarkGuardOnly requires -MailRoutesOnly.' }
 if ($MailgunOnly -and (-not $MailRoutesOnly -or $PostmarkGuardOnly)) { throw '-MailgunOnly requires -MailRoutesOnly without -PostmarkGuardOnly.' }
 if ($SendGridOnly -and (-not $MailRoutesOnly -or $PostmarkGuardOnly -or $MailgunOnly)) { throw '-SendGridOnly requires -MailRoutesOnly without another provider-only mode.' }
+if ($MailTemplatesOnly -and (-not $MailRoutesOnly -or $PostmarkGuardOnly -or $MailgunOnly -or $SendGridOnly)) { throw '-MailTemplatesOnly requires -MailRoutesOnly without a provider-only mode.' }
 if ($ResponsiveImagesOnly) {
     foreach ($key in $PSBoundParameters.Keys) {
         if ($key -notin @('Engine','Line','ResponsiveImagesOnly','Verbose','Debug')) { throw '-ResponsiveImagesOnly runs only native placement and authoritative artifact restore contracts.' }
@@ -356,7 +358,9 @@ function Lock-EngineStack {
     } catch {
         throw "Another test-storage.ps1 run is using the $engineProject stack ($($_.Exception.InnerException.Message))."
     }
-    docker compose -p $engineProject -f $engineCompose down -v --rmi local --remove-orphans | Out-Host
+    # The servers use tmpfs. Removing their containers resets the fixtures
+    # without deleting Docker volumes or images.
+    docker compose -p $engineProject -f $engineCompose down --remove-orphans | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not remove the earlier $engineProject stack." }
     if ($devContainer) {
         docker compose -p devhelper exec -T -u dev dev sh -c 'rm -rf /tmp/pressprout-tests-*'
@@ -735,6 +739,12 @@ try {
                 continue
             }
             if ($MailRoutesOnly) {
+                if ($MailTemplatesOnly) {
+                    Invoke-ManagedDatabaseContract storage.test TestAccountErasureContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestMailTemplateContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestMailTemplatesHTTPContract -Required
+                    continue
+                }
                 if ($SendGridOnly) {
                     Invoke-ManagedDatabaseContract mail.test TestSendGridWorkerContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestSendGridReceiptContract -Required
@@ -1052,6 +1062,7 @@ try {
                         }
                     }
                     if ($fullRun) {
+                        Invoke-ManagedDatabaseContract httpapi.test TestMailTemplatesHTTPContract -Required
                         Invoke-ManagedDatabaseContract app.test TestResponsiveImagesHTTPContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPublicAggregateSnapshotContract -Required
                         Invoke-ManagedDatabaseContract app.test TestPublicAggregateViewsHTTPContract -RestoredTest TestPublicAggregateViewsRestored -Required
@@ -1398,18 +1409,18 @@ try {
                 Write-Host "Independent databases for ${imageName}: created=$($managedDatabases.Created) removed=$($managedDatabases.Removed)"
             }
             # One server at a time, as each engine's turn starts from an empty data directory.
-            docker compose -p $engineProject -f $engineCompose rm --stop --force --volumes $service | Out-Host
+            docker compose -p $engineProject -f $engineCompose rm --stop --force $service | Out-Host
         }
     }
     if ($failedContracts.Count -gt 0) {
         throw ("Independent storage contracts failed: " + ($failedContracts -join ', '))
     }
 } finally {
-    # Runs on failure and on Ctrl+C too. Nothing of the run may remain: the stack, its tmpfs data
-    # and the build output in the dev container go here.
+    # Runs on failure and on Ctrl+C too. Remove the test containers, their
+    # tmpfs data and the temporary binaries. Keep Docker images and volumes.
     if ($engineLock) {
-        docker compose -p $engineProject -f $engineCompose down -v --rmi local --remove-orphans | Out-Host
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove the $engineProject stack; run: docker compose -p $engineProject down -v --rmi local" }
+        docker compose -p $engineProject -f $engineCompose down --remove-orphans | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove the $engineProject test containers. Run docker compose -p $engineProject -f $engineCompose down --remove-orphans" }
         if ($devContainer) {
             docker compose -p devhelper exec -T -u dev dev rm -rf $devBuildDir
             if ($LASTEXITCODE -ne 0) { Write-Warning "Could not remove $devBuildDir from the dev container." }

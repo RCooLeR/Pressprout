@@ -6,7 +6,6 @@ import (
 
 	kitmailgun "github.com/RCooLeR/kit/mailgun"
 
-	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -43,7 +42,7 @@ func (c connectionSettings) mailgun(src routeSource, key *RecoveryKey) (*mailgun
 }
 
 func (s *mailgunTransport) send(ctx context.Context, claim storage.MailClaim, beforeSubmit func(context.Context) error) (outcome, error) {
-	body, result := deliveryBody(claim.Intent, s.recoveryKey)
+	body, result := deliveryParts(claim.Intent, s.recoveryKey)
 	if result.state != "" {
 		return result, nil
 	}
@@ -52,7 +51,7 @@ func (s *mailgunTransport) send(ctx context.Context, claim storage.MailClaim, be
 		from = claim.Intent.From
 	}
 	sent, err := s.client.Send(ctx, kitmailgun.Message{
-		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, Text: body, HTML: templates.HTML(body, claim.Intent.Locale),
+		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, Text: body.Text, HTML: body.HTML,
 	}, beforeSubmit)
 	if err != nil {
 		return outcome{}, err

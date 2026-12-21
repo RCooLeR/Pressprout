@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -46,6 +47,26 @@ func TestRecoveryMailEncryption(t *testing.T) {
 	}
 	if got, err := fixtureRecoveryKey(t, "3c").open(intent); err == nil || got != "" {
 		t.Fatal("opened recovery mail with the wrong key")
+	}
+}
+
+func TestSealedMailDesignMatchesPreview(t *testing.T) {
+	n, _ := templates.Lookup(templates.PasswordReset)
+	draft := templates.Text{Subject: "Recover", Body: templates.MJMLPrefix +
+		`<mjml><mj-body><mj-section><mj-column><mj-button href="{{reset_link}}">Reset now</mj-button></mj-column></mj-section></mj-body></mjml>`}
+	_, body := n.Render(draft, n.Samples())
+	want, err := templates.MessageParts(body, "uk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := fixtureRecoveryKey(t, "a5")
+	intent := storage.MailIntent{SiteID: uuid.New(), Locale: "uk", Action: RecoveryAction, From: "sender@example.test", To: "recipient@example.test"}
+	intent.Body, err = key.Seal(intent.SiteID, intent.From, intent.To, body)
+	if err != nil || strings.Contains(intent.Body, "sample-link") || strings.Contains(intent.Body, "Reset now") {
+		t.Fatal("expected the complete design to be sealed")
+	}
+	if got, result := deliveryParts(intent, key); result.state != "" || got != want || !strings.Contains(got.Text, n.Samples()["reset_link"]) {
+		t.Fatal("delivery alternatives differ from the preview")
 	}
 }
 

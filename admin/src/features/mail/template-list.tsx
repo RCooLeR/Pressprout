@@ -88,6 +88,6 @@ export function TemplateList() {
           ? <span className="ps-mail-variable-list" lang="en">{row.variables.map(variable => <code key={variable.name}>{placeholder(variable.name)}</code>)}</span>
           : t("None")},
       ]}/>
-    <p className="ps-mail-note">{t("A language without its own text uses its base language, then English. Placeholders insert values as plain text; there is no other template syntax.")}</p>
+    <p className="ps-mail-note">{t("Use the visual editor or write plain text. Missing translations use the base language, then English.")}</p>
   </div>;
 }

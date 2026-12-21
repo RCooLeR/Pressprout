@@ -153,11 +153,10 @@ func deliverMail(ctx context.Context, store *storage.Store, claim storage.MailCl
 var errRecoveryInactive = errors.New("password recovery mail is no longer active")
 
 func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit func(context.Context) error) (outcome, error) {
-	body, result := deliveryBody(claim.Intent, s.config.RecoveryKey)
+	body, result := deliveryParts(claim.Intent, s.config.RecoveryKey)
 	if result.state != "" {
 		return result, nil
 	}
-	claim.Intent.Body = body
 	const smtpTimeout = 20 * time.Second
 	ctx, cancel := context.WithTimeout(ctx, smtpTimeout)
 	defer cancel()
@@ -220,7 +219,7 @@ func (s *SMTP) send(ctx context.Context, claim storage.MailClaim, beforeSubmit f
 	if err != nil {
 		return smtpFailure(err, "smtp_data", false), nil
 	}
-	if err = writeMessage(data, claim, headerFrom); err != nil {
+	if err = writeMessage(data, claim, headerFrom, body); err != nil {
 		return outcome{state: "transient", code: "smtp_write"}, nil
 	}
 	// Closing DATA emits the terminating dot. Persist the boundary first so a
@@ -256,9 +255,8 @@ func smtpFailure(err error, fallback string, submitted bool) outcome {
 	return outcome{state: "transient", code: fallback}
 }
 
-// writeMessage sends the plain text and an HTML part built from the same
-// text, so both parts always say the same.
-func writeMessage(w io.Writer, claim storage.MailClaim, headerFrom string) error {
+// writeMessage sends both alternatives of the same rendered message.
+func writeMessage(w io.Writer, claim storage.MailClaim, headerFrom string, body templates.Parts) error {
 	in := claim.Intent
 	parts := multipart.NewWriter(w)
 	if _, err := fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: %s\r\n"+
@@ -268,7 +266,7 @@ func writeMessage(w io.Writer, claim storage.MailClaim, headerFrom string) error
 		return err
 	}
 	for _, part := range []struct{ kind, content string }{
-		{"text/plain", in.Body}, {"text/html", templates.HTML(in.Body, in.Locale)},
+		{"text/plain", body.Text}, {"text/html", body.HTML},
 	} {
 		header := textproto.MIMEHeader{}
 		header.Set("Content-Type", part.kind+"; charset=utf-8")
@@ -292,6 +290,18 @@ func writeMessage(w io.Writer, claim storage.MailClaim, headerFrom string) error
 func deliveryMessageID(claim storage.MailClaim) string {
 	domain := claim.Intent.From[strings.LastIndexByte(claim.Intent.From, '@')+1:]
 	return fmt.Sprintf("<%s@%s>", claim.ID, domain)
+}
+
+func deliveryParts(intent storage.MailIntent, key *RecoveryKey) (templates.Parts, outcome) {
+	body, result := deliveryBody(intent, key)
+	if result.state != "" {
+		return templates.Parts{}, result
+	}
+	parts, err := templates.MessageParts(body, intent.Locale)
+	if err != nil {
+		return templates.Parts{}, outcome{state: "failed", code: "mail_template_invalid"}
+	}
+	return parts, outcome{}
 }
 
 func deliveryBody(intent storage.MailIntent, key *RecoveryKey) (string, outcome) {

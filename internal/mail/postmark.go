@@ -18,7 +18,6 @@ import (
 	"github.com/RCooLeR/kit/httpclient"
 	"github.com/google/uuid"
 
-	"github.com/RCooLeR/Pressprout/internal/mail/templates"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -63,7 +62,7 @@ type postmarkMessage struct {
 type postmarkHeader struct{ Name, Value string }
 
 func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, beforeSubmit func(context.Context) error) (outcome, error) {
-	body, result := deliveryBody(claim.Intent, p.recoveryKey)
+	body, result := deliveryParts(claim.Intent, p.recoveryKey)
 	if result.state != "" {
 		return result, nil
 	}
@@ -72,7 +71,7 @@ func (p *postmarkTransport) send(ctx context.Context, claim storage.MailClaim, b
 		from = claim.Intent.From
 	}
 	raw, err := json.Marshal(postmarkMessage{
-		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, TextBody: body, HtmlBody: templates.HTML(body, claim.Intent.Locale),
+		From: from, To: claim.Intent.To, Subject: claim.Intent.Subject, TextBody: body.Text, HtmlBody: body.HTML,
 		MessageStream: p.stream, TrackLinks: "None",
 		Headers: []postmarkHeader{{Name: "Message-ID", Value: deliveryMessageID(claim)}},
 	})

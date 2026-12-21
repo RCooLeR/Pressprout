@@ -91,8 +91,8 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM publication_subscriptions WHERE site_id=? AND user_id=?`), site, user); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_preferences WHERE site_id=? AND user_id=? AND preference_key IN (?,?)`),
-			site, user, NotificationPreferencesKey, staffNameKey); err != nil {
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_preferences WHERE site_id=? AND user_id=? AND preference_key IN (?,?,?)`),
+			site, user, NotificationPreferencesKey, staffNameKey, mailPatternsKey); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_devices WHERE site_id=? AND user_id=?`), site, user); err != nil {

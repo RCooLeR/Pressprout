@@ -65,6 +65,33 @@ func TestMailTemplatesHTTPContract(t *testing.T) {
 	}
 	const resetPath = "/api/v1/mail/templates/account.password_reset/uk"
 
+	t.Run("mail patterns are private, versioned copies", func(t *testing.T) {
+		const path = "/api/v1/session/preferences/mail-patterns"
+		const column = `<mj-column><mj-text>Hello</mj-text></mj-column>`
+		items := []storage.MailPattern{
+			{Name: "Header", Source: "<mj-section>" + column + column + "</mj-section>"},
+			{Name: "Reset", Source: `<mj-button href="{{reset_link}}">Open</mj-button>`},
+		}
+		request("GET", path, editor, "", nil, 403)
+		request("PUT", path, editor, `"0"`, items, 403)
+		request("PUT", path, operator, "", items, 428)
+		request("PUT", path, operator, `"0"`, append(items, items[0]), 422)
+		request("PUT", path, operator, `"0"`, []storage.MailPattern{{Name: "Bad", Source: "<mj-raw/>"}}, 422)
+		request("PUT", path, operator, `"0"`, items, 200)
+		request("PUT", path, operator, `"0"`, items, 412)
+		request("PUT", path, operator, `"1"`, items, 200)
+		var library storage.UserPreferencesStatus[[]storage.MailPattern]
+		decodeBody(request("GET", path, operator, "", nil, 200), &library)
+		if library.Version != 1 || !slices.Equal(library.Preferences, items) {
+			t.Fatal("saved library changed")
+		}
+		decodeBody(request("GET", path, unenrolled, "", nil, 200), &library)
+		if library.Version != 0 || len(library.Preferences) != 0 {
+			t.Fatal("another operator saw private patterns")
+		}
+		request("PUT", path, operator, `"1"`, []storage.MailPattern{}, 200)
+	})
+
 	t.Run("catalog and capability checks", func(t *testing.T) {
 		request("GET", "/api/v1/mail/templates", "", "", nil, 401)
 		for _, path := range []string{"/api/v1/mail/templates", resetPath, "/api/v1/mail/health"} {

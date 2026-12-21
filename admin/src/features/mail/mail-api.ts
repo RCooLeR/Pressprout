@@ -89,6 +89,11 @@ export const testMailConnection = (request: MailProbeRequest) =>
   api<MailProbeResult>("/mail/routes/test-connection", "POST", request);
 
 export interface TemplateVariable {name: string; required?: boolean; body_only?: boolean; sample: string;}
+export interface MailPattern {name: string; source: string;}
+interface PatternLibrary {version: number; preferences: MailPattern[];}
+const patternsPath = "/session/preferences/mail-patterns";
+export const mailPatterns = (signal: AbortSignal) => api<PatternLibrary>(patternsPath, "GET", undefined, undefined, signal);
+export const saveMailPatterns = (items: MailPattern[], version: number) => api<PatternLibrary>(patternsPath, "PUT", items, version);
 export interface TemplateText {subject: string; body: string;}
 export interface SavedTemplate extends TemplateText {notification: string; locale: string; version: number; updated_at: string; updated_by?: string;}
 export type Audience = "recovery" | "pending-address" | "previous-address" | "account" | "site" | "form";
