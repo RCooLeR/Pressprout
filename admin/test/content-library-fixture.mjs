@@ -151,7 +151,10 @@ export function libraryRoutes(desk, state) {
         return reply(item);
       }
       if (action === "/schedule") {
-        if (method === "GET") return item.scheduled_at ? reply({generation:3, state:"pending"}) : reply({title:"Not found."}, 404);
+        if (method === "GET") {
+          if (item.scheduled_at) return reply({generation:3, state:"pending"});
+          return query.optional === "true" ? route.fulfill({status:204}) : reply({title:"Not found."}, 404);
+        }
         if (method === "PUT") {
           if (version !== `"${item.version}"`) return reply({title:"The article changed."}, 412);
           const body = request.postDataJSON();

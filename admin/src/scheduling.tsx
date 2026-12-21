@@ -8,15 +8,7 @@ import {isScheduleMessage, scheduleMessages} from "./schedule-messages";
 import type {ScheduleMessage} from "./schedule-messages";
 import {browserTimeZone as browserZone} from "./desk-time";
 
-type ScheduleAction = "publish" | "replace" | "withdraw";
-
-export interface Schedule {
-  generation: number; state: string; revision: number; path: string;
-  visibility: string; due_at: string; timezone: string; failure_reason?: string; publication_event_id?: string;
-  action: ScheduleAction; end_at?: string; window_started_at?: string; window_publication_event_id?: string;
-  expected_public_revision?: number; expected_publication_generation?: number;
-  warnings?: string[];
-}
+import {readSchedule, type Schedule, type ScheduleAction} from "./schedule-api";
 
 export function instantLabel(instant: string, zone: string, locale: string) {
   const date = new Date(instant);
@@ -75,16 +67,11 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
   const withdrawing = action === "withdraw";
   const disabled = blocked || busy;
 
-  const latest = async () => {
-    try { return await api<Schedule>(endpoint); }
-    catch (error) { if (error instanceof APIError && error.status === 404) return null; throw error; }
-  };
-
   useEffect(() => {
     let active = true;
-    latest().then(result => { if (active) setSchedule(result); }, error => { if (active) setProblem(errorText(error)); });
+    readSchedule(article.content_id).then(result => { if (active) setSchedule(result); }, error => { if (active) setProblem(errorText(error)); });
     return () => { active = false; };
-  }, [endpoint, article.version]);
+  }, [article.content_id, article.version]);
 
   const update = async (method: "PUT" | "DELETE", body: unknown) => {
     setBusy(true); setProblem(""); setNotice(""); setCoverWarning(false);
@@ -103,7 +90,7 @@ export function Scheduling({article, path, visibility, blocked, canOpenEvents, o
       if (error instanceof APIError && (error.status === 412 || error.status === 409)) {
         setOccurrence(undefined);
         setEndOccurrence(undefined);
-        try { setSchedule(await latest()); await onStale(); }
+        try { setSchedule(await readSchedule(article.content_id)); await onStale(); }
         catch (refreshError) { setProblem({refresh: errorText(refreshError)}); }
       }
     } finally { setBusy(false); }
