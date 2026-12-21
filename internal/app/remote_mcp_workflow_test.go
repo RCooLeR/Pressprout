@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -21,11 +22,16 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/mp4/mp4test"
+	"github.com/RCooLeR/Pressprout/internal/remotemcp"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
@@ -34,6 +40,11 @@ import (
 
 // Only the disposable PostgreSQL schema test build overrides this fixture.
 var workflowDatabase = ManagedTestDatabase
+
+type workflowSession struct {
+	*mcp.ClientSession
+	calls map[string]int
+}
 
 type workflowTransport struct {
 	http.RoundTripper
@@ -49,7 +60,7 @@ func (w workflowTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // Bootstrap a real site and an owner-approved OAuth client. The exercise gets
 // only the MCP session, with no handle to the store or the desk API.
-func workflowClient(t *testing.T) *mcp.ClientSession {
+func workflowClients(t *testing.T) (*workflowSession, *workflowSession) {
 	engine, dsn := workflowDatabase(t)
 	ctx := t.Context()
 	must := func(err error) {
@@ -70,7 +81,7 @@ func workflowClient(t *testing.T) *mcp.ClientSession {
 	identity, err := store.InstalledSite(ctx)
 	must(err)
 	must(store.SetRecoveryEmail(ctx, identity.SiteID, "workflow-owner", "owner@workflow.test"))
-	actor, err := store.SiteUserCredential(ctx, identity.SiteID, "workflow-owner")
+	_, err = access.New(store).CreateUser(ctx, identity.SiteID, "workflow-reviewer", uuid.NewString(), access.Admin, "", false)
 	must(err)
 	configFile := filepath.Join(dir, "oauth.json")
 	config := `{"issuer":"https://desk.example/oauth","resource":"https://desk.example/mcp","clients":[{"id":"client","name":"Client","redirect_uris":["https://client.example/cb"]}]}`
@@ -79,54 +90,112 @@ func workflowClient(t *testing.T) *mcp.ClientSession {
 	must(err)
 	state, err := store.ConfigureRemoteMCP(ctx, identity.SiteID, 0, true, protocol.Fingerprint())
 	must(err)
-	session := sha256.Sum256([]byte("workflow synthetic session"))
-	browser := sha256.Sum256([]byte("workflow browser"))
-	must(store.CreateUserSession(ctx, identity.SiteID, actor.UserID, actor.Version, session, time.Now().Add(time.Hour)))
-	scopes := storage.AgentScopeNames()
-	slices.Sort(scopes)
-	challenge, err := oauthserver.PKCEChallenge(strings.Repeat("A", 43))
-	must(err)
-	pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{
-		SiteID: identity.SiteID, ID: uuid.New(), Generation: state.Generation, Configuration: protocol.Fingerprint(),
-		BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(scopes, " "),
-	})
-	must(err)
-	_, code, err := oauthserver.NewSecret(nil)
-	must(err)
-	connection, err := store.ApproveAgentConnection(ctx, storage.AgentApproval{
-		SiteID: identity.SiteID, PendingID: pending.ID, ActorID: actor.UserID, SessionDigest: session, BrowserDigest: browser,
-		Generation: state.Generation, Configuration: protocol.Fingerprint(), CodeDigest: code, ClientName: "Client", Scopes: scopes,
-	})
-	must(err)
-	epoch, err := store.RuntimeEpoch(ctx)
-	must(err)
-	authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: identity.SiteID, ActorID: actor.UserID, SessionDigest: session, ExpectedEpoch: epoch}
-	must(store.SetAgentDirectPublication(ctx, authority, connection, true))
-	token, access, err := oauthserver.NewSecret(nil)
-	must(err)
-	_, refresh, err := oauthserver.NewSecret(nil)
-	must(err)
-	_, err = store.ExchangeAgentCode(ctx, storage.AgentExchange{
-		SiteID: identity.SiteID, Generation: state.Generation, Configuration: protocol.Fingerprint(), CodeDigest: code, AccessDigest: access, RefreshHash: refresh,
-		ClientID: pending.ClientID, RedirectURI: pending.RedirectURI, Resource: pending.Resource, Challenge: challenge,
-	})
-	must(err)
+	authorize := func(username string, direct bool) string {
+		actor, err := store.SiteUserCredential(ctx, identity.SiteID, username)
+		must(err)
+		session := sha256.Sum256([]byte(username + " synthetic session"))
+		browser := sha256.Sum256([]byte(username + " browser"))
+		must(store.CreateUserSession(ctx, identity.SiteID, actor.UserID, actor.Version, session, time.Now().Add(time.Hour)))
+		scopes := storage.AgentScopeNames()
+		slices.Sort(scopes)
+		challenge, err := oauthserver.PKCEChallenge(strings.Repeat("A", 43))
+		must(err)
+		pending, err := store.CreateRemoteMCPPending(ctx, storage.RemoteMCPPending{
+			SiteID: identity.SiteID, ID: uuid.New(), Generation: state.Generation, Configuration: protocol.Fingerprint(),
+			BrowserDigest: browser, ClientID: "client", RedirectURI: "https://client.example/cb", Resource: "https://desk.example/mcp", Challenge: challenge, RequestedScopes: strings.Join(scopes, " "),
+		})
+		must(err)
+		_, code, err := oauthserver.NewSecret(nil)
+		must(err)
+		connection, err := store.ApproveAgentConnection(ctx, storage.AgentApproval{
+			SiteID: identity.SiteID, PendingID: pending.ID, ActorID: actor.UserID, SessionDigest: session, BrowserDigest: browser,
+			Generation: state.Generation, Configuration: protocol.Fingerprint(), CodeDigest: code, ClientName: "Client", Scopes: scopes,
+		})
+		must(err)
+		epoch, err := store.RuntimeEpoch(ctx)
+		must(err)
+		authority := storage.EditorialAuthority{Kind: storage.EditorialSession, SiteID: identity.SiteID, ActorID: actor.UserID, SessionDigest: session, ExpectedEpoch: epoch}
+		if direct {
+			must(store.SetAgentDirectPublication(ctx, authority, connection, true))
+		}
+		token, access, err := oauthserver.NewSecret(nil)
+		must(err)
+		_, refresh, err := oauthserver.NewSecret(nil)
+		must(err)
+		_, err = store.ExchangeAgentCode(ctx, storage.AgentExchange{
+			SiteID: identity.SiteID, Generation: state.Generation, Configuration: protocol.Fingerprint(), CodeDigest: code, AccessDigest: access, RefreshHash: refresh,
+			ClientID: pending.ClientID, RedirectURI: pending.RedirectURI, Resource: pending.Resource, Challenge: challenge,
+		})
+		must(err)
+		return token
+	}
+	owner, reviewer := authorize("workflow-owner", true), authorize("workflow-reviewer", false)
 	registry, err := modules.Compile()
 	must(err)
 	must(store.UseModuleRegistry(registry))
 	cfg := siteConfig{public: "https://public.example", admin: "https://desk.example", mailFrom: "site@workflow.test", privateFiles: t.TempDir(), themesDir: filepath.Join(dir, "themes"), remoteMCPFile: configFile}
+	workflowIntegrations(t, store, identity.SiteID, &cfg)
 	handler, err := newSiteHandler(ctx, identity.SiteID, identity.HostID, store, registry, cfg)
 	must(err)
 	workflowMailWorker(t, store, identity.SiteID)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	client := mcp.NewClient(&mcp.Implementation{Name: "workflow-client", Version: "1"}, nil)
-	httpClient := server.Client()
-	httpClient.Transport = workflowTransport{httpClient.Transport, token}
-	cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: httpClient}, nil)
-	must(err)
-	t.Cleanup(func() { _ = cs.Close() })
-	return cs
+	calls := make(map[string]int)
+	connect := func(token string) *workflowSession {
+		client := mcp.NewClient(&mcp.Implementation{Name: "workflow-client", Version: "1"}, nil)
+		httpClient := *server.Client()
+		httpClient.Transport = workflowTransport{httpClient.Transport, token}
+		cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: &httpClient}, nil)
+		must(err)
+		t.Cleanup(func() { _ = cs.Close() })
+		return &workflowSession{cs, calls}
+	}
+	return connect(owner), connect(reviewer)
+}
+
+// Serve the two external integrations on loopback. Only transport routing
+// changes. The site still downloads the file and sends real HTTPS requests.
+type workflowRouting struct {
+	http.RoundTripper
+	host string
+}
+
+func (r workflowRouting) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Host != "receiver.example.test" || req.URL.Scheme != "https" {
+		return nil, errors.New("unexpected external destination")
+	}
+	clone := req.Clone(req.Context())
+	clone.URL.Host = r.host
+	return r.RoundTripper.RoundTrip(clone)
+}
+
+func workflowIntegrations(t *testing.T, store *storage.Store, site uuid.UUID, cfg *siteConfig) {
+	var attempts atomic.Int32
+	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == "GET" && r.URL.Path == "/studio.txt":
+			_, _ = io.WriteString(w, "Notes from the studio.\n")
+		case r.Method == "POST" && r.URL.Path == "/events" && r.Header.Get("X-Pressprout-Event") == "webhook.test":
+			if attempts.Add(1) <= 3 {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(receiver.Close)
+	local := receiver.Client()
+	local.Transport = workflowRouting{local.Transport, receiver.Listener.Addr().String()}
+	cfg.onRemoteMCP = func(s *remotemcp.Server) { s.MediaImportClient = local }
+	pool := jobs.NewPool(store, site, "workflow")
+	cfg.jobPool = pool
+	pool.SetWebhookClient(local)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); pool.Run(ctx) }()
+	t.Cleanup(func() { cancel(); <-done })
 }
 
 // Run the normal mail worker with a one-message loopback SMTP sink. It
@@ -205,7 +274,7 @@ func workflowMailWorker(t *testing.T, store *storage.Store, site uuid.UUID) {
 type workflowArgs = map[string]any
 type mcpWorkflow struct {
 	t  *testing.T
-	cs *mcp.ClientSession
+	cs *workflowSession
 }
 
 func (w mcpWorkflow) call(name string, args workflowArgs) workflowArgs {
@@ -220,11 +289,15 @@ func (w mcpWorkflow) call(name string, args workflowArgs) workflowArgs {
 	if len(res.Content) == 0 {
 		w.t.Fatalf("%s: empty response", name)
 	}
-	raw := res.Content[0].(*mcp.TextContent).Text
+	content, ok := res.Content[0].(*mcp.TextContent)
+	if !ok {
+		w.t.Fatalf("%s: expected JSON text", name)
+	}
+	raw := content.Text
 	if res.IsError {
 		w.t.Fatalf("%s: %.450s", name, raw)
 	}
-	w.t.Log(name)
+	w.cs.calls[name]++
 	var out any
 	if err = json.Unmarshal([]byte(raw), &out); err != nil {
 		w.t.Fatalf("%s: %v", name, err)
@@ -265,8 +338,12 @@ func (w mcpWorkflow) download(file workflowArgs) []byte {
 	return data
 }
 
-func testMCPDownloads(t *testing.T, cs *mcp.ClientSession) {
+func testMCPDownloads(t *testing.T, cs *workflowSession) {
 	w := mcpWorkflow{t, cs}
+	external := w.call("import_media_from_url", workflowArgs{"url": "https://receiver.example.test/studio.txt"})
+	if string(w.download(external)) != "Notes from the studio.\n" {
+		t.Fatal("imported media mismatch")
+	}
 	original := bytes.Repeat([]byte("Field notes\n"), 12000)
 	first := w.call("upload_media", workflowArgs{"name": "notes.txt", "data_base64": base64.StdEncoding.EncodeToString(original)})
 	second := w.call("upload_media", workflowArgs{"name": "dates.csv", "data_base64": base64.StdEncoding.EncodeToString([]byte("day,month\n5,June\n"))})
@@ -299,8 +376,229 @@ func testMCPDownloads(t *testing.T, cs *mcp.ClientSession) {
 	}
 }
 
+func testMCPFieldGroups(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	for _, location := range []string{"options", "category", "tag", "users"} {
+		group := w.call("define_field_group", workflowArgs{"location": location, "key": "studio", "title": "Studio", "expected_version": 0,
+			"fields": []workflowArgs{{"key": "city", "label": "City", "kind": "text"}}})
+		found := w.call("getFieldGroup", workflowArgs{"location": location, "key": "studio"})
+		if group["version"] != found["data"].(workflowArgs)["version"] {
+			t.Fatalf("%s group version mismatch", location)
+		}
+	}
+	args := workflowArgs{"key": "studio", "locale": "en"}
+	edition := w.call("get_option_edition", args)
+	field := edition["page"].(workflowArgs)["fields"].([]any)[0].(workflowArgs)
+	w.call("save_option_edition", workflowArgs{"key": "studio", "locale": "en", "schema_version": edition["schema_version"], "expected_version": edition["version"],
+		"values": []workflowArgs{{"field_id": field["id"], "kind": "text", "state": "scalar", "text_value": "Cambridge"}}})
+	if got := w.call("get_option_edition", args)["values"].([]any); len(got) != 1 || got[0].(workflowArgs)["text_value"] != "Cambridge" {
+		t.Fatal("option edition was not saved")
+	}
+}
+
+func testMCPMedia(t *testing.T, cs *workflowSession, cover workflowArgs) {
+	w := mcpWorkflow{t, cs}
+	imageID := cover["version_id"]
+	args := workflowArgs{"version_id": imageID}
+	w.call("listMediaVersions", workflowArgs{"file_id": cover["file_id"]})
+	w.call("mediaSelectionSummaries", workflowArgs{"version_ids": []any{imageID}})
+	desc := w.call("getImageDescription", args)
+	w.call("setImageDescription", workflowArgs{"version_id": imageID, "if_match": fmt.Sprintf(`"%v"`, desc["revision"]), "description": "Workshop cover"})
+	rights := w.call("getMediaRights", args)
+	w.call("saveMediaRights", workflowArgs{"version_id": imageID, "if_match": fmt.Sprintf(`"%v"`, rights["rights_revision"]), "creator": "Studio"})
+	w.call("listMediaRightsHistory", args)
+	now := time.Now().UTC()
+	w.call("list_expiring_media_rights", workflowArgs{"from": now.Format(time.RFC3339), "to": now.AddDate(0, 0, 7).Format(time.RFC3339)})
+	film := w.call("upload_media", workflowArgs{"name": "trailer.mp4", "data_base64": base64.StdEncoding.EncodeToString(mp4test.Movie(mp4test.Options{Width: 1280, Height: 720}))})["version_id"]
+	captions := w.call("upload_media", workflowArgs{"name": "trailer.vtt", "data_base64": base64.StdEncoding.EncodeToString([]byte("WEBVTT\n\n00:00.000 --> 00:01.500\nField notes\n"))})["version_id"]
+	w.call("set_public_video", workflowArgs{"version_id": film, "enabled": true})
+	w.call("set_video_companions", workflowArgs{"version_id": film, "poster_version_id": imageID, "subtitles": []workflowArgs{{"version_id": captions, "locale": "en", "label": "English"}}})
+	got := w.call("get_video_companions", workflowArgs{"version_id": film})
+	if got["poster_version_id"] != imageID || len(got["subtitles"].([]any)) != 1 {
+		t.Fatal("missing video poster or captions")
+	}
+}
+
+func testMCPPage(t *testing.T, cs *workflowSession, types []any) {
+	w := mcpWorkflow{t, cs}
+	var pageID any
+	for _, entry := range types {
+		if entry.(workflowArgs)["key"] == "page" {
+			pageID = entry.(workflowArgs)["type_id"]
+		}
+	}
+	w.call("convertHTMLFragment", workflowArgs{"html": "<p>Our studios</p>"})
+	page := w.call("createDraft", workflowArgs{"type_id": pageID, "locale": "en", "title": "Studio", "slug": "studio"})
+	id := page["content_id"]
+	args := workflowArgs{"content_id": id}
+	t.Run("Schedule", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		now := time.Now().UTC()
+		schedule := w.call("getSchedule", args)
+		edit := w.call("get_article", args)
+		w.call("schedule", workflowArgs{"content_id": id, "revision": page["draft_revision"], "if_match": edit["etag"], "expected_generation": schedule["generation"], "action": "publish", "visibility": "public", "path": "/studio", "timezone": "UTC", "due_at": now.Add(48 * time.Hour).Format(time.RFC3339)})
+		w.call("list_editorial_calendar", workflowArgs{"from": now.Format(time.DateOnly), "through": now.AddDate(0, 0, 7).Format(time.DateOnly)})
+		scheduled := w.call("getSchedule", args)
+		w.call("cancelSchedule", workflowArgs{"content_id": id, "expected_generation": scheduled["generation"]})
+	})
+	t.Run("Tree", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		tree := w.call("get_page_tree", nil)
+		group := page["translation_group_id"]
+		w.call("place_page_tree_node", workflowArgs{"group_id": group, "position": 0, "expected_version": tree["tree"].(workflowArgs)["version"]})
+		tree = w.call("get_page_tree", nil)
+		w.call("save_site_section", workflowArgs{"key": "studio", "expected_tree_version": tree["tree"].(workflowArgs)["version"], "expected_version": 0, "root_group_id": group, "menu_key": "workshops"})
+		section := w.call("get_site_section", workflowArgs{"key": "studio"})["section"].(workflowArgs)
+		w.call("delete_site_section", workflowArgs{"key": "studio", "expected_version": section["version"]})
+		tree = w.call("get_page_tree", nil)
+		w.call("remove_page_tree_node", workflowArgs{"group_id": group, "expected_version": tree["tree"].(workflowArgs)["version"]})
+	})
+	current := w.call("get_article", args)["article"].(workflowArgs)
+	w.call("createTranslation", workflowArgs{"content_id": id, "expected_version": current["version"], "source_revision": current["draft_revision"], "locale": "fr", "title": "Atelier", "slug": "atelier"})
+	w.call("listTranslations", args)
+}
+
+func testMCPSettings(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	updates := []struct {
+		name string
+		args workflowArgs
+	}{
+		{"GeneralSettings", workflowArgs{"time_zone": "UTC", "date_format": "Y-m-d", "time_format": "H:i", "week_start": 0}},
+		{"ReadingSettings", workflowArgs{"default_locale": "en", "locales": []workflowArgs{{"locale": "en"}, {"locale": "fr"}}, "posts_per_page": 12, "feed_items": 10, "feed_content": "excerpt"}},
+		{"DiscussionSettings", workflowArgs{"client_limit": 8, "site_limit": 120}},
+		{"AnalyticsSettings", workflowArgs{"not_found_monitor": true}},
+		{"SearchSettings", workflowArgs{"mode": "keyword"}},
+		{"MeasurementSettings", workflowArgs{"measurement_id": "", "enabled": false}},
+		{"SiteSEOSettings", workflowArgs{"settings": workflowArgs{}}},
+	}
+	for _, setting := range updates {
+		t.Run(setting.name, func(t *testing.T) {
+			w := mcpWorkflow{t, cs}
+			setting.args["if_match"] = w.call("get"+setting.name, nil)["etag"]
+			w.call("set"+setting.name, setting.args)
+		})
+	}
+	bases := w.call("get_permalink_bases", nil)
+	w.call("save_permalink_bases", workflowArgs{"expected_version": bases["version"], "category_base": "topics", "tag_base": "tags", "search_base": "search", "feed_base": "updates"})
+	design := w.call("get_site_design", nil)["design"].(workflowArgs)
+	design["accent"] = "#126553"
+	w.call("save_site_design", workflowArgs{"design": design})
+	w.call("set_prefix_redirect", workflowArgs{"source": "/en/past/*", "target": "/en/events/*", "status": 301, "expected_version": 0})
+	w.call("remove_prefix_redirect", workflowArgs{"source": "/en/past/*", "expected_version": 1})
+	w.call("exportAnalytics", workflowArgs{"limit": 10})
+}
+
+func testMCPHistory(t *testing.T, cs *workflowSession, types []any) {
+	w := mcpWorkflow{t, cs}
+	draft := w.call("createDraft", workflowArgs{"type_id": types[0].(workflowArgs)["type_id"], "locale": "en", "title": "Lab notes", "slug": "lab-notes"})
+	id := draft["content_id"]
+	args := workflowArgs{"content_id": id}
+	get := func() workflowArgs { return w.call("get_article", args) }
+	w.call("save_article", workflowArgs{"content_id": id, "if_match": get()["etag"], "changes": workflowArgs{"title": "Draft two"}})
+	w.call("restoreRevision", workflowArgs{"content_id": id, "revision": draft["draft_revision"], "expected_version": get()["article"].(workflowArgs)["version"]})
+	restored := get()
+	if restored["article"].(workflowArgs)["title"] != "Lab notes" {
+		t.Fatal("revision was not restored")
+	}
+	w.call("publish", workflowArgs{"content_id": id, "if_match": restored["etag"], "revision": restored["article"].(workflowArgs)["draft_revision"], "visibility": "public", "path": "/lab-notes"})
+	w.call("unpublish", workflowArgs{"content_id": id, "if_match": get()["etag"]})
+	trashed := w.call("trashArticle", workflowArgs{"content_id": id, "if_match": get()["etag"]})
+	w.call("restoreTrashedArticle", workflowArgs{"content_id": id, "if_match": fmt.Sprintf(`"%v"`, trashed["version"])})
+	if get()["article"].(workflowArgs)["trashed"] != false {
+		t.Fatal("article was not restored")
+	}
+}
+
+func testMCPOperations(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	users := w.call("listManagedUsers", nil)
+	if items, ok := users["items"].([]any); ok && len(items) > 0 {
+		person := workflowArgs{"user_id": items[0].(workflowArgs)["user_id"]}
+		w.call("getManagedUser", person)
+		w.call("listManagedUserGrantHistory", person)
+	}
+	traces := w.call("list_diagnostic_traces", nil)["items"].([]any)
+	if len(traces) == 0 {
+		t.Fatal("missing MCP trace")
+	}
+	w.call("get_diagnostic_trace", workflowArgs{"trace_id": traces[0].(workflowArgs)["id"]})
+	w.call("run_scheduled_task_now", workflowArgs{"task_key": "core.jobs.purge_settled"})
+	hook := w.call("create_webhook", workflowArgs{"name": "Studio events", "target_url": "https://receiver.example.test/events", "events": []string{"webhook.test"}, "enabled": true})
+	job := w.call("test_webhook", workflowArgs{"webhook_id": hook["webhook_id"]})
+	id := workflowArgs{"job_id": job["job_id"]}
+	wait := func(want string) {
+		t.Helper()
+		deadline := time.Now().Add(45 * time.Second)
+		for {
+			item := w.call("get_queue_job", id)["job"].(workflowArgs)
+			if item["state"] == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("job state %v, expected %s", item["state"], want)
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
+	wait("exhausted")
+	w.call("retry_queue_job", id)
+	wait("completed")
+	deliveries := w.call("list_webhook_deliveries", workflowArgs{"webhook_id": hook["webhook_id"]})["items"].([]any)
+	if len(deliveries) != 4 || deliveries[0].(workflowArgs)["status_code"] != float64(204) {
+		t.Fatal("expected three failed attempts and one successful delivery")
+	}
+}
+
+func testMCPLocalSettings(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	// Only an unassigned fixture role. Preserve the site's default notices and policy.
+	role := workflowArgs{"id": "custom:studio", "label": "Studio", "capabilities": []string{"content"}}
+	created := w.call("createManagedUserRole", role)
+	role["if_match"] = created["etag"]
+	role["label"] = "Studio staff"
+	updated := w.call("updateManagedUserRole", role)
+	w.call("deleteManagedUserRole", workflowArgs{"id": role["id"], "if_match": updated["etag"]})
+	settings := w.call("getConsentSettings", nil)
+	data := settings["data"].(workflowArgs)
+	edit := workflowArgs{"if_match": settings["etag"]}
+	for _, key := range []string{"notices", "choice_ttl_days", "receipt_retention_days", "services", "regional", "remember_until_change", "vendors"} {
+		if value, exists := data[key]; exists {
+			edit[key] = value
+		}
+	}
+	w.call("setConsentSettings", edit)
+}
+
+func testMCPReview(t *testing.T, cs, reviewer *workflowSession, types []any) {
+	author := mcpWorkflow{t, cs}
+	editor := mcpWorkflow{t, reviewer}
+	draft := author.call("createDraft", workflowArgs{"type_id": types[0].(workflowArgs)["type_id"], "locale": "en", "title": "Visiting the studio", "slug": "visiting"})
+	id, rev := draft["content_id"], draft["draft_revision"]
+	article := author.call("get_article", workflowArgs{"content_id": id})
+	review := author.call("requestEditorialReview", workflowArgs{"content_id": id, "if_match": article["etag"], "revision": rev, "note": "Check the workshop details."})
+	editor.call("appendEditorialReviewComment", workflowArgs{"content_id": id, "revision": rev, "request_id": review["data"].(workflowArgs)["id"], "body": "The details are current."})
+	author.call("listEditorialReviewComments", workflowArgs{"content_id": id, "revision": rev})
+	editor.call("decideEditorialReview", workflowArgs{"content_id": id, "revision": rev, "if_match": review["etag"], "decision": "approved"})
+	pending := editor.call("purge_cache", nil)
+	status := editor.call("get_approval_request", workflowArgs{"request_id": pending["request_id"]})
+	if status["status"] != "pending" {
+		t.Fatal("expected a pending cache request")
+	}
+	author.call("purge_cache", nil)
+}
+
+func testMCPTaxonomy(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	term := w.call("createTaxonomyTerm", workflowArgs{"kind": "tag", "locale": "en", "label": "Studio", "slug": "studio"})
+	state := workflowArgs{"label": "Studio", "slug": "studio", "description": "", "parent_id": uuid.Nil.String()}
+	w.call("updateTaxonomyTerm", workflowArgs{"term_id": term["term_id"], "kind": "tag", "locale": "en", "label": "Studio lab", "slug": "studio-lab", "expected_state": state})
+	state["label"], state["slug"] = "Studio lab", "studio-lab"
+	w.call("deleteTaxonomyTerm", workflowArgs{"term_id": term["term_id"], "locale": "en", "expected_state": state})
+}
+
 func TestRemoteMCPWorkflowContract(t *testing.T) {
-	cs := workflowClient(t)
+	cs, reviewer := workflowClients(t)
 	tools := map[string]bool{}
 	for tool, err := range cs.Tools(t.Context(), nil) {
 		if err != nil {
@@ -309,144 +607,33 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 		tools[tool.Name] = true
 	}
 	t.Logf("Discovered %d tools", len(tools))
+	if _, err := cs.ListPrompts(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cs.ListResources(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
 	overview, err := cs.ReadResource(t.Context(), &mcp.ReadResourceParams{URI: "pressprout://site/overview"})
 	if err != nil || len(overview.Contents) == 0 {
 		t.Fatalf("site overview: %v", err)
 	}
 	w := mcpWorkflow{t, cs}
-	w.call("listTypes", nil)
+	types := w.call("listTypes", nil)["items"].([]any)
 	guide := w.call("get_writing_guide", workflowArgs{"locale": "en"})
 	w.call("set_writing_guide", workflowArgs{"locale": "en", "instructions": "Explain workshop outcomes first.", "if_match": guide["etag"]})
 	w.call("listLayouts", nil)
 	w.call("listTaxonomyTerms", workflowArgs{"locale": "en"})
-	t.Run("Mail", func(t *testing.T) {
-		w := mcpWorkflow{t, cs}
-		w.call("get_mail_health", nil)
-		w.call("list_mail_templates", nil)
-		m := w.call("get_mail_template", workflowArgs{"notification": "account.password_reset", "locale": "en"})
-		mail := workflowArgs{"notification": m["notification"], "locale": m["locale"], "subject": "Studio account reset", "body": m["body"], "expected_version": m["version"]}
-		w.call("save_mail_template", mail)
-		if w.call("get_mail_template", workflowArgs{"notification": m["notification"], "locale": "en"})["subject"] != mail["subject"] {
-			t.Fatal("mail template save was lost")
-		}
-		sample := workflowArgs{"notification": m["notification"], "locale": "en", "body": m["body"], "subject": "Unsaved test"}
-		if preview := w.call("preview_mail_template", sample); preview["subject"] != "Unsaved test" || len(preview["problems"].([]any)) != 0 {
-			t.Fatal("unsaved template did not render")
-		}
-		delete(sample, "body")
-		delete(sample, "subject")
-		preview := w.call("preview_mail_template", sample)
-		if preview["subject"] != mail["subject"] || !strings.Contains(preview["text"].(string), "https://desk.example/admin/#reset-password=sample-link-for-preview") || preview["html"] == "" {
-			t.Fatal("effective mail template did not render")
-		}
-		queued := w.call("send_test_email", sample)
-		deadline := time.Now().Add(6 * time.Second)
-		for {
-			items := w.call("list_mail_queue", nil)["items"].([]any)
-			if len(items) != 1 || items[0].(workflowArgs)["mail_id"] != queued["mail_id"] {
-				t.Fatal("missing or duplicate test message")
-			}
-			item := items[0].(workflowArgs)
-			if item["state"] == "accepted" && item["outcome_code"] == "smtp_250" {
-				break
-			}
-			if time.Now().After(deadline) || item["state"] == "failed" {
-				t.Fatalf("loopback delivery failed: %v / %v", item["state"], item["outcome_code"])
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-	})
+	t.Run("FieldGroups", func(t *testing.T) { testMCPFieldGroups(t, cs) })
+	t.Run("Mail", func(t *testing.T) { testMCPMail(t, cs) })
 	t.Run("Downloads", func(t *testing.T) { testMCPDownloads(t, cs) })
-	t.Run("Publishing", func(t *testing.T) {
-		w := mcpWorkflow{t, cs}
-		var buf bytes.Buffer
-		if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 640, 360))); err != nil {
-			t.Fatal(err)
-		}
-		cover := w.call("upload_media", workflowArgs{"name": "field-cover.png", "data_base64": base64.StdEncoding.EncodeToString(buf.Bytes())})
-		imageID := cover["version_id"]
-		if !bytes.Equal(buf.Bytes(), w.download(cover)) {
-			t.Fatal("cover download mismatch")
-		}
-		w.call("set_media_editorial", workflowArgs{"version_id": imageID, "editorial": true})
-		w.call("set_inline_rendition", workflowArgs{"version_id": imageID, "enabled": true})
-		w.call("set_featured_rendition", workflowArgs{"version_id": imageID, "enabled": true})
-		w.call("getMediaTexts", workflowArgs{"version_id": imageID, "locale": "en"})
-		w.call("setMediaTexts", workflowArgs{"version_id": imageID, "locale": "en", "alt": "Field notes cover", "caption": "Workshop", "if_match": `"0"`})
-		term := w.call("createTaxonomyTerm", workflowArgs{"locale": "en", "kind": "category", "label": "Workshops", "slug": "workshops"})
-		def := workflowArgs{"namespace": "studio", "key": "workshop", "label": "Workshop", "fields": []workflowArgs{{"key": "venue", "label": "Venue", "kind": "text", "public": true}}}
-		made := w.call("create_content_type", workflowArgs{"definition": def})
-		typeID := made["definition"].(workflowArgs)["type_id"]
-		schema := w.call("export_schema", workflowArgs{"type_id": typeID})
-		def = schema["envelope"].(workflowArgs)["definition"].(workflowArgs)
-		fields := def["fields"].([]any)
-		fields[0].(workflowArgs)["group"] = "details"
-		def["groups"] = []workflowArgs{{"key": "details", "title": "Workshop details"}}
-		def["fields"] = append(fields, workflowArgs{"key": "seats", "label": "Seats", "kind": "integer", "group": "details", "public": true})
-		w.call("update_content_type_schema", workflowArgs{"definition": def, "type_id": typeID, "expected_version": schema["version"]})
-		w.call("typeSchema", workflowArgs{"type_id": typeID})
-		schema = w.call("export_schema", workflowArgs{"type_id": typeID})
-		fields = schema["envelope"].(workflowArgs)["definition"].(workflowArgs)["fields"].([]any)
-		venueID := fields[0].(workflowArgs)["id"]
-		seatsID := fields[1].(workflowArgs)["id"]
-		values := []workflowArgs{
-			{"field_id": venueID, "kind": "text", "state": "scalar", "text_value": "North Studio"},
-			{"field_id": seatsID, "kind": "integer", "state": "scalar", "integer_value": 24},
-		}
-		doc := workflowArgs{"format": "pressprout.blocks", "version": 1, "blocks": []workflowArgs{
-			{"id": uuid.NewString(), "type": "core.paragraph", "version": 1, "attrs": workflowArgs{"text": "Join the workshop."}},
-			{"id": uuid.NewString(), "type": "core.image", "version": 1, "attrs": workflowArgs{"version_id": imageID, "alt": "Field notes cover", "caption": "Workshop"}},
-		}}
-		draft := w.call("createDraft", workflowArgs{"type_id": typeID, "locale": "en", "title": "Field notes", "slug": "field-notes", "body": doc, "featured_image_version_id": imageID, "term_ids": []any{term["term_id"]}, "values": values})
-		id := draft["content_id"]
-		articleArgs := workflowArgs{"content_id": id}
-		article := w.call("get_article", articleArgs)
-		changed := w.call("save_article", workflowArgs{"content_id": id, "changes": workflowArgs{"title": "Field notes workshop"}, "if_match": article["etag"]})
-		w.call("publish", workflowArgs{"content_id": id, "revision": changed["summary"].(workflowArgs)["draft_revision"], "visibility": "public", "path": "/field-notes", "if_match": changed["etag"]})
-		published := w.call("get_article", articleArgs)["article"].(workflowArgs)
-		if published["path"] != "/field-notes" || published["title"] != "Field notes workshop" || published["published_revision"] != changed["summary"].(workflowArgs)["draft_revision"] {
-			t.Fatal("published article did not match the edited revision")
-		}
-		stored := published["values"].([]any)
-		if len(stored) != 2 || stored[0].(workflowArgs)["text_value"] != "North Studio" || stored[1].(workflowArgs)["integer_value"] != float64(24) {
-			t.Fatal("custom fields did not survive the edit")
-		}
-		usage := w.call("list_media_version_usage", workflowArgs{"version_id": imageID, "scope": "public"})
-		if len(usage["items"].([]any)) != 2 {
-			t.Fatal("expected both inline and cover usage")
-		}
-		settings := w.call("getTypeSettings", workflowArgs{"type_id": typeID})["data"].(workflowArgs)
-		w.call("set_type_settings", workflowArgs{"type_id": typeID, "expected_version": settings["version"], "settings": workflowArgs{"editor": "block", "plural_label": "Workshops"}})
-		t.Run("Forms", func(t *testing.T) {
-			w := mcpWorkflow{t, cs}
-			w.call("save_public_form", workflowArgs{"key": "booking", "title": "Book a workshop", "type_id": typeID, "locale": "en", "field_ids": []any{venueID, seatsID}, "enabled": true, "expected_version": 0})
-			w.call("list_public_forms", nil)
-		})
-		t.Run("Navigation", func(t *testing.T) {
-			w := mcpWorkflow{t, cs}
-			w.call("saveNavigationMenu", workflowArgs{"key": "workshops", "locale": "en", "name": "Workshop menu", "entries": []workflowArgs{{"label": "Field notes", "content_id": id}}, "if_match": `"0"`})
-			w.call("getNavigationMenu", workflowArgs{"key": "workshops", "locale": "en"})
-			w.call("getNavigationLocations", workflowArgs{"locale": "en"})
-			w.call("assignNavigationLocations", workflowArgs{"locale": "en", "assignments": []workflowArgs{{"location": "primary", "menu_key": "workshops", "expected_menu_key": ""}}})
-		})
-		t.Run("Redirects", func(t *testing.T) {
-			w := mcpWorkflow{t, cs}
-			w.call("set_article_redirect", workflowArgs{"content_id": id, "path": "/workshop-notes", "status": 301, "expected_version": published["version"]})
-			w.call("list_article_redirects", articleArgs)
-		})
-		t.Run("SEO", func(t *testing.T) {
-			w := mcpWorkflow{t, cs}
-			focus := w.call("getArticleSEOFocus", articleArgs)
-			w.call("setArticleSEOFocus", workflowArgs{"content_id": id, "phrases": []string{"field notes"}, "if_match": focus["etag"]})
-			cur := w.call("get_article", articleArgs)
-			w.call("saveEditorialSEO", workflowArgs{"content_id": id, "patch": workflowArgs{"title": "Field notes at the North Studio"}, "if_match": cur["etag"]})
-		})
-		t.Run("Patterns", func(t *testing.T) {
-			w := mcpWorkflow{t, cs}
-			w.call("create_block_pattern", workflowArgs{"title": "Workshop announcement", "document": doc})
-			w.call("list_block_patterns", nil)
-		})
-	})
+	t.Run("Publishing", func(t *testing.T) { testMCPPublishing(t, cs) })
+	t.Run("Settings", func(t *testing.T) { testMCPSettings(t, cs) })
+	t.Run("Review", func(t *testing.T) { testMCPReview(t, cs, reviewer, types) })
+	t.Run("Taxonomy", func(t *testing.T) { testMCPTaxonomy(t, cs) })
+	t.Run("History", func(t *testing.T) { testMCPHistory(t, cs, types) })
+	t.Run("LocalSettings", func(t *testing.T) { testMCPLocalSettings(t, cs) })
+	t.Run("Operations", func(t *testing.T) { testMCPOperations(t, cs) })
+	t.Run("Pages", func(t *testing.T) { testMCPPage(t, cs, types) })
 	t.Run("Reports", func(t *testing.T) {
 		for _, name := range strings.Fields(`countManagedUsers count_articles_by_type getAnalyticsNotFound getAnalyticsOverview
             getAnalyticsSettings getAnalyticsSummary getConsentPolicies getConsentReceipts getConsentSettings
@@ -462,5 +649,184 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
             list_webhooks`) {
 			t.Run(name, func(t *testing.T) { mcpWorkflow{t, cs}.call(name, nil) })
 		}
+	})
+
+	var calls int
+	for name := range tools {
+		calls += cs.calls[name]
+		if cs.calls[name] == 0 {
+			t.Errorf("no successful MCP call for %s", name)
+		}
+	}
+	t.Logf("Completed %d calls across %d of %d advertised tools", calls, len(cs.calls), len(tools))
+}
+
+func testMCPMail(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	w.call("get_mail_health", nil)
+	w.call("list_mail_templates", nil)
+	m := w.call("get_mail_template", workflowArgs{"notification": "account.password_reset", "locale": "en"})
+	mail := workflowArgs{"notification": m["notification"], "locale": m["locale"], "subject": "Studio account reset", "body": m["body"], "expected_version": m["version"]}
+	w.call("save_mail_template", mail)
+	if w.call("get_mail_template", workflowArgs{"notification": m["notification"], "locale": "en"})["subject"] != mail["subject"] {
+		t.Fatal("mail template save was lost")
+	}
+	sample := workflowArgs{"notification": m["notification"], "locale": "en", "body": m["body"], "subject": "Unsaved test"}
+	if preview := w.call("preview_mail_template", sample); preview["subject"] != "Unsaved test" || len(preview["problems"].([]any)) != 0 {
+		t.Fatal("unsaved template did not render")
+	}
+	delete(sample, "body")
+	delete(sample, "subject")
+	preview := w.call("preview_mail_template", sample)
+	if preview["subject"] != mail["subject"] || !strings.Contains(preview["text"].(string), "https://desk.example/admin/#reset-password=sample-link-for-preview") || preview["html"] == "" {
+		t.Fatal("effective mail template did not render")
+	}
+	queued := w.call("send_test_email", sample)
+	deadline := time.Now().Add(6 * time.Second)
+	for {
+		items := w.call("list_mail_queue", nil)["items"].([]any)
+		if len(items) != 1 || items[0].(workflowArgs)["mail_id"] != queued["mail_id"] {
+			t.Fatal("missing or duplicate test message")
+		}
+		item := items[0].(workflowArgs)
+		if item["state"] == "accepted" && item["outcome_code"] == "smtp_250" {
+			break
+		}
+		if time.Now().After(deadline) || item["state"] == "failed" {
+			t.Fatalf("loopback delivery failed: %v / %v", item["state"], item["outcome_code"])
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func testMCPPublishing(t *testing.T, cs *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 640, 360))); err != nil {
+		t.Fatal(err)
+	}
+	cover := w.call("upload_media", workflowArgs{"name": "field-cover.png", "data_base64": base64.StdEncoding.EncodeToString(buf.Bytes())})
+	imageID := cover["version_id"]
+	if !bytes.Equal(buf.Bytes(), w.download(cover)) {
+		t.Fatal("cover download mismatch")
+	}
+	w.call("set_media_editorial", workflowArgs{"version_id": imageID, "editorial": true})
+	w.call("set_inline_rendition", workflowArgs{"version_id": imageID, "enabled": true})
+	w.call("set_featured_rendition", workflowArgs{"version_id": imageID, "enabled": true})
+	w.call("getMediaTexts", workflowArgs{"version_id": imageID, "locale": "en"})
+	w.call("setMediaTexts", workflowArgs{"version_id": imageID, "locale": "en", "alt": "Field notes cover", "caption": "Workshop", "if_match": `"0"`})
+	term := w.call("createTaxonomyTerm", workflowArgs{"locale": "en", "kind": "category", "label": "Workshops", "slug": "workshops"})
+	def := workflowArgs{"namespace": "studio", "key": "workshop", "label": "Workshop", "fields": []workflowArgs{{"key": "venue", "label": "Venue", "kind": "text", "public": true}}}
+	made := w.call("create_content_type", workflowArgs{"definition": def})
+	typeID := made["definition"].(workflowArgs)["type_id"]
+	schema := w.call("export_schema", workflowArgs{"type_id": typeID})
+	def = schema["envelope"].(workflowArgs)["definition"].(workflowArgs)
+	fields := def["fields"].([]any)
+	fields[0].(workflowArgs)["group"] = "details"
+	def["groups"] = []workflowArgs{{"key": "details", "title": "Workshop details"}}
+	def["fields"] = append(fields, workflowArgs{"key": "seats", "label": "Seats", "kind": "integer", "group": "details", "public": true})
+	w.call("update_content_type_schema", workflowArgs{"definition": def, "type_id": typeID, "expected_version": schema["version"]})
+	w.call("typeSchema", workflowArgs{"type_id": typeID})
+	schema = w.call("export_schema", workflowArgs{"type_id": typeID})
+	fields = schema["envelope"].(workflowArgs)["definition"].(workflowArgs)["fields"].([]any)
+	venueID := fields[0].(workflowArgs)["id"]
+	seatsID := fields[1].(workflowArgs)["id"]
+	values := []workflowArgs{
+		{"field_id": venueID, "kind": "text", "state": "scalar", "text_value": "North Studio"},
+		{"field_id": seatsID, "kind": "integer", "state": "scalar", "integer_value": 24},
+	}
+	doc := workflowArgs{"format": "pressprout.blocks", "version": 1, "blocks": []workflowArgs{
+		{"id": uuid.NewString(), "type": "core.paragraph", "version": 1, "attrs": workflowArgs{"text": "Join the workshop."}},
+		{"id": uuid.NewString(), "type": "core.image", "version": 1, "attrs": workflowArgs{"version_id": imageID, "alt": "Field notes cover", "caption": "Workshop"}},
+	}}
+	draft := w.call("createDraft", workflowArgs{"type_id": typeID, "locale": "en", "title": "Field notes", "slug": "field-notes", "body": doc, "featured_image_version_id": imageID, "term_ids": []any{term["term_id"]}, "values": values})
+	id := draft["content_id"]
+	articleArgs := workflowArgs{"content_id": id}
+	article := w.call("get_article", articleArgs)
+	changed := w.call("save_article", workflowArgs{"content_id": id, "changes": workflowArgs{"title": "Field notes workshop"}, "if_match": article["etag"]})
+	w.call("publish", workflowArgs{"content_id": id, "revision": changed["summary"].(workflowArgs)["draft_revision"], "visibility": "public", "path": "/field-notes", "if_match": changed["etag"]})
+	published := w.call("get_article", articleArgs)["article"].(workflowArgs)
+	if published["path"] != "/field-notes" || published["title"] != "Field notes workshop" || published["published_revision"] != changed["summary"].(workflowArgs)["draft_revision"] {
+		t.Fatal("published article did not match the edited revision")
+	}
+	stored := published["values"].([]any)
+	if len(stored) != 2 || stored[0].(workflowArgs)["text_value"] != "North Studio" || stored[1].(workflowArgs)["integer_value"] != float64(24) {
+		t.Fatal("custom fields did not survive the edit")
+	}
+	usage := w.call("list_media_version_usage", workflowArgs{"version_id": imageID, "scope": "public"})
+	if len(usage["items"].([]any)) != 2 {
+		t.Fatal("expected both inline and cover usage")
+	}
+	settings := w.call("getTypeSettings", workflowArgs{"type_id": typeID})["data"].(workflowArgs)
+	w.call("set_type_settings", workflowArgs{"type_id": typeID, "expected_version": settings["version"], "settings": workflowArgs{"editor": "block", "plural_label": "Workshops"}})
+	t.Run("Media", func(t *testing.T) { testMCPMedia(t, cs, cover) })
+	t.Run("ArticleTools", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		for _, name := range strings.Fields("getAnalyticsArticle getDiscussionPolicy listDiscussion listArticleEditorialReviews listEligibleEditorialReviewers list_article_reference_usage get_article_quality_policy check_article_quality list_article_quality_findings") {
+			w.call(name, articleArgs)
+		}
+		w.call("listEditorialModuleFields", workflowArgs{"type_id": typeID})
+		policy := w.call("getDiscussionPolicy", articleArgs)
+		w.call("setDiscussionPolicy", workflowArgs{"content_id": id, "comments_open": true, "if_match": policy["etag"]})
+		w.call("submit_discussion", workflowArgs{"content_id": id, "request_id": uuid.NewString(), "author_name": "Workshop participant", "body": "Will there be time for questions?"})
+		comments := w.call("listDiscussion", workflowArgs{"content_id": id, "status": "pending"})["items"].([]any)
+		if len(comments) != 1 {
+			t.Fatal("expected one pending comment")
+		}
+		comment := comments[0].(workflowArgs)
+		w.call("moderateDiscussion", workflowArgs{"content_id": id, "comment_id": comment["id"], "status": "approved", "if_match": fmt.Sprintf(`"%v"`, comment["version"])})
+		quality := w.call("get_article_quality_policy", articleArgs)
+		w.call("set_article_quality_policy", workflowArgs{"content_id": id, "review_due_at": time.Now().UTC().AddDate(0, 1, 0).Format(time.RFC3339), "if_match": quality["etag"]})
+		w.call("taxonomyTermUsage", workflowArgs{"term_id": term["term_id"], "locale": "en"})
+		w.call("listTaxonomyAliases", workflowArgs{"term_id": term["term_id"], "locale": "en"})
+		w.call("listTaxonomyTranslations", workflowArgs{"term_id": term["term_id"]})
+		for _, name := range strings.Fields("listReadingTargets listNavigationMenus list_reusable_sections") {
+			w.call(name, workflowArgs{"locale": "en"})
+		}
+	})
+	t.Run("Forms", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		unused := w.call("save_public_form", workflowArgs{"key": "unused", "title": "Enquiries", "type_id": typeID, "locale": "en", "field_ids": []any{venueID}, "enabled": false, "expected_version": 0})
+		w.call("delete_public_form", workflowArgs{"key": "unused", "expected_version": unused["version"]})
+		form := w.call("save_public_form", workflowArgs{"key": "booking", "title": "Book a workshop", "type_id": typeID, "locale": "en", "field_ids": []any{venueID, seatsID}, "enabled": true, "expected_version": 0})
+		w.call("list_public_forms", nil)
+		submission := workflowArgs{"key": "booking", "version": form["version"], "submission_id": uuid.NewString(), "fields": map[string]string{venueID.(string): "East Studio", seatsID.(string): "12"}}
+		receipt := w.call("submit_public_form", submission)
+		if replay := w.call("submit_public_form", submission); replay["submission_id"] != receipt["submission_id"] {
+			t.Fatal("form retry created a duplicate")
+		}
+		w.call("getFormSubmission", workflowArgs{"form_key": "booking", "submission_id": receipt["submission_id"]})
+		w.call("createDraftFromFormSubmission", workflowArgs{"form_key": "booking", "submission_id": receipt["submission_id"], "title": "East studio", "slug": "east-studio", "locale": "en"})
+	})
+	t.Run("Navigation", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		unused := w.call("saveNavigationMenu", workflowArgs{"key": "unused", "locale": "en", "name": "Unused menu", "entries": []workflowArgs{{"label": "Studio", "url": "/studio"}}, "if_match": `"0"`})
+		w.call("deleteNavigationMenu", workflowArgs{"key": "unused", "locale": "en", "if_match": unused["etag"]})
+		w.call("saveNavigationMenu", workflowArgs{"key": "workshops", "locale": "en", "name": "Workshop menu", "entries": []workflowArgs{{"label": "Field notes", "content_id": id}}, "if_match": `"0"`})
+		w.call("getNavigationMenu", workflowArgs{"key": "workshops", "locale": "en"})
+		w.call("getNavigationLocations", workflowArgs{"locale": "en"})
+		w.call("assignNavigationLocations", workflowArgs{"locale": "en", "assignments": []workflowArgs{{"location": "primary", "menu_key": "workshops", "expected_menu_key": ""}}})
+	})
+	t.Run("Redirects", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		w.call("set_article_redirect", workflowArgs{"content_id": id, "path": "/workshop-notes", "status": 301, "expected_version": published["version"]})
+		redirects := w.call("list_article_redirects", articleArgs)["page"].(workflowArgs)
+		w.call("delete_article_redirect", workflowArgs{"content_id": id, "path": "/workshop-notes", "expected_version": redirects["version"]})
+	})
+	t.Run("SEO", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		focus := w.call("getArticleSEOFocus", articleArgs)
+		w.call("setArticleSEOFocus", workflowArgs{"content_id": id, "phrases": []string{"field notes"}, "if_match": focus["etag"]})
+		cur := w.call("get_article", articleArgs)
+		w.call("saveEditorialSEO", workflowArgs{"content_id": id, "patch": workflowArgs{"title": "Field notes at the North Studio"}, "if_match": cur["etag"]})
+	})
+	t.Run("Patterns", func(t *testing.T) {
+		w := mcpWorkflow{t, cs}
+		pattern := w.call("create_block_pattern", workflowArgs{"title": "Workshop announcement", "document": doc})
+		w.call("list_block_patterns", nil)
+		saved := pattern["pattern"].(workflowArgs)
+		w.call("rename_block_pattern", workflowArgs{"pattern_id": saved["id"], "title": "Field notes announcement", "expected_version": saved["version"]})
+		renamed := w.call("get_block_pattern", workflowArgs{"pattern_id": saved["id"]})["pattern"].(workflowArgs)
+		w.call("delete_block_pattern", workflowArgs{"pattern_id": saved["id"], "expected_version": renamed["version"]})
 	})
 }

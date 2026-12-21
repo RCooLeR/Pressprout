@@ -6,10 +6,10 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
-	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"strconv"
 )
 
@@ -22,7 +22,7 @@ type mediaMetadataWriteInput struct {
 }
 
 func mediaMetadataWriteFields(operation string) (map[string]any, []string) {
-	fields := map[string]any{"version_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string"}}
+	fields := map[string]any{"version_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string", "description": "Quote the revision from getImageDescription or rights_revision from getMediaRights, including zero. For example, send \"0\" with the quote characters."}}
 	required := []string{"version_id", "if_match"}
 	if operation == "setImageDescription" {
 		fields["description"] = map[string]any{"type": "string", "maxLength": storage.MaxImageDescriptionBytes}
