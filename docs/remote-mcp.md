@@ -284,6 +284,19 @@ names one kind of scope. The authorization endpoint refuses a request that mixes
 scopes, or that asks for them as an agent named by a client ID metadata document, and its page says
 which rule the request broke.
 
+## Editing a site article
+
+Use `listArticles` to find the ID and `get_article` to read it. When `can_edit` is true, copy the
+returned `article` object into `save_article.draft`, change only the fields you intend to edit
+and send its `content_id` as the outer `content_id`. Copy the exact `etag` string, including
+the quotes inside it, into `if_match`. The saved article and its new ETag come back together.
+
+The writable keys are `title`, `slug`, `body`, `values`, `term_ids`, `layout_key`,
+`featured_image_version_id` and `module_overrides`. Status and publication metadata may be
+echoed unchanged. Preserve the complete document, term list and custom fields. Omit a featured
+image to keep it or send null to clear it. A conflict calls for reading the latest draft and
+reapplying the edit. Saving never publishes.
+
 ## Native saved-article tools
 
 With the deployment opt-in enabled, a client may request article:full-read and optionally article:save.
