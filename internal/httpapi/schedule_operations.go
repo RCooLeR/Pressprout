@@ -22,6 +22,19 @@ func (a *API) authoritySchedule(w http.ResponseWriter, r *http.Request, authorit
 		editorialAuthorityFailure(w, err)
 		return
 	}
+	// Desk reads the optional schedule on every edit. Only a known, authorized
+	// article with no schedule can return an empty success.
+	if op == "getSchedule" && current.Schedule.ID == uuid.Nil && r.URL.Query().Get("optional") == "true" {
+		if err = a.store.FenceScheduleRelease(r.Context(), current); err != nil {
+			editorialAuthorityFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		audit, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		_ = a.store.NoteOperationRelease(audit, current.Publication.Release)
+		return
+	}
 	if err = a.store.FenceScheduleAuthority(r.Context(), current); err != nil {
 		editorialAuthorityFailure(w, err)
 		return

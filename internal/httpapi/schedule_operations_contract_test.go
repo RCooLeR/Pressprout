@@ -149,6 +149,15 @@ func TestScheduleOperationsHTTPMCPContract(t *testing.T) {
 		draft := desk("POST", "/api/v1/content", session.Token, "", payload, 201)
 		must(json.Unmarshal(draft.Body.Bytes(), &items[i]))
 	}
+	path := "/api/v1/content/" + items[0].ContentID.String() + "/schedule"
+	desk("GET", path, session.Token, "", nil, 404)
+	empty := desk("GET", path+"?optional=true", session.Token, "", nil, 204)
+	if empty.Body.Len() != 0 || empty.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatal("empty schedule response must be private and bodyless")
+	}
+	desk("GET", path+"?optional=true", "", "", nil, 401)
+	desk("GET", "/api/v1/content/"+uuid.NewString()+"/schedule?optional=true", session.Token, "", nil, 404)
+	key("GET", "/api/v1/content/"+items[1].ContentID.String()+"/schedule", "", nil, 404)
 	due := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
 	makeInput := func(i int) map[string]any {
 		return map[string]any{"revision": 1, "path": "/en/scheduled-" + items[i].ContentID.String(), "visibility": "private", "due_at": due, "timezone": "UTC", "expected_generation": 0}
@@ -165,7 +174,8 @@ func TestScheduleOperationsHTTPMCPContract(t *testing.T) {
 	if schedule.Generation != 1 || schedule.ActorID != actor {
 		t.Fatal("MCP schedule actor or generation changed")
 	}
-	desk("GET", "/api/v1/content/"+items[0].ContentID.String()+"/schedule", session.Token, "", nil, 200)
+	desk("GET", path, session.Token, "", nil, 200)
+	desk("GET", path+"?optional=true", session.Token, "", nil, 200)
 	key("GET", "/api/v1/content/"+items[1].ContentID.String()+"/schedule", "", nil, 200)
 	call("getSchedule", map[string]any{"content_id": items[2].ContentID.String()}, false)
 	cancel := map[string]any{"expected_generation": 1}
