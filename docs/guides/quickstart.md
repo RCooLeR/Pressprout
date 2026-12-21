@@ -107,7 +107,7 @@ Open:
 
 ## Option 3: Production with Docker Compose
 
-Supply your own image built from the same revision for both services, with `pressprout` on its PATH. Set `PRESSPROUT_IMAGE` to that image reference. Supply a database DSN reachable from both containers and make the data volume writable by the image user. Put the web service behind an HTTPS reverse proxy on the Compose network.
+[Package the Linux executable and build an image](../build-provenance.md#package-the-stock-linux-executable) from the same revision for both services, with `pressprout` on its PATH. Set `PRESSPROUT_IMAGE` to that image reference. Supply a database DSN reachable from both containers and make the data volume writable by the image user. Put the web service behind an HTTPS reverse proxy on the Compose network.
 
 ```yaml
 services:
