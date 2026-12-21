@@ -2,10 +2,10 @@ package storage
 
 import (
 	"errors"
-	"github.com/google/uuid"
-	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestMediaTextsReadReleaseContract(t *testing.T) {
@@ -72,7 +72,7 @@ func TestMediaTextsReadReleaseContract(t *testing.T) {
 	}
 	_, release, err = s.ReadOperationMediaTexts(ctx, OperationAuthority(owner), shared.ID, "fr")
 	must(err)
-	_, err = s.db.ExecContext(ctx, s.bind("INSERT INTO "+s.restoreTable()+"(singleton,site_id,cache_epoch,runtime_digest,phase) VALUES(1,?,?,?,'ready')"), site.String(), uuid.NewString(), strings.Repeat("0", 64))
+	_, err = s.db.ExecContext(ctx, s.bind("UPDATE "+s.restoreTable()+" SET cache_epoch=? WHERE singleton=1"), uuid.NewString())
 	must(err)
 	if err = s.FenceMediaTextsRead(ctx, release); !errors.Is(err, ErrRestoreMaintenance) {
 		t.Fatal("new recovery epoch released prepared texts", err)

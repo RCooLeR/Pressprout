@@ -1,6 +1,6 @@
 # Public content API
 
-Turn on the anonymous content API with the `headless-api` [built-in module](../README.md#turn-built-in-modules-on-and-off): run `pressprout module enable --module headless-api` or use **Settings › Modules** in the desk. It is off by default on a new site and works without enabling the publishing desk. While it is off, its routes answer 404 `module_disabled`. Requests use the configured public origin and its existing Gate and IP rules. The editorial API at `/api/v1` keeps its authentication and draft-editing contract.
+Turn on the anonymous content API with the `headless-api` [built-in module](themes-and-modules.md#built-in-modules): run `pressprout module enable --module headless-api` or use **Settings › Modules** in the desk. It is off by default on a new site and works without enabling the publishing desk. While it is off, its routes answer 404 `module_disabled`. Requests use the configured public origin and its existing Gate and IP rules. The editorial API at `/api/v1` keeps its authentication and draft-editing contract.
 
 Add repeated `--llms-path /article` selections to `serve` to list articles in the small [public reading index](agent-discovery.md) at `/llms.txt`, which the same module serves. It links to these interfaces and eligible Markdown pages without granting agent write access.
 

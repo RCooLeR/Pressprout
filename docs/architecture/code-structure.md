@@ -43,7 +43,7 @@ flowchart TB
     end
 
     subgraph Persistence
-        SQL[(PostgreSQL / MySQL / MariaDB<br/>Schema 372)]
+        SQL[(PostgreSQL / MySQL / MariaDB<br/>Schema 385)]
         Files[(Private Files & Themes Dir)]
         LocalAI[Optional Local Ollama / SD.cpp]
     end
@@ -92,7 +92,7 @@ Dependencies strictly point **inward**:
 | --- | --- |
 | `cmd/pressprout` | Stock CLI binary entrypoint. Invokes `pkg/host` with default embedded Desk bundle and no extra compiled modules. |
 | `pkg/host` | Public entry point for **custom-host builds**. Call `host.Run(ctx, args, out, myModule.Register)` to compile your own Go modules into a Pressprout binary. |
-| `pkg/extension` | Public Go SDK (**Extension API `1.4.0`**): `Manifest`, `Builder`, `Registry`, `JobSpec` (with `MCPExpose`), `ScheduleSpec`, `BlockSpec`, `ActionSpec`, `ProjectionSpec`, `PublicAggregateSpec`, `ManagementSpec`, `AdminSpec`, and module `Migration`s. |
+| `pkg/extension` | Public Go SDK (**Extension API `1.4.0`**): `Manifest`, `Builder`, `Registry`, `JobSpec` (with `MCPExpose`), `ScheduleSpec`, `BlockSpec`, `ActionSpec`, `ConsumerSpec`, `PublicAggregateBinding`, `ManagementSpec`, `AdminModuleBinding`, and `ModuleMigration`. |
 | `admin` (`bundle.go`, `assets.go`) | Embeds `admin/dist/` via `go:embed` and validates compiled module Admin Extension bundles against the registry. |
 
 ### `internal/` Packages by Layer
@@ -100,11 +100,11 @@ Dependencies strictly point **inward**:
 | Layer | Packages | Responsibilities |
 | --- | --- | --- |
 | **CLI & Composition** | `internal/app`, `internal/apiversion`, `internal/builtinmodules` | `urfave/cli/v3` command tree (`serve`, `worker`, `site`, `backup`, `restore`, `migrate`, `import`, `theme`, `module`, `mcp`, etc.), flag/env wiring, `--auto-migrate`, and the leaf registry of 20 built-in modules. |
-| **HTTP & Transport** | `internal/httpserver`, `internal/httpapi`, `internal/operationcatalog`, `internal/machineops`, `internal/origin`, `internal/preview`, `internal/ipaccess`, `internal/networkroutes` | `chi` routers, host/origin validation, Admin Bar (`admin_bar_assets/`), Debug Bar injection, live theme-watch SSE, script-free previews, REST OpenAPI/operation catalog, IP allow/deny rules, and multisite routing. |
+| **HTTP & Transport** | `internal/httpserver`, `internal/httpapi`, `internal/operationcatalog`, `internal/machineops`, `internal/origin`, `internal/preview`, `internal/ipaccess`, `internal/networkroutes` | `net/http.ServeMux` routing, host/origin validation, Admin Bar (`admin_bar_assets/`), Debug Bar injection, live theme-watch SSE, script-free previews, REST OpenAPI/operation catalog, IP allow/deny rules, and multisite routing. |
 | **AI & MCP** | `internal/remotemcp`, `internal/editorialmcp`, `internal/editorialai`, `internal/aiorigin`, `internal/imagegen`, `internal/semantic` | Zero-config Remote MCP (`/mcp`, OAuth 2.1 + PKCE, 180+ tools, 8 resources, 5 prompts, profiles, Approval Inbox, opt-in loopback DCR, compiled module MCP bridge), stdio article MCP bridge, Ollama writing/SEO assistant, `stable-diffusion.cpp` image worker, and hybrid vector search. |
 | **Application Services** | `internal/contentservice`, `internal/editorialservice`, `internal/mediaservice`, `internal/navigationservice`, `internal/layoutservice`, `internal/schemaservice`, `internal/readingservice`, `internal/redirectservice`, `internal/reviewservice`, `internal/roleservice`, `internal/scheduleservice`, `internal/seoreadservice`, `internal/seowriteservice`, `internal/translationservice`, `internal/discussionservice`, `internal/formservice`, `internal/analyticsservice`, `internal/consentservice`, `internal/measurementservice`, `internal/generalsettingsservice`, `internal/searchsettingsservice`, `internal/diagnosticsservice` | Capability-checked business workflows shared identically across the Desk REST API, Remote MCP, CLI commands, and background workers. |
 | **Content, Rendering & Themes** | `internal/content`, `internal/blockrender`, `internal/rendering`, `internal/themes`, `internal/themes/visual`, `internal/i18n`, `internal/seo`, `internal/forms`, `internal/presence`, `internal/quality` | Versioned block documents (`pressprout.blocks`), Tiptap HTML validation & rendering, Go `html/template` compiler, byte-bounded `singleflight` HTML cache, responsive image renditions, Visual Theme Designer token compiler, 30-locale catalogs, live editing presence/locks, and content quality analyzers. |
-| **Security & Identity** | `internal/access`, `internal/password`, `internal/federation`, `internal/federationidentity`, `internal/geoip` | Principal/session evaluation, Argon2id password hashing, TOTP 2FA, OpenID Connect SSO linking, and offline MaxMind/DB-IP MMDB geolocation (for Aegrail Gate & regional consent). |
+| **Security & Identity** | `internal/access`, `internal/password`, `internal/federation`, `internal/federationidentity`, `internal/geoip` | Principal/session evaluation, PBKDF2-SHA256 password hashing, TOTP 2FA, OpenID Connect SSO linking, and offline MaxMind/DB-IP MMDB geolocation (for Aegrail Gate & regional consent). |
 | **Background Work, Mail & Ops** | `internal/jobs`, `internal/diagnostics`, `internal/mail`, `internal/downloads`, `internal/analytics`, `internal/backup`, `internal/backupjob`, `internal/modules`, `internal/modules/resourcetools` | Durable SQL job queue + goroutine worker pool + recurring schedules + heartbeats, Telescope request trace recorder + `slog` warning/error ring buffer + Prometheus metrics, outbound mail routing & Postmark events, public and protected downloads + S3 mirror, first-party analytics, consistent backups, and compiled module runtime. |
 | **Import, Export & Docs** | `internal/importer`, `internal/importjob`, `internal/exporter`, `internal/docbundle`, `internal/docpackages`, `internal/documentation` | WordPress WXR/ACF/uploads/terms/menus/feeds importers, native content package promotion, and offline documentation bundle packaging/verification. |
 | **Persistence** | `internal/storage` | Single repository implementation supporting **PostgreSQL**, **MySQL**, and **MariaDB** via `database/sql` (`pgx/v5/stdlib` + `go-sql-driver/mysql`) and `golang-migrate` embedded SQL migrations. |
@@ -173,7 +173,7 @@ admin/
 │   │   ├── router.ts                # History router for bookmarkable /admin/* URLs
 │   │   ├── command-palette.tsx      # Ctrl/Cmd+K quick navigation palette
 │   │   └── modules.ts               # Built-in module gating (hides screens whose module is off)
-│   ├── features/                    # 20 self-contained feature directories
+│   ├── features/                    # 17 registered features plus supporting components
 │   │   ├── overview/                # Dashboard, Site Health, Quick Actions
 │   │   ├── content/                 # Articles list, Trash, Calendar, Campaigns, Reviews, Quality, Promotions
 │   │   ├── editor/                  # Visual/Code Tiptap block editor, revisions, live collaboration, AI assistant
@@ -190,6 +190,7 @@ admin/
 │   │   ├── mail/                    # Mail providers, routes, templates & delivery health
 │   │   ├── remote-mcp/              # Agent connections, OAuth consent, Approval Inbox
 │   │   ├── integration-keys/        # Personal integration keys
+│   │   ├── remote-mcp/              # Agent connections and approvals
 │   │   ├── security/                # Aegrail Gate, IP Rules, GeoIP, Security Events
 │   │   ├── users/                   # Users, Roles & 16-Capability Matrix, Profile Fields, 2FA/SSO
 │   │   ├── settings/                # General, Reading, Writing, Permalinks, Modules, Operations, Diagnostics, Queue, Webhooks, Forms, Audit Log, Backups, Network
@@ -203,7 +204,7 @@ admin/
 ```
 
 ### Code-Splitting & Internationalization
-- Heavy features (such as AI writing panels and revision diffs) are code-split so ordinary editing loads minimal JavaScript.
+- The entry loads the workspace separately. Check the generated chunks in `admin/dist/` when changing startup imports.
 - English strings live directly in code via `defineMessages()`; the Desk loads only the single active language JSON catalog from `admin/src/locales/<tag>.json` (supporting RTL layouts for Arabic, Hebrew, and Persian).
 
 ---

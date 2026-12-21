@@ -3,6 +3,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  schedule:
+    - cron: '23 3 * * *'
 permissions:
   contents: read
 jobs:
@@ -56,6 +58,10 @@ jobs:
           if ($smoke -notcontains 'installed browser cases: 1 passed, 0 failed') {
             throw 'Expected one installed public download journey to pass.'
           }
+      - name: Run all installed Desk journeys nightly
+        if: github.event_name == 'schedule'
+        shell: pwsh
+        run: ./scripts/test-admin.ps1 -ArtifactDir $env:RUNNER_TEMP -BrowserChannel chrome
       - run: go vet ./...
       - run: go test -race ./...
   databases:
@@ -83,7 +89,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Verify the disposable pgvector index
+      - name: Verify pgvector and race-check concurrent menu creation
         shell: bash
         run: |
           set -euo pipefail
@@ -106,6 +112,9 @@ jobs:
           PRESSPROUT_TEST_SEMANTIC_DISPOSABLE=1 \
             PRESSPROUT_TEST_SEMANTIC_DSN="postgres://postgres:${fixture_password}@${endpoint}/pressprout_semantic_fixture?sslmode=disable" \
             go test ./internal/semantic -run '^TestPostgresSemanticIndex$' -count=1 -v
+          PGUSER=postgres PGPASSWORD="$fixture_password" PGHOST=127.0.0.1 PGPORT="${endpoint##*:}" \
+            PGDATABASE=pressprout_semantic_fixture PGSSLMODE=disable PRESSPROUT_TEST_DISPOSABLE=1 \
+            GOFLAGS=-race bash scripts/test-postgres.sh TestNavigationConcurrentFirstSaveContract
       - name: Verify the disposable MariaDB vector index
         shell: bash
         run: |

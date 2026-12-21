@@ -37,7 +37,7 @@ const { items, next_cursor } = await res.json();
 The Desk itself is simply the first client of `/api/v1/*` — there are no private undocumented endpoints.
 
 - **Discover available operations**: `GET /api/v1/openapi.json` returns the OpenAPI document with every operation ID and its `x-pressprout-operation` classification; `GET /api/v1/session/integration-keys/operations` lists the operations your account may give a personal key.
-- **Optimistic concurrency**: Every write (`PUT` / `PATCH`) requires an `If-Match` strong ETag from the prior `GET` so two concurrent writers can never silently overwrite each other.
+- **Optimistic concurrency** varies by operation. Check the [operation catalog](../api-operation-catalog.md#reading-classifications) and the OpenAPI request schema. For an `If-Match` parameter, echo the exact quoted ETag from the read. Some operations take a version in the body or have no version precondition. Check replay semantics before retrying a write.
 - **Personal Integration Keys**: Create scoped Bearer keys in the Desk under **Integration keys** (`api-keys` module). A key reaches only the operations listed above for keys. Everything else, such as type changes, media uploads, the page tree, form definitions and content packages, answers `401` and needs a Desk session.
 
 ### Example: Read and Update a Draft with `curl`
