@@ -3,7 +3,7 @@ import type {Session} from "../api";
 /** The built-in modules a site turns on or off (Settings › Modules), as the server names them. */
 export type ModuleID = "forms" | "discussion" | "downloads" | "analytics" | "consent" | "headless-api" | "api-keys" | "agents" |
   "ai-assistant" | "image-generation" | "semantic-search" | "quality" | "import" | "syndication" | "sso" | "network" |
-  "collaboration" | "sections" | "aegrail-gate";
+  "collaboration" | "sections" | "aegrail-gate" | "announcements";
 
 /** The role capability each module owns: the role editor hides it while the module is off. */
 export const moduleCapabilities: Readonly<Partial<Record<ModuleID, string>>> = {

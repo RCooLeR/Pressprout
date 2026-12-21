@@ -346,6 +346,9 @@ func (h *publicHandler) writeSearch(ctx context.Context, w http.ResponseWriter, 
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}
+	if status == http.StatusOK {
+		addPublicAnnouncements(&body, r, page.Locale)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", page.Locale)
 	if r.Method != http.MethodHead || !page.Hybrid && !page.AllLanguages {

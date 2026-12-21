@@ -4,6 +4,7 @@ import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
 import {workspaceMessages} from "../../workspace-messages";
 import {BackupsScreen} from "./backups";
+import {AnnouncementsScreen} from "./announcements";
 import {AuditLogScreen} from "./audit-log-screen";
 import {DiscussionSettings} from "./discussion";
 import {ExportScreen} from "./export";
@@ -42,6 +43,8 @@ export const settingsFeature = defineDeskFeature({
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
+    {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
+      render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),
@@ -87,6 +90,7 @@ export const settingsFeature = defineDeskFeature({
     {section: "settings", screen: "modules", order: 6},
     {section: "settings", screen: "writing", order: 8},
     {section: "settings", screen: "reading", order: 10},
+    {section: "settings", screen: "announcements", order: 12},
     {section: "settings", screen: "discussion", order: 15},
     {section: "settings", screen: "search", order: 16},
     {section: "settings", screen: "permalinks", order: 18},

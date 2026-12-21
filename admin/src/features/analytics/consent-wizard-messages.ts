@@ -2,6 +2,7 @@ import {defineMessages} from "../../desk-language-packs";
 
 export const consentWizardMessages = defineMessages("features/analytics/consent-wizard-messages", [
   "Services",
+  "Announcement analytics",
   "Connect analytics, search consoles, advertising pixels, and embeds. Consent-gated services load only after visitors opt in.",
   "Each optional service loads only after the visitor consents to its category.",
   "Add service",

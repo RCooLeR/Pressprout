@@ -626,6 +626,20 @@ Each refusal stops a downgrade that would change a feature silently, because the
 
 Storage refuses an operation of a module that is off for every credential (`ErrModuleDisabled`), and refuses a module change that would break a dependency or the active theme's `module:<id>` requirement (`ModuleRequiredError`); both checks serialize on the `core.content` row lock. Backups include `module_states` like every table, and a restore turns the `consent` module off.
 
+## Announcements
+
+Migration 383 adds `site_announcements`. A site's row holds the ordered JSON list and a version that starts at 1. A missing row reads as an empty list at version 0. The [Desk endpoint](../internal/httpapi/openapi.json) at `/api/v1/site/announcements` returns an ETag. A PUT replaces the list with `If-Match` after checking the current session, site-wide settings grant and module state in the write transaction. Stale versions return 409. No background job is needed for [scheduled display](themes-and-modules.md#announcements).
+
+Migration 384 adds `announcement_statistics` with six aggregate counters per site and announcement. Pass back each saved `id` on edits and reordering. Omit it for new items. Older lists receive stable IDs on read. The settings version changes only for list edits. An analytics reader with the site-wide settings grant also receives a `statistics` map keyed by ID. Removing an item deletes its counters in the same transaction.
+
+Migration 385 adds `analytics_announcement_days`. Each accepted view, link click or dismissal increments the lifetime and daily counters in one transaction. The day key uses the site time zone in effect at collection. The Analytics cleanup job retains 730 days. Removing a message cascades to its daily rows. Existing lifetime counts have no timestamps and cannot be backfilled.
+
+The [Desk report](guides/platform-features.md#announcement-analytics) uses `GET /api/v1/analytics/announcements?from=YYYY-MM-DD&to=YYYY-MM-DD`. It requires a session, site-wide analytics access and both modules. The response groups days with activity by announcement ID. Missing dates within the range count as zero. Browser estimates remain lifetime figures.
+
+The [consented event endpoint](consent.md#announcement-events) accepts a bounded same-origin JSON POST. It checks the live modules, site, consent policy version and epoch, receipt expiry, region, service restrictions and current published revision before incrementing the counters. The consent event reference is used only to verify the receipt. No visitor identifier, page path, announcement text or individual event log is stored in the statistics table. The browser keeps action flags for up to 128 announcements to estimate unique browsers.
+
+Restore verification checks the saved lists, including drafts retained while the module is disabled. Downgrading past 385 requires empty daily counters, past 384 requires empty lifetime counters and past 383 requires empty lists. To downgrade, back up the site and save an empty list first.
+
 ## Security controls
 
 `security_ip_rules` holds a site's own allow and block entries, each a masked CIDR network (a single address is /32 or /128, IPv4-mapped IPv6 is stored as IPv4) that is unique per site, with an optional one-line note, the time and the operator who added it. At most 256 entries per list keep matching cheap; each serving process holds the lists in memory and reloads them in the background after 15 seconds. The counting window and the attempt limits of password sign-in and recovery are built in and the same for every site (`storage.SignInLimits`). `sign_in_limits` has `scope` and `attempt_limit` columns, so the lockout report can count exhausted buckets by kind and recompute the digests of live account names to name locked accounts; client addresses stay digests. A refused attempt records a lowered limit, and a bucket without a scope reports as unscoped until its next attempt. [IP lists](../internal/storage/security_ip_rules.go) · [Sign-in policy](../internal/storage/sign_in_policy.go) · [Lockouts](../internal/storage/sign_in_limit.go) · [Contract](../internal/storage/security_test.go)
@@ -712,6 +726,8 @@ Version 331 adds `editing_settings`: one versioned row per site with `exclusive_
 Each server instance reads the item, presence and hold rows of the articles its live streams follow, once per second, in at most four queries per poll; it uses no engine-specific notification, so presence works on every certified line and across instances. A draft write (`saveDraftWithEdition`, which every save, restore, translation adoption and import path shares, and the SEO revision path) refuses with `ErrEditingLocked` while the site enforces exclusive editing and another account holds a live `article` lock. Presence and hold rows are short-lived and need no downgrade guard; the version 331 downgrade refuses while exclusive editing is on. [Storage implementation](../internal/storage/editing_presence.go) · [Contract](../internal/storage/editing_presence_test.go)
 
 ## Required test contracts
+
+- Run `scripts/test-storage.ps1 -BuiltinModulesOnly` on both engine lines. Cover first save, stale versions, authorization, module toggling, retained announcements and refusal to drop a nonempty list.
 
 - Check public download selection, unchanged addresses after a switch, withdrawal, stale writes and retained version attribution alongside private grants. Exercise GET, HEAD and range delivery on every supported engine.
 - Traverse unplaced pages within a language grant and audit and queue histories with tied timestamps. Compare the full filtered audit CSV to the stored entries, including rows beyond the first 500.

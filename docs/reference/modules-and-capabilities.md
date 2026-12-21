@@ -2,9 +2,9 @@
 
 ---
 
-## 1. The 19 Switchable Built-in Modules
+## 1. The 20 Switchable Built-in Modules
 
-Every Pressprout executable ships all 19 built-in modules (`internal/builtinmodules`). On first install, `pressprout site init --modules ...` selects the initial modules. Repeating `site init` preserves existing settings. Change them live in **Settings › Modules** (`/admin/settings/modules`) or use `pressprout module enable --module forms` or `pressprout module disable --module forms` to switch forms on or off.
+Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodules`). On first install, `pressprout site init --modules ...` selects the initial modules. Repeating `site init` preserves existing settings. Change them live in **Settings › Modules** (`/admin/settings/modules`) or use `pressprout module enable --module forms` or `pressprout module disable --module forms` to switch forms on or off.
 
 ![Settings Modules Grid](../assets/screenshots/desk-modules-matrix.png)
 
@@ -14,6 +14,7 @@ Every Pressprout executable ships all 19 built-in modules (`internal/builtinmodu
 | `collaboration` | Collaboration | **Yes** | — | — | — | Real-time editing presence avatars, held field/block locks, and live save merging. |
 | `aegrail-gate` | Aegrail Gate | **Yes** | — | — | `--aegrail-gate-state` | Built-in application firewall filtering public requests (pass-through until state flag is set). |
 | `forms` | Forms | No | — | `forms` | — | Visual Form Builder, public forms, submissions, and email/module actions. |
+| `announcements` | Announcements | No | — | — | — | Site-wide `settings` manages [scheduled messages](../guides/platform-features.md#announcements). Site-wide `analytics` opens the [date range report](../guides/platform-features.md#announcement-analytics) when Analytics is enabled. Lifetime totals and unpublished titles require both grants in the reports. |
 | `discussion` | Discussion | No | — | `discussion` | — | Visitor comments, moderation queue, policies, and comment feeds. |
 | `downloads` | Downloads | No | — | `downloads` | `--private-files-dir` | Stable public links, private packages, quotas, terms of use and S3 mirror. Issuing grants also needs `--download-grant-key-file`. |
 | `consent` | Consent | No | — | — | — | Regional consent banner, policies, receipts, and vendor tags (GA4, GTM, Ads, Clarity, UET, pixels, embeds). |

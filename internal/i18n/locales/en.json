@@ -56,6 +56,7 @@
     "Sat": "Sat"
   },
   "public": {
+    "Close": "Close",
     "Published articles": "Published articles",
     "Post": "Post",
     "Page": "Page",

@@ -1194,9 +1194,8 @@ func (s *Store) visitAnalyticsReferrerDays(ctx context.Context, siteID uuid.UUID
 	return rows.Err()
 }
 
-// PruneAnalytics removes up to eight expired days (with their article and
-// referrer rows) and the search terms of up to eight days past their shorter
-// window. A full batch signals that another call may find more.
+// PruneAnalytics removes bounded batches of expired host days, announcement
+// days and search terms. A full batch signals that another call may find more.
 func (s *Store) PruneAnalytics(ctx context.Context, siteID uuid.UUID) (more bool, err error) {
 	if siteID == uuid.Nil {
 		return false, ErrInvalid
@@ -1206,20 +1205,23 @@ func (s *Store) PruneAnalytics(ctx context.Context, siteID uuid.UUID) (more bool
 		return false, err
 	}
 	today := SiteDay(s.now(), location)
-	expired, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_days", `SELECT host_id,utc_day FROM analytics_days WHERE site_id=? AND utc_day<=?
+	expired, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_days", "host_id", `SELECT host_id,utc_day FROM analytics_days WHERE site_id=? AND utc_day<=?
 		ORDER BY utc_day,host_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-AnalyticsRetentionDays)
 	if err != nil {
 		return false, err
 	}
-	terms, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_search_days", `SELECT DISTINCT host_id,utc_day FROM analytics_search_days WHERE site_id=? AND utc_day<=?
+	terms, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_search_days", "host_id", `SELECT DISTINCT host_id,utc_day FROM analytics_search_days WHERE site_id=? AND utc_day<=?
 		ORDER BY utc_day,host_id LIMIT ?`, today-AnalyticsSearchRetentionDays)
 	if err != nil {
 		return false, err
 	}
-	return expired == analyticsPruneDays || terms == analyticsPruneDays, nil
+	announcements, err := s.pruneAnalyticsDays(ctx, siteID, "analytics_announcement_days", "announcement_id",
+		`SELECT announcement_id,utc_day FROM analytics_announcement_days WHERE site_id=? AND utc_day<=?
+		ORDER BY utc_day,announcement_id LIMIT ? FOR UPDATE SKIP LOCKED`, today-AnalyticsRetentionDays)
+	return expired == analyticsPruneDays || terms == analyticsPruneDays || announcements == analyticsPruneDays, err
 }
 
-func (s *Store) pruneAnalyticsDays(ctx context.Context, siteID uuid.UUID, table, selection string, cutoff int64) (int, error) {
+func (s *Store) pruneAnalyticsDays(ctx context.Context, siteID uuid.UUID, table, idColumn, selection string, cutoff int64) (int, error) {
 	var count int
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, s.bind(selection), s.id(siteID), cutoff, analyticsPruneDays)
@@ -1228,20 +1230,21 @@ func (s *Store) pruneAnalyticsDays(ctx context.Context, siteID uuid.UUID, table,
 		}
 		args := []any{s.id(siteID)}
 		for rows.Next() {
-			var hostID uuid.UUID
+			var id uuid.UUID
 			var day int64
-			if err := rows.Scan(&hostID, &day); err != nil {
+			if err := rows.Scan(&id, &day); err != nil {
 				rows.Close()
 				return err
 			}
-			args = append(args, s.id(hostID), day)
+			args = append(args, s.id(id), day)
 		}
 		rows.Close()
 		count = (len(args) - 1) / 2
 		if err := rows.Err(); err != nil || count == 0 {
 			return err
 		}
-		predicate := strings.Repeat("(host_id=? AND utc_day=?) OR ", count-1) + "(host_id=? AND utc_day=?)"
+		pair := "(" + idColumn + "=? AND utc_day=?)"
+		predicate := strings.Repeat(pair+" OR ", count-1) + pair
 		_, err = tx.ExecContext(ctx, s.bind("DELETE FROM "+table+" WHERE site_id=? AND ("+predicate+")"), args...)
 		return err
 	})

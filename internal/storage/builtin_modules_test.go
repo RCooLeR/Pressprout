@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
@@ -28,11 +29,10 @@ func TestBuiltinModuleContract(t *testing.T) {
 			t.Fatalf("expected %s to need %s, got %v", by, module, err)
 		}
 	}
-	// Migration 334 records the behavior before modules: on, except the
-	// headless API and site sections.
+	// Migration 334 predates announcements. Missing switches use their default.
 	initial, err := s.ReadModules(ctx)
 	must(err)
-	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Sections, false); initial != want {
+	if want := builtinmodules.Everything().With(builtinmodules.HeadlessAPI, false).With(builtinmodules.Sections, false).With(builtinmodules.Announcements, false); initial != want {
 		t.Fatalf("migrated module state %v, want %v", initial, want)
 	}
 	states, err := s.BuiltinModuleStates(ctx)
@@ -173,6 +173,44 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		_, err := store.SetModule(ctx, id, on)
 		must(err)
 	}
+	store.now = func() time.Time { return time.Date(2026, 10, 3, 14, 59, 0, 0, time.UTC) }
+	admin := agentContractSession(t, store, "announcements-admin", UserGrant{Role: "admin"}, true)
+	items := []Announcement{{Message: "Вітаємо!", Placement: "card"}}
+	if _, err := store.SaveAnnouncements(ctx, admin, 0, items); !errors.Is(err, ErrModuleDisabled) {
+		t.Fatalf("save while disabled: %v", err)
+	}
+	set(builtinmodules.Announcements, true)
+	created, err := store.SaveAnnouncements(ctx, admin, 0, items)
+	must(err)
+	set(builtinmodules.Announcements, false)
+	must(store.VerifyAnnouncements(ctx))
+	if err := run(383, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded an announcement draft")
+	}
+	set(builtinmodules.Announcements, true)
+	saved, err := store.ReadAnnouncements(ctx, contractSite)
+	must(err)
+	if saved.Version != 1 || !slices.Equal(saved.Items, created.Items) {
+		t.Fatalf("retained announcements: %+v", saved)
+	}
+	version := checkAnnouncementStatistics(t, ctx, store, admin, saved)
+	if err := run(385, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded daily announcement statistics")
+	}
+	if err := run(384, source.ReadDown); err == nil {
+		t.Fatal("downgrade discarded announcement statistics")
+	}
+	_, err = store.SaveAnnouncements(ctx, admin, version, []Announcement{})
+	must(err)
+	if counts, err := store.AnnouncementStatistics(ctx, contractSite); err != nil || len(counts) != 0 {
+		t.Fatalf("removed announcement retained statistics: %+v, %v", counts, err)
+	}
+	must(run(385, source.ReadDown))
+	must(run(384, source.ReadDown))
+	must(run(383, source.ReadDown))
+	must(run(383, source.ReadUp))
+	must(run(384, source.ReadUp))
+	must(run(385, source.ReadUp))
 	set(builtinmodules.Analytics, false)
 	// The agents module is on after the migration; connections_enabled would come back off.
 	if err := run(337, source.ReadDown); err == nil {
@@ -197,6 +235,8 @@ func TestBuiltinModuleMigrationContract(t *testing.T) {
 		t.Fatalf("schema 333 kept %d built-in module rows", rows)
 	}
 	// The old switches, as an older binary would have saved them.
+	_, err = store.db.ExecContext(ctx, store.bind("UPDATE consent_settings SET enabled=TRUE WHERE site_id=?"), store.id(contractSite))
+	must(err)
 	_, err = store.db.ExecContext(ctx, store.bind("INSERT INTO analytics_settings(site_id,enabled,not_found_monitor,settings_version,updated_at) VALUES (?,FALSE,TRUE,1,?)"),
 		store.id(contractSite), store.now().UTC())
 	must(err)

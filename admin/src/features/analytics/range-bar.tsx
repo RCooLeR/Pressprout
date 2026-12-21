@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import type {FormEvent} from "react";
+import type {FormEvent, ReactNode} from "react";
 import {useMessages} from "../../desk-language";
 import {deskHref, navigate} from "../../desk/router";
 import {analyticsMessages} from "./analytics-messages";
@@ -8,7 +8,9 @@ import type {ChosenRange, Preset} from "./analytics-range";
 
 // The reports' date range: a period (last 7, 30 or 90 days, last 12 months) or chosen days. Apply
 // puts it in the address, so the browser's back button and a copied link keep it.
-export function RangeBar({path, range, extra}: {path: string; range: ChosenRange; extra?: Readonly<Record<string, string>>}) {
+export function RangeBar({path, range, extra, children}: {
+  path: string; range: ChosenRange; extra?: Readonly<Record<string, string>>; children?: ReactNode;
+}) {
   const t = useMessages(analyticsMessages);
   const [preset, setPreset] = useState<Preset | "custom">(range.preset);
   const [from, setFrom] = useState(range.from);
@@ -52,6 +54,7 @@ export function RangeBar({path, range, extra}: {path: string; range: ChosenRange
   };
 
   return <form className="ps-an-range" onSubmit={apply} aria-label={t("Date range")} noValidate>
+    {children}
     <label>{t("Period")}
       <select className="form-select" value={preset} onChange={event => choose(event.target.value)}>
         {presets.map(value => <option key={value} value={value}>{labels[value]}</option>)}

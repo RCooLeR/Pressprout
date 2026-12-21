@@ -12,14 +12,14 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | **MySQL** | 8.4 LTS | MySQL 8.4, 9.x | `github.com/go-sql-driver/mysql` |
 | **MariaDB** | 11.4 LTS | MariaDB 11.4, 12.3+ | `github.com/go-sql-driver/mysql` |
 
-### Core Schema Versioning (`382`)
+### Core Schema Versioning (`385`)
 - Embedded SQL migrations live under `internal/storage/migrations/{postgres,mysql,mariadb}/`; the required version is `coreSchemaVersion` in `internal/storage/migrate.go`.
 - **Squashed baseline**: `000317_baseline.up.sql` establishes the foundation schema.
-- **Incremental migrations (`000318` → `000382`)** pair each change with a downgrade across all three engines. MariaDB uses the MySQL scripts unless it has its own version.
+- **Incremental migrations (`000318` → `000385`)** pair each change with a downgrade across all three engines. MariaDB uses the MySQL scripts unless it has its own version.
 - **Single-statement MySQL/MariaDB invariant**: Because MySQL and MariaDB implicitly commit DDL statements, every post-baseline migration file in `migrations/mysql/` and `migrations/mariadb/` contains **strictly one atomic DDL statement** (enforced automatically in CI by `TestMySQLMigrationsHaveOneStatement`).
 - **Automatic startup migrations**: `site init`, `serve`, and `worker` apply pending core and compiled-module migrations on startup (`--auto-migrate=true` by default), serialized via a database-level migration lock (`schema_migrations` for core, per-module history tables for compiled modules). Set `PRESSPROUT_AUTO_MIGRATE=false` in tightly controlled pipelines to run `pressprout migrate` separately.
 
-### Recent Schema Evolution (`000318` – `000382`)
+### Recent Schema Evolution (`000318` – `000385`)
 
 | Version(s) | Feature Area | Tables / Columns Added |
 | --- | --- | --- |
@@ -47,6 +47,9 @@ Pressprout runs identically on **PostgreSQL**, **MySQL**, and **MariaDB** with z
 | `380` | Outbound webhook encryption | `outbound_webhooks.secret_hmac` holds an authenticated ciphertext for signing secrets up to 128 bytes. Downgrades refuse while sealed secrets remain. |
 | `381` | Consent duration | `consent_settings.remember_until_change` defaults to false. Switch to timed choices before downgrading. |
 | `382` | Analytics excluded IPs | `analytics_settings.excluded_ips` stores normalized IPv4/IPv6 addresses and CIDR prefixes excluded from statistics, 404 counts and optional vendor tags. Clear excluded IPs before downgrading. |
+| `383` | Announcements | `site_announcements` holds the ordered messages for a site. A downgrade requires an empty list. |
+| `384` | Announcement analytics | `announcement_statistics` holds the action and browser counts for saved messages. A downgrade requires empty counters. |
+| `385` | Announcement history | `analytics_announcement_days` holds daily views, clicks and dismissals. A downgrade requires empty daily counters. |
 
 ---
 
@@ -241,12 +244,14 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 | `outbox`, `outbox_deliveries` | Transactional outbox for guaranteed post-commit side effects. |
 | `outbound_webhooks`, `outbound_webhook_deliveries` | HMAC-SHA256 signed event webhook subscriptions and delivery logs/retries. |
 
-### J. SEO, Analytics, Consent & Measurement (17 tables)
+### J. SEO, Analytics, Consent & Measurement (19 tables)
 
 | Table | Purpose |
 | --- | --- |
 | `site_seo_settings`, `site_seo_noindex_types`, `article_seo_focus`, `news_publication_dates` | Global SEO defaults, per-type `noindex`, article focus keywords, and Google News sitemap timestamps. |
 | `not_found_days`, `not_found_hits` | Built-in 404 Not Found monitor aggregated by path and day. |
+| `announcement_statistics` | [Consented announcement counts](../storage.md#announcements) grouped by site and announcement ID. |
+| `analytics_announcement_days` | Daily action counts by site, announcement ID and site calendar day, retained for 730 days. |
 | `analytics_settings`, `analytics_days`, `analytics_article_days`, `analytics_listing_days`, `analytics_referrer_days`, `analytics_search_days` | First-party, cookie-free daily site, article, listing, referrer, and search query statistics. |
 | `analytics_provider_connections`, `analytics_provider_cache` | External analytics and webmaster provider connections (settings and encrypted credentials per provider) and their cached report snapshots. |
 | `consent_settings`, `consent_policies`, `consent_receipts`, `measurement_settings` | Regional consent banner configuration, versioned policies, consent proof receipts, and vendor tag configuration (GA4, GTM, Ads, Clarity, etc.). |
@@ -259,13 +264,14 @@ Pressprout **never runs `ALTER TABLE` when an editor creates a content type or a
 | `mail_intents`, `mail_attempts`, `mail_reconciliations`, `mail_failure_alerts`, `mail_worker_reports` | Durable mail send intents, delivery attempt history, reconciliation state, failure alerts, and worker reports. |
 | `postmark_event_sources`, `postmark_events`, `postmark_event_traces` | Authenticated Postmark bounce/delivery webhook ingestion and trace correlation. |
 
-### L. Security, Operations, Themes, Modules, Imports & Network (25 tables)
+### L. Security, Operations, Themes, Modules, Imports & Network (26 tables)
 
 | Table | Purpose |
 | --- | --- |
 | `site_installation`, `site_general_settings`, `site_operational_settings`, `site_geoip_settings`, `site_recaptcha_settings`, `storage_upgrades`, `pressprout_restore_state` | Core site/host identity, timezone/date/locale settings, trusted proxies, maintenance mode, GeoIP auto-update settings, public form reCAPTCHA settings, and backup restore epoch fencing. |
 | `security_events`, `security_ip_rules`, `audit_entries` | Security incident log (Aegrail Gate / auth events), IP allow/deny CIDR rules, and operator/editorial audit log (with Desk UI & CSV export). |
-| `theme_activations`, `module_states`, `module_projections` | Active/previous theme releases, enabled/disabled state for all 19 built-in + compiled modules, and compiled-module projection checkpoints. |
+| `site_announcements` | [Announcements](../storage.md#announcements), including the saved list version, drafts, display rules and schedules. |
+| `theme_activations`, `module_states`, `module_projections` | Active/previous theme releases, enabled/disabled state for all 20 built-in + compiled modules, and compiled-module projection checkpoints. |
 | `import_jobs`, `wordpress_import_items`, `wordpress_revision_attribution`, `wordpress_feed_identities`, `wordpress_feed_imports`, `wordpress_event_feed_identities`, `wordpress_event_feed_imports` | Desk & CLI import jobs, WordPress/ACF ID mapping, author attribution, and legacy RSS/Atom feed identity preservation. |
 | `content_syndication_keys`, `content_syndication_subscriptions`, `content_syndication_updates` | Signed cross-site content syndication feeds and subscriber sync state. |
 | `network_sites`, `network_directory`, `network_site_origins`, `network_provisions` | Multi-site network directory, origins, and site provisioning tracking. |

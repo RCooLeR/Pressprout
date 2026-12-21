@@ -9,7 +9,7 @@ import (
 
 func TestRegistry(t *testing.T) {
 	all := All()
-	if len(all) != 19 {
+	if len(all) != 20 {
 		t.Fatalf("built-in modules: %d", len(all))
 	}
 	seen := map[string]bool{}
@@ -61,7 +61,7 @@ func TestSet(t *testing.T) {
 		t.Fatal("turned off")
 	}
 	flags := s.Flags()
-	if len(flags) != 19 || !flags[Forms] || flags[Discussion] {
+	if len(flags) != len(All()) || !flags[Forms] || flags[Discussion] {
 		t.Fatalf("flags %v", flags)
 	}
 	if s != (Set{}).With(Sections, true).With(Forms, true) {

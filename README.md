@@ -65,6 +65,8 @@ Open **`http://localhost:8080/admin/`**, sign in as `owner`, and publish your fi
 
 ## Inside the Publishing Desk
 
+For product updates, offers or service notices, enable **Announcements** under **Settings › Modules**. Open **Settings › Announcements** to preview a message, choose its audience and schedule a top bar, corner card or dialog. [Publish an announcement](docs/guides/platform-features.md#announcements) and optionally [measure views, clicks and dismissals with consent](docs/guides/platform-features.md#announcement-analytics).
+
 | Desk Dashboard & Queue | Remote MCP & Diagnostics |
 | --- | --- |
 | ![Durable SQL Job Queue and Workers](docs/assets/screenshots/desk-queue-workers.png) | ![Zero-Config Remote MCP Settings](docs/assets/screenshots/desk-agents-mcp.png) |

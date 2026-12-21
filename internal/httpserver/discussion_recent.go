@@ -107,6 +107,7 @@ func (h *discussionHandler) serveRecentDiscussion(w http.ResponseWriter, r *http
 		publicError(w, r, http.StatusInternalServerError)
 		return
 	}
+	addPublicAnnouncements(&body, r, page.Locale)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Content-Language", page.Locale)
 	w.Header().Set("Content-Length", strconv.Itoa(body.Len()))
