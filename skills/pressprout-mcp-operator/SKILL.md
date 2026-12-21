@@ -30,10 +30,10 @@ budget:
 
 | Profile | Best For |
 | --- | --- |
-| `all` *(default)* | Full access permitted by the caller's scopes (200+ tools for an admin grant, plus compiled module jobs) |
+| `all` *(default)* | All tools available to the connection, including enabled module jobs |
 | `editorial` | Drafting, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
 | `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design |
-| `ops` | Analytics, 404s, redirects, diagnostics traces & logs, HTML cache, job queue, webhooks, mail health, backups, settings, users, roles, maintenance |
+| `ops` | Analytics, 404s, redirects, diagnostics traces & logs, HTML cache, job queue, webhooks, mail templates, downloads, backups, settings, users, roles, maintenance |
 
 Authentication choices:
 - **Interactive clients (Antigravity, Claude, Cursor, VS Code)**: OAuth 2.1 +
@@ -112,11 +112,11 @@ constructing raw block documents. Never violate these strict server rules:
 Uploading an image file is NOT enough for it to appear on a public page or in
 the editor picker. Always complete all four steps:
 
-1. Upload the file (`upload_media` with `{name, data_base64}`, at most 2 MiB;
-   `import_media_from_url` for public http(s) files up to 128 MiB that arrive
-   within 20 seconds; or
-   `POST /api/v1/media/files?name=<file>`), capturing the returned media
-   `version_id`.
+1. Upload the file and keep its `version_id`. For up to 2 MiB of original
+   bytes, call `upload_media` with `{name, data_base64}`. For larger local files
+   up to 128 MiB, use `upload_media_chunk` as described below. For public HTTP(S)
+   files up to 128 MiB that arrive within 20 seconds, use `import_media_from_url`.
+   The Desk endpoint is `POST /api/v1/media/files?name=<file>`.
 2. Mark it available for editors if editors will pick it
    (`set_media_editorial` with `{version_id, editorial: true}`, or
    `PUT .../editorial`).
@@ -132,6 +132,17 @@ the editor picker. Always complete all four steps:
    if_match`; the first revision is `"0"`), or
    `PUT /api/v1/media/versions/{id}/texts?locale=<tag>` with `If-Match`.
 
+For a multipart upload, generate a fresh UUID for `upload_id`. Repeat it with
+`name`, `total_bytes` and the complete file's hex `sha256` on every call.
+Start at byte `offset` 0 and send each part in `data_base64`, encoding at most
+2 MiB of bytes per part. Use the returned `next_offset` until `complete` is
+true. Keep the final `version_id`. If the final reply is lost, check
+`listMedia` before starting another upload.
+
+To retrieve the original, call `read_media_file` with `version_id`. Decode
+each `data_base64` separately, append the bytes in order and pass `next_offset`
+as the next `offset` until `eof`. Check the file against `bytes` and `sha256`.
+
 SVG covers and diagrams are uploaded as `.svg` files, never rasterized first.
 Approval publishes a sanitized copy (no script, links, animation or external
 references) at a `.svg` URL; an unsafe or malformed SVG returns 422
@@ -141,9 +152,8 @@ organization logo, and pages with an SVG cover use the default social image.
 Videos are MP4 files (H.264 with optional AAC audio, at most 128 MiB) selected
 in a field whose `reference_editor` is `video`:
 
-1. Upload the MP4, its poster image and its WebVTT subtitles:
-   `POST /api/v1/media/files?name=<file>`, or `import_media_from_url` for a file
-   that arrives within 20 seconds (`upload_media` takes at most 2 MiB).
+1. Upload the MP4, poster image and WebVTT subtitles separately using the
+   same file tools above. Keep all three version IDs.
 2. Approve the poster's `inline-rendition`, then save poster and subtitles with
    `set_video_companions` (or `PUT /api/v1/media/versions/{id}/video-companions`).
 3. Allow playback with `set_public_video` (or `PUT .../public-video`). A 422
@@ -152,6 +162,21 @@ in a field whose `reference_editor` is `video`:
    shared versions. Then save its `version_id` as the field's `reference_value`.
 
 Allowing playback makes the original file downloadable for visitors.
+
+### Download packages
+
+Use the `all` profile to work with media and downloads in one session.
+`create_download_bundle` combines two or more versions with distinct filenames
+into a private ZIP. Pass a ZIP name and `version_ids`. Use the resulting
+`version_id` with `read_media_file` or add it to a package.
+
+Create a private package with `create_download_package` using `label` and
+`version_ids`. Use `add_download_file` to attach another version. To publish
+an unrestricted package, read `get_download_package`, then pass `package_id`,
+the chosen `version_id` and the current `revision` as `expected_revision` to
+`set_public_download`. Verify `public_url` and `public_version_id` by reading
+the package again. To withdraw the link, use the latest revision and
+`withdraw: true` in place of `version_id`.
 
 ## 5. Approval Inbox & Safety Discipline
 
