@@ -7,7 +7,7 @@ Get Pressprout running locally or with Docker Compose. One static Go binary incl
 ## Prerequisites
 
 - **Database**: One fresh **PostgreSQL 17+**, **MySQL 8.4+**, or **MariaDB 11.4+** database.
-- **Go 1.27.5+** (only if building from source; prebuilt binaries have zero runtime dependencies).
+- **Go 1.27.5+** to build from source. Backups and restores use external database tools.
 - **Node.js 26** (only if editing and rebuilding the embedded Desk frontend in `admin/`).
 
 ---
@@ -107,7 +107,7 @@ Open:
 
 ## Option 3: Production with Docker Compose
 
-Use the same pinned image for both services, with `pressprout` on its PATH. Set `PRESSPROUT_IMAGE` to that image reference. Supply a database DSN reachable from both containers and make the data volume writable by the image user. Put the web service behind an HTTPS reverse proxy on the Compose network.
+Supply your own image built from the same revision for both services, with `pressprout` on its PATH. Set `PRESSPROUT_IMAGE` to that image reference. Supply a database DSN reachable from both containers and make the data volume writable by the image user. Put the web service behind an HTTPS reverse proxy on the Compose network.
 
 ```yaml
 services:

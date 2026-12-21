@@ -92,7 +92,7 @@ minimum SQL version alone does not establish that those integrations are ready.
    `verify` there. Confirm selected drafts and publications, native language
    links, roles, themes, media and queues survived. Exercise the documented
    recovery path and record elapsed time and resource requirements. The automated
-   [previous-release rehearsal](../README.md#rehearse-a-binary-upgrade) returns
+   [previous-release rehearsal](upgrades-and-deployment.md#rehearse-and-deploy) returns
    after the first release that follows the baseline; it will need designated
    exact artifacts.
 4. **Freeze production writers.** Put the reverse proxy/orchestrator into its
@@ -177,5 +177,5 @@ downgrade is blocked.
 Native restore invalidates copied sessions and holds uncertain mail. An API
 acceptance receipt does not establish delivery, and a restore cannot undo a mail
 or payment already accepted externally. Resolve those operations against their
-provider records. See [backup and restore](../README.md#back-up-and-restore-an-installation)
+provider records. See [backup and restore](guides/deployment-and-operations.md#consistent-backups--verified-restore)
 for the exact commands and the current retained-state checks.

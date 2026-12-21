@@ -58,7 +58,7 @@ in **Settings › Agents › Local client registration**—register via loopback
 registration (`POST /oauth/register`).
 
 Every configuration offers the agent scopes, refresh tokens and client ID metadata documents; the
-`agents` [built-in module](../README.md#turn-built-in-modules-on-and-off) decides whether any agent may connect; while it is off, `/mcp`, `/oauth/*` and the OAuth well-known documents answer 404 `module_disabled`. The authorization server metadata
+`agents` [built-in module](themes-and-modules.md#built-in-modules) decides whether any agent may connect; while it is off, `/mcp`, `/oauth/*` and the OAuth well-known documents answer 404 `module_disabled`. The authorization server metadata
 advertises `refresh_token` and `client_id_metadata_document_supported`, and an unauthenticated
 `/mcp` request answers 401 with `resource_metadata` and the agent `scope` list in
 `WWW-Authenticate`. The protected resource metadata names the same list in `scopes_supported`, so a

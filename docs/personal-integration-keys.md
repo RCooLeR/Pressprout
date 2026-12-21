@@ -4,7 +4,7 @@ Personal integration keys are owner-managed server-to-server credentials. A key 
 
 ## Issue and manage
 
-Integration keys are the `api-keys` [built-in module](../README.md#turn-built-in-modules-on-and-off), off by default on a new site. While it is off, key management and every call with a key answer 404 `module_disabled`.
+Integration keys are the `api-keys` [built-in module](themes-and-modules.md#built-in-modules), off by default on a new site. While it is off, key management and every call with a key answer 404 `module_disabled`.
 
 In Desk, open your profile's integration keys section. Only the owner can create, rotate or reduce a key. An operator may inspect bounded key metadata and revoke another owner's key from that user's detail; an operator cannot mint or rotate a credential for someone else. Existing session and CSRF requirements protect these lifecycle operations, and native storage rechecks the actual session, current actor grant, owner credential generation and restore epoch.
 
@@ -18,7 +18,7 @@ Single-session logout does not revoke an independent integration key. Recovery-a
 
 ## What a key may do
 
-A key's capabilities are the same 13 area capabilities as roles (see [Manage a teammate's site access](../README.md#manage-a-teammates-site-access)). The owner chooses them from their own; issuance refuses a capability the owner does not hold. Each machine operation needs one capability:
+A key's capabilities are the same 13 area capabilities as roles (see [Manage a teammate's site access](guides/security-and-access.md#1-roles-16-capabilities--scoped-grants)). The owner chooses them from their own; issuance refuses a capability the owner does not hold. Each machine operation needs one capability:
 
 | Capability | Operations |
 |---|---|
