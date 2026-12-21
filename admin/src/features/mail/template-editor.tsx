@@ -11,6 +11,9 @@ import {canonicalLocale, languageName, notificationTexts, placeholder, problemMe
 import {isStale, previewTemplate, problemCode, resetTemplate, saveTemplate, sendTemplateTest, templateCatalog, templateProblems, templateView} from "./mail-api";
 import type {TemplateCatalog, TemplatePreview, TemplateProblem, TemplateText, TemplateView} from "./mail-api";
 import {mailMessages} from "./mail-messages";
+import {designFromText, mjmlPrefix} from "./mail-design";
+import {MailDesigner} from "./mail-designer";
+import type {DesignerHandle} from "./mail-designer";
 import {templateHref} from "./template-list";
 import {ConfirmButton, DateTime, HtmlPreview} from "./ui/parts";
 
@@ -28,7 +31,7 @@ function testProblem(error: unknown): Message {
 }
 
 // Edit one notification's subject and message in one language. The preview renders the draft
-// with sample values on the server, as the plain text and the HTML part built from it.
+// with sample values on the server using the worker's two alternatives.
 export function TemplateEditor({notification, locale: requested, fallbackLocale, onDirty, onBusy}: {
   notification: string; locale: string; fallbackLocale: string; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
 }) {
@@ -47,10 +50,12 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
   const [pending, setPending] = useState(false);
   const [preview, setPreview] = useState<TemplatePreview>();
   const [part, setPart] = useState<"html" | "text">("html");
+  const [phone, setPhone] = useState(false);
   const [testID, setTestID] = useState<string>();
   const [newLocale, setNewLocale] = useState("");
   const subjectRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const designer = useRef<DesignerHandle>(null);
   const focused = useRef<Field>("body");
   const current = loaded?.attempt === attempt ? loaded : undefined;
   const view = current?.view;
@@ -96,6 +101,7 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
     <button type="button" className="rc-button" onClick={() => setAttempt(value => value + 1)}>{t("Retry")}</button>
   </>}</Notice></>;
 
+  const designed = draft.body.startsWith(mjmlPrefix);
   const shown = [...problems, ...(preview?.problems ?? [])].filter((problem, index, all) =>
     all.findIndex(other => other.field === problem.field && other.code === problem.code && other.variable === problem.variable) === index);
   const problemText = (problem: TemplateProblem) => t(problemMessage(problem.field, problem.code),
@@ -108,6 +114,10 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
   const insert = (name: string) => {
     const variable = view.variables.find(item => item.name === name);
     const field: Field = variable?.body_only ? "body" : focused.current;
+    if (designed && field === "body") {
+      designer.current?.insert(name);
+      return;
+    }
     const element = field === "subject" ? subjectRef.current : bodyRef.current;
     const value = draft[field];
     const start = element?.selectionStart ?? value.length, end = element?.selectionEnd ?? value.length;
@@ -229,23 +239,38 @@ export function TemplateEditor({notification, locale: requested, fallbackLocale,
             <FieldProblems id={`${ids}-subject-problems`} items={fieldProblems("subject").map(problemText)}/>
           </div>
           <div className="ps-mail-field">
-            <label htmlFor={`${ids}-body`}>{t("Message")}</label>
-            <textarea id={`${ids}-body`} ref={bodyRef} className="form-control ps-mail-body" value={draft.body} rows={12} lang={locale} disabled={pending}
-              aria-invalid={fieldProblems("body").length > 0} aria-describedby={`${ids}-body-help ${ids}-body-problems`}
-              onFocus={() => { focused.current = "body"; }} onChange={event => change("body", event.target.value)}/>
-            <p id={`${ids}-body-help`} className="ps-mail-note">{t("Plain text. A blank line starts a new paragraph; web addresses become links in the HTML version.")}</p>
+            {designed ? <MailDesigner ref={designer} disabled={pending} locale={locale} source={draft.body.slice(mjmlPrefix.length)}
+              links={view.variables.filter(item => item.name.endsWith("_link")).map(item => placeholder(item.name))}
+              onChange={source => change("body", mjmlPrefix + source)} onPlain={body => change("body", body)}
+              onFocus={() => { focused.current = "body"; }}/> : <>
+              <div className="ps-mail-design-head">
+                <label htmlFor={`${ids}-body`}>{t("Message")}</label>
+                <button type="button" className="rc-button" disabled={pending} onClick={() => {
+                  focused.current = "body";
+                  change("body", mjmlPrefix + designFromText(draft.body, draft.subject));
+                }}>{t("Design with MJML")}</button>
+              </div>
+              <textarea id={`${ids}-body`} ref={bodyRef} className="form-control ps-mail-body" value={draft.body} rows={12} lang={locale} disabled={pending}
+                aria-invalid={fieldProblems("body").length > 0} aria-describedby={`${ids}-body-help ${ids}-body-problems`}
+                onFocus={() => { focused.current = "body"; }} onChange={event => change("body", event.target.value)}/>
+              <p id={`${ids}-body-help`} className="ps-mail-note">{t("Plain text. A blank line starts a new paragraph; web addresses become links in the HTML version.")}</p>
+            </>}
             <FieldProblems id={`${ids}-body-problems`} items={fieldProblems("body").map(problemText)}/>
           </div>
         </PostBox>
         <PostBox title={t("Preview")}>
           <div className="ps-mail-preview-head">
             <span className="ps-mail-pill is-neutral">{t("Sample values")}</span>
+            {designed && part === "html" && <div className="ps-mail-segmented" role="group" aria-label={t("Preview")}>
+              <button type="button" aria-pressed={!phone} onClick={() => setPhone(false)}>{t("Desktop preview")}</button>
+              <button type="button" aria-pressed={phone} onClick={() => setPhone(true)}>{t("Phone preview")}</button>
+            </div>}
             <div className="ps-mail-segmented" role="group" aria-label={t("Preview part")}>
               <button type="button" aria-pressed={part === "html"} onClick={() => setPart("html")}>{t("HTML")}</button>
               <button type="button" aria-pressed={part === "text"} onClick={() => setPart("text")}>{t("Plain text")}</button>
             </div>
           </div>
-          {preview ? <div className="ps-mail-preview" aria-live="polite">
+          {preview ? <div className={`ps-mail-preview${designed && part === "html" && phone ? " is-phone" : ""}`} aria-live="polite">
             <p className="ps-mail-preview-subject"><strong>{t("Subject:")}</strong> <span lang={locale}>{preview.subject}</span></p>
             {part === "html" ? <HtmlPreview html={preview.html} label={t("HTML preview")} lang={locale}/>
               : <pre className="ps-mail-preview-text" lang={locale}>{preview.text}</pre>}

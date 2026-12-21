@@ -18,13 +18,12 @@ type directTransport struct {
 }
 
 func (d *directTransport) send(ctx context.Context, claim storage.MailClaim, beforeSubmit func(context.Context) error) (outcome, error) {
-	body, result := deliveryBody(claim.Intent, d.recoveryKey)
+	body, result := deliveryParts(claim.Intent, d.recoveryKey)
 	if result.state != "" {
 		return result, nil
 	}
-	claim.Intent.Body = body
 	var message bytes.Buffer
-	if err := writeMessage(&message, claim, claim.Intent.From); err != nil || message.Len() > directmail.MaxMessageBytes {
+	if err := writeMessage(&message, claim, claim.Intent.From, body); err != nil || message.Len() > directmail.MaxMessageBytes {
 		return outcome{state: "failed", code: "direct_message"}, nil
 	}
 	options := d.options

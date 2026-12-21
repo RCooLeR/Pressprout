@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -265,7 +266,17 @@ func (a *API) previewMailTemplate(w http.ResponseWriter, r *http.Request, p acce
 	text := in.text()
 	problems := n.Validate(text)
 	subject, body := n.Render(text, a.sampleValues(n))
-	writeJSON(w, http.StatusOK, map[string]any{"subject": subject, "text": body, "html": templates.HTML(body, locale),
+	var parts templates.Parts
+	// Substitution can turn a forbidden attribute into an otherwise valid
+	// URL. Only preview a design that passed validation before substitution.
+	if len(problems) == 0 || !strings.HasPrefix(text.Body, templates.MJMLPrefix) {
+		var err error
+		parts, err = templates.MessageParts(body, locale)
+		if err != nil {
+			problems = append(problems, templates.Problem{Field: "body", Code: "invalid-mjml"})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"subject": subject, "text": parts.Text, "html": parts.HTML,
 		"problems": append([]templates.Problem{}, problems...)})
 }
 

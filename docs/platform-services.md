@@ -76,6 +76,14 @@ Built-in schedules must run on quiet sites without visitor traffic. Record due i
 
 ## Mail and forms
 
+### Design a notification email
+
+Open **Tools → Mail → Templates**, choose a notification and language, then select **Design with MJML**. Each paragraph becomes a text block. A link variable on its own becomes a button with the current subject as its starting label. Click a block to edit it. Drag the handle or use the arrows to reorder it. Switching to **MJML** shows the source of the same draft. **Convert to plain text** removes the layout and images after confirmation.
+
+Use **Preview** to check the desktop, phone and plain-text versions with sample values. The desk shows alt text in place of remote images. **Send test** sends the draft through the queue to your own recovery address so you can check it in an email client. **Save template** applies it to future messages in that language. Update the server and all workers before enabling designs so older workers never send MJML as text. See the [supported blocks and attributes](storage.md#mail-templates-and-worker-reports).
+
+### Queue and delivery
+
 The mail service accepts a message intent with an idempotency key, template version, destination, sender identity, locale and initiating action. Record only the message data required for delivery, with restricted access and expiry. SMTP connections and provider API credentials resolve from operator-managed secret references. Select transport using the sender route and default connection. Provide test/simulation mode, a redacted attempt history and a controlled resend operation. Full message content, when retained, requires separate permissions and retention.
 
 The SMTP worker records the selected connection key when it leases an intent, before contacting the relay. One attempt opens one connection. A bare sender mailbox can select a dedicated connection. Unmatched senders use the default. When the default reports a retryable failure, the next due attempt uses its configured fallback. A dedicated connection can opt into the same fallback. A connection-specific From override changes the visible sender and can also set the bounce address. A worker with a routes file or SMTP settings loads them and their credentials at startup; restarting with a revised configuration changes future attempts. A worker without them delivers through the site's versioned routes document, edited in the desk, and reloads it when its version changes; credentials stay as references to files on each worker host and never enter the database. Historical attempts retain the keys they used. [Configure sender routing](../README.md#route-mail-by-sender)
@@ -91,7 +99,7 @@ Notifications are queued in the transaction of the change they report and sent f
 
 The **Mail** desk and CLI expose a site-scoped queue with keyset pagination. A message detail reads its status, up to 20 recent transport attempts and up to 20 operator decisions in one database snapshot. A desk reconciliation checks the reviewed attempt number under the same lock that records the decision. Unknown acceptance requires an explicit resolution. An acknowledged resend retains the original Message-ID. After a native restore, queued and leased deliveries from the snapshot stay on hold until individually reconciled. [Operator commands](../README.md#route-mail-by-sender)
 
-The built-in generic SMTP transport uses Go's SMTP client, explicit TLS configuration and quoted-printable plain text. Provider API adapters and inbound delivery notifications are additional compatibility targets. Incoming provider events will need signature verification and durable deduplication. [FluentSMTP settings](https://docs.fluentsmtp.com/fluentsmtp-settings)
+The built-in generic SMTP transport uses Go's SMTP client, explicit TLS configuration and quoted-printable plain text and HTML in a multipart message. Direct delivery, SMTP, Postmark, Mailgun, SendGrid and SES use the same two alternatives as the preview. [Mail renderer](../internal/mail/templates/mjml.go)
 
 Public forms reference versioned field definitions, a constrained set of writable fields and named actions. On submit, enforce rate and size limits, validate on the server, and apply the form's declared authority. A public form that creates a submission must have no implicit authority to publish an article. Use a submission ID to prevent repeated execution after a browser retry. Store a submission and its action intents together, then send notifications through the outbox. [ACF Extended forms](https://www.acf-extended.com/features/modules/forms)
 

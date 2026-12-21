@@ -83,7 +83,11 @@ func TestWriteMessageKeepsTextAndHTMLPartsTogether(t *testing.T) {
 	claim := storage.MailClaim{MailStatus: storage.MailStatus{ID: uuid.New(), CreatedAt: time.Now().UTC()},
 		Intent: storage.MailIntent{From: "sender@example.test", To: "recipient@example.test", Subject: "Відновлення", Locale: "uk",
 			Body: "Привіт <b>&\n\nhttps://desk.example/admin/#reset-password=abc"}}
-	if err := writeMessage(&out, claim, claim.Intent.From); err != nil {
+	rendered, result := deliveryParts(claim.Intent, nil)
+	if result.state != "" {
+		t.Fatal(result)
+	}
+	if err := writeMessage(&out, claim, claim.Intent.From, rendered); err != nil {
 		t.Fatal(err)
 	}
 	message, err := mail.ReadMessage(&out)
