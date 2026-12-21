@@ -252,7 +252,13 @@ func (h *downloadHandler) deliver(w *downloadWriter, r *http.Request, asset stor
 			return
 		}
 	}
-	w.Header().Set("Content-Type", asset.ContentType)
+	// APKs are detected as ZIPs. Give Android the installer type at delivery
+	// time so existing file versions work without changing their metadata.
+	contentType := asset.ContentType
+	if contentType == "application/zip" && strings.HasSuffix(strings.ToLower(asset.Name), ".apk") {
+		contentType = "application/vnd.android.package-archive"
+	}
+	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Disposition", disposition)
 	w.Header().Set("ETag", `"`+asset.Checksum+`"`)
 	// ServeContent supplies RFC range/HEAD behavior only after entitlement has
