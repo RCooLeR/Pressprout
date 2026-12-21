@@ -62,6 +62,8 @@ jobs:
         if: github.event_name == 'schedule'
         shell: pwsh
         run: ./scripts/test-admin.ps1 -ArtifactDir $env:RUNNER_TEMP -BrowserChannel chrome
+      - name: Build, unpack and verify the Linux candidate
+        run: PRESSPROUT_TEST_LINUX_PACKAGE=1 go test -count=1 -run '^TestLinuxPackage$' ./internal/app
       - run: go vet ./...
       - run: go test -race ./...
   databases:

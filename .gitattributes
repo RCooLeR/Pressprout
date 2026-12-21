@@ -1,6 +1,8 @@
 # Bytes the Go binary embeds stay LF in every checkout, whatever core.autocrlf says: the
 # generated desk bundle (so the CI dist check and Windows builds agree) and the visual theme
 # (whose release digest and templates are checked byte for byte).
+scripts/package-linux.sh text eol=lf
+scripts/release.Dockerfile text eol=lf
 scripts/test-postgres.sh text eol=lf
 scripts/storage-fresh.txt text eol=lf
 admin/dist/**/*.js text eol=lf
