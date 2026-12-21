@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
@@ -195,6 +194,7 @@ func HandlerWithBundle(bundle *Bundle) http.Handler {
 		return Handler()
 	}
 	stock := Handler()
+	var encodings assetEncodings
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		setNoCacheHeaders(w)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -218,7 +218,7 @@ func HandlerWithBundle(bundle *Bundle) http.Handler {
 				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			}
 			w.Header().Set("Link", `</admin/third-party-licenses.txt>; rel="license"`)
-			http.ServeContent(w, r, path, time.Time{}, bytes.NewReader(data))
+			encodings.serve(w, r, path, bytes.NewReader(data))
 			return
 		}
 		allowed := path == ""

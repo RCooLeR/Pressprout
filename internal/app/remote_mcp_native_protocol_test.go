@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/modules"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/kit/webauth/oauthserver"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/RCooLeR/Pressprout/internal/modules"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // TestRemoteMCPNativeProtocolContract uses a real host and native-format
@@ -234,7 +234,8 @@ func runNativeProtocolContract(t *testing.T, history bool) {
 			var previous map[string]any
 			must(json.Unmarshal(read["article"], &previous))
 			title := fmt.Sprintf("Saved with %s", version)
-			input := map[string]any{"title": title, "slug": previous["slug"], "body": previous["body"], "values": previous["values"], "term_ids": previous["term_ids"]}
+			input := previous
+			input["title"] = title
 			result := call(t, version, "save_draft", map[string]any{"if_match": tag, "draft": input}, false)
 			var saved map[string]any
 			must(json.Unmarshal(result["article"], &saved))

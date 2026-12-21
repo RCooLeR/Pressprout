@@ -20,7 +20,7 @@ type publicFormInput struct {
 
 // registerSiteConfigTools exposes site option pages, permalink bases,
 // operational settings (read-only), and the visual public form builder.
-func (s *Server) registerSiteConfigTools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}

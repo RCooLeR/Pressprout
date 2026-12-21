@@ -180,3 +180,11 @@ Drafts stay only in tab memory, keyed by exact site, actor, package ID/version/d
 `npm test` includes the independent tarball consumer and SDK contracts. `npm run test:sdk:host` additionally requires the cached Go/PostgreSQL Docker images and a local browser: it builds a separate Go module using public imports, embeds real consumer assets, and checks routes, RTL, keyboard access, exact values, readonly/missing widgets, conflict/session/module draft retention, and cancellation. Database metadata/context contracts run with `scripts/test-storage.ps1 -AdminExtensionOnly`; normal managed storage runs include them as well. This feature introduces no SQL schema migration.
 
 The shared commerce price-cart example also exports an OrderInspector for catalog 0.4 [prepared orders](commerce-orders.md). Its distinct view shows unresolved policies and an authoritative subtotal, with no sale confirmation or payment action.
+
+## Browser caching
+
+The Desk serves content-hashed JavaScript chunks as immutable for one year. Build a new
+chunk name whenever its bytes change, including in a custom bundle. Stable entry points,
+HTML and errors use `no-store`. The embedded and custom handlers support gzip for
+JavaScript and CSS and vary those responses by `Accept-Encoding`. Byte ranges use
+the uncompressed representation.

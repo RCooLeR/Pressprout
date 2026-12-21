@@ -57,3 +57,32 @@ func TestSaveArticleReadsArticleShape(t *testing.T) {
 		t.Fatal("explicit clear was lost")
 	}
 }
+
+func TestArticleChanges(t *testing.T) {
+	id, term := uuid.New(), uuid.New()
+	snapshot := storage.Snapshot{Title: "Old", Slug: "stable", Body: json.RawMessage(`[{"n":9007199254740993}]`), TermIDs: []uuid.UUID{term}, Values: []storage.FieldValue{{}}}
+	parse := func(fields string) (saveArticleInput, *toolProblem) {
+		return parseSaveArticle([]byte(`{"content_id":"` + id.String() + `","if_match":"v",` + fields + `}`))
+	}
+	in, problem := parse(`"changes":{"title":"New"}`)
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	d := in.apply(snapshot)
+	if d.Title != "New" || d.Slug != snapshot.Slug || string(d.Body) != string(snapshot.Body) || len(d.Values) != 1 || len(d.TermIDs) != 1 || d.TermIDs[0] != term || d.FeaturedImage.VersionID != nil || d.LayoutKey != nil || d.ModuleOverrides != nil {
+		t.Fatal("partial edit lost fields")
+	}
+	in, problem = parse(`"changes":{"term_ids":[],"values":[],"featured_image_version_id":null,"layout_key":""}`)
+	if problem != nil {
+		t.Fatal(problem)
+	}
+	d = in.apply(snapshot)
+	if len(d.TermIDs) != 0 || len(d.Values) != 0 || d.FeaturedImage.VersionID == nil || *d.FeaturedImage.VersionID != uuid.Nil || d.LayoutKey == nil || *d.LayoutKey != "" {
+		t.Fatal("explicit clear lost")
+	}
+	for _, fields := range []string{`"changes":{}`, `"changes":{"version":2}`, `"changes":{"title":"New"},"draft":{}`, `"changes":{"term_ids":["bad"]}`} {
+		if _, p := parse(fields); p == nil || p.Code != "invalid_input" {
+			t.Errorf("accepted %s", fields)
+		}
+	}
+}

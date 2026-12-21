@@ -84,6 +84,38 @@ func TestVideoMCPContract(t *testing.T) {
 	if reply.Code != 200 || json.Unmarshal(reply.Body.Bytes(), &token) != nil {
 		t.Fatal("token exchange refused")
 	}
+	for _, profile := range []string{"all", "editorial", "ops", "builder"} {
+		endpoint := origin + "/mcp?profile=" + profile
+		list := func(method string) map[string]bool {
+			t.Helper()
+			body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method + "/list", "params": map[string]any{}})
+			must(err)
+			r := httptest.NewRequest("POST", endpoint, bytes.NewReader(body))
+			r.Header.Set("Authorization", "Bearer "+token.AccessToken)
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Accept", "application/json, text/event-stream")
+			r.Header.Set("MCP-Protocol-Version", "2025-11-25")
+			w := httptest.NewRecorder()
+			remote.Handler().ServeHTTP(w, r)
+			var reply struct{ Result map[string]json.RawMessage }
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &reply) != nil || reply.Result[method] == nil {
+				t.Fatalf("%s %s: HTTP %d %s", profile, method, w.Code, w.Body)
+			}
+			var rows []struct{ Name string }
+			must(json.Unmarshal(reply.Result[method], &rows))
+			names := map[string]bool{}
+			for _, item := range rows {
+				names[item.Name] = true
+			}
+			t.Logf("content + media %s %s: %d entries, %d bytes", profile, method, len(names), w.Body.Len())
+			return names
+		}
+		tools, prompts := list("tools"), list("prompts")
+		editorial := profile == "all" || profile == "editorial"
+		if tools["get_article"] != editorial || tools["save_article"] != editorial || prompts["draft-article"] != tools["createDraft"] || prompts["translate-article"] && !tools["createTranslation"] {
+			t.Fatalf("%s: inconsistent tool and prompt discovery", profile)
+		}
+	}
 	call := func(name string, args map[string]any, refusal string) map[string]any {
 		t.Helper()
 		body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": name, "arguments": args}})
@@ -98,8 +130,9 @@ func TestVideoMCPContract(t *testing.T) {
 		var out struct {
 			Error  json.RawMessage
 			Result struct {
-				IsError bool
-				Content []struct{ Text string }
+				IsError           bool
+				StructuredContent map[string]any
+				Content           []struct{ Text string }
 			}
 		}
 		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || len(out.Error) != 0 || len(out.Result.Content) != 1 {
@@ -108,6 +141,9 @@ func TestVideoMCPContract(t *testing.T) {
 		text := out.Result.Content[0].Text
 		if out.Result.IsError != (refusal != "") || !strings.Contains(text, refusal) {
 			t.Fatalf("%s: %s, want refusal %q", name, text, refusal)
+		}
+		if name == "save_article" && refusal != "" && out.Result.StructuredContent["code"] == nil {
+			t.Fatal("missing structured article error")
 		}
 		var result map[string]any
 		if refusal == "" {
@@ -161,6 +197,18 @@ func TestVideoMCPContract(t *testing.T) {
 	article = read["article"].(map[string]any)
 	if article["title"] != "Film lesson" || article["slug"] != "film" || article["published_revision"] != nil || read["etag"] != updated["etag"] {
 		t.Fatal("saving the read article did not preserve the draft")
+	}
+	brief := call("get_article", map[string]any{"content_id": draft.ContentID, "view": "summary"}, "")
+	if brief["etag"] != read["etag"] || brief["article"] != nil || brief["summary"].(map[string]any)["title"] != "Film lesson" {
+		t.Fatal("incorrect summary")
+	}
+	partial := map[string]any{"content_id": draft.ContentID, "if_match": brief["etag"], "changes": map[string]any{"title": "Short edit"}}
+	receipt := call("save_article", partial, "")
+	call("save_article", partial, "conflict")
+	read = call("get_article", map[string]any{"content_id": draft.ContentID}, "")
+	article = read["article"].(map[string]any)
+	if receipt["article"] != nil || receipt["etag"] != read["etag"] || article["title"] != "Short edit" || article["slug"] != "film" || article["published_revision"] != nil {
+		t.Fatal("partial edit changed the wrong fields")
 	}
 	save := func(version string) map[string]any {
 		return map[string]any{"content_id": draft.ContentID.String(), "if_match": read["etag"], "draft": map[string]any{

@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"time"
 )
 
 //go:embed index.html dist social
@@ -19,7 +18,8 @@ var Assets embed.FS
 var deskRoute = regexp.MustCompile(`^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$`)
 
 // setNoCacheHeaders prevents browsers, CDNs and shared proxies from storing any
-// admin desk document, script, stylesheet, chunk or error response.
+// Desk documents, stable asset names or errors. Successful versioned scripts
+// override these headers at response time.
 func setNoCacheHeaders(w http.ResponseWriter) {
 	h := w.Header()
 	h.Set("Cache-Control", "private, no-store")
@@ -30,6 +30,7 @@ func setNoCacheHeaders(w http.ResponseWriter) {
 
 // Handler serves the editorial application under /admin/.
 func Handler() http.Handler {
+	var encodings assetEncodings
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		setNoCacheHeaders(w)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -83,6 +84,6 @@ func Handler() http.Handler {
 		default:
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		}
-		http.ServeContent(w, r, file, time.Time{}, stream)
+		encodings.serve(w, r, strings.TrimPrefix(file, "dist/"), stream)
 	})
 }

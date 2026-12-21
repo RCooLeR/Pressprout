@@ -11,7 +11,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
 )
 
-func (s *Server) registerBackupTools(server *mcp.Server, c caller) {
+func (s *Server) registerBackupTools(server toolRegistrar, c caller) {
 	if s.BackupJobs == nil {
 		return
 	}

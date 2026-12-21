@@ -35,7 +35,10 @@ func TestM4ResourcesAndPrompts(t *testing.T) {
 
 	mcpSrv := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Capabilities: statelessCapabilities()})
 	srv.registerResources(mcpSrv, caller{}, adminGrant, allModules)
-	srv.registerPrompts(mcpSrv, adminGrant, allModules)
+	srv.registerPrompts(mcpSrv, adminGrant, map[string]bool{
+		"createDraft": true, "get_article": true, "listTranslations": true, "createTranslation": true, "save_article": true,
+		"getSEOOverview": true, "list_not_found_report": true, "getSiteHealth": true,
+	})
 
 	ctx := context.Background()
 	ct, st := mcp.NewInMemoryTransports()
@@ -223,5 +226,20 @@ func TestM4ModuleMCPBridge(t *testing.T) {
 	_ = json.Unmarshal(raw, &decoded)
 	if problems := strictSchemaProblems(decoded, tools[0].Name); len(problems) > 0 {
 		t.Fatalf("non-strict schema for module tool: %v", problems)
+	}
+}
+
+func TestProfileURLs(t *testing.T) {
+	for _, profile := range []mcpProfile{profileAll, profileEditorial, profileBuilder, profileOps} {
+		req := httptest.NewRequest(http.MethodPost, "/mcp?profile="+string(profile), nil)
+		req.Header.Set("X-Pressprout-MCP-Profile", "ops")
+		if !validProfileQuery(req) || parseMCPProfile(req) != profile {
+			t.Errorf("URL profile %s ignored", profile)
+		}
+	}
+	for _, query := range []string{"?", "?profile=no", "?profile=ops&profile=editorial", "?profile=ops&foo=bar"} {
+		if validProfileQuery(httptest.NewRequest(http.MethodPost, "/mcp"+query, nil)) {
+			t.Errorf("accepted %s", query)
+		}
 	}
 }

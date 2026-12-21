@@ -94,7 +94,7 @@ func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte, receiptOnly 
 // registerSchemaAndDesignTools exposes content-type schema authoring and
 // theme/visual site design inspection and saving. High-impact mutations route
 // through the desk Approval Inbox when direct execution is disabled.
-func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, grant callerGrant, direct bool) {
+func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, grant callerGrant, direct bool) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}

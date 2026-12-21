@@ -86,6 +86,13 @@ generation and immediately invalidates the old generation. The separate
 `--remote-mcp-allow-loopback-http` serve flag and `--allow-loopback-http` configure flag permit an
 HTTP loopback desk origin for local development; do not use them for remote deployments.
 
+## Tool discovery
+
+Connect to `/mcp` for the full tool list. To focus on one workflow without configuring
+headers, use `/mcp?profile=editorial`, `/mcp?profile=builder` or `/mcp?profile=ops`.
+The URL overrides `X-Pressprout-MCP-Profile`. The OAuth resource identifier remains
+the origin plus `/mcp`. Prompts reflect the tools available on this connection.
+
 ## Agent connections
 
 An agent connection acts for one user. Its rights on every call are the user's current role
@@ -286,7 +293,19 @@ which rule the request broke.
 
 ## Editing a site article
 
-Use `listArticles` to find the ID and `get_article` to read it. When `can_edit` is true, copy the
+For a small change, use `listArticles` to find the ID. Pass that `content_id` and
+`"view": "summary"` to `get_article`. The summary skips the body. Use the returned
+ID and exact `etag` in `save_article`, for example
+
+```json
+{"content_id":"2e1db650-118b-43e0-8da1-22e703d19482","if_match":"\"7\"","changes":{"title":"Planting in April"}}
+```
+
+A partial save returns a compact `summary` and the new `etag`. Omitted fields remain
+unchanged. Providing `body`, `values` or `term_ids` replaces that entire field.
+Send `[]` to clear a list. Use either `changes` or `draft` in a save.
+
+For a complete edit, call `get_article` with its default view. When `can_edit` is true, copy the
 returned `article` object into `save_article.draft`, change only the fields you intend to edit
 and send its `content_id` as the outer `content_id`. Copy the exact `etag` string, including
 the quotes inside it, into `if_match`. The saved article and its new ETag come back together.
@@ -296,6 +315,12 @@ The writable keys are `title`, `slug`, `body`, `values`, `term_ids`, `layout_key
 echoed unchanged. Preserve the complete document, term list and custom fields. Omit a featured
 image to keep it or send null to clear it. A conflict calls for reading the latest draft and
 reapplying the edit. Saving never publishes.
+
+The text result remains available to every client. Article edit errors also include
+`structuredContent` with a code and retry guidance. For `invalid_input`, correct the
+reported JSON pointer when present. For `stale_version`, read the current draft before
+applying changes. For `unknown_outcome`, check whether the change already took effect
+before sending another write.
 
 ## Native saved-article tools
 
@@ -319,7 +344,8 @@ restore, private-media delivery or referenced-article read access.
 
 The new tools are get_saved_article (empty argument object) and save_draft. The read result is one JSON
 text object containing article and its strong etag. Copy that exact etag into the save tool's if_match
-string and supply the native editable draft object. There is no model-supplied site, actor or article
+string. Supply the edited article as `draft` or pass just the fields to edit as `changes`, as in
+[editing a site article](#editing-a-site-article). There is no model-supplied site, actor or article
 selector. The same native parser, field merge, current role/schema projection, layout validation and
 version CAS used by Desk govern the save. New references stay within the selected article's scope;
 private-media selection is not inherited from an operator owner. Existing unchanged references retain

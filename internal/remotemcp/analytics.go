@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/RCooLeR/consent"
 	"github.com/google/uuid"
@@ -24,17 +26,17 @@ import (
 )
 
 type analyticsInput struct {
-	From            string `json:"from,omitempty"`
-	To              string `json:"to,omitempty"`
-	Locale          string `json:"locale,omitempty"`
-	Sort            string `json:"sort,omitempty"`
-	Report          string `json:"report,omitempty"`
-	ContentID       string `json:"content_id,omitempty"`
-	Cursor          string `json:"cursor,omitempty"`
-	IfMatch         string `json:"if_match,omitempty"`
-	Page            int    `json:"page,omitempty"`
-	PerPage         int    `json:"per_page,omitempty"`
-	Limit           int    `json:"limit,omitempty"`
+	From            string  `json:"from,omitempty"`
+	To              string  `json:"to,omitempty"`
+	Locale          string  `json:"locale,omitempty"`
+	Sort            string  `json:"sort,omitempty"`
+	Report          string  `json:"report,omitempty"`
+	ContentID       string  `json:"content_id,omitempty"`
+	Cursor          string  `json:"cursor,omitempty"`
+	IfMatch         string  `json:"if_match,omitempty"`
+	Page            int     `json:"page,omitempty"`
+	PerPage         int     `json:"per_page,omitempty"`
+	Limit           int     `json:"limit,omitempty"`
 	NotFoundMonitor *bool   `json:"not_found_monitor,omitempty"`
 	ExcludedIPs     *string `json:"excluded_ips,omitempty"`
 }
@@ -54,11 +56,12 @@ func analyticsInputFields(operation string) (map[string]any, []string) {
 	var required []string
 	switch operation {
 	case "getAnalyticsOverview", "getAnalyticsArticle", "listAnalyticsArticles", "listAnalyticsListings", "listAnalyticsReferrers", "listAnalyticsSearches", "exportAnalytics":
-		stringField("from", "to")
+		fields["from"] = map[string]any{"type": "string", "format": "date", "description": "Inclusive site date YYYY-MM-DD. Defaults to 29 days before the end date."}
+		fields["to"] = map[string]any{"type": "string", "format": "date", "description": "Inclusive site date YYYY-MM-DD. Defaults to today."}
 	}
 	switch operation {
 	case "getAnalyticsArticle":
-		stringField("content_id")
+		fields["content_id"] = map[string]any{"type": "string", "format": "uuid"}
 		required = []string{"content_id"}
 	case "listAnalyticsArticles":
 		stringField("locale")
@@ -111,7 +114,27 @@ func parseAnalyticsInput(operation string, raw []byte) (analyticsInput, analytic
 	return *input, q, nil
 }
 
+func analyticsDateProblem(q analyticsservice.Query) *toolProblem {
+	if q.FromPresent {
+		if _, err := time.Parse(time.DateOnly, q.From); err != nil {
+			return inputProblem("/from", "Use a real start date in YYYY-MM-DD format.")
+		}
+	}
+	if q.ToPresent {
+		if _, err := time.Parse(time.DateOnly, q.To); err != nil {
+			return inputProblem("/to", "Use a real end date in YYYY-MM-DD format.")
+		}
+	}
+	if q.FromPresent && q.ToPresent && q.From > q.To {
+		return inputProblem("/to", "The end date must be on or after the start date.")
+	}
+	return nil
+}
+
 func analyticsToolResult[T any](ctx context.Context, s *Server, result analyticsservice.Result[T], err error) (*mcp.CallToolResult, error) {
+	if errors.Is(err, analyticsservice.ErrRange) {
+		return inputProblem("/from", "Choose dates that overlap the available reporting period.").result(), nil
+	}
 	if err != nil {
 		return toolFailure("The analytics operation is unavailable or its arguments are invalid."), nil
 	}
@@ -138,7 +161,11 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 	}
 	in, q, err := parseAnalyticsInput(operation, req.Params.Arguments)
 	if err != nil {
-		return toolFailure("Invalid tool arguments."), nil
+		fields, required := analyticsInputFields(operation)
+		return invalidArguments(req.Params.Arguments, fields, required, "Invalid analytics arguments."), nil
+	}
+	if problem := analyticsDateProblem(q); problem != nil {
+		return problem.result(), nil
 	}
 	service := analyticsservice.Service{Store: s.Store, HostID: s.HostID}
 	switch operation {
@@ -154,7 +181,7 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 	case "getAnalyticsArticle":
 		id, err := uuid.Parse(in.ContentID)
 		if err != nil || id == uuid.Nil || id.String() != in.ContentID {
-			return toolFailure("Invalid content_id."), nil
+			return inputProblem("/content_id", "Pass the article UUID as content_id.").result(), nil
 		}
 		r, err := service.Article(ctx, a, id, q)
 		return analyticsToolResult(ctx, s, r, err)
@@ -224,26 +251,7 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 // key. Tools follow the caller's current capabilities; an agent without
 // direct execution asks for approval instead of publishing.
 func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, grant callerGrant, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
-	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions, PageSize: 250, Capabilities: statelessCapabilities()})
-	s.attachObservability(server, "agent")
-	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
-		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
-			result, err := next(ctx, method, request)
-			if method != "tools/list" || err != nil {
-				return result, err
-			}
-			current, err := s.callerOperations(ctx, remote)
-			if err != nil || current != operations {
-				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
-			}
-			list, ok := result.(*mcp.ListToolsResult)
-			if !ok {
-				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
-			}
-			list.Cacheable = mcp.Cacheable{CacheScope: "private", TTLMs: 0}
-			return list, nil
-		}
-	})
+	catalog := &toolCatalog{names: map[string]bool{}}
 	modules := s.Store.Modules(r.Context())
 	profile := parseMCPProfile(r)
 	for _, route := range machineops.PerCallRoutes() {
@@ -427,6 +435,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 			fields, required = revisionRestorationFields()
 			description = "Restore one immutable retained revision as a new draft using the current strong item version. Requires exact restore permission and current draft read/edit rights. Preserves current protected fields and native historical reference/media retention without granting delivery rights. Never publishes or changes schedules. Check the current draft before retrying an unknown outcome."
 		}
+		if help := operationHelp[route.ID]; help != "" {
+			description = help
+		}
 		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": fields}
 		if len(required) > 0 {
 			schema["required"] = required
@@ -434,7 +445,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		if storage.AgentNeedsApproval(route.ID) && !direct {
 			description = "Ask for " + route.ID + ": this creates a request in the desk approval inbox with these exact arguments, and a person who holds the needed capability decides. Returns a pending request_id; check it with get_approval_request. " + description
 		}
-		server.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		catalog.AddTool(&mcp.Tool{Name: route.Tool, Description: description, InputSchema: schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.Effect != "write", OpenWorldHint: new(route.ID == "deleteTaxonomyTerm" || route.ID == "trashArticle" || route.ID == "publish" || route.ID == "unpublish" || route.ID == "schedule" || route.ID == "cancelSchedule" || route.ID == "setSiteSEOSettings")}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if route.ID == "restoreRevision" {
 				return s.restoreRevisionTool(ctx, remote, req)
 			}
@@ -556,29 +567,53 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		})
 	}
 	if profile.includesEditorial() {
-		s.registerAgentTools(server, remote, operations, mediaAllowed, modules)
-		s.registerMediaWorkflowTools(server, remote, grant)
-		s.registerEditorialExtraTools(server, remote, grant, modules)
-		s.registerRedirectAnd404Tools(server, remote, grant, modules)
+		s.registerAgentTools(catalog, remote, operations, mediaAllowed, modules)
+		s.registerMediaWorkflowTools(catalog, remote, grant)
+		s.registerEditorialExtraTools(catalog, remote, grant, modules)
+		s.registerRedirectAnd404Tools(catalog, remote, grant, modules)
 	} else {
 		if !remote.personalKey() {
-			s.registerApprovalLookupTool(server, remote)
+			s.registerApprovalLookupTool(catalog, remote)
 		}
 		if profile.includesOps() {
-			s.registerBackupTools(server, remote)
+			s.registerBackupTools(catalog, remote)
+			s.registerNotFoundReport(catalog, remote, grant, modules)
 		}
 	}
 	if profile.includesBuilder() {
-		s.registerSiteStructureTools(server, remote, grant, modules)
-		s.registerSchemaAndDesignTools(server, remote, grant, direct)
-		s.registerSiteConfigTools(server, remote, grant, modules)
+		s.registerSiteStructureTools(catalog, remote, grant, modules)
+		s.registerSchemaAndDesignTools(catalog, remote, grant, direct)
+		s.registerSiteConfigTools(catalog, remote, grant, modules)
 	}
 	if profile.includesOps() {
-		s.registerOpsTools(server, remote, grant, modules, direct)
-		s.registerModuleMCPTools(r.Context(), server, remote, grant)
+		s.registerOpsTools(catalog, remote, grant, modules, direct)
+		s.registerModuleMCPTools(r.Context(), catalog, remote, grant)
+	}
+	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Instructions: instructions + catalog.instructions(profile), PageSize: 250, Capabilities: statelessCapabilities()})
+	s.attachObservability(server, "agent")
+	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
+			result, err := next(ctx, method, request)
+			if method != "tools/list" || err != nil {
+				return result, err
+			}
+			current, err := s.callerOperations(ctx, remote)
+			if err != nil || current != operations {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
+			}
+			list, ok := result.(*mcp.ListToolsResult)
+			if !ok {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "the approved operations are unavailable"}
+			}
+			list.Cacheable = mcp.Cacheable{CacheScope: "private", TTLMs: 0}
+			return list, nil
+		}
+	})
+	for _, item := range catalog.items {
+		server.AddTool(item.tool, item.handle)
 	}
 	s.registerResources(server, remote, grant, modules)
-	s.registerPrompts(server, grant, modules)
+	s.registerPrompts(server, grant, catalog.names)
 	mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: limit, DisableLocalhostProtection: true}).ServeHTTP(w, r)
 }
 
