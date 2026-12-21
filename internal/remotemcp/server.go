@@ -56,6 +56,7 @@ type Server struct {
 	Clients *ClientResolver
 	// PrivateFilesDir and ImageGeneration enable the agent media tools.
 	PrivateFilesDir string
+	MailFrom        string
 	ImageGeneration *imagegen.Service
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner

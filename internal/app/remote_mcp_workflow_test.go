@@ -3,22 +3,28 @@ package app
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/kit/webauth/oauthserver"
@@ -111,6 +117,7 @@ func workflowClient(t *testing.T) *mcp.ClientSession {
 	cfg := siteConfig{public: "https://public.example", admin: "https://desk.example", mailFrom: "site@workflow.test", privateFiles: t.TempDir(), themesDir: filepath.Join(dir, "themes"), remoteMCPFile: configFile}
 	handler, err := newSiteHandler(ctx, identity.SiteID, identity.HostID, store, registry, cfg)
 	must(err)
+	workflowMailWorker(t, store, identity.SiteID)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := mcp.NewClient(&mcp.Implementation{Name: "workflow-client", Version: "1"}, nil)
@@ -120,6 +127,79 @@ func workflowClient(t *testing.T) *mcp.ClientSession {
 	must(err)
 	t.Cleanup(func() { _ = cs.Close() })
 	return cs
+}
+
+// Run the normal mail worker with a one-message loopback SMTP sink. It
+// acknowledges only a test message for the fixture operator. The client
+// observes delivery solely through list_mail_queue.
+func workflowMailWorker(t *testing.T, store *storage.Store, site uuid.UUID) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	smtp, err := mail.NewSMTP(mail.SMTPConfig{Address: listener.Addr().String(), Mode: "plain", AllowLocalPlaintext: true})
+	if err != nil {
+		listener.Close()
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	var workers sync.WaitGroup
+	t.Cleanup(func() { cancel(); listener.Close(); workers.Wait() })
+	workers.Go(func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		proto := textproto.NewConn(conn)
+		_ = proto.PrintfLine("220 localhost")
+		for {
+			line, err := proto.ReadLine()
+			if err != nil {
+				return
+			}
+			switch {
+			case strings.HasPrefix(line, "EHLO "), strings.HasPrefix(line, "HELO "), strings.HasPrefix(line, "MAIL FROM:<site@workflow.test>"), line == "RCPT TO:<owner@workflow.test>":
+				_ = proto.PrintfLine("250 OK")
+			case line == "DATA":
+				_ = proto.PrintfLine("354 Proceed")
+				body, err := proto.ReadDotBytes()
+				if err != nil || len(body) == 0 {
+					return
+				}
+				_ = proto.PrintfLine("250 OK")
+			case line == "QUIT":
+				_ = proto.PrintfLine("221 Bye")
+				return
+			default:
+				_ = proto.PrintfLine("550 Unexpected envelope")
+				return
+			}
+		}
+	})
+	workers.Go(func() {
+		ticker := time.NewTicker(50 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				status, err := smtp.RunNext(ctx, store, site, uuid.Nil)
+				if ctx.Err() != nil {
+					return
+				}
+				if err != nil && !errors.Is(err, storage.ErrNotFound) {
+					t.Error("mail delivery worker failed")
+					return
+				}
+				if status.ID != uuid.Nil {
+					return
+				}
+			}
+		}
+	})
 }
 
 type workflowArgs = map[string]any
@@ -249,7 +329,32 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 		if w.call("get_mail_template", workflowArgs{"notification": m["notification"], "locale": "en"})["subject"] != mail["subject"] {
 			t.Fatal("mail template save was lost")
 		}
-		w.call("list_mail_queue", nil)
+		sample := workflowArgs{"notification": m["notification"], "locale": "en", "body": m["body"], "subject": "Unsaved test"}
+		if preview := w.call("preview_mail_template", sample); preview["subject"] != "Unsaved test" || len(preview["problems"].([]any)) != 0 {
+			t.Fatal("unsaved template did not render")
+		}
+		delete(sample, "body")
+		delete(sample, "subject")
+		preview := w.call("preview_mail_template", sample)
+		if preview["subject"] != mail["subject"] || !strings.Contains(preview["text"].(string), "https://desk.example/admin/#reset-password=sample-link-for-preview") || preview["html"] == "" {
+			t.Fatal("effective mail template did not render")
+		}
+		queued := w.call("send_test_email", sample)
+		deadline := time.Now().Add(6 * time.Second)
+		for {
+			items := w.call("list_mail_queue", nil)["items"].([]any)
+			if len(items) != 1 || items[0].(workflowArgs)["mail_id"] != queued["mail_id"] {
+				t.Fatal("missing or duplicate test message")
+			}
+			item := items[0].(workflowArgs)
+			if item["state"] == "accepted" && item["outcome_code"] == "smtp_250" {
+				break
+			}
+			if time.Now().After(deadline) || item["state"] == "failed" {
+				t.Fatalf("loopback delivery failed: %v / %v", item["state"], item["outcome_code"])
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
 	})
 	t.Run("Downloads", func(t *testing.T) { testMCPDownloads(t, cs) })
 	t.Run("Publishing", func(t *testing.T) {
