@@ -16,9 +16,9 @@ Pressprout takes familiar editorial ergonomics and reimagines what a publishing 
 | --- | --- |
 | **Single-Binary Go + 3 SQL Engines** | Static `CGO_ENABLED=0` binary embeds the Desk SPA & SQL migrations (see `pressprout version` for the target schema). Runs identically on **PostgreSQL 17+**, **MySQL 8.4+**, and **MariaDB 11.4+** — no Node.js, PHP, Python, or Redis required in production. |
 | **AI-Native & Zero-Config Remote MCP** | Standards-compliant `/mcp` endpoint with OAuth 2.1 + S256 PKCE, **180+ tools**, **8 MCP Resources**, **5 guided Prompts**, `X-Pressprout-MCP-Profile` filtering, opt-in loopback DCR, **9-operation Human Approval Inbox**, Compiled Module MCP Bridge, plus local **Ollama** writing/SEO, **`stable-diffusion.cpp`** illustrations, and **hybrid vector search**. |
-| **Security & Privacy First** | Built-in **Aegrail Gate** application firewall, offline MaxMind/DB-IP **GeoIP**, CIDR IP rules, **TOTP 2FA**, **OIDC SSO**, **16 role capabilities**, custom roles, scoped grants, Argon2id, strict `*_FILE` secret discipline, cookie-free **first-party analytics**, and **regional consent + vendor tags** (GA4, GTM, Ads, Clarity). |
+| **Security & Privacy First** | Built-in **Aegrail Gate** application firewall, offline MaxMind/DB-IP **GeoIP**, CIDR IP rules, **TOTP 2FA**, **OIDC SSO**, **16 role capabilities**, custom roles, scoped grants, PBKDF2-SHA256 (600,000 iterations), strict `*_FILE` secret discipline, cookie-free **first-party analytics**, and **regional consent + vendor tags** (GA4, GTM, Ads, Clarity). |
 | **Built-in Developer & Ops Stack** | Staff **Admin Bar**, per-user **In-Page Debug Bar** (SQL queries, N+1 alerts, cache, warnings), **Telescope Request Diagnostics**, **Error & Warning Log**, **Durable SQL Job Queue & Goroutine Workers** (`Tools › Queue`), **Outbound Signed Webhooks**, **Visual Form Builder**, **Audit Log + CSV export**, **Maintenance Mode**, **Consistent Backups**, and Prometheus `/metrics`. |
-| **Multilingual & Composable Layouts** | Native linked translation groups (`/` + `/<tag>/`), immutable revisions & side-by-side diffs, live multi-editor collaboration (presence, locks, merge), hierarchical **Page Tree & Site Sections**, reusable sections & block patterns, **Visual Theme Designer**, runtime Go `html/template` themes with `--watch-theme` live reload, and compiled Go modules (`pkg/extension` `1.3.0`). |
+| **Multilingual & Composable Layouts** | Native linked translation groups (`/` + `/<tag>/`), immutable revisions & side-by-side diffs, live multi-editor collaboration (presence, locks, merge), hierarchical **Page Tree & Site Sections**, reusable sections & block patterns, **Visual Theme Designer**, runtime Go `html/template` themes with `--watch-theme` live reload, and compiled Go modules (`pkg/extension` `1.4.0`). |
 | **Smooth WordPress & ACF On-Ramp** | Import WordPress WXR exports, compile **ACF** field groups & locations into native types, preserve media, menus, redirects, comments, and original WordPress RSS/Atom feed GUIDs. |
 
 ---
@@ -97,6 +97,18 @@ For product updates, offers or service notices, enable **Announcements** under *
 - [**CLI Reference**](docs/reference/cli-reference.md) · [**Configuration & Env Vars**](docs/reference/configuration.md) · [**API & MCP Reference**](docs/reference/api-and-mcp.md) · [**Built-in Modules & Capabilities**](docs/reference/modules-and-capabilities.md) · [**FAQ**](docs/reference/faq.md) · [**Glossary**](docs/reference/glossary.md)
 
 ---
+
+## Running the tests
+
+With the Go version in `go.mod`, run `go test ./...` from the repository root. Database contracts skip when their fixture is absent.
+
+On Linux with Bash 4+, PostgreSQL client tools and an existing disposable PostgreSQL database, set `PGHOST`, `PGPORT`, `PGUSER` and `PGDATABASE` for that database. Use the same connection settings for pgx and psql. Run one contract or omit the name for the full list in [storage-fresh.txt](scripts/storage-fresh.txt).
+
+```sh
+PRESSPROUT_TEST_DISPOSABLE=1 bash scripts/test-postgres.sh TestNavigationConcurrentFirstSaveContract
+```
+
+The runner creates and drops a fresh schema for each test. The database user needs permission to create schemas. Set `GOFLAGS=-race` to check concurrent access. The [matrix runner](scripts/test-storage.ps1) also exercises upgrades, backup and restore, MySQL and MariaDB.
 
 ## Building the Desk Frontend (Development)
 

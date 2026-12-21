@@ -6,11 +6,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/preview"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // PreviewLinks issues draft preview links held by agent connections.
@@ -42,7 +42,7 @@ func previewLinkErrorMessage(err error) string {
 
 // registerPreviewLinkTool adds create_preview_link: the desk's Preview button
 // for an agent connection, so the user can see a draft as the site renders it.
-func (s *Server) registerPreviewLinkTool(server *mcp.Server, c caller, service editorialservice.Service, annotations *mcp.ToolAnnotations) {
+func (s *Server) registerPreviewLinkTool(server toolRegistrar, c caller, service editorialservice.Service, annotations *mcp.ToolAnnotations) {
 	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"content_id"}, "properties": map[string]any{
 		"content_id": map[string]any{"type": "string", "format": "uuid"},
 		"revision":   map[string]any{"type": "integer", "minimum": 1, "description": "The revision to show; omit it for the current draft."},

@@ -42,7 +42,7 @@ func encodeCalendarCursor(item storage.EditorialCalendarItem) string {
 // registerEditorialExtraTools exposes per-locale writing guides, content
 // quality checks & policies, editorial calendar, content counts, recent edits,
 // and article reference usage.
-func (s *Server) registerEditorialExtraTools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 

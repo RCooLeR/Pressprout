@@ -126,6 +126,7 @@ func (s *Store) MeasurementPublicSetting(ctx context.Context, site, host uuid.UU
 	if err != nil {
 		return MeasurementSetting{}, PublishedItem{}, err
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return MeasurementSetting{}, PublishedItem{}, err
@@ -147,7 +148,7 @@ func (s *Store) MeasurementPublicSetting(ctx context.Context, site, host uuid.UU
 		return MeasurementSetting{}, PublishedItem{}, ErrNotFound
 	}
 	setting.Epoch = epoch
-	gate, err := s.readPublicGate(ctx, tx, site, host, normalized, nil, true)
+	gate, err := s.readPublicGate(ctx, tx, modules, site, host, normalized, nil, true)
 	if err != nil {
 		return MeasurementSetting{}, PublishedItem{}, err
 	}

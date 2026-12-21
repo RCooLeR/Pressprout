@@ -53,6 +53,8 @@ function serializeJSON(value: unknown, pretty: boolean, depth: number, canonical
   return JSON.stringify(value) ?? "null";
 }
 
+export const sessionExpired = "pressprout:session-expired";
+
 export async function api<T>(path: string, method = "GET", body?: unknown, version?: JSONInteger | string, signal?: AbortSignal, options?: {acceptLanguage?: string; onETag?: (tag: string | null) => void}): Promise<T> {
   const headers = new Headers({Accept: "application/json"});
   if (options?.acceptLanguage) headers.set("Accept-Language", options.acceptLanguage);
@@ -66,6 +68,9 @@ export async function api<T>(path: string, method = "GET", body?: unknown, versi
     catch (error) { if (response.ok) throw error; }
   }
   if (!response.ok) {
+    if (response.status === 401 && path !== "/session" && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(sessionExpired));
+    }
     const problem = payload as {detail?: string; title?: string} | null;
     throw new APIError(response.status, problem?.detail ?? problem?.title ?? `Request failed (${response.status}).`, payload);
   }

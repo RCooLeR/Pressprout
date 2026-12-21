@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // PublicSitePresentation contains the homepage, branding and date conventions a
@@ -25,6 +27,7 @@ func (s *Store) ReadPublicSitePresentation(ctx context.Context, site, host uuid.
 	if err != nil || canonical != locale || site == uuid.Nil || host == uuid.Nil {
 		return PublicSitePresentation{}, ErrInvalid
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return PublicSitePresentation{}, err
@@ -49,7 +52,7 @@ func (s *Store) ReadPublicSitePresentation(ctx context.Context, site, host uuid.
 	for _, entry := range settings.Locales {
 		if entry.Locale == locale {
 			result.SiteTitle, result.Tagline = entry.SiteProfile.SiteTitle, entry.SiteProfile.Tagline
-			result.HomepagePath, result.LatestArticles, err = s.publicHomepage(ctx, tx, site, host, settings, entry)
+			result.HomepagePath, result.LatestArticles, err = s.publicHomepage(ctx, tx, modules, site, host, settings, entry)
 			if err != nil {
 				return PublicSitePresentation{}, err
 			}
@@ -60,12 +63,12 @@ func (s *Store) ReadPublicSitePresentation(ctx context.Context, site, host uuid.
 }
 
 // Native routing checks explicit routes and password gates before Reading settings.
-func (s *Store) publicHomepage(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, settings ReadingSettings, entry HomepageLocale) (string, bool, error) {
+func (s *Store) publicHomepage(ctx context.Context, tx *sql.Tx, modules builtinmodules.Set, site, host uuid.UUID, settings ReadingSettings, entry HomepageLocale) (string, bool, error) {
 	root := "/"
 	if entry.Locale != settings.DefaultLocale {
 		root += entry.Locale
 	}
-	gate, err := s.readPublicGate(ctx, tx, site, host, root, nil, true)
+	gate, err := s.readPublicGate(ctx, tx, modules, site, host, root, nil, true)
 	if err == nil {
 		if settings.layout().Includes(gate.Item.Locale) {
 			return gate.Item.Path, false, nil

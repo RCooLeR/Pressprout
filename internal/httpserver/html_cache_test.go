@@ -339,7 +339,7 @@ func TestSiteProfileInvalidatesIndependentPublicCaches(t *testing.T) {
 }
 
 func TestHTMLCacheBoundsAndRecency(t *testing.T) {
-	c := newHTMLCache(2, 2500, 1536)
+	c := newHTMLCache(PublicCacheOptions{MaxEntries: 2, MaxBytes: 2500, MaxEntryBytes: 1536})
 	key := func(rev int64) htmlCacheKey {
 		return htmlCacheKey{PublicRenderGate: storage.PublicRenderGate{Item: storage.PublishedItem{Revision: rev}}}
 	}
@@ -366,7 +366,7 @@ func TestHTMLCacheBoundsAndRecency(t *testing.T) {
 }
 
 func TestHTMLCacheCoalescingSurvivesLeaderCancellation(t *testing.T) {
-	c := newHTMLCache(1, 8192, 4096)
+	c := newHTMLCache(PublicCacheOptions{MaxEntries: 1, MaxBytes: 8192, MaxEntryBytes: 4096})
 	started, release := make(chan struct{}), make(chan struct{})
 	key := htmlCacheKey{}
 	load := func(ctx context.Context) (representation, error) {
@@ -420,5 +420,34 @@ func TestPurgeSiteCacheCommitsBeforeClearing(t *testing.T) {
 	gen, cleared, err := PurgeSiteCache(t.Context(), f, f.site, f)
 	if err != nil || gen != 5 || cleared != 3 || !f.cleared {
 		t.Fatalf("purge returned %d, %d, %v", gen, cleared, err)
+	}
+}
+
+func TestHTMLCacheCapacity(t *testing.T) {
+	defaults := newHTMLCache(PublicCacheOptions{})
+	if defaults.maxEntries != 128 || defaults.maxBytes != 32<<20 || defaults.maxEntry != 512<<10 || cap(defaults.renderSlots) != 8 || defaults.maxFills != 64 {
+		t.Fatal("cache defaults changed")
+	}
+	cache := newHTMLCache(PublicCacheOptions{RenderSlots: 2, MaxFills: 1, MaxBytes: 8192})
+	if cap(cache.renderSlots) != 2 || cache.maxEntry != 8192 {
+		t.Fatal("cache overrides ignored")
+	}
+	started, release := make(chan struct{}), make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		_, _, err := cache.resolve(t.Context(), htmlCacheKey{fallback: "one"}, func(context.Context) (representation, error) {
+			close(started)
+			<-release
+			return representation{body: []byte("page")}, nil
+		})
+		done <- err
+	}()
+	<-started
+	_, decision, err := cache.resolve(t.Context(), htmlCacheKey{fallback: "two"}, func(context.Context) (representation, error) {
+		return representation{}, errors.New("unexpected second fill")
+	})
+	close(release)
+	if first := <-done; first != nil || !errors.Is(err, errRenderBusy) || decision != "busy" {
+		t.Fatalf("fills: %v, %s, %v", first, decision, err)
 	}
 }

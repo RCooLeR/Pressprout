@@ -1,6 +1,6 @@
 # Built-in consent
 
-Consent is the `consent` [built-in module](../README.md#turn-built-in-modules-on-and-off), off by default on a new site. While it is off, the banner, the policy and every vendor tag are absent and the consent routes answer 404 `module_disabled`. Turn it on in **Settings › Modules** or with `pressprout module enable --module consent`. The editor's "Enable consent controls" checkbox is that module: it shows checked, and saving with it cleared turns the module off.
+Consent is the `consent` [built-in module](themes-and-modules.md#built-in-modules), off by default on a new site. While it is off, the banner, the policy and every vendor tag are absent and the consent routes answer 404 `module_disabled`. Turn it on in **Settings › Modules** or with `pressprout module enable --module consent`. The editor's "Enable consent controls" checkbox is that module: it shows checked, and saving with it cleared turns the module off.
 
 Desk → Analytics → Consent configures visitor choices, localized notices, declared services, choice lifetime and receipt retention. Site-wide operators can edit these settings and inspect retained policy and consent history. Concurrent edits require reloading the current revision before saving.
 

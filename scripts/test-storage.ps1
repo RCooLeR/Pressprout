@@ -909,6 +909,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPWorkflowContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
                 }
@@ -1063,6 +1064,9 @@ try {
                     }
                     if ($fullRun) {
                         Invoke-ManagedDatabaseContract httpapi.test TestMailTemplatesHTTPContract -Required
+                        foreach ($freshTest in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'storage-fresh.txt')) {
+                            Invoke-ManagedDatabaseContract storage.test $freshTest -Required
+                        }
                         Invoke-ManagedDatabaseContract app.test TestResponsiveImagesHTTPContract -Required
                         Invoke-ManagedDatabaseContract storage.test TestPublicAggregateSnapshotContract -Required
                         Invoke-ManagedDatabaseContract app.test TestPublicAggregateViewsHTTPContract -RestoredTest TestPublicAggregateViewsRestored -Required
@@ -1217,6 +1221,8 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPWorkflowContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
 

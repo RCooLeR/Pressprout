@@ -21,7 +21,7 @@ This catalog covers registered admin HTTP operations, not every CLI or backgroun
 | `effects` | Known direct/domain effects, including possible branches. These are not a whole-program guarantee that no other consequence can occur. |
 | `preconditions` | Reviewed current mechanisms such as version CAS, saved revision, scoped grant or human secret. Existing schemas and services define the complete input and authority rules. |
 | `replay` | Existing repeat behavior, distinguishing version conflicts, retained receipts, one-time protocols and operations without a general replay guarantee. |
-| `module` | Optional. The [built-in module](../README.md#turn-built-in-modules-on-and-off) that owns the operation, such as `forms`. While that module is off, the route answers 404 `module_disabled` before authentication and its handler never runs. An operation without the member always runs, as the page tree, content and settings do. Settings › Modules (`listSiteModules`, `setSiteModule`) carries none. |
+| `module` | Optional. The [built-in module](themes-and-modules.md#built-in-modules) that owns the operation, such as `forms`. While that module is off, the route answers 404 `module_disabled` before authentication and its handler never runs. An operation without the member always runs, as the page tree, content and settings do. Settings › Modules (`listSiteModules`, `setSiteModule`) carries none. |
 | `registration` | The configured registrar that adds the route. Registration is independent of runtime service availability. |
 | `dispatch` | Known semantic multiplexing that a future adapter must address explicitly rather than granting every subaction together. |
 

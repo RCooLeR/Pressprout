@@ -6,8 +6,8 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
+	"github.com/google/uuid"
 )
 
 // PublicDocumentationIdentity identifies the bound software/topic only. Mutable
@@ -68,6 +68,7 @@ func (s *Store) ResolvePublicDocumentation(ctx context.Context, q PublicContentQ
 	if !validPublicContentQuery(q) || q.SoftwareRelease == "" || q.TopicID == "" || q.Namespace != "" || q.TypeKey != "" || q.After != nil {
 		return PublicRenderGate{}, PublicPage{}, ErrInvalid
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
@@ -85,7 +86,7 @@ func (s *Store) ResolvePublicDocumentation(ctx context.Context, q PublicContentQ
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
-	gate, page, err := s.readPublicContentSnapshot(ctx, tx, q.SiteID, q.HostID, path)
+	gate, page, err := s.readPublicContentSnapshot(ctx, tx, modules, q.SiteID, q.HostID, path)
 	if err != nil {
 		return gate, page, err
 	}

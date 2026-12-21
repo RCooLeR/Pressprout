@@ -244,6 +244,26 @@ func openBlob(root *os.Root, checksum string, size int64) (*os.File, error) {
 	return root.Open(checksum)
 }
 
+// ReadBlobAt copies a range of a recorded immutable version. The caller
+// supplies the buffer, so a small read never allocates the full file.
+func ReadBlobAt(dir string, version storage.PrivateFileVersion, offset int64, dst []byte) error {
+	if version.Size < 1 || version.Size > MaxFileBytes || offset < 0 || offset >= version.Size || int64(len(dst)) > version.Size-offset {
+		return storage.ErrInvalid
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	file, err := openBlob(root, version.Checksum, version.Size)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	_, err = file.ReadAt(dst, offset)
+	return err
+}
+
 // VerifyBlob streams a recorded version's checksum without writing the store.
 // A missing blob returns an error matching fs.ErrNotExist.
 func VerifyBlob(ctx context.Context, dir string, version storage.PrivateFileVersion) error {

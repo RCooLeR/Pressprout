@@ -37,7 +37,8 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
         body:'<!doctype html><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
       requests.push(`${request.method()} ${path}${url.search}`);
-      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
+      if (path === "/api/v1/session" && request.method() === "DELETE") return reply({title:"Expired"}, 401);
+      if (path === "/api/v1/session") return reply({site_id:id(30), user_id:id(31), username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
         public_origin:"https://public.example"});
       if (path === "/api/v1/settings/operations") {
         if (request.method() === "PUT") operations = {...request.postDataJSON(), version:operations.version + 1};
@@ -144,6 +145,34 @@ test("desk addresses open screens, keep history and guard unsaved settings", {ti
     await page.getByText("The maintenance message cannot exceed 500 characters.").waitFor();
     assert.equal(operations.version, 2);
     await message.fill(operations.maintenance_message);
+
+    // A sign-out after expiry must not erase the user's local drafts.
+    const recoveryCount = (seed = false) => page.evaluate(async ({seed,account}) => {
+      const db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open("pressprout-draft-recovery", 1);
+        request.onupgradeneeded = () => {
+          const copies = request.result.createObjectStore("copies", {keyPath:"id"});
+          copies.createIndex("scope", ["account","scope"]);
+          request.result.createObjectStore("catalog", {keyPath:"id"});
+          request.result.createObjectStore("epochs");
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        const tx = db.transaction(["copies","catalog"],"readwrite");
+        if (seed) for (const name of ["copies","catalog"]) tx.objectStore(name).put({id:"draft",account,scope:"other"});
+        const count = tx.objectStore("copies").count();
+        return await new Promise((resolve,reject) => {
+          tx.oncomplete = () => resolve(count.result);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    }, {seed,account:id(30)+"/"+id(31)});
+    assert.equal(await recoveryCount(true), 1);
+    await page.getByRole("button", {name:"Sign out", exact:true}).click();
+    await page.getByRole("button", {name:"Sign in", exact:true}).waitFor();
+    assert.equal(await recoveryCount(), 1);
 
     // The Polish pack comes from each catalog.
     await page.goto(origin + "/admin/trash");

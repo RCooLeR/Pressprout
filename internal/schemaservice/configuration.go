@@ -3,8 +3,8 @@ package schemaservice
 import (
 	"context"
 	"encoding/json"
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/google/uuid"
 )
 
 // FieldGroup is the private operator definition, never a saved field edition.
@@ -105,4 +105,29 @@ func EncodeConfigurationAndFence(ctx context.Context, store *storage.Store, resu
 		return nil, storage.ErrInvalid
 	}
 	return body, nil
+}
+
+// DefineFieldGroup creates or revises a group outside an article type.
+func DefineFieldGroup(ctx context.Context, store *storage.Store, site uuid.UUID, location, key string, expected int64, title string, fields []storage.FieldDefinition) (FieldGroup, error) {
+	if !ValidFieldGroupLocation(location) || !storage.ValidOptionPageKey(key) || fields == nil || expected < 0 {
+		return FieldGroup{}, storage.ErrInvalid
+	}
+	document := FieldGroup{Location: location, Key: key}
+	switch location {
+	case "options":
+		page, err := store.DefineOptionPage(ctx, site, expected, storage.OptionPageDefinition{
+			OptionPageSummary: storage.OptionPageSummary{Key: key, Title: title}, Fields: fields})
+		document.Title, document.Version, document.Fields = page.Title, page.Version, page.Fields
+		return document, err
+	case "users":
+		group, err := store.DefineUserFieldGroup(ctx, site, expected, storage.UserFieldGroupDefinition{
+			UserFieldGroupSummary: storage.UserFieldGroupSummary{Key: key, Title: title}, Fields: fields})
+		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
+		return document, err
+	default:
+		group, err := store.DefineTaxonomyFieldGroup(ctx, site, location, expected, storage.TaxonomyFieldGroupDefinition{
+			TaxonomyFieldGroupSummary: storage.TaxonomyFieldGroupSummary{Kind: location, Key: key, Title: title}, Fields: fields})
+		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
+		return document, err
+	}
 }

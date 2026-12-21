@@ -92,6 +92,7 @@ type htmlCache struct {
 	maxBytes    int
 	maxEntry    int
 	renderSlots chan struct{}
+	maxFills    int
 	hits        atomic.Int64
 	misses      atomic.Int64
 	coalesced   atomic.Int64
@@ -99,10 +100,26 @@ type htmlCache struct {
 	evictions   atomic.Int64
 }
 
-func newHTMLCache(maxEntries, maxBytes, maxEntry int) *htmlCache {
+func newHTMLCache(o PublicCacheOptions) *htmlCache {
+	if o.MaxEntries == 0 {
+		o.MaxEntries = 128
+	}
+	if o.MaxBytes == 0 {
+		o.MaxBytes = 32 << 20
+	}
+	if o.MaxEntryBytes == 0 {
+		o.MaxEntryBytes = 512 << 10
+	}
+	if o.RenderSlots == 0 {
+		o.RenderSlots = 8
+	}
+	if o.MaxFills == 0 {
+		o.MaxFills = 64
+	}
 	return &htmlCache{
 		entries: make(map[htmlCacheKey]*list.Element), flights: make(map[htmlCacheKey]*renderFlight),
-		maxEntries: maxEntries, maxBytes: maxBytes, maxEntry: maxEntry, renderSlots: make(chan struct{}, 8),
+		maxEntries: o.MaxEntries, maxBytes: o.MaxBytes, maxEntry: min(o.MaxEntryBytes, o.MaxBytes),
+		renderSlots: make(chan struct{}, o.RenderSlots), maxFills: o.MaxFills,
 	}
 }
 
@@ -139,7 +156,7 @@ func (c *htmlCache) resolve(ctx context.Context, key htmlCacheKey, load func(con
 	flight := c.flights[key]
 	if flight == nil {
 		// Bound queued unique misses as well as renders in progress.
-		if len(c.flights) >= 64 {
+		if len(c.flights) >= c.maxFills {
 			c.mu.Unlock()
 			return representation{}, "busy", errRenderBusy
 		}

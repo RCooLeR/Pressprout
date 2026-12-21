@@ -56,6 +56,7 @@ type Server struct {
 	Clients *ClientResolver
 	// PrivateFilesDir and ImageGeneration enable the agent media tools.
 	PrivateFilesDir string
+	MailFrom        string
 	ImageGeneration *imagegen.Service
 	// BackupJobs enables operator backup tools over remote MCP when configured.
 	BackupJobs *backupjob.Runner
@@ -66,15 +67,17 @@ type Server struct {
 	JobPool             *jobs.Pool
 	Modules             *extension.Registry
 	AnalyticsExclusions *analytics.ExclusionFilter
-	PublicOrigin     *url.URL
-	PublicHandler    http.Handler
-	callsTotal       atomic.Int64
-	errorsTotal      atomic.Int64
-	outbound         *http.Client
-	admissionMu      sync.Mutex
-	nextAdmission    time.Time
-	nextRegistration time.Time
-	bodyTimeout      time.Duration
+	PublicOrigin        *url.URL
+	PublicHandler       http.Handler
+	callsTotal          atomic.Int64
+	errorsTotal         atomic.Int64
+	// MediaImportClient fetches public assets. The server defaults to the public-address transport.
+	MediaImportClient *http.Client
+	uploadMu          sync.Mutex
+	admissionMu       sync.Mutex
+	nextAdmission     time.Time
+	nextRegistration  time.Time
+	bodyTimeout       time.Duration
 	// slotWait bounds how long a call waits for the large-payload slot.
 	slotWait time.Duration
 	// Previews issues draft preview links for agent connections when the
@@ -107,7 +110,7 @@ func New(store *storage.Store, site uuid.UUID, protocol *oauthserver.Server, gen
 	if u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback())) {
 		return nil, errors.New("invalid remote MCP configuration")
 	}
-	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, slotWait: 10 * time.Second, outbound: publicClient(45 * time.Second)}, nil
+	return &Server{Store: store, Site: site, HostID: hostID, Protocol: protocol, Generation: generation, Origin: origin, host: u.Host, slots: make(chan struct{}, 16), nativeSlots: make(chan struct{}, 1), bodyTimeout: 15 * time.Second, slotWait: 10 * time.Second, MediaImportClient: publicClient(45 * time.Second)}, nil
 }
 
 // allowRequest never consults Forwarded or X-Forwarded-Host.
@@ -237,7 +240,7 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if r.URL.RawQuery != "" || r.URL.ForceQuery {
+		if !validProfileQuery(r) {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}

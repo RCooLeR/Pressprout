@@ -1,6 +1,6 @@
 # Public reading discovery
 
-The `headless-api` [built-in module](../README.md#turn-built-in-modules-on-and-off) serves the optional reading index at `/llms.txt` together with the public API. The module is off by default: turn it on with `pressprout module enable --module headless-api` or in **Settings › Modules**. While it is off, `/llms.txt` answers 404 `module_disabled`. The index uses the configured public origin, Gate and IP rules; it works without enabling Desk.
+The `headless-api` [built-in module](themes-and-modules.md#built-in-modules) serves the optional reading index at `/llms.txt` together with the public API. The module is off by default: turn it on with `pressprout module enable --module headless-api` or in **Settings › Modules**. While it is off, `/llms.txt` answers 404 `module_disabled`. The index uses the configured public origin, Gate and IP rules; it works without enabling Desk.
 
 Select up to 32 local article paths by repeating `--llms-path`, for example `--llms-path /guide --llms-path /uk/guide`. Without selections, the index links to the public API schema, current languages, paginated publication lists, documentation release lists, robots rules and sitemap. The origin's host name supplies its heading. These deployment flags are not yet an admin curation screen.
 

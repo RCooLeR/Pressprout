@@ -13,6 +13,49 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/themes"
 )
 
+// New fields can omit IDs. Preserve every supplied ID, including those used
+// by child fields, conditional rules and existing values.
+func assignFieldIDs(fields []storage.FieldDefinition) error {
+	for i := range fields {
+		if fields[i].ID == uuid.Nil {
+			id, err := uuid.NewV7()
+			if err != nil {
+				return err
+			}
+			fields[i].ID = id
+		}
+	}
+	return nil
+}
+
+func fieldDefinitionSchema() map[string]any {
+	return map[string]any{
+		"type": "object", "required": []string{"key", "kind"},
+		"properties": map[string]any{
+			"id":     map[string]any{"type": "string", "format": "uuid"},
+			"key":    map[string]any{"type": "string"},
+			"label":  map[string]any{"type": "string"},
+			"kind":   map[string]any{"type": "string", "description": "For example text, integer, boolean, date, reference, container."},
+			"public": map[string]any{"type": "boolean"},
+			"group":  map[string]any{"type": "string", "description": "Key in groups for a top-level field."},
+		},
+	}
+}
+
+func typeDefinitionSchema() map[string]any {
+	return map[string]any{
+		"type":        "object",
+		"description": "Complete definition. Preserve IDs from export_schema.envelope.definition when editing. New fields may omit id and can set required to true. Supply explicit UUIDs for parents referenced by parent_id.",
+		"properties": map[string]any{
+			"namespace": map[string]any{"type": "string"},
+			"key":       map[string]any{"type": "string"},
+			"label":     map[string]any{"type": "string"},
+			"fields":    map[string]any{"type": []string{"array", "null"}, "items": fieldDefinitionSchema()},
+			"groups":    map[string]any{"type": "array", "items": map[string]any{"type": "object", "description": "A field group with key and title."}},
+		},
+	}
+}
+
 func (s *Server) runCreateContentType(ctx context.Context, raw []byte) (*mcp.CallToolResult, error) {
 	in, ok := decodeTool[struct {
 		Definition *storage.TypeDefinition `json:"definition"`
@@ -25,6 +68,9 @@ func (s *Server) runCreateContentType(ctx context.Context, raw []byte) (*mcp.Cal
 		return toolFailure("definition.site_id does not match this site."), nil
 	}
 	def.SiteID = s.Site
+	if err := assignFieldIDs(def.Fields); err != nil {
+		return toolFailure("Could not allocate field IDs."), nil
+	}
 	if def.TypeID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
@@ -52,6 +98,9 @@ func (s *Server) runUpdateContentTypeSchema(ctx context.Context, raw []byte) (*m
 	}
 	def := *in.Definition
 	def.SiteID = s.Site
+	if err := assignFieldIDs(def.Fields); err != nil {
+		return toolFailure("Could not allocate field IDs."), nil
+	}
 	def.TypeID = in.TypeID
 	version, err := s.Store.UpdateTypeSchema(ctx, def, in.ExpectedVersion)
 	switch {
@@ -94,7 +143,7 @@ func (s *Server) runSaveSiteDesign(ctx context.Context, raw []byte, receiptOnly 
 // registerSchemaAndDesignTools exposes content-type schema authoring and
 // theme/visual site design inspection and saving. High-impact mutations route
 // through the desk Approval Inbox when direct execution is disabled.
-func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, grant callerGrant, direct bool) {
+func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, grant callerGrant, direct bool) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
@@ -138,7 +187,7 @@ func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, gran
 				Name:        "create_content_type",
 				Description: createDesc,
 				InputSchema: objectSchema(map[string]any{
-					"definition": map[string]any{"type": "object", "description": "Pressprout TypeDefinition object (namespace, key, label, fields, etc.)."},
+					"definition": typeDefinitionSchema(),
 				}, "definition"),
 				Annotations: writePublic,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -162,7 +211,7 @@ func (s *Server) registerSchemaAndDesignTools(server *mcp.Server, c caller, gran
 				InputSchema: objectSchema(map[string]any{
 					"type_id":          map[string]any{"type": "string", "format": "uuid"},
 					"expected_version": map[string]any{"type": "integer", "minimum": 1},
-					"definition":       map[string]any{"type": "object", "description": "Complete updated Pressprout TypeDefinition."},
+					"definition":       typeDefinitionSchema(),
 				}, "type_id", "expected_version", "definition"),
 				Annotations: writePublic,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

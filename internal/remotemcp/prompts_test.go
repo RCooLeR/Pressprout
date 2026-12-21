@@ -53,7 +53,7 @@ func TestPromptsNameListedTools(t *testing.T) {
 	}
 
 	prompts := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{Capabilities: statelessCapabilities()})
-	srv.registerPrompts(prompts, grant, modules)
+	srv.registerPrompts(prompts, grant, known)
 	ctx := context.Background()
 	ct, st := mcp.NewInMemoryTransports()
 	if _, err := prompts.Connect(ctx, st, nil); err != nil {

@@ -266,12 +266,14 @@ func (s *Store) createInstalledSite(ctx context.Context, tx *sql.Tx, username, v
 
 func (s *Store) siteInstallRestore(ctx context.Context, q siteInstallReader) (bool, error) {
 	schema := s.installSchema()
+	var args []any
 	if s.engine == PostgreSQL {
-		schema = "'public'"
+		schema = "$1"
+		args = append(args, postgresRestoreSchema)
 	}
 	var exists bool
 	if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema=`+
-		schema+` AND table_name='pressprout_restore_state' AND table_type='BASE TABLE')`).Scan(&exists); err != nil || !exists {
+		schema+` AND table_name='pressprout_restore_state' AND table_type='BASE TABLE')`, args...).Scan(&exists); err != nil || !exists {
 		return false, err
 	}
 	var state recoveryState
