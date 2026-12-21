@@ -899,6 +899,7 @@ try {
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPWorkflowContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyHTTPContract -Required
                 }
@@ -1209,6 +1210,7 @@ try {
                     Invoke-ManagedDatabaseContract storage.test TestRemoteMCPRestoreSource -RestoredTest TestRemoteMCPRestored -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestRemoteMCPReadOnlyConsentHTTPContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPNativeProtocolContract -Required
+                    Invoke-ManagedDatabaseContract app.test TestRemoteMCPWorkflowContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPHistoryProtocolContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPConsentContract -Required
                     Invoke-ManagedDatabaseContract app.test TestRemoteMCPAdvertisedScopesContract -Required

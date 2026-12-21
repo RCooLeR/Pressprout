@@ -41,11 +41,11 @@ func (s *Store) BackupSiteID(ctx context.Context, requested uuid.UUID) (uuid.UUI
 
 // PostgreSQL recovery belongs to the destination's public schema. The
 // storage contract binary substitutes its private schema before tests start.
-var postgresRestoreTable = "public." + restoreStateTable
+var postgresRestoreSchema = "public"
 
 func (s *Store) restoreTable() string {
 	if s.engine == PostgreSQL {
-		return postgresRestoreTable
+		return postgresRestoreSchema + "." + restoreStateTable
 	}
 	return restoreStateTable
 }

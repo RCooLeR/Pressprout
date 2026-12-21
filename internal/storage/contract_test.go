@@ -5,31 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"regexp"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
-
-// search_path alone cannot isolate the installation's schema-qualified
-// recovery marker. Use the same generated schema for every Store in this test
-// process, including stores opened independently by a contract.
-func init() {
-	schema := os.Getenv("PRESSPROUT_TEST_SCHEMA")
-	if schema == "" {
-		return
-	}
-	cfg, err := pgx.ParseConfig(os.Getenv("PRESSPROUT_TEST_DSN"))
-	if os.Getenv("PRESSPROUT_TEST_ENGINE") != "postgres" || os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" ||
-		!regexp.MustCompile(`^ps_test_[0-9]+_[0-9]+_[0-9]+$`).MatchString(schema) || len(schema) > 63 ||
-		err != nil || cfg.RuntimeParams["search_path"] != schema {
-		panic("invalid isolated storage test schema")
-	}
-	postgresRestoreTable = pgx.Identifier{schema, restoreStateTable}.Sanitize()
-}
 
 var contractSite = uuid.MustParse("019ab080-0000-7000-8000-000000000001")
 var contractType = uuid.MustParse("019ab080-0000-7000-8000-000000000002")
@@ -69,7 +50,7 @@ func contractStore(t *testing.T, restored bool) (context.Context, *Store, Engine
 	}
 	if schema := os.Getenv("PRESSPROUT_TEST_SCHEMA"); schema != "" {
 		var current string
-		if err := s.db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&current); err != nil || current != schema {
+		if err := s.db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&current); err != nil || current != schema || postgresRestoreSchema != schema {
 			t.Fatal("connected schema does not match the disposable fixture")
 		}
 	}
