@@ -164,7 +164,8 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
 (personal keys receive reads and private draft-only tools, never public-affecting mutations):
 
 - **Editorial & Media workflows:** `get_article`, `save_article`, `create_preview_link`, `upload_media` (up to
-  2 MiB base64), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
+  2 MiB decoded), `upload_media_chunk` (up to 128 MiB in ordered parts), `read_media_file`
+  (original bytes by version), `import_media_from_url` (up to 128 MiB public http(s) that arrive within 20 seconds, private IPs/redirects refused),
   `create_image_generation` / `get_image_generation` / `cancel_image_generation`, `set_media_editorial`,
   `set_featured_rendition`, `set_inline_rendition`, `set_public_video`, `get_video_companions`, `set_video_companions`
   ([public video](storage.md#public-video)), `list_media_version_usage`, `list_expiring_media_rights`,
@@ -177,7 +178,7 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
   `get_block_pattern`, `create_block_pattern`, `rename_block_pattern`, `delete_block_pattern`,
   `list_reusable_sections`, `export_schema`, `create_content_type`, `update_content_type_schema`,
   `set_type_settings`, `list_theme_releases`, `get_theme_selection`, `get_site_design`, `save_site_design`,
-  `list_option_pages`, `get_option_edition`, `save_option_edition`, `get_permalink_bases`,
+  `define_field_group`, `list_option_pages`, `get_option_edition`, `save_option_edition`, `get_permalink_bases`,
   `save_permalink_bases`, `get_operational_settings`, `list_public_forms`, `save_public_form`,
   `delete_public_form`. The [form list](platform-services.md#mail-and-forms) respects the credential's language on every page. Deleting requires the `key` and `expected_version` from `list_public_forms` and fails if the form has retained submissions.
 - **Redirects & 404 triage:** `list_not_found_report`, `list_article_redirects`, `set_article_redirect`,
@@ -187,7 +188,9 @@ gated live by the caller's role capabilities, OAuth scopes, locale restrictions,
   `get_queue_overview`, `list_queue_jobs`, `get_queue_job`, `retry_queue_job`, `run_scheduled_task_now`,
   `list_webhooks`, `create_webhook`, `test_webhook`, `list_webhook_deliveries`, `get_mail_health`,
   `list_mail_queue`, `list_mail_templates`, `get_mail_template`, `save_mail_template`,
-  `list_download_packages`, `get_download_package`, `get_download_statistics`, `list_backups`,
+  `preview_mail_template`, `send_test_email`, `list_download_packages`, `get_download_package`,
+  `create_download_bundle`, `create_download_package`, `add_download_file`, `set_public_download`,
+  `get_download_statistics`, `list_backups`,
   `create_backup`, `get_backup_job`, plus opted-in compiled module jobs (`mcp_expose: true` on
   `pkg/extension.JobSpec`, registered as `module_<job_id>`).
 
