@@ -12,8 +12,11 @@ if (( ! $# )); then
   mapfile -t selected < "$manifest"
 fi
 package=./internal/storage
-if [[ $# == 1 && $1 == TestRemoteMCPWorkflowContract ]]; then
-  package=./internal/app
+if (( $# == 1 )); then
+  case "$1" in
+    TestRemoteMCPWorkflowContract) package=./internal/app ;;
+    TestScheduleOperationsHTTPMCPContract|TestMailTemplatesHTTPContract) package=./internal/httpapi ;;
+  esac
 fi
 for name in "${selected[@]}"; do
   if [[ $package == ./internal/storage ]] && ! grep -Fxq -- "$name" "$manifest"; then

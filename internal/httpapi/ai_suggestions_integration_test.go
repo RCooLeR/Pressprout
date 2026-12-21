@@ -159,12 +159,14 @@ func (f editorialAITestAssistant) Suggest(ctx context.Context, in editorialai.In
 	return f(ctx, in)
 }
 
-func editorialAITestStore(t *testing.T) *storage.Store {
+// The isolated PostgreSQL test build can supply a validated schema fixture.
+var editorialTestDatabase = managedEditorialTestDatabase
+
+func managedEditorialTestDatabase(t *testing.T) (storage.Engine, string) {
 	t.Helper()
 	if os.Getenv("PRESSPROUT_TEST_DISPOSABLE") != "1" {
 		t.Skip("editorial AI HTTP contracts require a disposable database")
 	}
-	ctx := t.Context()
 	database, dsn := os.Getenv("PRESSPROUT_TEST_DATABASE"), os.Getenv("PRESSPROUT_TEST_DSN")
 	engine := storage.Engine(os.Getenv("PRESSPROUT_TEST_ENGINE"))
 	if database == "pressprout_review_fixture" && engine == "" {
@@ -190,6 +192,13 @@ func editorialAITestStore(t *testing.T) *storage.Store {
 	default:
 		t.Fatal("unsupported editorial AI test engine")
 	}
+	return engine, dsn
+}
+
+func editorialAITestStore(t *testing.T) *storage.Store {
+	t.Helper()
+	engine, dsn := editorialTestDatabase(t)
+	ctx := t.Context()
 	if err := storage.Migrate(ctx, engine, dsn); err != nil {
 		t.Fatal(err)
 	}
