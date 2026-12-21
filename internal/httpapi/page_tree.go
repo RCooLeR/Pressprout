@@ -57,20 +57,32 @@ func pageTreeFailure(w http.ResponseWriter, err error) {
 	}
 }
 
+// A missing filter keeps the default. Reject ambiguous or malformed values
+// instead of falling back to another type or the first page.
+func pageTreeFilterID(values []string) (uuid.UUID, bool) {
+	if len(values) == 0 {
+		return uuid.Nil, true
+	}
+	id, err := uuid.Parse(values[0])
+	return id, len(values) == 1 && err == nil && id != uuid.Nil && id.String() == values[0]
+}
+
 func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !pageTreeReadable(w, p) {
 		return
 	}
-	var after uuid.UUID
-	if values, ok := r.URL.Query()["outside_after"]; ok {
-		id, err := uuid.Parse(values[0])
-		if len(values) != 1 || err != nil || id == uuid.Nil || id.String() != values[0] {
-			problem(w, http.StatusBadRequest, "outside-after", "Use the cursor from the previous page of unplaced pages.")
-			return
-		}
-		after = id
+	query := r.URL.Query()
+	after, ok := pageTreeFilterID(query["outside_after"])
+	if !ok {
+		problem(w, http.StatusBadRequest, "outside-after", "Use the cursor from the previous page of unplaced items.")
+		return
 	}
-	tree, err := a.store.PageTreeAfter(r.Context(), a.siteID, after, p.Locale)
+	outsideType, ok := pageTreeFilterID(query["outside_type_id"])
+	if !ok {
+		problem(w, http.StatusBadRequest, "outside-type-id", "Use one content type ID for the unplaced items.")
+		return
+	}
+	tree, err := a.store.PageTreeAfter(r.Context(), a.siteID, after, outsideType, p.Locale)
 	if err != nil {
 		failure(w, err)
 		return
