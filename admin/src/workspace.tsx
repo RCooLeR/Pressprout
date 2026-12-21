@@ -173,10 +173,10 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
     if (!mayLeave()) return;
     try { await api("/session", "DELETE"); }
     catch (error) {
-      if (!(error instanceof APIError && error.status === 401)) {
-        setProblem({detail: errorText(error), action: "logout"});
-        return;
-      }
+      // An expired session is not a confirmed sign-out. Keep this account's recovery copies.
+      if (error instanceof APIError && error.status === 401) close();
+      else setProblem({detail: errorText(error), action: "logout"});
+      return;
     }
     try { await clearAccountRecovery(session); close(); }
     catch { close("Signed out. This browser could not clear its local recovery copies."); }

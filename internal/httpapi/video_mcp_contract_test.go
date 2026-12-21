@@ -150,6 +150,18 @@ func TestVideoMCPContract(t *testing.T) {
 	must(err)
 	read := call("get_article", map[string]any{"content_id": draft.ContentID.String()}, "")
 	article := read["article"].(map[string]any)
+	article["title"] = "Film lesson"
+	roundTrip := map[string]any{"content_id": draft.ContentID.String(), "if_match": read["etag"], "draft": article}
+	article["titel"] = "typo"
+	call("save_article", roundTrip, "titel")
+	delete(article, "titel")
+	updated := call("save_article", roundTrip, "")
+	call("save_article", roundTrip, "conflict")
+	read = call("get_article", map[string]any{"content_id": draft.ContentID.String()}, "")
+	article = read["article"].(map[string]any)
+	if article["title"] != "Film lesson" || article["slug"] != "film" || article["published_revision"] != nil || read["etag"] != updated["etag"] {
+		t.Fatal("saving the read article did not preserve the draft")
+	}
 	save := func(version string) map[string]any {
 		return map[string]any{"content_id": draft.ContentID.String(), "if_match": read["etag"], "draft": map[string]any{
 			"title": article["title"], "slug": article["slug"], "body": article["body"],
