@@ -31,43 +31,49 @@ func parseDraftCreation(raw []byte) (editorialservice.CreateDraft, error) {
 	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit || jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)) != nil || in == nil {
 		return editorialservice.CreateDraft{}, storage.ErrInvalid
 	}
-	if len(in.Values) != 0 {
-		var positions struct {
-			Values []struct {
-				Ordinal *int64 `json:"ordinal"`
-			} `json:"values"`
-		}
-		if jsonv2.Unmarshal(raw, &positions) != nil || len(positions.Values) != len(in.Values) {
-			return editorialservice.CreateDraft{}, storage.ErrInvalid
-		}
-		automatic := true
-		for _, v := range positions.Values {
-			if v.Ordinal != nil {
-				automatic = false
-				break
-			}
-		}
-		next := map[uuid.UUID]int64{}
-		for i := range in.Values {
-			v := &in.Values[i]
-			if v.ID == uuid.Nil {
-				id, err := uuid.NewV7()
-				if err != nil {
-					return editorialservice.CreateDraft{}, err
-				}
-				v.ID = id
-			}
-			if automatic {
-				var parent uuid.UUID
-				if v.ParentID != nil {
-					parent = *v.ParentID
-				}
-				v.Ordinal = next[parent]
-				next[parent]++
-			}
+	return *in, fillNewFieldValues(raw, in.Values)
+}
+
+// Allocate missing value IDs. Preserve explicit sibling ordering, including zero.
+func fillNewFieldValues(raw []byte, values []storage.FieldValue) error {
+	if len(values) == 0 {
+		return nil
+	}
+	var positions struct {
+		Values []struct {
+			Ordinal *int64 `json:"ordinal"`
+		} `json:"values"`
+	}
+	if jsonv2.Unmarshal(raw, &positions) != nil || len(positions.Values) != len(values) {
+		return storage.ErrInvalid
+	}
+	automatic := true
+	for _, v := range positions.Values {
+		if v.Ordinal != nil {
+			automatic = false
+			break
 		}
 	}
-	return *in, nil
+	next := map[uuid.UUID]int64{}
+	for i := range values {
+		v := &values[i]
+		if v.ID == uuid.Nil {
+			id, err := uuid.NewV7()
+			if err != nil {
+				return err
+			}
+			v.ID = id
+		}
+		if automatic {
+			var parent uuid.UUID
+			if v.ParentID != nil {
+				parent = *v.ParentID
+			}
+			v.Ordinal = next[parent]
+			next[parent]++
+		}
+	}
+	return nil
 }
 
 func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

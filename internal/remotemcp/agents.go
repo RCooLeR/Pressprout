@@ -450,7 +450,7 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			}
 			fetchCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			response, err := openPublic(fetchCtx, s.outbound, u.String(), downloads.MaxFileBytes, "*/*")
+			response, err := openPublic(fetchCtx, s.MediaImportClient, u.String(), downloads.MaxFileBytes, "*/*")
 			if err != nil {
 				return toolFailure("The address could not be fetched: it must be public, answer 200 without a redirect and stay within 128 MiB."), nil
 			}

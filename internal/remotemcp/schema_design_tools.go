@@ -28,6 +28,20 @@ func assignFieldIDs(fields []storage.FieldDefinition) error {
 	return nil
 }
 
+func fieldDefinitionSchema() map[string]any {
+	return map[string]any{
+		"type": "object", "required": []string{"key", "kind"},
+		"properties": map[string]any{
+			"id":     map[string]any{"type": "string", "format": "uuid"},
+			"key":    map[string]any{"type": "string"},
+			"label":  map[string]any{"type": "string"},
+			"kind":   map[string]any{"type": "string", "description": "For example text, integer, boolean, date, reference, container."},
+			"public": map[string]any{"type": "boolean"},
+			"group":  map[string]any{"type": "string", "description": "Key in groups for a top-level field."},
+		},
+	}
+}
+
 func typeDefinitionSchema() map[string]any {
 	return map[string]any{
 		"type":        "object",
@@ -36,18 +50,8 @@ func typeDefinitionSchema() map[string]any {
 			"namespace": map[string]any{"type": "string"},
 			"key":       map[string]any{"type": "string"},
 			"label":     map[string]any{"type": "string"},
-			"fields": map[string]any{"type": []string{"array", "null"}, "items": map[string]any{
-				"type": "object", "required": []string{"key", "kind"},
-				"properties": map[string]any{
-					"id":     map[string]any{"type": "string", "format": "uuid"},
-					"key":    map[string]any{"type": "string"},
-					"label":  map[string]any{"type": "string"},
-					"kind":   map[string]any{"type": "string", "description": "For example text, integer, boolean, date, reference, container."},
-					"public": map[string]any{"type": "boolean"},
-					"group":  map[string]any{"type": "string", "description": "Key in groups for a top-level field."},
-				},
-			}},
-			"groups": map[string]any{"type": "array", "items": map[string]any{"type": "object", "description": "A field group with key and title."}},
+			"fields":    map[string]any{"type": []string{"array", "null"}, "items": fieldDefinitionSchema()},
+			"groups":    map[string]any{"type": "array", "items": map[string]any{"type": "object", "description": "A field group with key and title."}},
 		},
 	}
 }

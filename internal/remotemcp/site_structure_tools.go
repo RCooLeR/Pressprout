@@ -240,7 +240,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				"root_group_id":         map[string]any{"type": "string", "format": "uuid", "description": "Required when creating a new section."},
 				"layout":                map[string]any{"type": "string"},
 				"token_set":             map[string]any{"type": "string"},
-				"navigation":            map[string]any{"type": "string"},
+				"navigation":            map[string]any{"type": "string", "enum": []string{"", "tree", "none", "menu"}, "description": "Omit to inherit navigation, or supply menu_key to select a saved menu."},
 				"menu_key":              map[string]any{"type": "string"},
 				"type_ids":              map[string]any{"type": "array", "items": map[string]any{"type": "string", "format": "uuid"}},
 				"expected_version":      map[string]any{"type": "integer", "minimum": 0, "description": "0 or omitted to create; current version to update."},
@@ -265,6 +265,9 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.SiteWide("content") || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Managing site sections requires a site-wide content OAuth grant."), nil
+			}
+			if in.Navigation == "" && in.MenuKey != "" {
+				in.Navigation = storage.SiteSectionNavigationMenu
 			}
 			settings := storage.SiteSectionSettings{
 				Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey, TypeIDs: in.TypeIDs,

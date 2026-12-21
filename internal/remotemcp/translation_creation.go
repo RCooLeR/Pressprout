@@ -40,7 +40,10 @@ func parseTranslationCreation(raw []byte) (translationCreationInput, error) {
 	if err != nil || id == uuid.Nil || id.String() != in.ContentID || in.ExpectedVersion < 1 || in.SourceRevision < 1 {
 		return translationCreationInput{}, storage.ErrInvalid
 	}
-	return *in, nil
+	if len(in.Body) == 0 || string(in.Body) == "null" {
+		in.Body = editorialservice.EmptyBody
+	}
+	return *in, fillNewFieldValues(raw, in.Values)
 }
 func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	authority, err := s.operation(ctx, remote, "createTranslation")

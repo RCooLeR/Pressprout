@@ -26,27 +26,6 @@ func (a *API) readFieldGroup(ctx context.Context, location, key string) (fieldGr
 	return schemaservice.ReadFieldGroupDefinition(ctx, a.store, a.siteID, location, key)
 }
 
-func (a *API) defineFieldGroup(ctx context.Context, location, key string, expected int64, input fieldGroupInput) (fieldGroupDocument, error) {
-	document := fieldGroupDocument{Location: location, Key: key}
-	switch location {
-	case "options":
-		page, err := a.store.DefineOptionPage(ctx, a.siteID, expected, storage.OptionPageDefinition{
-			OptionPageSummary: storage.OptionPageSummary{Key: key, Title: input.Title}, Fields: input.Fields})
-		document.Title, document.Version, document.Fields = page.Title, page.Version, page.Fields
-		return document, err
-	case "users":
-		group, err := a.store.DefineUserFieldGroup(ctx, a.siteID, expected, storage.UserFieldGroupDefinition{
-			UserFieldGroupSummary: storage.UserFieldGroupSummary{Key: key, Title: input.Title}, Fields: input.Fields})
-		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
-		return document, err
-	default:
-		group, err := a.store.DefineTaxonomyFieldGroup(ctx, a.siteID, location, expected, storage.TaxonomyFieldGroupDefinition{
-			TaxonomyFieldGroupSummary: storage.TaxonomyFieldGroupSummary{Kind: location, Key: key, Title: input.Title}, Fields: input.Fields})
-		document.Title, document.Version, document.Fields = group.Title, group.Version, group.Fields
-		return document, err
-	}
-}
-
 // fieldGroup reads (GET) or creates and revises (PUT, If-Match "0" to create) one field group.
 func (a *API) fieldGroup(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !canManageFieldGroups(w, p) {
@@ -79,7 +58,7 @@ func (a *API) fieldGroup(w http.ResponseWriter, r *http.Request, p access.Princi
 			problem(w, http.StatusBadRequest, "json", "Supply a title and a fields array.")
 			return
 		}
-		document, err = a.defineFieldGroup(ctx, location, key, expected, input)
+		document, err = schemaservice.DefineFieldGroup(ctx, a.store, a.siteID, location, key, expected, input.Title, input.Fields)
 		if errors.Is(err, storage.ErrConflict) {
 			current, readErr := a.readFieldGroup(ctx, location, key)
 			switch {

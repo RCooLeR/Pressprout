@@ -8,6 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
+	"github.com/RCooLeR/Pressprout/internal/schemaservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -90,10 +91,49 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			if err != nil {
 				return toolFailure("Option page edition not found."), nil
 			}
-			return jsonResult(edition)
+			return jsonResult(struct {
+				storage.OptionPageEdition
+				SchemaVersion int64 `json:"schema_version"`
+			}{edition, edition.Page.Version})
 		})
 
 		if grant.CanMutatePublic() {
+			server.AddTool(&mcp.Tool{
+				Name: "define_field_group", Description: "Create or revise a complete options page, category, tag or user field group. Use expected_version 0 for a new group. For edits preserve IDs from getFieldGroup. For post fields use update_content_type_schema.",
+				InputSchema: objectSchema(map[string]any{
+					"location": map[string]any{"type": "string", "enum": []string{"options", "category", "tag", "users"}},
+					"key":      map[string]any{"type": "string"}, "title": map[string]any{"type": "string"},
+					"expected_version": map[string]any{"type": "integer", "minimum": 0},
+					"fields":           map[string]any{"type": "array", "items": fieldDefinitionSchema()},
+				}, "location", "key", "title", "fields", "expected_version"), Annotations: write,
+			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				in, ok := decodeTool[struct {
+					Location        string                    `json:"location"`
+					Key             string                    `json:"key"`
+					Title           string                    `json:"title"`
+					Fields          []storage.FieldDefinition `json:"fields"`
+					ExpectedVersion *int64                    `json:"expected_version"`
+				}](req.Params.Arguments, storage.MaxFieldGroupTransferBytes)
+				if !ok || in.ExpectedVersion == nil || *in.ExpectedVersion < 0 || in.Fields == nil || !schemaservice.ValidFieldGroupLocation(in.Location) || !storage.ValidOptionPageKey(in.Key) {
+					return toolFailure("Provide location, key, title, a fields array and expected_version."), nil
+				}
+				live, err := s.readCallerGrant(ctx, c)
+				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+					return toolFailure("Defining a field group requires site-wide settings access over OAuth."), nil
+				}
+				if err := assignFieldIDs(in.Fields); err != nil {
+					return toolFailure("Could not allocate field IDs."), nil
+				}
+				group, err := schemaservice.DefineFieldGroup(ctx, s.Store, s.Site, in.Location, in.Key, *in.ExpectedVersion, in.Title, in.Fields)
+				if errors.Is(err, storage.ErrConflict) {
+					return toolFailure("Reload getFieldGroup. Check its version and that the new definition still fits its saved values."), nil
+				}
+				if err != nil {
+					return toolFailure("Could not define group. Check its key, title, field kinds and IDs."), nil
+				}
+				return jsonResult(group)
+			})
+
 			server.AddTool(&mcp.Tool{
 				Name:        "save_option_edition",
 				Description: "Save field values for one locale edition of a site option page using its current schema_version and expected_version. Requires a site-wide settings OAuth grant.",
@@ -119,6 +159,9 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				live, err := s.readCallerGrant(ctx, c)
 				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
 					return toolFailure("Saving option editions requires a site-wide settings OAuth grant."), nil
+				}
+				if err := fillNewFieldValues(req.Params.Arguments, in.Values); err != nil {
+					return toolFailure("Provide field values with distinct sibling ordinals or omit all ordinals."), nil
 				}
 				saved, err := s.Store.SaveOptionEditionForAgent(ctx, c.OAuth, in.Key, in.Locale, in.ExpectedVersion, in.SchemaVersion, in.Values)
 				switch {
@@ -237,6 +280,40 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 	}
 
 	if modules.On(builtinmodules.Forms) && (grant.SiteWide("forms") || grant.SiteWide("settings")) && grant.CanMutatePublic() {
+		server.AddTool(&mcp.Tool{
+			Name: "submit_public_form", Description: "Submit real responses to an enabled form, including any configured notifications. Use version from list_public_forms and field IDs as keys. Reuse the same submission_id and exact input if delivery is uncertain.",
+			InputSchema: objectSchema(map[string]any{
+				"key":           map[string]any{"type": "string"},
+				"version":       map[string]any{"type": "integer", "minimum": 1},
+				"submission_id": map[string]any{"type": "string", "format": "uuid"},
+				"fields":        map[string]any{"type": "object", "maxProperties": 32, "additionalProperties": map[string]any{"type": "string"}, "description": "Map each field UUID to its string value, including numbers as strings."},
+			}, "key", "version", "submission_id", "fields"), Annotations: writePublic,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				Key     string               `json:"key"`
+				Version int64                `json:"version"`
+				ID      uuid.UUID            `json:"submission_id"`
+				Fields  map[uuid.UUID]string `json:"fields"`
+			}](req.Params.Arguments, 1<<20)
+			if !ok || in.Version < 1 || in.ID == uuid.Nil || in.Fields == nil {
+				return toolFailure("Provide key, version, submission_id and fields keyed by field UUID."), nil
+			}
+			live, err := s.readCallerGrant(ctx, c)
+			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+				return toolFailure("Submitting forms requires site-wide forms or settings access over OAuth."), nil
+			}
+			receipt, err := s.Store.SubmitForm(ctx, s.Site, in.Key, in.Version, in.ID, in.Fields)
+			switch {
+			case errors.Is(err, storage.ErrConflict):
+				return toolFailure("The form changed or that submission ID already has different answers. Review the form and receipt."), nil
+			case errors.Is(err, storage.ErrFormRateLimit):
+				return toolFailure("The form is busy. Retry with the same submission ID later."), nil
+			case err != nil:
+				return toolFailure("Could not confirm submission. Check the enabled form, field IDs, values and existing submission before retrying."), nil
+			}
+			return jsonResult(receipt)
+		})
+
 		server.AddTool(&mcp.Tool{
 			Name:        "save_public_form",
 			Description: "Create (expected_version=0) or update a public form definition (title, locale, backing type_id, field_ids, enabled, delivery preserved unless you supply notification_action with key and version, both inline addresses, or clear_notification=true). Requires site-wide forms or settings OAuth grant.",

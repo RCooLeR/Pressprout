@@ -16,6 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/RCooLeR/Pressprout/internal/analyticsservice"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/importer"
 	"github.com/RCooLeR/Pressprout/internal/machineops"
@@ -570,6 +571,9 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		s.registerAgentTools(catalog, remote, operations, mediaAllowed, modules)
 		s.registerMediaWorkflowTools(catalog, remote, grant)
 		s.registerEditorialExtraTools(catalog, remote, grant, modules)
+		if modules.On(builtinmodules.Discussion) && grant.SiteWide("discussion") && grant.CanMutatePublic() {
+			s.registerDiscussionSubmit(catalog, remote, r)
+		}
 		s.registerRedirectAnd404Tools(catalog, remote, grant, modules)
 	} else {
 		if !remote.personalKey() {
