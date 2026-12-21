@@ -730,7 +730,7 @@ Each server instance reads the item, presence and hold rows of the articles its 
 - Run `scripts/test-storage.ps1 -BuiltinModulesOnly` on both engine lines. Cover first save, stale versions, authorization, module toggling, retained announcements and refusal to drop a nonempty list.
 
 - Check public download selection, unchanged addresses after a switch, withdrawal, stale writes and retained version attribution alongside private grants. Exercise GET, HEAD and range delivery on every supported engine.
-- Traverse unplaced pages within a language grant and audit and queue histories with tied timestamps. Compare the full filtered audit CSV to the stored entries, including rows beyond the first 500.
+- Traverse unplaced groups by content type within a language grant. Check audit and queue histories with tied timestamps. Compare the full filtered audit CSV to the stored entries, including rows beyond the first 500.
 - Check that an automatic provider refresh cannot reinstate a disconnected provider or overwrite a later edit. Check a pending execution with no receipt and ensure a second receipt cannot replace the first.
 
 Run the same behavioral suite on all three certified lines. These contracts cover the prototype and the later services that depend on it. The repository README lists the executable checks.

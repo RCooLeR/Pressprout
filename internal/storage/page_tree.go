@@ -433,16 +433,17 @@ func (s *Store) purgePageTreeGroup(ctx context.Context, tx *sql.Tx, site, group 
 // draft title, published path and state; pages outside the tree follow, up to
 // MaxPageTreeOutside groups.
 func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) {
-	return s.PageTreeAfter(ctx, site, uuid.Nil, "")
+	return s.PageTreeAfter(ctx, site, uuid.Nil, uuid.Nil, "")
 }
 
 // PageTreeAfter keeps the hierarchy intact and pages through unplaced groups.
-// Filter before applying the limit so a language grant never gets a hidden group's cursor.
-func (s *Store) PageTreeAfter(ctx context.Context, site, after uuid.UUID, locale string) (PageTree, error) {
-	return s.readPageTree(ctx, site, after, locale, MaxPageTreeOutside)
+// An omitted outsideType selects core/page. Filter by type and language before
+// applying the limit so a grant never gets a hidden group's cursor.
+func (s *Store) PageTreeAfter(ctx context.Context, site, after, outsideType uuid.UUID, locale string) (PageTree, error) {
+	return s.readPageTree(ctx, site, after, outsideType, locale, MaxPageTreeOutside)
 }
 
-func (s *Store) readPageTree(ctx context.Context, site, after uuid.UUID, locale string, limit int) (PageTree, error) {
+func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.UUID, locale string, limit int) (PageTree, error) {
 	if site == uuid.Nil || limit < 1 || limit > MaxPageTreeOutside {
 		return PageTree{}, ErrInvalid
 	}
@@ -477,7 +478,7 @@ func (s *Store) readPageTree(ctx context.Context, site, after uuid.UUID, locale 
 	tree.Nodes = orderPageTree(placed)
 	args := []any{s.id(site)}
 	query := `SELECT g.translation_group_id,g.type_id FROM translation_groups g
-		JOIN content_types ct ON ct.type_id=g.type_id AND ct.site_id=g.site_id AND ct.namespace='core' AND ct.api_key='page'
+		JOIN content_types ct ON ct.type_id=g.type_id AND ct.site_id=g.site_id
 		WHERE g.site_id=? AND NOT EXISTS (SELECT 1 FROM page_tree t WHERE t.site_id=g.site_id AND t.translation_group_id=g.translation_group_id)
 			AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=g.site_id AND i.translation_group_id=g.translation_group_id AND i.trashed=FALSE`
 	if locale != "" {
@@ -485,6 +486,12 @@ func (s *Store) readPageTree(ctx context.Context, site, after uuid.UUID, locale 
 		args = append(args, locale)
 	}
 	query += ")"
+	if outsideType == uuid.Nil {
+		query += " AND ct.namespace='core' AND ct.api_key='page'"
+	} else {
+		query += " AND g.type_id=?"
+		args = append(args, s.id(outsideType))
+	}
 	if after != uuid.Nil {
 		query += " AND g.translation_group_id>?"
 		args = append(args, s.id(after))

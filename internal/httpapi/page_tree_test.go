@@ -12,6 +12,22 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
+func TestPageTreeOutsideFilters(t *testing.T) {
+	api := &API{siteID: uuid.New(), store: &storage.Store{}}
+	reader := access.Principal{SiteID: api.siteID, UserID: uuid.New(), Role: access.Translator, Locale: "uk"}
+	id := uuid.NewString()
+	for _, key := range []string{"outside_type_id", "outside_after"} {
+		for _, value := range []string{"", "bad", uuid.Nil.String(), id + "&" + key + "=" + id} {
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/page-tree?"+key+"="+value, nil)
+			w := httptest.NewRecorder()
+			api.pageTree(w, req, reader)
+			if w.Code != http.StatusBadRequest {
+				t.Errorf("%s=%q returned %d", key, value, w.Code)
+			}
+		}
+	}
+}
+
 // The tree is shared by every language, so a language grant may read it but
 // not change it; a section's saved menu also needs menus.
 func TestPageTreeRights(t *testing.T) {
