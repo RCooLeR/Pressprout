@@ -26,6 +26,21 @@ export function buildPageTree(nodes: readonly PageTreeNodeData[]): PageNode[] {
   return roots;
 }
 
+/** A parent must leave room for one more level. Keep the path to distinguish repeated titles. */
+export function placementParents(nodes: readonly PageNode[], title: (data: PageTreeNodeData) => string) {
+  const choices: {id: string; label: string}[] = [];
+  function visit(branch: readonly PageNode[], path: string, depth: number) {
+    if (depth >= maxPageTreeDepth) return;
+    for (const node of branch) {
+      const label = path + title(node.data);
+      choices.push({id: node.id, label});
+      visit(node.children, label + " › ", depth + 1);
+    }
+  }
+  visit(nodes, "", 1);
+  return choices;
+}
+
 /** Where a moved node sits in a rearranged tree: its parent (undefined at the top) and index. */
 export function placementOf(nodes: readonly PageNode[], id: string): {parent?: string; position: number} | undefined {
   const path = findPath(nodes, id);

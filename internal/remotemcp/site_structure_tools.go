@@ -49,7 +49,7 @@ func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant 
 				}
 				after = in.After
 			}
-			tree, err := s.Store.PageTreeAfter(ctx, s.Site, after, live.Locale)
+			tree, err := s.Store.PageTreeAfter(ctx, s.Site, after, uuid.Nil, live.Locale)
 			if err != nil {
 				return toolFailure("Could not load the page tree."), nil
 			}

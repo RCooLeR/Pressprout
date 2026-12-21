@@ -186,7 +186,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			if err != nil || !live.CanReadDraft() {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
-			tree, err := s.Store.PageTreeAfter(ctx, s.Site, uuid.Nil, live.Locale)
+			tree, err := s.Store.PageTreeAfter(ctx, s.Site, uuid.Nil, uuid.Nil, live.Locale)
 			if err != nil {
 				return nil, err
 			}

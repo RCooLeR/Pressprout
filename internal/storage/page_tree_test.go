@@ -93,7 +93,7 @@ func TestPageTreeContract(t *testing.T) {
 	}
 	var after uuid.UUID
 	for index := 0; index < 5; index += 2 {
-		page, err := store.readPageTree(ctx, contractSite, after, "", 2)
+		page, err := store.readPageTree(ctx, contractSite, after, uuid.Nil, "", 2)
 		if err != nil || len(page.Outside) != min(2, 5-index) || page.Outside[0].GroupID != tree.Outside[index].GroupID ||
 			page.OutsideTruncated != (index < 4) || (page.OutsideNext != "") != page.OutsideTruncated {
 			t.Fatalf("outside page %d = %+v, %v", index, page, err)
@@ -102,7 +102,7 @@ func TestPageTreeContract(t *testing.T) {
 			after = uuid.MustParse(page.OutsideNext)
 		}
 	}
-	uk, err := store.readPageTree(ctx, contractSite, uuid.Nil, "uk", 1)
+	uk, err := store.readPageTree(ctx, contractSite, uuid.Nil, uuid.Nil, "uk", 1)
 	if err != nil || len(uk.Outside) != 1 || uk.OutsideTruncated || len(uk.Outside[0].Items) != 1 || uk.Outside[0].Items[0].ContentID != hcrUK.ContentID {
 		t.Fatalf("language-scoped outside page = %+v, %v", uk, err)
 	}
@@ -156,6 +156,25 @@ func TestPageTreeContract(t *testing.T) {
 	}
 	if items := tree.Nodes[1].Items; len(items) != 2 || items[0].Locale != "en" || items[1].Title != "Найцитованіші дослідники" || items[0].PublishedRevision != 0 {
 		t.Fatalf("languages of the shared group = %+v", items)
+	}
+
+	// The outside type and language affect candidates, never the hierarchy.
+	custom, err := store.PageTreeAfter(ctx, contractSite, uuid.Nil, researcherType, "")
+	if err != nil || len(custom.Nodes) != len(tree.Nodes) || len(custom.Outside) != 1 || custom.Outside[0].GroupID != profile.TranslationGroupID {
+		t.Fatalf("custom candidates = %+v, %v", custom, err)
+	}
+	hidden, err := store.readPageTree(ctx, contractSite, uuid.Nil, researcherType, "uk", 1)
+	if err != nil || len(hidden.Outside) != 0 || hidden.OutsideNext != "" {
+		t.Fatalf("unexpected candidates for uk = %+v, %v", hidden, err)
+	}
+	place(profile, hcr.TranslationGroupID, 2)
+	custom, err = store.PageTreeAfter(ctx, contractSite, uuid.Nil, researcherType, "")
+	if err != nil || len(custom.Outside) != 0 || len(custom.Nodes) != len(tree.Nodes)+1 || custom.Nodes[4].GroupID != profile.TranslationGroupID || custom.Nodes[4].ParentID != hcr.TranslationGroupID {
+		t.Fatalf("custom placement = %+v, %v", custom, err)
+	}
+	version, err = store.RemovePageTreeNode(ctx, contractSite, profile.TranslationGroupID, version)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	// Depth: eight levels fit, a ninth does not, and a subtree cannot move

@@ -2453,8 +2453,11 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Read the page tree",
-        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 unplaced pages per response, and the site sections. Pass outside_next as outside_after to continue. The ETag is the tree version every move expects.",
-        "parameters": [{"name":"outside_after","in":"query","schema":{"type":"string","format":"uuid"}}],
+        "description": "Requires draft access (content, SEO or publishing) in any language. The page tree is always on; sections is empty while site sections are turned off. Lists the placed translation groups (parents before children, siblings in order) with each language's draft title, published path and state, up to 500 unplaced groups of the requested type, and the site sections. The default type is core/page. Pass outside_next as outside_after to continue with the same type. The ETag is the tree version every move expects.",
+        "parameters": [
+          {"name":"outside_after","in":"query","schema":{"type":"string","format":"uuid"}},
+          {"name":"outside_type_id","in":"query","description":"List unplaced groups of this content type. Omit for core/page. The placed hierarchy is unchanged.","schema":{"type":"string","format":"uuid"}}
+        ],
         "responses": {
           "200": {
             "description": "The page tree",
