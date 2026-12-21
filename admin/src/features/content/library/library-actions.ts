@@ -1,5 +1,6 @@
 import {api, APIError, errorText} from "../../../api";
 import type {Article} from "../../../api";
+import {readSchedule} from "../../../schedule-api";
 import {defaultArticlePath, libraryState} from "./library-api";
 import type {LibraryItem, PathContext} from "./library-api";
 
@@ -75,13 +76,6 @@ export function restoreArticles(items: readonly LibraryItem[]) {
     const updated = await api<Article>(`/content/${item.content_id}/trash`, "DELETE", undefined, item.version);
     return {...item, content_id: updated.content_id || item.content_id, version: updated.version, trashed: false};
   });
-}
-
-interface Schedule {generation: number; state: string}
-
-async function readSchedule(id: string) {
-  try { return await api<Schedule>(`/content/${id}/schedule`); }
-  catch (error) { if (error instanceof APIError && error.status === 404) return; throw error; }
 }
 
 export type StatusTarget = "published" | "private" | "draft";

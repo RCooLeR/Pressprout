@@ -16,6 +16,7 @@ async function load() {
         export {loadAllReleases} from './features/themes/themes-api';
         export {deskHref} from './desk/router';
         export {APIError} from './api';
+        export {readSchedule} from './schedule-api';
         export {libraryMessages, libraryViewMessages} from './features/content/library/library-messages';
         export {translateMessage} from './desk-language';
         export {catalogTranslation} from './desk-language-packs';`,
@@ -189,12 +190,25 @@ test("quick edits leave pending schedules alone and report partial saves", async
   t.mock.method(globalThis, "fetch", async (path, {method}) => {
     requests.push(method + " " + path);
     if (path.endsWith("/publication")) return Response.json({title:"Publish refused"}, {status:403});
-    if (path.endsWith("/schedule")) return Response.json(schedule);
+    if (path.endsWith("/schedule?optional=true")) return Response.json(schedule);
     return Response.json(method === "GET" ? item : {...item, version:4, draft_revision:3});
   });
   assert.equal(await quickEditArticle({...item, scheduled_at:schedule.due_at}, changes, {}), undefined);
   assert.deepEqual(requests, [`GET /api/v1/content/${id}`, `PUT /api/v1/content/${id}`]);
   assert.deepEqual(await quickEditArticle(item, {...changes, status:"published"}, {}), {revision:3, reason:"Publish refused"});
+});
+
+test("an optional schedule distinguishes an empty response from a missing article", async t => {
+  const {readSchedule, APIError} = await load();
+  const replies = [new Response(null, {status:204}), Response.json({generation:3}), Response.json({}, {status:404})];
+  t.mock.method(globalThis, "fetch", async (path, {method}) => {
+    assert.equal(method, "GET");
+    assert.equal(path, `/api/v1/content/${id}/schedule?optional=true`);
+    return replies.shift();
+  });
+  assert.equal(await readSchedule(id), null);
+  assert.deepEqual(await readSchedule(id), {generation:3});
+  await assert.rejects(readSchedule(id), error => error instanceof APIError && error.status === 404);
 });
 
 test("bulk Private skips listed and newly scheduled rows through publication time", async t => {
@@ -205,7 +219,7 @@ test("bulk Private skips listed and newly scheduled rows through publication tim
   const live = new Map();
   t.mock.method(globalThis, "fetch", async (path, {body}) => {
     const [key, action] = path.split("/").slice(-2);
-    if (action === "schedule") return queued.has(key) ? Response.json({state:"pending"}) : Response.json({}, {status:404});
+    if (action === "schedule?optional=true") return queued.has(key) ? Response.json({state:"pending"}) : new Response(null, {status:204});
     live.set(key, JSON.parse(body).visibility);
     return Response.json({version:2});
   });
