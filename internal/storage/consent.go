@@ -688,6 +688,7 @@ func (s *Store) ConsentPublicArticle(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return ConsentSetting{}, consent.Policy{}, PublicRenderGate{}, err
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return ConsentSetting{}, consent.Policy{}, PublicRenderGate{}, err
@@ -697,7 +698,7 @@ func (s *Store) ConsentPublicArticle(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return setting, policy, PublicRenderGate{}, err
 	}
-	gate, err := s.readPublicGate(ctx, tx, site, host, normalized, nil, true)
+	gate, err := s.readPublicGate(ctx, tx, modules, site, host, normalized, nil, true)
 	if err != nil {
 		return setting, policy, PublicRenderGate{}, err
 	}

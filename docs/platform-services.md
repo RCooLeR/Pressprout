@@ -109,6 +109,18 @@ The hosted form page (`/_pressprout/forms/{key}`) shows a short notice and a "St
 
 ## Caching
 
+Configure each serving process independently. Zero selects the default for each numeric option. Use `--disable-html-cache` or `PRESSPROUT_DISABLE_HTML_CACHE=true` to compare uncached behavior on the same workload.
+
+| Serve option | Environment variable | Default |
+| --- | --- | --- |
+| `--html-cache-entries` | `PRESSPROUT_HTML_CACHE_ENTRIES` | 128 entries |
+| `--html-cache-bytes` | `PRESSPROUT_HTML_CACHE_BYTES` | 33554432 bytes |
+| `--html-cache-entry-bytes` | `PRESSPROUT_HTML_CACHE_ENTRY_BYTES` | 524288 bytes |
+| `--html-render-slots` | `PRESSPROUT_HTML_RENDER_SLOTS` | 8 concurrent renders |
+| `--html-cache-fills` | `PRESSPROUT_HTML_CACHE_FILLS` | 64 distinct outstanding fills |
+
+Requests for the same key can share one fill. Bypasses use render slots directly. Measure cache hits, misses, evictions, memory and database waits before increasing concurrency.
+
 The built-in layout and managed themes share a bounded, per-instance anonymous HTML cache. Every request checks SQL for the current route and publication state before a cached representation or a 304 can be returned. A warm anonymous request uses two indexed reads. A cold render pins its article revision and theme release, and concurrent requests for that representation share the render. Anonymous pages use `Cache-Control: no-cache` and a validator derived from the rendered bytes. Requests with a Cookie, Authorization header or query string bypass storage in the anonymous cache. The fixed development theme selected by `--theme-dir` renders each request directly.
 
 A cache holds either a value that never changes under its key or output rendered from such values. Everything mutable is a pointer: the owner of a route, the published revision, visibility, grants, the active theme and the generations below. A request reads the pointers it needs from SQL every time and uses a cache entry only when the entry's key matches what it just read. That read is the gate. Keys embed generations, so the transaction that publishes, withdraws or revokes also makes the old entries unreachable. Eviction only recovers memory, and instances need no invalidation channel between them.

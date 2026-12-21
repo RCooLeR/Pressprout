@@ -39,6 +39,13 @@ func newsPublicationFlag() *cli.StringFlag {
 		Sources: cli.EnvVars("PRESSPROUT_NEWS_PUBLICATION_NAME")}
 }
 
+func publicCacheOptions(c *cli.Command) httpserver.PublicCacheOptions {
+	return httpserver.PublicCacheOptions{
+		MaxEntries: c.Int("html-cache-entries"), MaxBytes: c.Int("html-cache-bytes"), MaxEntryBytes: c.Int("html-cache-entry-bytes"),
+		RenderSlots: c.Int("html-render-slots"), MaxFills: c.Int("html-cache-fills"), Disable: c.Bool("disable-html-cache"),
+	}
+}
+
 func serveCommand(output io.Writer) *cli.Command {
 	return &cli.Command{
 		Name: "serve", Usage: "Serve published pages and a separate operations endpoint",
@@ -72,6 +79,12 @@ func serveCommand(output io.Writer) *cli.Command {
 			themesDirFlag(),
 			privateFilesDirFlag(),
 			downloadMirrorFlag(),
+			&cli.IntFlag{Name: "html-cache-entries", Usage: "Article cache entries per process (zero uses 128)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRIES")},
+			&cli.IntFlag{Name: "html-cache-bytes", Usage: "Article cache bytes per process (zero uses 32 MiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_BYTES")},
+			&cli.IntFlag{Name: "html-cache-entry-bytes", Usage: "Maximum cache entry size in bytes (zero uses 512 KiB)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_ENTRY_BYTES")},
+			&cli.IntFlag{Name: "html-render-slots", Usage: "Simultaneous article renders (zero uses 8)", Sources: cli.EnvVars("PRESSPROUT_HTML_RENDER_SLOTS")},
+			&cli.IntFlag{Name: "html-cache-fills", Usage: "Concurrent distinct cache fills (zero uses 64)", Sources: cli.EnvVars("PRESSPROUT_HTML_CACHE_FILLS")},
+			&cli.BoolFlag{Name: "disable-html-cache", Usage: "Bypass the anonymous article cache", Sources: cli.EnvVars("PRESSPROUT_DISABLE_HTML_CACHE")},
 			&cli.StringFlag{Name: "cache-epoch", Usage: "Installation tag for public cache keys", Sources: cli.EnvVars("PRESSPROUT_CACHE_EPOCH")},
 			&cli.StringFlag{Name: "env", Usage: "Deployment environment label shown to signed-in staff (local, development, staging, production)", Sources: cli.EnvVars("PRESSPROUT_ENV")},
 			&cli.Uint64Flag{Name: "trace-every", Value: 16, Usage: "Record one public trace per N requests, or zero to disable", Sources: cli.EnvVars("PRESSPROUT_TRACE_EVERY")},
@@ -108,6 +121,10 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
+			cache := publicCacheOptions(c)
+			if err := cache.Validate(); err != nil {
+				return err
+			}
 			if err := httpserver.ValidateAgentDiscovery(c.StringSlice("llms-path")); err != nil {
 				return err
 			}
@@ -426,7 +443,7 @@ func serveCommand(output io.Writer) *cli.Command {
 				maintenanceMode:       activeOp.MaintenanceMode,
 				maintenanceMessage:    activeOp.MaintenanceMessage,
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
-				downloadMirror: mirror, cacheEpoch: cacheTag, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, analyticsExclusions: analyticsExclusions, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
+				downloadMirror: mirror, cacheEpoch: cacheTag, publicCache: cache, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, analyticsExclusions: analyticsExclusions, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),
 				wordpressFeedSource: c.String("wordpress-feed-source"), wordpressFeedBase: c.String("wordpress-feed-base"),
 				wordpressEventFeedSource: c.String("wordpress-event-feed-source"), wordpressEventFeedBase: c.String("wordpress-event-feed-base"),

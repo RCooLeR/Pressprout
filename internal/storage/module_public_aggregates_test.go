@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 	publicaggregate "github.com/RCooLeR/Pressprout/pkg/extension/testdata/public-aggregate"
+	"github.com/google/uuid"
 )
 
 func TestPublicAggregateSourceQueryIsPublicOnly(t *testing.T) {
@@ -108,10 +108,11 @@ func TestPublicAggregateSnapshotContract(t *testing.T) {
 	must(second.UseModuleRegistry(registry))
 	// Establish the native article snapshot before a different writer commits
 	// both a new approved source and a new article publication.
+	modules := store.Modules(ctx)
 	tx, err := store.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	must(err)
 	defer tx.Rollback()
-	gate, err := store.readPublicGate(ctx, tx, contractSite, contractHost, "/en/aggregate-snapshot", nil, false)
+	gate, err := store.readPublicGate(ctx, tx, modules, contractSite, contractHost, "/en/aggregate-snapshot", nil, false)
 	must(err)
 	version = saveAggregateSnapshot(t, ctx, second, registry, authority, record, version, `{"public":"new"}`)
 	status, err := second.ContentStatus(ctx, contractSite, article.ContentID)

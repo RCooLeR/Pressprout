@@ -41,6 +41,7 @@ for name in "${selected[@]}"; do
   candidate="ps_test_${BASHPID}_${RANDOM}_${RANDOM}"
   fixture_sql "CREATE SCHEMA $candidate"
   schema=$candidate
+  export PRESSPROUT_TEST_SCHEMA="$schema"
   export PRESSPROUT_TEST_DSN="dbname=$PGDATABASE search_path=$schema"
   if result=$("$binary" -test.run="^${name}$" -test.v) &&
      grep -q "^--- PASS: $name " <<< "$result" && ! grep -q -- '--- SKIP:' <<< "$result"; then

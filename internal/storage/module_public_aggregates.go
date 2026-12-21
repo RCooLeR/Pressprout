@@ -8,15 +8,15 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
-	"maps"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"maps"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
+	"github.com/google/uuid"
 )
 
 const (
@@ -302,12 +302,13 @@ func (s *Store) RecheckPublicAggregates(ctx context.Context, page *PublicAggrega
 	if s.referenceBlocks.Load() != page.registry {
 		return ErrConflict
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	gate, err := s.readPublicGate(ctx, tx, page.gate.Item.SiteID, page.gate.Item.HostID, page.gate.Item.Path, func(context.Context, PublicRenderGate) (string, error) { return page.gate.NavigationKey, nil }, false)
+	gate, err := s.readPublicGate(ctx, tx, modules, page.gate.Item.SiteID, page.gate.Item.HostID, page.gate.Item.Path, func(context.Context, PublicRenderGate) (string, error) { return page.gate.NavigationKey, nil }, false)
 	if errors.Is(err, ErrNotFound) {
 		return ErrConflict
 	}
