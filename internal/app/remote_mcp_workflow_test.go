@@ -344,6 +344,27 @@ func testMCPDownloads(t *testing.T, cs *workflowSession) {
 	if string(w.download(external)) != "Notes from the studio.\n" {
 		t.Fatal("imported media mismatch")
 	}
+	// One single-call upload cannot carry this file. Retry the initial part
+	// with the same offset, then complete and download the registered version.
+	large := bytes.Repeat([]byte("Pressprout\x00"), 200000)
+	sum := sha256.Sum256(large)
+	input := workflowArgs{"upload_id": uuid.NewString(), "name": "workshop.bin", "total_bytes": len(large), "sha256": hex.EncodeToString(sum[:])}
+	const partSize = 2 << 20
+	input["offset"] = 0
+	input["data_base64"] = base64.StdEncoding.EncodeToString(large[:partSize])
+	for range 2 {
+		part := w.call("upload_media_chunk", input)
+		if part["next_offset"] != float64(partSize) || part["complete"] != false {
+			t.Fatal("unexpected partial upload progress")
+		}
+	}
+	input["offset"] = partSize
+	input["data_base64"] = base64.StdEncoding.EncodeToString(large[partSize:])
+	done := w.call("upload_media_chunk", input)
+	if done["complete"] != true || !bytes.Equal(large, w.download(done)) {
+		t.Fatal("multipart file did not round trip")
+	}
+
 	original := bytes.Repeat([]byte("Field notes\n"), 12000)
 	first := w.call("upload_media", workflowArgs{"name": "notes.txt", "data_base64": base64.StdEncoding.EncodeToString(original)})
 	second := w.call("upload_media", workflowArgs{"name": "dates.csv", "data_base64": base64.StdEncoding.EncodeToString([]byte("day,month\n5,June\n"))})
