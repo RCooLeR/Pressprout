@@ -23,6 +23,48 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
+	if grant.SiteWide("media") && s.PrivateFilesDir != "" && !grant.PersonalKey {
+		const maxChunk = 128 << 10
+		server.AddTool(&mcp.Tool{
+			Name:        "read_media_file",
+			Description: "Download original bytes for a media or package version_id. Decode each data_base64 chunk separately and continue at next_offset until eof. Check total bytes and sha256 against the assembled file.",
+			InputSchema: objectSchema(map[string]any{
+				"version_id": map[string]any{"type": "string", "format": "uuid"},
+				"offset":     map[string]any{"type": "integer", "minimum": 0, "default": 0},
+				"limit":      map[string]any{"type": "integer", "minimum": 1, "maximum": maxChunk, "default": 32768},
+			}, "version_id"), Annotations: readonly,
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			in, ok := decodeTool[struct {
+				VersionID uuid.UUID `json:"version_id"`
+				Offset    int64     `json:"offset"`
+				Limit     *int      `json:"limit"`
+			}](req.Params.Arguments, 1024)
+			if !ok || in.VersionID == uuid.Nil || in.Offset < 0 || (in.Limit != nil && (*in.Limit < 1 || *in.Limit > maxChunk)) {
+				return toolFailure("Provide version_id, a non-negative offset and a limit of 1 to 131072 bytes."), nil
+			}
+			if _, err := s.mediaActor(ctx, c); err != nil || c.personalKey() {
+				return toolFailure("Reading original files requires a site-wide media OAuth grant."), nil
+			}
+			version, err := s.Store.PrivateFileBlob(ctx, s.Site, in.VersionID)
+			if err != nil {
+				return toolFailure("Media version not found."), nil
+			}
+			if in.Offset >= version.Size {
+				return toolFailure("The offset is past the last byte of this version."), nil
+			}
+			limit := 32768
+			if in.Limit != nil {
+				limit = *in.Limit
+			}
+			data := make([]byte, min(int64(limit), version.Size-in.Offset))
+			if err := downloads.ReadBlobAt(s.PrivateFilesDir, version, in.Offset, data); err != nil {
+				return toolFailure("Could not read the original file from local storage."), nil
+			}
+			next := in.Offset + int64(len(data))
+			return jsonResult(map[string]any{"version_id": version.ID, "sha256": version.Checksum, "bytes": version.Size, "detected_type": version.ContentType, "offset": in.Offset, "next_offset": next, "eof": next == version.Size, "data_base64": base64.StdEncoding.EncodeToString(data)})
+		})
+	}
+
 	if grant.SiteWide("media") && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_media_editorial",

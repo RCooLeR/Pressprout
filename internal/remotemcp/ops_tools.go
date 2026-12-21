@@ -683,6 +683,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 	}
 
 	if modules.On(builtinmodules.Downloads) && grant.SiteWide("downloads") {
+		s.registerDownloadEdits(server, c, grant)
 		server.AddTool(&mcp.Tool{
 			Name:        "list_download_packages",
 			Description: "List configured download packages (status, quota, search, pagination; never exposes private file contents or passwords).",
@@ -742,11 +743,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			if err != nil || !live.SiteWide("downloads") || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
 				return toolFailure("Download package inspection requires a site-wide downloads grant."), nil
 			}
-			detail, err := s.Store.DownloadPackage(ctx, s.Site, in.PackageID)
-			if err != nil {
-				return toolFailure("Download package not found."), nil
-			}
-			return jsonResult(detail)
+			return s.downloadDetail(ctx, in.PackageID)
 		})
 
 		server.AddTool(&mcp.Tool{

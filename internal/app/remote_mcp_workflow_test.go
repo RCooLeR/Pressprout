@@ -1,9 +1,11 @@
 package app
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"image"
 	"image/png"
@@ -153,6 +155,70 @@ func (w mcpWorkflow) call(name string, args workflowArgs) workflowArgs {
 	return workflowArgs{"result": out}
 }
 
+// Read immutable bytes through MCP only. Use a deliberately short first
+// range to check that continuation offsets refer to bytes, not base64 text.
+func (w mcpWorkflow) download(file workflowArgs) []byte {
+	w.t.Helper()
+	var data []byte
+	for {
+		limit := 131072
+		if len(data) == 0 {
+			limit = 7
+		}
+		part := w.call("read_media_file", workflowArgs{"version_id": file["version_id"], "offset": len(data), "limit": limit})
+		chunk, err := base64.StdEncoding.DecodeString(part["data_base64"].(string))
+		if err != nil || len(chunk) == 0 || len(chunk) > limit || part["offset"] != float64(len(data)) || part["sha256"] != file["sha256"] || part["bytes"] != file["bytes"] {
+			w.t.Fatal("inconsistent file chunk")
+		}
+		data = append(data, chunk...)
+		if part["next_offset"] != float64(len(data)) || float64(len(data)) > file["bytes"].(float64) {
+			w.t.Fatal("invalid download offset")
+		}
+		if part["eof"] == true {
+			break
+		}
+	}
+	digest := sha256.Sum256(data)
+	if float64(len(data)) != file["bytes"] || hex.EncodeToString(digest[:]) != file["sha256"] {
+		w.t.Fatal("download did not match the original checksum and size")
+	}
+	return data
+}
+
+func testMCPDownloads(t *testing.T, cs *mcp.ClientSession) {
+	w := mcpWorkflow{t, cs}
+	original := bytes.Repeat([]byte("Field notes\n"), 12000)
+	first := w.call("upload_media", workflowArgs{"name": "notes.txt", "data_base64": base64.StdEncoding.EncodeToString(original)})
+	second := w.call("upload_media", workflowArgs{"name": "dates.csv", "data_base64": base64.StdEncoding.EncodeToString([]byte("day,month\n5,June\n"))})
+	if !bytes.Equal(w.download(first), original) {
+		t.Fatal("file changed during transfer")
+	}
+	bundle := w.call("create_download_bundle", workflowArgs{"name": "workshop.zip", "version_ids": []any{first["version_id"], second["version_id"]}})
+	archive := w.download(bundle)
+	z, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil || len(z.File) != 2 {
+		t.Fatal("expected a ZIP with two entries")
+	}
+	pack := w.call("create_download_package", workflowArgs{"label": "Workshop downloads", "version_ids": []any{first["version_id"]}})
+	id := pack["package_id"]
+	args := workflowArgs{"package_id": id}
+	w.call("list_download_packages", nil)
+	detail := w.call("add_download_file", workflowArgs{"package_id": id, "version_id": bundle["version_id"]})
+	if len(detail["versions"].([]any)) != 2 || detail["public_url"] != nil {
+		t.Fatal("package should contain two private files")
+	}
+	w.call("set_public_download", workflowArgs{"package_id": id, "expected_revision": detail["revision"], "version_id": bundle["version_id"]})
+	live := w.call("get_download_package", args)
+	if live["public_version_id"] != bundle["version_id"] || !strings.HasPrefix(live["public_url"].(string), "https://public.example/") {
+		t.Fatal("missing public download URL")
+	}
+	w.call("get_download_statistics", args)
+	withdrawn := w.call("set_public_download", workflowArgs{"package_id": id, "expected_revision": live["revision"], "withdraw": true})
+	if withdrawn["public_url"] != nil || withdrawn["public_version_id"] != nil {
+		t.Fatal("public download still selected")
+	}
+}
+
 func TestRemoteMCPWorkflowContract(t *testing.T) {
 	cs := workflowClient(t)
 	tools := map[string]bool{}
@@ -185,18 +251,18 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 		}
 		w.call("list_mail_queue", nil)
 	})
-	t.Run("Downloads", func(t *testing.T) {
-		w := mcpWorkflow{t, cs}
-		w.call("list_download_packages", nil)
-		w.call("upload_media", workflowArgs{"name": "notes.txt", "data_base64": base64.StdEncoding.EncodeToString([]byte("Field notes\n"))})
-	})
+	t.Run("Downloads", func(t *testing.T) { testMCPDownloads(t, cs) })
 	t.Run("Publishing", func(t *testing.T) {
 		w := mcpWorkflow{t, cs}
 		var buf bytes.Buffer
 		if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 640, 360))); err != nil {
 			t.Fatal(err)
 		}
-		imageID := w.call("upload_media", workflowArgs{"name": "field-cover.png", "data_base64": base64.StdEncoding.EncodeToString(buf.Bytes())})["version_id"]
+		cover := w.call("upload_media", workflowArgs{"name": "field-cover.png", "data_base64": base64.StdEncoding.EncodeToString(buf.Bytes())})
+		imageID := cover["version_id"]
+		if !bytes.Equal(buf.Bytes(), w.download(cover)) {
+			t.Fatal("cover download mismatch")
+		}
 		w.call("set_media_editorial", workflowArgs{"version_id": imageID, "editorial": true})
 		w.call("set_inline_rendition", workflowArgs{"version_id": imageID, "enabled": true})
 		w.call("set_featured_rendition", workflowArgs{"version_id": imageID, "enabled": true})
