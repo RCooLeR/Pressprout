@@ -67,6 +67,8 @@ function previewStyle(node: HTMLElement): CSSProperties {
   if (source.borderTopStyle === "solid") style.borderTopStyle = "solid";
   if (source.fontWeight === "bold" || source.fontWeight === "700") style.fontWeight = "bold";
   if (source.display === "inline-block") style.display = "inline-block";
+  if (source.verticalAlign === "top") style.verticalAlign = "top";
+  if (source.direction === "ltr" || source.direction === "rtl") style.direction = source.direction;
   if (source.width === "100%") style.width = "100%";
   const align = source.textAlign || node.getAttribute("align");
   if (align === "left" || align === "center" || align === "right") style.textAlign = align;
@@ -78,7 +80,19 @@ function previewNode(node: ChildNode, index: number): ReactNode {
   if (!(node instanceof HTMLElement)) return null;
   const children = Array.from(node.childNodes, previewNode);
   switch (node.tagName) {
-  case "TABLE": case "TBODY": case "TR": case "TD": case "DIV": case "P":
+  case "DIV": {
+    // The compiler puts desktop percentages in media queries. Reconstruct
+    // them against the preview width without importing its stylesheet.
+    const match = node.className.match(/(?:^|\s)mj-column-per-(\d{1,3}(?:-\d+)?)(?:\s|$)/);
+    const width = Number(match?.[1].replace("-", "."));
+    const style = previewStyle(node);
+    if (width > 0 && width <= 100) {
+      return <div key={index} className="ps-mail-preview-column"
+        style={{...style, "--mail-column-width": width + "%"} as CSSProperties}>{children}</div>;
+    }
+    return <div key={index} style={style}>{children}</div>;
+  }
+  case "TABLE": case "TBODY": case "TR": case "TD": case "P":
     return createElement(node.tagName.toLowerCase(), {key: index, style: previewStyle(node),
       role: node.tagName === "TABLE" ? "presentation" : undefined}, children);
   case "IMG": return <span key={index} className="ps-mail-image">{node.getAttribute("alt") || "▧"}</span>;

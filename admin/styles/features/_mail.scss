@@ -181,6 +181,7 @@
     }
   }
   .ps-mail-preview {
+    container-type: inline-size;
     &.is-phone { max-width: 375px; margin-inline: auto; }
     overflow: hidden;
     border: 1px solid var(--ps-border);
@@ -202,6 +203,9 @@
       max-block-size: 38rem;
       font-family: Arial, Helvetica, sans-serif;
       div { margin-inline: auto; }
+      @container (min-width: 480px) {
+        .ps-mail-preview-column { max-width: var(--mail-column-width); }
+      }
       table { border-collapse: collapse; max-width: 100%; margin: 0; }
       td { padding: 0; border: 0; }
       p { margin: 0 auto; }

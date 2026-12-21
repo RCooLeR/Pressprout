@@ -7,15 +7,17 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	mjml "github.com/remisb/mjml-mini"
 
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 )
 
-// MJMLPrefix opts a template into the visual editor's single-column MJML format.
+// MJMLPrefix opts a template into the visual editor's MJML format.
 // Ordinary template bodies, including text that looks like HTML, stay literal.
 const MJMLPrefix = "<!-- pressprout:mjml -->\n"
 
@@ -29,6 +31,10 @@ var (
 	color        = regexp.MustCompile(`^#[a-fA-F0-9]{6}$`)
 	fontSize     = regexp.MustCompile(`^(1[2-9]|[23][0-9]|40)px$`)
 	spacerHeight = regexp.MustCompile(`^([4-9]|[1-5][0-9]|6[0-4])px$`)
+	spacing      = regexp.MustCompile(`^([0-9]|[1-5][0-9]|6[0-4])px$`)
+	columnWidth  = regexp.MustCompile(`^([1-9][0-9]|100)%$`)
+	imageWidth   = regexp.MustCompile(`^([1-9][0-9]?|[1-5][0-9]{2}|600)px$`)
+	dividerWidth = regexp.MustCompile(`^([1-9]|10)px$`)
 )
 
 // Parts contains the alternatives shown in previews and sent by every transport.
@@ -55,12 +61,35 @@ func MessageParts(body, locale string) (Parts, error) {
 	return Parts{Text: result.Text, HTML: result.HTML}, nil
 }
 
-// emailMarkup accepts one body, section and column. MJML ending tags can
+// ValidPattern accepts one reusable block or section. Patterns can be purely
+// decorative. Variable requirements belong to the destination notification.
+func ValidPattern(source string) bool {
+	if len(source) > MaxBodyBytes || utf8.RuneCountInString(source) > MaxBodyRunes {
+		return false
+	}
+	var n Notification
+	for _, item := range catalog {
+		n.Variables = append(n.Variables, item.Variables...)
+	}
+	for _, p := range parse(source) {
+		if _, known := n.Variable(p.variable); p.malformed || p.variable != "" && !known {
+			return false
+		}
+	}
+	_, err := markup(source, "en", &n, true)
+	return err == nil
+}
+
+func emailMarkup(source, locale string, notification *Notification) (string, error) {
+	return markup(source, locale, notification, false)
+}
+
+// A document has one body with one or more sections. MJML ending tags can
 // normally contain arbitrary HTML. Here they contain text only. The decoder
 // rejects nesting, directives, comments, namespaces and duplicate attributes.
 // With a notification, check the template before substitution. On delivery,
 // validate the actual URLs again and escape all decoded text and attributes.
-func emailMarkup(source, locale string, notification *Notification) (string, error) {
+func markup(source, locale string, notification *Notification, pattern bool) (string, error) {
 	if strings.Contains(source, "<!") || strings.Contains(source, "<?") {
 		return "", errDesign
 	}
@@ -74,7 +103,16 @@ func emailMarkup(source, locale string, notification *Notification) (string, err
 	var out, content strings.Builder
 	decoder := xml.NewDecoder(strings.NewReader(source))
 	layout := [...]string{"mjml", "mj-body", "mj-section", "mj-column"}
-	depth, opened, blocks := 0, 0, 0
+	base := 0
+	if pattern {
+		base = 4
+		if strings.HasPrefix(strings.TrimSpace(source), "<mj-section") {
+			base = 2
+		}
+	}
+	depth, sections, columns, blocks := base, 0, 0, 0
+	widths, total := 0, 0
+	root, body := false, false
 	hasMessage := false
 	for {
 		token, err := decoder.Token()
@@ -87,15 +125,43 @@ func emailMarkup(source, locale string, notification *Notification) (string, err
 		switch el := token.(type) {
 		case xml.StartElement:
 			tag := el.Name.Local
-			if el.Name.Space != "" {
+			if el.Name.Space != "" || depth == base && root {
 				return "", errDesign
 			}
+			root = true
 			switch {
 			case depth < len(layout):
-				if opened != depth || tag != layout[depth] {
+				if tag != layout[depth] {
 					return "", errDesign
 				}
-				opened++
+				switch tag {
+				case "mj-body":
+					if body {
+						return "", errDesign
+					}
+					body = true
+				case "mj-section":
+					sections++
+					if sections > 40 {
+						return "", errDesign
+					}
+					columns, widths, total = 0, 0, 0
+				case "mj-column":
+					columns++
+					if columns > 4 {
+						return "", errDesign
+					}
+					for _, attr := range el.Attr {
+						if attr.Name.Local == "width" {
+							width, err := strconv.Atoi(strings.TrimSuffix(attr.Value, "%"))
+							if err != nil {
+								return "", errDesign
+							}
+							widths++
+							total += width
+						}
+					}
+				}
 			case depth == len(layout) && blocks < 40:
 				switch tag {
 				case "mj-text", "mj-button", "mj-divider", "mj-spacer", "mj-image":
@@ -133,6 +199,9 @@ func emailMarkup(source, locale string, notification *Notification) (string, err
 		case xml.EndElement:
 			depth--
 			tag := el.Name.Local
+			if tag == "mj-section" && (columns == 0 || widths > 0 && (widths != columns || total != 100)) {
+				return "", errDesign
+			}
 			if depth == len(layout) {
 				text := content.String()
 				switch tag {
@@ -162,7 +231,7 @@ func emailMarkup(source, locale string, notification *Notification) (string, err
 			return "", errDesign
 		}
 	}
-	if !hasMessage || depth != 0 {
+	if !root || depth != base || !pattern && !hasMessage {
 		return "", errDesign
 	}
 	return out.String(), nil
@@ -186,15 +255,23 @@ func writeAttributes(out *strings.Builder, tag string, attrs []xml.Attr, n *Noti
 		var valid bool
 		switch key {
 		case "background-color":
-			valid = (tag == "mj-body" || tag == "mj-section" || tag == "mj-button") && color.MatchString(value)
+			valid = (tag == "mj-body" || tag == "mj-section" || tag == "mj-column" || tag == "mj-button") && color.MatchString(value)
+		case "width":
+			valid = tag == "mj-column" && columnWidth.MatchString(value) || tag == "mj-image" && imageWidth.MatchString(value)
+		case "padding":
+			valid = tag != "mjml" && tag != "mj-body" && spacing.MatchString(value)
+		case "border-radius":
+			valid = tag == "mj-button" && spacing.MatchString(value)
+		case "border-width":
+			valid = tag == "mj-divider" && dividerWidth.MatchString(value)
 		case "color":
 			valid = (tag == "mj-text" || tag == "mj-button") && color.MatchString(value)
 		case "font-size":
-			valid = tag == "mj-text" && fontSize.MatchString(value)
+			valid = (tag == "mj-text" || tag == "mj-button") && fontSize.MatchString(value)
 		case "font-weight":
 			valid = tag == "mj-text" && (value == "bold" || value == "normal")
 		case "align":
-			valid = (tag == "mj-text" || tag == "mj-button") && (value == "left" || value == "center" || value == "right")
+			valid = (tag == "mj-text" || tag == "mj-button" || tag == "mj-image") && (value == "left" || value == "center" || value == "right")
 		case "height":
 			valid = tag == "mj-spacer" && spacerHeight.MatchString(value)
 		case "border-color":

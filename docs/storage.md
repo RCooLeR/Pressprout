@@ -574,15 +574,19 @@ Options pages, taxonomy term field groups and user field groups keep their table
 
 `mail_templates` holds a site's own subject (at most 200 characters, one line) and plain-text or MJML body (at most 10,000 characters and 16 KiB, including markup) for one notification and locale, with a version, the time and the desk operator who saved it. Without a row the notification's built-in text applies: English in the code and one catalog per language in `internal/mail/templates/locales/<tag>.json`. A message in a locale without its own text tries the base language, then English, taking the site's text before the built-in one at each step. A save locks only that row, identical text keeps its version, and the text must pass its notification's validation: placeholders name only that notification's variables, secret values such as the reset link stay out of the subject, and required variables appear in the body. The queued message records the version it used (`<notification>.site-v<version>`, or the built-in name). A form notification reads the template inside the submission's transaction; a password reset reads it before the anonymous request's response window. [Storage implementation](../internal/storage/mail_templates.go) · [Notifications and renderer](../internal/mail/templates/templates.go)
 
-The template API and MCP tools keep the editable source in `body`. The first line `<!-- pressprout:mjml -->` followed by LF opts into [visual editing](platform-services.md#design-a-notification-email). The desk adds and removes this marker automatically. A design is XML with exactly one `mjml`, `mj-body`, `mj-section` and `mj-column`, nested in that order. The body and section accept `background-color`. Use up to 40 blocks, including at least one text block or button. Colors use six hexadecimal digits prefixed with `#`. Escape text and attributes as XML. Line breaks are preserved. HTML, scripts, arbitrary styles, includes and remote fonts are disabled.
+The template API and MCP tools keep the editable source in `body`. The first line `<!-- pressprout:mjml -->` followed by LF opts into [visual editing](platform-services.md#design-a-notification-email). The desk adds and removes this marker automatically. A design is XML with one `mjml` root and one `mj-body` containing 1–40 `mj-section` elements. Each section has 1–4 `mj-column` elements. Omit `width` on all columns for equal widths or set each to a whole percentage of at least 10% with a total of 100%. Columns stack in source order on narrow screens.
+
+The body, sections and columns accept `background-color`. Sections, columns and blocks accept `padding` (0–64px, one value). Use up to 40 blocks per message, including at least one text block or button. Colors use six hexadecimal digits prefixed with `#`. Escape text and attributes as XML. Line breaks are preserved. HTML, scripts, arbitrary styles, includes and remote fonts are disabled.
 
 | Block | Supported attributes |
 | --- | --- |
 | `mj-text` | `color`, `font-size` (12–40px), `font-weight` (normal or bold), `align` (left, center or right) |
-| `mj-button` | `href` (an HTTP or HTTPS URL or a complete link variable), `background-color`, `color`, `align` |
-| `mj-image` | Public HTTPS `src` and optional literal `alt` text |
-| `mj-divider` | `border-color` |
+| `mj-button` | `href` (an HTTP or HTTPS URL or a complete link variable), `background-color`, `color`, `align`, `font-size` (12–40px), `border-radius` (0–64px) |
+| `mj-image` | Public HTTPS `src`, optional literal `alt` text, `width` (1–600px), `align` |
+| `mj-divider` | `border-color`, `border-width` (1–10px) |
 | `mj-spacer` | `height` (4–64px) |
+
+Each operator's `mail-patterns` document in `site_user_preferences` stores up to 64 named blocks or sections in 64 KiB of encoded JSON. The names are unique ignoring case and limited to 80 characters. `GET` and `PUT /api/v1/session/preferences/mail-patterns` require a site-wide operator and use the signed-in account on that site. Send the array of `{name, source}` objects with the current `If-Match` version, quoted zero for the first save. A stale write returns 412. Erasing an account clears its library. Templates store copies and never consult a pattern during delivery.
 
 The server checks the structure and compiles a sample before saving. Use one-time links on their own in text or as the entire button destination. The queue carries the design with escaped values already substituted, marked by a record separator and `pressprout:mjml:1` followed by LF. The complete recovery body remains sealed. After opening it, workers validate the filled markup and compile both parts locally with [mjml-mini](https://github.com/remisb/mjml-mini). A failed design returns `mail_template_invalid` before submission. Existing plain messages retain their original format.
 
@@ -738,6 +742,8 @@ Version 331 adds `editing_settings`: one versioned row per site with `exclusive_
 Each server instance reads the item, presence and hold rows of the articles its live streams follow, once per second, in at most four queries per poll; it uses no engine-specific notification, so presence works on every certified line and across instances. A draft write (`saveDraftWithEdition`, which every save, restore, translation adoption and import path shares, and the SEO revision path) refuses with `ErrEditingLocked` while the site enforces exclusive editing and another account holds a live `article` lock. Presence and hold rows are short-lived and need no downgrade guard; the version 331 downgrade refuses while exclusive editing is on. [Storage implementation](../internal/storage/editing_presence.go) · [Contract](../internal/storage/editing_presence_test.go)
 
 ## Required test contracts
+
+- Run `scripts/test-storage.ps1 -MailRoutesOnly -MailTemplatesOnly` on both engine lines. Check [mail pattern](#mail-templates-and-worker-reports) access, stale versions, account erasure and notification rendering.
 
 - Run `scripts/test-storage.ps1 -BuiltinModulesOnly` on both engine lines. Cover first save, stale versions, authorization, module toggling, retained announcements and refusal to drop a nonempty list.
 

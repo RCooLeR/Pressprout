@@ -14,6 +14,7 @@
   }
   .ps-mail-field + .ps-mail-field:has(.ps-mail-designer) { margin-block-start: 1rem; }
   .ps-mail-designer {
+    container: mail-editor / inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
@@ -37,36 +38,173 @@
     :focus-visible { outline: 2px solid var(--ps-focus); outline-offset: 2px; }
   }
   .ps-mail-source { font: .8125rem/1.5 ui-monospace, Consolas, monospace; }
-  .ps-mail-palette, .ps-mail-block-tools {
+  .ps-mail-columns.is-designed {
+    .ps-mail-main { display: contents; }
+    .ps-mail-main > :first-child { flex: 1 0 100%; min-width: 0; }
+    .ps-mail-main > :nth-child(2) { flex: 999 1 36rem; min-width: 0; }
+    .ps-mail-aside { min-width: min(18rem, 100%); }
+  }
+  .ps-mail-workspace {
+    display: grid;
+    grid-template-columns: 11.5rem minmax(0, 1fr) 15rem;
+    align-items: start;
+    border: 1px solid var(--ps-border);
+    border-radius: .5rem;
+    background: var(--ps-paper);
+    font-size: .8125rem;
+  }
+  .ps-mail-palette, .ps-mail-block-tools, .ps-mail-history, .ps-mail-layouts {
     gap: .25rem;
-    button {
+    button:not(.rc-button) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: .25rem;
-      min-width: 2rem;
+      min-width: 0;
       min-height: 2rem;
-      padding: .25rem .5rem;
+      padding: .25rem .45rem;
       font: inherit;
       color: var(--ps-ink);
       background: var(--ps-paper);
       border: 1px solid var(--ps-border);
       border-radius: .3rem;
+      overflow-wrap: anywhere;
+      svg { flex-shrink: 0; }
       &:hover:enabled { color: var(--ps-green); border-color: var(--ps-green); }
       &:disabled { opacity: .5; }
+      &[aria-pressed="true"] { color: var(--ps-green); border-color: currentColor; background: var(--ps-rail); }
+      &[draggable="true"] { cursor: grab; }
     }
   }
-  .ps-mail-palette button svg { color: var(--ps-green); }
+  .ps-mail-history { display: flex; flex-wrap: wrap; margin-inline-end: auto; }
+  .ps-mail-palette, .ps-mail-inspector {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: .75rem;
+    padding: .875rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    .ps-mail-note { font-size: .75rem; }
+    .form-control, .form-select { font-size: .8125rem; min-width: 0; }
+  }
+  .ps-mail-palette {
+    > .ps-mail-design-head { border-top: 1px solid var(--ps-border); padding-top: .625rem; }
+    button svg { color: var(--ps-green); }
+  }
+  .ps-mail-layouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+    width: 100%;
+    button:not(.rc-button) { padding: .3rem; }
+  }
+  .ps-mail-layout-icon {
+    display: flex;
+    width: 100%;
+    height: 1.125rem;
+    gap: 2px;
+    pointer-events: none;
+    span { background: currentColor; opacity: .4; border-radius: 2px; }
+  }
+  .ps-mail-layouts button:hover, .ps-mail-layouts button[aria-pressed="true"] {
+    .ps-mail-layout-icon span { opacity: .85; }
+  }
+  .ps-mail-blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+    gap: .35rem;
+    button:not(.rc-button) { flex-direction: column; padding: .5rem .1rem; font-size: .75rem; overflow-wrap: break-word; }
+  }
+  .ps-mail-patterns {
+    display: flex;
+    flex-direction: column;
+    max-height: 20rem;
+    overflow: auto;
+    > * { flex-shrink: 0; }
+    gap: .45rem;
+    border-top: 1px solid var(--ps-border);
+    padding-top: .5rem;
+    .ps-mail-design-head button { padding: .25rem; border: 0; }
+    .ps-mail-pattern-edit { display: flex; flex-wrap: wrap; gap: .25rem; }
+    .ps-mail-save-pattern:not(.rc-button) { color: var(--ps-green); font-weight: 600; }
+    .ps-mail-pattern {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 2rem;
+      gap: .2rem;
+      > button:first-child { justify-content: flex-start; text-align: start; }
+      > div { grid-column: 1/-1; }
+    }
+  }
   .ps-mail-stage {
-    border: 1px solid var(--ps-border);
-    border-radius: .4rem;
-    padding: clamp(.5rem, 2vw, 1.5rem);
+    align-self: stretch;
+    min-height: 24rem;
+    max-height: max(28rem, 75vh);
+    overflow: auto;
+    container: mail-stage / inline-size;
+    padding: 1.25rem .875rem;
+    border-inline: 1px solid var(--ps-border);
   }
   .ps-mail-sheet {
     max-width: 600px;
-    margin: auto;
-    padding: 1.25rem .45rem;
+    margin-inline: auto;
+    font-size: .75rem;
     .is-target { box-shadow: 0 -3px var(--ps-focus); }
+    &.is-mobile { max-width: 375px; }
+    &.is-mobile .ps-mail-row { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+  .ps-mail-section {
+    position: relative;
+    border: 1px solid var(--ps-border);
+    &:hover, &.is-current { border-color: var(--ps-green); }
+    + .ps-mail-section { margin-top: .75rem; }
+    &.is-current .ps-mail-section-label, .ps-mail-column-label[aria-pressed="true"] {
+      color: var(--ps-on-green);
+      background: var(--ps-green);
+    }
+  }
+  .ps-mail-section-label, .ps-mail-column-label {
+    display: flex;
+    align-items: center;
+    gap: .15rem;
+    font: inherit;
+    font-weight: 550;
+    color: var(--ps-ink);
+    background: var(--ps-rail);
+    border: 0;
+    border-end-end-radius: .3rem;
+    padding: .25rem .5rem;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    &:hover { text-decoration: underline; }
+  }
+  .ps-mail-section-label { cursor: grab; }
+  .ps-mail-row {
+    display: grid;
+    min-width: 0;
+    padding: .5rem;
+    gap: .35rem;
+  }
+  .ps-mail-column {
+    min-width: 0;
+    padding-block: .125rem;
+    &.is-current { outline: 1px solid var(--ps-focus); }
+    &:not(:only-child) { border: 1px dashed var(--ps-control); }
+  }
+  .ps-mail-empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: .35rem;
+    min-height: 5rem;
+    width: 100%;
+    padding: .35rem;
+    border: 0;
+    background: var(--ps-rail);
+    color: var(--ps-muted);
+    font: inherit;
+    overflow-wrap: anywhere;
+    &:hover { color: var(--ps-green); }
   }
   .ps-mail-block {
     min-width: 0;
@@ -78,8 +216,8 @@
   }
   .ps-mail-block-row {
     position: relative;
-    padding: 9px 18px;
-    padding-inline-start: 24px;
+    padding: 9px 12px;
+    padding-inline-start: 19px;
     color: #1d2b22;
     font: 13px/1.5 Arial, Helvetica, sans-serif;
     .ps-mail-block-face {
@@ -105,7 +243,7 @@
         width: auto;
         min-width: min(8rem, 100%);
         text-align: center;
-        padding: 10px 25px;
+        padding: 10px min(14%, 25px);
         color: #fff;
         background: #414141;
         border-radius: 3px;
@@ -134,7 +272,9 @@
     background: repeating-linear-gradient(135deg, transparent 0 5px, #84938a26 5px 6px);
   }
   .ps-mail-image {
-    display: flex;
+    display: inline-flex;
+    width: 100%;
+    max-width: 100%;
     flex-wrap: wrap;
     gap: .45rem;
     align-items: center;
@@ -145,28 +285,61 @@
     background: #f3f7f4;
     font-size: .875rem;
   }
-  .ps-mail-inspector {
-    padding: .5rem;
-    color: var(--ps-ink);
-    background: var(--ps-rail);
-    border-top: 1px solid var(--ps-border);
-    border-radius: 0 0 .3rem .3rem;
-  }
   .ps-mail-block-tools {
-    strong { margin-inline-end: auto; }
     button:last-child { color: var(--ps-danger); }
   }
-  .ps-mail-block-settings {
-    gap: .4rem .75rem;
-    margin-top: .5rem;
-    label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-    .ps-mail-destination {
-      flex: 1 1 100%;
-      min-width: 0;
-      input { flex: 1 1 12rem; min-width: 0; }
+  .ps-mail-inspector {
+    .ps-mail-segmented {
+      flex-wrap: wrap;
+      button { flex: auto; padding: .3rem .25rem; font-size: .75rem; }
     }
-    .form-control, .form-select { font-size: .8125rem; }
-    .form-select { width: auto; }
-    [aria-pressed="true"] { color: var(--ps-on-green); background: var(--ps-green); }
+    > .ps-mail-color { padding-top: .75rem; border-top: 1px solid var(--ps-border); }
+  }
+  .ps-mail-block-settings {
+    gap: .625rem;
+    flex-direction: column;
+    align-items: stretch;
+    label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+    .form-select { width: auto; margin-inline-start: auto; }
+    .ps-mail-destination { flex-direction: column; align-items: stretch; }
+    .ps-mail-destination .form-select { width: 100%; }
+    .rc-button[aria-pressed="true"] { color: var(--ps-on-green); background: var(--ps-green); }
+  }
+  .ps-mail-widths {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    input { flex: 1; min-width: 3rem; accent-color: var(--ps-green); }
+  }
+  @container mail-editor (max-width: 58rem) {
+    .ps-mail-workspace { grid-template-columns: minmax(0, 1fr) 14.5rem; }
+    .ps-mail-palette {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: .5rem 1rem;
+      border-bottom: 1px solid var(--ps-border);
+      > .ps-mail-design-head { grid-column: 2; grid-row: 1; border: 0; padding: 0; }
+      .ps-mail-layouts { grid-row: 2; }
+      .ps-mail-blocks { grid-column: 2; grid-row: 2; }
+      .ps-mail-patterns { grid-column: 3; grid-row: 1 / 3; border: 0; padding: 0; }
+    }
+  }
+  @container mail-editor (max-width: 45rem) {
+    .ps-mail-workspace { grid-template-columns: minmax(0, 1fr); }
+    .ps-mail-stage { border-inline: 0; padding: .75rem .35rem; min-height: 12rem; }
+    .ps-mail-palette {
+      display: flex;
+      .ps-mail-blocks button { flex-direction: row; }
+      .ps-mail-patterns { display: flex; flex-wrap: wrap; flex-direction: row; align-items: center; }
+      .ps-mail-patterns .ps-mail-note { display: none; }
+    }
+    .ps-mail-inspector { border-top: 1px solid var(--ps-border); }
+    .ps-mail-block-settings { flex-flow: row wrap; align-items: center; }
+    .ps-mail-block-settings .ps-mail-destination { flex: 1 1 100%; min-width: 0; }
+    .ps-mail-destination .form-control { width: 100%; }
+  }
+  @container mail-stage (max-width: 479px) {
+    .ps-mail-row { grid-template-columns: minmax(0, 1fr) !important; }
   }
 }

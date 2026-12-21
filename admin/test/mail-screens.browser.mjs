@@ -49,6 +49,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     ],
     decisions: {},
     saved: {},
+    patterns: {version:0, preferences:[]},
     tests: {},
     reconciles: [],
     staleOnce: new Set([id(5)]),
@@ -92,6 +93,13 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/api/v1/session") return reply({username:operate ? "operator" : "editor", role:operate ? "admin" : "editor",
       capabilities:["content", "publish", ...(operate ? ["settings"] : [])], public_origin:"https://public.example", user_id:id(900)});
     if (path === "/api/v1/types") return reply({items:[{type_id:id(90), key:"post", label:"Post"}]});
+    if (path === "/api/v1/session/preferences/mail-patterns") {
+      if (method === "PUT") {
+        if (request.headers()["if-match"] !== '"' + state.patterns.version + '"') return reply({status:412}, 412);
+        state.patterns = {version:state.patterns.version + 1, preferences:request.postDataJSON()};
+      }
+      return reply(state.patterns);
+    }
     if (path === "/api/v1/mail/health") {
       const counts = {queued:0, leased:0, accepted:0, failed:0, unknown:0};
       for (const item of state.mail) counts[item.state]++;
@@ -177,8 +185,10 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
         const text = fill(body.body.replace(/\r\n/g, "\n"));
         if (text.startsWith("<!-- pressprout:mjml -->")) {
           const link = variables["account.password_reset"][0].sample;
+          const columns = [...text.matchAll(/<mj-column width="(\d+)%"/g)].map(([, width]) =>
+            `<div class="mj-column-per-${width} mj-outlook-group-fix" style="display:inline-block;width:100%;vertical-align:top">${width}%</div>`).join("");
           return reply({subject:fill(body.subject), text:"Reset now (" + link + ")", problems:problems(notification, body),
-            html:`<html lang="en"><body><table style="width:100%"><tbody><tr><td><a href="${link}" style="background-color:#276b43;color:#ffffff">Reset now</a></td></tr></tbody></table></body></html>`});
+            html:`<html lang="en"><body><table style="width:100%"><tbody><tr><td><div>${columns}</div><a href="${link}" style="background-color:#276b43;color:#ffffff">Reset now</a></td></tr></tbody></table></body></html>`});
         }
         return reply({subject:fill(body.subject), text, problems:problems(notification, body),
           html:`<!DOCTYPE html><html lang="${locale}"><body><p>${escapeHTML(text).replace(/\n\n/g, "</p><p>").replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p></body></html>`});
@@ -250,6 +260,7 @@ test("Mail log filters by state, notification and search, opens details and reso
     await page.getByRole("button", {name:"Filter", exact:true}).click();
     await page.waitForURL(/action=account.password_reset/);
     await table.getByRole("link", {name:"Test message", exact:true}).waitFor({state:"detached"});
+    await table.getByRole("link", {name:"Password reset link", exact:true}).waitFor();
     assert.equal(await table.locator("tbody tr").count(), 1);
 
     await page.goto(origin + "/admin/tools/mail");
@@ -438,6 +449,109 @@ test("MJML designer preserves variables and source through drag, preview, save, 
     assert.ok(text.includes("Reset now\n{{reset_link}}") && !text.includes("<mj-"));
     await button("Discard changes").click();
     await canvas.waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("Multi-column mail patterns survive reload, move across templates and insert independent copies", {timeout:90_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {viewport:{width:1440, height:1000}});
+    page.setDefaultTimeout(7000);
+    const button = name => page.getByRole("button", {name, exact:true});
+    const section = index => page.locator(`[data-section="${index}"]`);
+    const column = (s, c) => section(s).locator(`[data-column="${c}"]`);
+    // Keep both drag endpoints visible so Playwright never scrolls mid-gesture.
+    const centerCanvas = () => page.locator(".ps-mail-sheet").evaluate(node => node.scrollIntoView({block:"center", behavior:"instant"}));
+    const savePattern = async (kind, name) => {
+      await button(kind).click();
+      await page.getByLabel("Pattern name").fill(name);
+      await button("Save").click();
+      await button(name).waitFor();
+    };
+    const route = origin + "/admin/tools/mail/templates?notification=";
+    await page.goto(route + "account.password_reset&locale=en");
+    await button("Design with MJML").click();
+    await button("Add section · 33 / 67").click();
+    await page.getByRole("slider", {name:"Column 1"}).press("ArrowRight");
+    await page.getByText("34% / 66%", {exact:true}).waitFor();
+    await centerCanvas();
+    await button("Heading").dragTo(column(1, 0).locator(".ps-mail-empty"));
+    await column(1, 0).locator("textarea").fill("Contact");
+    await savePattern("Save block", "Heading style");
+    await centerCanvas();
+    await column(0, 0).locator(".ps-mail-grip").last().dragTo(column(1, 1).locator(".ps-mail-empty"));
+    assert.equal(await column(1, 1).locator("textarea").inputValue(), "Ignore this email otherwise.");
+    await button("Undo").click();
+    assert.equal(await column(1, 1).locator("textarea").count(), 0);
+    await button("Redo").click();
+    await column(1, 1).locator("textarea").fill("Get in touch");
+    await button("Section 2").click();
+    await savePattern("Save section", "Two-column footer");
+    assert.ok(state.patterns.preferences[0].source.startsWith("<mj-text"));
+    assert.ok(state.patterns.preferences[1].source.includes('width="34%"'));
+    await button("100").click();
+    assert.equal(await section(1).locator("[data-column]").count(), 1);
+    assert.deepEqual(await section(1).locator("textarea").evaluateAll(nodes => nodes.map(n => n.value)), ["Contact", "Get in touch"]);
+    await button("Undo").click();
+    await button("Mobile layout").click();
+    assert.ok((await column(1, 0).boundingBox()).y < (await column(1, 1).boundingBox()).y);
+    await button("Mobile layout").click();
+    assert.equal((await column(1, 0).boundingBox()).y, (await column(1, 1).boundingBox()).y);
+    const preview = page.locator(".ps-mail-preview-column");
+    await preview.first().waitFor();
+    const left = await preview.first().boundingBox(), right = await preview.last().boundingBox();
+    assert.equal(left.y, right.y);
+    assert.ok(Math.abs(left.width / right.width - 34 / 66) < .02);
+    await button("Phone preview").click();
+    assert.ok((await preview.first().boundingBox()).y < (await preview.last().boundingBox()).y);
+    await button("Save template").click();
+    await page.getByText("Customized, version 1", {exact:true}).waitFor();
+    await page.reload();
+    assert.equal(await column(1, 1).locator("textarea").inputValue(), "Get in touch");
+    await page.goto(route + "account.password_changed&locale=en");
+    await button("Design with MJML").click();
+    await button("Two-column footer").click();
+    await column(1, 0).locator("textarea").fill("New title");
+    await button("Heading style").click();
+    assert.equal(await column(1, 0).locator("textarea").last().inputValue(), "Contact");
+    await page.getByRole("combobox", {name:"Move block"}).selectOption("1-1");
+    assert.equal(await column(1, 1).locator("textarea").last().inputValue(), "Contact");
+    await button("Two-column footer").click();
+    assert.equal(await column(2, 0).locator("textarea").inputValue(), "Contact");
+    await centerCanvas();
+    await button("Section 3").dragTo(section(0), {targetPosition:{x:40,y:5}});
+    assert.equal(await column(0, 0).locator("textarea").inputValue(), "Contact");
+    await button("Pattern options: Heading style").click();
+    await button("Delete").click();
+    await button("Delete").click();
+    await button("Heading style").waitFor({state:"hidden"});
+    assert.equal(await column(2, 1).locator("textarea").last().inputValue(), "Contact");
+    state.patterns.version++;
+    await button("Save section").click();
+    await page.getByLabel("Pattern name").fill("Another");
+    await button("Save").click();
+    await page.getByText("Your patterns changed elsewhere. Refresh and try again.").waitFor();
+    await button("Refresh patterns").click();
+    await button("Save").click();
+    await button("Another").waitFor();
+    await button("Section 3").click();
+    await button("Add section · 25 / 25 / 25 / 25").click();
+    await column(3, 3).locator(".ps-mail-empty").click();
+    await button("Text").click();
+    await column(3, 3).locator("textarea").fill("Last column");
+    await button("Section 4").click();
+    await button("Duplicate").click();
+    assert.equal(await column(4, 3).locator("textarea").inputValue(), "Last column");
+    await page.setViewportSize({width:360,height:820});
+    assert.equal(await overflows(page), false);
+    await button("MJML").click();
+    const source = page.getByRole("textbox", {name:"MJML"});
+    const original = await source.inputValue();
+    await source.fill(original.replace('width="34%"', 'width="55%"'));
+    assert.equal(await button("Visual editor").isDisabled(), true);
+    await source.press("Control+z");
+    assert.equal(await source.inputValue(), original);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
