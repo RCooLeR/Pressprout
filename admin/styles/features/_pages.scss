@@ -196,6 +196,24 @@ $pages-phone: 760px;
     font-size: 1.15rem;
   }
 
+  .ps-page-tree-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-bottom: .75rem;
+
+    label {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+
+    select {
+      margin-top: .25rem;
+      width: 100%;
+      text-overflow: ellipsis;
+    }
+  }
+
   .ps-page-tree-outside {
     margin-top: .5rem;
   }

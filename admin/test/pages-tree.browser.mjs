@@ -83,7 +83,10 @@ async function openDesk(browser, {capabilities = allCapabilities, locale, staleO
     if (path === "/api/v1/page-tree") {
       const tree = store.read();
       if (!store.sectionsOn) tree.sections = [];
-      if (!paged || !tree.outside.length || url.searchParams.get("outside_after") === id(0)) return reply(tree);
+      const type = url.searchParams.get("outside_type_id") ?? pageType;
+      tree.outside = tree.outside.filter(group => group.type_id === type);
+      if (type !== pageType && url.searchParams.has("outside_after")) return reply({title:"wrong cursor"}, 400);
+      if (type !== pageType || !paged || !tree.outside.length || url.searchParams.get("outside_after") === id(0)) return reply(tree);
       const earlier = {translation_group_id:id(0), type_id:pageType, ordinal:0, items:[{content_id:id(110), locale:"en", title:"Earlier", draft_revision:1}]};
       return reply({...tree, outside:[earlier], outside_next:id(0), outside_truncated:true});
     }
@@ -212,6 +215,48 @@ test("page tree: shared languages, keyboard moves, a stale version and pages out
     await page.getByText("Every page is in the tree.", {exact:true}).waitFor();
     assert.equal((await treeTitles(page)).at(-1), "About us");
     assert.equal(writes.filter(write => write.method === "PUT").at(-1).body.parent_group_id, undefined);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("page tree: place a custom type under a page and keep the filter across writes", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page, store, writes, errors} = await openDesk(browser, {paged:true});
+    page.setDefaultTimeout(15_000);
+    for (const [n, title] of [[6, "Jane Doe"], [7, "Sam Lee"], [8, "Jean Paul"]]) {
+      store.groups.set(id(n), {translation_group_id:id(n), type_id:researcherType,
+        items:[{content_id:id(110 + n), locale:"en", title, draft_revision:1}]});
+    }
+    await page.goto(origin + "/admin/pages/tree");
+    const outside = page.locator(".ps-page-tree-outside");
+    const filter = page.getByRole("combobox", {name:"Content type", exact:true});
+    const parent = page.getByRole("combobox", {name:"Add under", exact:true});
+    await page.getByRole("button", {name:"Next page"}).first().click();
+    await outside.getByText("About us", {exact:true}).waitFor();
+    await outside.locator("tbody input[type=checkbox]").check();
+    await parent.selectOption({label:"Home › Highly Cited Researchers"});
+    await filter.selectOption(researcherType);
+    await outside.getByText("Jane Doe", {exact:true}).waitFor();
+    assert.equal(await outside.getByText("About us").count(), 0);
+    assert.equal(await outside.locator("input:checked").count(), 0);
+    await page.getByRole("button", {name:"Add Jane Doe to the tree", exact:true}).click();
+    await page.locator(`[data-page-tree-node="${id(6)}"]`).getByText("Type: Researcher").waitFor();
+    assert.equal(await filter.inputValue(), researcherType);
+    assert.equal(store.placed.get(id(6)).parent, id(2));
+    assert.equal(await outside.getByText("Jane Doe").count(), 0);
+    const rows = outside.locator("tbody input[type=checkbox]");
+    await rows.nth(0).check();
+    await page.getByRole("combobox", {name:"Bulk actions"}).first().selectOption("add");
+    await rows.nth(1).check();
+    await page.getByRole("button", {name:"Apply", exact:true}).first().click();
+    await page.getByText("No results found.", {exact:true}).waitFor();
+    assert.deepEqual(writes.map(write => write.body.parent_group_id), [id(2), id(2), id(2)]);
+    assert.deepEqual(writes.map(write => write.ifMatch), ['"3"', '"4"', '"5"']);
+    await filter.selectOption("");
+    await outside.getByText("Earlier", {exact:true}).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -401,6 +446,9 @@ test("readers without menus or without content for every language", {timeout:90_
     await translator.page.getByText("You can read the page tree. Changing it needs content access for every language.", {exact:true}).waitFor();
     await translator.page.getByRole("list", {name:"Page structure", exact:true}).waitFor();
     assert.equal(await translator.page.locator("[data-move]").count(), 0);
+    assert.equal(await translator.page.getByRole("combobox", {name:"Add under"}).count(), 0);
+    await translator.page.getByRole("combobox", {name:"Content type", exact:true}).selectOption(researcherType);
+    await translator.page.getByText("No results found.", {exact:true}).waitFor();
     assert.equal(await translator.page.getByRole("button", {name:"Add About us to the tree", exact:true}).count(), 0);
     assert.deepEqual([...editor.errors, ...translator.errors], []);
   } finally {

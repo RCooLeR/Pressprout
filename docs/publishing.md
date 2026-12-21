@@ -54,7 +54,9 @@ The receipt gives the new version. **Mine** and the author filter now use the re
 
 ## Page tree and site sections
 
-The page tree places translation groups, so every language of a page shares one position (taxonomy parents work the same way). A group joins the tree only when an editor places it; pages outside it are listed beside the tree. Any type can be placed under a page, but the desk offers pages. The tree allows eight levels and 2000 placed groups, and keeps each node's ancestors materialized, so the ancestors and a subtree are single indexed reads on all three engines.
+The page tree places translation groups, so every language of a page shares one position (taxonomy parents work the same way). A group joins the tree only when an editor places it. In the Desk an editor can choose a content type and add one or more unplaced groups at the top level or under an existing group. The tree allows eight levels and 2000 placed groups, and keeps each node's ancestors materialized, so the ancestors and a subtree are single indexed reads on all three engines.
+
+On `GET /api/v1/page-tree`, `outside_type_id` selects which unplaced groups to list. It defaults to the site's `core/page` type. The list respects the reader's language grant and leaves the placed tree intact. Pass `outside_next` as `outside_after` with the same type to get the next page. Start from the first page when changing types.
 
 A position is not revision data. A move creates no revision, advances no publication generation and never changes a published path; editors set each language's path as before. Removing a page from the tree lifts its children into its place. Every move and section change advances one tree version, which the desk sends with `If-Match` on its next move.
 

@@ -42,7 +42,7 @@ Under **Settings › Reading**, each language independently chooses its homepage
 
 ## 3. Hierarchical Page Tree & Site Sections
 
-Open **Pages › Page Tree** (`/admin/pages/tree`) to organize pages into parent/child trees with drag-and-drop ordering.
+Open **Pages › Page Tree** (`/admin/pages/tree`). Under **Pages outside the tree**, choose the **Content type** and use **Add under** to pick a parent or **Top level**. Click **Add to tree** for one item, or select several and apply the same bulk action. Each item goes at the end of the chosen branch. Drag items to reorder them. All languages share the placement and keep their published URLs.
 
 ![Page Tree in Pressprout Desk](../assets/screenshots/desk-page-tree.png)
 

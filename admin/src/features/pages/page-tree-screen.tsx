@@ -12,7 +12,7 @@ import {SortableTree} from "../menus/ui/sortable-tree";
 import {availableMoves, moveNode} from "../menus/ui/tree-moves";
 import type {TreeMove} from "../menus/ui/tree-moves";
 import {useAnnouncer} from "../menus/ui/use-announcer";
-import {buildPageTree, displayItem, languageState, maxPageTreeDepth, parentMap, placementOf, sectionChain} from "./page-tree-model";
+import {buildPageTree, displayItem, languageState, maxPageTreeDepth, parentMap, placementOf, placementParents, sectionChain} from "./page-tree-model";
 import type {LanguageState, PageNode} from "./page-tree-model";
 import {loadPageTree, placePage, removePage} from "./pages-api";
 import type {PageTreeData, PageTreeNodeData} from "./pages-api";
@@ -64,6 +64,8 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [tree, setTree] = useState<PageTreeData>();
   const [nodes, setNodes] = useState<PageNode[]>([]);
   const [cursors, setCursors] = useState([""]);
+  const [outsideType, setOutsideType] = useState("");
+  const [addUnder, setAddUnder] = useState("");
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
@@ -93,25 +95,29 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    loadPageTree(controller.signal, cursors.at(-1)).then(data => { if (!controller.signal.aborted) apply(data); }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    loadPageTree(controller.signal, cursors.at(-1), outsideType).then(data => { if (!controller.signal.aborted) apply(data); }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [apply, attempt]);
   useEffect(() => setBusy(pending), [pending, setBusy]);
 
   const typeLabel = (typeID: string) => types.find((type: ContentType) => type.type_id === typeID);
   const pageType = types.find(type => type.key === "page" && (type.namespace ?? "core") === "core");
-  const title = (data: PageTreeNodeData) => displayItem(data, titleLocale, defaultLocale)?.title.trim() || t("(no title)");
+  const title = useCallback((data: PageTreeNodeData) => displayItem(data, titleLocale, defaultLocale)?.title.trim() || t("(no title)"), [titleLocale, defaultLocale, t]);
+  const choices = useMemo(() => writable ? placementParents(nodes, title) : [], [writable, nodes, title]);
+  const parent = choices.find(option => option.id === addUnder);
   const remaining = Math.max(0, maxPageTreeNodes - (tree?.nodes.length ?? 0));
   const parents = useMemo(() => parentMap(tree?.nodes ?? []), [tree]);
   const sections = useMemo(() => tree?.sections ?? [], [tree]);
 
-  async function showOutsidePage(page: number) {
+  async function showOutsidePage(page: number, type = outsideType) {
     if (!tree || pending) return;
     const next = page > cursors.length && tree.outside_next ? [...cursors, tree.outside_next] : cursors.slice(0, page);
     setPending(true);
     setFailed(false);
     try {
-      const data = await loadPageTree(undefined, next.at(-1));
+      const data = await loadPageTree(undefined, next.at(-1), type);
+      setOutsideType(type);
+      setProblem(undefined);
       setCursors(next);
       apply(data);
     } catch { setFailed(true); }
@@ -121,10 +127,10 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   async function reload(message?: Message) {
     try {
       let next = cursors;
-      let data = await loadPageTree(undefined, next.at(-1));
+      let data = await loadPageTree(undefined, next.at(-1), outsideType);
       while (!data.outside.length && next.length > 1) {
         next = next.slice(0, -1);
-        data = await loadPageTree(undefined, next.at(-1));
+        data = await loadPageTree(undefined, next.at(-1), outsideType);
       }
       setCursors(next);
       apply(data);
@@ -197,10 +203,12 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     let completed = 0;
     try {
       for (const group of groups) {
-        version = (await placePage(group, undefined, Number.MAX_SAFE_INTEGER, version)).version;
+        version = (await placePage(group, parent?.id, Number.MAX_SAFE_INTEGER, version)).version;
         completed++;
         const data = tree.outside.find(node => node.translation_group_id === group);
-        if (data) announce(t("{title} added to the tree.", {title: title(data)}));
+        if (data) announce(parent
+          ? t("{title} is now under {parent}.", {title: title(data), parent: parent.label})
+          : t("{title} added to the tree.", {title: title(data)}));
       }
       setSelected(new Set());
       await reload();
@@ -279,6 +287,20 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
             renderRow={row} ghostLabel={node => title(node.data)} onMove={(next, {id}) => moved(next, id)}/>}
       </PostBox>
       <h2 className="ps-page-tree-heading">{t("Pages outside the tree")}</h2>
+      <div className="ps-page-tree-filters">
+        <label>{t("Content type")}
+          <select className="form-select" value={outsideType} disabled={pending} onChange={event => void showOutsidePage(1, event.target.value)}>
+            <option value="">{pageType?.label ?? t("Pages")}</option>
+            {types.filter(type => type !== pageType).map(type => <option key={type.type_id} value={type.type_id}>{type.label}</option>)}
+          </select>
+        </label>
+        {writable && <label>{t("Add under")}
+          <select className="form-select" value={parent?.id ?? ""} disabled={pending} onChange={event => setAddUnder(event.target.value)}>
+            <option value="">{t("Top level")}</option>
+            {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+          </select>
+        </label>}
+      </div>
       {writable && <p role="status">{remaining === 0 ? t("The page tree is full.")
         : t("Spaces left in the tree: {remaining}", {remaining})}
         {selected.size > remaining && <> {t("Select fewer pages to fit the tree.")}</>}</p>}
@@ -299,10 +321,9 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
         selection={writable ? {selected, onChange: setSelected} : undefined}
         bulkActions={writable ? {label: labels.bulkActions, applyLabel: labels.apply, disabled: pending || remaining === 0 || selected.size > remaining, actions: [{value: "add", label: t("Add to tree")}],
           onApply: () => void add([...selected])} : undefined}
-        empty={t("Every page is in the tree.")}
+        empty={outsideType ? t("No results found.") : t("Every page is in the tree.")}
         pagination={{page: cursors.length, hasNext: !!tree.outside_next, labels: labels.paginationLabels, disabled: pending,
           onPage: target => void showOutsidePage(target)}}/>
-      <p className="ps-muted">{t("Only pages appear here. Articles of other types join the tree through the API.")}</p>
     </>}
   </main>;
 }

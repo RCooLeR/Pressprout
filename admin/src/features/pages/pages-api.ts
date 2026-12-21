@@ -76,8 +76,12 @@ export interface SiteSectionInput {
   type_ids: string[];
 }
 
-export const loadPageTree = (signal?: AbortSignal, after = "") =>
-  api<PageTreeData>("/page-tree" + (after ? "?outside_after=" + encodeURIComponent(after) : ""), "GET", undefined, undefined, signal);
+export function loadPageTree(signal?: AbortSignal, after = "", outsideType = "") {
+  const query = new URLSearchParams();
+  if (outsideType) query.set("outside_type_id", outsideType);
+  if (after) query.set("outside_after", after);
+  return api<PageTreeData>("/page-tree" + (query.size ? "?" + query : ""), "GET", undefined, undefined, signal);
+}
 
 /** Places a group under parent (undefined for the top level) at position; returns the tree version afterwards. */
 export const placePage = (group: string, parent: string | undefined, position: number, version: number) =>
