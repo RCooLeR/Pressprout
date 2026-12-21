@@ -434,7 +434,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			})
 		}
 
-		// Safe Mail Inspection & Template Editing (never exposes SMTP/API secrets or email bodies)
+		s.registerMailTests(server, c, grant)
 		server.AddTool(&mcp.Tool{
 			Name:        "get_mail_health",
 			Description: "Read outbound mail queue health summary (queued, failed, retrying, recent deliveries; no credentials or message bodies).",

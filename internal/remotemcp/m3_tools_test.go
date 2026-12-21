@@ -78,7 +78,7 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 		"get_cache_stats", "purge_cache", "list_audit_log",
 		"get_queue_overview", "list_queue_jobs", "get_queue_job", "retry_queue_job", "run_scheduled_task_now",
 		"list_webhooks", "create_webhook", "test_webhook", "list_webhook_deliveries",
-		"get_mail_health", "list_mail_queue", "list_mail_templates", "get_mail_template", "save_mail_template",
+		"get_mail_health", "list_mail_queue", "list_mail_templates", "get_mail_template", "save_mail_template", "preview_mail_template", "send_test_email",
 		"list_download_packages", "get_download_package", "get_download_statistics", "create_download_package", "create_download_bundle", "add_download_file", "set_public_download",
 	}
 	for _, name := range expected {
