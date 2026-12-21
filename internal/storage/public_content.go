@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // PublicContentQuery is deliberately independent of archive presentation and
@@ -175,12 +177,13 @@ func (s *Store) ReadPublicContent(ctx context.Context, site, host uuid.UUID, esc
 	if err != nil || strings.ContainsAny(escapedPath, "?#") {
 		return PublicRenderGate{}, PublicPage{}, ErrInvalid
 	}
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
 	defer tx.Rollback()
-	gate, page, err := s.readPublicContentSnapshot(ctx, tx, site, host, path)
+	gate, page, err := s.readPublicContentSnapshot(ctx, tx, modules, site, host, path)
 	if err != nil {
 		return gate, page, err
 	}
@@ -190,8 +193,8 @@ func (s *Store) ReadPublicContent(ctx context.Context, site, host uuid.UUID, esc
 	return gate, page, nil
 }
 
-func (s *Store) readPublicContentSnapshot(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, path string) (PublicRenderGate, PublicPage, error) {
-	gate, err := s.readPublicGate(ctx, tx, site, host, path, nil, false)
+func (s *Store) readPublicContentSnapshot(ctx context.Context, tx *sql.Tx, modules builtinmodules.Set, site, host uuid.UUID, path string) (PublicRenderGate, PublicPage, error) {
+	gate, err := s.readPublicGate(ctx, tx, modules, site, host, path, nil, false)
 	if err != nil {
 		return gate, PublicPage{}, err
 	}

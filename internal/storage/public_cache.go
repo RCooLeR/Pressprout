@@ -149,12 +149,15 @@ func (s *Store) readArticleRender(ctx context.Context, siteID, hostID uuid.UUID,
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
+	// A cold module snapshot uses the pool. Resolve it before taking the
+	// transaction's connection, including when the pool holds a single slot.
+	modules := s.Modules(ctx)
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
 	defer tx.Rollback()
-	gate, err := s.readPublicGate(ctx, tx, siteID, hostID, path, menu, postsMetadataOnly)
+	gate, err := s.readPublicGate(ctx, tx, modules, siteID, hostID, path, menu, postsMetadataOnly)
 	if err != nil {
 		return PublicRenderGate{}, PublicPage{}, err
 	}
@@ -172,8 +175,8 @@ func (s *Store) readArticleRender(ctx context.Context, siteID, hostID uuid.UUID,
 	return gate, page, tx.Commit()
 }
 
-func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, siteID, hostID uuid.UUID, path string, menu NavigationSelector, postsMetadataOnly bool) (PublicRenderGate, error) {
-	gate := PublicRenderGate{Modules: s.Modules(ctx)}
+func (s *Store) readPublicGate(ctx context.Context, tx *sql.Tx, modules builtinmodules.Set, siteID, hostID uuid.UUID, path string, menu NavigationSelector, postsMetadataOnly bool) (PublicRenderGate, error) {
+	gate := PublicRenderGate{Modules: modules}
 	var kind string
 	var featuredImage uuid.NullUUID
 	var claimed string
