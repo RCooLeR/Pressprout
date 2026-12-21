@@ -117,6 +117,43 @@ func TestWordPressAttachmentRetry(t *testing.T) {
 	}
 }
 
+func TestAndroidPackageDownloadType(t *testing.T) {
+	const apk = "application/vnd.android.package-archive"
+	dir := t.TempDir()
+	data := []byte("PK\x03\x04package")
+	file := storeTestBlob(t, dir, detectContentType(data), data)
+	e := &testEntitlements{site: uuid.New(), grant: uuid.New()}
+	handler, err := newHandler(e.site, "https://public.example", e, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, detected, method, byteRange, wantType string
+		status                                      int
+		body                                        []byte
+	}{
+		{"phone.apk", file.ContentType, "GET", "", apk, 200, data},
+		{"watch.APK", file.ContentType, "HEAD", "", apk, 200, nil},
+		{"phone.apk", file.ContentType, "GET", "bytes=0-3", apk, 206, data[:4]},
+		{"phone.apk.zip", file.ContentType, "GET", "", "application/zip", 200, data},
+		{"phone.apk", "application/octet-stream", "GET", "", "application/octet-stream", 200, data},
+	} {
+		e.asset = storage.DownloadAsset{PrivateFileVersion: file}
+		e.asset.Name, e.asset.ContentType = tc.name, tc.detected
+		r := httptest.NewRequest(tc.method, "https://public.example"+PublicPath(e.grant), nil)
+		if tc.byteRange != "" {
+			r.Header.Set("Range", tc.byteRange)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != tc.status || !bytes.Equal(w.Body.Bytes(), tc.body) ||
+			w.Header().Get("Content-Type") != tc.wantType || w.Header().Get("X-Content-Type-Options") != "nosniff" ||
+			w.Header().Get("Content-Disposition") != "attachment; filename="+tc.name {
+			t.Errorf("%s %s %s (%s): got %d, %v, %q", tc.method, tc.name, tc.byteRange, tc.detected, w.Code, w.Header(), w.Body.Bytes())
+		}
+	}
+}
+
 type testEntitlements struct {
 	site, grant uuid.UUID
 	digest      string
