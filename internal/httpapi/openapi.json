@@ -16714,7 +16714,16 @@
         },
         "security":[{"session":[]},{"loopbackSession":[]},{"personalIntegrationBearer":[]}],
         "summary": "Read the current schedule",
+        "parameters": [
+          {
+            "name": "optional",
+            "in": "query",
+            "schema": {"type":"boolean","default":false},
+            "description": "Return 204 instead of 404 for an accessible article with no schedule."
+          }
+        ],
         "responses": {
+          "204": {"description":"The article has no schedule and optional=true was requested."},
           "200": {
             "description": "Read the current schedule",
             "content": {

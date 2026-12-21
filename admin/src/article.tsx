@@ -13,7 +13,8 @@ import {api, APIError, errorText, parseJSON, writeJSON, can} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
 import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
-import {Scheduling, instantLabel, type Schedule} from "./scheduling";
+import {Scheduling, instantLabel} from "./scheduling";
+import {readSchedule, type Schedule} from "./schedule-api";
 import {ConfirmDialog} from "./features/content/ui/confirm-dialog";
 import {Redirects} from "./redirects";
 import type {RedirectChange} from "./redirects";
@@ -737,16 +738,14 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (!article) return;
     setBusy(true);
     try {
-      const schedule = await api<Schedule>(`/content/${article.content_id}/schedule`);
-      if (schedule.state === "pending" && schedule.action === "publish") {
+      const schedule = await readSchedule(article.content_id);
+      if (schedule?.state === "pending" && schedule.action === "publish") {
         setLaunch({schedule, article});
         return;
       }
     } catch (error) {
-      if (!(error instanceof APIError && error.status === 404)) {
-        reportProblem(errorText(error));
-        return;
-      }
+      reportProblem(errorText(error));
+      return;
     } finally { setBusy(false); }
     if (window.confirm(t("Withdraw the current publication? Its draft history will remain available."))) withdrawNow(article);
   };

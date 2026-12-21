@@ -71,7 +71,10 @@ test("the publishing desk switches interface language without changing the curre
           scheduled = {body:request.postDataJSON(), version:request.headers()["if-match"]};
           return route.fulfill({json:{...scheduled.body, generation:1, state:"pending"}});
         }
-        if (path.endsWith("/schedule") && method === "GET") return route.fulfill({status:404});
+        if (path.endsWith("/schedule") && method === "GET") {
+          assert.equal(searchParams.get("optional"), "true");
+          return route.fulfill({status:204});
+        }
         if (path === calendarPath) return route.fulfill({json:{items:searchParams.get("locale") === "en" && scheduled ? [{
           ...scheduled.body, schedule_id:id(11), content_id:articles[1].content_id, title:articles[1].title, locale:"en", state:"pending",
         }] : []}});
@@ -227,7 +230,7 @@ test("the publishing desk switches interface language without changing the curre
     await englishTitle.click();
     assert.equal(await field(publisher, "Назва").inputValue(), articles[1].title);
     assert.equal(await field(publisher, "Назва").getAttribute("lang"), "en");
-    await publisher.getByRole("heading", {name:"Редагувати статтю", exact:true}).waitFor();
+    await publisher.getByRole("heading", {name:"Редагувати: Article", exact:true}).waitFor();
 
     const reads = path => requests.filter(request => request.role === "publisher" && request.path === path && request.method === "GET");
     const due = "2026-11-01T01:30";
@@ -268,12 +271,16 @@ test("the publishing desk switches interface language without changing the curre
     // On a narrow screen the destinations fold behind the menu button.
     assert.equal(await menuEntry(publisher, "Календар").isVisible(), false);
     await button(publisher, "Меню").click();
+    // The phone drawer shows only the current section's items.
+    await menuEntry(publisher, "Редакція").click();
+    await button(publisher, "Меню").click();
     await menuEntry(publisher, "Календар").click();
     await publisher.getByRole("heading", {name:"Редакційний календар", exact:true}).waitFor();
     assert.equal(await button(publisher, "Меню").getAttribute("aria-expanded"), "false");
     await field(publisher, "Від").fill("2026-11-01");
     await field(publisher, "До включно").fill("2026-11-02");
-    await field(publisher, "Часовий пояс").fill("Europe/Kyiv");
+    const calendarZone = name => publisher.locator(".ps-calendar-filters").getByRole("combobox", {name, exact:true});
+    await calendarZone("Часовий пояс").selectOption("Europe/Kyiv");
     await field(publisher, "Мова матеріалу").fill("en");
     await button(publisher, "Показати за період").click();
     const calendarArticle = button(publisher, articles[1].title);
@@ -295,7 +302,7 @@ test("the publishing desk switches interface language without changing the curre
     await publisher.getByRole("heading", {name:"Editorial calendar", exact:true}).waitFor();
     assert.equal(await field(publisher, "Campaign name").inputValue(), "Autumn publication");
     assert.equal(reads("/api/v1/editorial-campaigns").length, campaignReads);
-    assert.equal(await field(publisher, "Time zone").inputValue(), "Europe/Kyiv");
+    assert.equal(await calendarZone("Time zone").inputValue(), "Europe/Kyiv");
     assert.equal(await field(publisher, "Locale").inputValue(), "en");
     assert.equal(await field(publisher, "From").inputValue(), "2026-11-01");
     assert.equal(await field(publisher, "Through").inputValue(), "2026-11-02");
@@ -303,7 +310,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(reads(calendarPath).length, 2);
     await selectLanguage(publisher, "Interface language").selectOption("uk");
     assert.equal(await field(publisher, campaignText("Campaign name")).inputValue(), "Autumn publication");
-    assert.equal(await field(publisher, "Часовий пояс").inputValue(), "Europe/Kyiv");
+    assert.equal(await calendarZone("Часовий пояс").inputValue(), "Europe/Kyiv");
     assert.equal(reads(calendarPath).length, 2);
 
     await button(publisher, "Меню").click();
@@ -346,7 +353,8 @@ test("language catalog failure retains the current language and supports keyboar
   });
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
-    const context = await browser.newContext();
+    // Start in English so the mocked failure is the first load of each catalog.
+    const context = await browser.newContext({locale:"en-US"});
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     const failed = new Set();
@@ -358,7 +366,7 @@ test("language catalog failure retains the current language and supports keyboar
         failed.add(path);
         return route.fulfill({status:503, body:"Unavailable"});
       }
-      const file = outputFiles.find(file => file.path.endsWith(path));
+      const file = outputFiles.find(file => file.path.replaceAll("\\", "/").endsWith(path));
       return file ? route.fulfill({contentType:"text/javascript", body:file.text}) : route.fulfill({status:404});
     });
     await page.goto("http://desk.localhost/");

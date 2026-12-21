@@ -78,7 +78,7 @@ test("quick edit, bulk edit and Trash change articles from the list", {timeout:9
     const schedule = state.schedules.at(-1);
     assert.deepEqual({...schedule}, {id:id(22), action:"publish", due_at:"2030-03-01T08:00:00.000Z", timezone:"Europe/Warsaw",
       expected_generation:0, revision:1, path:"/entry-22", visibility:"public"});
-    assert.ok((await row("Cover crops").locator(".rc-column-title").innerText()).includes("— Scheduled"));
+    await row("Cover crops").locator(".ps-row-state").filter({hasText:"— Scheduled"}).waitFor();
 
     // Pending releases are edited in the full editor, even by publishers.
     await quick("Cover crops").click();
