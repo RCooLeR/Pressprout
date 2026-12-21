@@ -49,6 +49,7 @@ import (
 )
 
 type siteConfig struct {
+	publicCache             httpserver.PublicCacheOptions
 	publicVideoCORS         bool
 	publicContentAPIOrigins []string
 	publicFormOrigins       []string
@@ -243,9 +244,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		if _, err := currentTheme(ctx); err != nil {
 			return nil, fmt.Errorf("load active theme: %w", err)
 		}
-		pages, err = httpserver.NewCachedPublic(siteID, hostID, c.public, store, selected.renderReference, httpserver.PublicCacheOptions{
-			PublicPageOptions: pageOptions, Epoch: c.cacheEpoch, CurrentTheme: currentTheme,
-		})
+		cache := c.publicCache
+		cache.PublicPageOptions, cache.Epoch, cache.CurrentTheme = pageOptions, c.cacheEpoch, currentTheme
+		pages, err = httpserver.NewCachedPublic(siteID, hostID, c.public, store, selected.renderReference, cache)
 	}
 	if err != nil {
 		return nil, err
@@ -621,6 +622,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if remote != nil {
 		remote.Traces, remote.Logs, remote.Cache, remote.JobPool = traces, c.logs, cacheCtrl, c.jobPool
+		remote.MailFrom = c.mailFrom
 		remote.Themes, remote.PublicOrigin, remote.PublicHandler, remote.Modules = managedThemes, publicOrigin, qualityPublic, registry
 		remote.AnalyticsExclusions = c.analyticsExclusions
 		if c.onRemoteMCP != nil {

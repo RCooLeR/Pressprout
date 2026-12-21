@@ -130,7 +130,7 @@ export function PublishBox(props: PublishBoxProps) {
               placeholder={props.suggestedPath || `/${article.locale}/${article.slug || "article"}`} required/>
           </label>
           <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} published={!!article.path} disabled={locked} onUse={props.setPath}/>
-          {dirty && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
+          {dirty && !props.canEdit && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
         </form>}
         {publishing && props.password}
         {publishing && props.schedule && <div className="ps-publish-row ps-publish-schedule">{props.schedule}</div>}
@@ -154,8 +154,8 @@ export function PublishBox(props: PublishBoxProps) {
         <button type="button" className="ps-danger" disabled={locked || props.unsaved} onClick={props.onTrash}>{t("Move to Trash")}</button>
         {!section && !!article.published_revision && <button type="button" className="ps-danger" disabled={locked} onClick={props.onWithdraw}>{t("Withdraw")}</button>}
       </div>
-      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={props.publishBlocked}>
-        {changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
+      {!section && <button form="article-publication-form" type="submit" className="ps-primary" disabled={dirty && props.canEdit ? props.saveBlocked : props.publishBlocked}>
+        {dirty && props.canEdit ? `${t("Save draft")} → ${t("Publish")}` : changed ? e("Publish draft revision {revision}").replace("{revision}", String(article.draft_revision))
           : article.published_revision ? t("Update") : t("Publish")}
       </button>}
     </div>}

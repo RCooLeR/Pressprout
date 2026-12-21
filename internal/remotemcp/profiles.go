@@ -8,7 +8,7 @@ import (
 )
 
 // mcpProfile narrows the advertised MCP tool list on demand via the optional
-// X-Pressprout-MCP-Profile header so LLM clients with tight tool budgets can
+// profile URL parameter or X-Pressprout-MCP-Profile header. Clients can
 // focus on editorial, site-building, or operational tasks.
 type mcpProfile string
 
@@ -19,9 +19,24 @@ const (
 	profileOps       mcpProfile = "ops"
 )
 
+// A profile is a presentation choice. The OAuth resource stays at /mcp.
+// Keep rejecting unrelated, repeated and malformed request parameters.
+func validProfileQuery(r *http.Request) bool {
+	switch r.URL.RawQuery {
+	case "":
+		return !r.URL.ForceQuery
+	case "profile=all", "profile=editorial", "profile=ops", "profile=builder":
+		return true
+	}
+	return false
+}
+
 func parseMCPProfile(r *http.Request) mcpProfile {
 	if r == nil {
 		return profileAll
+	}
+	if r.URL != nil && r.URL.RawQuery != "" && validProfileQuery(r) {
+		return mcpProfile(strings.TrimPrefix(r.URL.RawQuery, "profile="))
 	}
 	switch strings.ToLower(strings.TrimSpace(r.Header.Get("X-Pressprout-MCP-Profile"))) {
 	case "editorial":

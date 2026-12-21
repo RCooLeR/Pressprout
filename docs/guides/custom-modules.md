@@ -39,10 +39,10 @@ Every compiled module must explicitly list every capability it uses in its `Mani
 | **Migrations** (`migrations/`) | Versioned `.up.sql`/`.down.sql` tables owned by the module, tracked in the module's own migration history table across Postgres/MySQL/MariaDB. |
 | **Blocks (`BlockSpec`)** | Custom structured blocks rendered cleanly inside articles alongside native prose, validated on save and rendered in Go templates. |
 | **Form Actions (`ActionSpec`)** | Server-side handlers invoked when a visitor submits a public form (e.g. create a CRM lead, issue a quote, trigger a custom job). |
-| **Projections (`ProjectionSpec`)** | React durably to committed publication/outbox events to maintain module-owned read models. |
-| **Public Aggregates (`PublicAggregateSpec`)** | Expose bounded, cache-aware read queries to themes and the Public Content API. |
+| **Projections (`ConsumerSpec`)** | React durably to committed publication/outbox events to maintain module-owned read models. |
+| **Public Aggregates (`PublicAggregateBinding`)** | Expose bounded, cache-aware read queries to themes and the Public Content API. |
 | **Management APIs (`ManagementSpec`)** | Capability-checked Desk/REST endpoints for managing module-owned resources (e.g. orders, quotes, subscribers). |
-| **Admin Extensions (`AdminSpec`)** | Mount trusted React screens inside the Desk sidebar using `@rcooler/react-admin` and `admin/sdk-package`. |
+| **Admin Extensions (`AdminModuleBinding`)** | Mount trusted React screens inside the Desk sidebar using `@rcooler/react-admin` and `admin/sdk-package`. |
 | **Durable Jobs (`JobSpec` + `jobs.enqueue`)** | Background work stored in `background_jobs` with named queues, exponential retries (up to 25 attempts), timeouts (up to 3600s), and optional **`MCPExpose: true`** to auto-bridge the job as a Remote MCP tool! Since `1.4.0` a job that lists `Aggregates` of its own module can change them through `JobInput.Aggregates` ([job writer rules](../module-development.md#update-owned-records-from-a-job)). |
 | **Recurring Schedules (`ScheduleSpec` + `jobs.schedule`)** | Interval-based recurring tasks (minimum 60s) executed automatically by `pressprout worker` and visible in **Tools › Queue › Schedules**. |
 

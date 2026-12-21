@@ -752,9 +752,19 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 401, "credentials", "Sign in with a valid account.")
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden), errors.Is(err, storage.ErrReviewForbidden), errors.Is(err, storage.ErrQualityForbidden), errors.Is(err, storage.ErrPromotionForbidden), errors.Is(err, preview.ErrForbidden):
 		problem(w, 403, "forbidden", "This account cannot perform this action.")
+	case errors.Is(err, storage.ErrRestoreMaintenance), errors.Is(err, storage.ErrPersonalKeyUnavailable),
+		errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled), isNetworkTimeout(err):
+		problem(w, http.StatusServiceUnavailable, "unavailable", "The service is temporarily unavailable.")
+	case errors.Is(err, storage.ErrWriteOutcomeUnknown):
+		problem(w, http.StatusInternalServerError, "unknown-outcome", "The change may have completed. Check the current state before retrying.")
 	default:
-		problem(w, 503, "unavailable", "The service is temporarily unavailable.")
+		problem(w, http.StatusInternalServerError, "internal", "The request could not be completed.")
 	}
+}
+
+func isNetworkTimeout(err error) bool {
+	failure, ok := errors.AsType[net.Error](err)
+	return ok && failure.Timeout()
 }
 
 func decode[T any](w http.ResponseWriter, r *http.Request, dst *T, max int64) bool {

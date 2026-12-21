@@ -127,7 +127,8 @@ func (s *Server) navigationTool(ctx context.Context, remote caller, op string, r
 	}
 	input, err := parseNavigationInput(op, req.Params.Arguments)
 	if err != nil {
-		return toolFailure("Invalid navigation arguments."), nil
+		fields, required := navigationInputFields(op)
+		return invalidArguments(req.Params.Arguments, fields, required, "Invalid navigation arguments. Check locale, menu key, entries and if_match."), nil
 	}
 	if op == "getNavigationLocations" || op == "assignNavigationLocations" {
 		return s.navigationLocationsTool(ctx, authority, op, input)

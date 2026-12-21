@@ -21,7 +21,7 @@ type lifecycleInput struct {
 }
 
 func lifecycleInputFields() (map[string]any, []string) {
-	return map[string]any{"content_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string", "maxLength": 32}}, []string{"content_id", "if_match"}
+	return map[string]any{"content_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string", "maxLength": 32, "description": "Use the article etag. For restoration quote the version from trashArticle or the trashed article list."}}, []string{"content_id", "if_match"}
 }
 func parseLifecycleInput(raw []byte) (lifecycleInput, int64, error) {
 	var in *lifecycleInput

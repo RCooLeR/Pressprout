@@ -48,6 +48,12 @@ func contractStore(t *testing.T, restored bool) (context.Context, *Store, Engine
 			t.Fatal("connected database does not match the disposable fixture")
 		}
 	}
+	if schema := os.Getenv("PRESSPROUT_TEST_SCHEMA"); schema != "" {
+		var current string
+		if err := s.db.QueryRowContext(ctx, "SELECT current_schema()").Scan(&current); err != nil || current != schema || postgresRestoreSchema != schema {
+			t.Fatal("connected schema does not match the disposable fixture")
+		}
+	}
 	if !restored {
 		if err := Migrate(ctx, engine, dsn); err != nil {
 			t.Fatal(err)

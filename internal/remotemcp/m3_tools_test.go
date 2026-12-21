@@ -30,12 +30,13 @@ func (c *stubCache) ClearCache() int {
 func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	cache := &stubCache{}
 	srv := &Server{
-		Site:   uuid.New(),
-		HostID: uuid.New(),
-		Themes: &themes.Repository{},
-		Traces: diagnostics.NewStore(16, time.Minute),
-		Logs:   diagnostics.NewLogStore(32),
-		Cache:  cache,
+		Site:            uuid.New(),
+		HostID:          uuid.New(),
+		PrivateFilesDir: "/tmp/private",
+		Themes:          &themes.Repository{},
+		Traces:          diagnostics.NewStore(16, time.Minute),
+		Logs:            diagnostics.NewLogStore(32),
+		Cache:           cache,
 	}
 	allModules := builtinmodules.Everything()
 	adminGrant := callerGrant{
@@ -70,15 +71,15 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	expected := []string{
 		"export_schema", "create_content_type", "update_content_type_schema", "set_type_settings",
 		"list_theme_releases", "get_theme_selection", "get_site_design", "save_site_design",
-		"list_option_pages", "get_option_edition", "save_option_edition",
+		"define_field_group", "list_option_pages", "get_option_edition", "save_option_edition",
 		"get_permalink_bases", "save_permalink_bases", "get_operational_settings",
-		"list_public_forms", "save_public_form", "delete_public_form",
+		"list_public_forms", "submit_public_form", "save_public_form", "delete_public_form",
 		"list_diagnostic_logs", "list_diagnostic_traces", "get_diagnostic_trace",
 		"get_cache_stats", "purge_cache", "list_audit_log",
 		"get_queue_overview", "list_queue_jobs", "get_queue_job", "retry_queue_job", "run_scheduled_task_now",
 		"list_webhooks", "create_webhook", "test_webhook", "list_webhook_deliveries",
-		"get_mail_health", "list_mail_queue", "list_mail_templates", "get_mail_template", "save_mail_template",
-		"list_download_packages", "get_download_package", "get_download_statistics",
+		"get_mail_health", "list_mail_queue", "list_mail_templates", "get_mail_template", "save_mail_template", "preview_mail_template", "send_test_email",
+		"list_download_packages", "get_download_package", "get_download_statistics", "create_download_package", "create_download_bundle", "add_download_file", "set_public_download",
 	}
 	for _, name := range expected {
 		if byName[name] == nil {
@@ -122,7 +123,7 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	for _, tool := range listRegisteredTools(t, noModSrv) {
 		noModTools[tool.Name] = true
 	}
-	for _, hidden := range []string{"list_public_forms", "save_public_form", "delete_public_form", "list_download_packages", "get_download_package", "get_download_statistics"} {
+	for _, hidden := range []string{"list_public_forms", "submit_public_form", "save_public_form", "delete_public_form", "list_download_packages", "get_download_package", "get_download_statistics", "create_download_package", "create_download_bundle", "add_download_file", "set_public_download"} {
 		if noModTools[hidden] {
 			t.Fatalf("tool %q must be hidden when its module is off", hidden)
 		}

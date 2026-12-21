@@ -425,10 +425,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     if (!preservePublication || visibility === (article?.visibility ?? "public")) setVisibility(updated.visibility ?? "public");
     onSaved(updated);
   };
-  const refreshConflict = async () => {
-    if (!recoveryBase) return;
-    const latest = await api<Article>(`/content/${recoveryBase.content_id}`);
-    if (String(latest.version) !== String(recoveryBase.version)) setConflict(latest);
+  const refreshConflict = async (base = recoveryBase) => {
+    if (!base) return;
+    const latest = await api<Article>(`/content/${base.content_id}`);
+    if (String(latest.version) !== String(base.version)) setConflict(latest);
   };
   const recoverDraft = async (candidate: RecoveryCopy, selected?: {version: string; serverFields: Set<string>}) => {
     if (!account || !scope || !isFreshRecovery(candidate) || unsaved || busy || conflict || (pendingRecovery && !selected)) return;
@@ -616,19 +616,30 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     void liveSyncRef.current(event ?? undefined);
   }, [busy, pendingRecovery]);
   useEffect(() => { if (!conflict) setConflictActor(""); }, [conflict]);
-  const perform = async (request: () => Promise<Article>, success: ArticleMessage, reload: boolean, preservePublication = reload, revision?: string) => {
+  const publishRevision = (saved: Article) => api<Article>(`/content/${saved.content_id}/publication`, "POST",
+    {revision: saved.draft_revision, path, visibility}, saved.version);
+  const perform = async (request: () => Promise<Article>, success: ArticleMessage, reload: boolean, preservePublication = reload,
+    revision?: string, publishSaved = false) => {
+    let saved: Article | undefined;
     setBusy(true); setProblem(undefined); setMessage(undefined);
     try {
       const updated = await request();
       if (reload) recovery.clearSaved();
       accept(updated, reload, preservePublication);
-      setMessage({text: success, eventID: updated.publication_event_id, revision, dropped: updated.dropped_term_ids});
+      if (publishSaved) {
+        saved = updated;
+        const published = await publishRevision(saved);
+        accept(published, false);
+        setMessage({text: "Publication updated.", eventID: published.publication_event_id, dropped: saved.dropped_term_ids});
+      } else {
+        setMessage({text: success, eventID: updated.publication_event_id, revision, dropped: updated.dropped_term_ids});
+      }
       return true;
     } catch (error) {
-      reportProblem(errorText(error));
+      reportProblem(errorText(error), saved ? "Draft saved." : undefined);
       if (error instanceof APIError && error.status === 412 && recoveryBase) {
         try {
-          await refreshConflict();
+          await refreshConflict(saved);
         } catch (refreshError) {
           reportProblem(errorText(refreshError), "Could not load the current revision.", "Your edits are still in the editor.");
         }
@@ -647,7 +658,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const message = redirect.method === "DELETE" ? "Redirect removed." : redirect.editing ? "Redirect updated." : "Redirect added.";
     return perform(request, message, false, true);
   };
-  const save = (event: FormEvent) => {
+  const save = (event: FormEvent, publishSaved = false) => {
     event.preventDefault();
     if (saveBlocked) return;
     let body: unknown;
@@ -679,7 +690,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         return;
       }
       const layoutKey = draft.layoutKey !== baseline.layoutKey ? draft.layoutKey : undefined;
-      void perform(() => api(`/content/${article.content_id}`, "PUT", {...changes, layout_key: layoutKey}, article.version), "Draft saved.", true);
+      void perform(() => api(`/content/${article.content_id}`, "PUT", {...changes, layout_key: layoutKey}, article.version), "Draft saved.", true, true, undefined, publishSaved);
     } else if (source) {
       const allowed = new Set(schemaFields.map(field => field.id));
       const incompatible = values.findIndex(value => !allowed.has(value?.field_id));
@@ -720,8 +731,13 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   };
   const publish = (event: FormEvent) => {
     event.preventDefault();
-    if (!article || publishBlocked) return;
-    void perform(() => api(`/content/${article.content_id}/publication`, "POST", {revision: article.draft_revision, path, visibility}, article.version), "Publication updated.", false);
+    if (!article || saveBlocked || !can(session, "publish")) return;
+    if (dirty) {
+      const form = document.getElementById("article-draft-form");
+      if (can(session, "content") && form instanceof HTMLFormElement && form.reportValidity()) save(event, true);
+      return;
+    }
+    void perform(() => publishRevision(article), "Publication updated.", false);
   };
   const changeVisibility = () => {
     if (!article?.published_revision || !article.path || publishBlocked || visibility === article.visibility) return;

@@ -28,10 +28,20 @@ var (
 type PublicCacheOptions struct {
 	PublicPageOptions
 	MaxEntries, MaxBytes, MaxEntryBytes int
+	RenderSlots, MaxFills               int
 	Disable                             bool
 	Epoch                               string
 	// CurrentTheme resolves the active release for HTML collection requests.
 	CurrentTheme func(context.Context) (*rendering.Renderer, error)
+}
+
+// Validate checks the per-process settings before a serving process starts.
+// A zero value inherits the existing default for that dimension.
+func (o PublicCacheOptions) Validate() error {
+	if o.MaxEntries < 0 || o.MaxBytes < 0 || o.MaxEntryBytes < 0 || o.RenderSlots < 0 || o.MaxFills < 0 || len(o.Epoch) > 128 {
+		return errors.New("invalid public HTML cache configuration")
+	}
+	return nil
 }
 
 type renderReader interface {
@@ -71,8 +81,10 @@ func NewCachedPublic(siteID, hostID uuid.UUID, origin string, store *storage.Sto
 }
 
 func newCachedPublic(siteID, hostID uuid.UUID, origin string, reader renderReader, theme func(context.Context, *storage.ThemeReference) (*rendering.Renderer, error), options PublicCacheOptions) (http.Handler, error) {
-	if theme == nil || options.MaxEntries < 0 || options.MaxBytes < 0 || options.MaxEntryBytes < 0 ||
-		len(options.Epoch) > 128 {
+	if err := options.Validate(); err != nil {
+		return nil, err
+	}
+	if theme == nil {
 		return nil, errors.New("invalid public HTML cache configuration")
 	}
 	h, err := newPublicHandler(siteID, hostID, origin, reader, options.PublicPageOptions)
@@ -86,18 +98,9 @@ func newCachedPublic(siteID, hostID uuid.UUID, origin string, reader renderReade
 			return nil, err
 		}
 	}
-	if options.MaxEntries == 0 {
-		options.MaxEntries = 128
-	}
-	if options.MaxBytes == 0 {
-		options.MaxBytes = 32 << 20
-	}
-	if options.MaxEntryBytes == 0 {
-		options.MaxEntryBytes = 512 << 10
-	}
 	h.cached = &cachedPublic{
 		reader: reader, theme: theme, opts: options,
-		cache: newHTMLCache(options.MaxEntries, options.MaxBytes, options.MaxEntryBytes),
+		cache: newHTMLCache(options),
 	}
 	return h, nil
 }

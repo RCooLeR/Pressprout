@@ -25,8 +25,8 @@ func publicationInputFields(op string) (map[string]any, []string) {
 	fields := map[string]any{"content_id": map[string]any{"type": "string", "format": "uuid"}, "if_match": map[string]any{"type": "string", "maxLength": 32}}
 	required := []string{"content_id", "if_match"}
 	if op == "publish" {
-		fields["revision"] = map[string]any{"type": "integer", "minimum": 1}
-		fields["path"] = map[string]any{"type": "string", "maxLength": 4096}
+		fields["revision"] = map[string]any{"type": "integer", "minimum": 1, "description": "The current draft_revision of the article, distinct from the etag."}
+		fields["path"] = map[string]any{"type": "string", "maxLength": 4096, "description": "Public site path beginning with a slash. Keep any existing custom path."}
 		fields["visibility"] = map[string]any{"type": "string", "enum": []string{"public", "private"}}
 		required = append(required, "revision", "path", "visibility")
 	}
@@ -69,7 +69,8 @@ func (s *Server) publicationTool(ctx context.Context, remote caller, op string, 
 func (s *Server) runPublication(ctx context.Context, authority storage.OperationAuthority, op string, raw []byte) (*mcp.CallToolResult, error) {
 	in, err := parsePublicationInput(op, raw)
 	if err != nil {
-		return toolFailure("Invalid publication arguments."), nil
+		fields, required := publicationInputFields(op)
+		return invalidArguments(raw, fields, required, "Invalid publication arguments. Check the article UUID, version and publication fields."), nil
 	}
 	if len(in.IfMatch) < 3 {
 		return toolFailure("Use the current strong article ETag."), nil

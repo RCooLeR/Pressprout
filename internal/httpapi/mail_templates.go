@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -265,33 +263,6 @@ func (a *API) resetMailTemplate(w http.ResponseWriter, r *http.Request, p access
 	writeJSON(w, http.StatusOK, view)
 }
 
-// sampleValues fills a notification's variables for previews and tests. The
-// reset link points at this desk but carries a token that never works.
-func (a *API) sampleValues(n templates.Notification) map[string]string {
-	values := n.Samples()
-	if _, ok := values["reset_link"]; ok && a.origin != nil && a.origin.Host != "" {
-		link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/", Fragment: "reset-password=sample-link-for-preview"}
-		values["reset_link"] = link.String()
-	}
-	if _, ok := values["expires_minutes"]; ok {
-		values["expires_minutes"] = strconv.Itoa(storage.PasswordResetMinutes)
-	}
-	if _, ok := values["confirm_link"]; ok && a.origin != nil && a.origin.Host != "" {
-		link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/", Fragment: "confirm-recovery-email=sample-link-for-preview"}
-		values["confirm_link"] = link.String()
-	}
-	if _, ok := values["expires_hours"]; ok {
-		values["expires_hours"] = strconv.Itoa(storage.RecoveryEmailConfirmationHours)
-	}
-	for _, name := range []string{"review_link", "article_link"} {
-		if _, ok := values[name]; ok && a.origin != nil && a.origin.Host != "" {
-			link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/articles/019ac000-0000-7000-8000-00000000a0a0"}
-			values[name] = link.String()
-		}
-	}
-	return values
-}
-
 func (a *API) previewMailTemplate(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !mailOperator(w, p) {
 		return
@@ -301,21 +272,7 @@ func (a *API) previewMailTemplate(w http.ResponseWriter, r *http.Request, p acce
 	if !ok || !decode(w, r, &in, 64<<10) {
 		return
 	}
-	text := in.text()
-	problems := n.Validate(text)
-	subject, body := n.Render(text, a.sampleValues(n))
-	var parts templates.Parts
-	// Substitution can turn a forbidden attribute into an otherwise valid
-	// URL. Only preview a design that passed validation before substitution.
-	if len(problems) == 0 || !strings.HasPrefix(text.Body, templates.MJMLPrefix) {
-		var err error
-		parts, err = templates.MessageParts(body, locale)
-		if err != nil {
-			problems = append(problems, templates.Problem{Field: "body", Code: "invalid-mjml"})
-		}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"subject": subject, "text": parts.Text, "html": parts.HTML,
-		"problems": append([]templates.Problem{}, problems...)})
+	writeJSON(w, http.StatusOK, mail.PreviewTemplate(n, in.text(), locale, a.origin))
 }
 
 // effectiveTestSender resolves the sender mailbox for desk test messages:
@@ -381,7 +338,7 @@ func (a *API) testMailTemplate(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	subject, body := n.Render(text, a.sampleValues(n))
+	subject, body := n.Render(text, mail.SampleValues(n, a.origin))
 	a.enqueueTest(w, r, storage.MailIntent{SiteID: p.SiteID, Key: "mail-test:" + uuid.NewString(), From: from, To: to,
 		Subject: templates.TestSubject(locale, subject), Body: body, Locale: locale, Template: templates.TestVersion(n.Key), Action: templates.TestAction})
 }

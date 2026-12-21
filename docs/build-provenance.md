@@ -30,3 +30,36 @@ Capture module and theme inventories, schema version and deployment inputs as
 well. A local replacement requires a separately preserved source snapshot or
 other verified source identity. This command is one piece of release evidence,
 not a complete reproducible-build manifest or proof of authenticity.
+
+## Package the stock Linux executable
+
+Use a clean Linux checkout at the intended revision with the checked-in Desk bundle,
+Go from `go.mod`, Bash, GNU coreutils, GNU tar and gzip. Pass a new directory outside
+the checkout. For example, from the repository root run
+
+```sh
+bash scripts/package-linux.sh ../pressprout-candidate
+cd ../pressprout-candidate
+sha256sum -c pressprout-linux-*.tar.gz.sha256
+sha256sum -c SHA256SUMS
+./pressprout version --sha256
+```
+
+The archive contains the native-architecture executable, `version.json`, a Dockerfile
+and checksums. The script verifies the binary's reported hash, exercises the serve
+and worker command parsers and normalizes archive timestamps, owners and modes.
+Keep the archive checksum alongside the artifact. Where the build toolchain cannot
+inspect Git, record the source revision separately.
+
+To build an image from the same executable, use the extracted archive directory
+as the build context. Set `RUNTIME_IMAGE` to a pinned Linux base image matching the
+binary's architecture. Include CA certificates and time zone data. For backup and
+restore include matching database utilities, either `pg_dump` and `pg_restore`,
+`mysqldump` and `mysql`, or `mariadb-dump` and `mariadb`.
+
+```sh
+docker build --build-arg RUNTIME_IMAGE="$RUNTIME_IMAGE" -t pressprout:candidate .
+```
+
+The image starts `serve` by default. Pass `worker` to run background work. Supply
+the database and site configuration at runtime as shown in the [deployment example](guides/quickstart.md#option-3-production-with-docker-compose).

@@ -109,7 +109,7 @@ func (s *Server) runSchedule(ctx context.Context, authority storage.OperationAut
 				return toolFailure("Schedule is unavailable."), nil
 			}
 			if errors.Is(e, storage.ErrNotFound) {
-				return toolFailure(`{"code":"not-found"}`), nil
+				return jsonResult(map[string]any{"content_id": in.ContentID, "state": "unscheduled", "generation": 0})
 			}
 			return toolFailure(`{"code":"unavailable"}`), nil
 		}

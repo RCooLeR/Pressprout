@@ -18,7 +18,7 @@ func moduleJobToolName(jobID string) string {
 // registerModuleMCPTools bridges opted-in compiled module background jobs
 // (extension.JobSpec{MCPExpose: true}) into MCP tools for site-wide settings
 // operators whenever the owning compiled module is active on this site.
-func (s *Server) registerModuleMCPTools(ctx context.Context, server *mcp.Server, c caller, grant callerGrant) {
+func (s *Server) registerModuleMCPTools(ctx context.Context, server toolRegistrar, c caller, grant callerGrant) {
 	if s.Modules == nil || !grant.SiteWide("settings") || !grant.CanMutatePublic() {
 		return
 	}

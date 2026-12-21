@@ -21,13 +21,22 @@ func redirectPathAllowedForLocale(layout storage.LanguageLayout, path, locale st
 
 // registerRedirectAnd404Tools exposes the 404 monitor report and full
 // exact-article + wildcard-prefix redirect management.
-func (s *Server) registerRedirectAnd404Tools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+func (s *Server) registerRedirectAnd404Tools(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set) {
 	if s.HostID == uuid.Nil {
 		return
 	}
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
 
+	s.registerNotFoundReport(server, c, grant, modules)
+	s.registerRedirectTools(server, c, grant, readonly, writePublic)
+}
+
+func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set) {
+	if s.HostID == uuid.Nil {
+		return
+	}
+	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	if grant.SiteWide("seo") && modules.On(builtinmodules.Analytics) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_not_found_report",
@@ -67,7 +76,9 @@ func (s *Server) registerRedirectAnd404Tools(server *mcp.Server, c caller, grant
 			return jsonResult(map[string]any{"enabled": setting.NotFoundMonitor, "items": items})
 		})
 	}
+}
 
+func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant callerGrant, readonly, writePublic *mcp.ToolAnnotations) {
 	if grant.Has("seo") {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_article_redirects",

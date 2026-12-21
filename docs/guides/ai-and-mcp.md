@@ -46,11 +46,13 @@ Site administrators can optionally grant direct-execution permission per connect
 ## 3. 180+ MCP Tools, 8 Resources, 5 Prompts & Tool Profiles
 
 ### Tool Profiles (`X-Pressprout-MCP-Profile`)
-Some LLM clients perform better with a smaller, focused toolset. Pass the optional `X-Pressprout-MCP-Profile` HTTP header to narrow advertised tools automatically:
+Keep `/mcp` for the full catalog. To focus on writing, connect to `/mcp?profile=editorial`. Clients that support custom headers can also set `X-Pressprout-MCP-Profile`. The URL parameter takes precedence. Keep the OAuth resource at `/mcp`. The profile changes discovery for a connection and leaves account permissions unchanged.
 
-| Header Value | Included Domains |
+See [editing an article](../remote-mcp.md#editing-a-site-article) for an example that changes one field.
+
+| Profile | Included domains |
 | --- | --- |
-| `all` *(default)* | Every tool permitted by the caller's scopes (~180+ tools + compiled module jobs) |
+| `all` *(default)* | All tools available to this account, including configured module jobs |
 | `editorial` | Content, revisions, translations, SEO, media, taxonomies, reviews, discussion, redirects, writing guides, layouts |
 | `builder` | Content type schemas, modules, navigation menus, page tree, site sections, block patterns, forms, visual design, layouts |
 | `ops` | Analytics, 404s, redirects, diagnostics traces & logs, HTML cache, job queue, webhooks, mail health, backups, settings, users, roles, maintenance |

@@ -30,8 +30,8 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 ## 2. Authentication, TOTP 2FA, OIDC SSO & Account Recovery
 
 ### Passwords & Sessions
-- Local passwords require at least 15 characters and are hashed with **Argon2id**.
-- Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and enforces strict `Origin` header checks on every state-changing Desk API request.
+- Local passwords require at least 15 characters and are hashed with **PBKDF2-SHA256** with 600,000 iterations.
+- Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and enforces strict `Origin` header checks on every state-changing Desk API request.
 - Brute-force sign-in throttling is enforced per account/IP (`sign_in_limits`).
 - Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
 - Creating an account, inviting a user and changing a grant require the issuing Desk session and the site-wide Users capability inside the database transaction. Revoking that session before the write invalidates an in-flight request.
