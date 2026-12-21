@@ -347,8 +347,7 @@ func validFileName(name string) bool {
 		!strings.ContainsAny(name, "/\\") && strings.IndexFunc(name, unicode.IsControl) < 0
 }
 
-// maxUploadBytes bounds a base64 upload; larger files go through
-// import_media_from_url.
+// maxUploadBytes bounds one base64 request, including each upload chunk.
 const maxUploadBytes = 2 << 20
 
 // registerAgentTools adds the tools that work on any article and the media
@@ -411,9 +410,10 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 		s.registerPreviewLinkTool(server, c, service, write)
 	}
 	if mediaAllowed && s.PrivateFilesDir != "" {
+		s.registerChunkUpload(server, c)
 		uploadSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "data_base64"}, "properties": map[string]any{
 			"name": map[string]any{"type": "string", "maxLength": 255}, "data_base64": map[string]any{"type": "string", "contentEncoding": "base64", "maxLength": base64.StdEncoding.EncodedLen(maxUploadBytes)}}}
-		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to the media library as a new private file. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "upload_media", Description: "Add a file of at most 2 MiB to the media library as a new private file. Use upload_media_chunk for larger files. Returns its version_id for use as a cover or inline image in a draft.", InputSchema: uploadSchema, Annotations: write}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				Name string `json:"name"`
 				Data string `json:"data_base64"`
@@ -423,13 +423,13 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 			}
 			data, err := base64.StdEncoding.DecodeString(in.Data)
 			if err != nil || len(data) == 0 || len(data) > maxUploadBytes {
-				return toolFailure("Send standard base64 of at most 2 MiB."), nil
+				return toolFailure("Send up to 2 MiB as standard base64, or use upload_media_chunk for larger files."), nil
 			}
 			return s.storeMedia(ctx, c, in.Name, bytes.NewReader(data))
 		})
 		importSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"url"}, "properties": map[string]any{
 			"url": map[string]any{"type": "string", "format": "uri", "maxLength": 2048}, "name": map[string]any{"type": "string", "maxLength": 255}}}
-		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into the media library as a new private file. The whole file must arrive within 20 seconds; upload a larger or slower one through the Admin API. Private network addresses and redirects are refused. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		server.AddTool(&mcp.Tool{Name: "import_media_from_url", Description: "Fetch a public http(s) file of at most 128 MiB into the media library as a new private file. The whole file must arrive within 20 seconds; use upload_media_chunk for a slow file already available locally. Private network addresses and redirects are refused. Returns its version_id.", InputSchema: importSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				URL  string `json:"url"`
 				Name string `json:"name"`

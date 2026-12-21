@@ -73,6 +73,7 @@ type Server struct {
 	errorsTotal         atomic.Int64
 	// MediaImportClient fetches public assets. The server defaults to the public-address transport.
 	MediaImportClient *http.Client
+	uploadMu          sync.Mutex
 	admissionMu       sync.Mutex
 	nextAdmission     time.Time
 	nextRegistration  time.Time
