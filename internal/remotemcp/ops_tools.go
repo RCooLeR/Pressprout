@@ -33,7 +33,7 @@ func (s *Server) runPurgeCache(ctx context.Context) (*mcp.CallToolResult, error)
 // MCP: warning/error logs, request traces, HTML cache stats & purge, audit log,
 // background job queue & schedules, outbound webhooks, mail health/templates,
 // and download package reporting.
-func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set, direct bool) {
+func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set, direct bool) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
@@ -372,7 +372,7 @@ func (s *Server) registerOpsTools(server *mcp.Server, c caller, grant callerGran
 				InputSchema: objectSchema(map[string]any{
 					"name":       map[string]any{"type": "string"},
 					"target_url": map[string]any{"type": "string", "format": "uri"},
-					"events":     map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+					"events":     map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": storage.SupportedWebhookEvents}},
 					"secret":     map[string]any{"type": "string", "description": "Optional HMAC signing secret."},
 					"enabled":    map[string]any{"type": "boolean"},
 				}, "name", "target_url", "events"),

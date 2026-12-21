@@ -1,3 +1,6 @@
+import {lazy, Suspense, type ReactNode} from "react";
+import {useMessages} from "../../desk-language";
+import {accountMessages} from "../../account-messages";
 import {can} from "../../api";
 import {moduleOn} from "../../desk/modules";
 import {deskMessage, defineDeskFeature, type DeskMenuEntry, type DeskScreen} from "../../desk/registry";
@@ -15,13 +18,27 @@ import {AnalyticsSearches} from "./searches";
 import {AnalyticsSettings} from "./settings";
 import {ConsentSettings} from "./consent-settings";
 import {consentMessages} from "./consent-messages";
-import {GoogleDashboard} from "./google-dashboard";
-import {MicrosoftDashboard} from "./microsoft-dashboard";
-import {GenericProviderDashboard} from "./provider-dashboard";
 import {orderedProviders, providerCatalog, type ProviderID} from "./provider-api";
 import {providerMessages} from "./provider-messages";
 import {setSiteTimeZone} from "./analytics-range";
 import type {Session} from "../../api";
+
+// Provider dashboards are only needed when a linked provider is opened.
+function DashboardUnavailable() {
+  const t = useMessages(analyticsMessages);
+  const account = useMessages(accountMessages);
+  return <div role="alert">{t("Could not load the statistics.")} <button type="button"
+    onClick={() => window.location.reload()}>{account("Reload page")}</button></div>;
+}
+const unavailable = () => ({default: DashboardUnavailable});
+const GoogleDashboard = lazy(() => import("./google-dashboard").then(m => ({default: m.GoogleDashboard}), unavailable));
+const MicrosoftDashboard = lazy(() => import("./microsoft-dashboard").then(m => ({default: m.MicrosoftDashboard}), unavailable));
+const GenericProviderDashboard = lazy(() => import("./provider-dashboard").then(m => ({default: m.GenericProviderDashboard}), unavailable));
+
+function Dashboard({children}: {children: ReactNode}) {
+  const t = useMessages(analyticsMessages);
+  return <Suspense fallback={<p role="status">{t("Loading statistics…")}</p>}>{children}</Suspense>;
+}
 
 // Report ranges end on today in the site time zone the session carries.
 const zoned = (session: Session) => setSiteTimeZone(session.site_dates?.time_zone);
@@ -42,7 +59,7 @@ const genericProviderScreens: DeskScreen[] = genericProviders.map(provider => ({
   path: `analytics/${provider}`,
   title: deskMessage(providerMessages, providerCatalog[provider].name as keyof typeof providerMessages),
   visible: session => canViewProvider(session) && hasLinkedProvider(session, provider),
-  render: ({session, refreshSession}) => <GenericProviderDashboard provider={provider} session={session} refreshSession={refreshSession}/>,
+  render: ({session, refreshSession}) => <Dashboard><GenericProviderDashboard provider={provider} session={session} refreshSession={refreshSession}/></Dashboard>,
 }));
 
 // Analytics, like Jetpack Stats or Rank Math Analytics: first-party statistics counted on the
@@ -73,10 +90,10 @@ export const analyticsFeature = defineDeskFeature({
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "analytics-google", module: "consent", path: "analytics/google", aliases: ["analytics/measurement"], title: deskMessage(providerMessages, "Google"),
       visible: session => canViewProvider(session) && (hasLinkedProvider(session, "google") || can(session, "settings")),
-      render: ({session, refreshSession}) => <GoogleDashboard session={session} refreshSession={refreshSession}/>},
+      render: ({session, refreshSession}) => <Dashboard><GoogleDashboard session={session} refreshSession={refreshSession}/></Dashboard>},
     {id: "analytics-microsoft", module: "consent", path: "analytics/microsoft", title: deskMessage(providerMessages, "Microsoft"),
       visible: session => canViewProvider(session) && hasLinkedProvider(session, "microsoft"),
-      render: ({session, refreshSession}) => <MicrosoftDashboard session={session} refreshSession={refreshSession}/>},
+      render: ({session, refreshSession}) => <Dashboard><MicrosoftDashboard session={session} refreshSession={refreshSession}/></Dashboard>},
     ...genericProviderScreens,
     {id: "consent-settings", module: "consent", path: "analytics/consent", title: deskMessage(consentMessages, "Services & Consent"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy, refreshSession}) => <ConsentSettings session={session} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},

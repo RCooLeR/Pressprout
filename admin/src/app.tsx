@@ -1,6 +1,6 @@
 import {Fragment, useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {api, APIError, errorText} from "./api";
+import {api, APIError, errorText, sessionExpired} from "./api";
 import type {Session} from "./api";
 import {ConfirmRecoveryEmail, RecoveryRequest, ResetPassword, takeRecoveryEmailLink, takeResetLink, useRecoveryEnabled} from "./account-recovery";
 import {accountMessages, isAccountMessage} from "./account-messages";
@@ -28,14 +28,15 @@ function isSocialProvider(value: unknown): value is SocialProvider {
   return typeof value === "string" && Object.hasOwn(socialSignInLabels, value);
 }
 
-function Login({start, initialError, notice, recoveryEnabled, allowPassive}: {
+function Login({start, initialError, notice, recoveryEnabled, allowPassive, account = ""}: {
+  account?: string;
   start: (session: Session) => void; initialError: string; notice: string; recoveryEnabled: boolean; allowPassive: boolean;
 }) {
   const {locale} = useDeskLanguage();
   const t = useMessages(accountMessages);
   const host = window.location.host;
   useDocumentTitle(`${t("Publishing desk")} · ${host}`);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(account);
   const [password, setPassword] = useState("");
   const [requiresCode, setRequiresCode] = useState(false);
   const [code, setCode] = useState("");
@@ -199,7 +200,14 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
   const [confirm, setConfirm] = useState({link: initialConfirmLink, revision: 0});
   const confirmLink = confirm.link;
   const [allowPassive, setAllowPassive] = useState(!localSignIn && !initialResetLink && !initialConfirmLink);
-  const recoveryEnabled = useRecoveryEnabled(session === null && !resetLink);
+  const [expired, setExpired] = useState(false);
+  const recoveryEnabled = useRecoveryEnabled((session === null || expired) && !resetLink);
+  useEffect(() => {
+    if (!session) { setExpired(false); return; }
+    const expire = () => setExpired(true);
+    window.addEventListener(sessionExpired, expire);
+    return () => window.removeEventListener(sessionExpired, expire);
+  }, [session]);
   // Settings › Modules reads the session again so screens and menus follow a module change.
   const refreshSession = useCallback(async () => { setSession(await api<Session>("/session")); }, []);
   useEffect(() => {
@@ -273,11 +281,22 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
       </div>}
   </main>;
   const {Workspace} = workspace;
-  return <Workspace session={session} refreshSession={refreshSession} close={(message = "", success = "") => {
-    reservePassiveSignIn();
-    setAllowPassive(false);
-    setNotice(success);
-    setProblem(message);
-    setSession(null);
-  }} />;
+  // Keep the editor mounted during local sign-in. A different account gets a
+  // fresh workspace and cannot accidentally submit the previous user's edits.
+  return <>
+    {expired && <Login account={session.username} initialError="Sign in with a valid account." notice=""
+      allowPassive={false} recoveryEnabled={recoveryEnabled} start={authenticated => {
+        setSession(authenticated);
+        setExpired(false);
+      }}/>}
+    <div style={{display: expired ? "none" : "contents"}}>
+      <Workspace key={`${session.site_id}:${session.user_id}`} session={session} refreshSession={refreshSession} close={(message = "", success = "") => {
+        reservePassiveSignIn();
+        setAllowPassive(false);
+        setNotice(success);
+        setProblem(message);
+        setSession(null);
+      }} />
+    </div>
+  </>;
 }

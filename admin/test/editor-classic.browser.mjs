@@ -35,6 +35,7 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
   const writes = [], termWrites = [], textReads = [], errors = [];
   // The account's editor preferences live on the server: a versioned document like the real API.
   let preferences = {version:0, preferences:{}};
+  let saveFailure = 0, publishFailure = 0, publicationAttempts = 0;
   const origin = "http://editor.localhost";
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -58,6 +59,8 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       if (path === "/api/v1/content") return reply({items:[article], total:1, page:1});
       if (path === `/api/v1/content/${contentID}`) {
         if (method === "PUT") {
+          if (saveFailure) return reply({title:"Session expired"}, saveFailure);
+          if (request.headers()["if-match"] !== `"${article.version}"`) return reply({title:"stale"}, 412);
           const changes = request.postDataJSON();
           writes.push(changes);
           article = {...article, ...changes, featured_image_version_id:changes.featured_image_version_id ?? article.featured_image_version_id,
@@ -67,6 +70,8 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       }
       if (path === `/api/v1/content/${contentID}/publication` && method === "POST") {
         if (request.headers()["if-match"] !== `"${article.version}"`) return reply({title:"stale"}, 412);
+        publicationAttempts++;
+        if (publishFailure) return reply({title:"Review required"}, publishFailure);
         const {revision, path, visibility} = request.postDataJSON();
         article = {...article, published_revision:revision, path, visibility, version:article.version + 1, generation:article.generation + 1};
         return reply(article);
@@ -213,6 +218,40 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
     await button("Update", publish).waitFor();
     assert.equal(article.published_revision, 5);
     assert.equal(article.path, "/en/next");
+
+    // Local sign-in keeps edits mounted. Never replay a write after signing in.
+    const title = page.getByRole("textbox", {name:"Title", exact:true});
+    const combined = button("Save draft → Publish", publish);
+    const attempts = publicationAttempts;
+    await title.fill("Seed packet update");
+    await address.fill("/en/custom");
+    saveFailure = 401;
+    await combined.click();
+    await page.getByLabel("Password", {exact:true}).fill("fixture password");
+    saveFailure = 0;
+    await page.getByRole("button", {name:"Sign in", exact:true}).click();
+    await combined.waitFor();
+    assert.equal(await title.inputValue(), "Seed packet update");
+    assert.equal(publicationAttempts, attempts);
+    assert.equal(article.draft_revision, 5);
+
+    // A refused second step preserves the saved revision and custom path.
+    publishFailure = 403;
+    await combined.click();
+    await page.getByText(/Draft saved.*Review required/).first().waitFor();
+    assert.equal(article.draft_revision, 6);
+    assert.equal(article.published_revision, 5);
+    assert.equal(await address.inputValue(), "/en/custom");
+    publishFailure = 0;
+    await button("Publish draft revision 6", publish).click();
+    await button("Update", publish).waitFor();
+    assert.equal(article.published_revision, 6);
+    assert.equal(article.path, "/en/custom");
+    await title.fill("Final seed guide");
+    await combined.click();
+    await button("Update", publish).waitFor();
+    assert.equal(article.published_revision, 7);
+    assert.equal(publicationAttempts, attempts + 3);
 
     // Browse opens the Revisions box and its history once the box is shown again.
     await button("Screen options").click();

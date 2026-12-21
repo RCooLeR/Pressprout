@@ -69,7 +69,8 @@ func (s *Server) contentCollectionTool(ctx context.Context, remote caller, op st
 	}
 	raw, err := parseContentCollectionInput(op, req.Params.Arguments)
 	if err != nil {
-		return toolFailure("Invalid content collection arguments."), nil
+		fields, required := contentCollectionFields(op)
+		return invalidArguments(req.Params.Arguments, fields, required, "Invalid content collection arguments. Check filter names and pagination."), nil
 	}
 	service := contentservice.Service{Store: s.Store, HostID: s.HostID}
 	var body []byte

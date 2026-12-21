@@ -1,6 +1,9 @@
 package admin
 
 import (
+	"bytes"
+	"compress/gzip"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -87,7 +90,7 @@ func TestLazyModulesAreEmbedded(t *testing.T) {
 				response.Body.Len() == 0 {
 				t.Fatalf("%s module returned HTTP %d with %v", name, response.Code, response.Header())
 			}
-			assertNoCacheHeaders(t, path, response.Header())
+			assertChunkHeaders(t, path, response.Header())
 		})
 	}
 }
@@ -108,4 +111,71 @@ func TestDeskEntryNeverCached(t *testing.T) {
 		t.Fatalf("entry reload: status %d, bytes %d", fresh.Code, fresh.Body.Len())
 	}
 	assertNoCacheHeaders(t, "GET /admin/admin.js", fresh.Header())
+}
+
+func assertChunkHeaders(t *testing.T, path string, h http.Header) {
+	t.Helper()
+	if h.Get("Cache-Control") != "public, max-age=31536000, immutable" || h.Get("CDN-Cache-Control") != "" || h.Get("Pragma") != "" || h.Get("Expires") != "" {
+		t.Errorf("%s: incorrect chunk headers %v", path, h)
+	}
+}
+func TestDeskCompression(t *testing.T) {
+	handler := Handler()
+	files, err := fs.Glob(Assets, "dist/chunks/workspace-*.js")
+	if err != nil || len(files) != 1 {
+		t.Fatal(files, err)
+	}
+	for _, name := range []string{files[0], "dist/admin.js", "dist/admin.css"} {
+		path := "/admin/" + strings.TrimPrefix(name, "dist/")
+		want, err := Assets.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := func(method, enc, byteRange string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(method, path, nil)
+			req.Header.Set("Accept-Encoding", enc)
+			req.Header.Set("Range", byteRange)
+			out := httptest.NewRecorder()
+			handler.ServeHTTP(out, req)
+			return out
+		}
+		z := request("GET", "br, gzip", "")
+		if z.Header().Get("Content-Encoding") != "gzip" || z.Header().Get("Vary") != "Accept-Encoding" || z.Body.Len() >= len(want) {
+			t.Fatal(path, z.Header())
+		}
+		t.Logf("%s identity %d gzip %d", path, len(want), z.Body.Len())
+		if name == files[0] {
+			assertChunkHeaders(t, path, z.Header())
+		} else {
+			assertNoCacheHeaders(t, path, z.Header())
+		}
+		reader, err := gzip.NewReader(z.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(reader)
+		reader.Close()
+		if err != nil || !bytes.Equal(got, want) {
+			t.Fatal("bad representation", path, err)
+		}
+		head := request("HEAD", "gzip", "")
+		if head.Header().Get("Content-Length") != z.Header().Get("Content-Length") || head.Body.Len() != 0 || head.Header().Get("Content-Encoding") != "gzip" {
+			t.Fatal(head.Header())
+		}
+		for _, enc := range []string{"gzip;q=0, *", "gzip;q=0.2,identity;q=0.8", "br"} {
+			out := request("GET", enc, "")
+			if out.Header().Get("Content-Encoding") != "" || !bytes.Equal(out.Body.Bytes(), want) {
+				t.Fatal("wrong encoding", enc)
+			}
+		}
+		partial := request("GET", "gzip", "bytes=0-3")
+		if partial.Code != 206 || !bytes.Equal(partial.Body.Bytes(), want[:4]) {
+			t.Fatal("invalid range", partial.Code)
+		}
+		bad := request("GET", "gzip", "bytes=999999999-")
+		if bad.Code != 416 {
+			t.Fatal(bad.Code)
+		}
+		assertNoCacheHeaders(t, path, bad.Header())
+	}
 }

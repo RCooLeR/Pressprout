@@ -6,151 +6,100 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-
-	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
-// registerPrompts registers curated, capability-fenced MCP Prompts that guide
-// AI clients through common Pressprout editorial, SEO, and operational workflows.
-func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, modules builtinmodules.Set) {
-	if grant.Has("content") {
-		server.AddPrompt(&mcp.Prompt{
-			Name:        "draft-article",
-			Description: "Draft a new Pressprout article following the site's locale writing guide, content type schema, and SEO best practices.",
-			Arguments: []*mcp.PromptArgument{
-				{Name: "locale", Description: "BCP 47 language tag (e.g. en, uk, de).", Required: true},
-				{Name: "topic", Description: "Topic, angle, or brief for the article.", Required: true},
-				{Name: "type_key", Description: "Optional content type key (defaults to core/article or post).", Required: false},
-			},
-		}, func(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
-			locale := strings.TrimSpace(req.Params.Arguments["locale"])
-			topic := strings.TrimSpace(req.Params.Arguments["topic"])
-			typeKey := strings.TrimSpace(req.Params.Arguments["type_key"])
-			if typeKey == "" {
-				typeKey = "core/article (or the primary editorial type from listTypes)"
-			}
-			text := fmt.Sprintf(
-				"Draft a new Pressprout article in locale %q about: %s.\n\n"+
-					"Workflow:\n"+
-					"1. Read the site writing guide for %q using get_writing_guide (or resource pressprout://writing-guides/%s).\n"+
-					"2. Inspect available content types using listTypes and read the schema for %s with typeSchema.\n"+
-					"3. Check existing taxonomy terms (listTaxonomyTerms) and layouts (listLayouts) so categories/tags and layout match the site.\n"+
-					"4. Create the draft via createDraft (never publish automatically unless explicitly requested). Include well-structured blocks, clear headings, and concise SEO metadata via saveEditorialSEO.\n"+
-					"5. If the content quality module is enabled, run check_article_quality on the created draft and fix any findings before reporting back.",
-				locale, topic, locale, locale, typeKey,
-			)
-			return &mcp.GetPromptResult{
-				Description: "Guided article drafting workflow using Pressprout writing guides and schemas.",
-				Messages: []*mcp.PromptMessage{{
-					Role:    "user",
-					Content: &mcp.TextContent{Text: text},
-				}},
-			}, nil
-		})
-
-		server.AddPrompt(&mcp.Prompt{
-			Name:        "translate-article",
-			Description: "Translate an existing Pressprout article into a target locale following that locale's writing guide and copy policy.",
-			Arguments: []*mcp.PromptArgument{
-				{Name: "content_id", Description: "UUID of the source article to translate.", Required: true},
-				{Name: "target_locale", Description: "Target BCP 47 language tag (e.g. uk, de, fr).", Required: true},
-			},
-		}, func(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
-			contentID := strings.TrimSpace(req.Params.Arguments["content_id"])
-			target := strings.TrimSpace(req.Params.Arguments["target_locale"])
-			text := fmt.Sprintf(
-				"Translate Pressprout article %s into locale %q.\n\n"+
-					"Workflow:\n"+
-					"1. Read the source article draft with get_article (content_id=%s) and inspect existing translations with listTranslations.\n"+
-					"2. Read the target locale's writing guide with get_writing_guide (locale=%q).\n"+
-					"3. If no translation exists in %q, create a linked draft with createTranslation; otherwise load the existing translation with get_article.\n"+
-					"4. Save the localized title, blocks, and custom fields with save_article (using the current strong ETag), preserving shared media and internal links.\n"+
-					"5. Update localized SEO metadata via saveEditorialSEO. Do not publish unless the user explicitly asks.",
-				contentID, target, contentID, target, target,
-			)
-			return &mcp.GetPromptResult{
-				Description: "Guided article translation workflow.",
-				Messages: []*mcp.PromptMessage{{
-					Role:    "user",
-					Content: &mcp.TextContent{Text: text},
-				}},
-			}, nil
-		})
-	}
-
-	if grant.Has("seo") {
-		server.AddPrompt(&mcp.Prompt{
-			Name:        "seo-audit",
-			Description: "Audit Pressprout SEO health: site defaults, missing meta descriptions, focus keywords, redirects, and 404s.",
-			Arguments: []*mcp.PromptArgument{
-				{Name: "locale", Description: "Optional BCP 47 locale to narrow the audit.", Required: false},
-			},
-		}, func(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
-			locale := strings.TrimSpace(req.Params.Arguments["locale"])
-			scopeNote := "all locales"
-			if locale != "" {
-				scopeNote = fmt.Sprintf("locale %q", locale)
-			}
-			text := fmt.Sprintf(
-				"Run a Pressprout SEO audit covering %s.\n\n"+
-					"Workflow:\n"+
-					"1. Read SEO overview and article SEO summaries using listEditorialSEODrafts / getSEOOverview (and getSiteSEOSettings if available).\n"+
-					"2. Check top 404 hits with list_not_found_report and existing redirects with listSiteRedirects / listPrefixRedirects.\n"+
-					"3. Check crawler readiness (getCrawlerReadiness) if available.\n"+
-					"4. Produce a prioritized report grouped by: (a) missing/duplicate titles & descriptions, (b) broken URLs needing redirects, (c) focus keyword gaps, and (d) concrete next actions.",
-				scopeNote,
-			)
-			return &mcp.GetPromptResult{
-				Description: "Structured Pressprout SEO audit workflow.",
-				Messages: []*mcp.PromptMessage{{
-					Role:    "user",
-					Content: &mcp.TextContent{Text: text},
-				}},
-			}, nil
-		})
-
-		if grant.SiteWide("seo") && modules.On(builtinmodules.Analytics) {
-			server.AddPrompt(&mcp.Prompt{
-				Name:        "triage-404s",
-				Description: "Inspect the top 404 Not Found hits, filter out bot probes, and propose exact or prefix redirects to live articles.",
-			}, func(_ context.Context, _ *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
-				text := "Triage the site's 404 Not Found report.\n\n" +
-					"Workflow:\n" +
-					"1. Call list_not_found_report to inspect top 404 paths.\n" +
-					"2. Separate obvious vulnerability scanner probes (.env, wp-login.php, xmlrpc.php, etc.) from real human/broken-link paths.\n" +
-					"3. For real broken paths, search published content via listArticles and existing rules via listSiteRedirects / listPrefixRedirects.\n" +
-					"4. Present a clear table of proposed 301/308 redirects (exact via set_article_redirect or prefix via set_prefix_redirect) and ask before applying bulk changes."
-				return &mcp.GetPromptResult{
-					Description: "404 Not Found triage and redirect recommendation workflow.",
-					Messages: []*mcp.PromptMessage{{
-						Role:    "user",
-						Content: &mcp.TextContent{Text: text},
-					}},
-				}, nil
-			})
+// Workflow steps are assembled from this connection's tools. Optional steps
+// disappear when their module, profile or the necessary grant is absent.
+func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools map[string]bool) {
+	step := func(name, action string) string {
+		if !tools[name] {
+			return ""
 		}
+		return "\n- " + action + " with " + name + "."
 	}
-
-	if grant.SiteWide("settings") {
-		server.AddPrompt(&mcp.Prompt{
-			Name:        "site-health-check",
-			Description: "Inspect overall Pressprout operational health: warnings/errors log, job queue, HTML cache, mail health, and crawler readiness.",
-		}, func(_ context.Context, _ *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
-			text := "Perform a complete Pressprout site health check.\n\n" +
-				"Workflow:\n" +
-				"1. Read pressprout://site/overview and call getSiteHealth and get_operational_settings.\n" +
-				"2. Check recent server warnings and errors via list_diagnostic_logs and slow/errored traces via list_diagnostic_traces.\n" +
-				"3. Check background queue health via get_queue_overview (and list_queue_jobs with state=failed if any jobs failed).\n" +
-				"4. Check HTML cache efficiency via get_cache_stats and outbound mail health via get_mail_health.\n" +
-				"5. Check crawler readiness via getCrawlerReadiness.\n" +
-				"6. Summarize status (Healthy / Needs attention / Action required) with concrete remediation steps."
-			return &mcp.GetPromptResult{
-				Description: "Comprehensive Pressprout operational health check.",
-				Messages: []*mcp.PromptMessage{{
-					Role:    "user",
-					Content: &mcp.TextContent{Text: text},
-				}},
-			}, nil
+	add := func(name, description string, args []*mcp.PromptArgument, build func(map[string]string) string) {
+		server.AddPrompt(&mcp.Prompt{Name: name, Description: description, Arguments: args}, func(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+			return &mcp.GetPromptResult{Description: description, Messages: []*mcp.PromptMessage{{
+				Role: "user", Content: &mcp.TextContent{Text: build(req.Params.Arguments)},
+			}}}, nil
+		})
+	}
+	if grant.Has("content") && tools["createDraft"] {
+		add("draft-article", "Create an unpublished article using the available writing guides and type information.", []*mcp.PromptArgument{
+			{Name: "locale", Description: "BCP 47 language tag.", Required: true},
+			{Name: "topic", Description: "Topic, angle or brief.", Required: true},
+			{Name: "type_key", Description: "Optional content type key."},
+		}, func(args map[string]string) string {
+			kind := strings.TrimSpace(args["type_key"])
+			if kind == "" {
+				kind = "the primary editorial type"
+			}
+			return fmt.Sprintf("Draft an article in %q about %q using %s.", args["locale"], args["topic"], kind) +
+				step("get_writing_guide", "Read the locale writing guide") +
+				step("listTypes", "Find the content type") +
+				step("typeSchema", "Inspect its fields") +
+				step("listTaxonomyTerms", "Check available terms") +
+				step("listLayouts", "Check available layouts") +
+				step("createDraft", "Save a draft with clear headings and native blocks") +
+				step("saveEditorialSEO", "Add concise SEO metadata") +
+				step("check_article_quality", "Review the saved draft")
+		})
+	}
+	if grant.Has("content") && tools["get_article"] && tools["listTranslations"] && tools["createTranslation"] && tools["save_article"] {
+		add("translate-article", "Translate an existing article and preserve shared fields and media.", []*mcp.PromptArgument{
+			{Name: "content_id", Description: "Source article UUID.", Required: true},
+			{Name: "target_locale", Description: "Target BCP 47 language tag.", Required: true},
+		}, func(args map[string]string) string {
+			return fmt.Sprintf("Translate article %s into %q.", args["content_id"], args["target_locale"]) +
+				step("get_article", "Read the source draft") +
+				step("listTranslations", "Check for an existing target translation") +
+				step("get_writing_guide", "Read the target locale writing guide") +
+				step("createTranslation", "Only if the target is missing, create a linked draft") +
+				step("get_article", "Read the target draft and its etag") +
+				step("save_article", "Save the translated fields using the target etag and preserving shared media and internal links") +
+				step("saveEditorialSEO", "Update localized SEO metadata")
+		})
+	}
+	if grant.Has("seo") && (tools["getSEOOverview"] || tools["listEditorialSEODrafts"] || tools["getSiteSEOSettings"]) {
+		add("seo-audit", "Review site and article SEO and prioritize improvements.", []*mcp.PromptArgument{
+			{Name: "locale", Description: "Optional BCP 47 language tag."},
+		}, func(args map[string]string) string {
+			scope := strings.TrimSpace(args["locale"])
+			if scope == "" {
+				scope = "all locales"
+			}
+			return "Audit SEO for " + scope + "." +
+				step("getSEOOverview", "Read the SEO overview") +
+				step("listEditorialSEODrafts", "Inspect draft titles and descriptions") +
+				step("getSiteSEOSettings", "Check site defaults") +
+				step("list_not_found_report", "Review broken links") +
+				step("getCrawlerReadiness", "Check crawler readiness") +
+				"\nPrioritize missing metadata, duplicates and broken URLs, with a concrete fix for each."
+		})
+	}
+	if grant.SiteWide("seo") && tools["list_not_found_report"] {
+		add("triage-404s", "Identify broken links and suggest redirects.", nil, func(map[string]string) string {
+			return "Triage broken URLs, separating automated probes from human visits." +
+				step("list_not_found_report", "Inspect the top 404 paths") +
+				step("listArticles", "Identify possible published destinations") +
+				step("listSiteRedirects", "Check existing redirects") +
+				step("listPrefixRedirects", "Check existing prefix rules") +
+				"\nPresent proposed redirects with reasons before applying any changes."
+		})
+	}
+	if grant.SiteWide("settings") && (tools["getSiteHealth"] || tools["get_queue_overview"] || tools["get_operational_settings"]) {
+		add("site-health-check", "Inspect operational health and summarize actionable problems.", nil, func(map[string]string) string {
+			return "Check site health." +
+				step("getSiteHealth", "Read the health report") +
+				step("get_operational_settings", "Inspect operational settings") +
+				step("list_diagnostic_logs", "Check recent errors") +
+				step("list_diagnostic_traces", "Inspect slow requests") +
+				step("get_queue_overview", "Check queue health") +
+				step("list_queue_jobs", "Investigate failed jobs") +
+				step("get_cache_stats", "Review cache efficiency") +
+				step("get_mail_health", "Check outbound mail") +
+				step("getCrawlerReadiness", "Check crawler readiness") +
+				"\nSummarize issues, their impact and next steps."
 		})
 	}
 }

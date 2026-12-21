@@ -22,7 +22,7 @@ func menuBindingChangedMCP(before, after storage.SiteSectionSettings) bool {
 
 // registerSiteStructureTools exposes the page tree, site sections, saved block
 // patterns, and reusable content sections.
-func (s *Server) registerSiteStructureTools(server *mcp.Server, c caller, grant callerGrant, modules builtinmodules.Set) {
+func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, grant callerGrant, modules builtinmodules.Set) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 

@@ -95,14 +95,14 @@ func TestBundleClosureAndServing(t *testing.T) {
 	if response.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal("missing chunk security header")
 	}
-	assertNoCacheHeaders(t, "GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
+	assertChunkHeaders(t, "GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
 	request.Header.Set("If-None-Match", `"stale-etag"`)
 	response = httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != 200 {
 		t.Fatalf("expected fresh 200 without conditional caching, got %d", response.Code)
 	}
-	assertNoCacheHeaders(t, "conditional GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
+	assertChunkHeaders(t, "conditional GET /admin/chunks/editor-ABCDEFG2.js", response.Header())
 }
 
 func TestBundleRejectsInvalidClosure(t *testing.T) {

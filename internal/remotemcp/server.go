@@ -66,15 +66,15 @@ type Server struct {
 	JobPool             *jobs.Pool
 	Modules             *extension.Registry
 	AnalyticsExclusions *analytics.ExclusionFilter
-	PublicOrigin     *url.URL
-	PublicHandler    http.Handler
-	callsTotal       atomic.Int64
-	errorsTotal      atomic.Int64
-	outbound         *http.Client
-	admissionMu      sync.Mutex
-	nextAdmission    time.Time
-	nextRegistration time.Time
-	bodyTimeout      time.Duration
+	PublicOrigin        *url.URL
+	PublicHandler       http.Handler
+	callsTotal          atomic.Int64
+	errorsTotal         atomic.Int64
+	outbound            *http.Client
+	admissionMu         sync.Mutex
+	nextAdmission       time.Time
+	nextRegistration    time.Time
+	bodyTimeout         time.Duration
 	// slotWait bounds how long a call waits for the large-payload slot.
 	slotWait time.Duration
 	// Previews issues draft preview links for agent connections when the
@@ -237,7 +237,7 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		if r.URL.RawQuery != "" || r.URL.ForceQuery {
+		if !validProfileQuery(r) {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}

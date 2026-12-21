@@ -14,7 +14,7 @@ import (
 
 // registerVideoTools adds the steps between uploading an MP4 and selecting it
 // in a video field: the poster and subtitles, and public playback.
-func (s *Server) registerVideoTools(server *mcp.Server, c caller) {
+func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	id := map[string]any{"type": "string", "format": "uuid"}

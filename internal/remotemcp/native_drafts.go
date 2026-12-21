@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func toolFailure(message string) *mcp.CallToolResult {
@@ -17,9 +17,65 @@ func toolFailure(message string) *mcp.CallToolResult {
 }
 func strongDraftTag(version int64) string { return `"` + strconv.FormatInt(version, 10) + `"` }
 
-type nativeSaveInput struct {
-	IfMatch string                  `json:"if_match"`
-	Draft   *editorialservice.Draft `json:"draft"`
+func articleViewField() map[string]any {
+	return map[string]any{"type": "string", "enum": []string{"full", "summary"}, "description": "Default full. Use summary for title, slug, content_id, version and etag without the block document."}
+}
+
+func (s *Server) articleSummary(ctx context.Context, current storage.EditorialDraftResult, saved bool) (*mcp.CallToolResult, error) {
+	data := map[string]any{
+		"etag": strongDraftTag(current.Status.Version), "can_edit": current.CanEdit,
+		"summary": map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version},
+	}
+	out, err := jsonResult(data)
+	if err != nil || s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
+		if saved {
+			return unknownSave(), nil
+		}
+		return toolFailure("The article is unavailable."), nil
+	}
+	return out, nil
+}
+
+func (s *Server) saveArticle(ctx context.Context, service editorialservice.Service, authority storage.EditorialAuthority, current storage.EditorialDraftResult, edit articleEdit) (*mcp.CallToolResult, error) {
+	if !current.CanEdit {
+		return toolFailure("The selected article cannot be edited."), nil
+	}
+	if edit.IfMatch != strongDraftTag(current.Status.Version) {
+		if err := s.Store.FenceEditorialDraftRelease(ctx, current.Release); err != nil {
+			return toolFailure("The article is unavailable."), nil
+		}
+		return staleDraft(strongDraftTag(current.Status.Version)), nil
+	}
+	saved, err := service.Save(ctx, authority, current, edit.apply(current.Snapshot))
+	switch {
+	case errors.Is(err, editorialservice.ErrInvalidLayout):
+		field := "/draft/layout_key"
+		if edit.Changes != nil {
+			field = "/changes/layout_key"
+		}
+		return inputProblem(field, "The selected layout is unavailable.").result(), nil
+	case errors.Is(err, storage.ErrInvalid):
+		return inputProblem("", "The submitted draft is invalid. Check the block document, custom fields and referenced media.").result(), nil
+	case errors.Is(err, storage.ErrConflict):
+		return staleDraft(""), nil
+	case errors.Is(err, storage.ErrEditingLocked):
+		return toolProblem{Code: "editing_locked", Retry: "wait", Message: "Another editor is editing this article exclusively. Try again after they leave."}.result(), nil
+	case err != nil:
+		return unknownSave(), nil
+	}
+	if edit.Changes != nil {
+		return s.articleSummary(ctx, saved, true)
+	}
+	body, err := service.EncodeAndFence(ctx, saved)
+	if err != nil {
+		return unknownSave(), nil
+	}
+	text := fmt.Sprintf(`{"etag":%s,"article":%s}`, strconv.Quote(strongDraftTag(saved.Status.Version)), body)
+	result := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
+	if err := s.Store.FenceEditorialDraftRelease(ctx, saved.Release); err != nil {
+		return unknownSave(), nil
+	}
+	return result, nil
 }
 
 // Native tools expose one text representation. Returning the same large draft
@@ -58,61 +114,24 @@ func (s *Server) registerNativeTools(server *mcp.Server, scope storage.Editorial
 		})
 	}
 	if scope.ShareFullRead && scope.ShareSave {
-		draftSchema := map[string]any{"type": "object", "additionalProperties": false, "description": "Native complete draft input; preserve fields from the saved article and supply edited values.", "properties": map[string]any{
-			"title": map[string]any{"type": "string"}, "slug": map[string]any{"type": "string"},
-			"body":                      map[string]any{"description": "Native editor document."},
-			"values":                    map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "object"}},
-			"term_ids":                  map[string]any{"type": []string{"array", "null"}, "items": map[string]any{"type": "string"}},
-			"layout_key":                map[string]any{"type": []string{"string", "null"}},
-			"featured_image_version_id": map[string]any{"type": []string{"string", "null"}},
-			"module_overrides":          map[string]any{"type": []string{"object", "null"}},
-		}}
-		saveSchema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"if_match", "draft"}, "properties": map[string]any{"if_match": map[string]any{"type": "string", "description": "Exact strong ETag returned by get_saved_article."}, "draft": draftSchema}}
-		server.AddTool(&mcp.Tool{Name: "save_draft", Description: "Save the selected article draft with the strong ETag returned by get_saved_article. This does not publish.", InputSchema: saveSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			var input *nativeSaveInput
-			if len(req.Params.Arguments) == 0 || jsonv2.Unmarshal(req.Params.Arguments, &input, jsonv2.RejectUnknownMembers(true)) != nil || input == nil || input.Draft == nil || input.IfMatch == "" {
-				return toolFailure("Invalid tool arguments."), nil
+		saveSchema := articleSaveSchema(true)
+		server.AddTool(&mcp.Tool{Name: "save_draft", Description: "Save without publishing. Copy etag from get_saved_article to if_match. Pass changes for a partial edit and compact summary, or the edited article as draft for a full replacement.", InputSchema: saveSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			var input articleEdit
+			if err := jsonv2.Unmarshal(req.Params.Arguments, &input, jsonv2.RejectUnknownMembers(true)); err != nil {
+				return articleDecodeProblem(err).result(), nil
 			}
 			authority, id, err := s.Store.LookupRemoteMCPEditorial(ctx, remote.OAuth, "save")
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}
+			if problem := input.validate(id); problem != nil {
+				return problem.result(), nil
+			}
 			current, err := service.Read(ctx, authority, id)
 			if err != nil {
 				return toolFailure("The shared article is unavailable."), nil
 			}
-			if !current.CanEdit || input.IfMatch != strongDraftTag(current.Status.Version) {
-				if err := s.Store.FenceEditorialDraftRelease(ctx, current.Release); err != nil {
-					return toolFailure("The shared article is unavailable."), nil
-				}
-				return toolFailure("The draft cannot be saved with this version. Read it again before saving."), nil
-			}
-			saved, err := service.Save(ctx, authority, current, *input.Draft)
-			if errors.Is(err, editorialservice.ErrInvalidLayout) {
-				return toolFailure("The selected layout is unavailable."), nil
-			}
-			if errors.Is(err, storage.ErrInvalid) {
-				return toolFailure("The submitted draft is invalid."), nil
-			}
-			if errors.Is(err, storage.ErrConflict) {
-				return toolFailure("The shared article is unavailable or changed. Reconnect before saving."), nil
-			}
-			if errors.Is(err, storage.ErrEditingLocked) {
-				return toolFailure("Another editor is editing this article exclusively. Try again after they leave."), nil
-			}
-			if err != nil {
-				return toolFailure("The save may have completed. Reconnect and read the draft before another save."), nil
-			}
-			body, err := service.EncodeAndFence(ctx, saved)
-			if err != nil {
-				return toolFailure("The save may have completed. Reconnect and read the draft before another save."), nil
-			}
-			text := fmt.Sprintf(`{"etag":%s,"article":%s}`, strconv.Quote(strongDraftTag(saved.Status.Version)), body)
-			result := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
-			if err := s.Store.FenceEditorialDraftRelease(ctx, saved.Release); err != nil {
-				return toolFailure("The save may have completed. Reconnect and read the draft before another save."), nil
-			}
-			return result, nil
+			return s.saveArticle(ctx, service, authority, current, input)
 		})
 	}
 }

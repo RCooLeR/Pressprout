@@ -22,3 +22,17 @@ func TestAnalyticsToolArgumentsStayOperationSpecific(t *testing.T) {
 		t.Fatal("explicit empty date lost its native invalid-range semantics")
 	}
 }
+
+func TestAnalyticsDateGuidance(t *testing.T) {
+	for _, tc := range []struct{ raw, field string }{
+		{`{"from":"today"}`, "/from"}, {`{"to":"2026-02-30"}`, "/to"}, {`{"from":"2026-05-01","to":"2026-04-10"}`, "/to"},
+	} {
+		_, q, err := parseAnalyticsInput("getAnalyticsOverview", []byte(tc.raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p := analyticsDateProblem(q); p == nil || p.Field != tc.field || p.Code != "invalid_input" {
+			t.Errorf("%s got %+v", tc.raw, p)
+		}
+	}
+}

@@ -19,7 +19,7 @@ import (
 // sharing uploaded files with editors, preparing public featured/inline
 // renditions, inspecting where a media version is referenced, and checking
 // expiring media rights.
-func (s *Server) registerMediaWorkflowTools(server *mcp.Server, c caller, grant callerGrant) {
+func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, grant callerGrant) {
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
