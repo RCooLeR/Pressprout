@@ -445,6 +445,7 @@ export const mailMessages = defineMessages("features/mail/mail-messages", [
   "Optional. With a username, the password file is required.",
   "Password file",
   "Absolute path of the file that holds the password on each worker host.",
+  "Paste the password or token to save it in a private file on the server, or set the path of an existing file.",
   "SendGrid API",
   "SendGrid region",
   "{key}: enter a SendGrid region and token file.",
