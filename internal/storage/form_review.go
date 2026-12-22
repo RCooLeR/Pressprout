@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -13,6 +14,27 @@ import (
 type FormReceiptCursor struct {
 	FormKey string
 	ID      uuid.UUID
+}
+
+// FormReceiptFilter narrows receipts to one form and to a period from Start up to, but not
+// including, End. Zero values leave a side open.
+type FormReceiptFilter struct {
+	FormKey    string
+	Start, End time.Time
+}
+
+func (f FormReceiptFilter) valid() bool {
+	return (f.FormKey == "" || formKeyPattern.MatchString(f.FormKey)) && (f.Start.IsZero() || f.End.IsZero() || f.Start.Before(f.End))
+}
+
+func (c *FormReceiptCursor) valid() bool {
+	return c == nil || formKeyPattern.MatchString(c.FormKey) && c.ID != uuid.Nil
+}
+
+// FormReceiptPeriod resolves a filter whose dates are days in the site time zone.
+func (s *Store) FormReceiptPeriod(ctx context.Context, site uuid.UUID, form, start, end string) (FormReceiptFilter, error) {
+	from, before, err := s.sitePeriod(ctx, site, start, end)
+	return FormReceiptFilter{FormKey: form, Start: from, End: before}, err
 }
 
 type ReviewFormReceipt struct {
@@ -66,7 +88,7 @@ func (s *Store) formReviewGrant(ctx context.Context, tx *sql.Tx, site, actor uui
 // ListFormReceipts uses the site and locale indexes to seek only visible receipts.
 func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
 	// The desk can request one lookahead row past its 100-row page.
-	if limit < 1 || limit > 101 || (after != nil && (!formKeyPattern.MatchString(after.FormKey) || after.ID == uuid.Nil)) {
+	if limit < 1 || limit > 101 || !after.valid() {
 		return nil, ErrInvalid
 	}
 	var result []ReviewFormReceipt
@@ -75,7 +97,7 @@ func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, aft
 		if err != nil {
 			return err
 		}
-		result, err = s.listFormReceipts(ctx, tx, site, grant.Locale, uuid.Nil, after, limit)
+		result, err = s.listFormReceipts(ctx, tx, site, grant.Locale, uuid.Nil, FormReceiptFilter{}, after, limit)
 		return err
 	})
 	if err != nil {
@@ -84,8 +106,10 @@ func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, aft
 	return result, nil
 }
 
-func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
-	q := "SELECT " + reviewFormReceiptColumns + " FROM form_submissions WHERE site_id=?"
+// queryFormReceipts seeks one page in form and submission order. That order never changes for a
+// stored receipt, so pages neither repeat nor skip one while new receipts arrive.
+func (s *Store) queryFormReceipts(ctx context.Context, tx *sql.Tx, columns string, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) (*sql.Rows, error) {
+	q := "SELECT " + columns + " FROM form_submissions WHERE site_id=?"
 	args := []any{s.id(site)}
 	if locale != "" {
 		q += " AND submission_locale=?"
@@ -94,6 +118,18 @@ func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID
 	if typ != uuid.Nil {
 		q += " AND type_id=?"
 		args = append(args, s.id(typ))
+	}
+	if filter.FormKey != "" {
+		q += " AND form_key=?"
+		args = append(args, filter.FormKey)
+	}
+	if !filter.Start.IsZero() {
+		q += " AND created_at>=?"
+		args = append(args, filter.Start)
+	}
+	if !filter.End.IsZero() {
+		q += " AND created_at<?"
+		args = append(args, filter.End)
 	}
 	if after != nil {
 		if s.engine == PostgreSQL {
@@ -104,7 +140,11 @@ func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID
 			args = append(args, after.FormKey, after.FormKey, s.id(after.ID))
 		}
 	}
-	rows, err := tx.QueryContext(ctx, s.bind(q+" ORDER BY form_key,submission_id LIMIT ?"), append(args, limit)...)
+	return tx.QueryContext(ctx, s.bind(q+" ORDER BY form_key,submission_id LIMIT ?"), append(args, limit)...)
+}
+
+func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
+	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns, site, locale, typ, filter, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -118,6 +158,50 @@ func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID
 		result = append(result, rec)
 	}
 	return result, rows.Err()
+}
+
+// listFormReceiptDetails reads the submitted fields of one page of receipts.
+func (s *Store) listFormReceiptDetails(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]FormReceiptDetail, error) {
+	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns+",fields", site, locale, typ, filter, after, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var receipts []ReviewFormReceipt
+	var documents [][]byte
+	for rows.Next() {
+		var raw []byte
+		rec, err := scanReviewFormReceipt(rows, &raw)
+		if err != nil {
+			return nil, err
+		}
+		receipts, documents = append(receipts, rec), append(documents, raw)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, err
+	}
+	type schemaKey struct {
+		typ     uuid.UUID
+		version int64
+	}
+	schemas := map[schemaKey][]FieldDefinition{}
+	result := make([]FormReceiptDetail, 0, len(receipts))
+	for i, rec := range receipts {
+		key := schemaKey{rec.TypeID, rec.SchemaVersion}
+		schema, ok := schemas[key]
+		if !ok {
+			if schema, err = s.retainedSchema(ctx, tx, rec.TypeID, rec.SchemaVersion); err != nil {
+				return nil, err
+			}
+			schemas[key] = schema
+		}
+		detail, err := formReceiptFields(rec, documents[i], schema)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, detail)
+	}
+	return result, nil
 }
 
 func (s *Store) reviewFormSubmission(ctx context.Context, tx *sql.Tx, site uuid.UUID, key string, id uuid.UUID, scope string, lock bool) (ReviewFormReceipt, []byte, error) {
@@ -162,11 +246,15 @@ func (s *Store) ReviewFormSubmission(ctx context.Context, site, actor uuid.UUID,
 }
 
 func (s *Store) formReceiptDetail(ctx context.Context, tx *sql.Tx, rec ReviewFormReceipt, raw []byte) (FormReceiptDetail, error) {
-	values, err := decodeFieldValues(raw)
+	schema, err := s.retainedSchema(ctx, tx, rec.TypeID, rec.SchemaVersion)
 	if err != nil {
 		return FormReceiptDetail{}, err
 	}
-	allFields, err := s.retainedSchema(ctx, tx, rec.TypeID, rec.SchemaVersion)
+	return formReceiptFields(rec, raw, schema)
+}
+
+func formReceiptFields(rec ReviewFormReceipt, raw []byte, schema []FieldDefinition) (FormReceiptDetail, error) {
+	values, err := decodeFieldValues(raw)
 	if err != nil {
 		return FormReceiptDetail{}, err
 	}
@@ -177,7 +265,7 @@ func (s *Store) formReceiptDetail(ctx context.Context, tx *sql.Tx, rec ReviewFor
 		submitted[value.FieldID] = true
 	}
 	fields := make([]FieldDefinition, 0, len(submitted))
-	for _, field := range allFields {
+	for _, field := range schema {
 		if submitted[field.ID] {
 			fields = append(fields, field)
 		}

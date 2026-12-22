@@ -39,31 +39,37 @@ type AuditFilter struct {
 }
 
 func (s *Store) AuditPeriod(ctx context.Context, siteID uuid.UUID, action, start, end string) (AuditFilter, error) {
-	f := AuditFilter{Action: action}
+	from, before, err := s.sitePeriod(ctx, siteID, start, end)
+	return AuditFilter{Action: action, Start: from, End: before}, err
+}
+
+// sitePeriod reads an inclusive start and an exclusive end as dates in the site time zone.
+// An empty date leaves that side open.
+func (s *Store) sitePeriod(ctx context.Context, siteID uuid.UUID, start, end string) (from, before time.Time, err error) {
 	if start == "" && end == "" {
-		return f, nil
+		return from, before, nil
 	}
 	loc, err := s.SiteLocation(ctx, siteID)
 	if err != nil {
-		return f, err
+		return from, before, err
 	}
 	for _, bound := range []struct {
 		value  string
 		target *time.Time
-	}{{start, &f.Start}, {end, &f.End}} {
+	}{{start, &from}, {end, &before}} {
 		if bound.value == "" {
 			continue
 		}
 		d, err := time.ParseInLocation(time.DateOnly, bound.value, loc)
 		if err != nil || d.Year() < 1 {
-			return f, ErrInvalid
+			return from, before, ErrInvalid
 		}
 		*bound.target = d.UTC()
 	}
-	if !f.Start.IsZero() && !f.End.IsZero() && !f.Start.Before(f.End) {
-		return f, ErrInvalid
+	if !from.IsZero() && !before.IsZero() && !from.Before(before) {
+		return from, before, ErrInvalid
 	}
-	return f, nil
+	return from, before, nil
 }
 
 // ListAuditEntries returns newest-first site audit records with optional action filtering.

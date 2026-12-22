@@ -82,6 +82,7 @@ type API struct {
 	analyticsExport              atomic.Bool
 	downloadLogExport            atomic.Bool
 	auditExport                  atomic.Bool
+	formSubmissionExport         atomic.Bool
 	downloadGrantKey             []byte
 	importRunning                atomic.Bool
 	backupDir                    string

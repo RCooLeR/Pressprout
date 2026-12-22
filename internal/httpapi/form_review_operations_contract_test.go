@@ -206,6 +206,7 @@ func TestFormReviewOperationsHTTPMCPContract(t *testing.T) {
 		t.Fatal("receipt first page")
 	}
 	compare(path+"?after="+url.QueryEscape(page.NextCursor), "listFormSubmissions", map[string]any{"after": page.NextCursor})
+	compare(path+"?form_key=b-count&start=2026-01-01", "listFormSubmissions", map[string]any{"form_key": "b-count", "start": "2026-01-01"})
 	target := path + "/a-count/" + en.String()
 	detail := compare(target, "getFormSubmission", map[string]any{"form_key": "a-count", "submission_id": en.String()})
 	if !bytes.Contains(detail, []byte(`"9007199254740993"`)) {

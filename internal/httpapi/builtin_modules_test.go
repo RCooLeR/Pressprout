@@ -222,6 +222,7 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		}
 	}
 	off("/api/v1/form-submissions")
+	off("/api/v1/form-submissions.csv")
 	off("/api/v1/forms")
 	off("/api/v1/recaptcha/settings")
 	for method, path := range map[string]string{"PUT": "/api/v1/forms/contact", "DELETE": "/api/v1/forms/contact", "POST": "/api/v1/forms/contact/disable"} {

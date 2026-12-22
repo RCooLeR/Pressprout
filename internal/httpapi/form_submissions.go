@@ -17,6 +17,7 @@ type formReceiptView = formservice.Receipt
 
 func (a *API) registerFormSubmissions() {
 	a.mux.HandleFunc("GET "+formSubmissionsPath, a.formReview(a.listFormSubmissions))
+	a.mux.HandleFunc("GET "+formSubmissionsPath+".csv", a.formReview(a.exportFormSubmissionsCSV))
 	a.mux.HandleFunc("GET "+formSubmissionsPath+"/{key}/{id}", a.formReview(a.getFormSubmission))
 	a.mux.HandleFunc("POST "+formSubmissionsPath+"/{key}/{id}/draft", a.formReview(a.promoteFormSubmission))
 }
