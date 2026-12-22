@@ -5,6 +5,7 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {APIError, errorText, can} from "../../api";
 import type {Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {ReferenceUsage} from "../../reference-usage";
 import {MediaDescriptionEditor} from "./media-description";
@@ -77,7 +78,10 @@ function DetailsPreview({item, label, preview}: {item: LibraryItem; label: strin
 }
 
 export function AttachmentDetails(props: AttachmentDetailsProps) {
-  const {session, fileID, versionID, tab, initial, onChanged} = props;
+  const {session, fileID, versionID, initial, onChanged} = props;
+  // A package belongs to Downloads, which also manages and removes it.
+  const canPackage = can(session, "downloads") && moduleOn(session, "downloads");
+  const tab = props.tab === "package" && !canPackage ? "details" : props.tab;
   const t = useMessages(mediaMessages);
   const {locale} = useDeskLanguage();
   const [preview, setPreview] = useState<VideoPreview>();
@@ -174,7 +178,7 @@ export function AttachmentDetails(props: AttachmentDetailsProps) {
   });
   const uploadLabels = useUploadLabels();
 
-  const tabs = detailTabs.filter(entry => entry !== "package" || !!item);
+  const tabs = detailTabs.filter(entry => entry !== "package" || canPackage && !!item);
   const title = t("Attachment details");
   const label = (entry: DetailTab) => entry === "versions" && versions ? t("Versions ({count})", {count: versions.length}) : t(tabLabels[entry]);
   const created = item?.created_at ? new Intl.DateTimeFormat(locale, {dateStyle: "long", timeStyle: "short"}).format(new Date(item.created_at)) : "";

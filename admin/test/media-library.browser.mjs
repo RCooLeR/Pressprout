@@ -24,6 +24,8 @@ test("media library filters, uploads, edits attachment details and deletes in bu
   const requests = [];
   const errors = [];
   let uploaded = 20;
+  let capabilities = ["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"];
+  let modules;
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     const page = await browser.newPage({locale:"en-US", viewport:{width:1280, height:900}});
@@ -42,7 +44,7 @@ test("media library filters, uploads, edits attachment details and deletes in bu
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
       if (path === "/admin.css") return route.fulfill({contentType:"text/css", body:css});
       requests.push(`${request.method()} ${path}${url.search}`);
-      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],  
+      if (path === "/api/v1/session") return reply({username:"operator", role:"admin", capabilities, modules,
         public_origin:"https://public.example"});
       if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20});
       if (path === "/api/v1/media/files/months") return reply({items:[{month:"2026-11", files:library.length}, {month:"2026-10", files:2}]});
@@ -138,8 +140,7 @@ test("media library filters, uploads, edits attachment details and deletes in bu
       window.dropData = data;
       document.querySelector("main.ps-media-library").dispatchEvent(new DragEvent("dragenter", {bubbles:true, cancelable:true, dataTransfer:data}));
     });
-    await page.getByText("Drop files to upload", {exact:true}).last().waitFor();
-    assert.equal(await page.locator(".ps-media-drop-overlay").count(), 1);
+    await page.locator(".ps-media-drop-overlay").getByText("Drop files to upload", {exact:true}).waitFor();
     await page.evaluate(() => document.querySelector("main.ps-media-library").dispatchEvent(
       new DragEvent("drop", {bubbles:true, cancelable:true, dataTransfer:window.dropData})));
     await tile("dropped.txt").waitFor();
@@ -254,6 +255,20 @@ test("media library filters, uploads, edits attachment details and deletes in bu
     await dialog.locator("li").filter({hasText:"new.pdf"}).filter({hasText:"Newest"}).waitFor();
     await page.getByRole("button", {name:"Close dialog"}).click();
     await tile("new.pdf").waitFor();
+
+    // A download package needs the Downloads capability and module, also when an old address asks for it.
+    const packageTab = dialog.getByRole("link", {name:"Download package", exact:true});
+    const packageAddress = origin + `/admin/media?item=${id(109)}&version=${id(9)}&tab=package`;
+    await page.goto(packageAddress);
+    await packageTab.waitFor();
+    await dialog.getByRole("button", {name:"Create package", exact:true}).waitFor();
+    for (const change of [() => { modules = ["forms"]; }, () => { modules = undefined; capabilities = ["content", "media"]; }]) {
+      change();
+      await page.goto(packageAddress);
+      await dialog.getByLabel("Alternative text", {exact:false}).first().waitFor();
+      assert.equal(await packageTab.count(), 0);
+      assert.equal(await dialog.getByRole("button", {name:"Create package", exact:true}).count(), 0);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

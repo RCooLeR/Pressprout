@@ -77,10 +77,19 @@ func TestModuleOperationOwnership(t *testing.T) {
 		"downloads": builtinmodules.Downloads, "forms": builtinmodules.Forms, "imports": builtinmodules.Import,
 		"measurement": builtinmodules.Consent, "network": builtinmodules.Network, "quality": builtinmodules.Quality,
 	}
+	operations := map[string]string{"createMediaPackage": builtinmodules.Downloads}
 	for _, operation := range catalog.Operations() {
-		if want, owned := domains[operation.Metadata.Domain]; owned && operation.Metadata.Module != want {
+		want, owned := operations[operation.ID]
+		if !owned {
+			want, owned = domains[operation.Metadata.Domain]
+		}
+		if owned && operation.Metadata.Module != want {
 			t.Errorf("%s belongs to %q, want %q", operation.ID, operation.Metadata.Module, want)
 		}
+		delete(operations, operation.ID)
+	}
+	if len(operations) != 0 {
+		t.Errorf("operations missing from the catalog: %v", operations)
 	}
 }
 

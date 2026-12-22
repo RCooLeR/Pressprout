@@ -232,8 +232,11 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorI
 	writeJSON(w, http.StatusCreated, version)
 }
 
+// mediaPackage creates a download package from the media library. The package
+// belongs to Downloads and pins the version, so its creator must be able to
+// manage it there as well as read the file here.
 func (a *API) mediaPackage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !operatorMedia(w, p) {
+	if !operatorMedia(w, p) || !downloadOperator(w, p) {
 		return
 	}
 	var in struct {

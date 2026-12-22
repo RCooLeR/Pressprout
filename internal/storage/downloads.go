@@ -13,6 +13,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // ErrDownloadQuota indicates a package cannot issue another grant.
@@ -172,6 +174,9 @@ func (s *Store) CreateDownloadPackage(ctx context.Context, in DownloadPackageInp
 		return uuid.Nil, err
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Downloads); err != nil {
+			return err
+		}
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
