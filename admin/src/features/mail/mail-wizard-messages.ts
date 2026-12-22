@@ -8,6 +8,7 @@ export const mailWizardMessages = defineMessages("features/mail/mail-wizard-mess
   "Replace file",
   "Save to file",
   "Delete file",
+  "File path",
   "File path set",
   "Not saved yet",
   "Hide raw path",

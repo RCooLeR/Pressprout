@@ -715,9 +715,11 @@ test("Managed mail files preserve the SMTP draft through health refresh and keep
       await form.getByLabel("Name", {exact:true}).fill("backup");
       await form.getByLabel("SMTP host and port").fill("backup.example.org:587");
       await form.getByLabel("Username").fill("mailer");
-      await form.locator('input[type="password"]').fill("fixture");
+      await form.getByLabel("Password file", {exact:true}).fill("fixture");
       await form.getByRole("button", {name:"Save to file"}).click();
       await form.getByText("File path set").waitFor();
+      await form.getByRole("button", {name:"Edit file path manually"}).click();
+      assert.equal(await form.getByLabel("File path", {exact:true}).inputValue(), "/files/backup-password");
       if (mode !== "new") {
         const refreshed = page.waitForResponse(response => response.url().includes("/mail/health"));
         await page.clock.fastForward(20_000);

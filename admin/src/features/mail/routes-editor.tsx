@@ -322,8 +322,8 @@ function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets,
         <FormTableRow label={t("Username")} description={t("Optional. With a username, the password file is required.")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" value={value.username} onChange={event => set({username: event.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")} group>
-          {() => <ManagedSecretField label="SMTP password" connectionKey={value.key} transport="smtp"
+        <FormTableRow label={t("Password file")} description={t("Absolute path of the file that holds the password on each worker host.")}>
+          {control => <ManagedSecretField control={control} label="SMTP password" connectionKey={value.key} transport="smtp"
             pathValue={value.passwordFile} placeholder="/run/secrets/smtp-password"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={passwordFile => set({passwordFile})} onSecretSaved={onSecretSaved}/>}
@@ -334,8 +334,8 @@ function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets,
             <option value=""></option><option value="us">US</option><option value="eu">EU</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label={t("Token file")} group>
-          {() => <ManagedSecretField label="SendGrid token" connectionKey={value.key} transport="sendgrid"
+        <FormTableRow label={t("Token file")}>
+          {control => <ManagedSecretField control={control} label="SendGrid token" connectionKey={value.key} transport="sendgrid"
             pathValue={value.tokenFile} placeholder="/run/secrets/sendgrid-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -349,8 +349,8 @@ function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets,
         <FormTableRow label={t("Sending domain")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.domain} onChange={event => set({domain: event.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={t("Token file")} group>
-          {() => <ManagedSecretField label="Mailgun token" connectionKey={value.key} transport="mailgun"
+        <FormTableRow label={t("Token file")}>
+          {control => <ManagedSecretField control={control} label="Mailgun token" connectionKey={value.key} transport="mailgun"
             pathValue={value.tokenFile} placeholder="/run/secrets/mailgun-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -363,8 +363,8 @@ function ConnectionForm({connection, keys, fallback, defaultKey, managedSecrets,
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} value={value.configurationSet} onChange={event => set({configurationSet: event.target.value})}/>}
         </FormTableRow>
       </> : <>
-        <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")} group>
-          {() => <ManagedSecretField label="Postmark server token" connectionKey={value.key} transport="postmark"
+        <FormTableRow label={t("Token file")} description={t("Absolute path of the file that holds the Postmark server token on each worker host.")}>
+          {control => <ManagedSecretField control={control} label="Postmark server token" connectionKey={value.key} transport="postmark"
             pathValue={value.tokenFile} placeholder="/run/secrets/postmark-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
