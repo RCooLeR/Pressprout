@@ -30,7 +30,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
   const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     // "editor" edits content and SEO, "author" content only, "viewer" neither.
-    async function open(editable=true, capabilities=editable ? ["content","seo"] : []) {
+    async function open(editable=true, capabilities=editable ? ["content","seo"] : ["publish"]) {
       const context=await browser.newContext({locale:"en-US",viewport:{width:1440,height:1100}});
       await context.route(origin+"/**",route=>{
         const request=route.request(),path=new URL(request.url()).pathname;
@@ -49,6 +49,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
           if(request.method()!=="GET")draftWrites.push(request.postDataJSON());
           return route.fulfill({json:article});
         }
+        if(path.endsWith("/schedule"))return route.fulfill({status:204});
         return route.fulfill({json:{items:[],layouts:[]}});
       });
       const page=await context.newPage();page.setDefaultTimeout(5_000);

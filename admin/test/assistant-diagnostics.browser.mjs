@@ -38,7 +38,7 @@ test("operators can read redacted provider and module timings in both Desk langu
         return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       case "/api/v1/session":
         return reply({username:operate?"operator":"editor",role:operate?"admin":"editor",site_id:id,user_id:id,
-          public_origin:"https://public.example",capabilities:[...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : debug ? ["debug_bar"] : [])]});
+          public_origin:"https://public.example",capabilities:[...(operate ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : debug ? ["debug_bar"] : ["content","publish"])]});
       case "/api/v1/cache/stats":
         return reply({enabled:caching,entries:0,max_entries:caching ? 100 : 0,bytes:0,max_bytes:caching ? 102400 : 0,
           hits:0,misses:0,coalesced:0,bypasses:0,evictions:0});

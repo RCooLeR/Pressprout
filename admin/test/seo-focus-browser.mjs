@@ -34,7 +34,7 @@ test("a saved article analyzes primary and related focus groups separately and r
       if (path === "/api/v1/session") return json({username:"reviewer", role:"editor",
         seo_preview:editable ? {title_pattern:"{title}", title_separator:"|", site_titles:{uk:"Сад",en:"Garden"},
           types:{article:{title_pattern:"{title} {sep} {site}",description:"Article summary"}},social_title:"Shared title"} : undefined,
-        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:[...(editable ? ["content","seo"] : [])]});
+        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:editable ? ["content","seo"] : ["publish"]});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return json({version:1, definition:{...type,fields:[]}});
       if (path === "/api/v1/content" && new URL(request.url()).searchParams.get("state") === "redirect-destinations") {
@@ -48,6 +48,7 @@ test("a saved article analyzes primary and related focus groups separately and r
         article = {...article, ...changes, version:article.version+1, draft_revision:article.draft_revision+1};
         return json(article);
       }
+      if (path === articlePath + "/schedule") return route.fulfill({status:204});
       if (path === focusPath) {
         if (method === "GET") {
           reads.push(editable);
@@ -226,6 +227,7 @@ test("a saved article analyzes primary and related focus groups separately and r
     await selector.waitFor();
     assert.equal(await selector.locator("option").count(), 20);
     const matches = large.getByRole("region", {name:"Збіги ключових фраз"});
+    await matches.locator("dl").first().waitFor();
     assert.equal(await matches.locator("dl").count(), 1);
     assert.equal(await matches.getByText("Текст матеріалу", {exact:true}).locator("..").locator("dd").textContent(), "1");
     await selector.press("End");
