@@ -16,7 +16,9 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/RCooLeR/Pressprout/internal/backup"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"github.com/RCooLeR/Pressprout/internal/themes"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
 )
 
@@ -71,11 +73,89 @@ func createSiteBackup(ctx context.Context, store *storage.Store, registry *exten
 	if err != nil {
 		return err
 	}
-	return backup.CreateVerified(ctx, output, private, themes, site, engine, inventory, func(w io.Writer) error {
+	dump, check := siteBackupSteps(ctx, store, func(w io.Writer) error {
 		return backup.DumpDatabase(ctx, engine, dsn, w)
-	}, func(private, themes string) error {
-		return verifyBackupAssets(ctx, store, private, themes)
 	})
+	return backup.CreateVerified(ctx, output, private, themes, site, engine, inventory, dump, check)
+}
+
+// siteBackupSteps lists the assets that the records name as soon as the dump
+// is complete, and checks the copied files against that list. A blob or theme
+// is on disk before a record names it, so the copy that follows holds every
+// listed one. The live records can name a file added after the copy: checking
+// those would fail the backup of a site in use.
+func siteBackupSteps(ctx context.Context, store *storage.Store, dump func(io.Writer) error) (func(io.Writer) error, func(private, themes string) error) {
+	var named []siteAssets
+	return func(w io.Writer) error {
+			if err := dump(w); err != nil {
+				return err
+			}
+			return eachArtifactSite(ctx, store, func(site uuid.UUID) error {
+				assets, err := listSiteAssets(ctx, store, site)
+				named = append(named, assets)
+				return err
+			})
+		}, func(private, themes string) error {
+			for _, assets := range named {
+				if err := assets.verify(ctx, private, themes); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+}
+
+// siteAssets holds the distinct blobs and theme releases one site's records name.
+type siteAssets struct {
+	site   uuid.UUID
+	blobs  map[assetBlob]struct{}
+	themes []storage.ThemeReference
+}
+
+type assetBlob struct {
+	checksum string
+	size     int64
+}
+
+func listSiteAssets(ctx context.Context, store *storage.Store, site uuid.UUID) (siteAssets, error) {
+	assets := siteAssets{site: site, blobs: make(map[assetBlob]struct{})}
+	for _, page := range []assetPage{store.PrivateFileVerificationPage, store.FeaturedVerificationPage, store.InlineVerificationPage} {
+		if err := eachAssetBlob(ctx, site, page, func(file storage.PrivateFileVersion) error {
+			assets.blobs[assetBlob{file.Checksum, file.Size}] = struct{}{}
+			return nil
+		}); err != nil {
+			return assets, err
+		}
+	}
+	err := eachThemeRelease(ctx, store, site, func(ref storage.ThemeReference) {
+		assets.themes = append(assets.themes, ref)
+	})
+	return assets, err
+}
+
+func (a siteAssets) verify(ctx context.Context, private, themesDir string) error {
+	var counts verificationCounts
+	for blob := range a.blobs {
+		counts.record(downloads.VerifyBlob(ctx, private, storage.PrivateFileVersion{Checksum: blob.checksum, Size: blob.size}))
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
+	repo, err := themes.Open(themesDir)
+	if err != nil {
+		return err
+	}
+	for _, ref := range a.themes {
+		counts.record(checkThemeRelease(repo, ref))
+	}
+	if counts.failed() {
+		return assetProblem(a.site)
+	}
+	return nil
+}
+
+func assetProblem(site uuid.UUID) error {
+	return fmt.Errorf("backup verification found missing, corrupt or unreadable assets for site %s", site)
 }
 
 func restoreCommand(output io.Writer) *cli.Command {
@@ -321,6 +401,19 @@ func verifyBackupData(ctx context.Context, s *storage.Store, registry *extension
 }
 
 func verifyBackupAssets(ctx context.Context, s *storage.Store, private, themes string) error {
+	return eachArtifactSite(ctx, s, func(site uuid.UUID) error {
+		report, err := verifySiteAssets(ctx, s, site, private, themes)
+		if err != nil {
+			return err
+		}
+		if report.failed() {
+			return assetProblem(site)
+		}
+		return nil
+	})
+}
+
+func eachArtifactSite(ctx context.Context, s *storage.Store, visit func(uuid.UUID) error) error {
 	var after uuid.UUID
 	for {
 		sites, err := s.ArtifactSitePage(ctx, after)
@@ -328,12 +421,8 @@ func verifyBackupAssets(ctx context.Context, s *storage.Store, private, themes s
 			return err
 		}
 		for _, site := range sites {
-			report, err := verifySiteAssets(ctx, s, site, private, themes)
-			if err != nil {
+			if err := visit(site); err != nil {
 				return err
-			}
-			if report.failed() {
-				return fmt.Errorf("backup verification found missing, corrupt or unreadable assets for site %s", site)
 			}
 		}
 		after = sites[len(sites)-1]
