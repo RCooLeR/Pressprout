@@ -346,3 +346,25 @@ test("The announcement report respects the modules and an analyst's access", {ti
     await off.browser.close();
   }
 });
+
+test("A chart over a long range fits a phone in English and German", {timeout: 90_000}, async () => {
+  const {browser, page, errors} = await openDesk({viewport: {width: 390, height: 844}});
+  try {
+    for (const language of ["en", "de"]) {
+      await page.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
+      for (const [path, count] of [["analytics", 400], ["analytics/articles/" + id(1), 730]]) {
+        await page.goto(`${origin}/admin/${path}?from=${daysAgo(count - 1)}&to=${today()}`);
+        const screen = page.locator(`main.ps-analytics[lang="${language}"]`);
+        await screen.locator(".ps-an-column").last().waitFor({state: "attached"});
+        const {columns, overflow} = await screen.locator(".ps-an-plot").evaluate(plot => ({columns: plot.childElementCount,
+          overflow: plot.lastElementChild.getBoundingClientRect().right - plot.getBoundingClientRect().right}));
+        assert.equal(columns, count);
+        assert.ok(overflow <= 0, `${path} in ${language}: the last day ends ${overflow}px outside the plot`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, `${path} in ${language}`);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
