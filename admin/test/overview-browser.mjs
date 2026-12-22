@@ -41,7 +41,7 @@ test("the overview summarizes existing desk queues and keeps the theme choice", 
     assert.equal(new URL(page.url()).search, "?state=unknown");
     await fixture.openOverview();
     await edits.nth(0).getByRole("link").click();
-    await page.getByRole("heading", {name:"Edit article", exact:true}).waitFor();
+    await page.getByRole("heading", {name:"Edit post", exact:true}).waitFor();
     assert.equal(await page.getByLabel("Title", {exact:true}).inputValue(), "Live with edits");
     assert.equal(await nav.getByRole("link", {name:"All articles", exact:true}).getAttribute("aria-current"), "page");
 

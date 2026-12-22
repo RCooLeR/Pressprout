@@ -13481,6 +13481,7 @@
         "requestBody": {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AuthenticatorConfirmation"}}}},
         "responses": {
           "200": {"description":"Enables the authenticator, returns its recovery codes once and revokes all sessions for this account. Sign in again with the password and a new code.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecoveryCodes"}}}},
+          "403": {"description":"The password or code is not correct (urn:pressprout:problem:password-check). The session stays valid.","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},
           "default": {"$ref":"#/components/responses/Problem"}
         }
       },

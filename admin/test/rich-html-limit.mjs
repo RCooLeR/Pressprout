@@ -33,7 +33,7 @@ test("ACF visual editing enforces serialization limits without replacing state",
     write: false,
   });
   const browser = await chromium.launch({
-    channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge",
+    channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome",
     args: ["--no-proxy-server"],
   });
   t.after(() => browser.close());
