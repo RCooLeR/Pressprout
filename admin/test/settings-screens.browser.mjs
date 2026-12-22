@@ -603,7 +603,7 @@ test("Form builder disables a pinned form and confirms deletion at the displayed
   } finally { await browser.close(); }
 });
 
-test("Form builder keeps its table inside a phone screen in English and German", {timeout:60_000}, async () => {
+test("Form builder follows the desk language and keeps its table inside a phone screen", {timeout:60_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     for (const language of ["en", "de"]) {
@@ -615,6 +615,10 @@ test("Form builder keeps its table inside a phone screen in English and German",
       await page.goto(origin + "/admin/tools/forms");
       const table = page.locator(`html[lang="${language}"] main table`).filter({hasText:"event-registration"});
       await table.waitFor();
+      const [actions, yes, sender] = language === "de" ? ["Aktionen", "Ja", "E-Mail des Absenders (optional)"] : ["Actions", "Yes", "Optional sender email"];
+      assert.equal(await table.getByRole("columnheader").last().textContent(), actions);
+      await table.getByRole("cell", {name:yes, exact:true}).waitFor();
+      await page.getByPlaceholder(sender, {exact:true}).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, language);
       // The columns past the edge stay reachable inside the table's own scroll box.
       const remove = table.getByRole("button").last();

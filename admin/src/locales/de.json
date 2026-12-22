@@ -7804,7 +7804,13 @@
     "Disable": "Deaktivieren",
     "Form disabled.": "Formular deaktiviert.",
     "Load more": "Mehr laden",
-    "Delete the form “{title}”?": "Formular „{title}“ löschen?"
+    "Delete the form “{title}”?": "Formular „{title}“ löschen?",
+    "Contact Us": "Kontakt",
+    "Optional sender email": "E-Mail des Absenders (optional)",
+    "Optional recipient email": "E-Mail des Empfängers (optional)",
+    "Actions": "Aktionen",
+    "Yes": "Ja",
+    "No": "Nein"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

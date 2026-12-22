@@ -7868,7 +7868,13 @@
     "Disable": "Disable",
     "Form disabled.": "تم تعطيل النموذج.",
     "Load more": "تحميل المزيد",
-    "Delete the form “{title}”?": "هل تريد حذف النموذج «{title}»؟"
+    "Delete the form “{title}”?": "هل تريد حذف النموذج «{title}»؟",
+    "Contact Us": "اتصل بنا",
+    "Optional sender email": "البريد الإلكتروني للمرسِل (اختياري)",
+    "Optional recipient email": "البريد الإلكتروني للمستلم (اختياري)",
+    "Actions": "الإجراءات",
+    "Yes": "نعم",
+    "No": "لا"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Η φόρμα απενεργοποιήθηκε.",
     "Load more": "Φόρτωση περισσότερων",
-    "Delete the form “{title}”?": "Να διαγραφεί η φόρμα «{title}»;"
+    "Delete the form “{title}”?": "Να διαγραφεί η φόρμα «{title}»;",
+    "Contact Us": "Επικοινωνία",
+    "Optional sender email": "Email αποστολέα (προαιρετικό)",
+    "Optional recipient email": "Email παραλήπτη (προαιρετικό)",
+    "Actions": "Ενέργειες",
+    "Yes": "Ναι",
+    "No": "Όχι"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

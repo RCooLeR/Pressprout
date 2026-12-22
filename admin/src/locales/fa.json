@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "فرم غیرفعال شد.",
     "Load more": "بارگذاری بیشتر",
-    "Delete the form “{title}”?": "فرم «{title}» حذف شود؟"
+    "Delete the form “{title}”?": "فرم «{title}» حذف شود؟",
+    "Contact Us": "تماس با ما",
+    "Optional sender email": "ایمیل فرستنده (اختیاری)",
+    "Optional recipient email": "ایمیل گیرنده (اختیاری)",
+    "Actions": "عملیات",
+    "Yes": "بله",
+    "No": "خیر"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

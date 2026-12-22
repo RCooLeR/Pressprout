@@ -7820,7 +7820,13 @@
     "Disable": "Disable",
     "Form disabled.": "Formular dezactivat.",
     "Load more": "Încarcă mai multe",
-    "Delete the form “{title}”?": "Ștergi formularul „{title}”?"
+    "Delete the form “{title}”?": "Ștergi formularul „{title}”?",
+    "Contact Us": "Contact",
+    "Optional sender email": "E-mailul expeditorului (opțional)",
+    "Optional recipient email": "E-mailul destinatarului (opțional)",
+    "Actions": "Acțiuni",
+    "Yes": "Da",
+    "No": "Nu"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

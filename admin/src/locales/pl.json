@@ -7836,7 +7836,13 @@
     "Disable": "Wyłącz",
     "Form disabled.": "Wyłączono formularz.",
     "Load more": "Wczytaj więcej",
-    "Delete the form “{title}”?": "Usunąć formularz „{title}”?"
+    "Delete the form “{title}”?": "Usunąć formularz „{title}”?",
+    "Contact Us": "Kontakt",
+    "Optional sender email": "E-mail nadawcy (opcjonalnie)",
+    "Optional recipient email": "E-mail odbiorcy (opcjonalnie)",
+    "Actions": "Działania",
+    "Yes": "Tak",
+    "No": "Nie"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

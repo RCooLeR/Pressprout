@@ -7836,7 +7836,13 @@
     "Disable": "Disable",
     "Form disabled.": "Formulář byl vypnut.",
     "Load more": "Načíst další",
-    "Delete the form “{title}”?": "Smazat formulář „{title}“?"
+    "Delete the form “{title}”?": "Smazat formulář „{title}“?",
+    "Contact Us": "Kontaktujte nás",
+    "Optional sender email": "E-mail odesílatele (nepovinné)",
+    "Optional recipient email": "E-mail příjemce (nepovinné)",
+    "Actions": "Akce",
+    "Yes": "Ano",
+    "No": "Ne"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

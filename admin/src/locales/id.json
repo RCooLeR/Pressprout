@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "Formulir dinonaktifkan.",
     "Load more": "Muat lainnya",
-    "Delete the form “{title}”?": "Hapus formulir “{title}”?"
+    "Delete the form “{title}”?": "Hapus formulir “{title}”?",
+    "Contact Us": "Hubungi kami",
+    "Optional sender email": "Email pengirim (opsional)",
+    "Optional recipient email": "Email penerima (opsional)",
+    "Actions": "Tindakan",
+    "Yes": "Ya",
+    "No": "Tidak"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

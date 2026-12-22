@@ -7820,7 +7820,13 @@
     "Disable": "Disable",
     "Form disabled.": "Obrazac je onemogućen.",
     "Load more": "Učitaj više",
-    "Delete the form “{title}”?": "Izbrisati obrazac „{title}”?"
+    "Delete the form “{title}”?": "Izbrisati obrazac „{title}”?",
+    "Contact Us": "Kontakt",
+    "Optional sender email": "E-pošta pošiljatelja (neobavezno)",
+    "Optional recipient email": "E-pošta primatelja (neobavezno)",
+    "Actions": "Radnje",
+    "Yes": "Da",
+    "No": "Ne"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7836,7 +7836,13 @@
     "Disable": "Вимкнути",
     "Form disabled.": "Форму вимкнено.",
     "Load more": "Завантажити ще",
-    "Delete the form “{title}”?": "Видалити форму «{title}»?"
+    "Delete the form “{title}”?": "Видалити форму «{title}»?",
+    "Contact Us": "Контакти",
+    "Optional sender email": "Електронна пошта відправника (необов’язково)",
+    "Optional recipient email": "Електронна пошта одержувача (необов’язково)",
+    "Actions": "Дії",
+    "Yes": "Так",
+    "No": "Ні"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

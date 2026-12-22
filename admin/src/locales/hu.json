@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Űrlap letiltva.",
     "Load more": "Továbbiak betöltése",
-    "Delete the form “{title}”?": "Törli a(z) „{title}” űrlapot?"
+    "Delete the form “{title}”?": "Törli a(z) „{title}” űrlapot?",
+    "Contact Us": "Kapcsolat",
+    "Optional sender email": "Feladó e-mail-címe (nem kötelező)",
+    "Optional recipient email": "Címzett e-mail-címe (nem kötelező)",
+    "Actions": "Műveletek",
+    "Yes": "Igen",
+    "No": "Nem"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
