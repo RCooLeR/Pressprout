@@ -36,12 +36,12 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				After string `json:"after"`
 				Limit int    `json:"limit"`
 			}](req.Params.Arguments, 1024)
 			if !ok {
-				in.Limit = 25
+				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
 				in.Limit = 25

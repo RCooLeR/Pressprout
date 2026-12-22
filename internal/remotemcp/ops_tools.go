@@ -51,14 +51,14 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				}),
 				Annotations: readonly,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-				in, ok := decodeTool[struct {
+				in, ok := decodeListTool[struct {
 					Level   string    `json:"level"`
 					Query   string    `json:"query"`
 					TraceID uuid.UUID `json:"trace_id"`
 					Limit   int       `json:"limit"`
 				}](req.Params.Arguments, 2048)
 				if !ok {
-					in.Limit = 100
+					return toolFailure("Invalid list filters."), nil
 				}
 				if in.Limit == 0 {
 					in.Limit = 100
@@ -84,10 +84,13 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				}),
 				Annotations: readonly,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-				in, ok := decodeTool[struct {
+				in, ok := decodeListTool[struct {
 					Limit int `json:"limit"`
 				}](req.Params.Arguments, 512)
-				if !ok || in.Limit == 0 {
+				if !ok {
+					return toolFailure("Invalid list filters."), nil
+				}
+				if in.Limit == 0 {
 					in.Limit = 50
 				}
 				if in.Limit < 1 || in.Limit > 200 {
@@ -193,14 +196,14 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Before  string `json:"before"`
 				Queue   string `json:"queue"`
 				State   string `json:"state"`
 				JobType string `json:"job_type"`
 				Limit   int    `json:"limit"`
 			}](req.Params.Arguments, 2048)
-			if !ok && len(req.Params.Arguments) != 0 {
+			if !ok {
 				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
@@ -456,22 +459,25 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			Name:        "list_mail_queue",
 			Description: "List recent outbound mail delivery metadata (state, action, timestamps; message bodies and credentials are never included).",
 			InputSchema: objectSchema(map[string]any{
-				"state":  map[string]any{"type": "string"},
-				"action": map[string]any{"type": "string"},
-				"q":      map[string]any{"type": "string"},
+				"state":  map[string]any{"type": "string", "enum": []string{"queued", "leased", "unknown", "accepted", "failed"}},
+				"action": map[string]any{"type": "string", "maxLength": 64},
+				"q":      map[string]any{"type": "string", "maxLength": 64, "description": "An exact mail_id or outcome_code."},
 				"after":  map[string]any{"type": "string", "format": "uuid"},
 				"limit":  map[string]any{"type": "integer", "minimum": 1, "maximum": 100},
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				State  string    `json:"state"`
 				Action string    `json:"action"`
 				Query  string    `json:"q"`
 				After  uuid.UUID `json:"after"`
 				Limit  int       `json:"limit"`
 			}](req.Params.Arguments, 2048)
-			if !ok || in.Limit == 0 {
+			if !ok {
+				return toolFailure("Invalid list filters."), nil
+			}
+			if in.Limit == 0 {
 				in.Limit = 50
 			}
 			if in.Limit < 1 || in.Limit > 100 {
@@ -650,14 +656,14 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Before string `json:"before"`
 				Action string `json:"action"`
 				Start  string `json:"start"`
 				End    string `json:"end"`
 				Limit  int    `json:"limit"`
 			}](req.Params.Arguments, 1024)
-			if !ok && len(req.Params.Arguments) != 0 {
+			if !ok {
 				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
@@ -689,21 +695,24 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			Description: "List configured download packages (status, quota, search, pagination; never exposes private file contents or passwords).",
 			InputSchema: objectSchema(map[string]any{
 				"status": map[string]any{"type": "string", "enum": []string{storage.DownloadStatusActive, storage.DownloadStatusExpired, storage.DownloadStatusRevoked}},
-				"search": map[string]any{"type": "string"},
+				"search": map[string]any{"type": "string", "maxLength": 255},
 				"order":  map[string]any{"type": "string", "enum": []string{"newest", "oldest"}},
 				"after":  map[string]any{"type": "string", "format": "uuid"},
 				"limit":  map[string]any{"type": "integer", "minimum": 1, "maximum": 100},
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Status string    `json:"status"`
 				Search string    `json:"search"`
 				Order  string    `json:"order"`
 				After  uuid.UUID `json:"after"`
 				Limit  int       `json:"limit"`
 			}](req.Params.Arguments, 2048)
-			if !ok || in.Limit == 0 {
+			if !ok {
+				return toolFailure("Invalid list filters."), nil
+			}
+			if in.Limit == 0 {
 				in.Limit = 50
 			}
 			if in.Limit < 1 || in.Limit > 100 {
@@ -748,11 +757,11 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 
 		server.AddTool(&mcp.Tool{
 			Name:        "get_download_statistics",
-			Description: "Read download issuance and completion statistics for one download package over an optional YYYY-MM-DD [from, until] date window.",
+			Description: "Read download issuance and completion statistics for one download package. The window includes from and excludes until, spans at most 31 days, and defaults to the last seven days; give both bounds or neither.",
 			InputSchema: objectSchema(map[string]any{
 				"package_id": map[string]any{"type": "string", "format": "uuid"},
-				"from":       map[string]any{"type": "string", "description": "Optional start date YYYY-MM-DD."},
-				"until":      map[string]any{"type": "string", "description": "Optional end date YYYY-MM-DD."},
+				"from":       map[string]any{"type": "string", "format": "date-time", "description": "Inclusive RFC 3339 start with an offset, for example 2026-03-01T00:00:00Z. Requires until."},
+				"until":      map[string]any{"type": "string", "format": "date-time", "description": "Exclusive RFC 3339 end with an offset, for example 2026-03-08T00:00:00Z. Requires from."},
 			}, "package_id"),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

@@ -136,6 +136,61 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 	}
 }
 
+// A filter the server cannot read is an error. The server has no store here, so
+// a handler that went on to list anything would fail the test.
+func TestListToolsRefuseUnreadableFilters(t *testing.T) {
+	srv := &Server{Site: uuid.New(), HostID: uuid.New(), PrivateFilesDir: "/tmp/private", Themes: &themes.Repository{},
+		Traces: diagnostics.NewStore(16, time.Minute), Logs: diagnostics.NewLogStore(32)}
+	grant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Direct: true}
+	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{PageSize: 250})
+	modules := builtinmodules.Everything()
+	srv.registerEditorialExtraTools(server, caller{}, grant, modules)
+	srv.registerRedirectAnd404Tools(server, caller{}, grant, modules)
+	srv.registerSchemaAndDesignTools(server, caller{}, grant, true)
+	srv.registerSiteConfigTools(server, caller{}, grant, modules)
+	srv.registerOpsTools(server, caller{}, grant, modules, true)
+	ct, st := mcp.NewInMemoryTransports()
+	if _, err := server.Connect(t.Context(), st, nil); err != nil {
+		t.Fatal(err)
+	}
+	session, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(t.Context(), ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	long := strings.Repeat("x", 2100)
+	for name, invalid := range map[string][]map[string]any{
+		"list_mail_queue":        {{"q": long}, {"after": "not-a-cursor"}, {"recipient": "x"}},
+		"list_download_packages": {{"search": long}, {"after": "not-a-cursor"}, {"label": "x"}},
+		"list_diagnostic_traces": {{"limit": "all"}, {"route": "/x"}},
+		"list_diagnostic_logs":   {{"query": long}, {"trace_id": "x"}},
+		"list_queue_jobs":        {{"queue": long}, {"kind": "x"}},
+		"list_audit_log":         {{"action": long}, {"actor": "x"}},
+		"list_not_found_report":  {{"limit": "all"}, {"path": "/x"}},
+		"list_recent_edits":      {{"limit": "all"}, {"type": "x"}},
+		"list_option_pages":      {{"after": long}, {"key": "x"}},
+		"list_theme_releases":    {{"after": long}, {"theme": "x"}},
+	} {
+		for _, arguments := range invalid {
+			result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: arguments})
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if text, ok := result.Content[0].(*mcp.TextContent); !result.IsError || !ok || text.Text != "Invalid list filters." {
+				t.Errorf("%s accepted unreadable filters: %+v", name, result.Content[0])
+			}
+		}
+	}
+	type filter struct {
+		Limit int `json:"limit"`
+	}
+	for _, raw := range []string{"", "null", "{}"} {
+		if in, ok := decodeListTool[filter]([]byte(raw), 64); !ok || in.Limit != 0 {
+			t.Errorf("omitted arguments %q were refused", raw)
+		}
+	}
+}
+
 func TestAgentPublicationOutcome(t *testing.T) {
 	if status, warning := agentOutcome(nil, storage.ErrWriteOutcomeUnknown); status != "unconfirmed" || warning != storage.PublicationUnconfirmed {
 		t.Fatalf("lost publication receipt: %s %s", status, warning)

@@ -19,6 +19,7 @@ import (
 	"net/textproto"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -391,7 +392,24 @@ func testMCPDownloads(t *testing.T, cs *workflowSession) {
 	if live["public_version_id"] != bundle["version_id"] || !strings.HasPrefix(live["public_url"].(string), "https://public.example/") {
 		t.Fatal("missing public download URL")
 	}
-	w.call("get_download_statistics", args)
+	recent := w.call("get_download_statistics", args)
+	// The documented bounds, written with an offset, cover the same transfers.
+	zone := time.FixedZone("EET", 2*60*60)
+	until := time.Now().Add(time.Hour).In(zone)
+	bounded := w.call("get_download_statistics", workflowArgs{"package_id": id,
+		"from": until.AddDate(0, 0, -7).Format(time.RFC3339), "until": until.Format(time.RFC3339)})
+	for _, window := range []workflowArgs{recent, bounded} {
+		delete(window, "from")
+		delete(window, "until")
+	}
+	if !reflect.DeepEqual(recent, bounded) {
+		t.Fatalf("statistics differ between the default and an explicit window: %v and %v", recent, bounded)
+	}
+	found := w.call("list_download_packages", workflowArgs{"search": "Workshop", "status": "active"})["items"].([]any)
+	none := w.call("list_download_packages", workflowArgs{"search": "No such label"})["items"].([]any)
+	if len(found) != 1 || len(none) != 0 {
+		t.Fatalf("package search returned %d and %d packages", len(found), len(none))
+	}
 	withdrawn := w.call("set_public_download", workflowArgs{"package_id": id, "expected_revision": live["revision"], "withdraw": true})
 	if withdrawn["public_url"] != nil || withdrawn["public_version_id"] != nil {
 		t.Fatal("public download still selected")
