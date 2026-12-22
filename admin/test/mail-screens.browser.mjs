@@ -715,6 +715,8 @@ test("Managed mail files preserve the SMTP draft through health refresh and keep
       await form.getByLabel("Name", {exact:true}).fill("backup");
       await form.getByLabel("SMTP host and port").fill("backup.example.org:587");
       await form.getByLabel("Username").fill("mailer");
+      await form.getByText("Paste the password or token to save it in a private file on the server, or set the path of an existing file.").waitFor();
+      assert.equal(await form.getByText("Absolute path of the file that holds the password on each worker host.").count(), 0);
       await form.getByLabel("Password file", {exact:true}).fill("fixture");
       await form.getByRole("button", {name:"Save to file"}).click();
       await form.getByText("File path set").waitFor();
@@ -737,6 +739,28 @@ test("Managed mail files preserve the SMTP draft through health refresh and keep
       assert.deepEqual(errors, []);
       await context.close();
     }
+  } finally { await browser.close(); }
+});
+
+test("The mail setup wizard and stored credentials follow the desk language", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, state, errors} = await openDesk(browser, {siteRoutes:true, language:"de"});
+    Object.assign(state.routes, {managed_secrets:true, secrets_dir:"/files", secret_keys:["gmail-password"]});
+    await page.goto(origin + "/admin/tools/mail/transport");
+    await page.getByRole("button", {name:"Einrichtungsassistent", exact:true}).click();
+    await page.getByRole("button", {name:/^Eigener SMTP-Server/}).waitFor();
+    await page.getByRole("button", {name:/^Mailgun.*Regionen US \/ EU \/ AU/}).waitFor();
+    await page.getByRole("button", {name:/^Gmail.*SMTP · smtp\.gmail\.com:587 \(STARTTLS\)/}).click();
+    await page.getByRole("heading", {name:"Gmail / Google Workspace einrichten"}).waitFor();
+    await page.getByText(/^Aktivieren Sie die Bestätigung in zwei Schritten/).waitFor();
+    const password = page.getByLabel("Google-App-Passwort", {exact:true});
+    assert.equal(await password.getAttribute("placeholder"), "Einfügen, um den gespeicherten Wert zu ersetzen…");
+    await page.getByLabel("Verbindungsname").fill("other");
+    assert.equal(await password.getAttribute("placeholder"), "Einfügen, um in einer Serverdatei zu speichern…");
+    await page.setViewportSize({width:390, height:844});
+    assert.equal(await overflows(page), false, "long German labels fit a phone");
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
 

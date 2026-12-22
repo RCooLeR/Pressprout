@@ -9,41 +9,45 @@ import {emptyConnection} from "./routes-model";
 import type {ConnectionDraft, SMTPMode, Transport} from "./routes-model";
 import {StatusPill} from "./ui/parts";
 
+type WizardMessage = Extract<keyof typeof mailWizardMessages, string>;
+
 export interface MailProviderPreset {
   id: string;
   name: string;
-  subtitle: string;
+  /** Without one, the provider's card shows its SMTP address. */
+  subtitle?: WizardMessage;
   transport: Transport;
   suggestedKey: string;
   address?: string;
   mode?: SMTPMode;
   region?: string;
   usernameHint?: string;
-  secretLabel: string;
-  guidance: string;
+  /** Absent when the provider needs no stored credential. */
+  secretLabel?: WizardMessage;
+  guidance: WizardMessage;
 }
 
 export const mailProviderPresets: readonly MailProviderPreset[] = [
   {
-    id: "gmail", name: "Gmail / Google Workspace", subtitle: "SMTP · smtp.gmail.com:587 (STARTTLS)",
+    id: "gmail", name: "Gmail / Google Workspace",
     transport: "smtp", suggestedKey: "gmail", address: "smtp.gmail.com:587", mode: "starttls",
     usernameHint: "you@yourdomain.com", secretLabel: "Google App Password",
     guidance: "Enable 2-Step Verification on the Google account, create a 16-character App Password, and use your full Gmail/Workspace address as the username.",
   },
   {
-    id: "m365", name: "Microsoft 365 / Outlook", subtitle: "SMTP · smtp.office365.com:587 (STARTTLS)",
+    id: "m365", name: "Microsoft 365 / Outlook",
     transport: "smtp", suggestedKey: "microsoft365", address: "smtp.office365.com:587", mode: "starttls",
     usernameHint: "notifications@yourdomain.com", secretLabel: "Mailbox password or App Password",
     guidance: "Ensure Authenticated SMTP (SMTP AUTH) is enabled for the mailbox in Microsoft 365 Admin Center.",
   },
   {
-    id: "brevo", name: "Brevo (Sendinblue)", subtitle: "SMTP · smtp-relay.brevo.com:587 (STARTTLS)",
+    id: "brevo", name: "Brevo (Sendinblue)",
     transport: "smtp", suggestedKey: "brevo", address: "smtp-relay.brevo.com:587", mode: "starttls",
     usernameHint: "your-brevo-login@smtp-brevo.com", secretLabel: "Brevo SMTP Key",
     guidance: "Create an SMTP key in Brevo › SMTP & API › SMTP. Use the SMTP login shown there as your username.",
   },
   {
-    id: "mailjet", name: "Mailjet", subtitle: "SMTP · in-v3.mailjet.com:587 (STARTTLS)",
+    id: "mailjet", name: "Mailjet",
     transport: "smtp", suggestedKey: "mailjet", address: "in-v3.mailjet.com:587", mode: "starttls",
     usernameHint: "Mailjet API Key", secretLabel: "Mailjet Secret Key",
     guidance: "Use your Mailjet API Key as the SMTP username and your Secret Key as the password.",
@@ -65,7 +69,7 @@ export const mailProviderPresets: readonly MailProviderPreset[] = [
   },
   {
     id: "ses", name: "Amazon SES", subtitle: "API · Uses host IAM / AWS credentials",
-    transport: "ses", suggestedKey: "ses", region: "us-east-1", secretLabel: "IAM credentials",
+    transport: "ses", suggestedKey: "ses", region: "us-east-1",
     guidance: "Pressprout workers authenticate to Amazon SES using the host's AWS SDK credentials or IAM role — no secret file is required.",
   },
   {
@@ -86,7 +90,6 @@ export function secretKeyForConnection(connectionKey: string, transport: Transpo
  *  (0600 file, never stored in SQL, never read back) and populates the path field automatically. */
 export function ManagedSecretField({
   control,
-  label,
   connectionKey,
   transport,
   pathValue,
@@ -99,7 +102,6 @@ export function ManagedSecretField({
 }: {
   /** The form row's id and description for the main input, so the row's label names it. */
   control: Parameters<FormTableRowProps["children"]>[0];
-  label: string;
   connectionKey: string;
   transport: Transport;
   pathValue: string;
@@ -165,7 +167,7 @@ export function ManagedSecretField({
   return <div className="ps-mail-secret-box">
     <div className="ps-mail-secret-row">
       <input {...control} className="form-control" type="password" autoComplete="new-password"
-        placeholder={existsOnDisk ? `Replace stored ${label.toLowerCase()}…` : `Paste ${label.toLowerCase()} to save to server file…`}
+        placeholder={existsOnDisk ? t("Paste to replace the stored value…") : t("Paste to save to a server file…")}
         value={secretInput} disabled={saving} onChange={event => setSecretInput(event.target.value)}/>
       <button type="button" className="rc-button" disabled={saving || !secretInput.trim()} onClick={() => void writeSecret()}>
         {saving ? t("Saving…") : existsOnDisk ? t("Replace file") : t("Save to file")}
@@ -263,6 +265,7 @@ export function MailSetupWizard({
   };
 
   const set = (change: Partial<ConnectionDraft>) => setDraft(prev => ({...prev, ...change}));
+  const providerName = (item: MailProviderPreset) => item.id === "custom" ? t("Custom SMTP relay") : item.name;
 
   if (!preset) {
     return <div className="ps-mail-wizard">
@@ -275,18 +278,19 @@ export function MailSetupWizard({
       </div>
       <div className="ps-mail-provider-grid">
         {mailProviderPresets.map(item => <button key={item.id} type="button" className="ps-mail-provider-card" onClick={() => pickPreset(item)}>
-          <strong>{item.name}</strong>
-          <span>{item.subtitle}</span>
+          <strong>{providerName(item)}</strong>
+          <span>{item.subtitle ? t(item.subtitle) : `SMTP · ${item.address} (STARTTLS)`}</span>
         </button>)}
       </div>
     </div>;
   }
 
+  const secretLabel = preset.secretLabel && t(preset.secretLabel);
   return <div className="ps-mail-wizard">
     <div className="ps-mail-wizard-head">
       <div>
-        <h3>{t("Configure {provider}", {provider: preset.name})}</h3>
-        <p className="ps-mail-note">{preset.guidance}</p>
+        <h3>{t("Configure {provider}", {provider: providerName(preset)})}</h3>
+        <p className="ps-mail-note">{t(preset.guidance)}</p>
       </div>
       <div className="ps-mail-actions">
         <button type="button" className="rc-button" onClick={() => setPreset(undefined)}>{t("Change provider")}</button>
@@ -311,16 +315,16 @@ export function MailSetupWizard({
         <FormTableRow label={t("SMTP username")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder={preset.usernameHint || "username"} value={draft.username} onChange={e => set({username: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel}>
-          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="smtp"
+        <FormTableRow label={secretLabel}>
+          {control => <ManagedSecretField control={control} connectionKey={draft.key} transport="smtp"
             pathValue={draft.passwordFile} placeholder="/run/secrets/smtp-password"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={passwordFile => set({passwordFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
       </>}
       {draft.transport === "postmark" && <>
-        <FormTableRow label={preset.secretLabel}>
-          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="postmark"
+        <FormTableRow label={secretLabel}>
+          {control => <ManagedSecretField control={control} connectionKey={draft.key} transport="postmark"
             pathValue={draft.tokenFile} placeholder="/run/secrets/postmark-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -338,8 +342,8 @@ export function MailSetupWizard({
         <FormTableRow label={t("Sending domain")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder="mg.example.org" value={draft.domain} onChange={e => set({domain: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel}>
-          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="mailgun"
+        <FormTableRow label={secretLabel}>
+          {control => <ManagedSecretField control={control} connectionKey={draft.key} transport="mailgun"
             pathValue={draft.tokenFile} placeholder="/run/secrets/mailgun-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -351,8 +355,8 @@ export function MailSetupWizard({
             <option value="us">US</option><option value="eu">EU</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel}>
-          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="sendgrid"
+        <FormTableRow label={secretLabel}>
+          {control => <ManagedSecretField control={control} connectionKey={draft.key} transport="sendgrid"
             pathValue={draft.tokenFile} placeholder="/run/secrets/sendgrid-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}

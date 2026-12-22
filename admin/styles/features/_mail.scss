@@ -58,12 +58,14 @@
   .ps-mail-facts + .ps-mail-actions { margin-top: .85rem; }
   .ps-mail-facts {
     display: grid;
-    grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
     gap: .45rem .9rem;
     margin: 0;
     font-size: .875rem;
-    dt { color: var(--ps-muted); }
+    // A long translated term or status breaks before it can widen a phone's page.
+    dt { min-inline-size: 7rem; color: var(--ps-muted); hyphens: auto; overflow-wrap: anywhere; }
     dd { margin: 0; overflow-wrap: anywhere; }
+    .ps-mail-pill { white-space: normal; }
   }
 
   // Status words: tone by colour and lightness, never by hue alone.
