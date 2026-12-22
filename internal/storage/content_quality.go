@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 var ErrQualityForbidden = errors.New("content quality action is forbidden")
@@ -188,6 +190,9 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, err := s.qualityGrant(ctx, tx, in.SiteID, in.ActorID)
 		if err != nil {
+			return err
+		}
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
 			return err
 		}
 		item, err := s.lockPublicationVersion(ctx, tx, PublicationChange{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID}, true)

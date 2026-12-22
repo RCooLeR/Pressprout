@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 type QualityPolicy struct {
@@ -36,7 +38,8 @@ type policyRecord struct {
 }
 
 // QualitySweepScope resolves the operator-selected service account before
-// each batch. Every individual reconciliation checks its grant again.
+// each batch and refuses while the quality module is off. Every individual
+// reconciliation checks the switch and the grant again.
 func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (EditorialScope, error) {
 	var scope EditorialScope
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -46,6 +49,9 @@ func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (E
 		}
 		if !grant.Allows("content.read_draft", grant.Locale) || !grant.Allows("content", grant.Locale) {
 			return ErrQualityForbidden
+		}
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
+			return err
 		}
 		scope = EditorialScope{SiteID: site, Locale: grant.Locale}
 		return nil

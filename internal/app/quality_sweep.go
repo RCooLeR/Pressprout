@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/quality"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -89,58 +90,90 @@ func runQualitySweep(ctx context.Context, c *cli.Command, output io.Writer) erro
 	if c.Bool("changed-only") {
 		return runChangedQuality(ctx, store, site, actor, origin, check, size, every, out)
 	}
+	return runFullQuality(ctx, store, origin, check, size, every, checkpoint, cursor, out)
+}
+
+type qualityPassReceipt struct {
+	Checked   int  `json:"checked"`
+	Changed   int  `json:"changed_during_check"`
+	Unchecked int  `json:"unchecked_links"`
+	Complete  bool `json:"pass_complete"`
+	Paused    bool `json:"paused,omitempty"`
+}
+
+// runFullQuality pauses a repeating sweep while the quality module is off and
+// resumes from the cursor, which keeps the last article it reconciled.
+func runFullQuality(ctx context.Context, store *storage.Store, origin *url.URL, check quality.LinkChecker, size int,
+	every time.Duration, checkpoint string, cursor qualityCursor, output *json.Encoder) error {
 	for {
-		if cursor.Complete {
-			cursor.After, cursor.Complete = uuid.Nil, false
-		}
-		scope, err := store.QualitySweepScope(ctx, site, actor)
-		if err != nil {
+		receipt, err := fullQualityBatch(ctx, store, origin, check, size, &cursor)
+		receipt.Paused = errors.Is(err, storage.ErrModuleDisabled)
+		if err != nil && !receipt.Paused {
 			return err
-		}
-		items, err := store.EditorialList(ctx, scope, cursor.After, size+1)
-		if err != nil {
-			return err
-		}
-		cursor.Complete = len(items) <= size
-		items = items[:min(size, len(items))]
-		stats := struct {
-			Checked   int  `json:"checked"`
-			Changed   int  `json:"changed_during_check"`
-			Unchecked int  `json:"unchecked_links"`
-			Complete  bool `json:"pass_complete"`
-		}{Complete: cursor.Complete}
-		for _, item := range items {
-			unchecked, err := sweepQualityArticle(ctx, store, site, actor, origin, check, item)
-			if errors.Is(err, storage.ErrConflict) || errors.Is(err, storage.ErrNotFound) {
-				// A concurrent save or trash change invalidates this snapshot.
-				// The next pass sees the replacement without closing its findings.
-				stats.Changed++
-			} else if err != nil {
-				return err
-			} else {
-				stats.Checked++
-				stats.Unchecked += unchecked
-			}
-			cursor.After = item.ContentID
 		}
 		if err := saveQualityCursor(checkpoint, cursor); err != nil {
 			return err
 		}
-		if err := out.Encode(stats); err != nil {
+		if err := output.Encode(receipt); err != nil {
 			return err
 		}
-		if !cursor.Complete {
+		if !cursor.Complete && !receipt.Paused {
 			continue
 		}
-		if every == 0 {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(every):
+		if err := nextQualityPass(ctx, every, receipt.Paused); err != nil || every == 0 {
+			return err
 		}
 	}
+}
+
+// nextQualityPass waits for the next pass. A single pass that the module
+// switch cut short reports it, as starting the command would.
+func nextQualityPass(ctx context.Context, every time.Duration, paused bool) error {
+	if every == 0 {
+		if paused {
+			return moduleOffError(builtinmodules.Quality)
+		}
+		return nil
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(every):
+		return nil
+	}
+}
+
+func fullQualityBatch(ctx context.Context, store *storage.Store, origin *url.URL, check quality.LinkChecker, size int,
+	cursor *qualityCursor) (qualityPassReceipt, error) {
+	var receipt qualityPassReceipt
+	if cursor.Complete {
+		cursor.After, cursor.Complete = uuid.Nil, false
+	}
+	scope, err := store.QualitySweepScope(ctx, cursor.Site, cursor.Actor)
+	if err != nil {
+		return receipt, err
+	}
+	items, err := store.EditorialList(ctx, scope, cursor.After, size+1)
+	if err != nil {
+		return receipt, err
+	}
+	for _, item := range items[:min(size, len(items))] {
+		unchecked, err := sweepQualityArticle(ctx, store, cursor.Site, cursor.Actor, origin, check, item)
+		if errors.Is(err, storage.ErrConflict) || errors.Is(err, storage.ErrNotFound) {
+			// A concurrent save or trash change invalidates this snapshot.
+			// The next pass sees the replacement without closing its findings.
+			receipt.Changed++
+		} else if err != nil {
+			return receipt, err
+		} else {
+			receipt.Checked++
+			receipt.Unchecked += unchecked
+		}
+		cursor.After = item.ContentID
+	}
+	cursor.Complete = len(items) <= size
+	receipt.Complete = cursor.Complete
+	return receipt, nil
 }
 
 func sweepQualityArticle(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
