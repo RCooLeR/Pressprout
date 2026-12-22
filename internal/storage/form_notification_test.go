@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 func TestFormNotificationContract(t *testing.T) {
@@ -80,6 +82,23 @@ func TestFormNotificationContract(t *testing.T) {
 	check(err)
 	if cleared.Definition.Notification != nil {
 		t.Fatal("explicit clear retained pinned action")
+	}
+	// A builder left open keeps its session, but not the right to change forms
+	// after the module goes off.
+	_, err = store.SetModule(ctx, builtinmodules.Forms, false)
+	check(err)
+	edit.ExpectedVersion = cleared.Version
+	_, saveErr := store.SaveFormEdit(ctx, site, form.Key, edit)
+	_, disableErr := store.DisablePublicForm(ctx, site, form.Key, cleared.Version)
+	for _, err := range []error{saveErr, disableErr, store.DeletePublicForm(ctx, site, form.Key, cleared.Version)} {
+		if !errors.Is(err, ErrModuleDisabled) {
+			t.Fatalf("form changed with the module off: %v", err)
+		}
+	}
+	_, err = store.SetModule(ctx, builtinmodules.Forms, true)
+	check(err)
+	if kept, version, err := store.FormStatus(ctx, site, form.Key); err != nil || version != cleared.Version || !kept.Enabled {
+		t.Fatalf("form after the module came back: version %d enabled %t: %v", version, kept.Enabled, err)
 	}
 	// Exercise the recovery check on a disposable damaged binding. An action
 	// with the same key on another site does not repair the missing revision.

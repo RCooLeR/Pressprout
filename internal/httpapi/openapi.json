@@ -12053,7 +12053,7 @@
       "get": {
         "operationId": "listPublicForms",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
@@ -12067,7 +12067,7 @@
       "post": {
         "operationId": "disablePublicForm",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
@@ -12081,7 +12081,7 @@
       "put": {
         "operationId": "savePublicForm",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
@@ -12104,7 +12104,7 @@
       "delete": {
         "operationId": "deletePublicForm",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["state_write"], "preconditions": [], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
@@ -12117,7 +12117,7 @@
       "get": {
         "operationId": "getRecaptchaSettings",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
@@ -12127,7 +12127,7 @@
       "put": {
         "operationId": "setRecaptchaSettings",
         "x-pressprout-operation": {
-          "version": 1, "domain": "forms", "credential": "cookie_session", "scope": "site",
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "site",
           "interaction": "business", "effects": ["state_write"], "preconditions": ["admin_origin", "body_version"], "replay": "conditional_version",
           "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
         },
