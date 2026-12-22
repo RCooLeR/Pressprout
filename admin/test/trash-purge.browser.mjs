@@ -62,7 +62,7 @@ test("site operators delete trashed articles permanently after naming them", {ti
     assert.equal(await listed.last().locator(".ps-purge-title").getAttribute("lang"), "uk");
     await dialog.getByRole("button", {name:"Delete permanently", exact:true}).click();
     await page.getByRole("status").filter({hasText:"Article deleted permanently."}).waitFor();
-    await page.getByRole("alert").filter({hasText:"Other articles still embed this section, or a worker is delivering its events."}).waitFor();
+    await page.getByRole("alert").filter({hasText:"A retained revision still embeds this section, or a worker is delivering its events."}).waitFor();
     await row("Стара примітка").waitFor({state:"detached"});
     await row("Shared footer").waitFor();
     assert.deepEqual(deletes().slice(1), [`DELETE /api/v1/content/${id(32)}`, `DELETE /api/v1/content/${id(31)}`]);

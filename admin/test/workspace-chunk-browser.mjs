@@ -125,7 +125,8 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     assert.equal(translated.filter(entry => catalogPath.test(entry.path)).length, 1);
     assert.equal(workspaceRequests().length, 1);
     const assistantRequests = () => jsRequests.filter(path => assistantPath.test(path));
-    await page.getByRole("button", {name:"Нова стаття", exact:true}).click();
+    // An empty library repeats the header's button in its list.
+    await page.getByRole("button", {name:"Нова стаття", exact:true}).first().click();
     await page.getByLabel("Назва", {exact:true}).waitFor();
     await page.locator(".rich-editor-input[contenteditable=true]").waitFor();
     const writingModules = await readModules(page);
@@ -155,7 +156,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     failAssistant = true;
     const author = await browser.newPage({locale:"uk-UA"});
     await author.goto(desk);
-    await author.getByRole("button", {name:"Нова стаття", exact:true}).click();
+    await author.getByRole("button", {name:"Нова стаття", exact:true}).first().click();
     await author.getByRole("alert").filter({hasText:"Не вдалося завантажити редакційні інструменти."}).waitFor();
     const title = author.getByLabel("Назва", {exact:true});
     await title.fill("Матеріал без підказок");
@@ -164,7 +165,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     assert.equal(await author.getByLabel("Title", {exact:true}).inputValue(), "Матеріал без підказок");
     await author.getByLabel("Locale", {exact:true}).fill("uk");
     await author.getByRole("button", {name:"Create draft", exact:true}).click();
-    await author.getByRole("heading", {name:"Edit article", exact:true}).waitFor();
+    await author.getByRole("heading", {name:"Edit Article", exact:true}).waitFor();
     assert.equal(await author.getByLabel("Title", {exact:true}).inputValue(), "Матеріал без підказок");
     assert.equal(manualDraft.title, "Матеріал без підказок");
     assert.equal(manualDraft.locale, "uk");
@@ -174,7 +175,7 @@ test("the built desk defers the workspace until authentication", {timeout:30_000
     failAssistant = false;
     const next = await browser.newPage({locale:"uk-UA"});
     await next.goto(desk);
-    await next.getByRole("button", {name:"Нова стаття", exact:true}).click();
+    await next.getByRole("button", {name:"Нова стаття", exact:true}).first().click();
     await next.getByText("Створити текст за допомогою ШІ", {exact:true}).click();
     await next.getByLabel("Мова інтерфейсу").selectOption("en");
     await next.getByLabel("Composition brief", {exact:true}).waitFor();

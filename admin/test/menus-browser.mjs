@@ -182,8 +182,8 @@ test("menus: select, add from every source, drag with depth, keyboard moves, set
     assert.deepEqual(await structure(page), ["Home", "About", "Contact", "Volunteer workdays", "Seed library rules"]);
     // View all sorts by title; Search finds by words in the title.
     await sources.getByRole("tab", {name:"View all", exact:true}).click();
-    // The tab loads its list after the click; read it once the last title is there.
-    await pages.locator(".ps-menus-checklist label").filter({hasText:"Volunteer workdays"}).waitFor();
+    // The tab loads its list after the click; the recent list has another title first.
+    await pages.locator(".ps-menus-checklist li:first-child label").filter({hasText:"About the garden"}).waitFor();
     assert.deepEqual(await pages.locator(".ps-menus-checklist label").allInnerTexts(), ["About the garden", "Seed library rules", "Volunteer workdays"]);
     await sources.getByRole("tab", {name:"Search", exact:true}).click();
     await pages.getByRole("searchbox", {name:"Search Page", exact:true}).fill("seed");
