@@ -23,7 +23,7 @@ test("crawler readiness reports configuration without probing or changing policy
     plugins: [deskSassPlugin()], bundle: true, platform: "browser", format: "esm", write: false, jsx: "automatic", outdir: "readiness-browser", external: ["/admin/*"]});
   const javascript = outputFiles.find(file => file.path.endsWith("main.js")).text;
   const css = outputFiles.find(file => file.path.endsWith("desk.css")).text;
-  const browser = await chromium.launch({channel: "chrome", headless: true});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   t.after(() => browser.close());
   const errors = [], requests = [], writes = [];
   let runtimeStatus = 200, seoStatus = 200, operator = true, report = enabled;

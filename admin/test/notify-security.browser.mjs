@@ -98,6 +98,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}} = {}) {
       return reply(rule, 201);
     }
     case "GET /api/v1/security/lockouts": return reply({checked_at:new Date().toISOString(), accounts:[], scopes:{}, unscoped:0});
+    case "GET /api/v1/security/geoip": return reply({settings:{auto_update:false, account_id:"", edition:"GeoLite2-City", interval_hours:6, version:0},
+      database:{configured:false, loaded:false}, license_key_writable:false, license_key_source:"none"});
     case "GET /api/v1/security/authenticators": return reply({enrollment_available:true, roles:[], operators_without:[], operators_without_total:0});
     case "GET /api/v1/session/notifications": return reply(state.prefs);
     case "PUT /api/v1/session/notifications": {
@@ -182,8 +184,11 @@ test("Mail notifications, address search, resend and the site's routes", {timeou
     await page.getByLabel("Username", {exact:true}).fill("mailer");
     await page.getByLabel("Password file", {exact:true}).fill("smtp-password");
     await page.getByRole("button", {name:"Keep connection", exact:true}).click();
-    await page.getByRole("button", {name:"Save routes", exact:true}).click();
+    // A connection with a problem stays in its form, and nothing can be saved until it is kept.
     await page.getByText("primary: credential files are absolute paths on the worker host", {exact:false}).waitFor();
+    assert.equal(await page.getByRole("button", {name:"Save routes", exact:true}).isDisabled(), true);
+    await page.getByLabel("Password file", {exact:true}).fill("/run/secrets/old-password");
+    await page.getByRole("button", {name:"Keep connection", exact:true}).click();
     assert.equal(last(calls, "/api/v1/mail/routes", "PUT"), undefined);
     await page.getByRole("table", {name:"Connections in the routes", exact:true}).getByText("primary", {exact:true}).hover();
     await page.getByRole("button", {name:"Edit", exact:true}).click();

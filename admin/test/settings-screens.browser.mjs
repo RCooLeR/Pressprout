@@ -103,10 +103,10 @@ test("Search settings select only provisioned profiles, survive reload and recon
     const profile = page.getByLabel("Embedding profile", {exact:true});
     const save = page.getByRole("button", {name:"Save changes", exact:true});
     await page.getByText("The index is ready. Model failures and busy requests still use keyword results.", {exact:true}).waitFor();
-    state.search = {...state.search, reason:"index_partial", indexes:[{locale:"en", ready:true}, {locale:"uk", ready:false}]};
+    state.search = {...state.search, reason:"index_partial", indexes:[{locale:"en", ready:true, last_successful_build:"2026-10-01T09:30:00Z"}, {locale:"uk", ready:false}]};
     await page.reload();
     await page.getByText("Ranked search is available in some languages. Other languages use keyword search.", {exact:true}).waitFor();
-    await page.getByText("en: Ready", {exact:true}).waitFor();
+    await page.getByRole("listitem").filter({hasText:/^en: Ready · Last successful build Oct 1, 2026/}).waitFor();
     await page.getByText("uk: Not ready", {exact:true}).waitFor();
     state.search = {...state.search, reason:"index_unavailable", effective_mode:"keyword", indexes:[{locale:"en", ready:false}]};
     await page.reload();

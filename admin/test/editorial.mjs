@@ -1286,7 +1286,8 @@ async function inspectRepeatedSQL(page) {
     await visible(repeated.locator("summary"));
     releaseDelayedResponse();
     await delayedResponse;
-    assert.equal(await repeated.getByRole("table", {name:"Repeated SQL shapes", includeHidden:true}).count(), 0);
+    // Refreshing, by hand or live, keeps an open trace: the details it was loading arrive, once.
+    await visible(repeated.getByRole("table", {name:"Repeated SQL shapes"}));
     assert.deepEqual(requests.slice(-2), ["fixture-repeated", "diagnostics"]);
   } finally {
     releaseDelayedResponse?.();
@@ -1296,7 +1297,7 @@ async function inspectRepeatedSQL(page) {
 }
 
 test("diagnostics load selected traces and recover from unavailable details [mocked]", {timeout: 30000}, async () => {
-  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(5000);
@@ -1324,7 +1325,7 @@ async function openBrowserFixture() {
   const password = (await readFile(process.env.PRESSPROUT_BROWSER_PASSWORD_FILE, "utf8")).trimEnd();
   const hostRules = [admin, publicSite, previewSite].filter(site => site?.hostname.endsWith(".localhost"))
     .map(site => `MAP ${site.hostname} 127.0.0.1`).join(",");
-  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge",
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome",
     args: ["--no-proxy-server", ...(hostRules ? [`--host-resolver-rules=${hostRules}`] : [])]});
   return {admin, publicSite, previewSite, password, browser};
 }
@@ -2519,7 +2520,7 @@ test("nested custom fields preserve authored values, tabs, and order when the de
 });
 
 test("publication event lookup works with sampling disabled and supersedes stale requests [mocked]", {timeout: 30000}, async () => {
-  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(5000);
@@ -2567,7 +2568,9 @@ test("publication event lookup works with sampling disabled and supersedes stale
       return history.length;
     });
     await openMenuEntry(page, "Diagnostics");
-    await visible(page.getByText(/Sampling is disabled/));
+    await visible(page.getByText("Sampling is off.", {exact:true}));
+    const eventsTab = button(page.getByRole("navigation", {name:"Request diagnostics"}), "Publication events");
+    await eventsTab.click();
     const section = page.getByRole("region", {name:"Publication events"});
     const input = field(section, "Publication event ID");
     const lookup = button(section, "Look up event");
@@ -2576,7 +2579,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     const table = section.getByRole("table", {name:"Worker deliveries"});
     await visible(table);
     // Opening Diagnostics from the menu added one entry; looking up an event only rewrites it.
-    const selectedURL = `${desk}/admin/tools/diagnostics?publication_event=${eventID}`;
+    const selectedURL = `${desk}/admin/tools/diagnostics?publication_event=${eventID}#diag-events`;
     assert.equal(page.url(), selectedURL);
     assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength + 1, {source:"desk"}]);
     assert.equal(firstPageRequests, 1);
@@ -2619,6 +2622,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await page.reload();
     await visible(page.getByRole("heading", {name:"Articles", exact:true}));
     await openMenuEntry(page, "Diagnostics");
+    await eventsTab.click();
     assert.equal(await input.inputValue(), "");
     assert.equal(firstPageRequests, 3);
   } finally { await browser.close(); }
@@ -3910,10 +3914,11 @@ test("rich text and native lists retain IDs and publish semantic HTML", {timeout
 });
 
 test("large list previews defer the rich editor and mount one editable surface [mocked]", {timeout: 90000}, async t => {
-  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome", args:["--no-proxy-server"]});
   try {
     const desk = new URL("http://large-list.localhost");
-    const type = {site_id:randomUUID(), type_id:randomUUID(), namespace:"library", key:"book", label:"Book"};
+    // The classic editor, the default for a type, opens as one live surface; block previews are the block editor's.
+    const type = {site_id:randomUUID(), type_id:randomUUID(), namespace:"library", key:"book", label:"Book", settings:{editor:"block"}};
     const listID = randomUUID();
     const items = Array.from({length:1000}, (_, index) => ({id:randomUUID(), content:[{type:"text", text:`Trail stop ${index + 1}`}]}));
     const body = {format:"pressprout.blocks", version:1, list_blocks:[listID], blocks:[
@@ -5201,7 +5206,7 @@ test("resource summary publishes and follows the live resource title", {timeout:
 });
 
 test("resource summary authoring retains opaque blocks and stable IDs [mocked]", {timeout: 30000}, async () => {
-  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
     const desk = "http://resource-summary.localhost";
@@ -5434,7 +5439,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
 });
 
 test("module projection overrides author only changed, available fields [mocked]", {timeout: 30000}, async () => {
-  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL || "msedge", args:["--no-proxy-server"]});
+  const browser = await chromium.launch({channel: process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome", args:["--no-proxy-server"]});
   try {
     const page = await browser.newPage({locale: "en-US"});
     page.setDefaultTimeout(5000);
