@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -10,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"slices"
 	"time"
@@ -78,10 +80,9 @@ func (p *Pool) RegisterWebhooks() {
 			})
 		}
 		if _, err := outboundhttp.ValidatePublicURL(hook.TargetURL, true); err != nil {
-			_ = p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{
+			_ = p.recordWebhookDelivery(ctx, job, storage.OutboundWebhookDelivery{
 				WebhookID:   hook.WebhookID,
 				EventName:   payload.EventName,
-				JobID:       job.JobID,
 				Outcome:     "failed",
 				ErrorDetail: "blocked_destination",
 			})
@@ -135,10 +136,9 @@ func (p *Pool) RegisterWebhooks() {
 			}
 		}
 
-		_ = p.store.RecordWebhookDelivery(ctx, job.SiteID, storage.OutboundWebhookDelivery{
+		recordErr := p.recordWebhookDelivery(ctx, job, storage.OutboundWebhookDelivery{
 			WebhookID:   hook.WebhookID,
 			EventName:   payload.EventName,
-			JobID:       job.JobID,
 			StatusCode:  statusCode,
 			DurationMS:  elapsedMS,
 			Outcome:     outcome,
@@ -147,8 +147,33 @@ func (p *Pool) RegisterWebhooks() {
 		if outcome != "delivered" {
 			return fmt.Errorf("webhook delivery failed: %s", errDetail)
 		}
+		if recordErr != nil {
+			return &completionWarning{code: "delivery_unrecorded",
+				detail: fmt.Sprintf("The receiver accepted this delivery (HTTP %d), but the webhook's delivery history could not be saved.", statusCode)}
+		}
 		return nil
 	})
+}
+
+// recordWebhookDelivery saves the outcome of a request that was already sent.
+// It outlives the job's own deadline and repeats a failed write under one
+// delivery ID, because sending the request again is not a way to recover it.
+func (p *Pool) recordWebhookDelivery(ctx context.Context, job storage.BackgroundJob, d storage.OutboundWebhookDelivery) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	d.JobID, d.DeliveryID = job.JobID, uuid.New()
+	var err error
+	for _, wait := range []time.Duration{0, 500 * time.Millisecond, 2 * time.Second} {
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+			if err = p.store.RecordWebhookDelivery(ctx, job.SiteID, d); err == nil {
+				return nil
+			}
+		}
+	}
+	slog.ErrorContext(ctx, "could not record webhook delivery", "job_id", job.JobID.String(), "webhook_id", d.WebhookID.String(), "outcome", d.Outcome, "status", d.StatusCode, "error", err)
+	return cmp.Or(err, ctx.Err())
 }
 
 // EnqueueWebhookTest dispatches an immediate test delivery job for webhookID.

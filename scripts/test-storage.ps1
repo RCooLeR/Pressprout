@@ -1277,6 +1277,7 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestPublicationOperationsHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestTaxonomyDeleteHTTPMCPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestWebhookSubscriptionRetryContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestWebhookDeliveryRecordContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestWebhookSecretUpgradeContract -Required
                     Invoke-ManagedDatabaseContract app.test TestWebhookDeploymentKeyContract -Required
                     Invoke-ManagedDatabaseContract storage.test TestContentLibraryContract -Required
