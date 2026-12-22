@@ -774,5 +774,6 @@
     .ps-redirect-destination { grid-row: auto; }
     .ps-redirect-submit .btn { flex: 1 1 auto; }
     .ps-tool-box-body { padding: .75rem; }
+    .ps-tools-screen .ps-button-group .rc-button { white-space: normal; max-inline-size: 100%; text-align: start; }
   }
 }
