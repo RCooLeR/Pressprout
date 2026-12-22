@@ -121,7 +121,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await translator.locator(".ps-topbar").evaluate(header => header.scrollWidth <= header.clientWidth + 1), true);
     await translator.locator(".ps-article-library").getByText(article.title, {exact:true}).click();
     const title = field(translator, "Назва");
-    const paragraph = field(translator, "Текст матеріалу");
+    const paragraph = field(translator, "Текст статті");
     const originalExcerpt = field(translator, "Уривок (необов’язково)");
     assert.equal(await originalExcerpt.inputValue(), "Початковий уривок.");
     assert.equal(await originalExcerpt.getAttribute("lang"), "uk");
@@ -138,7 +138,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(await draftTitle.evaluate(element => getComputedStyle(element).direction), "ltr");
     await languageSelect.selectOption("uk");
     await translator.locator('html[lang="uk"][dir="ltr"]').waitFor();
-    assert.equal(await field(translator, "Мова матеріалу").count(), 0);
+    assert.equal(await field(translator, "Мова статті").count(), 0);
     await button(translator, "Усі статті").click();
     await field(translator, "Пошук статей").fill("Новини");
     await button(translator, "Шукати").click();
@@ -281,7 +281,7 @@ test("the publishing desk switches interface language without changing the curre
     await field(publisher, "До включно").fill("2026-11-02");
     const calendarZone = name => publisher.locator(".ps-calendar-filters").getByRole("combobox", {name, exact:true});
     await calendarZone("Часовий пояс").selectOption("Europe/Kyiv");
-    await field(publisher, "Мова матеріалу").fill("en");
+    await field(publisher, "Мова статті").fill("en");
     await button(publisher, "Показати за період").click();
     const calendarArticle = button(publisher, articles[1].title);
     await calendarArticle.waitFor();
@@ -314,7 +314,7 @@ test("the publishing desk switches interface language without changing the curre
     assert.equal(reads(calendarPath).length, 2);
 
     await button(publisher, "Меню").click();
-    await openMenuEntry(publisher, "Рецензування");
+    await openMenuEntry(publisher, "Рецензії");
     const pane = publisher.getByRole("heading", {name:reviewText("Editorial reviews"), exact:true});
     await pane.waitFor();
     assert.equal(await pane.evaluate(heading => heading.closest("[lang]").lang), "uk");

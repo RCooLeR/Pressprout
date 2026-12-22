@@ -134,7 +134,7 @@ test("Classic image occurrences map separately and apply through one draft save"
     assert.equal(previews.length,2);
     const firstAlt = page.getByText("First alt",{exact:true});
     assert.equal(await firstAlt.getAttribute("lang"),"en");
-    await choose(1,versions[2],{choose:"Замінити зображення", use:"Використати зображення", image:"Зображення"});
+    await choose(1,versions[2],{choose:"Замінити зображення", use:"Використати це зображення", image:"Зображення"});
     release();
     await staleFinished;
     const ukProposal = page.getByRole("region",{name:"Запропоновані нативні блоки"});

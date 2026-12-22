@@ -4275,7 +4275,7 @@ test("bilingual schema editing preserves local defaults and reconciles a concurr
     });
     await field(page, "Interface language").selectOption("uk");
     await visible(button(page, "Зберегти схему"));
-    const defaultInput = field(row, "Значення за замовчуванням");
+    const defaultInput = field(row, "Типове значення");
     assert.equal(await defaultInput.inputValue(), "four");
     assert.equal(await defaultInput.evaluate(input => input.validationMessage), "Максимальна кількість символів — 3.");
     assert.equal(await row.getAttribute("id"), rowID);
@@ -4314,7 +4314,7 @@ test("bilingual schema editing preserves local defaults and reconciles a concurr
     assert.ok(definition.fields.some(item => item.id === concurrentID));
     await visible(page.getByText("Schema updated.", {exact:true}));
     await field(page, "Interface language").selectOption("uk");
-    assert.equal(await field(row, "Значення за замовчуванням").inputValue(), "так");
+    assert.equal(await field(row, "Типове значення").inputValue(), "так");
   } finally { await browser.close(); }
 });
 
@@ -5695,8 +5695,8 @@ test("private SEO focus follows a Ukrainian draft through publication", {timeout
     await field(editor, "Search description").fill(summary);
     await field(editor, "Interface language").selectOption("uk");
     const matches = editor.getByRole("region", {name:"Збіги ключових фраз"});
-    for (const [area, count] of [["Заголовок матеріалу","1"], ["Заголовок для пошуку (із заголовка матеріалу)","1"],
-      ["Власний опис для пошуку","1"], ["Заголовки розділів","1"], ["Текст матеріалу","2"]]) {
+    for (const [area, count] of [["Назва статті","1"], ["Заголовок для пошуку (із назви статті)","1"],
+      ["Власний опис для пошуку","1"], ["Заголовки розділів","1"], ["Текст статті","2"]]) {
       assert.equal(await matches.getByText(area, {exact:true}).locator("..").locator("dd").textContent(), count, area);
     }
     const saving = responseFor(editor, articlePath + "/seo-focus", "PUT");

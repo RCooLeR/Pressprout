@@ -94,7 +94,7 @@ test("operators can read redacted provider and module timings in both Desk langu
     await operator.getByRole("combobox",{name:"Interface language",exact:true}).selectOption("uk");
     await operator.getByRole("table",{name:"HTTP-запити до постачальника",exact:true}).waitFor();
     assert.match(await trace.innerText(),/Пропозиції щодо тексту.*Помилка постачальника/);
-    await operator.getByRole("table",{name:"Обробник модуля",exact:true}).waitFor();
+    await operator.getByRole("table",{name:"Хук модуля",exact:true}).waitFor();
     assert.match(await moduleTrace.innerText(),/Дія модуля.*Вичерпано час очікування/);
     assert.equal(details,2);
     await operator.getByRole("combobox",{name:"Мова інтерфейсу",exact:true}).selectOption("en");

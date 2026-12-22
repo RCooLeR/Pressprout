@@ -115,7 +115,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await editor.getByLabel("Interface language").selectOption("uk");
     await heading(editor, "Надіслані поля").waitFor();
     assert.equal(await editor.locator("html").getAttribute("lang"), "uk");
-    await editor.getByRole("textbox", {name:"Заголовок", exact:true}).fill(article.title);
+    await editor.getByRole("textbox", {name:"Назва", exact:true}).fill(article.title);
     await editor.getByRole("textbox", {name:"Слаг", exact:true}).fill(article.slug);
     await editor.getByRole("textbox", {name:"Мова вмісту", exact:true}).fill(article.locale);
     await button(editor, "Створити чернетку").click();
