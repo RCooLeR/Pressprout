@@ -5737,6 +5737,12 @@
   },
   "form-submissions": {
     "Contributions": "Внески читачів",
+    "All forms": "Усі форми",
+    "From": "Від",
+    "Through": "До включно",
+    "Clear filters": "Скинути фільтри",
+    "Export CSV": "Експортувати CSV",
+    "No contributions match these filters.": "Немає внесків, що відповідають цим фільтрам.",
     "Loading contributions…": "Завантаження внесків…",
     "No contributions yet.": "Внесків ще немає.",
     "Choose a contribution to review its submitted fields.": "Виберіть внесок, щоб переглянути надіслані поля.",

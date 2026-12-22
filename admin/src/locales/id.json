@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "Kontribusi",
+    "All forms": "Semua formulir",
+    "From": "Dari",
+    "Through": "Sampai dengan",
+    "Clear filters": "Hapus filter",
+    "Export CSV": "Ekspor CSV",
+    "No contributions match these filters.": "Tidak ada kontribusi yang cocok dengan filter ini.",
     "Loading contributions…": "Mengisi kontribusi...",
     "No contributions yet.": "Belum ada kontribusi.",
     "Choose a contribution to review its submitted fields.": "Pilih kontribusi untuk meninjau bidang yang diajukan.",

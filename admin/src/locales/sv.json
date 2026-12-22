@@ -6132,6 +6132,12 @@
   },
   "form-submissions": {
     "Contributions": "Bidrag",
+    "All forms": "Alla formulär",
+    "From": "Från",
+    "Through": "Till och med",
+    "Clear filters": "Rensa filter",
+    "Export CSV": "Exportera CSV",
+    "No contributions match these filters.": "Inga bidrag matchar dessa filter.",
     "Loading contributions…": "Ladda in bidrag...",
     "No contributions yet.": "Inga bidrag än.",
     "Choose a contribution to review its submitted fields.": "Välj ett bidrag för att granska de fält som lämnats in.",

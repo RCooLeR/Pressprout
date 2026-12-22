@@ -6056,6 +6056,12 @@
   },
   "form-submissions": {
     "Contributions": "Bidrag",
+    "All forms": "Alle skjemaer",
+    "From": "Fra",
+    "Through": "Til og med",
+    "Clear filters": "Fjern filtre",
+    "Export CSV": "Eksporter CSV",
+    "No contributions match these filters.": "Ingen bidrag samsvarer med disse filtrene.",
     "Loading contributions…": "Lastet opp bidrag...",
     "No contributions yet.": "Ingen bidrag ennå.",
     "Choose a contribution to review its submitted fields.": "Velg et bidrag for å se gjennom de innsendte feltene.",

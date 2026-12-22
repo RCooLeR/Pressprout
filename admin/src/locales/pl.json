@@ -5495,6 +5495,12 @@
   },
   "form-submissions": {
     "Contributions": "Zgłoszenia czytelników",
+    "All forms": "Wszystkie formularze",
+    "From": "Od",
+    "Through": "Do (włącznie)",
+    "Clear filters": "Wyczyść filtry",
+    "Export CSV": "Eksportuj CSV",
+    "No contributions match these filters.": "Żadne zgłoszenia nie pasują do tych filtrów.",
     "Load more": "Wczytaj więcej",
     "Retry": "Spróbuj ponownie",
     "Title": "Tytuł",

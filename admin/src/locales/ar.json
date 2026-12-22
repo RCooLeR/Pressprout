@@ -6192,6 +6192,12 @@
   },
   "form-submissions": {
     "Contributions": "الدعم",
+    "All forms": "كل النماذج",
+    "From": "من",
+    "Through": "حتى (شامل)",
+    "Clear filters": "مسح عوامل التصفية",
+    "Export CSV": "تصدير CSV",
+    "No contributions match these filters.": "لا توجد مساهمات تطابق عوامل التصفية هذه.",
     "Loading contributions…": "تخصيص الدعم ...",
     "No contributions yet.": "لا توزيع الدعم حتى الآن",
     "Choose a contribution to review its submitted fields.": "اختر مساهمة لتقييم المجالات المرسلة إليها.",

@@ -6147,6 +6147,12 @@
   },
   "form-submissions": {
     "Contributions": "Contribuţii",
+    "All forms": "Toate formularele",
+    "From": "De la",
+    "Through": "Până la (inclusiv)",
+    "Clear filters": "Șterge filtrele",
+    "Export CSV": "Exportă CSV",
+    "No contributions match these filters.": "Nicio contribuție nu corespunde acestor filtre.",
     "Loading contributions…": "Încărcarea contribuțiilor...",
     "No contributions yet.": "Nu am contribuții încă.",
     "Choose a contribution to review its submitted fields.": "Alegeți o contribuție pentru a revizui câmpurile sale trimise.",

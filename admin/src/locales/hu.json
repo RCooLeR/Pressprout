@@ -6056,6 +6056,12 @@
   },
   "form-submissions": {
     "Contributions": "Hozzájárulások",
+    "All forms": "Minden űrlap",
+    "From": "Ettől",
+    "Through": "Eddig (bezárólag)",
+    "Clear filters": "Szűrők törlése",
+    "Export CSV": "CSV exportálása",
+    "No contributions match these filters.": "Nincs a szűrőknek megfelelő hozzájárulás.",
     "Loading contributions…": "A hozzájárulások betöltésével...",
     "No contributions yet.": "Még nincs hozzájárulás.",
     "Choose a contribution to review its submitted fields.": "Válasszon egy hozzájárulást, hogy áttekintse a benyújtott mezőket.",

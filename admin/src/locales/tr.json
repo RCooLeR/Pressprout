@@ -6132,6 +6132,12 @@
   },
   "form-submissions": {
     "Contributions": "katkıları",
+    "All forms": "Tüm formlar",
+    "From": "Başlangıç",
+    "Through": "Bitiş (dahil)",
+    "Clear filters": "Filtreleri temizle",
+    "Export CSV": "CSV olarak dışa aktar",
+    "No contributions match these filters.": "Bu filtrelerle eşleşen katkı yok.",
     "Loading contributions…": "Katkıları yükleme...",
     "No contributions yet.": "Henüz katkıda bulunmuyor.",
     "Choose a contribution to review its submitted fields.": "Gönderilen alanları incelemek için bir katkı seçin.",

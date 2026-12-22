@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "贡献",
+    "All forms": "所有表单",
+    "From": "从",
+    "Through": "至（含当日）",
+    "Clear filters": "清除筛选条件",
+    "Export CSV": "导出 CSV",
+    "No contributions match these filters.": "没有符合这些筛选条件的贡献。",
     "Loading contributions…": "加载贡献...",
     "No contributions yet.": "还没有贡献。",
     "Choose a contribution to review its submitted fields.": "选择一个贡献,以查看其提交的领域。",

@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "기여금",
+    "All forms": "모든 양식",
+    "From": "시작일",
+    "Through": "종료일(포함)",
+    "Clear filters": "필터 지우기",
+    "Export CSV": "CSV 내보내기",
+    "No contributions match these filters.": "이 필터와 일치하는 기여가 없습니다.",
     "Loading contributions…": "기부금을 부과하는 ...",
     "No contributions yet.": "아직 기부금이 없습니다.",
     "Choose a contribution to review its submitted fields.": "제출된 필드를 검토하기 위해 기여를 선택합니다.",
