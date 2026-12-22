@@ -7880,6 +7880,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "media",
+          "module": "downloads",
           "credential": "cookie_session",
           "scope": "media",
           "interaction": "business",
