@@ -36,7 +36,7 @@ export const settingsFeature = defineDeskFeature({
   key: "settings",
   screens: [
     {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
-      render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({session, setDirty, setBusy, refreshSession}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "writing", module: "collaboration", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
