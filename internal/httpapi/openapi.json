@@ -19246,11 +19246,12 @@
         "properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/QualityFinding"}},"next":{"type":"string","format":"uuid","description":"Finding ID to pass as after."},"recheck":{"type":"object","description":"Pending automatic check on an article's saved draft.","required":["revision","state"],"properties":{"revision":{"type":"integer","minimum":1},"state":{"type":"string","enum":["queued","checking","retry"]}}}}
       },
       "QualityCheck": {
-        "type":"object","required":["revision","created","retained","reopened","resolved","complete_rules","unchecked_links"],
+        "type":"object","required":["revision","created","retained","reopened","resolved","complete_rules","unchecked_links","unchecked_sections"],
         "properties":{
           "revision":{"type":"integer","minimum":1},"created":{"type":"integer","minimum":0},"retained":{"type":"integer","minimum":0},
           "reopened":{"type":"integer","minimum":0},"resolved":{"type":"integer","minimum":0},
-          "complete_rules":{"type":"array","items":{"$ref":"#/components/schemas/QualityRule"}},"unchecked_links":{"type":"integer","minimum":0}
+          "complete_rules":{"type":"array","items":{"$ref":"#/components/schemas/QualityRule"}},"unchecked_links":{"type":"integer","minimum":0},
+          "unchecked_sections":{"type":"integer","minimum":0,"description":"Linked sections whose content could not be read. Earlier findings stay open while this is not 0."}
         }
       },
       "SectionChoice": {

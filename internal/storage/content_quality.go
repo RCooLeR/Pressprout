@@ -142,9 +142,10 @@ func qualityCandidates(in QualityCheck) (map[string]map[string]QualityCandidate,
 		}
 		findings := rules[candidate.Rule]
 		if findings == nil {
-			// A temporary failure at one URL does not invalidate a definite
-			// 404 at another. Partial checks may update observed occurrences.
-			if candidate.Rule != "broken_local_link" || len(observed) != 0 {
+			// A temporary failure at one URL or an unread section does not
+			// invalidate a definite finding elsewhere. Partial checks may
+			// update observed occurrences.
+			if (candidate.Rule != "broken_local_link" && candidate.Rule != "missing_alt") || len(observed) != 0 {
 				continue
 			}
 			findings = make(map[string]QualityCandidate)

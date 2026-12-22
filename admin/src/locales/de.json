@@ -879,6 +879,8 @@
     "Public address differs from baseline": "Die öffentliche Adresse unterscheidet sich von der Baseline",
     "Needs recheck for revision {revision}": "Notwendigkeit für die Überprüfung {revision}",
     "{count} links unchecked": "{count} Links unchecked",
+    "{count} linked sections unchecked": "{count} verknüpfte Abschnitte nicht geprüft",
+    "In a linked section": "In einem verknüpften Abschnitt",
     "Change assignment": "Änderung der Zuweisung",
     "Assignee": "Zustellvertretung",
     "Unassigned": "Nicht zugewiesene",

@@ -954,6 +954,8 @@
     "Public address differs from baseline": "Alamat Publik Berbeda dari Baseline",
     "Needs recheck for revision {revision}": "Pertimbangkan untuk meninjau ulang {revision}",
     "{count} links unchecked": "{count} Link yang tidak terkontrol",
+    "{count} linked sections unchecked": "{count} bagian tertaut belum diperiksa",
+    "In a linked section": "Di bagian tertaut",
     "Change assignment": "Perubahan tugas",
     "Assignee": "penandatanganan",
     "Unassigned": "Tidak diserahkan",

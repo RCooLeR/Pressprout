@@ -956,6 +956,8 @@
     "Public address differs from baseline": "כתובת ציבורית שונה מבסיס",
     "Needs recheck for revision {revision}": "דרישה לביצוע בדיקה {revision}",
     "{count} links unchecked": "{count} שורות לא ידועות",
+    "{count} linked sections unchecked": "מקטעים מקושרים שלא נבדקו: {count}",
+    "In a linked section": "במקטע מקושר",
     "Change assignment": "שינויים בתפקיד",
     "Assignee": "מסמך",
     "Unassigned": "לא מוענק",

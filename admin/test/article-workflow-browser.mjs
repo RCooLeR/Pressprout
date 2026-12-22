@@ -13,7 +13,7 @@ test("article review, findings and policy keep populated actions together at eve
     stdin:{resolveDir:root,loader:"tsx",contents:`import React from 'react';import {createRoot} from 'react-dom/client';
       import {ArticleReviews} from './src/editorial-review';import {ArticleQuality} from './src/content-quality';
       import {QualityPolicy} from './src/quality-policy';
-      const editable=!location.search.includes('readonly');const article={content_id:'article',draft_revision:3,version:5,body:{blocks:[{type:"core.list",id:"list",attrs:{items:[{id:"row-b",content:[{type:"text",text:"Second label"}]},{id:"row-a",content:[{type:"text",text:"First label"}]}]}}]}};
+      const editable=!location.search.includes('readonly');const article={content_id:'article',draft_revision:3,version:5,body:{blocks:[{type:"core.section",id:"pin",attrs:{}},{type:"core.list",id:"list",attrs:{items:[{id:"row-b",content:[{type:"text",text:"Second label"}]},{id:"row-a",content:[{type:"text",text:"First label"}]}]}}]}};
       createRoot(document.getElementById('root')).render(<main className="ps-article-editor">
         <ArticleReviews article={article} session={{capabilities:[...(editable ? ["content"] : [])]}} blocked={false} initiallyOpen={true} onStale={async()=>{}}/>
         <ArticleQuality article={article} canEdit={editable} blocked={false} initiallyOpen={true}/>
@@ -44,12 +44,12 @@ test("article review, findings and policy keep populated actions together at eve
       if(path.includes("/revisions/"))return route.fulfill({json:{title:"Field guide",slug:"field-guide",body:[{type:"paragraph",text:"Saved revision."}],values:[]}});
       if(path.endsWith("/assignees"))return route.fulfill({json:{items:[{id:"ada",username:"ada"},{id:"sam",username:"sam"}]}});
       if(path.endsWith("/assignment")){assignee=request.postDataJSON().assignee_id;return route.fulfill({json:{}});}
-      if(path.endsWith("/check"))return route.fulfill({json:{revision:3,created:0,reopened:0,resolved:0,retained:1,unchecked_links:0}});
+      if(path.endsWith("/check"))return route.fulfill({json:{revision:3,created:0,reopened:0,resolved:0,retained:1,unchecked_links:0,unchecked_sections:1}});
       if(path.endsWith("/translations"))return route.fulfill({json:{items:[{content_id:"replacement",title:"Replacement",locale:"fr",draft_revision:6}]}});
       if(path.endsWith("/quality/policy") && request.method()==="GET" && sourceState!=="visible")
         return route.fulfill({json:{version:4,translation_stale:true,source_hidden:sourceState==="hidden",source_unavailable:sourceState==="retired"}});
       if(path.endsWith("/quality/policy"))return route.fulfill({json:{version:2,review_due_at:"2027-12-09T08:30:45.123456Z",translation_stale:true,source_content_id:"source",source_revision:2,current_source_revision:3}});
-      if(path.endsWith("/quality"))return route.fulfill({json:{items:url.searchParams.get("state")==="resolved"?[]:[{id:"finding",content_id:"article",rule:"missing_alt",path:"body.image",occurrence:"image",state:"open",version:8,checked_revision:2,current_revision:3,assignee_id:assignee,assignee_username:assignee,can_assign:!readonly},...["row-a","row-b"].map(id=>({id,content_id:"article",rule:"broken_local_link",path:"/same",occurrence:id+"/hash",state:"open",version:1,checked_revision:3,current_revision:3,can_assign:false}))]}});
+      if(path.endsWith("/quality"))return route.fulfill({json:{items:url.searchParams.get("state")==="resolved"?[]:[{id:"finding",content_id:"article",rule:"missing_alt",path:"body.image",occurrence:"image",state:"open",version:8,checked_revision:2,current_revision:3,assignee_id:assignee,assignee_username:assignee,can_assign:!readonly},{id:"inherited",content_id:"article",rule:"missing_alt",occurrence:"inherited-image",state:"open",version:1,checked_revision:3,current_revision:3,can_assign:false},...["row-a","row-b"].map(id=>({id,content_id:"article",rule:"broken_local_link",path:"/same",occurrence:id+"/hash",state:"open",version:1,checked_revision:3,current_revision:3,can_assign:false}))]}});
       return route.fulfill({json:{items:[]}});
     });
     await page.goto(origin);
@@ -58,6 +58,7 @@ test("article review, findings and policy keep populated actions together at eve
     await page.getByText("Change assignment",{exact:true}).click();
     const repeated = page.locator(".ps-finding-list li").filter({hasText:"/same"});
     await repeated.nth(0).getByText("First label").waitFor();
+    assert.equal(await page.locator(".ps-finding-list li").filter({hasText:"In a linked section"}).count(),1);
     await repeated.nth(1).getByText("Second label").waitFor();
     await page.getByText("Review date and translation source",{exact:true}).click();
     await page.getByRole("button",{name:"Inspect source revision 3",exact:true}).click();
@@ -82,7 +83,7 @@ test("article review, findings and policy keep populated actions together at eve
     await page.getByRole("button",{name:"Save assignment",exact:true}).click();
     await page.getByText("sam",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Check saved draft",exact:true}).click();
-    await page.locator(".ps-workflow-receipt").filter({hasText:/0 new.*0 reopened.*0 resolved/}).waitFor();
+    await page.locator(".ps-workflow-receipt").filter({hasText:/0 new.*0 reopened.*0 resolved.*1 linked sections unchecked/}).waitFor();
     await page.getByRole("button",{name:"Acknowledge this source revision",exact:true}).click();
     await page.getByText("Source revision acknowledged.",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Request changes",exact:true}).click();

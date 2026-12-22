@@ -956,6 +956,8 @@
     "Public address differs from baseline": "Adresa publică diferă de adresa de bază",
     "Needs recheck for revision {revision}": "Cerere de revizuire {revision}",
     "{count} links unchecked": "{count} articole necunoscute",
+    "{count} linked sections unchecked": "Secțiuni legate neverificate: {count}",
+    "In a linked section": "Într-o secțiune legată",
     "Change assignment": "Schimbarea atributiilor",
     "Assignee": "Înscriere",
     "Unassigned": "necalificată",

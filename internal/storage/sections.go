@@ -155,6 +155,43 @@ func (s *Store) historicalSectionImages(ctx context.Context, q rowQueryer, site,
 	return images, purged, err
 }
 
+// QualityDraft is one saved revision with its pinned sections in place, as
+// readers get it. Expanded blocks keep the same IDs while their pin stays in
+// the article, including when the pin moves to another section revision.
+type QualityDraft struct {
+	Body json.RawMessage
+	// Pins whose content could not be read. Their findings stay unknown.
+	UncheckedSections int
+}
+
+// QualityDraft reads the exact revision a quality check covers. The scope names
+// the article's own language, which its sections share. Retired sections still
+// reach readers through existing pins, so they are checked too.
+func (s *Store) QualityDraft(ctx context.Context, scope EditorialScope, id uuid.UUID, revision int64) (QualityDraft, error) {
+	if scope.Locale == "" {
+		return QualityDraft{}, ErrInvalid
+	}
+	snapshot, err := s.EditorialRevision(ctx, scope, id, revision)
+	if err != nil {
+		return QualityDraft{}, err
+	}
+	draft := QualityDraft{}
+	draft.Body, err = content.ExpandSections(snapshot.Body, id, uuid.Nil, func(pin content.SectionPin) (json.RawMessage, error) {
+		body, err := s.sectionBody(ctx, s.db, sectionRead{site: scope.SiteID, locale: scope.Locale, includeRetired: true}, pin)
+		if errors.Is(err, ErrNotFound) {
+			draft.UncheckedSections++
+			return json.RawMessage("[]"), nil
+		}
+		return body, err
+	})
+	if errors.Is(err, content.ErrInvalidSection) {
+		// The article's own blocks can still be checked.
+		pins, _ := content.SectionPinBlocks(snapshot.Body)
+		return QualityDraft{Body: snapshot.Body, UncheckedSections: max(1, len(pins))}, nil
+	}
+	return draft, err
+}
+
 func sectionEditorialError(err error, message string) error {
 	if errors.Is(err, content.ErrInvalidSection) || errors.Is(err, ErrNotFound) {
 		return fmt.Errorf("%w: %s", ErrInvalid, message)

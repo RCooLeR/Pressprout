@@ -83,7 +83,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	ctx := r.Context()
-	snapshot, err := a.store.EditorialRevision(ctx, scope(p), item.ContentID, item.DraftRevision)
+	draft, err := a.store.QualityDraft(ctx, storage.EditorialScope{SiteID: a.siteID, Locale: item.Locale}, item.ContentID, item.DraftRevision)
 	if err != nil {
 		failure(w, err)
 		return
@@ -92,7 +92,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	if item.Path != nil {
 		publicURL.Path = *item.Path
 	}
-	report, err := quality.Analyze(ctx, snapshot.Body, publicURL, quality.HandlerChecker(a.publicHandler, a.publicOrigin))
+	report, err := quality.Analyze(ctx, quality.Document(draft), publicURL, quality.HandlerChecker(a.publicHandler, a.publicOrigin))
 	if err != nil {
 		failure(w, err)
 		return
@@ -112,8 +112,9 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	writeJSON(w, http.StatusOK, struct {
 		storage.QualityCheckResult
-		UncheckedLinks int `json:"unchecked_links"`
-	}{result, report.UncheckedLinks})
+		UncheckedLinks    int `json:"unchecked_links"`
+		UncheckedSections int `json:"unchecked_sections"`
+	}{result, report.UncheckedLinks, report.UncheckedSections})
 }
 
 func (a *API) assignQuality(w http.ResponseWriter, r *http.Request, p access.Principal) {

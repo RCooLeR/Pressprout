@@ -14,14 +14,15 @@ import (
 )
 
 type qualityWorkReceipt struct {
-	Claimed        int  `json:"claimed"`
-	Checked        int  `json:"checked"`
-	Deferred       int  `json:"retry_deferred"`
-	Changed        int  `json:"changed_during_check"`
-	Failed         int  `json:"failed_checks"`
-	UncheckedLinks int  `json:"unchecked_links"`
-	ReadyDrained   bool `json:"ready_drained"`
-	Paused         bool `json:"paused,omitempty"`
+	Claimed           int  `json:"claimed"`
+	Checked           int  `json:"checked"`
+	Deferred          int  `json:"retry_deferred"`
+	Changed           int  `json:"changed_during_check"`
+	Failed            int  `json:"failed_checks"`
+	UncheckedLinks    int  `json:"unchecked_links"`
+	UncheckedSections int  `json:"unchecked_sections"`
+	ReadyDrained      bool `json:"ready_drained"`
+	Paused            bool `json:"paused,omitempty"`
 }
 
 func runChangedQuality(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
@@ -55,7 +56,7 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 		}
 		report.Claimed++
 		workCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		probe, findings, checkErr := analyzeQualityArticle(workCtx, store, origin, check, work.Item)
+		probe, findings, checkErr := analyzeQualityArticle(workCtx, store, site, origin, check, work.Item)
 		cancel()
 		if err := ctx.Err(); err != nil {
 			return report, err
@@ -84,6 +85,7 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 			return report, checkErr
 		}
 		report.UncheckedLinks += probe.UncheckedLinks
+		report.UncheckedSections += probe.UncheckedSections
 		switch {
 		case changed:
 			report.Changed++

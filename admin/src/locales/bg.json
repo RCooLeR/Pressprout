@@ -879,6 +879,8 @@
     "Public address differs from baseline": "Публичният адрес се различава от базата",
     "Needs recheck for revision {revision}": "Необходима е проверка за преразглеждане {revision}",
     "{count} links unchecked": "{count} Неочаквани връзки",
+    "{count} linked sections unchecked": "Непроверени свързани секции: {count}",
+    "In a linked section": "В свързана секция",
     "Change assignment": "Промяна на назначението",
     "Assignee": "подписва",
     "Unassigned": "Неразрешени",

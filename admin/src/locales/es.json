@@ -880,6 +880,8 @@
     "Public address differs from baseline": "La dirección pública es diferente de la base",
     "Needs recheck for revision {revision}": "Necesita revisar para la revisión {revision}",
     "{count} links unchecked": "{count} Enlaces no verificados",
+    "{count} linked sections unchecked": "Secciones vinculadas sin comprobar: {count}",
+    "In a linked section": "En una sección vinculada",
     "Change assignment": "Cambio de asignación",
     "Assignee": "Asignado",
     "Unassigned": "No asignados",
