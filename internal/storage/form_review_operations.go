@@ -61,22 +61,34 @@ func (s *Store) formReviewSchema(ctx context.Context, tx *sql.Tx, site, typ uuid
 	return version, err
 }
 
-func (s *Store) ReadOperationFormReceipts(ctx context.Context, a OperationAuthority, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, FormReviewRelease, error) {
-	if limit < 1 || limit > 101 || after != nil && (!formKeyPattern.MatchString(after.FormKey) || after.ID == uuid.Nil) {
+func (s *Store) ReadOperationFormReceipts(ctx context.Context, a OperationAuthority, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, FormReviewRelease, error) {
+	return readFormReceiptPage(ctx, s, a, "listFormSubmissions", filter, after, limit, s.listFormReceipts)
+}
+
+// ReadOperationFormSubmissions reads one page of receipts with their submitted fields, under the
+// authority that reads one. Every page checks that authority again.
+func (s *Store) ReadOperationFormSubmissions(ctx context.Context, a OperationAuthority, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]FormReceiptDetail, FormReviewRelease, error) {
+	return readFormReceiptPage(ctx, s, a, "getFormSubmission", filter, after, limit, s.listFormReceiptDetails)
+}
+
+type formReceiptPageReader[T any] func(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]T, error)
+
+func readFormReceiptPage[T any](ctx context.Context, s *Store, a OperationAuthority, op string, filter FormReceiptFilter, after *FormReceiptCursor, limit int, read formReceiptPageReader[T]) ([]T, FormReviewRelease, error) {
+	if limit < 1 || limit > 101 || !after.valid() || !filter.valid() {
 		return nil, FormReviewRelease{}, ErrInvalid
 	}
-	var items []ReviewFormReceipt
+	var items []T
 	var release FormReviewRelease
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		access, expiry, err := s.lockFormReviewOperation(ctx, tx, a, "listFormSubmissions")
+		access, expiry, err := s.lockFormReviewOperation(ctx, tx, a, op)
 		if err != nil {
 			return err
 		}
 		release = FormReviewRelease{OperationRelease: access.release}
 		release.correlation = uuid.New()
-		items = []ReviewFormReceipt{}
+		items = []T{}
 		if !access.empty {
-			items, err = s.listFormReceipts(ctx, tx, a.SiteID, access.locale, access.typ, after, limit)
+			items, err = read(ctx, tx, a.SiteID, access.locale, access.typ, filter, after, limit)
 		}
 		if err != nil {
 			return err

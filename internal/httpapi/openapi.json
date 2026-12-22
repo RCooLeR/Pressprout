@@ -72,16 +72,43 @@
           }
         },
         "summary": "List private form submission receipts",
-        "description": "Requires the forms capability. Account and key locale restrictions intersect before paging. Article-scoped accounts and keys have no access. Legacy receipts without a locale require unrestricted locale access. This permission does not grant detail or draft access.",
+        "description": "Requires the forms capability. Account and key locale restrictions intersect before paging, and the form and date filters narrow what remains. Article-scoped accounts and keys have no access. Legacy receipts without a locale require unrestricted locale access. This permission does not grant detail or draft access.",
         "parameters": [
-          {"name":"after","in":"query","schema":{"type":"string"},"description":"Opaque next_cursor from the preceding page."},
+          {"name":"form_key","in":"query","schema":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,62}$"},"description":"Only submissions of this form."},
+          {"name":"start","in":"query","schema":{"type":"string","format":"date"},"description":"Inclusive site date."},
+          {"name":"end","in":"query","schema":{"type":"string","format":"date"},"description":"Exclusive site date."},
+          {"name":"after","in":"query","schema":{"type":"string"},"description":"Opaque next_cursor from the preceding page. Keep the filters of that page."},
           {"name":"limit","in":"query","schema":{"type":"integer","minimum":1,"default":50},"description":"Page size, capped at 100."}
         ],
         "responses": {
           "200":{"description":"Private receipt page","content":{"application/json":{"schema":{"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/FormSubmissionReceipt"}},"next_cursor":{"type":"string"}}}}}},
-          "400":{"description":"Malformed pagination query"},
+          "400":{"description":"Malformed filter or pagination query"},
           "401":{"description":"A valid session or authorized personal integration key is required"},
           "403":{"description":"The account cannot review form submissions"}
+        }
+      }
+    },
+    "/form-submissions.csv": {
+      "get": {
+        "operationId": "exportFormSubmissionsCSV",
+        "x-pressprout-operation": {
+          "version": 1, "domain": "forms", "module": "forms", "credential": "cookie_session", "scope": "editorial",
+          "interaction": "business", "effects": ["read"], "preconditions": [], "replay": "read_again",
+          "registration": "base", "dispatch": "direct", "machine_http": "unsupported", "admin_mcp": "unsupported"
+        },
+        "summary": "Download all matching form submissions as CSV",
+        "description": "Requires the forms capability and exports only submissions in the account's languages. Each submission is one row: form_key, submission_id, created_at, locale, content_id and one column for each submitted field, named by its label. Repeated labels are numbered and several values of one field share a cell on separate lines. Text that would start a spreadsheet formula gets a leading apostrophe. One export runs at a time. The file is refused when the account changes before it is complete.",
+        "parameters": [
+          {"name":"form_key","in":"query","schema":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,62}$"},"description":"Only submissions of this form."},
+          {"name":"start","in":"query","schema":{"type":"string","format":"date"},"description":"Inclusive site date."},
+          {"name":"end","in":"query","schema":{"type":"string","format":"date"},"description":"Exclusive site date."}
+        ],
+        "responses": {
+          "200":{"description":"CSV export","content":{"text/csv":{"schema":{"type":"string"}}}},
+          "400":{"description":"Malformed filter"},
+          "401":{"description":"A valid session is required"},
+          "403":{"description":"The account cannot review form submissions"},
+          "503":{"description":"Another export is in progress; retry after a second"}
         }
       }
     },

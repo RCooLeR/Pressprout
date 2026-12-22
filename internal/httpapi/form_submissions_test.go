@@ -29,6 +29,7 @@ func TestFormSubmissionRoutesProtectPrivateReceipts(t *testing.T) {
 		status               int
 	}{
 		{http.MethodGet, formSubmissionsPath, "", http.StatusUnauthorized},
+		{http.MethodGet, formSubmissionsPath + ".csv", "", http.StatusUnauthorized},
 		{http.MethodGet, item, "", http.StatusUnauthorized},
 		{http.MethodPost, item + "/draft", origin.String(), http.StatusUnauthorized},
 		{http.MethodPost, item + "/draft", "https://other.example", http.StatusForbidden},
