@@ -121,6 +121,8 @@ pressprout import wordpress feeds \
 
 Set `PRESSPROUT_WORDPRESS_FEED_SOURCE=newsroom` (and `PRESSPROUT_WORDPRESS_FEED_BASE=/blog/` if WordPress lived in a subdirectory) on `pressprout serve`. Pressprout will then serve `/feed/`, `/feed/atom/`, `/?feed=rss2`, and `/?feed=atom` with exact original RSS GUIDs and Atom entry IDs.
 
+These feeds, and the Event feeds below, keep serving after you turn the **Import** module off, so you can switch it off once the migration is done and keep your subscribers. The old comment feed addresses, such as `/comments/feed/`, redirect to the discussion feed only while both **Import** and **Discussion** are on.
+
 For custom Event feeds, add `--events` and `--event-field-map event-fields.json` and configure `PRESSPROUT_WORDPRESS_EVENT_FEED_SOURCE`.
 
 ---
