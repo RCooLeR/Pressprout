@@ -83,6 +83,12 @@
     }
   }
 
+  // On a phone the menu opens from the start of the control row, so long labels stay on screen.
+  @media (max-width: 575px) {
+    .ps-body-insert-controls { position: relative; }
+    .ps-insert-menu { position: static; }
+  }
+
   .ps-body-excerpt {
     margin-top: 1rem;
     border: 1px solid var(--ps-border);
