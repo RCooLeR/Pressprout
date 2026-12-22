@@ -441,9 +441,9 @@ function Invoke-BackupCLIContract([string]$TestName = 'TestBackupCLIContract') {
     if ($TestName -eq 'TestBackupCLIContract') { $databases += 'pressprout_bundle_failure' }
     foreach ($backupDB in $databases) {
         $createBackup = if ($isPostgres) {
-            "createdb -U postgres $backupDB"
+            "dropdb -U postgres --if-exists $backupDB && createdb -U postgres $backupDB"
         } else {
-            "$auth && $client -h 127.0.0.1 -uroot -e 'CREATE DATABASE $backupDB'"
+            "$auth && $client -h 127.0.0.1 -uroot -e 'DROP DATABASE IF EXISTS $backupDB; CREATE DATABASE $backupDB'"
         }
         docker exec $containerID sh -ec $createBackup
         if ($LASTEXITCODE -ne 0) { throw "Could not create backup fixture for $imageName." }
@@ -688,6 +688,7 @@ try {
             } while ($true)
             if ($BackupOnly) {
                 Invoke-BackupCLIContract
+                Invoke-BackupCLIContract TestBackupDuringEditsContract
                 continue
             }
             if ($DiscussionFeedOnly) {
@@ -1413,6 +1414,7 @@ try {
                 if ($isPostgres) { Invoke-ManagedDatabaseContract mail.test TestPostmarkWorkerContract -Required }
                 Invoke-ManagedDatabaseContract app.test TestSiteDiscussionFeedContract -Required
                 Invoke-BackupCLIContract
+                Invoke-BackupCLIContract TestBackupDuringEditsContract
             }
         } finally {
             if ($managedDatabases.Created -gt 0) {

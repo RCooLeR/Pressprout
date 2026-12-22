@@ -91,43 +91,57 @@ func verifyCommand(output io.Writer) *cli.Command {
 func verifySiteAssets(ctx context.Context, store *storage.Store, site uuid.UUID, filesDir, themesDir string) (verificationReport, error) {
 	report := verificationReport{SiteID: site}
 	for _, inventory := range []struct {
-		page   func(context.Context, uuid.UUID, uuid.UUID) ([]storage.PrivateFileVersion, error)
+		page   assetPage
 		counts *verificationCounts
 	}{
 		{store.PrivateFileVerificationPage, &report.Files},
 		{store.FeaturedVerificationPage, &report.Featured},
 		{store.InlineVerificationPage, &report.Inline},
 	} {
-		var after uuid.UUID
-		for {
-			files, err := inventory.page(ctx, site, after)
-			if err != nil {
-				return report, fmt.Errorf("read private file inventory: %w", err)
-			}
-			if len(files) == 0 {
-				break
-			}
+		if err := eachAssetBlob(ctx, site, inventory.page, func(file storage.PrivateFileVersion) error {
 			if filesDir == "" {
-				return report, errors.New("set PRESSPROUT_PRIVATE_FILES_DIR or --private-files-dir to verify stored private files")
+				return errors.New("set PRESSPROUT_PRIVATE_FILES_DIR or --private-files-dir to verify stored private files")
 			}
-			for _, file := range files {
-				inventory.counts.record(downloads.VerifyBlob(ctx, filesDir, file))
-				if err := ctx.Err(); err != nil {
-					return report, err
-				}
-			}
-			after = files[len(files)-1].ID
+			inventory.counts.record(downloads.VerifyBlob(ctx, filesDir, file))
+			return ctx.Err()
+		}); err != nil {
+			return report, err
 		}
 	}
-	err := verifyThemeAssets(ctx, store, site, themesDir, &report.Themes)
+	repo, err := themes.Open(themesDir)
+	if err != nil {
+		return report, err
+	}
+	err = eachThemeRelease(ctx, store, site, func(ref storage.ThemeReference) {
+		report.Themes.record(checkThemeRelease(repo, ref))
+	})
 	return report, err
 }
 
-func verifyThemeAssets(ctx context.Context, store *storage.Store, site uuid.UUID, dir string, counts *verificationCounts) error {
-	repo, err := themes.Open(dir)
-	if err != nil {
-		return err
+// assetPage lists one kind of a site's stored blobs in version order.
+type assetPage func(ctx context.Context, site, after uuid.UUID) ([]storage.PrivateFileVersion, error)
+
+func eachAssetBlob(ctx context.Context, site uuid.UUID, page assetPage, visit func(storage.PrivateFileVersion) error) error {
+	var after uuid.UUID
+	for {
+		files, err := page(ctx, site, after)
+		if err != nil {
+			return fmt.Errorf("read private file inventory: %w", err)
+		}
+		if len(files) == 0 {
+			return nil
+		}
+		for _, file := range files {
+			if err := visit(file); err != nil {
+				return err
+			}
+		}
+		after = files[len(files)-1].ID
 	}
+}
+
+// eachThemeRelease visits the active, previous and preview-pinned releases once each.
+func eachThemeRelease(ctx context.Context, store *storage.Store, site uuid.UUID, visit func(storage.ThemeReference)) error {
 	state, err := store.ThemeStatus(ctx, site)
 	if err != nil {
 		return fmt.Errorf("read retained theme releases: %w", err)
@@ -135,7 +149,7 @@ func verifyThemeAssets(ctx context.Context, store *storage.Store, site uuid.UUID
 	seen := make(map[storage.ThemeReference]bool, 2)
 	for _, ref := range []*storage.ThemeReference{state.Active, state.Previous} {
 		if ref != nil && !seen[*ref] {
-			counts.record(checkThemeRelease(repo, *ref))
+			visit(*ref)
 			seen[*ref] = true
 		}
 	}
@@ -154,7 +168,7 @@ func verifyThemeAssets(ctx context.Context, store *storage.Store, site uuid.UUID
 				return err
 			}
 			if !seen[ref] {
-				counts.record(checkThemeRelease(repo, ref))
+				visit(ref)
 			}
 		}
 		after = refs[len(refs)-1]
