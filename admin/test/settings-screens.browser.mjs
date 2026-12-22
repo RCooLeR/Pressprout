@@ -46,6 +46,7 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", capabilities:["content","discussion",...(operator ? ["publish"] : []),...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],
          public_origin:"https://public.example",
+      site_dates:{time_zone:state.general.time_zone, date_format:state.general.date_format, time_format:state.general.time_format, week_start:state.general.week_start},
       site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
       {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
@@ -449,6 +450,49 @@ test("General settings save the time zone, date and time formats, week start and
     assert.equal(await save.isDisabled(), true);
     await page.setViewportSize({width:390, height:844});
     assert.equal(await overflows(page), false, "General settings fit a phone");
+  } finally { await browser.close(); }
+});
+
+test("A saved time zone moves the desk clock without a reload", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    // 24 October in UTC is already the 25th in Kyiv, the day its clocks go back.
+    await page.clock.setFixedTime(new Date("2026-10-24T22:30:00Z"));
+    page.on("dialog", dialog => void dialog.accept());
+    const save = page.getByRole("button", {name:"Save changes", exact:true});
+    const zone = page.getByLabel("Timezone", {exact:true});
+    const asked = async (entry, path) => {
+      const [request] = await Promise.all([page.waitForRequest(sent => new URL(sent.url()).pathname === path), openMenuEntry(page, entry)]);
+      return Object.fromEntries(new URL(request.url()).searchParams);
+    };
+    const calendar = async () => {
+      const {from, through, timezone} = await asked("Calendar", "/api/v1/editorial-calendar");
+      return [from, through, timezone];
+    };
+    const refuseSaves = path => page.route(origin + path, route => route.request().method() === "PUT"
+      ? route.fulfill({status:503, json:{title:"Unavailable"}}) : route.fallback());
+    await page.goto(origin + "/admin/settings/general");
+    await zone.waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-24", "2026-10-30", "UTC"]);
+
+    // The time part is saved even when the site profile after it is not.
+    await openMenuEntry(page, "General settings");
+    await refuseSaves("/api/v1/site/reading");
+    await zone.selectOption("Europe/Kyiv");
+    await page.getByRole("group", {name:"Site profile for en"}).getByLabel("Site title").fill("Changed");
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Email and date settings saved."}).waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-25", "2026-10-31", "Europe/Kyiv"]);
+
+    // A rejected change keeps the clock.
+    await openMenuEntry(page, "General settings");
+    await refuseSaves("/api/v1/site/general");
+    await zone.selectOption("America/New_York");
+    await save.click();
+    await page.getByText(/Could not save these settings/).waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-25", "2026-10-31", "Europe/Kyiv"]);
+    assert.equal((await asked("Statistics", "/api/v1/analytics/overview")).to, "2026-10-25");
   } finally { await browser.close(); }
 });
 
