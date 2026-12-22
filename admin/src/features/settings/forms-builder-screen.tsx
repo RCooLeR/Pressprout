@@ -306,23 +306,25 @@ export function FormsBuilderScreen({types}: {types: ContentType[]}) {
 
     <PostBox title={t("Configured forms")}>
       {forms.length === 0 ? <p>{t("No public forms configured yet.")}</p> :
-        <table className="widefat striped">
-          <thead><tr><th>{t("Form key")}</th><th>{t("Title")}</th><th>{t("Language")}</th><th>{t("Public URL")}</th><th>{t("Enabled")}</th><th>Actions</th></tr></thead>
-          <tbody>{forms.map(f => <tr key={f.key}>
-            <td><code>{f.key}</code></td>
-            <td>{f.definition.title}</td>
-            <td>{f.definition.locale}</td>
-            <td><code>/_pressprout/forms/{f.key}</code></td>
-            <td>{f.definition.enabled ? "Yes" : "No"}</td>
-            <td>
-              <div style={{display: "flex", gap: "6px"}}>
-                <button type="button" className="rc-button" onClick={() => loadForEdit(f)}>{t("Edit")}</button>
-                {f.definition.enabled && <button type="button" className="rc-button" onClick={() => void disable(f)}>{t("Disable")}</button>}
-                <button type="button" className="rc-button" onClick={() => void remove(f)}>{t("Delete")}</button>
-              </div>
-            </td>
-          </tr>)}</tbody>
-        </table>}
+        <div className="table-responsive ps-table-scroll">
+          <table className="widefat striped">
+            <thead><tr><th>{t("Form key")}</th><th>{t("Title")}</th><th>{t("Language")}</th><th>{t("Public URL")}</th><th>{t("Enabled")}</th><th>Actions</th></tr></thead>
+            <tbody>{forms.map(f => <tr key={f.key}>
+              <td><code>{f.key}</code></td>
+              <td>{f.definition.title}</td>
+              <td>{f.definition.locale}</td>
+              <td><code>/_pressprout/forms/{f.key}</code></td>
+              <td>{f.definition.enabled ? "Yes" : "No"}</td>
+              <td>
+                <div style={{display: "flex", gap: "6px"}}>
+                  <button type="button" className="rc-button" onClick={() => loadForEdit(f)}>{t("Edit")}</button>
+                  {f.definition.enabled && <button type="button" className="rc-button" onClick={() => void disable(f)}>{t("Disable")}</button>}
+                  <button type="button" className="rc-button" onClick={() => void remove(f)}>{t("Delete")}</button>
+                </div>
+              </td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
       {nextCursor && <button type="button" className="rc-button" disabled={loading} onClick={() => void load(nextCursor)}>{t("Load more")}</button>}
     </PostBox>
 

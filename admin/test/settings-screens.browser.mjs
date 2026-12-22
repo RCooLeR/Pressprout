@@ -603,6 +603,29 @@ test("Form builder disables a pinned form and confirms deletion at the displayed
   } finally { await browser.close(); }
 });
 
+test("Form builder keeps its table inside a phone screen in English and German", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    for (const language of ["en", "de"]) {
+      const {page, context} = await openDesk(browser, {language, viewport:{width:390, height:844}});
+      await page.route(origin + "/api/v1/recaptcha/settings", route => route.fulfill({json:{settings:{enabled:false, site_key:"", version:1}}}));
+      await page.route(origin + "/api/v1/forms", route => route.fulfill({json:{items:[{key:"event-registration", version:5, definition:{
+        key:"event-registration", title:"Spring walk registration", locale:"en", type_id:typeID(90), field_ids:[typeID(12)], enabled:true,
+      }}]}}));
+      await page.goto(origin + "/admin/tools/forms");
+      const table = page.locator(`html[lang="${language}"] main table`).filter({hasText:"event-registration"});
+      await table.waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, language);
+      // The columns past the edge stay reachable inside the table's own scroll box.
+      const remove = table.getByRole("button").last();
+      await remove.scrollIntoViewIfNeeded();
+      const box = await remove.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390, `${language}: ${JSON.stringify(box)}`);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
 test("Debug Bar checks anonymous cache from Cache and keeps trace separate", async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
