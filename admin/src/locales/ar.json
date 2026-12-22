@@ -959,6 +959,8 @@
     "Public address differs from baseline": "العنوان العام يختلف عن العنوان الأساسية",
     "Needs recheck for revision {revision}": "تحتاج إلى مراجعة لتقييم {revision}",
     "{count} links unchecked": "{count} اليمين لاحظ",
+    "{count} linked sections unchecked": "{count} أقسام مرتبطة لم تُفحص",
+    "In a linked section": "في قسم مرتبط",
     "Change assignment": "التغيير في الإعانة",
     "Assignee": "التقييم",
     "Unassigned": "غير مسمى",

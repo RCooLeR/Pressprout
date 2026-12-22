@@ -954,6 +954,8 @@
     "Public address differs from baseline": "공개 주소는 기본 주소와 다릅니다.",
     "Needs recheck for revision {revision}": "{revision} 검토를 위해 재검토가 필요합니다",
     "{count} links unchecked": "{count} 링크가 확인되지 않은",
+    "{count} linked sections unchecked": "확인하지 않은 연결된 섹션: {count}",
+    "In a linked section": "연결된 섹션 안",
     "Change assignment": "임명 변경하기",
     "Assignee": "서명자",
     "Unassigned": "부여되지 않은",

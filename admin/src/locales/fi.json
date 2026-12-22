@@ -879,6 +879,8 @@
     "Public address differs from baseline": "Julkinen osoite poikkeaa peruslinjasta",
     "Needs recheck for revision {revision}": "Tarvitaan uudelleen tarkistusta {revision}",
     "{count} links unchecked": "{count} linkkiä ei tarkistettu",
+    "{count} linked sections unchecked": "Tarkistamattomia linkitettyjä osioita: {count}",
+    "In a linked section": "Linkitetyssä osiossa",
     "Change assignment": "Vaihda tehtävää",
     "Assignee": "allekirjoittanut",
     "Unassigned": "Vapaaehtoinen",

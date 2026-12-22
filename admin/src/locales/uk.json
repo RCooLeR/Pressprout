@@ -6489,6 +6489,8 @@
     "Public address differs from baseline": "Публічна адреса відрізняється від базової",
     "Needs recheck for revision {revision}": "Потрібна повторна перевірка для редакції {revision}",
     "{count} links unchecked": "Неперевірених посилань: {count}",
+    "{count} linked sections unchecked": "Неперевірених пов’язаних розділів: {count}",
+    "In a linked section": "У пов’язаному розділі",
     "Change assignment": "Змінити виконавця",
     "Assignee": "Виконавець",
     "Unassigned": "Не призначено",

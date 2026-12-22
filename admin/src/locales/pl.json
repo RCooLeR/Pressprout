@@ -6267,6 +6267,8 @@
     "Public address differs from baseline": "Adres publiczny różni się od bazy",
     "Needs recheck for revision {revision}": "Wymagania dotyczące przeglądu {revision}",
     "{count} links unchecked": "{count} linków niezweryfikowanych",
+    "{count} linked sections unchecked": "Niesprawdzone połączone sekcje: {count}",
+    "In a linked section": "W połączonej sekcji",
     "Change assignment": "Zmiana przydziału",
     "Assignee": "Podpisywanie",
     "Unassigned": "Nieprzydzielony",

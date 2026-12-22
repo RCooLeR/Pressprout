@@ -880,6 +880,8 @@
     "Public address differs from baseline": "Javna adresa se razlikuje od bazne",
     "Needs recheck for revision {revision}": "Potreban pregled za reviziju {revision}",
     "{count} links unchecked": "{count} linkovi neprovjereni",
+    "{count} linked sections unchecked": "Neprovjereni povezani odjeljci: {count}",
+    "In a linked section": "U povezanom odjeljku",
     "Change assignment": "Promjena dodjele",
     "Assignee": "dodjeljivanje",
     "Unassigned": "Nepodijeljeni",

@@ -954,6 +954,8 @@
     "Public address differs from baseline": "ที่อยู่สาธารณะแตกต่างจากฐาน",
     "Needs recheck for revision {revision}": "จําเป็นต้องตรวจสอบการตรวจสอบ {revision}",
     "{count} links unchecked": "{count} ลิงค์ไม่ตรวจสอบ",
+    "{count} linked sections unchecked": "ส่วนที่ลิงก์ซึ่งยังไม่ได้ตรวจสอบ: {count}",
+    "In a linked section": "ในส่วนที่ลิงก์ไว้",
     "Change assignment": "เปลี่ยนคําสั่ง",
     "Assignee": "สิทธิบัตร",
     "Unassigned": "ไม่ยอมรับ",

@@ -18,6 +18,8 @@ const screenMessages = defineMessages("content-quality#screen", [
   "Public address differs from baseline",
   "Needs recheck for revision {revision}",
   "{count} links unchecked",
+  "{count} linked sections unchecked",
+  "In a linked section",
   "Change assignment",
   "Assignee",
   "Unassigned",
@@ -74,7 +76,7 @@ const recheckState = {
   checking: "Automatic check in progress",
   retry: "Automatic check will retry",
 } as const;
-interface Receipt {revision: number; created: number; retained: number; reopened: number; resolved: number; unchecked_links: number;}
+interface Receipt {revision: number; created: number; retained: number; reopened: number; resolved: number; unchecked_links: number; unchecked_sections: number;}
 const emptyPage = {items: []};
 
 function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
@@ -120,14 +122,18 @@ function Assignment({finding, saved}: {finding: Finding; saved: () => void}) {
   </details>;
 }
 
-function draftExcerpts(body: unknown) {
-  const labels = new Map<string, string>();
+// Findings name a place in the draft. A place that is not one of the draft's
+// own blocks or list rows comes from a section the draft links to.
+function draftPlaces(body: unknown) {
+  const labels = new Map<string, string>(), own = new Set<string>();
+  let linked = false;
   function rows(list: unknown) {
     const items = object(list)?.items;
     if (!Array.isArray(items)) return;
     for (const item of items) {
       const row = object(item);
       if (!row) continue;
+      if (typeof row.id === "string") own.add(row.id);
       if (typeof row.id === "string" && Array.isArray(row.content)) {
         const text = row.content.map(run => object(run)?.text).filter(value => typeof value === "string").join("");
         labels.set(row.id, excerpt(text, 96));
@@ -139,13 +145,15 @@ function draftExcerpts(body: unknown) {
   if (Array.isArray(blocks)) for (const value of blocks) {
     const block = object(value);
     if (!block || typeof block.id !== "string") continue;
+    own.add(block.id);
+    if (block.type === "core.section") linked = true;
     if (block.type === "core.list") rows(block.attrs);
     const kind = typeof block.type === "string" ? block.type.replace(/^core\./, "") : "";
     if (kind === "paragraph" || kind === "rich-text" || kind === "heading" || kind === "quote") {
       labels.set(block.id, excerpt(blockText(block, kind), 96));
     }
   }
-  return labels;
+  return {labels, inSection: (id: string) => linked && !own.has(id)};
 }
 
 function Findings({endpoint, refresh, openArticle, body}: {body?: unknown; endpoint: string; refresh: number; openArticle?: (id: string) => void}) {
@@ -158,7 +166,12 @@ function Findings({endpoint, refresh, openArticle, body}: {body?: unknown; endpo
   const [page, setPage] = useState<FindingPage>(emptyPage);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const labels = useMemo(() => draftExcerpts(body), [body]);
+  const places = useMemo(() => draftPlaces(body), [body]);
+  const place = (finding: Finding) => {
+    const id = finding.occurrence.split("/")[0];
+    if (finding.checked_revision===finding.current_revision && places.inSection(id)) return t("In a linked section");
+    return finding.rule==="broken_local_link" && places.labels.get(id) || <>{t("Occurrence")} <code>{id}</code></>;
+  };
   const generation = useRef(0);
   const query = new URLSearchParams({limit:"30"});
   if (state) query.set("state",state);
@@ -212,9 +225,9 @@ function Findings({endpoint, refresh, openArticle, body}: {body?: unknown; endpo
         <span className="ps-finding-state">{finding.state==="open" ? t("Open") : t("Resolved")}</span></div>
       {openArticle && <p>{finding.title} · {finding.locale}</p>}
       {finding.path && <p><code>{finding.path}</code></p>}
-      {finding.rule === "broken_local_link" && <p className="ps-muted">{labels.get(finding.occurrence.split("/")[0]) || <>{t("Occurrence")} <code>{finding.occurrence.split("/")[0]}</code></>}</p>}
+      {finding.rule === "broken_local_link" && <p className="ps-muted">{place(finding)}</p>}
       {finding.rule !== "broken_local_link" && !finding.path && finding.occurrence!=="article" && finding.occurrence!=="translation" &&
-        <p className="ps-muted">{t("Occurrence")} <code>{finding.occurrence}</code></p>}
+        <p className="ps-muted">{place(finding)}</p>}
       <div className="ps-finding-meta"><p>{t("Checked revision {checked_revision}", {checked_revision: finding.checked_revision})}{finding.checked_revision!==finding.current_revision && " · " + t("Needs recheck for revision {revision}", {revision: finding.current_revision})}</p>
         <p>{t("Owner:")} <strong>{finding.assignee_username ?? t("Unassigned")}</strong></p></div>
       {openArticle && <button type="button" onClick={()=>openArticle(finding.content_id)}>{t("Open article")}</button>}
@@ -261,7 +274,7 @@ export function ArticleQuality({article, canEdit, blocked, initiallyOpen}: {
     </div>
     {canEdit && blocked && <p className="ps-muted">{t("Save the draft before checking it.")}</p>}
     {problem && <p role="alert" className="ps-notice">{problem}</p>}
-    {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">{t("Revision {revision} checked · {created} new · {reopened} reopened · {resolved} resolved", {revision: receipt.revision, created: receipt.created, reopened: receipt.reopened, resolved: receipt.resolved})}{receipt.unchecked_links>0 && " · " + t("{count} links unchecked", {count: receipt.unchecked_links})}</p>}
+    {receipt?.revision===article.draft_revision && <p className="ps-workflow-receipt" role="status">{t("Revision {revision} checked · {created} new · {reopened} reopened · {resolved} resolved", {revision: receipt.revision, created: receipt.created, reopened: receipt.reopened, resolved: receipt.resolved})}{receipt.unchecked_links>0 && " · " + t("{count} links unchecked", {count: receipt.unchecked_links})}{receipt.unchecked_sections>0 && " · " + t("{count} linked sections unchecked", {count: receipt.unchecked_sections})}</p>}
     {open && <Findings endpoint={endpoint} body={article.body} refresh={article.version+refresh}/>}
   </details>;
 }

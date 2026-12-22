@@ -94,11 +94,12 @@ func runQualitySweep(ctx context.Context, c *cli.Command, output io.Writer) erro
 }
 
 type qualityPassReceipt struct {
-	Checked   int  `json:"checked"`
-	Changed   int  `json:"changed_during_check"`
-	Unchecked int  `json:"unchecked_links"`
-	Complete  bool `json:"pass_complete"`
-	Paused    bool `json:"paused,omitempty"`
+	Checked           int  `json:"checked"`
+	Changed           int  `json:"changed_during_check"`
+	Unchecked         int  `json:"unchecked_links"`
+	UncheckedSections int  `json:"unchecked_sections"`
+	Complete          bool `json:"pass_complete"`
+	Paused            bool `json:"paused,omitempty"`
 }
 
 // runFullQuality pauses a repeating sweep while the quality module is off and
@@ -158,7 +159,7 @@ func fullQualityBatch(ctx context.Context, store *storage.Store, origin *url.URL
 		return receipt, err
 	}
 	for _, item := range items[:min(size, len(items))] {
-		unchecked, err := sweepQualityArticle(ctx, store, cursor.Site, cursor.Actor, origin, check, item)
+		report, err := sweepQualityArticle(ctx, store, cursor.Site, cursor.Actor, origin, check, item)
 		if errors.Is(err, storage.ErrConflict) || errors.Is(err, storage.ErrNotFound) {
 			// A concurrent save or trash change invalidates this snapshot.
 			// The next pass sees the replacement without closing its findings.
@@ -167,7 +168,8 @@ func fullQualityBatch(ctx context.Context, store *storage.Store, origin *url.URL
 			return receipt, err
 		} else {
 			receipt.Checked++
-			receipt.Unchecked += unchecked
+			receipt.Unchecked += report.UncheckedLinks
+			receipt.UncheckedSections += report.UncheckedSections
 		}
 		cursor.After = item.ContentID
 	}
@@ -177,21 +179,21 @@ func fullQualityBatch(ctx context.Context, store *storage.Store, origin *url.URL
 }
 
 func sweepQualityArticle(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
-	check quality.LinkChecker, item storage.EditorialItem) (int, error) {
-	report, findings, err := analyzeQualityArticle(ctx, store, origin, check, item)
+	check quality.LinkChecker, item storage.EditorialItem) (quality.Report, error) {
+	report, findings, err := analyzeQualityArticle(ctx, store, site, origin, check, item)
 	if err != nil {
-		return 0, err
+		return quality.Report{}, err
 	}
 	_, err = store.ReconcileContentQuality(ctx, storage.QualityCheck{
 		SiteID: site, ContentID: item.ContentID, ActorID: actor, Revision: item.DraftRevision,
 		ExpectedVersion: item.Version, CompleteRules: report.CompleteRules, Findings: findings, ClearedLinks: report.ClearedLinks, UncheckedOccurrences: report.UncheckedOccurrences,
 	})
-	return report.UncheckedLinks, err
+	return report, err
 }
 
-func analyzeQualityArticle(ctx context.Context, store *storage.Store, origin *url.URL,
+func analyzeQualityArticle(ctx context.Context, store *storage.Store, site uuid.UUID, origin *url.URL,
 	check quality.LinkChecker, item storage.EditorialItem) (quality.Report, []storage.QualityCandidate, error) {
-	snapshot, err := store.GetRevision(ctx, item.ContentID, item.TypeID, item.DraftRevision)
+	draft, err := store.QualityDraft(ctx, storage.EditorialScope{SiteID: site, Locale: item.Locale}, item.ContentID, item.DraftRevision)
 	if err != nil {
 		return quality.Report{}, nil, err
 	}
@@ -200,7 +202,7 @@ func analyzeQualityArticle(ctx context.Context, store *storage.Store, origin *ur
 		// Publication paths are stored as decoded paths (URL.Path semantics).
 		page.Path = *item.Path
 	}
-	report, err := quality.AnalyzeAll(ctx, snapshot.Body, &page, check)
+	report, err := quality.AnalyzeAll(ctx, quality.Document(draft), &page, check)
 	if err != nil {
 		return quality.Report{}, nil, err
 	}

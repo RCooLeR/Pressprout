@@ -3,8 +3,10 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -159,6 +161,29 @@ func TestPersonalKeyMCPToolsHTTPContract(t *testing.T) {
 		result := rpc("tools/call", map[string]any{"name": "list_quality_queue", "arguments": map[string]string{"locale": "fr"}})
 		if string(result["isError"]) != "true" {
 			t.Error("a different locale should be refused")
+		}
+	})
+	t.Run("linked section quality", func(t *testing.T) {
+		must(s.EnableReusableSections(ctx, site))
+		create := func(typeID uuid.UUID, block string) storage.Snapshot {
+			t.Helper()
+			snap, err := s.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typeID, OwnerID: actor, EditorID: actor, Title: "Visit", Locale: "en",
+				Body: fmt.Appendf(nil, `{"format":"pressprout.blocks","version":1,"blocks":[%s]}`, block)})
+			must(err)
+			return snap
+		}
+		section := create(storage.SectionTypeID(site), fmt.Sprintf(`{"id":%q,"type":"core.rich-text","version":1,"attrs":{"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Read more","marks":[{"type":"link","attrs":{"href":"/retired"}}]}]}]}}}`, uuid.New()))
+		article := create(typ, fmt.Sprintf(`{"id":%q,"type":"core.section","version":1,"attrs":{"section_id":%q,"revision":%d}}`, uuid.New(), section.ContentID, section.Revision))
+		origin, err := url.Parse("https://public.example")
+		must(err)
+		remote.PublicOrigin, remote.PublicHandler = origin, http.NotFoundHandler()
+		var checked struct {
+			Result            storage.QualityCheckResult `json:"result"`
+			UncheckedSections int                        `json:"unchecked_sections"`
+		}
+		read("check_article_quality", map[string]any{"content_id": article.ContentID}, &checked)
+		if checked.Result.Created != 1 || checked.UncheckedSections != 0 {
+			t.Errorf("the tool missed a linked section: %+v", checked)
 		}
 	})
 }

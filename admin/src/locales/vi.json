@@ -954,6 +954,8 @@
     "Public address differs from baseline": "Địa chỉ công cộng khác với Baseline",
     "Needs recheck for revision {revision}": "Cần kiểm tra lại để sửa đổi {revision}",
     "{count} links unchecked": "{count} link chưa được kiểm tra",
+    "{count} linked sections unchecked": "{count} mục được liên kết chưa được kiểm tra",
+    "In a linked section": "Trong một mục được liên kết",
     "Change assignment": "Thay đổi assignment",
     "Assignee": "Chứng nhận",
     "Unassigned": "Không phân bổ",

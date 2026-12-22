@@ -879,6 +879,8 @@
     "Public address differs from baseline": "Offentlig adresse adskiller sig fra baseline",
     "Needs recheck for revision {revision}": "Behov for revision {revision}",
     "{count} links unchecked": "{count} links ubekræftede",
+    "{count} linked sections unchecked": "{count} tilknyttede sektioner ikke kontrolleret",
+    "In a linked section": "I en tilknyttet sektion",
     "Change assignment": "Ændring af opgave",
     "Assignee": "Assignere",
     "Unassigned": "Ikke tildelt",

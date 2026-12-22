@@ -879,6 +879,8 @@
     "Public address differs from baseline": "Openbaar adres verschilt van baseline",
     "Needs recheck for revision {revision}": "Reacties op Reactie {revision}",
     "{count} links unchecked": "{count} links onbekend",
+    "{count} linked sections unchecked": "{count} gekoppelde secties niet gecontroleerd",
+    "In a linked section": "In een gekoppelde sectie",
     "Change assignment": "Wijziging toewijzing",
     "Assignee": "toegewezen",
     "Unassigned": "Niet toegewezen",

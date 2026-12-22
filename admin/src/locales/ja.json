@@ -954,6 +954,8 @@
     "Public address differs from baseline": "Public address differs from baseline (公開アドレスはベースラインと異なります)",
     "Needs recheck for revision {revision}": "第{revision}回 修正の必要性",
     "{count} links unchecked": "{count} 未確認リンク",
+    "{count} linked sections unchecked": "未確認のリンク済みセクション: {count}",
+    "In a linked section": "リンク済みセクション内",
     "Change assignment": "任務変更",
     "Assignee": "認定",
     "Unassigned": "未分類",

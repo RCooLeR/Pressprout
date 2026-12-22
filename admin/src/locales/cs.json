@@ -881,6 +881,8 @@
     "Public address differs from baseline": "veřejná adresa se liší od základní adresy",
     "Needs recheck for revision {revision}": "Potřebuje revizi {revision}",
     "{count} links unchecked": "{count} neznámé linky",
+    "{count} linked sections unchecked": "Nezkontrolované propojené sekce: {count}",
+    "In a linked section": "V propojené sekci",
     "Change assignment": "Změna přidělení",
     "Assignee": "přihlášený",
     "Unassigned": "Nepřidělené",

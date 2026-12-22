@@ -80,6 +80,8 @@ Provide a queue of findings with a stable identity, affected object or occurrenc
 
 The checker follows links to articles and localized category and tag archives through the site's public handler. A confirmed missing destination becomes a finding even when another destination is temporarily unavailable. Unobserved findings retain their assignment until a complete check can resolve them.
 
+A check reads the article with its linked sections in place, as readers get it: the exact pinned revisions, including nested and retired sections, with relative links resolved against the article's address. A finding belongs to one place, so a section used twice gives two findings, and each keeps its identity when the pin moves to another section revision. If a section cannot be read, the receipt counts it in `unchecked_sections` and earlier findings stay open. [Section quality contract](../internal/storage/quality_draft_test.go)
+
 The desk shows a newly saved revision as queued until its first check starts. If a restored database's clock is earlier than the job's availability time, the worker waits until that instant. A check that already ran and was deferred appears as a retry during its backoff period. [Queue contract](../internal/storage/quality_work_test.go)
 
 ## AI editorial assistant

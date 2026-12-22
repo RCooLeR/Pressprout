@@ -957,6 +957,8 @@
     "Public address differs from baseline": "Verejná adresa sa líši od základnej",
     "Needs recheck for revision {revision}": "Potrebuje revíziu pre revíziu {revision}",
     "{count} links unchecked": "{count} linkov bez kontroly",
+    "{count} linked sections unchecked": "Neskontrolované prepojené sekcie: {count}",
+    "In a linked section": "V prepojenej sekcii",
     "Change assignment": "Zmeniť úlohu",
     "Assignee": "Poskytovateľ",
     "Unassigned": "Nepridelené",

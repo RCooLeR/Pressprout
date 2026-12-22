@@ -954,6 +954,8 @@
     "Public address differs from baseline": "公共地址不同于基线",
     "Needs recheck for revision {revision}": "第{revision}章 需要重新检查",
     "{count} links unchecked": "{count} 未经检查的左翼",
+    "{count} linked sections unchecked": "{count} 个链接的区块未检查",
+    "In a linked section": "在链接的区块中",
     "Change assignment": "更改委托",
     "Assignee": "签名",
     "Unassigned": "未分配",

@@ -955,6 +955,8 @@
     "Public address differs from baseline": "آدرس عمومی از پایه متفاوت است",
     "Needs recheck for revision {revision}": "نیاز به بازرسی برای بازرسی {revision}",
     "{count} links unchecked": "{count} لینک های غیر قابل بررسی",
+    "{count} linked sections unchecked": "{count} بخش پیوندشده بررسی نشده",
+    "In a linked section": "در یک بخش پیوندشده",
     "Change assignment": "تغییر وظیفه",
     "Assignee": "ادعای",
     "Unassigned": "غیرقانونی",
