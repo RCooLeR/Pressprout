@@ -7,6 +7,8 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 // SiteFormSummary lists a configured public form for the visual Desk Form Builder.
@@ -106,6 +108,9 @@ func (s *Store) DisablePublicForm(ctx context.Context, site uuid.UUID, key strin
 		return saved, ErrInvalid
 	}
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Forms); err != nil {
+			return err
+		}
 		row, err := s.formRow(ctx, tx, site, key, true)
 		if err != nil {
 			return err
@@ -131,6 +136,9 @@ func (s *Store) DeletePublicForm(ctx context.Context, siteID uuid.UUID, key stri
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Forms); err != nil {
+			return err
+		}
 		// Serialize with SubmitForm before checking retained receipts.
 		row, err := s.formRow(ctx, tx, siteID, key, true)
 		if err != nil {

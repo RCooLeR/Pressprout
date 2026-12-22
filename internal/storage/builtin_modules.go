@@ -361,12 +361,18 @@ func (s *Store) requireOperationModule(ctx context.Context, tx *sql.Tx, operatio
 	if module == "" {
 		return nil
 	}
-	on, err := s.moduleOnTx(ctx, tx, module)
+	return s.requireBuiltinModule(ctx, tx, module)
+}
+
+// requireBuiltinModule refuses a write while the module that owns the record is
+// off, including one that was on when the request started.
+func (s *Store) requireBuiltinModule(ctx context.Context, tx *sql.Tx, id string) error {
+	on, err := s.moduleOnTx(ctx, tx, id)
 	if err != nil {
 		return err
 	}
 	if !on {
-		return fmt.Errorf("%w: %s", ErrModuleDisabled, module)
+		return fmt.Errorf("%w: %s", ErrModuleDisabled, id)
 	}
 	return nil
 }
