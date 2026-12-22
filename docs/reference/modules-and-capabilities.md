@@ -25,7 +25,7 @@ Every Pressprout executable ships all 20 built-in modules (`internal/builtinmodu
 | `image-generation` | Image generation | No | — | — | `--ai-image-model-file` | Local `stable-diffusion.cpp` illustration jobs directly into the Media Library. |
 | `semantic-search` | Semantic search | No | — | — | `--search-vector-dsn-file` | Hybrid vector + keyword reader search (PostgreSQL pgvector / MariaDB vector index). |
 | `quality` | Content quality | No | — | — | — | Automated checks for broken internal links, missing alt text, overdue reviews, and stale translations. |
-| `import` | Import | No | — | — | — | WordPress WXR, ACF schemas, uploads, terms, menus, redirects, comments, and WP feed compatibility. |
+| `import` | Import | No | — | — | — | WordPress WXR, ACF schemas, uploads, terms, menus, redirects, comments, and WP feed compatibility. Article and Event feeds set up with `--wordpress-feed-source` and `--wordpress-event-feed-source` keep serving while the module is off. |
 | `syndication` | Syndication | No | — | — | — | Signed cross-site publication feeds and subscriber sync. |
 | `sso` | Single sign-on | No | — | — | `--oidc-config-file` | OpenID Connect SSO for the Publishing Desk (explicit account linking). |
 | `network` | Network | No | — | — | — | Multi-site directory, origins, provisioning, and coordinated upgrades. |
