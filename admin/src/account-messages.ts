@@ -16,6 +16,7 @@ export const accountMessages = defineMessages("account-messages", [
   "Authenticator code",
   "Authenticator app",
   "This setup key expired. Start setup again and replace the old entry in your authenticator app.",
+  "Check your password and authenticator code and try again.",
   "Your authenticator app is enabled.",
   "Add a time-based account in your authenticator app and enter this setup key.",
   "Add a second step to password sign-in using a code from an authenticator app.",

@@ -129,7 +129,7 @@ test("content types: list, settings, per-type menu sections and a stale save", {
     // Book and Post have their own sections; Event is hidden from the menu.
     assert.equal(await menuEntry(page, "All Books").getAttribute("href"), "/admin/articles?type=book");
     assert.equal(await menuEntry(page, "Add new Book").getAttribute("href"), "/admin/articles/new?type=book");
-    assert.equal(await menuEntry(page, "All Post").count(), 1);
+    assert.equal(await menuEntry(page, "All posts").count(), 1);
     assert.equal(await menuEntry(page, "All Event").count(), 0);
     await page.getByRole("link", {name:"Hidden from the menu", exact:false}).click();
     await list.getByRole("link", {name:"Event", exact:true}).waitFor();

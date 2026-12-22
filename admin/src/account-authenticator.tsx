@@ -77,7 +77,7 @@ export function AuthenticatorDialog({enabled, mayLeave, onEnabled, close}: {
         setProblem("This setup key expired. Start setup again and replace the old entry in your authenticator app.");
         return;
       }
-      if (error instanceof APIError && error.status === 401) setPassword("");
+      if (error instanceof APIError && (error.status === 401 || error.status === 403)) setPassword("");
       setProblem(errorText(error));
     } finally {
       setBusy(false);

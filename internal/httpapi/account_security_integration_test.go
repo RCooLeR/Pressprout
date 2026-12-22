@@ -268,6 +268,14 @@ func TestDeskUsersHTTPContract(t *testing.T) {
 		t.Fatalf("authenticator setup = HTTP %d", setupResponse.Code)
 	}
 	must(json.Unmarshal(setupResponse.Body.Bytes(), &setup))
+	// A mistyped password or code neither ends the session nor uses up the setup.
+	for _, mistyped := range []map[string]string{
+		{"password": newPassword, "setup_token": setup.Token, "code": totpAt(t, setup.Secret, now.Add(-30*time.Second))},
+		{"password": password, "setup_token": setup.Token, "code": "abcdef"},
+	} {
+		problemType(request("POST", "/api/v1/session/authenticator", factorToken, "", mistyped, 403), "password-check")
+		request("GET", "/api/v1/session", factorToken, "", nil, 200)
+	}
 	var enrolled struct {
 		RecoveryCodes []string `json:"recovery_codes"`
 	}

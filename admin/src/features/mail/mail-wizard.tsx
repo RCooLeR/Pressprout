@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {FormActions, FormTable, FormTableRow, Notice} from "@rcooler/react-admin";
+import {FormActions, FormTable, FormTableRow, Notice, type FormTableRowProps} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import {useMessages} from "../../desk-language";
 import {deleteMailSecret, saveMailSecret, testMailConnection} from "./mail-api";
@@ -85,6 +85,7 @@ export function secretKeyForConnection(connectionKey: string, transport: Transpo
 /** Write-only secret editor that saves a credential into the server's --mail-secrets-dir
  *  (0600 file, never stored in SQL, never read back) and populates the path field automatically. */
 export function ManagedSecretField({
+  control,
   label,
   connectionKey,
   transport,
@@ -96,6 +97,8 @@ export function ManagedSecretField({
   onPathChange,
   onSecretSaved,
 }: {
+  /** The form row's id and description for the main input, so the row's label names it. */
+  control: Parameters<FormTableRowProps["children"]>[0];
   label: string;
   connectionKey: string;
   transport: Transport;
@@ -153,7 +156,7 @@ export function ManagedSecretField({
 
   if (!managedSecrets) {
     return <div className="ps-mail-secret-box">
-      <input className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
+      <input {...control} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
         value={pathValue} onChange={event => onPathChange(event.target.value)}/>
       <p className="ps-mail-note">{t("Start Pressprout with --mail-secrets-dir (or PRESSPROUT_MAIL_SECRETS_DIR) to save secrets directly from this screen into private 0600 files.")}</p>
     </div>;
@@ -161,7 +164,7 @@ export function ManagedSecretField({
 
   return <div className="ps-mail-secret-box">
     <div className="ps-mail-secret-row">
-      <input className="form-control" type="password" autoComplete="new-password"
+      <input {...control} className="form-control" type="password" autoComplete="new-password"
         placeholder={existsOnDisk ? `Replace stored ${label.toLowerCase()}…` : `Paste ${label.toLowerCase()} to save to server file…`}
         value={secretInput} disabled={saving} onChange={event => setSecretInput(event.target.value)}/>
       <button type="button" className="rc-button" disabled={saving || !secretInput.trim()} onClick={() => void writeSecret()}>
@@ -177,7 +180,7 @@ export function ManagedSecretField({
         {manualPath ? t("Hide raw path") : t("Edit file path manually")}
       </button>
     </div>
-    {manualPath && <input className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
+    {manualPath && <input aria-label={t("File path")} className="form-control" lang="en" spellCheck={false} autoComplete="off" placeholder={placeholder}
       value={pathValue} onChange={event => onPathChange(event.target.value)}/>}
     {status && <p className={status.tone === "ok" ? "ps-mail-note" : "ps-mail-problems"}>{status.text}</p>}
   </div>;
@@ -308,16 +311,16 @@ export function MailSetupWizard({
         <FormTableRow label={t("SMTP username")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder={preset.usernameHint || "username"} value={draft.username} onChange={e => set({username: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel} group>
-          {() => <ManagedSecretField label={preset.secretLabel} connectionKey={draft.key} transport="smtp"
+        <FormTableRow label={preset.secretLabel}>
+          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="smtp"
             pathValue={draft.passwordFile} placeholder="/run/secrets/smtp-password"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={passwordFile => set({passwordFile})} onSecretSaved={onSecretSaved}/>}
         </FormTableRow>
       </>}
       {draft.transport === "postmark" && <>
-        <FormTableRow label={preset.secretLabel} group>
-          {() => <ManagedSecretField label={preset.secretLabel} connectionKey={draft.key} transport="postmark"
+        <FormTableRow label={preset.secretLabel}>
+          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="postmark"
             pathValue={draft.tokenFile} placeholder="/run/secrets/postmark-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -335,8 +338,8 @@ export function MailSetupWizard({
         <FormTableRow label={t("Sending domain")}>
           {control => <input {...control} className="form-control" lang="en" spellCheck={false} placeholder="mg.example.org" value={draft.domain} onChange={e => set({domain: e.target.value})}/>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel} group>
-          {() => <ManagedSecretField label={preset.secretLabel} connectionKey={draft.key} transport="mailgun"
+        <FormTableRow label={preset.secretLabel}>
+          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="mailgun"
             pathValue={draft.tokenFile} placeholder="/run/secrets/mailgun-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
@@ -348,8 +351,8 @@ export function MailSetupWizard({
             <option value="us">US</option><option value="eu">EU</option>
           </select>}
         </FormTableRow>
-        <FormTableRow label={preset.secretLabel} group>
-          {() => <ManagedSecretField label={preset.secretLabel} connectionKey={draft.key} transport="sendgrid"
+        <FormTableRow label={preset.secretLabel}>
+          {control => <ManagedSecretField control={control} label={preset.secretLabel} connectionKey={draft.key} transport="sendgrid"
             pathValue={draft.tokenFile} placeholder="/run/secrets/sendgrid-token"
             managedSecrets={managedSecrets} secretsDir={secretsDir} secretKeys={secretKeys}
             onPathChange={tokenFile => set({tokenFile})} onSecretSaved={onSecretSaved}/>}
