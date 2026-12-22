@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/docbundle"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -48,6 +49,7 @@ func maxContentQueryBytes(kind string) int {
 var contentAPIOpenAPI []byte
 
 type ContentAPIReader interface {
+	ModuleOn(context.Context, string) bool
 	RuntimeEpoch(context.Context) (uuid.UUID, error)
 	PublicContentLocales(context.Context, uuid.UUID, uuid.UUID) (storage.LanguageLayout, error)
 	ListPublicContentTypes(context.Context, storage.PublicContentQuery, uuid.UUID) ([]storage.PublicContentType, error)
@@ -205,6 +207,9 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if kind == "openapi.json" {
 		a.write(w, r, contentAPIOpenAPI, "", epoch)
+		return
+	}
+	if module := contentAPIModules[kind]; module != "" && !a.requireModule(ctx, w, r, module) {
 		return
 	}
 	if kind == "discussion" {
@@ -422,6 +427,26 @@ func (a *ContentAPI) send(w http.ResponseWriter, r *http.Request, data any, loca
 	}
 	a.write(w, r, out.Bytes(), locale, epoch)
 }
+
+// contentAPIModules names the resources that belong to another built-in module
+// besides headless-api.
+var contentAPIModules = map[string]string{
+	"discussion": builtinmodules.Discussion,
+	"forms":      builtinmodules.Forms,
+}
+
+// requireModule answers 404 module_disabled while the resource's module is off.
+// Handlers ask again before they release bytes or a validator.
+func (a *ContentAPI) requireModule(ctx context.Context, w http.ResponseWriter, r *http.Request, id string) bool {
+	if a.reader.ModuleOn(ctx, id) {
+		return true
+	}
+	module, _ := builtinmodules.Lookup(id)
+	a.writeProblem(w, r, contentAPIProblem{Type: "urn:pressprout:problem:module_disabled", Status: http.StatusNotFound,
+		Title: "The " + module.Title + " module is off on this site."})
+	return false
+}
+
 func (a *ContentAPI) write(w http.ResponseWriter, r *http.Request, body []byte, locale string, epoch uuid.UUID) {
 	a.writeScoped(w, r, body, locale, epoch, "")
 }
@@ -457,15 +482,23 @@ func (a *ContentAPI) failure(w http.ResponseWriter, r *http.Request, err error) 
 	}
 	a.problem(w, r, code)
 }
+
+type contentAPIProblem struct {
+	Type   string `json:"type,omitempty"`
+	Status int    `json:"status"`
+	Title  string `json:"title"`
+}
+
 func (a *ContentAPI) problem(w http.ResponseWriter, r *http.Request, code int) {
+	a.writeProblem(w, r, contentAPIProblem{Status: code, Title: http.StatusText(code)})
+}
+
+func (a *ContentAPI) writeProblem(w http.ResponseWriter, r *http.Request, problem contentAPIProblem) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/problem+json; charset=utf-8")
 	w.Header().Del("ETag")
-	w.WriteHeader(code)
+	w.WriteHeader(problem.Status)
 	if r.Method == http.MethodGet {
-		_ = json.NewEncoder(w).Encode(struct {
-			Status int    `json:"status"`
-			Title  string `json:"title"`
-		}{code, http.StatusText(code)})
+		_ = json.NewEncoder(w).Encode(problem)
 	}
 }

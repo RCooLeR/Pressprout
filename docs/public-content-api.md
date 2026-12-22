@@ -210,6 +210,9 @@ or 304. Editing or disabling a form invalidates old controls. A failed recheck
 returns an error without an ETag. The public-read origin setting allows only
 GET/HEAD/OPTIONS here; it grants no submission authority.
 
+The resource also needs the `forms` built-in module. While that module is off,
+GET and HEAD answer 404 `module_disabled`, even with a current validator.
+
 ## Submit a visitor form from another frontend
 
 The existing `POST /_pressprout/forms/{key}` belongs to the `forms` built-in module and has an independent opt-in setting:
@@ -285,6 +288,8 @@ unavailable. GET, HEAD and conditional reads recheck the complete bounded
 projection and current epoch before returning bytes or a validator. An
 in-flight publication, moderation or policy change withholds the stale page.
 Refresh the current page rather than treating a 503 as an empty discussion.
+The resource also needs the `discussion` built-in module. While that module is
+off, GET and HEAD answer 404 `module_disabled`, even with a current validator.
 The normal anonymous read origin policy remains GET/HEAD/OPTIONS only.
 
 ## Submit a visitor comment or reply

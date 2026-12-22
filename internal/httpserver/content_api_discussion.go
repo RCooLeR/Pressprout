@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -153,6 +155,9 @@ func (a *ContentAPI) servePublicDiscussion(ctx context.Context, w http.ResponseW
 	currentEpoch, err = a.reader.RuntimeEpoch(ctx)
 	if err != nil || currentEpoch != epoch {
 		a.problem(w, r, 503)
+		return
+	}
+	if !a.requireModule(ctx, w, r, builtinmodules.Discussion) {
 		return
 	}
 	a.writeScoped(w, r, body.Bytes(), first.Locale, epoch, "discussion/"+scope)

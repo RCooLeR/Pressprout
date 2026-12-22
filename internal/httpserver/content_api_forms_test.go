@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -125,4 +127,31 @@ func TestContentAPIPublicFormDefinition(t *testing.T) {
 			}
 		})
 	}
+	t.Run("module off", func(t *testing.T) {
+		fixture.read = nil
+		fixture.off = nil
+		tag := request("GET", "?key=contact", "").Header().Get("ETag")
+		fixture.off = map[string]bool{builtinmodules.Forms: true}
+		for _, method := range []string{"GET", "HEAD"} {
+			w := request(method, "?key=contact", tag)
+			if w.Code != 404 || w.Header().Get("ETag") != "" || w.Header().Get("Cache-Control") != "no-store" || (method == "GET") != strings.Contains(w.Body.String(), "module_disabled") {
+				t.Fatalf("%s with the module off: %d %s", method, w.Code, w.Body)
+			}
+		}
+		fixture.off = nil
+		if w := request("GET", "?key=contact", ""); w.Code != 200 {
+			t.Fatalf("module back on: %d", w.Code)
+		}
+		// Switched off while the response was being prepared.
+		fixture.calls = 0
+		fixture.read = func(call int) error {
+			if call == 2 {
+				fixture.off = map[string]bool{builtinmodules.Forms: true}
+			}
+			return nil
+		}
+		if w := request("GET", "?key=contact", tag); w.Code != 404 || w.Header().Get("ETag") != "" || !strings.Contains(w.Body.String(), "module_disabled") {
+			t.Fatalf("released a response after switch-off: %d %s", w.Code, w.Body)
+		}
+	})
 }
