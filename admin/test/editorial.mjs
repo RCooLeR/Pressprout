@@ -3941,7 +3941,7 @@ test("large list previews defer the rich editor and mount one editable surface [
           if (request.method() === "POST") signedIn = true;
           if (!signedIn) return route.fulfill({status:401, json:{}});
           return route.fulfill({json:{username:"fixture", role:canEdit ? "editor" : "publisher",
-            public_origin:"http://public.localhost", capabilities:[...(canEdit ? ["content"] : [])]}});
+            public_origin:"http://public.localhost", capabilities:canEdit ? ["content"] : ["seo"]}});
         }
         const endpoints = {"/api/v1/types":{items:[type]}, "/api/v1/layouts":{layouts:[]},
           [`/api/v1/types/${type.type_id}`]:{version:1, definition:{...type, fields:[]}},

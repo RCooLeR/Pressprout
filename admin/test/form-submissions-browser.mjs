@@ -73,7 +73,8 @@ test("contribution review paginates privately and hands draft creation to the ar
     await Promise.all([editor.goto(origin + "/admin/"), reviewer.goto(origin + "/admin/"), unrelated.goto(origin + "/admin/")]);
     await heading(unrelated, "Articles").waitFor();
     assert.equal(await button(unrelated, "Contributions").count(), 0);
-    assert.deepEqual(listReads, []);
+    // A reviewer with nothing but Forms opens the desk on this screen; the other accounts have not asked for it.
+    assert.deepEqual(listReads.filter(read => read.account !== "reviewer"), []);
 
     await openMenuEntry(reviewer, "Contributions");
     await reviewer.getByRole("button", {name:/pinned/}).click();
@@ -99,7 +100,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await button(editor, "Створити чернетку").click();
     await editor.getByRole("alert").filter({hasText:"Не вдалося створити чернетку."}).waitFor();
     await button(editor, "Створити чернетку").click();
-    await heading(editor, "Редагувати статтю").waitFor();
+    await heading(editor, "Редагувати: Article").waitFor();
     assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     const body = {title:article.title, slug:article.slug, locale:article.locale};
     assert.deepEqual(draftWrites, [{method:"POST", body}, {method:"POST", body}]);
@@ -107,7 +108,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await button(editor, "Завантажити ще").click();
     await editor.getByRole("button", {name:/legacy/}).click();
     await button(editor, "Відкрити статтю").click();
-    await heading(editor, "Редагувати статтю").waitFor();
+    await heading(editor, "Редагувати: Article").waitFor();
     assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     assert.equal(draftWrites.length, 2);
   } finally {
