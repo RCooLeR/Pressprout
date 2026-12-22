@@ -30,7 +30,7 @@ func TestPublicGateModuleRefreshContract(t *testing.T) {
 	must(err)
 	s.db.SetMaxOpenConns(1)
 	for _, load := range []bool{false, true} {
-		s.modules.Store(&moduleSnapshot{read: time.Now().Add(-2 * moduleSnapshotAge)})
+		s.modules.snapshot.Store(&moduleSnapshot{read: time.Now().Add(-2 * moduleSnapshotAge)})
 		before := s.db.Stats()
 		read, cancel := context.WithTimeout(ctx, 2*time.Second)
 		start := time.Now()

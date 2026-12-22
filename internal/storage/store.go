@@ -47,8 +47,8 @@ type Store struct {
 	mailSearchKey    atomic.Pointer[MailSearchKey]
 	postmarkEventKey atomic.Pointer[PostmarkEventKey]
 	webhookSecretKey atomic.Pointer[[32]byte]
-	// modules is the last built-in module state read (see Modules).
-	modules atomic.Pointer[moduleSnapshot]
+	// modules is the built-in module state this process serves (see Modules).
+	modules moduleCache
 	// themeModules reports the modules a theme release requires (see UseThemeModules).
 	themeModules atomic.Pointer[ThemeModules]
 }
