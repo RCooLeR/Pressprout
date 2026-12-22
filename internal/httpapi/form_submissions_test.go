@@ -126,6 +126,31 @@ func TestFormSubmissionHTTPContract(t *testing.T) {
 			}
 		}
 	})
+	t.Run("form and schema managers read the types they choose from", func(t *testing.T) {
+		const schemaRole = "custom:schemas"
+		_, err := store.SetSiteRole(ctx, site, schemaRole, "Schemas", []string{"settings"}, 0)
+		must(err)
+		const mediaRole = "custom:pictures"
+		_, err = store.SetSiteRole(ctx, site, mediaRole, "Pictures", []string{"media"}, 0)
+		must(err)
+		for _, tc := range []struct {
+			name, token string
+			status      int
+		}{
+			{"site-wide forms", account("form-manager", customRole, ""), http.StatusOK},
+			{"settings", account("schema-manager", schemaRole, ""), http.StatusOK},
+			{"editor", enEditor, http.StatusOK},
+			{"forms in one language", reviewer, http.StatusForbidden},
+			{"media", account("picture-editor", mediaRole, ""), http.StatusForbidden},
+		} {
+			for _, target := range []string{"/api/v1/types", "/api/v1/types/" + typ.String()} {
+				reply := request(http.MethodGet, target, tc.token, "", nil, tc.status)
+				if tc.status == http.StatusOK && !strings.Contains(reply.Body.String(), `"Trail"`) {
+					t.Errorf("%s: %s = %s", tc.name, target, reply.Body.String())
+				}
+			}
+		}
+	})
 	for _, check := range []struct {
 		token string
 		want  bool

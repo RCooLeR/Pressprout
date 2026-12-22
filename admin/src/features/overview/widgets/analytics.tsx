@@ -2,8 +2,7 @@ import {useMemo} from "react";
 import type {Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {deskHref} from "../../../desk/router";
-import {canViewAnalytics} from "../../analytics/analytics-api";
-import {overviewPaths} from "../overview-api";
+import {overviewPaths, readsStatistics} from "../overview-api";
 import type {AnalyticsSummary} from "../overview-api";
 import {useSummaries, useSummary} from "../overview-data";
 import {overviewMessages} from "../overview-messages";
@@ -16,7 +15,7 @@ import type {OverviewWidget} from "../overview-widgets";
 // everyone else gets no box, no Screen options entry and no request. It shows no numbers until the
 // summary has loaded and says so when nothing was viewed.
 export function analyticsWidget(session: Session, title: string): OverviewWidget | null {
-  if (!canViewAnalytics(session)) return null;
+  if (!readsStatistics(session)) return null;
   const path = overviewPaths(session.user_id).analytics;
   return {id: "analytics", title, column: 1, render: () => <AnalyticsBox path={path}/>};
 }

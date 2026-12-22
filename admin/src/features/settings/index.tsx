@@ -1,4 +1,4 @@
-import {can} from "../../api";
+import {can, canSiteWide, managesForms} from "../../api";
 import {Diagnostics} from "../../diagnostics";
 import {SiteOptions} from "../../site-options";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -37,7 +37,7 @@ export const settingsFeature = defineDeskFeature({
   screens: [
     {id: "general", path: "settings/general", title: deskMessage(settingsMessages, "General settings"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <GeneralSettings session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "writing", module: "collaboration", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings") && !!session.live_editing,
+    {id: "writing", module: "collaboration", path: "settings/writing", title: deskMessage(settingsMessages, "Writing settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
@@ -45,7 +45,7 @@ export const settingsFeature = defineDeskFeature({
       render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => can(session, "discussion"),
+    {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => canSiteWide(session, "discussion"),
       render: ({setDirty, setBusy}) => <DiscussionSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SearchSettings onDirty={setDirty} onBusy={setBusy}/>},
@@ -62,16 +62,16 @@ export const settingsFeature = defineDeskFeature({
       render: ({setBusy}) => <ImportScreen onBusy={setBusy}/>},
     {id: "export", path: "tools/export", title: deskMessage(toolsMessages, "Export"), visible: session => can(session, "settings"),
       render: ({session, types}) => <ExportScreen types={types} canEdit={can(session, "content")}/>},
-    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => can(session, "seo"),
+    {id: "redirects", path: "tools/redirects", title: deskMessage(toolsMessages, "Redirects"), visible: session => canSiteWide(session, "seo"),
       keepsArticle: true,
       render: ({location, articles, setBusy}) => <RedirectsScreen view={location.query.get("view") === "prefix" ? "prefix" : "article"}
         onOpenArticle={id => articles.open(id)} onBusy={setBusy}/>},
-    {id: "not-found", module: "analytics", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => can(session, "seo"),
+    {id: "not-found", module: "analytics", path: "tools/404", title: deskMessage(workspaceMessages, "404 report"), visible: session => canSiteWide(session, "seo"),
       keepsArticle: true,
-      render: ({session, articles}) => <NotFoundReport canRedirect={can(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
+      render: ({session, articles}) => <NotFoundReport canRedirect={canSiteWide(session, "seo")} onChoose={(id, path) => articles.open(id, {redirectPath: path})}/>},
     {id: "backups", path: "tools/backups", title: deskMessage(toolsMessages, "Backups"), visible: session => can(session, "settings"),
       render: () => <BackupsScreen/>},
-    {id: "form-builder", module: "forms", path: "tools/forms", title: deskMessage(workspaceMessages, "Form builder"), visible: session => can(session, "settings") || can(session, "forms"),
+    {id: "form-builder", module: "forms", path: "tools/forms", title: deskMessage(workspaceMessages, "Form builder"), visible: managesForms,
       render: ({types}) => <FormsBuilderScreen types={types}/>},
     {id: "queue", path: "tools/queue", title: deskMessage(workspaceMessages, "Queue"), visible: session => can(session, "settings"),
       render: () => <QueueScreen/>},

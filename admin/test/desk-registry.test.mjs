@@ -12,7 +12,7 @@ async function load() {
       contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
       export {deskHref, isDeskAddress} from './desk/router';
         export {trashMessages} from './features/content/trash-messages';
-        export {buildDeskMenu, deskMessage, defineDeskFeature, resolveDeskScreen} from './desk/registry';
+        export {buildDeskMenu, deskMessage, defineDeskFeature, landingScreen, resolveDeskScreen} from './desk/registry';
         export {deskFeatures} from './desk/features';
         export {capabilityShown, moduleOn} from './desk/modules';
         export {deskMenuSections} from './desk/menu-sections';
@@ -115,6 +115,56 @@ test("a built-in module that is off hides its screens, menu entries and capabili
     assert.equal(screens.get(id)?.visible({...none, modules:undefined}), true, id);
   }
   for (const id of ["modules", "general", "page-tree", "users"]) assert.equal(screens.get(id)?.visible(none), true, id);
+});
+
+// The screens each narrow role may open, and the one the desk's index opens for it.
+test("custom and language-scoped roles see only the screens their grant opens", async () => {
+  const {deskFeatures, deskMenuSections, landingScreen} = await load();
+  const screens = deskFeatures.flatMap(feature => feature.screens);
+  const session = (capabilities, more = {}) => ({username:"custom", role:"custom:narrow", capabilities, public_origin:"", ...more});
+  const check = (name, reader, landing, shown, hidden) => {
+    const visible = new Set(screens.filter(screen => screen.visible(reader)).map(screen => screen.id));
+    for (const id of shown) assert.ok(visible.has(id), `${name}: ${id} is shown`);
+    for (const id of hidden) assert.ok(!visible.has(id), `${name}: ${id} is hidden`);
+    const articles = screens.find(screen => screen.id === "articles");
+    assert.equal((articles.visible(reader) ? articles : landingScreen(deskFeatures, deskMenuSections, reader))?.id, landing, `${name}: landing`);
+  };
+  const editorial = ["articles", "reviews", "calendar", "quality"];
+  const siteWide = ["redirects", "not-found", "seo-settings", "form-builder", "discussion"];
+  check("media", session(["media"]), "overview", ["media", "profile"], editorial);
+  check("analytics", session(["analytics"]), "overview", ["analytics"], editorial);
+  check("analytics, module off", session(["analytics"], {modules:["consent"]}), "profile", [], ["overview", "analytics", "integration-keys"]);
+  check("forms", session(["forms"]), "contributions", ["form-builder"], [...editorial, "overview"]);
+  check("downloads", session(["downloads"]), "downloads", [], [...editorial, "overview"]);
+  check("settings", session(["settings"]), "overview", ["writing", "form-builder", "types"], editorial);
+  check("no capability", session([]), "profile", ["integration-keys"], [...editorial, "overview"]);
+  for (const capability of ["content", "seo", "publish"]) check(capability, session([capability]), "articles", [...editorial, "overview"], ["writing"]);
+  check("site-wide", session(["content", "seo", "forms", "discussion"]), "articles", [...siteWide, "seo-dashboard", "seo-drafts", "contributions"], []);
+  check("French", session(["content", "seo", "forms", "discussion"], {locale:"fr"}), "articles",
+    [...editorial, "seo-dashboard", "seo-drafts", "contributions", "pending-comments"], siteWide);
+});
+
+test("linked provider reports need Analytics or Consent, and visitor tags need Consent", async () => {
+  const {buildDeskMenu, deskFeatures, deskMenuSections, resolveDeskScreen} = await load();
+  const at = path => ({path, query:new URLSearchParams()});
+  for (const capability of ["analytics", "settings"]) {
+    for (const modules of [["analytics", "consent"], ["analytics"], ["consent"], []]) {
+      const name = `${capability} with ${modules.join(" and ") || "neither"}`;
+      const on = modules.length > 0;
+      // The server names linked providers only while one of the two modules is on.
+      const reader = {username:"reader", role:"custom:reader", capabilities:[capability], modules, public_origin:"",
+        analytics_providers:on ? ["google", "microsoft", "plausible"] : undefined};
+      const menu = buildDeskMenu(deskFeatures, deskMenuSections, reader, {href:"/admin/"}, {canCreate:false}).flatMap(section => section.items);
+      for (const [path, id] of [["google", "analytics-google"], ["microsoft", "analytics-microsoft"], ["plausible", "analytics-provider-plausible"]]) {
+        assert.equal(menu.some(item => item.screen === id), on, `${name}: ${id} in the menu`);
+        const {screen} = resolveDeskScreen(deskFeatures, at("analytics/" + path), reader);
+        assert.equal(screen.id, id);
+        assert.equal(screen.visible(reader), on, `${name}: ${id} by address`);
+        assert.equal(screen.visible({...reader, analytics_providers:undefined}), on && id === "analytics-google" && capability === "settings", `${name}: ${id} without a link`);
+      }
+      assert.equal(menu.some(item => item.screen === "consent-settings"), capability === "settings" && modules.includes("consent"), `${name}: consent settings`);
+    }
+  }
 });
 
 test("catalog translations stay with their catalog and fall back to English", async () => {
