@@ -6132,6 +6132,12 @@
   },
   "form-submissions": {
     "Contributions": "συνεισφορές",
+    "All forms": "Όλες οι φόρμες",
+    "From": "Από",
+    "Through": "Έως και",
+    "Clear filters": "Εκκαθάριση φίλτρων",
+    "Export CSV": "Εξαγωγή CSV",
+    "No contributions match these filters.": "Καμία συνεισφορά δεν ταιριάζει με αυτά τα φίλτρα.",
     "Loading contributions…": "Φόρτωση συνεισφορών...",
     "No contributions yet.": "Δεν υπάρχουν ακόμα συνεισφορές.",
     "Choose a contribution to review its submitted fields.": "Επιλέξτε μια συνεισφορά για να αναθεωρήσετε τα πεδία που υποβάλλεται.",

@@ -40,8 +40,11 @@ test("contribution review paginates privately and hands draft creation to the ar
       if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
       if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
       if (path === "/api/v1/content/" + id) return route.fulfill({json:article});
+      if (path === "/api/v1/forms") return route.fulfill({json:url.searchParams.has("after")
+        ? {items:[{key:"visit", title:"Garden visit"}]} : {items:[{key:"essay", title:"Reader essays"}], next_cursor:"essay"}});
       if (path === endpoint) {
-        listReads.push({account, after:url.searchParams.get("after")});
+        listReads.push({account, after:url.searchParams.get("after"), query:url.search});
+        if (url.searchParams.get("form_key") === "visit") return route.fulfill({json:{items:[]}});
         return route.fulfill({json:url.searchParams.has("after")
           ? {items:[second]} : {items:[first], next_cursor:cursor}});
       }
@@ -83,6 +86,24 @@ test("contribution review paginates privately and hands draft creation to the ar
     await reviewer.getByText(privateText, {exact:true}).waitFor();
     assert.equal(await reviewer.locator("img").count(), 0);
     assert.equal(await button(reviewer, "Create draft").count(), 0);
+    await reviewer.getByRole("definition").filter({hasText:"Reader essays"}).waitFor();
+
+    // The export takes the same filters as the list. Through is the last day shown, so the server gets the day after it.
+    const exportLink = reviewer.getByRole("link", {name:"Export CSV", exact:true});
+    assert.equal(await exportLink.getAttribute("href"), endpoint + ".csv");
+    await reviewer.getByRole("combobox", {name:/^Form/}).selectOption({label:"Garden visit"});
+    await reviewer.getByText("No contributions match these filters.", {exact:true}).waitFor();
+    assert.equal(await exportLink.count(), 0);
+    await button(reviewer, "Clear filters").click();
+    await reviewer.getByRole("button", {name:/pinned/}).waitFor();
+    assert.equal(await button(reviewer, "Clear filters").count(), 0);
+    await reviewer.getByRole("combobox", {name:/^Form/}).selectOption({label:"Reader essays"});
+    await reviewer.getByLabel("From", {exact:true}).fill("2026-11-20");
+    await reviewer.getByLabel("Through", {exact:true}).fill("2026-11-30");
+    await exportLink.and(reviewer.locator("[href*=end]")).waitFor();
+    const filters = "form_key=essay&start=2026-11-20&end=2026-12-01";
+    assert.equal(await exportLink.getAttribute("href"), endpoint + ".csv?" + filters);
+    assert.equal(listReads.at(-1).query, "?" + filters + "&limit=30");
 
     await openMenuEntry(editor, "Contributions");
     await button(editor, "Load more").click();

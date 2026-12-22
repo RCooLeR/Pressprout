@@ -6071,6 +6071,12 @@
   },
   "form-submissions": {
     "Contributions": "doprinosi",
+    "All forms": "Svi obrasci",
+    "From": "Od",
+    "Through": "Do (uključivo)",
+    "Clear filters": "Očisti filtre",
+    "Export CSV": "Izvezi CSV",
+    "No contributions match these filters.": "Nijedan doprinos ne odgovara ovim filtrima.",
     "Loading contributions…": "Uloženi doprinosi...",
     "No contributions yet.": "Još uvijek bez doprinosa.",
     "Choose a contribution to review its submitted fields.": "Odaberite doprinos za pregled njegovih polja.",

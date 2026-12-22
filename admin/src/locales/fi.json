@@ -6056,6 +6056,12 @@
   },
   "form-submissions": {
     "Contributions": "Osallistumiset",
+    "All forms": "Kaikki lomakkeet",
+    "From": "Alkaen",
+    "Through": "Päättyen (mukaan lukien)",
+    "Clear filters": "Tyhjennä suodattimet",
+    "Export CSV": "Vie CSV",
+    "No contributions match these filters.": "Mikään osallistuminen ei vastaa näitä suodattimia.",
     "Loading contributions…": "Maksulliset panokset...",
     "No contributions yet.": "Ei vielä mitään panostusta.",
     "Choose a contribution to review its submitted fields.": "Valitse panos tarkastellaksesi sen lähettämiä kenttiä.",

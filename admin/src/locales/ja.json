@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "貢献",
+    "All forms": "すべてのフォーム",
+    "From": "開始日",
+    "Through": "終了日（当日を含む）",
+    "Clear filters": "フィルターをクリア",
+    "Export CSV": "CSV をエクスポート",
+    "No contributions match these filters.": "これらのフィルターに一致する投稿はありません。",
     "Loading contributions…": "寄付の積み重ね...",
     "No contributions yet.": "まだ貢献なし。",
     "Choose a contribution to review its submitted fields.": "提出したフィールドをレビューするために貢献を選択します。",

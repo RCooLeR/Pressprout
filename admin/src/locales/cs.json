@@ -6086,6 +6086,12 @@
   },
   "form-submissions": {
     "Contributions": "příspěvky",
+    "All forms": "Všechny formuláře",
+    "From": "Od",
+    "Through": "Do (včetně)",
+    "Clear filters": "Vymazat filtry",
+    "Export CSV": "Exportovat CSV",
+    "No contributions match these filters.": "Těmto filtrům neodpovídají žádné příspěvky.",
     "Loading contributions…": "Přispívání příspěvků...",
     "No contributions yet.": "Zatím žádný příspěvek.",
     "Choose a contribution to review its submitted fields.": "Vyberte příspěvek k přezkoumání jeho předložených polí.",

@@ -6056,6 +6056,12 @@
   },
   "form-submissions": {
     "Contributions": "Beiträge",
+    "All forms": "Alle Formulare",
+    "From": "Von",
+    "Through": "Bis einschließlich",
+    "Clear filters": "Filter zurücksetzen",
+    "Export CSV": "CSV exportieren",
+    "No contributions match these filters.": "Keine Beiträge entsprechen diesen Filtern.",
     "Loading contributions…": "Beiträge zu laden...",
     "No contributions yet.": "Noch keine Beiträge.",
     "Choose a contribution to review its submitted fields.": "Wählen Sie einen Beitrag aus, um die eingereichten Felder zu überprüfen.",

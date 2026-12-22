@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "đóng góp",
+    "All forms": "Tất cả biểu mẫu",
+    "From": "Từ ngày",
+    "Through": "Đến hết ngày",
+    "Clear filters": "Xóa bộ lọc",
+    "Export CSV": "Xuất CSV",
+    "No contributions match these filters.": "Không có đóng góp nào khớp với các bộ lọc này.",
     "Loading contributions…": "Tải góp...",
     "No contributions yet.": "Chưa có đóng góp nào.",
     "Choose a contribution to review its submitted fields.": "Chọn một đóng góp để xem xét các trường đã gửi.",

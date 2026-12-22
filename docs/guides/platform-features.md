@@ -84,7 +84,7 @@ Create public contact, lead-gen, feedback, or custom module forms visually witho
 - Configure typed fields (text, email, textarea, select, checkbox, hidden), validation constraints, spam/rate limits, and CORS origins (`--public-form-origin`)
 - Attach **Form notification actions** (email recipients or compiled-module Go `ActionSpec` handlers)
 - Require a **Google reCAPTCHA v2** check on every public form (**Spam protection**): the site key is set here, the secret stays in a server file (`--recaptcha-secret-file`), visitors load the check only when they start it, and submissions are refused whenever the check cannot be verified ([details](../platform-services.md#recaptcha-for-public-forms))
-- Review submissions inside the Desk under **Contributions**. The editorial API also filters them by form and site date and exports every match as CSV (`GET /api/v1/form-submissions.csv`); an account narrowed to a language gets only that language
+- Review submissions inside the Desk under **Contributions**: filter them by form and site date, and export every match as CSV. The editorial API does the same (`GET /api/v1/form-submissions.csv`); an account narrowed to a language gets only that language
 
 ![Tools Form Builder Screen](../assets/screenshots/desk-form-builder.png)
 

@@ -6132,6 +6132,12 @@
   },
   "form-submissions": {
     "Contributions": "کمک های",
+    "All forms": "همه فرم‌ها",
+    "From": "از",
+    "Through": "تا پایان",
+    "Clear filters": "پاک کردن فیلترها",
+    "Export CSV": "خروجی CSV",
+    "No contributions match these filters.": "هیچ مشارکتی با این فیلترها مطابقت ندارد.",
     "Loading contributions…": "پرداخت هزینه های ...",
     "No contributions yet.": "هنوز هیچ کمک",
     "Choose a contribution to review its submitted fields.": "یک مشارکت را برای بررسی زمینه های ارائه شده آن انتخاب کنید.",

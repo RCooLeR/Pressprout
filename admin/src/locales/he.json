@@ -6147,6 +6147,12 @@
   },
   "form-submissions": {
     "Contributions": "תרומות",
+    "All forms": "כל הטפסים",
+    "From": "מתאריך",
+    "Through": "עד וכולל",
+    "Clear filters": "ניקוי מסננים",
+    "Export CSV": "ייצוא CSV",
+    "No contributions match these filters.": "אין תרומות התואמות למסננים אלה.",
     "Loading contributions…": "תרומות לטעון...",
     "No contributions yet.": "עדיין אין תרומות.",
     "Choose a contribution to review its submitted fields.": "בחר תרומה כדי לבחון את השדות שהועלו.",

@@ -6117,6 +6117,12 @@
   },
   "form-submissions": {
     "Contributions": "การมีส่วนร่วม",
+    "All forms": "แบบฟอร์มทั้งหมด",
+    "From": "ตั้งแต่",
+    "Through": "ถึง (รวมวันนั้น)",
+    "Clear filters": "ล้างตัวกรอง",
+    "Export CSV": "ส่งออก CSV",
+    "No contributions match these filters.": "ไม่มีรายการที่ส่งเข้ามาตรงกับตัวกรองเหล่านี้",
     "Loading contributions…": "การโหลดการมีส่วนร่วม...",
     "No contributions yet.": "ไม่มีส่วนร่วมในขณะนี้",
     "Choose a contribution to review its submitted fields.": "เลือกการมีส่วนร่วมเพื่อตรวจสอบฟิลด์ที่ส่ง",

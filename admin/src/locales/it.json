@@ -6071,6 +6071,12 @@
   },
   "form-submissions": {
     "Contributions": "Contributi",
+    "All forms": "Tutti i moduli",
+    "From": "Dal",
+    "Through": "Al (incluso)",
+    "Clear filters": "Cancella filtri",
+    "Export CSV": "Esporta CSV",
+    "No contributions match these filters.": "Nessun contributo corrisponde a questi filtri.",
     "Loading contributions…": "Carica dei contributi...",
     "No contributions yet.": "Nessun contributo ancora.",
     "Choose a contribution to review its submitted fields.": "Scegli un contributo per rivedere i campi inviati.",

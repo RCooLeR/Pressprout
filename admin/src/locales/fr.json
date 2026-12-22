@@ -6071,6 +6071,12 @@
   },
   "form-submissions": {
     "Contributions": "Les contributions",
+    "All forms": "Tous les formulaires",
+    "From": "Du",
+    "Through": "Au (inclus)",
+    "Clear filters": "Effacer les filtres",
+    "Export CSV": "Exporter en CSV",
+    "No contributions match these filters.": "Aucune contribution ne correspond à ces filtres.",
     "Loading contributions…": "Les contributions de charges...",
     "No contributions yet.": "Pas encore de contributions.",
     "Choose a contribution to review its submitted fields.": "Choisissez une contribution pour examiner ses champs soumis.",
