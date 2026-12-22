@@ -90,6 +90,8 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
       return reply({limits:[{scope:"account", attempts:10, window_minutes:15}, {scope:"source", attempts:40, window_minutes:15},
         {scope:"oidc-source", attempts:40, window_minutes:15}, {scope:"download-password-package", attempts:100, window_minutes:15}]});
     }
+    if (path === "/api/v1/security/geoip") return reply({settings:{auto_update:false, account_id:"", edition:"GeoLite2-City", interval_hours:6, version:0},
+      database:{configured:false, loaded:false}, license_key_writable:false, license_key_source:"none"});
     if (path === "/api/v1/security/lockouts") return reply(state.lockouts);
     const lockout = path.match(/^\/api\/v1\/security\/lockouts\/([0-9a-f-]{36})$/);
     if (lockout && method === "DELETE") {
@@ -251,7 +253,7 @@ test("Live traffic refreshes, filters, pauses and blocks an address in Gate; an 
     const live = page.getByRole("table", {name:"Live traffic"});
     await live.getByText("192.0.2.7", {exact:true}).waitFor();
     assert.equal(await live.getByRole("row").count(), 4);
-    await live.getByText("Crawler", {exact:false}).waitFor();
+    await live.getByText("Crawler", {exact:true}).waitFor();
 
     // A new request appears on the next refresh, without reloading the screen.
     state.traffic = [{time:new Date().toISOString(), site_id:siteID, route:"/robots.txt", method:"GET", ip:"192.0.2.99", class:"other", action:"allowed", status:200, request_id:"r4"}, ...state.traffic];
@@ -290,6 +292,7 @@ test("Live traffic refreshes, filters, pauses and blocks an address in Gate; an 
     assert.equal(await older.page.getByRole("table", {name:"Live traffic"}).count(), 0);
     await older.page.getByRole("link", {name:"Open live traffic"}).click();
     await older.page.waitForURL(/\/admin\/security\/aegrail-gate\?tab=traffic$/);
+    await button(older.page, "Raw Gate HTML panel").click();
     assert.match(await older.page.locator("iframe.ps-security-frame").getAttribute("src"), /tab=traffic/);
     assert.match(await older.page.locator("iframe.ps-security-frame").getAttribute("src"), new RegExp(`site=${siteID}`));
     assert.deepEqual(older.errors, []);

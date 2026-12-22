@@ -108,7 +108,7 @@ test("the Post pin follows the ordinary draft workflow and keeps other body data
     assert.equal(await pin(publisher).isDisabled(),true);
     await Promise.all([
       publisher.waitForResponse(response => response.request().method()==="POST" && new URL(response.url()).pathname.endsWith("/publication")),
-      button(publisher,"Publish").click(),
+      button(publisher,"Publish draft revision 2").click(),
     ]);
     assert.deepEqual(releases[0],{id:id(1),tag:'"3"',payload:{revision:2,path:"/en/fixture-1",visibility:"public"}});
     assert.equal(articles.get(id(1)).body.sticky,true);
