@@ -15,6 +15,10 @@ func TestStatisticsWindow(t *testing.T) {
 	if err != nil || end.Sub(start) != 24*time.Hour || start.Hour() != 11 || start.Location() != time.UTC {
 		t.Fatalf("window crossing a clock change = [%v, %v), %v", start, end, err)
 	}
+	start, end, err = StatisticsWindow("2026-03-01T00:00:00Z", "2026-04-01T00:00:00Z", now)
+	if err != nil || end.Sub(start) != 31*24*time.Hour {
+		t.Fatalf("longest window = [%v, %v), %v", start, end, err)
+	}
 	for _, bounds := range [][2]string{
 		{"2026-03-01T00:00:00Z", ""},
 		{"", "2026-03-01T00:00:00Z"},

@@ -491,11 +491,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Limit int `json:"limit"`
 			}](req.Params.Arguments, 512)
 			if !ok {
-				in.Limit = 10
+				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
 				in.Limit = 10
