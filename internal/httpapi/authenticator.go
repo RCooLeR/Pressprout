@@ -70,6 +70,11 @@ func (a *API) enableAuthenticator(w http.ResponseWriter, r *http.Request, p acce
 		problem(w, http.StatusGone, "authenticator-setup-expired", "This setup key expired. Start setup again and replace the old entry in your authenticator app.")
 		return
 	}
+	// The session is still valid, so a mistyped password or code is not a 401.
+	if errors.Is(err, access.ErrCredentials) {
+		problem(w, http.StatusForbidden, "password-check", "Check your password and authenticator code and try again.")
+		return
+	}
 	if err != nil {
 		failure(w, err)
 		return
