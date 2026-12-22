@@ -74,7 +74,7 @@ backups may contain the original signing secrets.
 
 Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord bots, CRMs) to Pressprout lifecycle events (`content.published`, `content.unpublished`, `form.submitted`, `comment.created`, etc.):
 - **HMAC-SHA256 request signing** with per-webhook secret verification headers
-- The `webhooks` queue makes up to five attempts for real events and three for explicit tests, with exponential backoff. Each attempt appears in `outbound_webhook_deliveries`. Deduplicate by `X-Pressprout-Delivery` because a lost acknowledgement can cause a repeat delivery. Retries follow URL corrections and skip disabled hooks or events that the hook no longer subscribes to. Explicit tests bypass the event filter.
+- The `webhooks` queue makes up to five attempts for real events and three for explicit tests, with exponential backoff. Each attempt appears in `outbound_webhook_deliveries`. If the receiver accepted a request but its history row could not be saved, the job completes without sending again and its attempt in **Tools › Queue** shows `delivery_unrecorded`. Deduplicate by `X-Pressprout-Delivery` because a lost acknowledgement can cause a repeat delivery. Retries follow URL corrections and skip disabled hooks or events that the hook no longer subscribes to. Explicit tests bypass the event filter.
 - 1-click **Send test delivery** directly from the Desk.
 
 ![Tools Webhooks Screen](../assets/screenshots/desk-webhooks.png)
