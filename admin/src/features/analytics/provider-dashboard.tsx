@@ -1,10 +1,12 @@
 import {useEffect, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {can, errorText, type Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {
+  managesVisitorTags,
   providerCatalog,
   readGenericProviderDashboard,
   saveProviderConnection,
@@ -28,6 +30,8 @@ export function GenericProviderDashboard({
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const managesTags = managesVisitorTags(session);
+  const tagsRun = moduleOn(session, "consent");
   const pct = (value: number) => formatPercent(value, locale);
 
   const [days, setDays] = useState<7 | 28 | 90>(28);
@@ -109,7 +113,7 @@ export function GenericProviderDashboard({
           {refreshing ? t("Refreshing…") : t("Refresh data")}
         </button>}
         <a className="rc-button" href={meta.consoleURL} target="_blank" rel="noreferrer">{meta.consoleLabel}</a>
-        <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>
+        {managesTags && <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>}
       </div>}
     >
       {error !== undefined && <Notice tone="error">{t("Could not load dashboard.")} <span lang="en">{errorText(error)}</span>{" "}
@@ -123,7 +127,7 @@ export function GenericProviderDashboard({
       <div className="ps-pd-kpi-grid">
         <div className="ps-pd-kpi-card">
           <h3>{t("Tag status & consent")}</h3>
-          <div className="ps-pd-kpi-big is-text">{data.connection.linked_services?.length ? t("Active") : t("Not linked")}</div>
+          <div className="ps-pd-kpi-big is-text">{!data.connection.linked_services?.length ? t("Not linked") : tagsRun ? t("Active") : t("Paused")}</div>
           <p className="ps-muted" lang="en">{data.connection.linked_services?.[0]?.tag_id || "—"}</p>
         </div>
         <div className="ps-pd-kpi-card">

@@ -1,7 +1,7 @@
 import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {useEffect, useState} from "react";
 import {Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
-import {errorText, can} from "../../api";
+import {errorText, can, canSiteWide} from "../../api";
 import type {JSONInteger, MediaVersion, Session} from "../../api";
 import {DeskIcon} from "../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -30,7 +30,7 @@ export function SEODashboard({session}: {session: Session}) {
   const [attempt, setAttempt] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardNotice, setWizardNotice] = useState(false);
-  const siteSEO = can(session, "seo");
+  const siteSEO = canSiteWide(session, "seo");
 
   useEffect(() => {
     const controller = new AbortController();

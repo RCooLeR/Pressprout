@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {AdminLayout} from "@rcooler/react-admin";
 import type {AdminMenuSection} from "@rcooler/react-admin";
-import {api, APIError, errorText, can} from "./api";
+import {api, APIError, errorText, can, readsTypes} from "./api";
 import type {ContentType, Session} from "./api";
 import {clearAccountRecovery} from "./draft-recovery-store";
 import {workspaceMessages} from "./workspace-messages";
@@ -21,7 +21,7 @@ import {deskFeatures as coreDeskFeatures} from "./desk/features";
 import {useExtensionFeatures} from "./admin-extension-runtime";
 import {useMenuFlyouts} from "./desk/menu-flyouts";
 import {deskMenuSections} from "./desk/menu-sections";
-import {buildDeskMenu, resolveDeskScreen} from "./desk/registry";
+import {buildDeskMenu, landingScreen, resolveDeskScreen} from "./desk/registry";
 import type {DeskMessage, DeskScreenContext} from "./desk/registry";
 import {deskHref, interceptDeskLinks, navigate, setLeaveGuard, useDeskLocation} from "./desk/router";
 import type {DeskLocation} from "./desk/router";
@@ -101,12 +101,15 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
 
   const screenAt = (at: Pick<DeskLocation, "path" | "query">) => {
     const {screen, rest} = resolveDeskScreen(deskFeatures, at, session);
-    return {screen: screen?.visible(session) ? screen : undefined, rest};
+    if (screen?.visible(session)) return {screen, rest};
+    return {screen: at.path === "" ? landingScreen(deskFeatures, deskMenuSections, session) : undefined, rest};
   };
   const {screen, rest} = screenAt(location);
 
   const typeRead = useRef(0);
+  const typesReadable = readsTypes(session);
   const loadTypes = async () => {
+    if (!typesReadable) return;
     const request = ++typeRead.current;
     const loaded: ContentType[] = [];
     let after = "";
@@ -122,7 +125,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
       setTypes(loaded);
     } catch (error) { if (request === typeRead.current) setProblem({detail: errorText(error), action: "types"}); }
   };
-  useEffect(() => { void loadTypes(); }, []);
+  useEffect(() => { void loadTypes(); }, [typesReadable]);
 
   const articles = useArticleDesk({session, types, reloadTypes: () => void loadTypes(), location,
     screen: {id: screen?.id ?? "", keepsArticle: !!screen?.keepsArticle}, setDirty});
@@ -143,8 +146,8 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  // A screen that took over the index through its query (an old publication event link) moves
-  // to its own address, so the address keeps naming the screen shown.
+  // A screen that took over the index, through its query (an old publication event link) or for a
+  // reader without Articles, moves to its own address, so the address keeps naming the screen shown.
   useEffect(() => {
     if (location.path === "" && screen && screen.id !== articlesScreen) navigate(deskHref(screen.path, location.query), {replace: true, force: true});
   }, [location.key, screen?.id]);
@@ -267,7 +270,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
       {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
       <ArticleDeskContext.Provider value={articles}>
         <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>
-          {screen ? screen.render(context) : <UnavailableScreen/>}
+          {screen ? screen.render(context) : <UnavailableScreen home={screenAt({path: "", query: new URLSearchParams()}).screen}/>}
         </div>
       </ArticleDeskContext.Provider>
     </AdminLayout>

@@ -45,7 +45,10 @@ const zoned = (session: Session) => setSiteTimeZone(session.site_dates?.time_zon
 
 export {useAnalyticsRowAction} from "./row-action";
 
-const canViewProvider = (session: Session) => can(session, "settings") || can(session, "analytics");
+// Reports of linked providers work with Analytics or Consent on, as on the server; the visitor tags
+// and declared services behind them stay with Consent.
+const canViewProvider = (session: Session) => (can(session, "settings") || can(session, "analytics")) &&
+  (moduleOn(session, "analytics") || moduleOn(session, "consent"));
 const hasLinkedProvider = (session: Session, provider: ProviderID) =>
   Boolean(session.analytics_providers?.includes(provider));
 
@@ -55,7 +58,6 @@ const genericProviders = orderedProviders.filter(
 
 const genericProviderScreens: DeskScreen[] = genericProviders.map(provider => ({
   id: `analytics-provider-${provider}`,
-  module: "consent",
   path: `analytics/${provider}`,
   title: deskMessage(providerMessages, providerCatalog[provider].name as keyof typeof providerMessages),
   visible: session => canViewProvider(session) && hasLinkedProvider(session, provider),
@@ -88,10 +90,10 @@ export const analyticsFeature = defineDeskFeature({
       render: ({session}) => <AnalyticsNotFound session={session}/>},
     {id: "analytics-settings", module: "analytics", path: "analytics/settings", title: deskMessage(analyticsMessages, "Analytics settings"), visible: session => can(session, "analytics"),
       render: ({setDirty, setBusy}) => <AnalyticsSettings onDirty={setDirty} onBusy={setBusy}/>},
-    {id: "analytics-google", module: "consent", path: "analytics/google", aliases: ["analytics/measurement"], title: deskMessage(providerMessages, "Google"),
+    {id: "analytics-google", path: "analytics/google", aliases: ["analytics/measurement"], title: deskMessage(providerMessages, "Google"),
       visible: session => canViewProvider(session) && (hasLinkedProvider(session, "google") || can(session, "settings")),
       render: ({session, refreshSession}) => <Dashboard><GoogleDashboard session={session} refreshSession={refreshSession}/></Dashboard>},
-    {id: "analytics-microsoft", module: "consent", path: "analytics/microsoft", title: deskMessage(providerMessages, "Microsoft"),
+    {id: "analytics-microsoft", path: "analytics/microsoft", title: deskMessage(providerMessages, "Microsoft"),
       visible: session => canViewProvider(session) && hasLinkedProvider(session, "microsoft"),
       render: ({session, refreshSession}) => <Dashboard><MicrosoftDashboard session={session} refreshSession={refreshSession}/></Dashboard>},
     ...genericProviderScreens,

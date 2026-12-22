@@ -1132,7 +1132,7 @@ func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
 }
 
 func (a *API) types(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !readsSchemas(p) {
 		problem(w, 403, "forbidden", "This account cannot read types.")
 		return
 	}

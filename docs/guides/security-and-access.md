@@ -21,6 +21,8 @@ Beyond a user's role, site administrators can scope an account to:
 - **Specific languages** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
 - **Specific content types** (e.g. allow editing `Documentation` without touching marketing `Page`s).
 
+The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts and Contributions. Site-wide screens such as **Redirects**, **404 report**, **SEO settings**, **Discussion settings** and **Form builder** need the capability without a language.
+
 Changing a user's role, grant, or recovery state **immediately revokes existing sessions and Remote MCP connections** so downgraded permissions take effect instantaneously.
 
 See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-and-capabilities.md).

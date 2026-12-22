@@ -1,4 +1,4 @@
-import {can} from "../../api";
+import {can, readsDrafts} from "../../api";
 import {useMemo} from "react";
 import {ScreenHeader, ScreenOptions, usePostBoxLayout} from "@rcooler/react-admin";
 import type {ContentType, Session} from "../../api";
@@ -34,9 +34,12 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
   const layout = usePostBoxLayout({storageKey: overviewLayoutKey});
   const today = useMemo(() => new Intl.DateTimeFormat(locale, {weekday: "long", day: "numeric", month: "long", timeZone: paths.timezone}).format(new Date()), [locale, paths.timezone]);
 
+  const drafts = readsDrafts(session);
+  const attention = drafts || can(session, "settings");
   const widgets: OverviewWidget[] = [
-    {id: "glance", title: t("At a glance"), column: 0, render: () => <AtAGlance session={session} types={types} paths={paths}/>},
-    {id: "activity", title: t("Activity"), column: 0, render: () => <Activity paths={paths}/>},
+    ...drafts || can(session, "media") || can(session, "users") ? [{id: "glance", title: t("At a glance"), column: 0,
+      render: () => <AtAGlance session={session} types={types} paths={paths}/>} satisfies OverviewWidget] : [],
+    ...drafts ? [{id: "activity", title: t("Activity"), column: 0, render: () => <Activity paths={paths}/>} satisfies OverviewWidget] : [],
     ...canCreate && types.length ? [{id: "draft", title: t("Quick draft"), column: 1,
       render: () => <QuickDraft session={session} types={types} paths={paths} draft={draft} onBusy={onBusy}/>} satisfies OverviewWidget] : [],
     ...can(session, "settings") ? [{id: "health", title: t("Site health"), column: 1,
@@ -44,7 +47,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
   ];
   const analytics = analyticsWidget(session, t("Analytics"));
   if (analytics) widgets.push(analytics);
-  const choices = [{key: attentionStrip, label: t("Needs attention")}, ...widgets.map(widget => ({key: widget.id, label: widget.title}))];
+  const choices = [...attention ? [{key: attentionStrip, label: t("Needs attention")}] : [], ...widgets.map(widget => ({key: widget.id, label: widget.title}))];
 
   return <SummaryProvider value={store}>
     <main className="ps-main ps-overview" id="main">
@@ -54,7 +57,7 @@ export function OverviewScreen({session, types, canCreate, onDirty, onBusy}: {
             items: choices.map(choice => ({key: choice.key, label: choice.label, checked: !layout.isHidden(choice.key)}))}}/>}>
         <p className="ps-overview-today">{today} · {t("Times in {zone}", {zone: paths.timezone})}</p>
       </ScreenHeader>
-      {!layout.isHidden(attentionStrip) && <NeedsAttention session={session} paths={paths}/>}
+      {attention && !layout.isHidden(attentionStrip) && <NeedsAttention session={session} paths={paths}/>}
       <PostBoxColumns className="ps-overview-columns" state={layout} breakId={columnBreak} labels={labels.postBox} idPrefix="ps-overview-box-"
         columns={[widgets.filter(widget => widget.column === 0), widgets.filter(widget => widget.column === 1)]}
         columnLabels={[t("First column"), t("Second column")]}/>

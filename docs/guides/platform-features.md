@@ -106,6 +106,8 @@ Filter the site's audit entries by action. Use **Load more** for older entries. 
 
 ## 6. First-Party Analytics & Regional Consent (`analytics` & `consent`)
 
+Reports of linked providers, such as Google and Microsoft, stay available while either **Analytics** or **Consent** is on. Visitor tags and declared services need **Consent**.
+
 The Google dashboard reuses a PageSpeed report only for the same address and device. A manual test shows its results in the current view and leaves the configured dashboard cache alone. Refreshing Google credentials preserves the settings version. Changes and disconnects during a refresh take precedence.
 
 Custom Plausible, Matomo and Umami API hosts must use public HTTPS URLs. Enter the final

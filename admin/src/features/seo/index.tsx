@@ -1,4 +1,4 @@
-import {can} from "../../api";
+import {can, canSiteWide} from "../../api";
 import {CrawlerReadiness} from "./crawler-readiness";
 import {crawlerReadinessMessages} from "./crawler-readiness-messages";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
@@ -20,7 +20,7 @@ export const seoFeature = defineDeskFeature({
       visible: session => can(session, "settings"), render: () => <CrawlerReadiness/>},
     {id: "seo-dashboard", path: "seo/dashboard", title: deskMessage(seoMessages, "SEO dashboard"), visible: session => can(session, "seo"),
       render: ({session}) => <SEODashboard session={session}/>},
-    {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => can(session, "seo"),
+    {id: "seo-settings", path: "seo/settings", title: deskMessage(seoMessages, "SEO settings"), visible: session => canSiteWide(session, "seo"),
       render: ({session, types, location, setDirty, setBusy}) => <SEOSettings session={session} types={types}
         tab={seoTab(location.query.get("tab"))} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "seo-drafts", path: "seo/drafts", aliases: ["seo"], title: deskMessage(workspaceMessages, "SEO drafts"),
