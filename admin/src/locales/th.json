@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "ปิดใช้งานแบบฟอร์มแล้ว",
     "Load more": "โหลดเพิ่มเติม",
-    "Delete the form “{title}”?": "ลบแบบฟอร์ม “{title}” หรือไม่"
+    "Delete the form “{title}”?": "ลบแบบฟอร์ม “{title}” หรือไม่",
+    "Contact Us": "ติดต่อเรา",
+    "Optional sender email": "อีเมลผู้ส่ง (ไม่บังคับ)",
+    "Optional recipient email": "อีเมลผู้รับ (ไม่บังคับ)",
+    "Actions": "การดำเนินการ",
+    "Yes": "ใช่",
+    "No": "ไม่"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

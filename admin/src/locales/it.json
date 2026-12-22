@@ -7820,7 +7820,13 @@
     "Disable": "Disable",
     "Form disabled.": "Modulo disattivato.",
     "Load more": "Carica altro",
-    "Delete the form “{title}”?": "Eliminare il modulo «{title}»?"
+    "Delete the form “{title}”?": "Eliminare il modulo «{title}»?",
+    "Contact Us": "Contattaci",
+    "Optional sender email": "E-mail del mittente (facoltativa)",
+    "Optional recipient email": "E-mail del destinatario (facoltativa)",
+    "Actions": "Azioni",
+    "Yes": "Sì",
+    "No": "No"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Lomake poistettu käytöstä.",
     "Load more": "Lataa lisää",
-    "Delete the form “{title}”?": "Poistetaanko lomake ”{title}”?"
+    "Delete the form “{title}”?": "Poistetaanko lomake ”{title}”?",
+    "Contact Us": "Ota yhteyttä",
+    "Optional sender email": "Lähettäjän sähköposti (valinnainen)",
+    "Optional recipient email": "Vastaanottajan sähköposti (valinnainen)",
+    "Actions": "Toiminnot",
+    "Yes": "Kyllä",
+    "No": "Ei"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Form devre dışı bırakıldı.",
     "Load more": "Daha fazla yükle",
-    "Delete the form “{title}”?": "“{title}” formu silinsin mi?"
+    "Delete the form “{title}”?": "“{title}” formu silinsin mi?",
+    "Contact Us": "Bize ulaşın",
+    "Optional sender email": "Gönderenin e-postası (isteğe bağlı)",
+    "Optional recipient email": "Alıcının e-postası (isteğe bağlı)",
+    "Actions": "İşlemler",
+    "Yes": "Evet",
+    "No": "Hayır"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

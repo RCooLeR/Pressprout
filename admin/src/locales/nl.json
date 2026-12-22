@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Formulier uitgeschakeld.",
     "Load more": "Meer laden",
-    "Delete the form “{title}”?": "Formulier ‘{title}’ verwijderen?"
+    "Delete the form “{title}”?": "Formulier ‘{title}’ verwijderen?",
+    "Contact Us": "Contact",
+    "Optional sender email": "E-mail van de afzender (optioneel)",
+    "Optional recipient email": "E-mail van de ontvanger (optioneel)",
+    "Actions": "Acties",
+    "Yes": "Ja",
+    "No": "Nee"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

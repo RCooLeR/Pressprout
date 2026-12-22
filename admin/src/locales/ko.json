@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "양식을 비활성화했습니다.",
     "Load more": "더 불러오기",
-    "Delete the form “{title}”?": "‘{title}’ 양식을 삭제하시겠습니까?"
+    "Delete the form “{title}”?": "‘{title}’ 양식을 삭제하시겠습니까?",
+    "Contact Us": "문의하기",
+    "Optional sender email": "보내는 사람 이메일(선택 사항)",
+    "Optional recipient email": "받는 사람 이메일(선택 사항)",
+    "Actions": "작업",
+    "Yes": "예",
+    "No": "아니요"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

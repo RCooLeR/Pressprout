@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "Đã tắt biểu mẫu.",
     "Load more": "Tải thêm",
-    "Delete the form “{title}”?": "Xóa biểu mẫu “{title}”?"
+    "Delete the form “{title}”?": "Xóa biểu mẫu “{title}”?",
+    "Contact Us": "Liên hệ",
+    "Optional sender email": "Email người gửi (không bắt buộc)",
+    "Optional recipient email": "Email người nhận (không bắt buộc)",
+    "Actions": "Thao tác",
+    "Yes": "Có",
+    "No": "Không"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Формулярът е изключен.",
     "Load more": "Зареждане на още",
-    "Delete the form “{title}”?": "Да се изтрие ли формулярът „{title}“?"
+    "Delete the form “{title}”?": "Да се изтрие ли формулярът „{title}“?",
+    "Contact Us": "Контакти",
+    "Optional sender email": "Имейл на подателя (по избор)",
+    "Optional recipient email": "Имейл на получателя (по избор)",
+    "Actions": "Действия",
+    "Yes": "Да",
+    "No": "Не"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

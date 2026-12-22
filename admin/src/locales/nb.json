@@ -7804,7 +7804,13 @@
     "Disable": "Disable",
     "Form disabled.": "Skjemaet er deaktivert.",
     "Load more": "Last inn flere",
-    "Delete the form “{title}”?": "Slette skjemaet «{title}»?"
+    "Delete the form “{title}”?": "Slette skjemaet «{title}»?",
+    "Contact Us": "Kontakt oss",
+    "Optional sender email": "Avsenderens e-post (valgfritt)",
+    "Optional recipient email": "Mottakerens e-post (valgfritt)",
+    "Actions": "Handlinger",
+    "Yes": "Ja",
+    "No": "Nei"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

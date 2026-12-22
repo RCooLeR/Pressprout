@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "フォームを無効にしました。",
     "Load more": "さらに読み込む",
-    "Delete the form “{title}”?": "フォーム「{title}」を削除しますか？"
+    "Delete the form “{title}”?": "フォーム「{title}」を削除しますか？",
+    "Contact Us": "お問い合わせ",
+    "Optional sender email": "送信元のメールアドレス（任意）",
+    "Optional recipient email": "送信先のメールアドレス（任意）",
+    "Actions": "操作",
+    "Yes": "はい",
+    "No": "いいえ"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

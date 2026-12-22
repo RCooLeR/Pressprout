@@ -7788,7 +7788,13 @@
     "Disable": "Disable",
     "Form disabled.": "表单已禁用。",
     "Load more": "加载更多",
-    "Delete the form “{title}”?": "删除表单“{title}”？"
+    "Delete the form “{title}”?": "删除表单“{title}”？",
+    "Contact Us": "联系我们",
+    "Optional sender email": "发件人邮箱（选填）",
+    "Optional recipient email": "收件人邮箱（选填）",
+    "Actions": "操作",
+    "Yes": "是",
+    "No": "否"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",

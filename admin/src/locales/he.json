@@ -7820,7 +7820,13 @@
     "Disable": "Disable",
     "Form disabled.": "הטופס הושבת.",
     "Load more": "טעינת פריטים נוספים",
-    "Delete the form “{title}”?": "למחוק את הטופס ״{title}״?"
+    "Delete the form “{title}”?": "למחוק את הטופס ״{title}״?",
+    "Contact Us": "יצירת קשר",
+    "Optional sender email": "דוא״ל השולח (לא חובה)",
+    "Optional recipient email": "דוא״ל הנמען (לא חובה)",
+    "Actions": "פעולות",
+    "Yes": "כן",
+    "No": "לא"
   },
   "features/analytics/provider-messages": {
     "Google": "Google",
