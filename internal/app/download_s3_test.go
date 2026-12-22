@@ -46,9 +46,7 @@ func TestDownloadS3MirrorContract(t *testing.T) {
 	must(err)
 	defer store.Close()
 	site, foreign := uuid.New(), uuid.New()
-	fixture := &privateS3Fixture{site: site, payloads: make(map[string][]byte)}
-	mirrorServer := httptest.NewServer(fixture)
-	defer mirrorServer.Close()
+	fixture, configFile := newPrivateS3Fixture(t, site)
 	dir, settings := t.TempDir(), t.TempDir()
 	write := func(name string, data []byte) string {
 		t.Helper()
@@ -56,10 +54,6 @@ func TestDownloadS3MirrorContract(t *testing.T) {
 		must(os.WriteFile(path, data, 0600))
 		return path
 	}
-	config, err := json.Marshal(map[string]string{"endpoint": mirrorServer.URL, "bucket": "private-fixture", "region": "local-1", "prefix": "mirror/downloads", "credentials_file": "mirror-credentials.json"})
-	must(err)
-	configFile := write("mirror.json", config)
-	write("mirror-credentials.json", []byte(`{"access_key_id":"fixture-access","secret_access_key":"fixture-secret"}`))
 	dsnFile := write("fixture.dsn", []byte(dsn))
 	key := write("fixture-grant.key", bytes.Repeat([]byte{37}, 32))
 	tokenFile := filepath.Join(settings, "fixture.bearer")
@@ -187,6 +181,38 @@ type privateS3Fixture struct {
 	payloads map[string][]byte
 }
 
+// newPrivateS3Fixture serves an empty private bucket on loopback and returns
+// it with the mirror configuration file that names it.
+func newPrivateS3Fixture(t *testing.T, site uuid.UUID) (*privateS3Fixture, string) {
+	t.Helper()
+	fixture := &privateS3Fixture{site: site, payloads: make(map[string][]byte)}
+	server := httptest.NewServer(fixture)
+	t.Cleanup(server.Close)
+	config, err := json.Marshal(map[string]string{"endpoint": server.URL, "bucket": "private-fixture", "region": "local-1", "prefix": "mirror/downloads", "credentials_file": "mirror-credentials.json"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for name, data := range map[string][]byte{"mirror.json": config, "mirror-credentials.json": []byte(`{"access_key_id":"fixture-access","secret_access_key":"fixture-secret"}`)} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return fixture, filepath.Join(dir, "mirror.json")
+}
+
+func (f *privateS3Fixture) object(checksum string) []byte {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.payloads[checksum]
+}
+
+func (f *privateS3Fixture) putObject(checksum string, content []byte) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.payloads[checksum] = content
+}
+
 func (f *privateS3Fixture) requestCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -224,7 +250,7 @@ func (f *privateS3Fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusPreconditionFailed)
 			return
 		}
-		content, err := io.ReadAll(io.LimitReader(r.Body, 512))
+		content, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		sum := sha256.Sum256(content)
 		if err != nil || hex.EncodeToString(sum[:]) != hash || r.Header.Get("X-Amz-Content-Sha256") != hash {
 			w.WriteHeader(http.StatusBadRequest)

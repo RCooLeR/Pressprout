@@ -19,6 +19,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/backupjob"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/diagnosticsservice"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/editorialmcp"
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
 	"github.com/RCooLeR/Pressprout/internal/imagegen"
@@ -56,6 +57,8 @@ type Server struct {
 	Clients *ClientResolver
 	// PrivateFilesDir and ImageGeneration enable the agent media tools.
 	PrivateFilesDir string
+	// DownloadMirror supplies bundle members missing locally and keeps a copy of each new bundle.
+	DownloadMirror  *downloads.S3Mirror
 	MailFrom        string
 	ImageGeneration *imagegen.Service
 	// BackupJobs enables operator backup tools over remote MCP when configured.

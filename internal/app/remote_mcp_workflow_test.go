@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/jobs"
 	"github.com/RCooLeR/Pressprout/internal/mail"
 	"github.com/RCooLeR/Pressprout/internal/mail/templates"
@@ -46,6 +47,10 @@ var workflowDatabase = ManagedTestDatabase
 type workflowSession struct {
 	*mcp.ClientSession
 	calls map[string]int
+	// The private files directory and the mirror let the downloads exercise
+	// leave a file on the mirror alone.
+	files  string
+	mirror *privateS3Fixture
 }
 
 type workflowTransport struct {
@@ -137,6 +142,9 @@ func workflowClients(t *testing.T) (*workflowSession, *workflowSession) {
 	must(store.UseModuleRegistry(registry))
 	cfg := siteConfig{public: "https://public.example", admin: "https://desk.example", mailFrom: "site@workflow.test", privateFiles: t.TempDir(), themesDir: filepath.Join(dir, "themes"), remoteMCPFile: configFile}
 	workflowIntegrations(t, store, identity.SiteID, &cfg)
+	mirror, mirrorFile := newPrivateS3Fixture(t, identity.SiteID)
+	cfg.downloadMirror, err = downloads.LoadS3Mirror(mirrorFile)
+	must(err)
 	handler, err := newSiteHandler(ctx, identity.SiteID, identity.HostID, store, registry, cfg)
 	must(err)
 	workflowMailWorker(t, store, identity.SiteID)
@@ -150,7 +158,7 @@ func workflowClients(t *testing.T) (*workflowSession, *workflowSession) {
 		cs, err := client.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: &httpClient}, nil)
 		must(err)
 		t.Cleanup(func() { _ = cs.Close() })
-		return &workflowSession{cs, calls}
+		return &workflowSession{cs, calls, cfg.privateFiles, mirror}
 	}
 	return connect(owner), connect(reviewer)
 }
@@ -373,8 +381,22 @@ func testMCPDownloads(t *testing.T, cs *workflowSession) {
 	if !bytes.Equal(w.download(first), original) {
 		t.Fatal("file changed during transfer")
 	}
+	// The bundle takes a member that only the mirror still holds, and the
+	// mirror gets a copy of the new ZIP.
+	local := filepath.Join(cs.files, second["sha256"].(string))
+	dates, err := os.ReadFile(local)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs.mirror.putObject(second["sha256"].(string), dates)
+	if err := os.Remove(local); err != nil {
+		t.Fatal(err)
+	}
 	bundle := w.call("create_download_bundle", workflowArgs{"name": "workshop.zip", "version_ids": []any{first["version_id"], second["version_id"]}})
 	archive := w.download(bundle)
+	if !bytes.Equal(cs.mirror.object(bundle["sha256"].(string)), archive) {
+		t.Fatal("the mirror has no copy of the new bundle")
+	}
 	z, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 	if err != nil || len(z.File) != 2 {
 		t.Fatal("expected a ZIP with two entries")

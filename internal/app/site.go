@@ -622,7 +622,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	}
 	if remote != nil {
 		remote.Traces, remote.Logs, remote.Cache, remote.JobPool = traces, c.logs, cacheCtrl, c.jobPool
-		remote.MailFrom = c.mailFrom
+		remote.MailFrom, remote.DownloadMirror = c.mailFrom, c.downloadMirror
 		remote.Themes, remote.PublicOrigin, remote.PublicHandler, remote.Modules = managedThemes, publicOrigin, qualityPublic, registry
 		remote.AnalyticsExclusions = c.analyticsExclusions
 		if c.onRemoteMCP != nil {
