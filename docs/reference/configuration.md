@@ -48,7 +48,7 @@ Every `pressprout serve` and `pressprout worker` option can be supplied either a
 | `--backup-allow-download` | `PRESSPROUT_BACKUP_ALLOW_DOWNLOAD` | `false` | Allow operators to download `.tar.gz` backup archives from the Desk. |
 | `--import-dir` | `PRESSPROUT_IMPORT_DIR` | *(system temp)* | Private staging folder for Desk import uploads. |
 | `--download-grant-key-file` | `PRESSPROUT_DOWNLOAD_GRANT_KEY_FILE` | *(none)* | 32–256 byte private key required to issue protected grants. Public download links work without it. |
-| `--download-s3-config-file` | `PRESSPROUT_DOWNLOAD_S3_CONFIG_FILE` | *(none)* | Optional private JSON config for mirroring download files to S3-compatible object storage. |
+| `--download-s3-config-file` | `PRESSPROUT_DOWNLOAD_S3_CONFIG_FILE` | *(none)* | Optional private JSON config for mirroring download files to S3-compatible object storage. The mirror gets files from `pressprout download import` and ZIPs from `pressprout download bundle` or the MCP `create_download_bundle` tool. Uploads in the desk and over MCP stay in the private files directory. |
 
 ---
 

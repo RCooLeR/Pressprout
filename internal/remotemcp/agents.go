@@ -248,6 +248,17 @@ func decodeTool[T any](raw []byte, limit int) (T, bool) {
 	return *in, true
 }
 
+// decodeListTool reads a list tool's optional arguments. Omitted arguments ask
+// for the unfiltered first page; a supplied value that does not decode is an
+// error, because ignoring it would answer with rows the caller did not ask for.
+func decodeListTool[T any](raw []byte, limit int) (T, bool) {
+	if len(raw) == 0 || string(raw) == "null" {
+		var zero T
+		return zero, true
+	}
+	return decodeTool[T](raw, limit)
+}
+
 // approvalContent validates an approval operation's arguments exactly as the
 // operation itself will and returns its article.
 func approvalContent(op string, raw []byte) (uuid.UUID, error) {

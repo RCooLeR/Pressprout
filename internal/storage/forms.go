@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 var formKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
@@ -123,6 +125,9 @@ func (s *Store) SaveForm(ctx context.Context, site uuid.UUID, expected int64, de
 		return 0, err
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Forms); err != nil {
+			return err
+		}
 		var schema int64
 		var blob []byte
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT sv.schema_version,sv.definition FROM content_types t JOIN schema_versions sv ON

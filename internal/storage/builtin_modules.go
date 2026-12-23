@@ -22,15 +22,6 @@ const (
 	builtinModuleRows  = "module_id NOT LIKE '%.%'"
 )
 
-// moduleSnapshotAge bounds how long a process serves a module state read
-// earlier, so a change made by another instance or the CLI arrives within it.
-const moduleSnapshotAge = time.Second
-
-type moduleSnapshot struct {
-	set  builtinmodules.Set
-	read time.Time
-}
-
 // ModuleRequiredError refuses a change that would leave a built-in module off
 // while something needs it: a dependent module or the active theme.
 type ModuleRequiredError struct {
@@ -67,25 +58,15 @@ func (s *Store) requiredThemeModules(ref *ThemeReference) ([]string, error) {
 func validBuiltinModuleID(id string) bool { return builtinmodules.Known(id) }
 
 // Modules returns the built-in modules that are on. A process reads
-// module_states at most once a second; a failed read keeps the last state, or
-// treats every module as off before the first successful read.
+// module_states about once a second however many requests ask, and a change it
+// made itself applies at once. A failed read keeps the last state, or treats
+// every module as off before the first successful read.
 func (s *Store) Modules(ctx context.Context) builtinmodules.Set {
 	if s.db == nil {
 		// A Store without a database is a unit test's zero value; it gates nothing.
 		return builtinmodules.Everything()
 	}
-	snapshot := s.modules.Load()
-	if snapshot != nil && time.Since(snapshot.read) < moduleSnapshotAge {
-		return snapshot.set
-	}
-	set, err := s.ReadModules(ctx)
-	if err != nil {
-		if snapshot != nil {
-			return snapshot.set
-		}
-		return builtinmodules.Set{}
-	}
-	return set
+	return s.modules.current(ctx, s.loadModules)
 }
 
 // ModuleOn reports whether one built-in module is on (see Modules).
@@ -94,12 +75,11 @@ func (s *Store) ModuleOn(ctx context.Context, id string) bool { return s.Modules
 // ReadModules reads the built-in module state now. A module without a row,
 // one added by a later release, has its default.
 func (s *Store) ReadModules(ctx context.Context) (builtinmodules.Set, error) {
-	set, err := s.readModules(ctx, s.db, "")
-	if err != nil {
-		return builtinmodules.Set{}, err
-	}
-	s.modules.Store(&moduleSnapshot{set: set, read: time.Now()})
-	return set, nil
+	return s.modules.read(ctx, s.loadModules)
+}
+
+func (s *Store) loadModules(ctx context.Context) (builtinmodules.Set, error) {
+	return s.readModules(ctx, s.db, "")
 }
 
 func (s *Store) readModules(ctx context.Context, q interface {
@@ -186,6 +166,8 @@ func (s *Store) setBuiltinModule(ctx context.Context, siteID, actorID uuid.UUID,
 		return builtinmodules.Set{}, ErrInvalid
 	}
 	var result builtinmodules.Set
+	var order uint64
+	var readAt time.Time
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		if actorID != uuid.Nil {
 			grant, _, err := s.lockSessionGrant(ctx, tx, siteID, actorID, digest)
@@ -200,6 +182,7 @@ func (s *Store) setBuiltinModule(ctx context.Context, siteID, actorID uuid.UUID,
 		if err := s.lockModuleGraph(ctx, tx); err != nil {
 			return err
 		}
+		order, readAt = s.modules.orderWrite(), time.Now()
 		current, err := s.readModules(ctx, tx, "")
 		if err != nil {
 			return err
@@ -235,7 +218,7 @@ func (s *Store) setBuiltinModule(ctx context.Context, siteID, actorID uuid.UUID,
 	if err != nil {
 		return builtinmodules.Set{}, err
 	}
-	s.modules.Store(&moduleSnapshot{set: result, read: time.Now()})
+	s.modules.wrote(order, result, readAt)
 	return result, nil
 }
 
@@ -378,12 +361,18 @@ func (s *Store) requireOperationModule(ctx context.Context, tx *sql.Tx, operatio
 	if module == "" {
 		return nil
 	}
-	on, err := s.moduleOnTx(ctx, tx, module)
+	return s.requireBuiltinModule(ctx, tx, module)
+}
+
+// requireBuiltinModule refuses a write while the module that owns the record is
+// off, including one that was on when the request started.
+func (s *Store) requireBuiltinModule(ctx context.Context, tx *sql.Tx, id string) error {
+	on, err := s.moduleOnTx(ctx, tx, id)
 	if err != nil {
 		return err
 	}
 	if !on {
-		return fmt.Errorf("%w: %s", ErrModuleDisabled, module)
+		return fmt.Errorf("%w: %s", ErrModuleDisabled, id)
 	}
 	return nil
 }

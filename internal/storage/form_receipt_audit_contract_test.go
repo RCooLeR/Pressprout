@@ -56,7 +56,7 @@ func TestFormReceiptAuditContract(t *testing.T) {
 		}
 	}
 	key.Operation = "listFormSubmissions"
-	_, list, err := s.ReadOperationFormReceipts(ctx, key, nil, 1)
+	_, list, err := s.ReadOperationFormReceipts(ctx, key, FormReceiptFilter{}, nil, 1)
 	must(err)
 	checkPair(list, "operation_prepared")
 	key.Operation = "getFormSubmission"

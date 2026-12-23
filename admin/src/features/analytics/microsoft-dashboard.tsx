@@ -1,12 +1,14 @@
 import {useEffect, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {can, errorText, type Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {
   readMicrosoftDashboard,
   saveProviderConnection,
+  managesVisitorTags,
   type MicrosoftDashboardData,
 } from "./provider-api";
 import {providerMessages} from "./provider-messages";
@@ -29,6 +31,8 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const managesTags = managesVisitorTags(session);
+  const tagsRun = moduleOn(session, "consent");
   const pct = (value: number) => formatPercent(value, locale);
   const decimal = (value: number, digits = 1) => new Intl.NumberFormat(locale, {maximumFractionDigits: digits}).format(value);
 
@@ -125,7 +129,7 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
           {refreshing ? t("Refreshing…") : t("Refresh data")}
         </button>
         <a className="rc-button" href={clarityConsoleURL} target="_blank" rel="noreferrer">{t("Open in Clarity")}</a>
-        <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>
+        {managesTags && <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>}
       </div>}
     >
       {error !== undefined && <Notice tone="error">{t("Could not load dashboard.")} <span lang="en">{errorText(error)}</span>{" "}
@@ -271,7 +275,7 @@ export function MicrosoftDashboard({session, refreshSession}: {session: Session;
           {data.connection.linked_services.map(tag => <li key={tag.id}>
             <strong>{tag.name}</strong>
             <code lang="en">{tag.tag_id || "—"}</code>
-            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? t("Enabled") : t("Paused")}</span>
+            <span className={`ps-consent-chip ${tag.enabled && tagsRun ? "is-on" : "is-off"}`}>{tag.enabled && tagsRun ? t("Enabled") : t("Paused")}</span>
           </li>)}
         </ul> : <p className="ps-muted">{t("No Microsoft tags declared yet.")}</p>}
       </PostBox>

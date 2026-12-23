@@ -14,34 +14,30 @@ import (
 )
 
 type qualityWorkReceipt struct {
-	Claimed        int  `json:"claimed"`
-	Checked        int  `json:"checked"`
-	Deferred       int  `json:"retry_deferred"`
-	Changed        int  `json:"changed_during_check"`
-	Failed         int  `json:"failed_checks"`
-	UncheckedLinks int  `json:"unchecked_links"`
-	ReadyDrained   bool `json:"ready_drained"`
+	Claimed           int  `json:"claimed"`
+	Checked           int  `json:"checked"`
+	Deferred          int  `json:"retry_deferred"`
+	Changed           int  `json:"changed_during_check"`
+	Failed            int  `json:"failed_checks"`
+	UncheckedLinks    int  `json:"unchecked_links"`
+	UncheckedSections int  `json:"unchecked_sections"`
+	ReadyDrained      bool `json:"ready_drained"`
+	Paused            bool `json:"paused,omitempty"`
 }
 
 func runChangedQuality(ctx context.Context, store *storage.Store, site, actor uuid.UUID, origin *url.URL,
 	check quality.LinkChecker, size int, every time.Duration, output *json.Encoder) error {
 	for {
 		report, err := changedQualityBatch(ctx, store, site, actor, origin, check, size)
-		if err != nil {
+		report.Paused = errors.Is(err, storage.ErrModuleDisabled)
+		if err != nil && !report.Paused {
 			return err
 		}
 		if err := output.Encode(report); err != nil {
 			return err
 		}
-		if every == 0 {
-			return nil
-		}
-		timer := time.NewTimer(every)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
+		if err := nextQualityPass(ctx, every, report.Paused); err != nil || every == 0 {
+			return err
 		}
 	}
 }
@@ -60,7 +56,7 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 		}
 		report.Claimed++
 		workCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		probe, findings, checkErr := analyzeQualityArticle(workCtx, store, origin, check, work.Item)
+		probe, findings, checkErr := analyzeQualityArticle(workCtx, store, site, origin, check, work.Item)
 		cancel()
 		if err := ctx.Err(); err != nil {
 			return report, err
@@ -71,6 +67,7 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 		if errors.Is(checkErr, storage.ErrQualityForbidden) {
 			return report, checkErr
 		}
+		off := errors.Is(checkErr, storage.ErrModuleDisabled)
 		changed := errors.Is(checkErr, storage.ErrConflict) || errors.Is(checkErr, storage.ErrNotFound)
 		if checkErr != nil {
 			err := store.RetryContentQualityWork(ctx, work)
@@ -83,7 +80,12 @@ func changedQualityBatch(ctx context.Context, store *storage.Store, site, actor 
 				return report, err
 			}
 		}
+		if off {
+			report.Deferred++
+			return report, checkErr
+		}
 		report.UncheckedLinks += probe.UncheckedLinks
+		report.UncheckedSections += probe.UncheckedSections
 		switch {
 		case changed:
 			report.Changed++

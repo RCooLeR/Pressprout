@@ -44,6 +44,9 @@ test("Network is independent of site permissions and preserves stale edits", {ti
         body:'<!doctype html><div id="fixture"></div><script type="module" src="/bundle.js"></script>'});
       if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript",body:outputFiles[0].text});
       if (url.pathname === "/api/v1/session/authenticator") return route.fulfill({json:{available:false,enabled:false}});
+      // An account without site permissions starts at its own profile.
+      if (url.pathname === "/api/v1/session/notifications") return route.fulfill({json:{available:false,version:0,recovery_address:false,notifications:[]}});
+      if (url.pathname.startsWith("/api/v1/session/")) return route.fulfill({json:{items:[]}});
       if (url.pathname === "/api/v1/types" || url.pathname === "/api/v1/content" || url.pathname === "/api/v1/content/filters") return route.fulfill({json:{items:[]}});
       if (url.pathname === provisionPath && request.method() === "POST") {
         const {key,...details} = request.postDataJSON();
@@ -91,7 +94,8 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     const button = name => page.getByRole("button",{name,exact:true});
     const field = name => page.getByLabel(name,{exact:true});
     await page.goto(origin);
-    await menuEntry(page, "Articles").waitFor();
+    await menuEntry(page, "Profile").waitFor();
+    assert.equal(await menuEntry(page, "Articles").count(),0);
     assert.equal(await menuEntry(page, "Network").count(),0);
     assert.equal(reads.length,0);
     await page.goto(origin+"?network=yes");
@@ -131,7 +135,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     await auditExpandedLayout(page, "Network populated directory");
     await button("Cancel").click();
     // Refresh the view to consume the page cursor supplied by the directory.
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "Profile");
     await openMenuEntry(page, "Network");
     await button("Show more sites").click();
     const secondRow = page.getByRole("listitem").filter({hasText:"Second site"});

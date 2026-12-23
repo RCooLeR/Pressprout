@@ -89,9 +89,24 @@ export function can(session: {capabilities?: readonly string[]} | null | undefin
   return !!session?.capabilities?.includes(capability);
 }
 
+/** Whether the session holds a capability for the whole site: a grant narrowed to a language does not. */
+export function canSiteWide(session: {capabilities?: readonly string[]; locale?: string} | null | undefined, capability: Capability): boolean {
+  return can(session, capability) && !session?.locale;
+}
+
 /** Whether the session can read and preview drafts: content, SEO and publishing include it. */
 export function readsDrafts(session: {capabilities?: readonly string[]} | null | undefined): boolean {
   return can(session, "content") || can(session, "seo") || can(session, "publish");
+}
+
+/** Whether the session manages public forms and their spam protection. */
+export function managesForms(session: {capabilities?: readonly string[]; locale?: string} | null | undefined): boolean {
+  return can(session, "settings") || canSiteWide(session, "forms");
+}
+
+/** Whether the session can list content types: draft readers, and those who manage types or public forms. */
+export function readsTypes(session: {capabilities?: readonly string[]; locale?: string} | null | undefined): boolean {
+  return readsDrafts(session) || managesForms(session);
 }
 
 export interface Session {

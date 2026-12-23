@@ -34,7 +34,7 @@ test("a saved article analyzes primary and related focus groups separately and r
       if (path === "/api/v1/session") return json({username:"reviewer", role:"editor",
         seo_preview:editable ? {title_pattern:"{title}", title_separator:"|", site_titles:{uk:"Сад",en:"Garden"},
           types:{article:{title_pattern:"{title} {sep} {site}",description:"Article summary"}},social_title:"Shared title"} : undefined,
-        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:[...(editable ? ["content","seo"] : [])]});
+        site_id:id(3), user_id:id(editable ? 4 : 5), public_origin:"https://public.example", capabilities:editable ? ["content","seo"] : ["publish"]});
       if (path === "/api/v1/types") return json({items:[type]});
       if (path === `/api/v1/types/${type.type_id}`) return json({version:1, definition:{...type,fields:[]}});
       if (path === "/api/v1/content" && new URL(request.url()).searchParams.get("state") === "redirect-destinations") {
@@ -48,6 +48,7 @@ test("a saved article analyzes primary and related focus groups separately and r
         article = {...article, ...changes, version:article.version+1, draft_revision:article.draft_revision+1};
         return json(article);
       }
+      if (path === articlePath + "/schedule") return route.fulfill({status:204});
       if (path === focusPath) {
         if (method === "GET") {
           reads.push(editable);
@@ -99,7 +100,7 @@ test("a saved article analyzes primary and related focus groups separately and r
     const translatedAnalysis = page.getByRole("region",{name:"Читабельність тексту",exact:true});
     await translatedAnalysis.getByText("Довгі абзаци (понад 100 слів)",{exact:true}).waitFor();
     assert.equal(await translatedAnalysis.locator("strong").textContent(),"п'ять ранків");
-    await page.getByRole("textbox",{name:"Текст матеріалу",exact:true}).fill(original);
+    await page.getByRole("textbox",{name:"Текст статті",exact:true}).fill(original);
     assert.equal(await translatedAnalysis.locator("q").count(),0);
     await page.getByRole("combobox",{name:"Мова інтерфейсу",exact:true}).selectOption("en");
     // The SEO checks count the primary phrase, so the editor reads the phrases with the article.
@@ -162,8 +163,8 @@ test("a saved article analyzes primary and related focus groups separately and r
     const primaryVariant = group("Основна фраза").getByRole("textbox", {name:"Варіант 1"});
     assert.equal(await primaryVariant.inputValue(), "м’якої води");
     assert.equal(await field("Пов’язана фраза 2").getAttribute("lang"), "uk");
-    assert.equal(await count("Основна фраза", "Заголовок матеріалу").innerText(), "2");
-    assert.equal(await count("Пов’язана фраза 2", "Заголовок матеріалу").innerText(), "1");
+    assert.equal(await count("Основна фраза", "Назва статті").innerText(), "2");
+    assert.equal(await count("Пов’язана фраза 2", "Назва статті").innerText(), "1");
     assert.deepEqual(reads, [true]);
     await button("Зберегти чернетку").click();
     await page.getByText("Чернетку збережено.", {exact:true}).waitFor();
@@ -226,14 +227,15 @@ test("a saved article analyzes primary and related focus groups separately and r
     await selector.waitFor();
     assert.equal(await selector.locator("option").count(), 20);
     const matches = large.getByRole("region", {name:"Збіги ключових фраз"});
+    await matches.locator("dl").first().waitFor();
     assert.equal(await matches.locator("dl").count(), 1);
-    assert.equal(await matches.getByText("Текст матеріалу", {exact:true}).locator("..").locator("dd").textContent(), "1");
+    assert.equal(await matches.getByText("Текст статті", {exact:true}).locator("..").locator("dd").textContent(), "1");
     await selector.press("End");
     const tail = large.getByRole("textbox", {name:"Пов’язана фраза 19", exact:true});
     assert.equal(await tail.inputValue(), longPhrase);
     assert.equal(await large.getByRole("textbox", {name:"Основна фраза"}).count(), 0);
     assert.equal(await matches.locator("dl[aria-label='Пов’язана фраза 19']").count(), 1);
-    assert.equal(await matches.getByText("Текст матеріалу", {exact:true}).locator("..").locator("dd").textContent(), "1");
+    assert.equal(await matches.getByText("Текст статті", {exact:true}).locator("..").locator("dd").textContent(), "1");
 
     const saveLarge = large.getByRole("button", {name:"Зберегти ключові фрази"});
     await tail.fill("ї".repeat(128) + "a");

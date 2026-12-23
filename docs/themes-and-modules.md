@@ -568,9 +568,9 @@ A built-in module ID is one word, such as `forms` or `headless-api`. A compiled 
 While a built-in module is off:
 
 - Every desk API operation of the module answers 404 `urn:pressprout:problem:module_disabled` before authentication, because the module is "not there". `x-pressprout-operation.module` in the [OpenAPI document](../internal/httpapi/openapi.json) names the module of each operation ([catalog](api-operation-catalog.md)).
-- Its public routes answer the same problem: announcements, consent and measurement, the headless API and `/llms.txt`, forms, downloads and discussion. The WordPress comment feed addresses stop redirecting while `import` or `discussion` is off. `/mcp`, `/oauth/*` and the agents' OAuth well-known documents follow `agents`.
+- Its public routes answer the same problem: announcements, consent and measurement, the headless API and `/llms.txt`, forms, downloads and discussion. Form definitions and discussions in the headless API need the `forms` or `discussion` module as well as `headless-api`. The WordPress comment feed addresses stop redirecting while `import` or `discussion` is off. `/mcp`, `/oauth/*` and the agents' OAuth well-known documents follow `agents`.
 - Its machine operations leave remote MCP tool lists, and an integration key's calls answer 404 `module_disabled` while `api-keys` is off. Storage refuses them for every credential.
-- Its commands refuse, its background jobs wait or skip, and its desk screens, menu entries and role capabilities are hidden. A role keeps the capability bits it already holds.
+- Its commands refuse, its background jobs wait or skip, a running `quality sweep --every` pauses and keeps its place, and its desk screens, menu entries and role capabilities are hidden. A role keeps the capability bits it already holds.
 - Its data stays, and backups include `module_states` like every table. Turning `agents` off also ends every live agent connection.
 
 A module that depends on another needs it on: turning `agents` on needs `api-keys`. The desk answers 409 `module-required` when a change would break a dependency or an active theme's requirement.

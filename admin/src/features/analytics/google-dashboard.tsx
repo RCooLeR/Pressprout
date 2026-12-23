@@ -1,12 +1,14 @@
 import {useEffect, useRef, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, can, errorText, type Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
 import {
   deleteProviderConnection,
   discoverGoogleProperties,
+  managesVisitorTags,
   readGoogleDashboard,
   runGooglePageSpeed,
   saveProviderConnection,
@@ -27,6 +29,8 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const canManage = can(session, "settings");
+  const managesTags = managesVisitorTags(session);
+  const tagsRun = moduleOn(session, "consent");
   const pct = (value: number) => formatPercent(value, locale);
   const decimal = (value: number) => new Intl.NumberFormat(locale, {maximumFractionDigits: 1}).format(value);
 
@@ -116,13 +120,13 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     return () => activeReport.current?.abort();
   }, [days]);
   useEffect(() => {
-    if (!canManage) return;
+    if (!managesTags) return;
     const controller = new AbortController();
     api<MeasurementSetting>("/measurement/settings", "GET", undefined, undefined, controller.signal).then(m => {
       if (!controller.signal.aborted) { setGASaved(m); setGAEnabled(m.enabled); setGAID(m.measurement_id); }
     }, () => {});
     return () => controller.abort();
-  }, [canManage]);
+  }, [managesTags]);
 
   const saveGoogleConn = async (startOAuthAfter = false) => {
     if (!data || savingConn) return;
@@ -259,7 +263,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
         <button type="button" className="rc-button" disabled={loading || refreshing} onClick={() => load(true)}>
           {refreshing ? t("Refreshing…") : t("Refresh data")}
         </button>
-        <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>
+        {managesTags && <a className="rc-button" href={deskHref("analytics/consent")}>{t("Manage services")}</a>}
       </div>}
     >
       {oauthConnected && connected && !data?.auth_failed && <Notice tone="success" dismissLabel={labels.dismiss}>{t("Google account connected. Choose “Discover properties & sites” below to pick your GA4 property and Search Console site.")}</Notice>}
@@ -294,7 +298,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
     {loading && !data && <p role="status">{t("Loading dashboard…")}</p>}
 
     {data && tab === "metrics" && <>
-      {!connected && <Notice tone="info">
+      {!connected && tagsRun && <Notice tone="info">
         {t("Your Google tags are active on the site, and Pressprout tracks consent and Google referrals below. Connect your Google account to see full GA4 and Search Console reports.")}{" "}
         <button type="button" className="rc-button" onClick={() => selectTab("services")}>{t("Connected services")}</button>
       </Notice>}
@@ -588,10 +592,10 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
           {data.connection.linked_services.map(tag => <li key={tag.id}>
             <strong>{tag.name}</strong>
             <code lang="en">{tag.tag_id || "—"}</code>
-            <span className={`ps-consent-chip ${tag.enabled ? "is-on" : "is-off"}`}>{tag.enabled ? t("Enabled") : t("Paused")}</span>
+            <span className={`ps-consent-chip ${tag.enabled && tagsRun ? "is-on" : "is-off"}`}>{tag.enabled && tagsRun ? t("Enabled") : t("Paused")}</span>
           </li>)}
         </ul> : <p className="ps-muted">{t("No Google tags declared yet.")}</p>}
-        {canManage && gaSaved && <FormTable>
+        {managesTags && gaSaved && <FormTable>
           <FormTableRow label="Google Analytics 4">
             {control => <label className="ps-an-switch">
               <input {...control} type="checkbox" className="form-check-input" checked={gaEnabled} disabled={gaSaving} onChange={e => setGAEnabled(e.target.checked)}/>
@@ -602,7 +606,7 @@ export function GoogleDashboard({session, refreshSession}: {session: Session; re
             {control => <input {...control} className="form-control" lang="en" value={gaID} disabled={gaSaving} placeholder="G-XXXXXXXXXX" onChange={e => setGAID(e.target.value)}/>}
           </FormTableRow>
         </FormTable>}
-        {canManage && gaSaved && <FormActions>
+        {managesTags && gaSaved && <FormActions>
           <button type="button" className="rc-button" disabled={gaSaving} onClick={() => void saveGA4Tag()}>{t("Save GA4 tag")}</button>
           <a className="rc-button" href={deskHref("analytics/consent")}>{t("Open services & consent")}</a>
         </FormActions>}

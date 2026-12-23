@@ -26,7 +26,9 @@ const generalRequest = settingsRequest<GeneralReceipt>(generalPath);
 // and structured data use (saved with Reading settings), and the administration email, time zone,
 // date and time formats and week start (GET/PUT /site/general). One Save button stores both.
 // Languages and the homepage belong to Reading settings.
-export function GeneralSettings({session, onDirty, onBusy}: {session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void}) {
+export function GeneralSettings({session, onDirty, onBusy, refreshSession}: {
+  session: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; refreshSession: () => Promise<void>;
+}) {
   const t = useMessages(settingsMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -36,7 +38,14 @@ export function GeneralSettings({session, onDirty, onBusy}: {session: Session; o
   useEffect(() => onBusy(profileBusy || timeBusy), [onBusy, profileBusy, timeBusy]);
   const form = useVersionedForm<ReadingReceipt, Draft>({request, toDraft, fingerprint, onDirty: setProfileDirty, onBusy: setProfileBusy,
     isConflict: isVersionConflict});
-  const time = useVersionedForm<GeneralReceipt, GeneralDraft>({request: generalRequest, toDraft: toGeneralDraft, fingerprint: generalFingerprint,
+  // The desk shows times in the zone its session carries, so a saved change reads the session again
+  // before the form continues. The settings are saved even when that read fails.
+  const timeRequest: typeof generalRequest = async (method, body, version, signal) => {
+    const receipt = await generalRequest(method, body, version, signal);
+    if (method === "PUT") await refreshSession().catch(() => {});
+    return receipt;
+  };
+  const time = useVersionedForm<GeneralReceipt, GeneralDraft>({request: timeRequest, toDraft: toGeneralDraft, fingerprint: generalFingerprint,
     onDirty: setTimeDirty, onBusy: setTimeBusy, isConflict: isVersionConflict});
   const {saved, draft, latest} = form;
   const [code, setCode] = useState("");

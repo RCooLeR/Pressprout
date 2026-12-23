@@ -74,7 +74,7 @@ backups may contain the original signing secrets.
 
 Subscribe external services (CI/CD rebuilds, edge cache purgers, Slack/Discord bots, CRMs) to Pressprout lifecycle events (`content.published`, `content.unpublished`, `form.submitted`, `comment.created`, etc.):
 - **HMAC-SHA256 request signing** with per-webhook secret verification headers
-- The `webhooks` queue makes up to five attempts for real events and three for explicit tests, with exponential backoff. Each attempt appears in `outbound_webhook_deliveries`. Deduplicate by `X-Pressprout-Delivery` because a lost acknowledgement can cause a repeat delivery. Retries follow URL corrections and skip disabled hooks or events that the hook no longer subscribes to. Explicit tests bypass the event filter.
+- The `webhooks` queue makes up to five attempts for real events and three for explicit tests, with exponential backoff. Each attempt appears in `outbound_webhook_deliveries`. If the receiver accepted a request but its history row could not be saved, the job completes without sending again and its attempt in **Tools › Queue** shows `delivery_unrecorded`. Deduplicate by `X-Pressprout-Delivery` because a lost acknowledgement can cause a repeat delivery. Retries follow URL corrections and skip disabled hooks or events that the hook no longer subscribes to. Explicit tests bypass the event filter.
 - 1-click **Send test delivery** directly from the Desk.
 
 ![Tools Webhooks Screen](../assets/screenshots/desk-webhooks.png)
@@ -84,7 +84,7 @@ Create public contact, lead-gen, feedback, or custom module forms visually witho
 - Configure typed fields (text, email, textarea, select, checkbox, hidden), validation constraints, spam/rate limits, and CORS origins (`--public-form-origin`)
 - Attach **Form notification actions** (email recipients or compiled-module Go `ActionSpec` handlers)
 - Require a **Google reCAPTCHA v2** check on every public form (**Spam protection**): the site key is set here, the secret stays in a server file (`--recaptcha-secret-file`), visitors load the check only when they start it, and submissions are refused whenever the check cannot be verified ([details](../platform-services.md#recaptcha-for-public-forms))
-- Review, filter, and export submissions inside the Desk.
+- Review submissions inside the Desk under **Contributions**: filter them by form and site date, and export every match as CSV. The editorial API does the same (`GET /api/v1/form-submissions.csv`); an account narrowed to a language gets only that language
 
 ![Tools Form Builder Screen](../assets/screenshots/desk-form-builder.png)
 
@@ -105,6 +105,8 @@ Filter the site's audit entries by action. Use **Load more** for older entries. 
 ---
 
 ## 6. First-Party Analytics & Regional Consent (`analytics` & `consent`)
+
+Reports of linked providers, such as Google and Microsoft, stay available while either **Analytics** or **Consent** is on. Visitor tags and declared services need **Consent**.
 
 The Google dashboard reuses a PageSpeed report only for the same address and device. A manual test shows its results in the current view and leaves the configured dashboard cache alone. Refreshing Google credentials preserves the settings version. Changes and disconnects during a refresh take precedence.
 

@@ -1,4 +1,4 @@
-import {can} from "../../api";
+import {can, readsDrafts} from "../../api";
 import {ContentPromotionDesk} from "../../content-promotion";
 import {moduleOn} from "../../desk/modules";
 import {discussionMessages, PendingDiscussion} from "../../discussion";
@@ -13,7 +13,7 @@ export const contentFeature = defineDeskFeature({
   key: "content",
   screens: [
     {id: articlesScreen, path: "articles", aliases: [""], prefix: true, title: deskMessage(workspaceMessages, "Articles"),
-      visible: () => true, keepsArticle: true, render: () => <ArticlesScreen/>},
+      visible: readsDrafts, keepsArticle: true, render: () => <ArticlesScreen/>},
     {id: "pending-comments", path: "pending-comments", title: deskMessage(discussionMessages, "Pending comments"),
       visible: session => can(session, "discussion") && moduleOn(session, "discussion"), render: ({location}) => <PendingDiscussion query={location.query}/>},
     {id: "packages", path: "packages", title: deskMessage(workspaceMessages, "Content packages"), visible: session => can(session, "content"),

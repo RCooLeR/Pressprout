@@ -98,6 +98,11 @@ test("publishing desk keeps rights usage and replacement in the selected stage",
 
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await openReport();
+    // The report opens with the next 30 days of the draft stage.
+    await page.getByText("Loading expiration report…", {exact: true}).waitFor({state: "detached"});
+    const [opening] = reportQueries.splice(0);
+    assert.equal(opening.scope, "draft");
+    assert.equal(Date.parse(opening.to) - Date.parse(opening.from), 30 * 24 * 60 * 60 * 1000);
     await page.getByLabel("From (UTC, inclusive)").fill("2027-03-01T00:00");
     await page.getByLabel("Until (UTC, exclusive)").fill("2027-04-01T00:00");
     await page.getByLabel("Filter by territory").fill("us");

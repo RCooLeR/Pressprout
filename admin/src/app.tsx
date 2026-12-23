@@ -1,6 +1,6 @@
 import {Fragment, useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
-import {api, APIError, errorText, sessionExpired} from "./api";
+import {api, APIError, can, errorText, sessionExpired} from "./api";
 import type {Session} from "./api";
 import {ConfirmRecoveryEmail, RecoveryRequest, ResetPassword, takeRecoveryEmailLink, takeResetLink, useRecoveryEnabled} from "./account-recovery";
 import {accountMessages, isAccountMessage} from "./account-messages";
@@ -8,6 +8,7 @@ import {DeskLanguageSelect, useDeskLanguage, useDocumentTitle, useMessages} from
 import {Brand} from "./desk-brand";
 import {DeskThemeToggle} from "./desk-theme";
 import {setDeskTimeZone} from "./desk-time";
+import {setSiteLocalesReadable} from "./hooks/use-site-locales";
 import {openSignInURL, reservePassiveSignIn} from "./passive-sign-in";
 
 const brand = <>
@@ -192,6 +193,7 @@ export function App({initialResetLink, initialConfirmLink, initialProblem, initi
   const [session, setSession] = useState<Session | null>();
   // Every screen shows times in the site's zone from General settings.
   setDeskTimeZone(session?.site_dates?.time_zone);
+  setSiteLocalesReadable(can(session, "settings"));
   const [problem, setProblem] = useState(initialProblem);
   const [workspace, setWorkspace] = useState<typeof import("./workspace") | null>();
   const [reset, setReset] = useState({link: initialResetLink, revision: 0});

@@ -175,7 +175,7 @@ test("Arabic key controls retain RTL layout and keyboard access on mobile",{time
     await page.addInitScript(()=>localStorage.setItem("pressprout.desk.language","ar"));
     await page.route(origin+"/api/v1/session/integration-keys**",route=>route.fulfill({json:{available:true,items:[],limits}}));
     await page.goto(origin+"/admin/integration-keys");
-    await page.getByRole("heading",{name:catalog["Integration keys"],exact:true}).waitFor();
+    await page.getByRole("heading",{name:catalog["Integration keys"],exact:true,level:1}).waitFor();
     assert.equal(await page.locator("html").getAttribute("dir"),"rtl");
     await page.getByRole("button",{name:catalog["Create key"],exact:true}).focus();await page.keyboard.press("Enter");
     const form=page.locator("main form");

@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"context"
-	"net/http"
-	"net/url"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/formservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
+	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -28,15 +28,15 @@ func (a *API) authorityFormSubmission(w http.ResponseWriter, r *http.Request, au
 	if op == "listFormSubmissions" {
 		query, parseErr := url.ParseQuery(r.URL.RawQuery)
 		if parseErr != nil || len(r.URL.RawQuery) > 512 {
-			problem(w, http.StatusBadRequest, "query", "Invalid pagination query.")
+			problem(w, http.StatusBadRequest, "query", "Invalid filter or pagination query.")
 			return
 		}
-		after, limit, parseErr := formservice.ParsePage(query)
+		page, parseErr := formservice.ParsePage(query)
 		if parseErr != nil {
-			problem(w, http.StatusBadRequest, "query", "Invalid pagination query.")
+			problem(w, http.StatusBadRequest, "query", "Invalid filter or pagination query.")
 			return
 		}
-		result, err = formservice.List(r.Context(), a.store, authority, after, limit)
+		result, err = formservice.List(r.Context(), a.store, authority, page)
 	} else if op == "getFormSubmission" {
 		if r.URL.RawQuery != "" || r.URL.ForceQuery {
 			problem(w, http.StatusBadRequest, "query", "Form submission detail does not accept query parameters.")

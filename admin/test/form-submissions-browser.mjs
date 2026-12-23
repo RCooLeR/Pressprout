@@ -40,8 +40,11 @@ test("contribution review paginates privately and hands draft creation to the ar
       if (path === "/api/v1/types") return route.fulfill({json:{items:[type]}});
       if (path === "/api/v1/types/" + type.type_id) return route.fulfill({json:{version:1, definition:{...type, fields:[]}}});
       if (path === "/api/v1/content/" + id) return route.fulfill({json:article});
+      if (path === "/api/v1/forms") return route.fulfill({json:url.searchParams.has("after")
+        ? {items:[{key:"visit", title:"Garden visit"}]} : {items:[{key:"essay", title:"Reader essays"}], next_cursor:"essay"}});
       if (path === endpoint) {
-        listReads.push({account, after:url.searchParams.get("after")});
+        listReads.push({account, after:url.searchParams.get("after"), query:url.search});
+        if (url.searchParams.get("form_key") === "visit") return route.fulfill({json:{items:[]}});
         return route.fulfill({json:url.searchParams.has("after")
           ? {items:[second]} : {items:[first], next_cursor:cursor}});
       }
@@ -73,7 +76,8 @@ test("contribution review paginates privately and hands draft creation to the ar
     await Promise.all([editor.goto(origin + "/admin/"), reviewer.goto(origin + "/admin/"), unrelated.goto(origin + "/admin/")]);
     await heading(unrelated, "Articles").waitFor();
     assert.equal(await button(unrelated, "Contributions").count(), 0);
-    assert.deepEqual(listReads, []);
+    // A reviewer with nothing but Forms opens the desk on this screen; the other accounts have not asked for it.
+    assert.deepEqual(listReads.filter(read => read.account !== "reviewer"), []);
 
     await openMenuEntry(reviewer, "Contributions");
     await reviewer.getByRole("button", {name:/pinned/}).click();
@@ -82,6 +86,24 @@ test("contribution review paginates privately and hands draft creation to the ar
     await reviewer.getByText(privateText, {exact:true}).waitFor();
     assert.equal(await reviewer.locator("img").count(), 0);
     assert.equal(await button(reviewer, "Create draft").count(), 0);
+    await reviewer.getByRole("definition").filter({hasText:"Reader essays"}).waitFor();
+
+    // The export takes the same filters as the list. Through is the last day shown, so the server gets the day after it.
+    const exportLink = reviewer.getByRole("link", {name:"Export CSV", exact:true});
+    assert.equal(await exportLink.getAttribute("href"), endpoint + ".csv");
+    await reviewer.getByRole("combobox", {name:/^Form/}).selectOption({label:"Garden visit"});
+    await reviewer.getByText("No contributions match these filters.", {exact:true}).waitFor();
+    assert.equal(await exportLink.count(), 0);
+    await button(reviewer, "Clear filters").click();
+    await reviewer.getByRole("button", {name:/pinned/}).waitFor();
+    assert.equal(await button(reviewer, "Clear filters").count(), 0);
+    await reviewer.getByRole("combobox", {name:/^Form/}).selectOption({label:"Reader essays"});
+    await reviewer.getByLabel("From", {exact:true}).fill("2026-11-20");
+    await reviewer.getByLabel("Through", {exact:true}).fill("2026-11-30");
+    await exportLink.and(reviewer.locator("[href*=end]")).waitFor();
+    const filters = "form_key=essay&start=2026-11-20&end=2026-12-01";
+    assert.equal(await exportLink.getAttribute("href"), endpoint + ".csv?" + filters);
+    assert.equal(listReads.at(-1).query, "?" + filters + "&limit=30");
 
     await openMenuEntry(editor, "Contributions");
     await button(editor, "Load more").click();
@@ -93,13 +115,13 @@ test("contribution review paginates privately and hands draft creation to the ar
     await editor.getByLabel("Interface language").selectOption("uk");
     await heading(editor, "Надіслані поля").waitFor();
     assert.equal(await editor.locator("html").getAttribute("lang"), "uk");
-    await editor.getByRole("textbox", {name:"Заголовок", exact:true}).fill(article.title);
+    await editor.getByRole("textbox", {name:"Назва", exact:true}).fill(article.title);
     await editor.getByRole("textbox", {name:"Слаг", exact:true}).fill(article.slug);
     await editor.getByRole("textbox", {name:"Мова вмісту", exact:true}).fill(article.locale);
     await button(editor, "Створити чернетку").click();
     await editor.getByRole("alert").filter({hasText:"Не вдалося створити чернетку."}).waitFor();
     await button(editor, "Створити чернетку").click();
-    await heading(editor, "Редагувати статтю").waitFor();
+    await heading(editor, "Редагувати: Article").waitFor();
     assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     const body = {title:article.title, slug:article.slug, locale:article.locale};
     assert.deepEqual(draftWrites, [{method:"POST", body}, {method:"POST", body}]);
@@ -107,7 +129,7 @@ test("contribution review paginates privately and hands draft creation to the ar
     await button(editor, "Завантажити ще").click();
     await editor.getByRole("button", {name:/legacy/}).click();
     await button(editor, "Відкрити статтю").click();
-    await heading(editor, "Редагувати статтю").waitFor();
+    await heading(editor, "Редагувати: Article").waitFor();
     assert.equal(await editor.getByRole("textbox", {name:"Назва", exact:true}).inputValue(), article.title);
     assert.equal(draftWrites.length, 2);
   } finally {

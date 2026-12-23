@@ -5,17 +5,19 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"github.com/RCooLeR/Pressprout/internal/formservice"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"net/url"
-	"github.com/RCooLeR/Pressprout/internal/formservice"
-	"github.com/RCooLeR/Pressprout/internal/storage"
 	"strconv"
 )
 
 type formSubmissionInput struct {
 	FormKey string  `json:"form_key"`
 	ID      string  `json:"submission_id"`
+	Start   *string `json:"start"`
+	End     *string `json:"end"`
 	After   *string `json:"after"`
 	Limit   *int    `json:"limit"`
 }
@@ -24,7 +26,13 @@ func formSubmissionFields(op string) (map[string]any, []string) {
 	if op == "getFormSubmission" {
 		return map[string]any{"form_key": map[string]any{"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"}, "submission_id": map[string]any{"type": "string", "format": "uuid"}}, []string{"form_key", "submission_id"}
 	}
-	return map[string]any{"after": map[string]any{"type": "string", "maxLength": 134}, "limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 100}}, nil
+	return map[string]any{
+		"form_key": map[string]any{"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+		"start":    map[string]any{"type": "string", "format": "date", "description": "First site date to include."},
+		"end":      map[string]any{"type": "string", "format": "date", "description": "First site date to leave out."},
+		"after":    map[string]any{"type": "string", "maxLength": 134},
+		"limit":    map[string]any{"type": "integer", "minimum": 1, "maximum": 100},
+	}, nil
 }
 
 func parseFormSubmissionInput(op string, raw []byte) (formSubmissionInput, error) {
@@ -57,6 +65,8 @@ func parseFormSubmissionInput(op string, raw []byte) (formSubmissionInput, error
 		if _, ok := formservice.ParseTarget(in.FormKey, in.ID); !ok {
 			return in, storage.ErrInvalid
 		}
+	} else if _, ok := members["form_key"]; ok && in.FormKey == "" {
+		return in, storage.ErrInvalid
 	}
 	return in, nil
 }
@@ -73,17 +83,22 @@ func (s *Server) formSubmissionTool(ctx context.Context, remote caller, op strin
 	var result formservice.Result
 	if op == "listFormSubmissions" {
 		values := url.Values{}
-		if in.After != nil {
-			values.Set("after", *in.After)
+		if in.FormKey != "" {
+			values.Set("form_key", in.FormKey)
+		}
+		for name, value := range map[string]*string{"start": in.Start, "end": in.End, "after": in.After} {
+			if value != nil {
+				values.Set(name, *value)
+			}
 		}
 		if in.Limit != nil {
 			values.Set("limit", strconv.Itoa(*in.Limit))
 		}
-		after, limit, parseErr := formservice.ParsePage(values)
+		page, parseErr := formservice.ParsePage(values)
 		if parseErr != nil {
-			return toolFailure("Invalid form submission pagination."), nil
+			return toolFailure("Invalid form submission filter or pagination."), nil
 		}
-		result, err = formservice.List(ctx, s.Store, authority, after, limit)
+		result, err = formservice.List(ctx, s.Store, authority, page)
 	} else {
 		result, err = formservice.Read(ctx, s.Store, authority, in.FormKey, uuid.MustParse(in.ID))
 	}

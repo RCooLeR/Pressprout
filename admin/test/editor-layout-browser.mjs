@@ -27,7 +27,7 @@ test("Classic article composition uses the available desktop width and stacks re
       const reply=json=>route.fulfill({json});
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path==="/bundle.js") return route.fulfill({contentType:"text/javascript",body:javascript});
-      if (path==="/api/v1/session") return reply({username:"author",role:"publisher",capabilities:["content","publish"],public_origin:"https://public.example"});
+      if (path==="/api/v1/session") return reply({username:"author",role:"publisher",capabilities:["content","publish"],can_preview:true,public_origin:"https://public.example"});
       if (path==="/api/v1/types") return reply({items:[type]});
       if (path==="/api/v1/types/"+type.type_id) return reply({version:1,definition:{...type,namespace:"core",fields:[]}});
       if (path==="/api/v1/content" || path==="/api/v1/content/"+contentID) {
@@ -44,7 +44,8 @@ test("Classic article composition uses the available desktop width and stacks re
     const button=name=>page.getByRole("button",{name,exact:true});
     const field=name=>page.getByRole("textbox",{name,exact:true});
     await page.goto(origin+"/admin/");
-    await button("New article").click();
+    // An empty library repeats the header's button in its list.
+    await button("New article").first().click();
     const title=field("Title");
     const longTitle="A descriptive article title that remains readable on a narrow phone screen without overflowing the document";
     await title.fill(longTitle);
@@ -154,7 +155,8 @@ test("Classic article composition uses the available desktop width and stacks re
     assert.equal(await field("Article body").innerText(),bodyText);
     await page.locator(".ps-desk-language select").selectOption("uk");
     const rail=page.locator(".ps-publish-box");
-    const publishNow=rail.getByRole("button",{name:"Опублікувати",exact:true});
+    // The published revision is the current draft, so the button updates it.
+    const publishNow=rail.getByRole("button",{name:"Оновити",exact:true});
     await publishNow.waitFor();
     for (const width of [2400,360]) {
       await page.setViewportSize({width,height:1000});
@@ -163,7 +165,7 @@ test("Classic article composition uses the available desktop width and stacks re
       const removals=await rail.locator(".ps-publish-removals").boundingBox();
       const primary=await publishNow.boundingBox();
       assert.ok(preview.x>=save.x+save.width && preview.y<save.y+save.height,"translated draft and preview actions share a row");
-      assert.ok(primary.x>=removals.x+removals.width && primary.y<removals.y+removals.height,"Publish stays to the right of removal actions");
+      assert.ok(primary.x>=removals.x+removals.width && primary.y<removals.y+removals.height,"Update stays to the right of removal actions");
     }
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}

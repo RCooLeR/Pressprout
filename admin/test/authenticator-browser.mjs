@@ -84,7 +84,7 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
       case "/api/v1/session/authenticator":
         if (method === "GET") return route.fulfill({json: {available: true, enabled}});
         enableRequests.push(request.postDataJSON());
-        if (enableRequests.length === 1) return route.fulfill({status: 401, json: {title: "Sign in with a valid account."}});
+        if (enableRequests.length === 1) return route.fulfill({status: 403, json: {type: "urn:pressprout:problem:password-check", title: "Check your password and authenticator code and try again."}});
         if (enableRequests.length === 2) return route.fulfill({status: 410, json: {type: "urn:pressprout:problem:authenticator-setup-expired"}});
         enabled = true;
         signedIn = false;
@@ -116,8 +116,9 @@ test("the Desk enrolls an authenticator without resending the seed, then prompts
     await field("Password").fill("local test password");
     await field("Authenticator code").fill("010203");
     await button("Enable authenticator").click();
-    await page.getByRole("alert").filter({hasText: "Sign in with a valid account."}).waitFor();
+    await page.getByRole("alert").filter({hasText: "Check your password and authenticator code and try again."}).waitFor();
     await page.getByText(setup.secret).waitFor();
+    assert.equal(await field("Password").inputValue(), "");
     await field("Password").fill("local test password");
     await field("Authenticator code").fill("020304");
     await button("Enable authenticator").click();

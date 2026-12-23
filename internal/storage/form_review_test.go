@@ -2,13 +2,114 @@ package storage
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 )
+
+func TestFormReceiptFilterContract(t *testing.T) {
+	ctx, s, _, _ := contractStore(t, false)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	site, typ, field := uuid.New(), uuid.New(), uuid.New()
+	owner := OperationAuthority(analyticsOperationSession(t, s, site, "owner", UserGrant{Role: "admin"}, true))
+	reviewer := OperationAuthority(analyticsOperationSession(t, s, site, "reviewer", UserGrant{Role: "editor", Locale: "en"}, false))
+	settings := DefaultSiteGeneralSettings()
+	settings.TimeZone = "Europe/Kyiv"
+	_, err := s.SaveSiteGeneral(ctx, site, 0, settings)
+	must(err)
+	must(s.ProvisionType(ctx, TypeDefinition{SiteID: site, TypeID: typ, Namespace: "forms", Key: "visits", Label: "Visits",
+		Fields: []FieldDefinition{{ID: field, Key: "count", Label: "Count", Kind: "integer", Required: true}}}))
+	id := func(last byte) uuid.UUID { return uuid.UUID{15: last} }
+	for form, locale := range map[string]string{"garden": "en", "sad": "uk"} {
+		_, err := s.SaveForm(ctx, site, 0, FormDefinition{Key: form, Title: form, Locale: locale, TypeID: typ, Enabled: true, FieldIDs: []uuid.UUID{field}})
+		must(err)
+		// 25 October 2026 has 25 hours in Kyiv: it runs from 21:00 to 22:00 UTC.
+		for i, at := range []string{"2026-10-24T20:59:59.999999Z", "2026-10-24T21:00:00Z", "2026-10-25T21:59:59.999999Z", "2026-10-25T22:00:00Z"} {
+			_, err := s.SubmitForm(ctx, site, form, 1, id(byte(i+1)), map[uuid.UUID]string{field: "1"})
+			must(err)
+			created, err := time.Parse(time.RFC3339Nano, at)
+			must(err)
+			_, err = s.db.ExecContext(ctx, s.bind("UPDATE form_submissions SET created_at=? WHERE site_id=? AND form_key=? AND submission_id=?"),
+				created, s.id(site), form, s.id(id(byte(i+1))))
+			must(err)
+		}
+	}
+	for _, tc := range []struct {
+		name             string
+		by               OperationAuthority
+		form, start, end string
+		want             []string
+	}{
+		{"everything", owner, "", "", "", []string{"garden 1", "garden 2", "garden 3", "garden 4", "sad 1", "sad 2", "sad 3", "sad 4"}},
+		{"one form", owner, "sad", "", "", []string{"sad 1", "sad 2", "sad 3", "sad 4"}},
+		{"a site day with a clock change", owner, "", "2026-10-25", "2026-10-26", []string{"garden 2", "garden 3", "sad 2", "sad 3"}},
+		{"from a day", owner, "garden", "2026-10-26", "", []string{"garden 4"}},
+		{"before a day", owner, "garden", "", "2026-10-25", []string{"garden 1"}},
+		{"the reviewer's language", reviewer, "", "2026-10-25", "2026-10-26", []string{"garden 2", "garden 3"}},
+		{"a form in another language", reviewer, "sad", "", "", nil},
+		{"an unknown form", owner, "orchard", "", "", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			filter, err := s.FormReceiptPeriod(ctx, site, tc.form, tc.start, tc.end)
+			must(err)
+			// Pages of three cross the border between the forms.
+			var listed, read []string
+			for after := (*FormReceiptCursor)(nil); ; {
+				page, _, err := s.ReadOperationFormReceipts(ctx, tc.by, filter, after, 3)
+				must(err)
+				for _, rec := range page {
+					listed = append(listed, rec.FormKey+" "+string('0'+rune(rec.ID[15])))
+				}
+				if len(page) < 3 {
+					break
+				}
+				after = &FormReceiptCursor{FormKey: page[2].FormKey, ID: page[2].ID}
+			}
+			for after := (*FormReceiptCursor)(nil); ; {
+				page, _, err := s.ReadOperationFormSubmissions(ctx, tc.by, filter, after, 3)
+				must(err)
+				for _, rec := range page {
+					read = append(read, rec.FormKey+" "+string('0'+rune(rec.ID[15])))
+					if len(rec.Values) != 1 || len(rec.Fields) != 1 || rec.Fields[0].Label != "Count" {
+						t.Fatalf("submission without its fields: %+v", rec)
+					}
+				}
+				if len(page) < 3 {
+					break
+				}
+				after = &FormReceiptCursor{FormKey: page[2].FormKey, ID: page[2].ID}
+			}
+			if !slices.Equal(listed, tc.want) || !slices.Equal(read, tc.want) {
+				t.Fatalf("listed %v and read %v, want %v", listed, read, tc.want)
+			}
+		})
+	}
+	if _, err := s.FormReceiptPeriod(ctx, site, "", "2026-10-26", "2026-10-26"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty period: %v", err)
+	}
+
+	// A file prepared before the account changed is not released.
+	_, release, err := s.ReadOperationFormSubmissions(ctx, reviewer, FormReceiptFilter{}, nil, 3)
+	must(err)
+	must(s.FenceFormReviewRelease(ctx, release))
+	must(s.ChangeSiteUserGrant(ctx, site, "reviewer", UserGrant{Role: "translator", Locale: "en"}))
+	if err := s.FenceFormReviewRelease(ctx, release); err == nil {
+		t.Fatal("a changed grant released the export")
+	}
+	if _, _, err := s.ReadOperationFormSubmissions(ctx, reviewer, FormReceiptFilter{}, nil, 3); err == nil {
+		t.Fatal("a changed grant read another page")
+	}
+}
 
 func TestFormReceiptReviewAndPromotionContract(t *testing.T) {
 	ctx, s, engine, dsn := contractStore(t, false)

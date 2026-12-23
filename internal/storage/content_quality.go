@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 var ErrQualityForbidden = errors.New("content quality action is forbidden")
@@ -140,9 +142,10 @@ func qualityCandidates(in QualityCheck) (map[string]map[string]QualityCandidate,
 		}
 		findings := rules[candidate.Rule]
 		if findings == nil {
-			// A temporary failure at one URL does not invalidate a definite
-			// 404 at another. Partial checks may update observed occurrences.
-			if candidate.Rule != "broken_local_link" || len(observed) != 0 {
+			// A temporary failure at one URL or an unread section does not
+			// invalidate a definite finding elsewhere. Partial checks may
+			// update observed occurrences.
+			if (candidate.Rule != "broken_local_link" && candidate.Rule != "missing_alt") || len(observed) != 0 {
 				continue
 			}
 			findings = make(map[string]QualityCandidate)
@@ -188,6 +191,9 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, err := s.qualityGrant(ctx, tx, in.SiteID, in.ActorID)
 		if err != nil {
+			return err
+		}
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
 			return err
 		}
 		item, err := s.lockPublicationVersion(ctx, tx, PublicationChange{SiteID: in.SiteID, ContentID: in.ContentID, ActorID: in.ActorID}, true)

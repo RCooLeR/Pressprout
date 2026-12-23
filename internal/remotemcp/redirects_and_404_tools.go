@@ -46,11 +46,11 @@ func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant ca
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Limit int `json:"limit"`
 			}](req.Params.Arguments, 512)
 			if !ok {
-				in.Limit = 100
+				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
 				in.Limit = 100

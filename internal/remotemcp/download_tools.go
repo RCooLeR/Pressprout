@@ -57,7 +57,7 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 			if !allowed(ctx, true) {
 				return toolFailure("Creating a bundle requires downloads and media access."), nil
 			}
-			file, err := downloads.CreateBundle(ctx, s.PrivateFilesDir, s.Store, s.Site, in.Name, in.Versions, nil)
+			file, err := downloads.CreateBundle(ctx, s.PrivateFilesDir, s.Store, s.Site, in.Name, in.Versions, s.DownloadMirror)
 			if err != nil {
 				return toolFailure("Could not create ZIP. Check the .zip name, file availability, total size and distinct filenames."), nil
 			}

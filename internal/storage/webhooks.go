@@ -430,15 +430,17 @@ func (s *Store) DeleteWebhook(ctx context.Context, siteID, webhookID uuid.UUID) 
 	})
 }
 
-// RecordWebhookDelivery logs one outbound HTTP webhook attempt outcome.
+// RecordWebhookDelivery logs one outbound HTTP webhook attempt outcome. A caller
+// that sets DeliveryID can repeat an uncertain write without a second row.
 func (s *Store) RecordWebhookDelivery(ctx context.Context, siteID uuid.UUID, d OutboundWebhookDelivery) error {
 	if len(d.ErrorDetail) > 512 {
 		d.ErrorDetail = d.ErrorDetail[:512]
 	}
-	if d.DeliveryID == uuid.Nil {
+	repeatable := d.DeliveryID != uuid.Nil
+	if !repeatable {
 		d.DeliveryID = uuid.New()
 	}
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
@@ -450,6 +452,10 @@ func (s *Store) RecordWebhookDelivery(ctx context.Context, siteID uuid.UUID, d O
 			d.StatusCode, d.DurationMS, d.Outcome, d.ErrorDetail, now)
 		return err
 	})
+	if repeatable && uniqueViolation(err) {
+		return nil
+	}
+	return err
 }
 
 // ListWebhookDeliveries returns recent delivery attempts for one webhook.

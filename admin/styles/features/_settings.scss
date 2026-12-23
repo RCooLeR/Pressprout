@@ -681,7 +681,8 @@
   .ps-network-empty { color: var(--ps-muted); }
   .ps-network-name { font-size: 1rem; }
   .ps-network-links { margin-top: .4rem; }
-  .ps-network-links .rc-button { white-space: normal; text-align: start; max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere; }
+  // Buttons carry the site's name, which can be longer than a phone is wide.
+  .ps-network-sites :is(.rc-button, .ps-link-button) { white-space: normal; text-align: start; max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere; }
   .ps-network-directory {
     padding: 1rem;
     border: 1px solid var(--ps-border);
@@ -773,5 +774,6 @@
     .ps-redirect-destination { grid-row: auto; }
     .ps-redirect-submit .btn { flex: 1 1 auto; }
     .ps-tool-box-body { padding: .75rem; }
+    .ps-tools-screen .ps-button-group .rc-button { white-space: normal; max-inline-size: 100%; text-align: start; }
   }
 }

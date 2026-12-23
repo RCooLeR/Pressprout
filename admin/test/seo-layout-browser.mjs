@@ -30,7 +30,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
   const browser=await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
     // "editor" edits content and SEO, "author" content only, "viewer" neither.
-    async function open(editable=true, capabilities=editable ? ["content","seo"] : []) {
+    async function open(editable=true, capabilities=editable ? ["content","seo"] : ["publish"]) {
       const context=await browser.newContext({locale:"en-US",viewport:{width:1440,height:1100}});
       await context.route(origin+"/**",route=>{
         const request=route.request(),path=new URL(request.url()).pathname;
@@ -49,6 +49,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
           if(request.method()!=="GET")draftWrites.push(request.postDataJSON());
           return route.fulfill({json:article});
         }
+        if(path.endsWith("/schedule"))return route.fulfill({status:204});
         return route.fulfill({json:{items:[],layouts:[]}});
       });
       const page=await context.newPage();page.setDefaultTimeout(5_000);
@@ -67,6 +68,11 @@ test("SEO keeps phrase actions and real results together across widths and owns 
     const phrase=group.getByRole("textbox",{name:"Primary phrase",exact:true});
     const button=name=>page.getByRole("button",{name,exact:true});
     const metric=label=>group.locator("dl > div").filter({has:page.getByText(label,{exact:true})}).locator("dd");
+    // Both boxes come from one frame: results that arrive late still move the row down the page.
+    async function rowBoxes(field,action) {
+      const actionElement=await action.elementHandle();
+      return field.evaluate((input,button)=>[input,button].map(element=>element.getBoundingClientRect().toJSON()),actionElement);
+    }
     async function capture(state,width) {
       await page.setViewportSize({width,height:1100});
       const measurement=await seo.evaluate(element=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,
@@ -74,7 +80,7 @@ test("SEO keeps phrase actions and real results together across widths and owns 
         openPanels:[...element.querySelectorAll("details")].map(panel=>({title:panel.querySelector("summary")?.textContent,open:panel.open}))}));
       assert.ok(measurement.documentWidth<=width+1);
       assert.ok(measurement.phraseWidth<650,"a phrase field has a readable measure even on a very wide editor");
-      const fieldBox=await phrase.boundingBox(),action=await group.getByRole("button",{name:"Add variant",exact:true}).boundingBox();
+      const [fieldBox,action]=await rowBoxes(phrase,group.getByRole("button",{name:"Add variant",exact:true}));
       assert.ok(action.x>=fieldBox.x+fieldBox.width,"the variant action stays beside its phrase");
       assert.ok(Math.abs(action.y+action.height-fieldBox.y-fieldBox.height)<3);
       evidence.push({state,...measurement});
@@ -131,8 +137,8 @@ test("SEO keeps phrase actions and real results together across widths and owns 
       await page.setViewportSize({width,height:1100});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       const primaryUK=page.getByRole("group",{name:"Основна фраза",exact:true});
-      const fieldBox=await primaryUK.getByRole("textbox",{name:"Основна фраза",exact:true}).boundingBox();
-      const actionBox=await primaryUK.getByRole("button",{name:"Додати варіант",exact:true}).boundingBox();
+      const [fieldBox,actionBox]=await rowBoxes(primaryUK.getByRole("textbox",{name:"Основна фраза",exact:true}),
+        primaryUK.getByRole("button",{name:"Додати варіант",exact:true}));
       assert.ok(Math.abs(actionBox.y+actionBox.height-fieldBox.y-fieldBox.height)<3);
       evidence.push({state:"populated-uk",viewport:width,documentWidth:await page.evaluate(()=>document.documentElement.scrollWidth)});
       if(artifactDir)await seo.screenshot({path:join(artifactDir,`populated-uk-${width}.png`)});

@@ -1,8 +1,10 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
+import {ScreenHeader} from "@rcooler/react-admin";
 import {api, errorText, writeJSON} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
+import {formatDeskDateTime} from "./desk-time";
 
 interface Submission {
   form_key: string;
@@ -27,6 +29,12 @@ const submissionPath = ({form_key, submission_id}: Submission) =>
 
 const messages = defineMessages("form-submissions", [
   "Contributions",
+  "All forms",
+  "From",
+  "Through",
+  "Clear filters",
+  "Export CSV",
+  "No contributions match these filters.",
   "Loading contributions…",
   "No contributions yet.",
   "Choose a contribution to review its submitted fields.",
@@ -57,12 +65,11 @@ const messages = defineMessages("form-submissions", [
 
 function ReceiptTime({value}: {value: string}) {
   const {locale} = useDeskLanguage();
-  const date = new Date(value);
-  return <time dateTime={value}>{new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(date)}</time>;
+  return <time dateTime={value}>{formatDeskDateTime(value, locale)}</time>;
 }
 
-function ReceiptDetail({path, canCreate, canSetLocale, onOpen}: {
-  path: string; canCreate: boolean; canSetLocale: boolean; onOpen: (id: string) => void;
+function ReceiptDetail({path, formTitle, canCreate, canSetLocale, onOpen}: {
+  path: string; formTitle: string; canCreate: boolean; canSetLocale: boolean; onOpen: (id: string) => void;
 }) {
   const t = useMessages(messages);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -116,15 +123,15 @@ function ReceiptDetail({path, canCreate, canSetLocale, onOpen}: {
   if (!detail) return <p role="status">{t("Loading contribution…")}</p>;
 
   return <article className="ps-panel ps-contribution">
-    <h1 ref={heading} tabIndex={-1}>{t("Contribution details")}</h1>
+    <h2 ref={heading} tabIndex={-1}>{t("Contribution details")}</h2>
     <dl className="ps-contribution-meta">
-      <div><dt>{t("Form")}</dt><dd><bdi>{detail.form_key}</bdi></dd></div>
+      <div><dt>{t("Form")}</dt><dd><bdi>{formTitle}</bdi></dd></div>
       <div><dt>{t("Receipt ID")}</dt><dd><bdi>{detail.submission_id}</bdi></dd></div>
       <div><dt>{t("Received")}</dt><dd><ReceiptTime value={detail.created_at}/></dd></div>
       <div><dt>{t("Content language")}</dt><dd>{detail.locale || t("Unspecified")}</dd></div>
     </dl>
     <section aria-labelledby="contribution-fields">
-      <h2 id="contribution-fields">{t("Submitted fields")}</h2>
+      <h3 id="contribution-fields">{t("Submitted fields")}</h3>
       {detail.fields.length ? <dl className="ps-contribution-fields ps-facts" lang={detail.locale || undefined}>
         {detail.fields.map(({label, value}, index) => <div key={index}>
           <dt dir="auto">{label}</dt>
@@ -133,10 +140,10 @@ function ReceiptDetail({path, canCreate, canSetLocale, onOpen}: {
       </dl> : <p>{t("No fields were submitted.")}</p>}
     </section>
     {detail.content_id ? <section aria-labelledby="contribution-article">
-      <h2 id="contribution-article">{t("Linked article")}</h2>
+      <h3 id="contribution-article">{t("Linked article")}</h3>
       <button type="button" onClick={() => onOpen(detail.content_id!)}>{t("Open article")}</button>
     </section> : canCreate && (detail.locale || canSetLocale ? <form aria-labelledby="contribution-draft" onSubmit={createDraft}>
-      <h2 id="contribution-draft">{t("Create a draft")}</h2>
+      <h3 id="contribution-draft">{t("Create a draft")}</h3>
       <div className="ps-form-row">
         <label>{t("Title")}<input name="title" required disabled={saving} lang={detail.locale || undefined}/></label>
         <label>{t("Slug")}<input name="slug" required disabled={saving} maxLength={512} lang={detail.locale || undefined}/></label>
@@ -152,23 +159,58 @@ function ReceiptDetail({path, canCreate, canSetLocale, onOpen}: {
   </article>;
 }
 
+/** Every form's title by key. The list sends up to 200 forms at a time. */
+async function formTitles(signal: AbortSignal) {
+  const titles = new Map<string, string>();
+  for (let after = ""; ;) {
+    const page = await api<{items: {key: string; title: string}[]; next_cursor?: string}>(
+      after ? "/forms?after=" + encodeURIComponent(after) : "/forms", "GET", undefined, undefined, signal);
+    for (const form of page.items) titles.set(form.key, form.title);
+    if (!page.next_cursor) return titles;
+    after = page.next_cursor;
+  }
+}
+
+/** The filters as the list and the export read them: site dates, with an end that is not included. */
+function submissionFilters({form, from, through}: {form: string; from: string; through: string}) {
+  const params = new URLSearchParams();
+  if (form) params.set("form_key", form);
+  if (from) params.set("start", from);
+  if (through) {
+    const end = Date.parse(through + "T00:00:00Z") + 86_400_000;
+    // Some browsers accept a six-digit year. The server refuses it with a clear message.
+    params.set("end", Number.isNaN(end) ? through : new Date(end).toISOString().slice(0, 10));
+  }
+  return params.toString();
+}
+
+const noFilter = {form: "", from: "", through: ""};
+
 export function FormSubmissions({canCreate, canSetLocale, onOpen}: {
   canCreate: boolean; canSetLocale: boolean; onOpen: (id: string) => void;
 }) {
   const t = useMessages(messages);
+  const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
+  const [filter, setFilter] = useState(noFilter);
   const [items, setItems] = useState<Submission[]>([]);
   const [next, setNext] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<Submission>();
   const [pending, setPending] = useState(true);
   const [problem, setProblem] = useState("");
   const listRequest = useRef<AbortController | null>(null);
+  const filters = submissionFilters(filter);
   const load = useCallback(async (after = "") => {
     listRequest.current?.abort();
     const request = new AbortController();
     listRequest.current = request;
     setPending(true);
     setProblem("");
-    const query = new URLSearchParams({limit: "30"});
+    if (!after) {
+      setItems([]);
+      setNext("");
+    }
+    const query = new URLSearchParams(filters);
+    query.set("limit", "30");
     if (after) query.set("after", after);
     try {
       const page = await api<SubmissionPage>(endpoint + "?" + query, "GET", undefined, undefined, request.signal);
@@ -180,35 +222,61 @@ export function FormSubmissions({canCreate, canSetLocale, onOpen}: {
     } finally {
       if (!request.signal.aborted) setPending(false);
     }
-  }, []);
+  }, [filters]);
   useEffect(() => {
     void load();
     return () => listRequest.current?.abort();
   }, [load]);
+  useEffect(() => {
+    const request = new AbortController();
+    // Without the titles the list still works and shows each form's key.
+    formTitles(request.signal).then(setTitles, () => undefined);
+    return () => request.abort();
+  }, []);
 
-  return <div className="ps-workspace">
-    <aside className="ps-sidebar" aria-labelledby="contributions-list">
-      <h2 id="contributions-list">{t("Contributions")}</h2>
-      <ul>{items.map(item => {
-        const path = submissionPath(item);
-        return <li key={path}>
-          <button className="ps-list-item" type="button" aria-current={selected === path ? "true" : undefined} onClick={() => setSelected(path)}>
-            <strong><bdi>{item.form_key}</bdi></strong>
-            <span>{<ReceiptTime value={item.created_at}/>} · {item.locale || t("Unspecified")}</span>
-            <span className="ps-contribution-id"><bdi>{item.submission_id}</bdi></span>
-          </button>
-        </li>;
-      })}</ul>
-      {pending && <p role="status">{t("Loading contributions…")}</p>}
-      {problem ? <div className="ps-notice">
-        <p role="alert">{t("Could not load contributions.")} <span lang="en">{problem}</span></p>
-        <button type="button" onClick={() => void load(next)}>{t("Retry")}</button>
-      </div> : !pending && !items.length && <p role="status">{t("No contributions yet.")}</p>}
-      {next && !problem && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("Load more")}</button>}
-    </aside>
-    <main className="ps-main" id="main">
-      {selected ? <ReceiptDetail key={selected} path={selected} canCreate={canCreate} canSetLocale={canSetLocale} onOpen={onOpen}/> :
-        <section className="ps-empty"><h1>{t("Contributions")}</h1><p>{t("Choose a contribution to review its submitted fields.")}</p></section>}
-    </main>
-  </div>;
+  const selectedPath = selected && submissionPath(selected);
+  return <main className="ps-main ps-contributions" id="main">
+    <ScreenHeader title={t("Contributions")} actions={items.length > 0 &&
+      <a className="rc-button" href={"/api/v1" + endpoint + ".csv" + (filters && "?" + filters)} download>{t("Export CSV")}</a>}/>
+    <div className="ps-contributions-filters">
+      <label>{t("Form")}
+        <select value={filter.form} onChange={event => setFilter({...filter, form: event.target.value})}>
+          <option value="">{t("All forms")}</option>
+          {[...titles].map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+        </select>
+      </label>
+      <label>{t("From")}
+        <input type="date" value={filter.from} max={filter.through || "9999-12-30"} onChange={event => setFilter({...filter, from: event.target.value})}/>
+      </label>
+      <label>{t("Through")}
+        <input type="date" value={filter.through} min={filter.from} max="9999-12-30" onChange={event => setFilter({...filter, through: event.target.value})}/>
+      </label>
+      {filters && <button type="button" className="rc-button-link" onClick={() => setFilter(noFilter)}>{t("Clear filters")}</button>}
+    </div>
+    <div className="ps-contributions-panes">
+      <section className="ps-contributions-list" aria-label={t("Contributions")}>
+        <ul>{items.map(item => {
+          const path = submissionPath(item);
+          return <li key={path}>
+            <button className="ps-list-item" type="button" aria-current={selectedPath === path ? "true" : undefined} onClick={() => setSelected(item)}>
+              <strong><bdi>{titles.get(item.form_key) ?? item.form_key}</bdi></strong>
+              <span><ReceiptTime value={item.created_at}/> · {item.locale || t("Unspecified")}</span>
+              <span className="ps-contribution-id"><bdi>{item.submission_id}</bdi></span>
+            </button>
+          </li>;
+        })}</ul>
+        {pending && <p role="status">{t("Loading contributions…")}</p>}
+        {problem ? <div className="ps-notice">
+          <p role="alert">{t("Could not load contributions.")} <span lang="en">{problem}</span></p>
+          <button type="button" onClick={() => void load(next)}>{t("Retry")}</button>
+        </div> : !pending && !items.length && <p role="status">{filters ? t("No contributions match these filters.") : t("No contributions yet.")}</p>}
+        {next && !problem && <button type="button" disabled={pending} onClick={() => void load(next)}>{t("Load more")}</button>}
+      </section>
+      <div className="ps-contributions-detail">
+        {selected && selectedPath ? <ReceiptDetail key={selectedPath} path={selectedPath} formTitle={titles.get(selected.form_key) ?? selected.form_key}
+          canCreate={canCreate} canSetLocale={canSetLocale} onOpen={onOpen}/> :
+          <p className="ps-contributions-hint">{t("Choose a contribution to review its submitted fields.")}</p>}
+      </div>
+    </div>
+  </main>;
 }
