@@ -109,10 +109,11 @@ func TestAgentPreviewContract(t *testing.T) {
 		script, err := io.ReadAll(body)
 		body.Close()
 		must(err)
-		if engine == PostgreSQL {
-			_, err = s.db.ExecContext(ctx, string(script))
-		} else {
+		// Only the down script's cleanup needs the MySQL driver, which has no inner driver here.
+		if engine != PostgreSQL && strings.HasPrefix(string(script), "-- forget") {
 			err = (mysqlMigrationDriver{db: s.db, ctx: ctx}).Run(strings.NewReader(string(script)))
+		} else {
+			_, err = s.db.ExecContext(ctx, string(script))
 		}
 		must(err)
 	}
