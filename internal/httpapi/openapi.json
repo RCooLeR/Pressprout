@@ -20970,10 +20970,18 @@
         "required": ["schema_version", "mode", "exceptions"],
         "properties": {
           "schema_version": {"type": "integer", "enum": [1, 2]},
-          "mode": {"type": "string", "enum": ["detect-only", "enforce"]},
-          "exceptions": {"type": "array", "maxItems": 8, "items": {
-            "type": "object", "required": ["rule_id", "route", "method"],
-            "properties": {"rule_id": {"type": "integer"}, "route": {"type": "string"}, "method": {"type": "string"}}
+          "mode": {"type": "string", "enum": ["bypass", "detect-only", "enforce"], "description": "bypass requires schema 2."},
+          "exceptions": {"type": "array", "maxItems": 256, "items": {
+            "type": "object", "required": ["route", "method"],
+            "description": "Names either one detector (rule_id) or one attack category (tag).",
+            "properties": {
+              "rule_id": {"type": "integer"},
+              "tag": {"type": "string", "example": "attack-xss"},
+              "route": {"type": "string"},
+              "match": {"type": "string", "enum": ["", "exact", "prefix"]},
+              "method": {"type": "string"},
+              "target": {"type": "string", "example": "ARGS:json.body.*", "description": "Limits the exception to one argument, header or cookie."}
+            }
           }},
           "paranoia_level": {"type": "integer", "minimum": 1, "maximum": 4},
           "disabled_rules": {"type": "array", "items": {"type": "integer"}},
@@ -20989,13 +20997,36 @@
               "reset_attempts": {"type": "integer", "minimum": 0, "maximum": 100},
               "window_minutes": {"type": "integer", "minimum": 1, "maximum": 1440},
               "lockout_minutes": {"type": "integer", "minimum": 1, "maximum": 10080},
+              "rate_cooldown_minutes": {"type": "integer", "minimum": 0, "maximum": 10080, "description": "Block length after a rate limit; 0 uses lockout_minutes."},
               "brute_force": {"type": "boolean"},
               "wordpress_probes": {"type": "boolean"},
               "allow_ips": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
               "block_ips": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
               "login_paths": {"type": "array", "maxItems": 32, "items": {"type": "string"}},
               "reset_paths": {"type": "array", "maxItems": 32, "items": {"type": "string"}},
-              "ignore_404": {"type": "array", "maxItems": 32, "items": {"type": "string"}}
+              "ignore_404": {"type": "array", "maxItems": 32, "items": {"type": "string"}},
+              "history_query_keys": {"type": "array", "maxItems": 16, "items": {"type": "string"}},
+              "route_rates": {"type": "array", "maxItems": 16, "items": {
+                "type": "object", "required": ["route", "requests_per_minute"],
+                "properties": {
+                  "route": {"type": "string"},
+                  "match": {"type": "string", "enum": ["", "exact", "prefix"]},
+                  "requests_per_minute": {"type": "integer", "minimum": 1, "maximum": 100000}
+                }
+              }},
+              "max_body_bytes": {"type": "integer", "minimum": 0, "maximum": 536870912, "description": "0 uses the default of 1 MiB."},
+              "route_body_limits": {"type": "array", "maxItems": 8, "items": {
+                "type": "object", "required": ["route", "max_body_bytes"],
+                "properties": {
+                  "route": {"type": "string"},
+                  "match": {"type": "string", "enum": ["", "exact", "prefix"]},
+                  "max_body_bytes": {"type": "integer", "minimum": 1024, "maximum": 536870912}
+                }
+              }},
+              "allow_websockets": {"type": "boolean"},
+              "decompress_gzip": {"type": "boolean"},
+              "verify_crawlers": {"type": "boolean"},
+              "trusted_monitor_cidrs": {"type": "array", "maxItems": 16, "items": {"type": "string"}}
             }
           }
         }
