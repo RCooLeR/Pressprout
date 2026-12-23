@@ -3,6 +3,8 @@ package app
 import (
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/RCooLeR/Pressprout/internal/httpserver"
@@ -66,5 +68,35 @@ func TestGateAuthenticationScopeAndTrustedPeer(t *testing.T) {
 	handler.ServeHTTP(httptest.NewRecorder(), request)
 	if len(probe.inspected) != 1 || probe.inspected[0] != "203.0.113.7" {
 		t.Fatal("public GET did not use the trusted peer resolver")
+	}
+}
+
+// The feed route ends in ".atom/", which CRS 930130 also knows as an editor's private folder.
+func TestGateEnforceServesScopedAtomFeeds(t *testing.T) {
+	guard, err := configuredGate(filepath.Join(t.TempDir(), "gate.json"), "", "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeGate(guard)
+	change := httptest.NewRequest("POST", "/", strings.NewReader(`{"site_id":"one","expected_version":1,"action":"apply","policy":{"schema_version":2,"mode":"enforce","exceptions":[]}}`))
+	change.Header.Set("Content-Type", "application/json")
+	applied := httptest.NewRecorder()
+	gateAdmin(guard, "one").ServeHTTP(applied, change)
+	if applied.Code != http.StatusOK {
+		t.Fatalf("enforce policy = %d: %s", applied.Code, applied.Body)
+	}
+	handler := protectPublicGate(guard, "one", "public.localhost", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	for path, want := range map[string]int{
+		"/_pressprout/en/feed.rss/core/post":  http.StatusNoContent,
+		"/_pressprout/en/feed.atom":           http.StatusNoContent,
+		"/_pressprout/en/feed.atom/core/post": http.StatusNoContent,
+		"/_pressprout/en/feed.atom/core/.env": http.StatusForbidden,
+		"/.atom/config.cson":                  http.StatusForbidden,
+	} {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "http://public.localhost"+path, nil))
+		if response.Code != want {
+			t.Errorf("GET %s = %d, want %d", path, response.Code, want)
+		}
 	}
 }
