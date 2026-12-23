@@ -1,6 +1,9 @@
+import type {Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 import {deskTimeZone} from "../../desk-time";
 import {defaultFilters} from "../../editorial-calendar";
 import {deskHref} from "../../desk/router";
+import {canViewAnalytics} from "../analytics/analytics-api";
 
 // What the overview reads, and the shapes it uses of each response. The overview owns
 // /content/counts, /content/recent-edits and /site/health; the other addresses belong to the
@@ -49,6 +52,9 @@ export interface SiteHealth {
   database: {engine: "postgres" | "mysql" | "mariadb"; server_version: string};
   schema: {version: number; required: number; dirty: boolean};
 }
+
+/** Whether the overview may read the statistics summary. */
+export const readsStatistics = (session: Session) => canViewAnalytics(session) && moduleOn(session, "analytics");
 
 /** Failed publications are counted over this many days, today included. */
 export const failedWindowDays = 30;

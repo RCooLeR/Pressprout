@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 )
 
 const qualityWorkLease = 2 * time.Minute
@@ -92,6 +94,9 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if !canEditQuality(grant, grant.Locale) {
 			return ErrQualityForbidden
 		}
+		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
+			return err
+		}
 		now, err := s.outboxNow(ctx, tx)
 		if err != nil {
 			return err
@@ -167,7 +172,8 @@ func (s *Store) ReconcileContentQualityWork(ctx context.Context, work QualityWor
 	return err
 }
 
-// RetryContentQualityWork defers a check that failed before reconciliation.
+// RetryContentQualityWork defers a check that failed before reconciliation. It
+// also returns work whose module was switched off during the check.
 func (s *Store) RetryContentQualityWork(ctx context.Context, work QualityWork) error {
 	if !work.valid() {
 		return ErrInvalid

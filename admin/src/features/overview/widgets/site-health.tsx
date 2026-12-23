@@ -1,4 +1,4 @@
-import {can} from "../../../api";
+import {can, readsDrafts} from "../../../api";
 import {useMemo} from "react";
 import type {Session} from "../../../api";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
@@ -31,12 +31,13 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
   const t = useMessages(overviewMessages);
   const {locale} = useDeskLanguage();
   const store = useSummaries();
+  const drafts = readsDrafts(session);
   const health = useSummary<SiteHealth>(paths.health);
   const backups = useSummary<BackupStatus>(paths.backups);
   const mail = useSummary<MailHealth>(paths.mailHealth);
   const theme = useSummary<ThemeSelection>(can(session, "themes") ? paths.theme : null);
   const traces = useSummary<TraceSamples>(paths.traces);
-  const failed = useSummary<Page<CalendarItem>>(paths.failed);
+  const failed = useSummary<Page<CalendarItem>>(drafts ? paths.failed : null);
   const now = useMemo(() => Date.now(), [backups]);
   const dates = useMemo(() => new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}), [locale]);
 
@@ -53,9 +54,9 @@ export function SiteHealthWidget({session, paths}: {session: Session; paths: Ove
       link: {label: "Diagnostics", href: deskHref("tools/diagnostics")}},
     ...overdue ? [{key:"overdue", label:"Overdue publications", path:paths.health, summary:health,
       check: () => ({level:"critical", message:"Still pending since {date}", at:overdue}),
-      link:{label:"Calendar", href:deskHref("calendar", {due:overdue})}} satisfies Row] : [],
-    {key: "publications", label: "Scheduled publications", path: paths.failed, summary: failed,
-      check: (data: Page<CalendarItem>) => publicationsCheck(data, failedWindowDays), link: {label: "Calendar", href: deskHref("calendar")}},
+      link:drafts ? {label:"Calendar", href:deskHref("calendar", {due:overdue})} : undefined} satisfies Row] : [],
+    ...drafts ? [{key: "publications", label: "Scheduled publications", path: paths.failed, summary: failed,
+      check: (data: Page<CalendarItem>) => publicationsCheck(data, failedWindowDays), link: {label: "Calendar", href: deskHref("calendar")}} satisfies Row] : [],
   ];
   const results = rows.map(row => row.summary.state === "ready" ? (row.check as (data: unknown) => HealthResult)(row.summary.data) : undefined);
   const pending = rows.some(row => row.summary.state === "loading" || row.summary.state === "idle");

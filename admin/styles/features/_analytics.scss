@@ -112,7 +112,7 @@
   .ps-an-announcement-charts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     .ps-an-tile-value { margin-inline-end: .75rem; font-size: 1.375rem; }
-    .ps-an-plot { block-size: 9rem; gap: 1px; }
+    .ps-an-plot { --ps-an-bar-gap: 1px; block-size: 9rem; }
     .ps-an-axis { text-align: center; }
     .ps-an-axis:has(:nth-child(5)) span:nth-child(even) { display: none; }
     @media (max-width: 66rem) { grid-template-columns: minmax(0, 1fr); }
@@ -163,10 +163,12 @@
     li { display: inline-flex; align-items: center; gap: .35rem; }
   }
   .ps-an-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; }
+  // The space between bars comes out of the bar, not a flex gap: a gap and a minimum width per day
+  // made a chart over a long range wider than the page.
   .ps-an-plot {
+    --ps-an-bar-gap: 2px;
     display: flex;
     align-items: flex-end;
-    gap: 2px;
     block-size: 11rem;
     padding: 0 1px;
     border-bottom: 1px solid var(--ps-border);
@@ -175,11 +177,12 @@
     display: flex;
     flex: 1 1 0;
     flex-direction: column-reverse;
-    min-inline-size: 1px;
+    align-items: center;
+    min-inline-size: 0;
     block-size: 100%;
     justify-content: flex-start;
   }
-  .ps-an-bar { display: block; flex: none; min-block-size: 1px; }
+  .ps-an-bar { display: block; flex: none; inline-size: max(100% - var(--ps-an-bar-gap), min(100%, 1px)); min-block-size: 1px; }
   .ps-an-column > .ps-an-bar:last-child { border-radius: 2px 2px 0 0; }
   :is(.ps-an-bar, .ps-an-swatch) {
     &.is-primary { background: var(--ps-green); }

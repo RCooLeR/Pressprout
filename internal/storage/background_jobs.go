@@ -448,6 +448,12 @@ func (s *Store) PinModuleJob(ctx context.Context, job *BackgroundJob, pkg Module
 
 // CompleteBackgroundJob marks a leased job completed and records the attempt row.
 func (s *Store) CompleteBackgroundJob(ctx context.Context, job BackgroundJob, startedAt time.Time, durationMS int64) error {
+	return s.CompleteBackgroundJobWithWarning(ctx, job, startedAt, durationMS, "", "")
+}
+
+// CompleteBackgroundJobWithWarning completes a job whose effect happened and
+// keeps on its attempt what an operator still needs to know.
+func (s *Store) CompleteBackgroundJobWithWarning(ctx context.Context, job BackgroundJob, startedAt time.Time, durationMS int64, code, detail string) error {
 	return s.settleBackgroundJob(ctx, job, startedAt, durationMS, func(tx *sql.Tx, now time.Time) error {
 		res, err := tx.ExecContext(ctx, s.bind(`UPDATE background_jobs SET state='completed',lease_owner=NULL,lease_token=NULL,
 			lease_expires_at=NULL,last_error_code='',last_error_detail='',finished_at=?
@@ -468,8 +474,8 @@ func (s *Store) CompleteBackgroundJob(ctx context.Context, job BackgroundJob, st
 		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO background_job_attempts(
 			site_id,job_id,attempt,worker_id,started_at,finished_at,duration_ms,outcome,error_code,error_detail
-		) VALUES (?,?,?,?,?,?,?,'completed','','')`),
-			s.id(job.SiteID), s.id(job.JobID), attemptNo, s.id(job.LeaseOwner), startedAt.UTC(), now, durationMS)
+		) VALUES (?,?,?,?,?,?,?,'completed',?,?)`),
+			s.id(job.SiteID), s.id(job.JobID), attemptNo, s.id(job.LeaseOwner), startedAt.UTC(), now, durationMS, code, detail)
 		return err
 	})
 }

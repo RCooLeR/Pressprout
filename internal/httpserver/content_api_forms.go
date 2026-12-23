@@ -9,6 +9,8 @@ import (
 	"regexp"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/formservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -65,7 +67,7 @@ func (a *ContentAPI) serveFormDefinition(ctx context.Context, w http.ResponseWri
 	}
 	// A form is site-owned, like its hosted route. Re-read the complete enabled
 	// definition after projection; never return stale controls or a stale 304
-	// following an operator edit, disable or restored runtime epoch.
+	// following an operator edit, disable, module switch or restored runtime epoch.
 	currentEpoch, err := a.reader.RuntimeEpoch(ctx)
 	if err != nil || currentEpoch != epoch {
 		a.problem(w, r, 503)
@@ -84,6 +86,9 @@ func (a *ContentAPI) serveFormDefinition(ctx context.Context, w http.ResponseWri
 	currentEpoch, err = a.reader.RuntimeEpoch(ctx)
 	if err != nil || currentEpoch != epoch {
 		a.problem(w, r, 503)
+		return
+	}
+	if !a.requireModule(ctx, w, r, builtinmodules.Forms) {
 		return
 	}
 	a.writeScoped(w, r, body.Bytes(), definition.Locale, epoch, "forms/"+key)

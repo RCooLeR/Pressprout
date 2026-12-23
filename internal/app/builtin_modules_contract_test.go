@@ -150,10 +150,11 @@ func TestBuiltinModuleCLIContract(t *testing.T) {
 		builtinmodules.Announcements: {"/_pressprout/announcements/runtime.js", "/_pressprout/announcements/style.css", "/_pressprout/announcements/current?locale=en&path=/"},
 		builtinmodules.Consent:       {"/_pressprout/consent/config", "/_pressprout/measurement/config"},
 		builtinmodules.HeadlessAPI:   {"/_pressprout/api/v1/locales", "/llms.txt"},
-		builtinmodules.Forms:         {"/_pressprout/forms/contact"},
+		builtinmodules.Forms:         {"/_pressprout/forms/contact", "/_pressprout/api/v1/forms?key=contact"},
 		builtinmodules.Downloads:     {"/download/" + uuid.NewString()},
-		builtinmodules.Discussion:    {"/_pressprout/discussion/feed.rss"},
+		builtinmodules.Discussion:    {"/_pressprout/discussion/feed.rss", "/_pressprout/api/v1/discussion?content_id=" + uuid.NewString()},
 	}
+	turnOnModules(t, store, builtinmodules.HeadlessAPI)
 	for module, paths := range routes {
 		turnOffModules(t, store, module)
 		for _, path := range paths {

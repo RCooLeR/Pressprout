@@ -4,15 +4,19 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -92,5 +96,54 @@ func TestChangedQualitySweepCLIContract(t *testing.T) {
 	}
 	if err := Run(ctx, append(args, "--checkpoint", filepath.Join(dir, "checkpoint.json")), io.Discard); err == nil {
 		t.Fatal("changed-only sweep accepted a checkpoint file")
+	}
+
+	module := func(on bool) {
+		t.Helper()
+		_, err := store.SetModule(ctx, builtinmodules.Quality, on)
+		must(err)
+	}
+	status, err := store.ContentStatus(ctx, site, saved.ContentID)
+	must(err)
+	current.Version = status.Version
+	current = save(current, badLink)
+	probes := 0
+	switched := func(context.Context, *url.URL) (int, error) {
+		if probes++; probes == 1 {
+			module(false)
+		}
+		return http.StatusNotFound, nil
+	}
+	loop, stop := context.WithCancel(ctx)
+	defer stop()
+	var receipts []qualityWorkReceipt
+	err = runChangedQuality(loop, store, site, actor, origin, switched, 2, time.Millisecond, json.NewEncoder(qualityOutput(func(raw []byte) {
+		var receipt qualityWorkReceipt
+		must(json.Unmarshal(raw, &receipt))
+		receipts = append(receipts, receipt)
+		switch len(receipts) {
+		case 1:
+			work, err := store.ContentQualityWorkStatus(ctx, site, actor, saved.ContentID)
+			must(err)
+			findings, err := store.ContentQualityFindings(ctx, query)
+			must(err)
+			if work == nil || work.Revision != current.Revision || len(findings) != 0 {
+				t.Fatalf("a check that outlived the module lost its work or recorded findings: %+v, %+v", work, findings)
+			}
+			save(current, badLink) // Ready at once, so only the switch holds it back.
+		case 2:
+			module(true)
+		case 3:
+			stop()
+		}
+	})))
+	want := []qualityWorkReceipt{{Claimed: 1, Deferred: 1, Paused: true}, {Paused: true}, {Claimed: 1, Checked: 1, ReadyDrained: true}}
+	if !errors.Is(err, context.Canceled) || !slices.Equal(receipts, want) || probes != 2 {
+		t.Fatalf("switched changed-only sweep: %+v after %d probes, %v", receipts, probes, err)
+	}
+	findings, err = store.ContentQualityFindings(ctx, query)
+	must(err)
+	if len(findings) != 1 {
+		t.Fatalf("the resumed sweep recorded %d findings", len(findings))
 	}
 }

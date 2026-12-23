@@ -72,6 +72,8 @@ export interface DeskScreen {
   visible: (session: Session) => boolean;
   /** The built-in module the screen belongs to: while it is off the screen is hidden like one the reader may not see. */
   module?: ModuleID;
+  /** A reader's own screen, such as Profile: every account has it, so the index opens it only when nothing else is left. */
+  personal?: boolean;
   /** Keeps the open article for "Return to editor" when the reader comes back to Articles. */
   keepsArticle?: boolean;
   /** Screens not translated yet render in English with lang="en". */
@@ -174,6 +176,14 @@ export interface DeskMenuSectionModel {
   href: string;
   current: boolean;
   items: DeskMenuItemModel[];
+}
+
+/** The screen the index opens for a reader who cannot open the index screen itself: the first one in their menu. */
+export function landingScreen(features: readonly DeskFeature[], sections: readonly DeskMenuSectionDefinition[], session: Session): DeskScreen | undefined {
+  const screens = new Map(features.flatMap(feature => feature.screens).map(screen => [screen.id, screen]));
+  const offered = buildDeskMenu(features, sections, session, {href: deskHref("")}, {canCreate: false})
+    .flatMap(section => section.items.map(item => screens.get(item.screen)));
+  return offered.find(screen => screen && !screen.personal) ?? offered[0];
 }
 
 /** The menu for this reader: visible entries only, sections in order, empty sections left out. */

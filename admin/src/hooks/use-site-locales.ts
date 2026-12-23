@@ -9,13 +9,19 @@ interface ReadingLocales {
 }
 
 let cachedLocales: string[] | undefined;
+let readable = true;
+
+/** Reading settings belong to the settings capability: other accounts type a language tag instead. */
+export function setSiteLocalesReadable(value: boolean) {
+  readable = value;
+}
 
 /** Returns the site's configured BCP-47 language codes, or an empty list while loading/unavailable. */
 export function useSiteLocales(): readonly string[] {
   const [locales, setLocales] = useState<readonly string[]>(() => cachedLocales ?? []);
 
   useEffect(() => {
-    if (cachedLocales) return;
+    if (cachedLocales || !readable) return;
     const controller = new AbortController();
     api<ReadingLocales>("/site/reading", "GET", undefined, undefined, controller.signal).then(res => {
       if (controller.signal.aborted) return;

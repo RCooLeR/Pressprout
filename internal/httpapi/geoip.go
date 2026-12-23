@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"errors"
+	"io/fs"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -226,6 +228,23 @@ func (a *API) saveGeoIPLicenseKey(w http.ResponseWriter, r *http.Request, p acce
 	writeJSON(w, http.StatusOK, a.buildGeoIPView(settings))
 }
 
+// removeManagedFile deletes a file the desk manages. A file that is already
+// gone counts as removed.
+func removeManagedFile(path string) error {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.Remove(filepath.Base(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 func (a *API) deleteGeoIPLicenseKey(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if !securityOperator(w, p) {
 		return
@@ -234,15 +253,14 @@ func (a *API) deleteGeoIPLicenseKey(w http.ResponseWriter, r *http.Request, p ac
 		problem(w, http.StatusConflict, "license-key-readonly", "The MaxMind license key is managed by a server file and cannot be deleted from the desk.")
 		return
 	}
-	dir := filepath.Dir(a.geoIPLicenseKeyFile)
-	base := filepath.Base(a.geoIPLicenseKeyFile)
-	if root, err := os.OpenRoot(dir); err == nil {
-		_ = root.Remove(base)
-		_ = root.Close()
-	}
 	settings, err := a.store.ReadGeoIPSettings(r.Context(), a.siteID)
 	if err != nil {
 		failure(w, err)
+		return
+	}
+	if err := removeManagedFile(a.geoIPLicenseKeyFile); err != nil {
+		slog.ErrorContext(r.Context(), "could not remove the managed GeoIP license key", "error", err)
+		problem(w, http.StatusInternalServerError, "secret-delete-failed", "Could not remove the MaxMind license key file. The key is still stored on the server.")
 		return
 	}
 	if a.geoIPUpdater != nil {

@@ -55,7 +55,7 @@ Every operational, administrative, migration, scaffolding, and verification task
 | `pressprout download public --site-id SITE --package-id PACKAGE --version-id VERSION` | Publish one bound file and return its stable path. Use `--withdraw` in place of `--version-id VERSION` to turn off public access. |
 | `pressprout form ...` | Manage public forms and submissions (`forms` module). |
 | `pressprout discussion limits show` / `pressprout discussion limits set` | Inspect or change ten-minute visitor comment limits per client and site. Pass the version from `show` to `set --expected-version`. |
-| `pressprout quality sweep [--changed-only] [--every 1m]` | Run content quality scans for broken internal links, missing alt text, overdue reviews, and stale translations (`quality` module). |
+| `pressprout quality sweep [--changed-only] [--every 1m]` | Run content quality scans for broken internal links, missing alt text, overdue reviews, and stale translations (`quality` module). A repeating sweep pauses while the module is off and resumes from the same article. |
 
 ---
 

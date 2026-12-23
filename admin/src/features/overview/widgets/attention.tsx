@@ -1,4 +1,4 @@
-import {can} from "../../../api";
+import {can, readsDrafts} from "../../../api";
 import type {Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
 import type {DeskIconName} from "../../../desk-icons";
@@ -13,16 +13,17 @@ import type {OverviewMessage} from "../overview-messages";
 
 type Tone = "warning" | "critical";
 
-// The cards above the widgets: queues that wait for someone. Review, schedule and mail counts are
-// always shown (mail only to operators); failed publications and missing translations appear
+// The cards above the widgets: queues that wait for someone. Review and schedule counts are always
+// shown to draft readers and mail to operators; failed publications and missing translations appear
 // only when there is something to show.
 export function NeedsAttention({session, paths}: {session: Session; paths: OverviewPaths}) {
   const t = useMessages(overviewMessages);
-  const reviews = useSummary<Page<unknown>>(paths.reviews);
-  const week = useSummary<Page<CalendarItem>>(paths.week);
+  const drafts = readsDrafts(session);
+  const reviews = useSummary<Page<unknown>>(drafts ? paths.reviews : null);
+  const week = useSummary<Page<CalendarItem>>(drafts ? paths.week : null);
   const mail = useSummary<Page<unknown>>(can(session, "settings") ? paths.mail : null);
-  const failed = useSummary<Page<CalendarItem>>(paths.failed);
-  const counts = useSummary<ContentCounts>(paths.counts);
+  const failed = useSummary<Page<CalendarItem>>(drafts ? paths.failed : null);
+  const counts = useSummary<ContentCounts>(drafts ? paths.counts : null);
 
   const value = (summary: Summary<Page<unknown>>) => summary.state === "ready" ? pageCount(summary.data) :
     summary.state === "failed" ? "—" : "…";
@@ -42,8 +43,8 @@ export function NeedsAttention({session, paths}: {session: Session; paths: Overv
   const missing = gaps.reduce((sum, gap) => sum + gap.missing, 0);
 
   return <section className="ps-overview-cards" aria-label={t("Needs attention")}>
-    {card("reviews", reviews, "reviews", "Waiting for review", "Open reviews", deskHref("reviews"))}
-    {card("scheduled", week, "calendar", "Scheduled in the next 7 days", "Open calendar", deskHref("calendar"))}
+    {drafts && card("reviews", reviews, "reviews", "Waiting for review", "Open reviews", deskHref("reviews"))}
+    {drafts && card("scheduled", week, "calendar", "Scheduled in the next 7 days", "Open calendar", deskHref("calendar"))}
     {can(session, "settings") && card("mail", mail, "mail", "Mail with unknown outcome", "Check mail", deskHref("tools/mail", {state: "unknown"}), "warning")}
     {failedCount > 0 && card("failed", failed, "calendar", "Failed publications", "Open calendar", deskHref("calendar"), "critical",
       t("Last {days} days", {days: failedWindowDays}))}

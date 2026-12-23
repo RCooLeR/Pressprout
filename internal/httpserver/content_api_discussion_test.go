@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -122,4 +124,31 @@ func TestContentAPIPublicDiscussionContract(t *testing.T) {
 			})
 		}
 	}
+	t.Run("module off", func(t *testing.T) {
+		f.read = nil
+		f.off = nil
+		tag := request("GET", base, "").Header().Get("ETag")
+		f.off = map[string]bool{builtinmodules.Discussion: true}
+		for _, method := range []string{"GET", "HEAD"} {
+			w := request(method, base, tag)
+			if w.Code != 404 || w.Header().Get("ETag") != "" || w.Header().Get("Cache-Control") != "no-store" || (method == "GET") != strings.Contains(w.Body.String(), "module_disabled") {
+				t.Fatalf("%s with the module off: %d %s", method, w.Code, w.Body)
+			}
+		}
+		f.off = nil
+		if w := request("GET", base, ""); w.Code != 200 {
+			t.Fatalf("module back on: %d", w.Code)
+		}
+		// Switched off while the response was being prepared.
+		f.calls = 0
+		f.read = func(call int, _ *storage.DiscussionCursor) error {
+			if call == 2 {
+				f.off = map[string]bool{builtinmodules.Discussion: true}
+			}
+			return nil
+		}
+		if w := request("GET", base, tag); w.Code != 404 || w.Header().Get("ETag") != "" || !strings.Contains(w.Body.String(), "module_disabled") {
+			t.Fatalf("released a response after switch-off: %d %s", w.Code, w.Body)
+		}
+	})
 }

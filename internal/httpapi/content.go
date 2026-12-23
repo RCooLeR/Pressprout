@@ -103,16 +103,20 @@ func (a *API) transitionError(w http.ResponseWriter, r *http.Request, prior stor
 	failure(w, err)
 }
 
+// readsSchemas reports whether the account may list content types and read their
+// fields: draft readers, and those who manage the types or the public forms.
+func readsSchemas(p access.Principal) bool {
+	return p.Allows(access.ReadDraft, p.Locale) || p.Allows(access.Settings, "") || p.Allows(access.Forms, "")
+}
+
 func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Principal) (uuid.UUID, bool) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return uuid.Nil, false
 	}
-	if !p.Allows(access.Settings, "") {
-		if r.Method == http.MethodPut || !p.Allows(access.ReadDraft, p.Locale) {
-			problem(w, 403, "forbidden", "Schema changes require an administrator.")
-			return uuid.Nil, false
-		}
+	if !p.Allows(access.Settings, "") && (r.Method == http.MethodPut || !readsSchemas(p)) {
+		problem(w, 403, "forbidden", "Schema changes require an administrator.")
+		return uuid.Nil, false
 	}
 	return id, true
 }

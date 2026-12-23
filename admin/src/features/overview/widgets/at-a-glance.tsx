@@ -1,4 +1,4 @@
-import {can} from "../../../api";
+import {can, readsDrafts} from "../../../api";
 import type {ReactNode} from "react";
 import type {ContentType, Session} from "../../../api";
 import {DeskIcon} from "../../../desk-icons";
@@ -26,13 +26,14 @@ const views: {status: keyof ViewCounts; label: OverviewMessage}[] = [
 ];
 
 // Counts per content type, media, users and pending reviews, each a link to the filtered list.
-// Every count loads on its own; operators also see media and users.
+// Every count loads on its own, and only for the areas the reader may open.
 export function AtAGlance({session, types, paths}: {session: Session; types: ContentType[]; paths: OverviewPaths}) {
   const t = useMessages(overviewMessages);
   const {locale} = useDeskLanguage();
   const store = useSummaries();
-  const counts = useSummary<ContentCounts>(paths.counts);
-  const reviews = useSummary<Page<unknown>>(paths.reviews);
+  const drafts = readsDrafts(session);
+  const counts = useSummary<ContentCounts>(drafts ? paths.counts : null);
+  const reviews = useSummary<Page<unknown>>(drafts ? paths.reviews : null);
   const media = useSummary<MediaMonths>(can(session, "media") ? paths.media : null);
   const people = useSummary<UserCounts>(can(session, "users") ? paths.users : null);
   const number = new Intl.NumberFormat(locale);

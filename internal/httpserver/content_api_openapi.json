@@ -164,7 +164,7 @@
               "$ref": "#/components/responses/PublicCORSRefused"
             },
             "404": {
-              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required."
+              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required. Also module_disabled while the discussion module is off."
             },
             "503": {
               "description": "Current publication, moderation, policy or epoch could not be confirmed within bounded delivery."
@@ -219,7 +219,7 @@
               "$ref": "#/components/responses/PublicCORSRefused"
             },
             "404": {
-              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required."
+              "description": "No eligible discussion on this host: current canonical public publication and either open policy or approved history are required. Also module_disabled while the discussion module is off."
             },
             "503": {
               "description": "Current publication, moderation, policy or epoch could not be confirmed within bounded delivery."
@@ -700,7 +700,7 @@
               "description": "Missing, duplicate, unknown or malformed query."
             },
             "404": {
-              "description": "Form is absent or disabled on this site."
+              "description": "Form is absent or disabled on this site, or the forms module is off (module_disabled)."
             },
             "503": {
               "description": "Current enabled definition or restore epoch could not be confirmed, or bounded serialization failed."
@@ -736,7 +736,7 @@
               "description": "Missing, duplicate, unknown or malformed query."
             },
             "404": {
-              "description": "Form is absent or disabled on this site."
+              "description": "Form is absent or disabled on this site, or the forms module is off (module_disabled)."
             },
             "503": {
               "description": "Current enabled definition or restore epoch could not be confirmed, or bounded serialization failed."
@@ -4674,6 +4674,10 @@
           "title"
         ],
         "properties": {
+          "type": {
+            "type": "string",
+            "description": "Present as urn:pressprout:problem:module_disabled while a built-in module the resource needs is off."
+          },
           "status": {
             "type": "integer"
           },

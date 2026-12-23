@@ -274,12 +274,12 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				After string `json:"after"`
 				Limit int    `json:"limit"`
 			}](req.Params.Arguments, 1024)
 			if !ok {
-				in.Limit = 20
+				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
 				in.Limit = 20

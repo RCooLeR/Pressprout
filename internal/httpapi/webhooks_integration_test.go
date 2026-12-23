@@ -1,10 +1,14 @@
 package httpapi
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -77,6 +81,87 @@ func TestWebhookSubscriptionRetryContract(t *testing.T) {
 	must(pool.RunOnce(ctx))
 	if len(transport.references) != 3 {
 		t.Fatal("explicit test was filtered")
+	}
+}
+
+type acceptingWebhook struct {
+	posts  int
+	before func()
+}
+
+func (tr *acceptingWebhook) RoundTrip(req *http.Request) (*http.Response, error) {
+	defer req.Body.Close()
+	tr.posts++
+	if tr.before != nil {
+		tr.before()
+	}
+	return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+}
+
+// A request the receiver accepted is never sent again because its history row
+// could not be written: a short outage is retried, a longer one is reported.
+func TestWebhookDeliveryRecordContract(t *testing.T) {
+	ctx, store, site := t.Context(), editorialAITestStore(t), uuid.New()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	driver := "mysql"
+	if os.Getenv("PRESSPROUT_TEST_ENGINE") == string(storage.PostgreSQL) {
+		driver = "pgx"
+	}
+	db, err := sql.Open(driver, os.Getenv("PRESSPROUT_TEST_DSN"))
+	must(err)
+	defer db.Close()
+	rename := func(from, to string) {
+		if _, err := db.ExecContext(ctx, "ALTER TABLE "+from+" RENAME TO "+to); err != nil {
+			t.Error(err)
+		}
+	}
+	const table, away = "outbound_webhook_deliveries", "outbound_webhook_deliveries_away"
+	hook, err := store.CreateWebhook(ctx, site, storage.OutboundWebhookInput{Name: "Deploy", TargetURL: "https://example.com/hook",
+		Events: []string{"content.published"}, Enabled: true})
+	must(err)
+	pool := jobs.NewPool(store, site, "test")
+	deliver := func(before, after func()) (storage.BackgroundJobDetail, []storage.OutboundWebhookDelivery) {
+		t.Helper()
+		receiver := &acceptingWebhook{before: before}
+		pool.SetWebhookClient(&http.Client{Transport: receiver})
+		job, _, err := store.EnqueueJob(ctx, storage.BackgroundJobInput{SiteID: site, Queue: "webhooks", JobType: jobs.WebhookDeliverJobType,
+			Payload: jobs.MarshalPayload(map[string]any{"webhook_id": hook.WebhookID, "event_name": "content.published", "body": struct{}{}})})
+		must(err)
+		must(pool.RunOnce(ctx))
+		if after != nil {
+			after()
+		}
+		must(pool.RunOnce(ctx))
+		detail, err := store.GetBackgroundJobDetail(ctx, site, job.JobID)
+		must(err)
+		if receiver.posts != 1 || detail.Job.State != "completed" || len(detail.Attempts) != 1 {
+			t.Fatalf("posts %d, job %+v", receiver.posts, detail)
+		}
+		history, err := store.ListWebhookDeliveries(ctx, site, hook.WebhookID, 10)
+		must(err)
+		return detail, history
+	}
+
+	detail, history := deliver(nil, nil)
+	if len(history) != 1 || history[0].StatusCode != http.StatusNoContent || detail.Attempts[0].ErrorCode != "" {
+		t.Fatalf("plain delivery: %+v %+v", detail, history)
+	}
+	restored := make(chan struct{})
+	detail, history = deliver(func() {
+		rename(table, away)
+		time.AfterFunc(250*time.Millisecond, func() { rename(away, table); close(restored) })
+	}, func() { <-restored })
+	if len(history) != 2 || detail.Attempts[0].ErrorCode != "" {
+		t.Fatalf("short outage: %+v %+v", detail, history)
+	}
+	detail, history = deliver(func() { rename(table, away) }, func() { rename(away, table) })
+	if len(history) != 2 || detail.Attempts[0].ErrorCode != "delivery_unrecorded" || !strings.Contains(detail.Attempts[0].ErrorDetail, "HTTP 204") {
+		t.Fatalf("longer outage: %+v %+v", detail, history)
 	}
 }
 

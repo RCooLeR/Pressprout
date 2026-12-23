@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 	"github.com/RCooLeR/Pressprout/internal/httpapi"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -133,6 +134,36 @@ func TestMediaContract(t *testing.T) {
 	var registered map[string]json.RawMessage
 	if err = json.Unmarshal(out.Body.Bytes(), &registered); err != nil || len(registered) != 1 || registered["package_id"] == nil {
 		t.Fatalf("registering package unexpectedly issued a credential: %v", err)
+	}
+	// A package pins the version and is managed on the Downloads screen, so making one needs
+	// both capabilities and the Downloads module.
+	operator := func(name string, capabilities ...string) *http.Cookie {
+		t.Helper()
+		if _, err := store.SetSiteRole(ctx, site, "custom:"+name, name, capabilities, 0); err != nil {
+			t.Fatal(err)
+		}
+		return login("media-"+name, access.Role("custom:"+name))
+	}
+	packageCount := func() string {
+		t.Helper()
+		return call(http.MethodGet, "/api/v1/downloads/packages/counts", "", "", nil, admin, 200).Body.String()
+	}
+	request := []byte(`{"version_id":"` + first.ID.String() + `","label":"Second package"}`)
+	before := packageCount()
+	call(http.MethodPost, packages, jsonType, adminOrigin.String(), request, operator("media-only", "media"), 403)
+	call(http.MethodPost, packages, jsonType, adminOrigin.String(), request, operator("downloads-only", "downloads"), 403)
+	turnOffModules(t, store, builtinmodules.Downloads)
+	call(http.MethodPost, packages, jsonType, adminOrigin.String(), request, admin, 404)
+	if _, err := store.CreateDownloadPackage(ctx, storage.DownloadPackageInput{SiteID: site, Versions: []uuid.UUID{first.ID}, Label: "Late"}); !errors.Is(err, storage.ErrModuleDisabled) {
+		t.Fatalf("package created with downloads off: %v", err)
+	}
+	turnOnModules(t, store, builtinmodules.Downloads)
+	if after := packageCount(); after != before {
+		t.Fatalf("a refused request created a package: %s, then %s", before, after)
+	}
+	call(http.MethodPost, packages, jsonType, adminOrigin.String(), request, operator("files", "media", "downloads"), 201)
+	if packageCount() == before {
+		t.Fatal("an operator with both capabilities created no package")
 	}
 	typeID, fileField, imageField := uuid.New(), uuid.New(), uuid.New()
 	if err := store.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typeID, Namespace: "contract", Key: "media", Label: "Media",

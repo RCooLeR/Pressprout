@@ -311,6 +311,13 @@ func (p *Pool) runQueueWorker(ctx context.Context, queue string) {
 	}
 }
 
+// completionWarning is returned by a handler whose outside effect succeeded but
+// whose own record of it did not. The job completes, because another attempt
+// would repeat the effect, and its attempt keeps the reason for the operator.
+type completionWarning struct{ code, detail string }
+
+func (w *completionWarning) Error() string { return w.detail }
+
 func jobRunContext(parent context.Context, job storage.BackgroundJob) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(parent), job.Timeout())
 }
@@ -402,8 +409,12 @@ func (p *Pool) execute(parent context.Context, job storage.BackgroundJob, lease 
 	finishCtx, finishCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer finishCancel()
 
-	if runErr == nil {
-		if err := p.store.CompleteBackgroundJob(finishCtx, job, started, durationMS); err != nil && !errors.Is(err, storage.ErrConflict) {
+	warning, _ := errors.AsType[*completionWarning](runErr)
+	if runErr == nil || warning != nil {
+		if warning == nil {
+			warning = &completionWarning{}
+		}
+		if err := p.store.CompleteBackgroundJobWithWarning(finishCtx, job, started, durationMS, warning.code, warning.detail); err != nil && !errors.Is(err, storage.ErrConflict) {
 			slog.WarnContext(parent, "could not record background job completion", "job_id", job.JobID.String(), "error", err)
 		}
 		return

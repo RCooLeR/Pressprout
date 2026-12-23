@@ -31,6 +31,13 @@ type Finding struct {
 	Path       string `json:"path,omitempty"`
 }
 
+// Document is an article body as readers get it, with its pinned sections in
+// place. UncheckedSections counts pins whose content could not be read.
+type Document struct {
+	Body              json.RawMessage
+	UncheckedSections int
+}
+
 // CompleteRules distinguishes a clear result from a temporarily uncheckable
 // route. On partial checks, only cleared link occurrences can be closed.
 type Report struct {
@@ -39,6 +46,7 @@ type Report struct {
 	Findings             []Finding       `json:"findings"`
 	CompleteRules        []string        `json:"complete_rules"`
 	UncheckedLinks       int             `json:"unchecked_links"`
+	UncheckedSections    int             `json:"unchecked_sections"`
 }
 
 type LinkChecker func(context.Context, *url.URL) (int, error)
@@ -46,21 +54,26 @@ type LinkChecker func(context.Context, *url.URL) (int, error)
 // Analyze checks each distinct public destination once, even when several
 // native blocks or formatting runs contain that link. List row IDs remain
 // stable when editors move rows between positions.
-func Analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, check LinkChecker) (Report, error) {
-	return analyze(ctx, body, articleURL, check, maxLinkProbes)
+func Analyze(ctx context.Context, doc Document, articleURL *url.URL, check LinkChecker) (Report, error) {
+	return analyze(ctx, doc, articleURL, check, maxLinkProbes)
 }
 
 // AnalyzeAll serves the operator's resumable batch sweep. Interactive checks
 // have a smaller per-request budget and leave deferred rules open.
-func AnalyzeAll(ctx context.Context, body json.RawMessage, articleURL *url.URL, check LinkChecker) (Report, error) {
-	return analyze(ctx, body, articleURL, check, math.MaxInt)
+func AnalyzeAll(ctx context.Context, doc Document, articleURL *url.URL, check LinkChecker) (Report, error) {
+	return analyze(ctx, doc, articleURL, check, math.MaxInt)
 }
 
-func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, check LinkChecker, limit int) (Report, error) {
+func analyze(ctx context.Context, doc Document, articleURL *url.URL, check LinkChecker, limit int) (Report, error) {
 	if articleURL == nil || articleURL.Host == "" || articleURL.User != nil || (articleURL.Scheme != "https" && articleURL.Scheme != "http") {
 		return Report{}, errors.New("quality checks require the article's public URL")
 	}
-	report := Report{Findings: []Finding{}, CompleteRules: []string{MissingAlt}}
+	report := Report{Findings: []Finding{}, CompleteRules: []string{}, UncheckedSections: doc.UncheckedSections}
+	// An earlier finding could belong to a section that was not read.
+	sectionsRead := doc.UncheckedSections == 0
+	if sectionsRead {
+		report.CompleteRules = append(report.CompleteRules, MissingAlt)
+	}
 	uses := make(map[string][]string)
 	unknownBase := make(map[string]bool)
 	collect := func(id string, runs []content.Run) {
@@ -103,7 +116,7 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 			walkList(row.List)
 		}
 	}
-	for _, block := range content.PublicBlocks(body) {
+	for _, block := range content.PublicBlocks(doc.Body) {
 		if block.Type == "image" && !block.Decorative && strings.TrimSpace(block.Alt) == "" {
 			report.Findings = append(report.Findings, Finding{Rule: MissingAlt, Occurrence: block.ID})
 		}
@@ -119,7 +132,7 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 	}
 	slices.Sort(paths)
 	// A relative target without a canonical base could match any earlier finding.
-	if len(unknownBase) == 0 {
+	if len(unknownBase) == 0 && sectionsRead {
 		report.UncheckedOccurrences = make(map[string]bool)
 	}
 	for i, path := range paths {
@@ -166,7 +179,7 @@ func analyze(ctx context.Context, body json.RawMessage, articleURL *url.URL, che
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
-	if report.UncheckedLinks == 0 {
+	if report.UncheckedLinks == 0 && sectionsRead {
 		report.ClearedLinks = nil
 		report.UncheckedOccurrences = nil
 		report.CompleteRules = append(report.CompleteRules, BrokenLocalLink)

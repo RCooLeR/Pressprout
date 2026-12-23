@@ -9,7 +9,7 @@ import {canonicalLocale} from "./canonical-locale";
 import {articleMessages} from "./article-messages";
 import type {ArticleMessage} from "./article-messages";
 import type {ArticleRemovalNotice} from "./workspace-messages";
-import {api, APIError, errorText, parseJSON, writeJSON, can} from "./api";
+import {api, APIError, errorText, parseJSON, writeJSON, can, canSiteWide} from "./api";
 import type {Article, ArticleLayout, ContentType, Session, TypeSchema} from "./api";
 import {BlocksEditor, blockEditorProblem, emptyBody, newID, savedOpaqueBlocks} from "./blocks";
 import type {BlockCanvasState} from "./blocks";
@@ -1001,7 +1001,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           {moduleOn(session, "syndication") && <ArticleSyndication key={`syndication:${article.content_id}`} id={article.content_id} locale={article.locale} disabled={saveBlocked || dirty}
             canEdit={can(session, "content")} onChanged={async () => accept(await api<Article>(`/content/${article.content_id}`), true)}/>}
           {canRedirect && <Redirects articleID={article.content_id} version={article.version} locale={article.locale}
-            canonicalPath={article.path ?? ""} siteWide={can(session, "seo")} blocked={locked} change={changeRedirect} onStale={refreshConflict}
+            canonicalPath={article.path ?? ""} siteWide={canSiteWide(session, "seo")} blocked={locked} change={changeRedirect} onStale={refreshConflict}
             initialPath={redirectPath} onFinish={onFinishRedirect}/>}
           {redirectPath && !canRedirect && <p className="ps-notice" role="alert">{t("This article is unavailable as a redirect destination. Choose a published article from the 404 report.")}</p>}
         </div>

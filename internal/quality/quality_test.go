@@ -55,7 +55,7 @@ func TestEditorialChecks(t *testing.T) {
 			t.Fatal("attempted a private or unrelated route")
 		}
 	})
-	report, err := Analyze(t.Context(), body, page, HandlerChecker(handler, page))
+	report, err := Analyze(t.Context(), Document{Body: body}, page, HandlerChecker(handler, page))
 	if err != nil || !slices.Equal(report.CompleteRules, []string{MissingAlt, BrokenLocalLink}) || report.UncheckedLinks != 0 ||
 		len(report.Findings) != 2 || report.Findings[0] != (Finding{Rule: MissingAlt, Occurrence: img}) ||
 		report.Findings[1].Rule != BrokenLocalLink || report.Findings[1].Path != "/uk/missing" {
@@ -64,7 +64,7 @@ func TestEditorialChecks(t *testing.T) {
 	if seen["/uk/missing"] != 1 || seen["/live"] != 1 || seen["/uk/current"] != 1 || seen[term] != 1 {
 		t.Fatalf("expected one HEAD per distinct path: %v", seen)
 	}
-	partial, err := AnalyzeAll(t.Context(), doc("missing", "/offline"), page, func(_ context.Context, u *url.URL) (int, error) {
+	partial, err := AnalyzeAll(t.Context(), Document{Body: doc("missing", "/offline")}, page, func(_ context.Context, u *url.URL) (int, error) {
 		if u.Path == "/offline" {
 			return 503, nil
 		}
@@ -74,12 +74,18 @@ func TestEditorialChecks(t *testing.T) {
 		t.Fatalf("partial check lost a repaired occurrence: %+v, %v", partial, err)
 	}
 	origin, _ := url.Parse("https://public.example")
-	unpublished, err := Analyze(t.Context(), doc("relative"), origin, nil)
+	unpublished, err := Analyze(t.Context(), Document{Body: doc("relative")}, origin, nil)
 	if err != nil || unpublished.UncheckedLinks != 1 || unpublished.UncheckedOccurrences != nil || slices.Contains(unpublished.CompleteRules, BrokenLocalLink) {
 		t.Fatal("a draft without a canonical path cleared old link findings")
 	}
-	transient, err := Analyze(t.Context(), doc("/a"), page, func(context.Context, *url.URL) (int, error) { return 503, nil })
+	transient, err := Analyze(t.Context(), Document{Body: doc("/a")}, page, func(context.Context, *url.URL) (int, error) { return 503, nil })
 	if err != nil || transient.UncheckedLinks != 1 || slices.Contains(transient.CompleteRules, BrokenLocalLink) {
 		t.Fatal("a transient server failure changed the definitive link findings")
+	}
+	// Definite results count, but an unread section keeps every rule open.
+	unread, err := Analyze(t.Context(), Document{Body: doc("missing", "/live"), UncheckedSections: 1}, page, HandlerChecker(handler, page))
+	if err != nil || unread.UncheckedSections != 1 || unread.UncheckedLinks != 0 || len(unread.CompleteRules) != 0 ||
+		unread.UncheckedOccurrences != nil || len(unread.ClearedLinks) != 1 || !slices.Equal(unread.Findings, report.Findings) {
+		t.Fatalf("an unread section completed the check: %+v, %v", unread, err)
 	}
 }

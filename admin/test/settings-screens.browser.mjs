@@ -46,6 +46,7 @@ async function openDesk(browser, {operator = true, language, viewport = {width:1
     if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:outputFiles[0].text});
     if (path === "/api/v1/session") return reply({username:operator ? "operator" : "editor", role:operator ? "admin" : "editor", capabilities:["content","discussion",...(operator ? ["publish"] : []),...(operator ? ["seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"] : [])],
          public_origin:"https://public.example",
+      site_dates:{time_zone:state.general.time_zone, date_format:state.general.date_format, time_format:state.general.time_format, week_start:state.general.week_start},
       site_languages:{default:"en", locales:["en", "uk"]}});
     if (path === "/api/v1/types") return reply({items:[{type_id:typeID(90), namespace:"core", key:"post", label:"Post", settings:state.types[typeID(90)].settings},
       {type_id:typeID(91), namespace:"library", key:"book", label:"Book"}]});
@@ -102,10 +103,10 @@ test("Search settings select only provisioned profiles, survive reload and recon
     const profile = page.getByLabel("Embedding profile", {exact:true});
     const save = page.getByRole("button", {name:"Save changes", exact:true});
     await page.getByText("The index is ready. Model failures and busy requests still use keyword results.", {exact:true}).waitFor();
-    state.search = {...state.search, reason:"index_partial", indexes:[{locale:"en", ready:true}, {locale:"uk", ready:false}]};
+    state.search = {...state.search, reason:"index_partial", indexes:[{locale:"en", ready:true, last_successful_build:"2026-10-01T09:30:00Z"}, {locale:"uk", ready:false}]};
     await page.reload();
     await page.getByText("Ranked search is available in some languages. Other languages use keyword search.", {exact:true}).waitFor();
-    await page.getByText("en: Ready", {exact:true}).waitFor();
+    await page.getByRole("listitem").filter({hasText:/^en: Ready · Last successful build Oct 1, 2026/}).waitFor();
     await page.getByText("uk: Not ready", {exact:true}).waitFor();
     state.search = {...state.search, reason:"index_unavailable", effective_mode:"keyword", indexes:[{locale:"en", ready:false}]};
     await page.reload();
@@ -452,6 +453,49 @@ test("General settings save the time zone, date and time formats, week start and
   } finally { await browser.close(); }
 });
 
+test("A saved time zone moves the desk clock without a reload", {timeout:90_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const {page} = await openDesk(browser);
+    // 24 October in UTC is already the 25th in Kyiv, the day its clocks go back.
+    await page.clock.setFixedTime(new Date("2026-10-24T22:30:00Z"));
+    page.on("dialog", dialog => void dialog.accept());
+    const save = page.getByRole("button", {name:"Save changes", exact:true});
+    const zone = page.getByLabel("Timezone", {exact:true});
+    const asked = async (entry, path) => {
+      const [request] = await Promise.all([page.waitForRequest(sent => new URL(sent.url()).pathname === path), openMenuEntry(page, entry)]);
+      return Object.fromEntries(new URL(request.url()).searchParams);
+    };
+    const calendar = async () => {
+      const {from, through, timezone} = await asked("Calendar", "/api/v1/editorial-calendar");
+      return [from, through, timezone];
+    };
+    const refuseSaves = path => page.route(origin + path, route => route.request().method() === "PUT"
+      ? route.fulfill({status:503, json:{title:"Unavailable"}}) : route.fallback());
+    await page.goto(origin + "/admin/settings/general");
+    await zone.waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-24", "2026-10-30", "UTC"]);
+
+    // The time part is saved even when the site profile after it is not.
+    await openMenuEntry(page, "General settings");
+    await refuseSaves("/api/v1/site/reading");
+    await zone.selectOption("Europe/Kyiv");
+    await page.getByRole("group", {name:"Site profile for en"}).getByLabel("Site title").fill("Changed");
+    await save.click();
+    await page.getByRole("status").filter({hasText:"Email and date settings saved."}).waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-25", "2026-10-31", "Europe/Kyiv"]);
+
+    // A rejected change keeps the clock.
+    await openMenuEntry(page, "General settings");
+    await refuseSaves("/api/v1/site/general");
+    await zone.selectOption("America/New_York");
+    await save.click();
+    await page.getByText(/Could not save these settings/).waitFor();
+    assert.deepEqual(await calendar(), ["2026-10-25", "2026-10-31", "Europe/Kyiv"]);
+    assert.equal((await asked("Statistics", "/api/v1/analytics/overview")).to, "2026-10-25");
+  } finally { await browser.close(); }
+});
+
 test("Permalinks edit each type's template, archive and slug and keep the other type settings", {timeout:90_000}, async () => {
   const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
   try {
@@ -556,6 +600,33 @@ test("Form builder disables a pinned form and confirms deletion at the displayed
     await remove.click();
     await page.getByText("Form deleted.", {exact:true}).waitFor();
     assert.deepEqual(writes[1], ["DELETE", "/api/v1/forms/event", {expected_version:6}]);
+  } finally { await browser.close(); }
+});
+
+test("Form builder follows the desk language and keeps its table inside a phone screen", {timeout:60_000}, async () => {
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    for (const language of ["en", "de"]) {
+      const {page, context} = await openDesk(browser, {language, viewport:{width:390, height:844}});
+      await page.route(origin + "/api/v1/recaptcha/settings", route => route.fulfill({json:{settings:{enabled:false, site_key:"", version:1}}}));
+      await page.route(origin + "/api/v1/forms", route => route.fulfill({json:{items:[{key:"event-registration", version:5, definition:{
+        key:"event-registration", title:"Spring walk registration", locale:"en", type_id:typeID(90), field_ids:[typeID(12)], enabled:true,
+      }}]}}));
+      await page.goto(origin + "/admin/tools/forms");
+      const table = page.locator(`html[lang="${language}"] main table`).filter({hasText:"event-registration"});
+      await table.waitFor();
+      const [actions, yes, sender] = language === "de" ? ["Aktionen", "Ja", "E-Mail des Absenders (optional)"] : ["Actions", "Yes", "Optional sender email"];
+      assert.equal(await table.getByRole("columnheader").last().textContent(), actions);
+      await table.getByRole("cell", {name:yes, exact:true}).waitFor();
+      await page.getByPlaceholder(sender, {exact:true}).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, language);
+      // The columns past the edge stay reachable inside the table's own scroll box.
+      const remove = table.getByRole("button").last();
+      await remove.scrollIntoViewIfNeeded();
+      const box = await remove.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390, `${language}: ${JSON.stringify(box)}`);
+      await context.close();
+    }
   } finally { await browser.close(); }
 });
 

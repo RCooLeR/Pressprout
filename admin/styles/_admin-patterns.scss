@@ -212,8 +212,22 @@
 }
 
 @media (max-width: 760px) {
+  // The field gives way to its button, and a long button moves below it, so the form never
+  // widens the page.
+  .ps-admin form.rc-list-search {
+    flex-wrap: wrap;
+  }
+
   .ps-admin .rc-list-search input.rc-input {
+    flex: 1 1 8rem;
     width: auto;
+    min-width: 0;
+  }
+
+  // A drop-down is as wide as its longest option, which depends on the language. It gives way too.
+  .ps-admin :is(.rc-bulk-actions, .rc-list-filters),
+  .ps-admin :is(.rc-bulk-actions, .rc-list-filters) :is(form, select) {
+    max-inline-size: 100%;
   }
 }
 

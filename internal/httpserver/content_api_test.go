@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -21,7 +22,11 @@ type contentAPIFixture struct {
 	epoch uuid.UUID
 	items []storage.PublicContentSummary
 	types []storage.PublicContentType
+	// off names the built-in modules that are off.
+	off map[string]bool
 }
+
+func (f *contentAPIFixture) ModuleOn(_ context.Context, id string) bool { return !f.off[id] }
 
 func (f *contentAPIFixture) RuntimeEpoch(context.Context) (uuid.UUID, error) { return f.epoch, nil }
 func (f *contentAPIFixture) PublicContentLocales(context.Context, uuid.UUID, uuid.UUID) (storage.LanguageLayout, error) {

@@ -2,16 +2,22 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -122,4 +128,73 @@ func TestQualitySweepCLIContract(t *testing.T) {
 	if len(open) != 1 || !strings.HasSuffix(open[0].Occurrence, "/cutover/old-index") {
 		t.Fatal("a partial baseline or ordinary scan overwrote a separate observation")
 	}
+
+	// Switching the module off during a pass stops it at the article being
+	// checked. The checkpoint resumes there once the module is on again.
+	current, err := store.ContentStatus(ctx, site, saved[0].ContentID)
+	must(err)
+	_, err = store.SaveDraft(ctx, storage.SaveDraftInput{ContentID: saved[0].ContentID, TypeID: typ, EditorID: actor,
+		ExpectedVersion: current.Version, Title: saved[0].Title, Body: []byte(badLink)})
+	must(err)
+	module := func(on bool) {
+		t.Helper()
+		_, err := store.SetModule(ctx, builtinmodules.Quality, on)
+		must(err)
+	}
+	origin, err := url.Parse("https://quality.example")
+	must(err)
+	probes, offAt := 0, 2
+	check := func(context.Context, *url.URL) (int, error) {
+		if probes++; probes == offAt {
+			module(false)
+		}
+		return http.StatusOK, nil
+	}
+	start := qualityCursor{Site: site, Host: host, Actor: actor, Origin: origin.String()}
+	loop, stop := context.WithCancel(ctx)
+	defer stop()
+	var receipts []qualityPassReceipt
+	var resume uuid.UUID
+	err = runFullQuality(loop, store, origin, check, 2, time.Millisecond, checkpoint, start, json.NewEncoder(qualityOutput(func(raw []byte) {
+		var receipt qualityPassReceipt
+		must(json.Unmarshal(raw, &receipt))
+		receipts = append(receipts, receipt)
+		switch len(receipts) {
+		case 1:
+			reached := start
+			must(loadQualityCursor(checkpoint, &reached))
+			resume = reached.After
+			if reached.Complete || resume == uuid.Nil {
+				t.Fatal("a paused sweep lost the article it had reconciled")
+			}
+		case 2:
+			module(true)
+		case 3:
+			stop()
+		}
+	})))
+	want := []qualityPassReceipt{{Checked: 1, Paused: true}, {Paused: true}, {Checked: 1, Complete: true}}
+	if !errors.Is(err, context.Canceled) || !slices.Equal(receipts, want) || probes != 3 {
+		t.Fatalf("switched sweep: %+v after %d probes, %v", receipts, probes, err)
+	}
+	query.Rule = "broken_local_link"
+	open, err = store.ContentQualityFindings(ctx, query)
+	must(err)
+	if len(open) != 0 {
+		t.Fatal("the resumed sweep skipped the article it was checking")
+	}
+	probes, offAt = 0, 1
+	if err := runFullQuality(ctx, store, origin, check, 2, 0, "", start, json.NewEncoder(io.Discard)); err == nil || !strings.Contains(err.Error(), "quality module is off") {
+		t.Fatalf("a single pass cut short by the switch returned %v", err)
+	}
+	if err := Run(ctx, verify, io.Discard); !errors.Is(err, storage.ErrModuleDisabled) {
+		t.Fatalf("a URL baseline was recorded while the module is off: %v", err)
+	}
+}
+
+type qualityOutput func([]byte)
+
+func (f qualityOutput) Write(raw []byte) (int, error) {
+	f(raw)
+	return len(raw), nil
 }

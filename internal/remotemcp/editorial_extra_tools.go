@@ -295,7 +295,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if err != nil || !live.AllowsLocale("content", status.Locale) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
-			snapshot, err := s.Store.EditorialRevision(ctx, live.EditorialScope(s.Site), status.ContentID, status.DraftRevision)
+			draft, err := s.Store.QualityDraft(ctx, storage.EditorialScope{SiteID: s.Site, Locale: status.Locale}, status.ContentID, status.DraftRevision)
 			if err != nil {
 				return toolFailure("Could not load article draft."), nil
 			}
@@ -307,7 +307,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				}
 				publicURL = &copied
 			}
-			report, err := quality.Analyze(ctx, snapshot.Body, publicURL, quality.HandlerChecker(s.PublicHandler, s.PublicOrigin))
+			report, err := quality.Analyze(ctx, quality.Document(draft), publicURL, quality.HandlerChecker(s.PublicHandler, s.PublicOrigin))
 			if err != nil {
 				return toolFailure("Quality analysis failed."), nil
 			}
@@ -318,11 +318,12 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			result, err := s.Store.ReconcileContentQuality(ctx, storage.QualityCheck{
 				SiteID: s.Site, ActorID: live.ActorID, ContentID: status.ContentID, Revision: status.DraftRevision,
 				ExpectedVersion: status.Version, CompleteRules: report.CompleteRules, Findings: findings,
+				ClearedLinks: report.ClearedLinks, UncheckedOccurrences: report.UncheckedOccurrences,
 			})
 			if err != nil {
 				return toolFailure("Could not record quality check results (the draft may have changed)."), nil
 			}
-			return jsonResult(map[string]any{"result": result, "unchecked_links": report.UncheckedLinks})
+			return jsonResult(map[string]any{"result": result, "unchecked_links": report.UncheckedLinks, "unchecked_sections": report.UncheckedSections})
 		})
 
 		server.AddTool(&mcp.Tool{
@@ -491,11 +492,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			in, ok := decodeTool[struct {
+			in, ok := decodeListTool[struct {
 				Limit int `json:"limit"`
 			}](req.Params.Arguments, 512)
 			if !ok {
-				in.Limit = 10
+				return toolFailure("Invalid list filters."), nil
 			}
 			if in.Limit == 0 {
 				in.Limit = 10

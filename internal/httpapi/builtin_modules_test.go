@@ -65,6 +65,34 @@ func TestModuleRouteGate(t *testing.T) {
 	}
 }
 
+// The catalog's own module tags cannot show that one is missing, so this table
+// states independently which operations a switch must stop.
+func TestModuleOperationOwnership(t *testing.T) {
+	catalog, err := OperationCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	domains := map[operationcatalog.Domain]string{
+		"ai": builtinmodules.AIAssistant, "comments": builtinmodules.Discussion, "consent": builtinmodules.Consent,
+		"downloads": builtinmodules.Downloads, "forms": builtinmodules.Forms, "imports": builtinmodules.Import,
+		"measurement": builtinmodules.Consent, "network": builtinmodules.Network, "quality": builtinmodules.Quality,
+	}
+	operations := map[string]string{"createMediaPackage": builtinmodules.Downloads}
+	for _, operation := range catalog.Operations() {
+		want, owned := operations[operation.ID]
+		if !owned {
+			want, owned = domains[operation.Metadata.Domain]
+		}
+		if owned && operation.Metadata.Module != want {
+			t.Errorf("%s belongs to %q, want %q", operation.ID, operation.Metadata.Module, want)
+		}
+		delete(operations, operation.ID)
+	}
+	if len(operations) != 0 {
+		t.Errorf("operations missing from the catalog: %v", operations)
+	}
+}
+
 // The machine operations of an off module leave agent tool lists and key
 // scopes; each names the module its desk route names.
 func TestModuleMachineOperations(t *testing.T) {
@@ -194,6 +222,14 @@ func TestBuiltinModuleHTTPContract(t *testing.T) {
 		}
 	}
 	off("/api/v1/form-submissions")
+	off("/api/v1/form-submissions.csv")
+	off("/api/v1/forms")
+	off("/api/v1/recaptcha/settings")
+	for method, path := range map[string]string{"PUT": "/api/v1/forms/contact", "DELETE": "/api/v1/forms/contact", "POST": "/api/v1/forms/contact/disable"} {
+		if body := request(method, path, admin, "", map[string]any{"expected_version": 1}, 404).Body.String(); !strings.Contains(body, "module_disabled") {
+			t.Fatalf("%s %s with forms off: %s", method, path, body)
+		}
+	}
 	t.Run("announcements", func(t *testing.T) {
 		const path = "/api/v1/site/announcements"
 		const report = "/api/v1/analytics/announcements"

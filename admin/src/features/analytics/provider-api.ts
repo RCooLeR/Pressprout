@@ -1,4 +1,6 @@
-import {api} from "../../api";
+import {api, can} from "../../api";
+import type {Session} from "../../api";
+import {moduleOn} from "../../desk/modules";
 
 export type ProviderID =
   | "google"
@@ -16,6 +18,9 @@ export type ProviderID =
   | "posthog"
   | "hotjar"
   | "cloudflare";
+
+/** Whether the reader manages the visitor tags and declared services, which belong to the Consent module. */
+export const managesVisitorTags = (session: Session) => can(session, "settings") && moduleOn(session, "consent");
 
 export interface ProviderMeta {
   id: ProviderID;

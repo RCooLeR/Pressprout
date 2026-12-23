@@ -1,7 +1,7 @@
 import {useEffect, useId, useMemo, useState} from "react";
 import type {FormEvent} from "react";
 import {Notice} from "@rcooler/react-admin";
-import {api, errorText} from "../../../api";
+import {api, can, errorText} from "../../../api";
 import type {Article, ContentType, Session} from "../../../api";
 import {newID} from "../../../blocks";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
@@ -47,7 +47,7 @@ export function QuickDraft({session, types, paths, draft, onBusy}: {
   const labels = useAdminPatternLabels();
   const store = useSummaries();
   const id = useId();
-  const reading = useSummary<{default_locale: string; locales: {locale: string}[]}>(session.locale ? null : "/site/reading");
+  const reading = useSummary<{default_locale: string; locales: {locale: string}[]}>(!session.locale && can(session, "settings") ? "/site/reading" : null);
   const drafts = useSummary<LibraryPage>(paths.drafts);
   const settings = reading.state === "ready" ? reading.data : undefined;
   const locales = settings?.default_locale
