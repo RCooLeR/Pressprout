@@ -219,6 +219,20 @@ test("operators filter users by role, search them and change roles in bulk", {ti
   await page.getByRole("heading", {name: "Edit user olena", exact: true}).waitFor();
 }));
 
+test("the user list keeps its bulk actions inside a phone screen in English and French", {timeout: 60_000}, async () => withDesk(async (page, origin) => {
+  await siteAPI(page, fixture()).ready;
+  await page.setViewportSize({width: 390, height: 844});
+  for (const language of ["en", "fr"]) {
+    await page.addInitScript(value => localStorage.setItem("pressprout.desk.language", value), language);
+    await page.goto(origin + "/admin/users");
+    const actions = page.locator(`html[lang="${language}"] .rc-bulk-actions select`).first();
+    await actions.waitFor();
+    const box = await actions.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, `${language}: ${JSON.stringify(box)}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, language);
+  }
+}));
+
 test("operators add a user with a generated password and a valid grant", {timeout: 120_000}, async () => withDesk(async (page, origin) => {
   const state = fixture();
   const {requests, ready} = siteAPI(page, state);

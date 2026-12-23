@@ -305,6 +305,23 @@ test("Mail log filters by state, notification and search, opens details and reso
   } finally { await browser.close(); }
 });
 
+test("Mail log keeps its notification filter inside a phone screen in English and Spanish", {timeout:60_000}, async () => {
+  const browser = await launch();
+  try {
+    for (const language of ["en", "es"]) {
+      const {page, context, errors} = await openDesk(browser, {language, viewport:{width:390, height:844}});
+      await page.goto(origin + "/admin/tools/mail");
+      const filter = page.locator(`html[lang="${language}"] .ps-mail-filter select`).first();
+      await filter.waitFor();
+      const box = await filter.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390, `${language}: ${JSON.stringify(box)}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, language);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+});
+
 test("Template editor previews, refuses unsafe text, saves, sends a test and resets", {timeout:120_000}, async () => {
   const browser = await launch();
   try {
