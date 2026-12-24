@@ -245,7 +245,7 @@ func TestPreparedThemeDevelopmentRetentionAndHTTPBoundary(t *testing.T) {
 	}
 	latest := links[2]
 	get := developmentResponse(t, development, "GET", latest, "")
-	if get.Header().Get("Content-Type") != "text/css; charset=utf-8" || get.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(get.Header().Get("Cache-Control"), "immutable") || get.Header().Get("ETag") == "" {
+	if get.Header().Get("Content-Type") != "text/css; charset=utf-8" || get.Header().Get("X-Content-Type-Options") != "nosniff" || get.Header().Get("X-Robots-Tag") != "noindex" || !strings.Contains(get.Header().Get("Cache-Control"), "immutable") || get.Header().Get("ETag") == "" {
 		t.Fatalf("asset headers: %v", get.Header())
 	}
 	head := developmentResponse(t, development, "HEAD", latest, "")

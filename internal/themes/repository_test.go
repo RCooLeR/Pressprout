@@ -97,7 +97,9 @@ func TestStarterRelease(t *testing.T) {
 	res := httptest.NewRecorder()
 	assets.ServeHTTP(res, req)
 	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), ".resource") ||
-		res.Header().Get("Content-Type") != "text/css; charset=utf-8" || !strings.Contains(res.Header().Get("Cache-Control"), "immutable") {
+		res.Header().Get("Content-Type") != "text/css; charset=utf-8" ||
+		res.Header().Get("X-Robots-Tag") != "noindex" ||
+		!strings.Contains(res.Header().Get("Cache-Control"), "immutable") {
 		t.Fatalf("invalid CSS response: %d %v %s", res.Code, res.Header(), res.Body.String())
 	}
 	for _, invalid := range []string{
@@ -111,6 +113,37 @@ func TestStarterRelease(t *testing.T) {
 		assets.ServeHTTP(res, httptest.NewRequest(http.MethodGet, invalid, nil))
 		if res.Code != http.StatusNotFound {
 			t.Errorf("request %q returned %d", invalid, res.Code)
+		}
+	}
+}
+
+func TestAssetHandlerRobotsTag(t *testing.T) {
+	repo := newTestRepository(t)
+	release, err := repo.Install(writePackage(t, map[string]string{
+		"theme.json": `{"id":"studio.robots","version":"1.0.0","theme_api":"1.0.0","assets":{"style":"assets/site.css","sprite":"assets/views.svg","card":"assets/card.jpg"}}`,
+		"assets/site.css":  "body{}",
+		"assets/views.svg": `<svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+		"assets/card.jpg":  "\xff\xd8\xff\xd9",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assets := repo.AssetHandler()
+	for _, tc := range []struct {
+		name string
+		want string
+	}{
+		{"style", "noindex"},
+		{"sprite", "noindex"},
+		{"card", ""},
+	} {
+		res := httptest.NewRecorder()
+		assets.ServeHTTP(res, httptest.NewRequest(http.MethodGet, assetURL(release.Reference, tc.name), nil))
+		if res.Code != http.StatusOK {
+			t.Fatalf("%s: status %d", tc.name, res.Code)
+		}
+		if got := res.Header().Get("X-Robots-Tag"); got != tc.want {
+			t.Errorf("%s: X-Robots-Tag = %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }
