@@ -144,6 +144,9 @@ func (d *Development) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 	w.Header().Set("Content-Type", assetTypes[path.Ext(file)])
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	if assetNoIndex(file) {
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
 	w.Header().Set("ETag", `"`+hash(data)+`"`)
 	http.ServeContent(w, req, file, time.Time{}, bytes.NewReader(data))
 }
