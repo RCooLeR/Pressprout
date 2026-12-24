@@ -30,6 +30,18 @@ func assetURL(ref Reference, name string) string {
 	return AssetPrefix + ref.ID + "/" + ref.Version + "/" + ref.Digest + "/" + name
 }
 
+// assetNoIndex reports whether a theme asset is a code, font, icon or SVG
+// resource that search engines should never index as a standalone page. Raster
+// images stay eligible for image search and social previews.
+func assetNoIndex(file string) bool {
+	switch path.Ext(file) {
+	case ".css", ".ico", ".js", ".svg", ".woff", ".woff2":
+		return true
+	default:
+		return false
+	}
+}
+
 // AssetHandler serves declared assets for fingerprinted installed releases.
 func (r *Repository) AssetHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -63,6 +75,9 @@ func (r *Repository) AssetHandler() http.Handler {
 		}
 		w.Header().Set("Content-Type", assetTypes[path.Ext(file)])
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		if assetNoIndex(file) {
+			w.Header().Set("X-Robots-Tag", "noindex")
+		}
 		w.Header().Set("ETag", `"`+hash(data)+`"`)
 		http.ServeContent(w, req, file, time.Time{}, bytes.NewReader(data))
 	})
