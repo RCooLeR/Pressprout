@@ -115,6 +115,25 @@ func (s *Service) CreateManagedUser(ctx context.Context, a storage.EditorialAuth
 	return s.store.CreateManagedSiteUser(ctx, a, strings.ToLower(username), verifier, grant)
 }
 
+// CreateManagedUserWithGrants adds an account with a full multi-grant list
+// (which may be empty for a 0-grant account).
+func (s *Service) CreateManagedUserWithGrants(ctx context.Context, a storage.EditorialAuthority, username, password string, grants []storage.Grant) (storage.ManagedSiteUser, error) {
+	if a.ActorID == uuid.Nil || a.SiteID == uuid.Nil || !ValidUsername(username) {
+		return storage.ManagedSiteUser{}, storage.ErrInvalid
+	}
+	if len(password) > maxPasswordBytes || !utf8.ValidString(password) || utf8.RuneCountInString(password) < 15 {
+		return storage.ManagedSiteUser{}, ErrPassword
+	}
+	verifier, err := s.newVerifier(ctx, password)
+	if err != nil {
+		return storage.ManagedSiteUser{}, err
+	}
+	if grants == nil {
+		grants = []storage.Grant{}
+	}
+	return s.store.CreateManagedSiteUserWithGrants(ctx, a, strings.ToLower(username), verifier, grants)
+}
+
 // newVerifier hashes a new password in one of the shared hashing slots.
 func (s *Service) newVerifier(ctx context.Context, password string) (string, error) {
 	select {

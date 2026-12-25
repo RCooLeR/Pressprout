@@ -36,6 +36,24 @@ func (a *API) inviteSiteUser(r *http.Request, authority storage.EditorialAuthori
 	})
 }
 
+func (a *API) inviteSiteUserWithGrants(r *http.Request, authority storage.EditorialAuthority, username, email string, grants []storage.Grant) (storage.ManagedSiteUser, error) {
+	language := recoveryLanguage(r.Header.Values("Accept-Language"))
+	notification, text, err := a.recoveryText(r, templates.AccountInvitation, language)
+	if err != nil {
+		return storage.ManagedSiteUser{}, err
+	}
+	return a.identity.InviteManagedUserWithGrants(r.Context(), authority, username, email, grants, func(email, token string) (storage.MailIntent, error) {
+		link := url.URL{Scheme: a.origin.Scheme, Host: a.origin.Host, Path: "/admin/", Fragment: "accept-invitation=" + token}
+		subject, body := notification.Render(text.Text, map[string]string{
+			"invite_link": link.String(), "username": username, "expires_hours": strconv.Itoa(storage.InvitationHours)})
+		sealed, err := a.recoveryKey.Seal(a.siteID, a.recoveryFrom, email, body)
+		if err != nil {
+			return storage.MailIntent{}, err
+		}
+		return a.recoveryMail(email, subject, mail.RecoveryAction, sealed, language, text.TemplateVersion), nil
+	})
+}
+
 // sendUserPasswordReset mails another account the password reset link it
 // could request itself from the sign-in screen.
 func (a *API) sendUserPasswordReset(w http.ResponseWriter, r *http.Request, p access.Principal) {

@@ -39,8 +39,9 @@ type AuditPage struct {
 	Next  string       `json:"next,omitempty"`
 }
 type HistoryGrant struct {
-	Role   string `json:"role"`
-	Locale string `json:"locale,omitempty"`
+	Role   string          `json:"role"`
+	Locale string          `json:"locale,omitempty"`
+	Grants []storage.Grant `json:"grants,omitempty"`
 }
 type HistoryEntry struct {
 	Version   int64        `json:"version"`
@@ -60,7 +61,7 @@ type AuditResult struct {
 }
 
 func historyGrant(g storage.UserGrant) HistoryGrant {
-	return HistoryGrant{Role: g.Role, Locale: g.Locale}
+	return HistoryGrant{Role: g.Role, Locale: g.Locale, Grants: g.Grants}
 }
 func ParseAuditQuery(op, raw string) (AuditQuery, error) {
 	invalid := func(category, detail string) (AuditQuery, error) { return AuditQuery{}, &QueryError{category, detail} }

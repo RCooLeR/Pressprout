@@ -18936,17 +18936,32 @@
       "EditorialWritingGuide": {"type":"object","required":["locale","instructions","version"],"properties":{
         "locale":{"type":"string","description":"Canonical guide locale."},"requested_locale":{"type":"string","description":"Original tag when the request used a different spelling for this locale."},"instructions":{"$ref":"#/components/schemas/WritingGuideInstructions"},"version":{"type":"integer","format":"int64","minimum":0}
       }},
-      "ManagedUserGrant":{
-        "type":"object","additionalProperties":false,"required":["role"],
+      "SiteUserGrant":{
+        "type":"object","additionalProperties":false,"required":["role","all_gardens","all_locales","all_types"],
         "properties":{
           "role":{"type":"string","description":"A built-in role or a custom role registered on this site."},
-          "locale":{"type":"string","maxLength":64,"description":"BCP 47 language scope. A translator requires a locale."}
+          "all_gardens":{"type":"boolean"},
+          "gardens":{"type":"array","items":{"type":"string","format":"uuid"},"maxItems":50},
+          "all_locales":{"type":"boolean"},
+          "locales":{"type":"array","items":{"type":"string","maxLength":64},"maxItems":50},
+          "all_types":{"type":"boolean"},
+          "types":{"type":"array","items":{"type":"string","format":"uuid"},"maxItems":50},
+          "ends_at":{"type":"string","format":"date-time"}
+        }
+      },
+      "ManagedUserGrant":{
+        "type":"object","additionalProperties":false,
+        "properties":{
+          "role":{"type":"string","description":"A built-in role or a custom role registered on this site."},
+          "locale":{"type":"string","maxLength":64,"description":"BCP 47 language scope. A translator requires a locale."},
+          "grants":{"type":"array","items":{"$ref":"#/components/schemas/SiteUserGrant"},"maxItems":20,"description":"Complete multi-grant list replacing single role/locale."}
         }
       },
       "ManagedSiteUser":{
-        "type":"object","required":["user_id","username","role","version"],"properties":{
+        "type":"object","required":["user_id","username","role","grants","version"],"properties":{
           "user_id":{"type":"string","format":"uuid"},"username":{"type":"string"},
           "role":{"type":"string"},"locale":{"type":"string"},
+          "grants":{"type":"array","items":{"$ref":"#/components/schemas/SiteUserGrant"}},
           "version":{"type":"integer","format":"int64","minimum":1},
           "authenticator":{"type":"boolean","description":"The account has an authenticator app. Present on account reads, not after grant writes."},
           "display_name":{"type":"string","maxLength":128,"description":"Optional staff directory name for the Desk session."},
@@ -18954,11 +18969,12 @@
         }
       },
       "ManagedUserCreation":{
-        "type":"object","required":["username","role"],"additionalProperties":false,"description":"Send exactly one of password and invite_email.","properties":{
+        "type":"object","required":["username"],"additionalProperties":false,"description":"Send exactly one of password and invite_email, and either role or grants.","properties":{
           "username":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
           "password":{"type":"string","minLength":15,"description":"At least 15 characters and at most 1024 UTF-8 bytes."},
           "invite_email":{"type":"string","maxLength":254,"description":"Instead of a password: queue the account.invitation mail to this address, which becomes the recovery address. Its one-time link chooses the first password within 72 hours. Needs account recovery mail on the server."},
-          "role":{"type":"string"},"locale":{"type":"string"}
+          "role":{"type":"string"},"locale":{"type":"string"},
+          "grants":{"type":"array","items":{"$ref":"#/components/schemas/SiteUserGrant"},"maxItems":20}
         }
       },
       "ManagedGrantChange":{

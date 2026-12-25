@@ -944,7 +944,11 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	// that are off, and the role editor their capabilities.
 	modules := a.store.Modules(r.Context())
 	assistant := modules.On(builtinmodules.AIAssistant)
-	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
+	grants := p.Grants
+	if grants == nil {
+		grants = []storage.Grant{}
+	}
+	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "grants": grants, "public_origin": a.publicOrigin.String(),
 		"capabilities": sessionCapabilities(p),
 		"modules":      modules.IDs(),
 		"can_preview":  a.preview != nil && p.Access.Anywhere(access.Preview),
