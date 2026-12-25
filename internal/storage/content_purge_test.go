@@ -204,4 +204,45 @@ func TestContentPurgeContract(t *testing.T) {
 	if _, err := store.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: contractSite, ContentID: purgedID, ActorID: uuid.Nil, ExpectedVersion: 1}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("purge without an actor returned %v", err)
 	}
+
+	// Bug 14: a worker discovering deliveries concurrently between deleting
+	// outbox_deliveries and deleting outbox must skip the locked outbox rows
+	// instead of inserting a new delivery and triggering a foreign-key error.
+	raceDraft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, Locale: "en", OwnerID: actor, EditorID: actor,
+		Title: "Outbox race", Slug: "outbox-race", Body: []byte(`[]`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Publish(ctx, PublishInput{
+		PublicationChange: PublicationChange{SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: raceDraft.Version},
+		HostID: contractHost, Revision: raceDraft.Revision, Path: "/en/outbox-race", Visibility: "public",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	trashed, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: raceDraft.Version + 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const raceConsumer = "purge-race-consumer"
+	hookCalled := false
+	var claimErr error
+	store.provisionHook = func(point string) error {
+		if point == "content-purge:outbox-deliveries-deleted" {
+			hookCalled = true
+			_, claimErr = store.ClaimPublicationOutboxDelivery(ctx, contractSite, uuid.New(), raceConsumer)
+		}
+		return nil
+	}
+	defer func() { store.provisionHook = nil }()
+	if _, err := store.PurgeTrashedContent(ctx, PurgeContentInput{
+		SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: trashed.Version,
+	}); err != nil {
+		t.Fatalf("purge raced with outbox discovery failed: %v", err)
+	}
+	if !hookCalled {
+		t.Fatal("outbox purge test hook was not triggered")
+	}
+	if !errors.Is(claimErr, ErrNotFound) {
+		t.Fatalf("concurrent outbox discovery during purge returned %v, want ErrNotFound", claimErr)
+	}
 }
