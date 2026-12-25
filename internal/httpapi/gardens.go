@@ -20,6 +20,8 @@ func (a *API) registerGardens() {
 	a.mux.HandleFunc("DELETE /api/v1/gardens/{id}/former-addresses", a.auth(a.deleteGardenFormerAddress))
 	a.mux.HandleFunc("GET /api/v1/gardens/{id}/archives", a.auth(a.listGardenArchives))
 	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/archives/{type_id}", a.auth(a.saveGardenArchive))
+	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move/preview", a.auth(a.previewGardenMove))
+	a.mux.HandleFunc("POST /api/v1/gardens/{id}/move", a.auth(a.moveContentToGarden))
 }
 
 type gardenLanguagesSummary struct {
@@ -397,8 +399,107 @@ func (a *API) saveGardenArchive(w http.ResponseWriter, r *http.Request, p access
 	writeJSON(w, http.StatusOK, saved)
 }
 
+type gardenMoveRequest struct {
+	GroupIDs            []uuid.UUID          `json:"translation_group_ids,omitempty"`
+	BranchRootGroupID   uuid.UUID            `json:"branch_root_group_id,omitempty"`
+	AttachToTree        bool                 `json:"attach_to_tree,omitempty"`
+	TargetParentGroupID *uuid.UUID           `json:"target_parent_group_id,omitempty"`
+	PathOverrides       map[uuid.UUID]string `json:"path_overrides,omitempty"`
+	ExpectedTreeVersion *int64               `json:"expected_tree_version,omitempty"`
+	ExpectedVersions    map[uuid.UUID]int64  `json:"expected_versions,omitempty"`
+}
+
+func (a *API) decodeGardenMoveInput(w http.ResponseWriter, r *http.Request, p access.Principal, targetGardenID uuid.UUID) (storage.GardenMoveInput, bool) {
+	var body gardenMoveRequest
+	if !decode(w, r, &body, 256<<10) {
+		return storage.GardenMoveInput{}, false
+	}
+	var targetParent *uuid.UUID
+	if body.TargetParentGroupID != nil {
+		v := *body.TargetParentGroupID
+		targetParent = &v
+	} else if body.AttachToTree {
+		root := uuid.Nil
+		targetParent = &root
+	}
+	acc := p.Access
+	return storage.GardenMoveInput{
+		SiteID:              a.siteID,
+		ActorID:             p.UserID,
+		TargetGardenID:      targetGardenID,
+		GroupIDs:            body.GroupIDs,
+		BranchRootGroupID:   body.BranchRootGroupID,
+		TargetParentGroupID: targetParent,
+		PathOverrides:       body.PathOverrides,
+		ExpectedTreeVersion: body.ExpectedTreeVersion,
+		ExpectedVersions:    body.ExpectedVersions,
+		Origin:              a.publicOrigin,
+		Access:              &acc,
+	}, true
+}
+
+func (a *API) previewGardenMove(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Anywhere(access.Content) {
+		problem(w, http.StatusForbidden, "forbidden", "Moving content between gardens requires content editing access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	in, ok := a.decodeGardenMoveInput(w, r, p, id)
+	if !ok {
+		return
+	}
+	preview, err := a.store.PreviewGardenMove(r.Context(), in)
+	if err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, preview)
+}
+
+func (a *API) moveContentToGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Anywhere(access.Content) {
+		problem(w, http.StatusForbidden, "forbidden", "Moving content between gardens requires content editing access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	in, ok := a.decodeGardenMoveInput(w, r, p, id)
+	if !ok {
+		return
+	}
+	result, err := a.store.MoveContentToGarden(r.Context(), in)
+	if err != nil {
+		var blocked *storage.GardenMoveBlockedError
+		if errors.As(err, &blocked) {
+			status := http.StatusConflict
+			code := "move-blocked"
+			if errors.Is(err, storage.ErrForbidden) {
+				status = http.StatusForbidden
+				code = "forbidden"
+			}
+			writeJSON(w, status, map[string]any{
+				"type":    "urn:pressprout:problem:" + code,
+				"title":   blocked.Error(),
+				"status":  status,
+				"preview": blocked.Preview,
+			})
+			return
+		}
+		gardenMutationFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
 func gardenMutationFailure(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, storage.ErrForbidden):
+		problem(w, http.StatusForbidden, "forbidden", err.Error())
 	case errors.Is(err, storage.ErrNotFound):
 		problem(w, http.StatusNotFound, "not-found", err.Error())
 	case errors.Is(err, storage.ErrConflict):
