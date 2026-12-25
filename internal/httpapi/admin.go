@@ -781,7 +781,7 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 401, "authenticator-required", "Enter your authenticator code.")
 	case errors.Is(err, access.ErrAuthenticatorUnavailable):
 		problem(w, 503, "authenticator-unavailable", "The authenticator service is unavailable.")
-	case errors.Is(err, access.ErrCredentials):
+	case errors.Is(err, access.ErrCredentials), errors.Is(err, storage.ErrEditorialCredentials):
 		problem(w, 401, "credentials", "Sign in with a valid account.")
 	case errors.Is(err, storage.ErrForbidden), errors.Is(err, storage.ErrScheduleForbidden), errors.Is(err, storage.ErrReviewForbidden), errors.Is(err, storage.ErrQualityForbidden), errors.Is(err, storage.ErrPromotionForbidden), errors.Is(err, preview.ErrForbidden):
 		problem(w, 403, "forbidden", "This account cannot perform this action.")
@@ -871,12 +871,27 @@ func condition(w http.ResponseWriter, r *http.Request, actual int64) bool {
 
 type authenticated func(http.ResponseWriter, *http.Request, access.Principal)
 
+func isMutatingMethod(method string) bool {
+	switch method {
+	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+		return true
+	}
+	return false
+}
+
 func (a *API) auth(next authenticated) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, err := a.requestPrincipal(r)
 		if err != nil {
 			failure(w, err)
 			return
+		}
+		if a.store != nil && isMutatingMethod(r.Method) {
+			authority, ok := a.draftAuthority(w, r, p)
+			if !ok {
+				return
+			}
+			r = r.WithContext(storage.WithIssuer(r.Context(), authority, p.Access))
 		}
 		if a.traces != nil && p.CanUseDebugBar() && !strings.HasPrefix(r.URL.Path, "/api/v1/diagnostics") {
 			if status, err := a.store.ToolbarPreferencesOf(r.Context(), a.siteID, p.UserID); err == nil && status.Preferences.DebugBarEnabled {

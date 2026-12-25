@@ -168,17 +168,19 @@ func (s *Store) RefreshAnalyticsProviderSecrets(ctx context.Context, siteID uuid
 	if siteID == uuid.Nil || !validAnalyticsProviderKey(previous.Provider) || previous.Version < 1 || len(previous.SecretsEnc) == 0 || len(sealed) == 0 {
 		return ErrInvalid
 	}
-	res, err := s.db.ExecContext(ctx, s.bind(`UPDATE analytics_provider_connections SET secrets_enc=?
-		WHERE site_id=? AND provider=? AND version=? AND updated_at=? AND secrets_enc=?`),
-		sealed, s.id(siteID), previous.Provider, previous.Version, previous.UpdatedAt, previous.SecretsEnc)
-	if err != nil {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, s.bind(`UPDATE analytics_provider_connections SET secrets_enc=?
+			WHERE site_id=? AND provider=? AND version=? AND updated_at=? AND secrets_enc=?`),
+			sealed, s.id(siteID), previous.Provider, previous.Version, previous.UpdatedAt, previous.SecretsEnc)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err == nil && n == 0 {
+			return ErrConflict
+		}
 		return err
-	}
-	n, err := res.RowsAffected()
-	if err == nil && n == 0 {
-		return ErrConflict
-	}
-	return err
+	})
 }
 
 // DeleteAnalyticsProviderConnection removes a provider connection and its cached reports.
@@ -237,22 +239,17 @@ func (s *Store) WriteAnalyticsProviderCache(ctx context.Context, siteID uuid.UUI
 		expires = fetched.Add(time.Hour)
 	}
 	site := s.id(siteID)
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ? AND report_key = ? AND range_key = ?`),
+			site, entry.Provider, entry.ReportKey, entry.RangeKey); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO analytics_provider_cache
+			(site_id, provider, report_key, range_key, payload_json, fetched_at, expires_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`),
+			site, entry.Provider, entry.ReportKey, entry.RangeKey, string(entry.PayloadJSON), fetched, expires)
 		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ? AND report_key = ? AND range_key = ?`),
-		site, entry.Provider, entry.ReportKey, entry.RangeKey); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO analytics_provider_cache
-		(site_id, provider, report_key, range_key, payload_json, fetched_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`),
-		site, entry.Provider, entry.ReportKey, entry.RangeKey, string(entry.PayloadJSON), fetched, expires); err != nil {
-		return err
-	}
-	return tx.Commit()
+	})
 }
 
 // DeleteAnalyticsProviderCache clears all cached reports for a site's provider.
@@ -260,8 +257,10 @@ func (s *Store) DeleteAnalyticsProviderCache(ctx context.Context, siteID uuid.UU
 	if siteID == uuid.Nil || !validAnalyticsProviderKey(provider) {
 		return ErrInvalid
 	}
-	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ?`), s.id(siteID), provider)
-	return err
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ?`), s.id(siteID), provider)
+		return err
+	})
 }
 
 // SummarizeConsentReceipts returns aggregate consent acceptance counts for a site
