@@ -27,7 +27,8 @@ type managedUserResponse struct {
 	UserID   uuid.UUID `json:"user_id"`
 	Username string    `json:"username"`
 	userGrantFields
-	Version int64 `json:"version"`
+	Grants  []storage.Grant `json:"grants"`
+	Version int64           `json:"version"`
 	// Whether the account has an authenticator or a provider link; omitted after grant writes.
 	Authenticator *bool `json:"authenticator,omitempty"`
 	LinkedSignIn  *bool `json:"linked_sign_in,omitempty"`
@@ -54,8 +55,12 @@ type userAdminPage[T any] struct {
 }
 
 func managedUserView(user storage.ManagedSiteUser) managedUserResponse {
+	grants := user.Grants
+	if grants == nil {
+		grants = []storage.Grant{}
+	}
 	return managedUserResponse{UserID: user.UserID, Username: user.Username,
-		userGrantFields: userGrantResponse(user.Role, user.Locale), Version: user.Version}
+		userGrantFields: userGrantResponse(user.Role, user.Locale), Grants: grants, Version: user.Version}
 }
 
 // managedAccountView adds the presence of the account's extra sign-in factors.
@@ -157,20 +162,29 @@ func (a *API) setSiteUserGrant(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	var in userGrantFields
-	if !decode(w, r, &in, 4096) {
-		return
+	var in struct {
+		Role   access.Role      `json:"role"`
+		Locale string           `json:"locale,omitempty"`
+		Grants *[]storage.Grant `json:"grants"`
 	}
-	grant, err := access.ParseUserGrant(in.Role, in.Locale)
-	if err != nil {
-		managedUserFailure(w, err)
+	if !decode(w, r, &in, 64<<10) {
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)
 	if !ok {
 		return
 	}
-	user, err := a.store.SetDeskSiteUserGrant(r.Context(), authority, userID, expected, grant)
+	var user storage.ManagedSiteUser
+	var err error
+	if in.Grants != nil {
+		user, err = a.store.SetDeskSiteUserGrants(r.Context(), authority, userID, expected, *in.Grants)
+	} else {
+		var grant storage.UserGrant
+		grant, err = access.ParseUserGrant(in.Role, in.Locale)
+		if err == nil {
+			user, err = a.store.SetDeskSiteUserGrant(r.Context(), authority, userID, expected, grant)
+		}
+	}
 	if err != nil {
 		managedUserFailure(w, err)
 		return
@@ -208,11 +222,12 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 		Username string `json:"username"`
 		Password string `json:"password,omitempty"`
 		// InviteEmail replaces Password: the holder chooses one from a mailed link.
-		InviteEmail string      `json:"invite_email,omitempty"`
-		Role        access.Role `json:"role"`
-		Locale      string      `json:"locale,omitempty"`
+		InviteEmail string           `json:"invite_email,omitempty"`
+		Role        access.Role      `json:"role"`
+		Locale      string           `json:"locale,omitempty"`
+		Grants      *[]storage.Grant `json:"grants"`
 	}
-	if !decode(w, r, &in, 8<<10) {
+	if !decode(w, r, &in, 64<<10) {
 		return
 	}
 	if in.InviteEmail != "" && in.Password != "" {
@@ -233,7 +248,13 @@ func (a *API) createSiteUser(w http.ResponseWriter, r *http.Request, p access.Pr
 	}
 	var user storage.ManagedSiteUser
 	var err error
-	if in.InviteEmail != "" {
+	if in.Grants != nil {
+		if in.InviteEmail != "" {
+			user, err = a.inviteSiteUserWithGrants(r, authority, in.Username, in.InviteEmail, *in.Grants)
+		} else {
+			user, err = a.identity.CreateManagedUserWithGrants(r.Context(), authority, in.Username, in.Password, *in.Grants)
+		}
+	} else if in.InviteEmail != "" {
 		user, err = a.inviteSiteUser(r, authority, in.Username, in.InviteEmail, in.Role, in.Locale)
 	} else {
 		user, err = a.identity.CreateManagedUser(r.Context(), authority, in.Username, in.Password, in.Role, in.Locale)

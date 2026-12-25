@@ -41,6 +41,32 @@ func (s *Service) InviteManagedUser(ctx context.Context, a storage.EditorialAuth
 		})
 }
 
+// InviteManagedUserWithGrants adds an invited account with a full multi-grant list.
+func (s *Service) InviteManagedUserWithGrants(ctx context.Context, a storage.EditorialAuthority, username, email string, grants []storage.Grant,
+	makeMail func(email, token string) (storage.MailIntent, error)) (storage.ManagedSiteUser, error) {
+	if a.ActorID == uuid.Nil || a.SiteID == uuid.Nil || !ValidUsername(username) || makeMail == nil {
+		return storage.ManagedSiteUser{}, storage.ErrInvalid
+	}
+	if !storage.ValidMailAddress(email) {
+		return storage.ManagedSiteUser{}, ErrRecoveryAddress
+	}
+	var unknown [32]byte
+	rand.Read(unknown[:])
+	verifier, err := s.newVerifier(ctx, rawBase64.EncodeToString(unknown[:]))
+	if err != nil {
+		return storage.ManagedSiteUser{}, err
+	}
+	var secret [sha256.Size]byte
+	rand.Read(secret[:])
+	if grants == nil {
+		grants = []storage.Grant{}
+	}
+	return s.store.CreateInvitedSiteUser(ctx, a, strings.ToLower(username), verifier, storage.UserGrant{Grants: grants}, email,
+		sha256.Sum256(secret[:]), func(email string) (storage.MailIntent, error) {
+			return makeMail(email, rawBase64.EncodeToString(secret[:]))
+		})
+}
+
 // SendManagedPasswordReset mails another account a password reset link at an
 // operator's request. The link is the one the account holder could request
 // from the sign-in screen; the store refuses while an earlier one still works.

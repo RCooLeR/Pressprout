@@ -586,7 +586,7 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_subgarden_taxonomy_localizations": {"taxonomy_localizations WRITE", "taxonomy_localizations WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy localizations before downgrading"},
 	"-- require_no_subgarden_taxonomy_slug_claims":   {"taxonomy_slug_claims WRITE", "taxonomy_slug_claims WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy slug claims before downgrading"},
 	"-- require_single_legacy_grant": {
-		"site_users WRITE, site_user_grants READ, site_user_grant_locales READ, site_roles READ",
+		"",
 		`site_users LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS grant_count, MIN(ordinal) AS min_ord, MAX(ordinal) AS max_ord, SUM(CASE WHEN all_gardens AND all_types AND ends_at IS NULL THEN 1 ELSE 0 END) AS legacy_ok, SUM(CASE WHEN all_locales THEN 1 ELSE 0 END) AS all_loc_ok FROM site_user_grants GROUP BY site_id, user_id) AS gsum ON gsum.site_id = site_users.site_id AND gsum.user_id = site_users.user_id LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS loc_count FROM site_user_grant_locales GROUP BY site_id, user_id) AS lsum ON lsum.site_id = site_users.site_id AND lsum.user_id = site_users.user_id WHERE site_users.erased_at IS NULL AND (COALESCE(gsum.grant_count, 0) <> 1 OR gsum.min_ord <> 0 OR gsum.max_ord <> 0 OR gsum.legacy_ok <> 1 OR (gsum.all_loc_ok = 1 AND COALESCE(lsum.loc_count, 0) <> 0) OR (gsum.all_loc_ok = 0 AND COALESCE(lsum.loc_count, 0) <> 1))`,
 		"accounts with multiple grants, no grants, garden/type limits, multiple languages or end dates cannot be downgraded",
 	},
@@ -626,8 +626,27 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 }
 
 // runGuardedDDL keeps the check and the DDL on one locked connection, so no writer can add a
-// row between them.
+// row between them. Pure DML guards (locks == "") run inside a serializable transaction so
+// multi-table UPDATE statements avoid MySQL LOCK TABLES alias/FK restrictions across versions.
 func (d mysqlMigrationDriver) runGuardedDDL(guard mysqlDowngradeGuard, ddl string) error {
+	if guard.locks == "" {
+		tx, err := d.db.BeginTx(d.ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		var used bool
+		if err := tx.QueryRowContext(d.ctx, "SELECT EXISTS (SELECT 1 FROM "+guard.selection+")").Scan(&used); err != nil {
+			return err
+		}
+		if used {
+			return errors.New(guard.message)
+		}
+		if _, err := tx.ExecContext(d.ctx, ddl); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
 	return d.runLockedDDL(guard.locks, ddl, func(conn *sql.Conn) error {
 		var used bool
 		if err := conn.QueryRowContext(d.ctx, "SELECT EXISTS (SELECT 1 FROM "+guard.selection+")").Scan(&used); err != nil {
