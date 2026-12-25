@@ -163,6 +163,9 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				}
 				normPath, err := storage.NormalizeArticleRedirectPath(in.Path)
 				if err != nil {
+					if errors.Is(err, storage.ErrReservedPath) {
+						return toolFailure(storage.ReservedPathMessage), nil
+					}
 					return toolFailure("Enter a usable local route path."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
@@ -209,7 +212,7 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				if !ok || in.ContentID == uuid.Nil || in.ExpectedVersion < 1 {
 					return toolFailure("Provide content_id, path, and expected_version >= 1."), nil
 				}
-				normPath, err := storage.NormalizeArticleRedirectPath(in.Path)
+				normPath, err := storage.NormalizeWordPressRedirectTarget(in.Path)
 				if err != nil {
 					return toolFailure("Enter a usable local route path."), nil
 				}

@@ -75,6 +75,9 @@ type transition struct {
 	// reviewedCopy publishes a system copy of the live revision that differs
 	// only by a removed term, so it needs no review of its own.
 	reviewedCopy bool
+	// existingSchedule runs a schedule that was already persisted before reserved
+	// path enforcement took effect.
+	existingSchedule bool
 }
 
 func normalizePath(raw string) (string, error) {
@@ -219,9 +222,32 @@ func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, c
 	return fmt.Errorf("%w: a path in %s must start with /%s/", ErrInvalid, locale, locale)
 }
 
+// checkReservedPath refuses new reserved addresses while letting a page that
+// already holds that canonical path publish again at it.
+func (s *Store) checkReservedPath(ctx context.Context, tx *sql.Tx, site, host, content uuid.UUID, path string) error {
+	if !IsReservedPath(path) {
+		return nil
+	}
+	var current string
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?`),
+		s.id(site), s.id(host), s.id(content)).Scan(&current)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if current == path {
+		return nil
+	}
+	return ErrReservedPath
+}
+
 func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, result *PublishedItem, eventID *uuid.UUID) error {
 	if t.typeID == SectionTypeID(in.SiteID) {
 		return fmt.Errorf("%w: approve this reusable section revision for inclusion in articles", ErrInvalid)
+	}
+	if !t.existingSchedule {
+		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, path); err != nil {
+			return err
+		}
 	}
 	if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, path); err != nil {
 		return err

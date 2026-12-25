@@ -150,8 +150,18 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout 
 		createOnly = update.CreateOnly
 		input.Path, input.ExpectedVersion = update.Path, update.ExpectedVersion
 	}
-	path, err := storage.NormalizeArticleRedirectPath(input.Path)
+	var path string
+	var err error
+	if r.Method == http.MethodDelete {
+		path, err = storage.NormalizeWordPressRedirectTarget(input.Path)
+	} else {
+		path, err = storage.NormalizeArticleRedirectPath(input.Path)
+	}
 	if err != nil {
+		if errors.Is(err, storage.ErrReservedPath) {
+			problem(w, http.StatusUnprocessableEntity, "reserved-path", storage.ReservedPathMessage)
+			return articleRedirectMutation{}, false
+		}
 		problem(w, http.StatusUnprocessableEntity, "redirect-path", "Enter a usable local route path.")
 		return articleRedirectMutation{}, false
 	}
@@ -174,8 +184,7 @@ func articleRedirectPathInLocale(layout storage.LanguageLayout, path, locale str
 	if locale == "" {
 		return true
 	}
-	_, err := storage.NormalizeWordPressRoute(layout, locale, path)
-	return err == nil
+	return layout.Fits(path, locale)
 }
 
 func staleArticleRedirect(w http.ResponseWriter, version int64) {

@@ -211,6 +211,9 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 		return member, ErrConflict
 	}
 	if input.Action != "withdraw" {
+		if err := s.checkReservedPath(ctx, tx, site, host, action.ContentID, input.Path); err != nil {
+			return CampaignMember{}, err
+		}
 		if err := s.checkLanguagePath(ctx, tx, site, host, action.ContentID, member.Locale, input.Path); err != nil {
 			return member, err
 		}

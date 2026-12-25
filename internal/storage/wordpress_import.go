@@ -80,6 +80,9 @@ func NormalizeWordPressRoute(layout LanguageLayout, locale, rawPath string) (str
 	if err != nil {
 		return "", err
 	}
+	if IsReservedPath(path) {
+		return "", ErrReservedPath
+	}
 	if !layout.Fits(path, locale) {
 		return "", ErrInvalid
 	}
