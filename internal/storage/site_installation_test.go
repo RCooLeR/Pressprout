@@ -2,6 +2,7 @@ package storage
 
 import (
 	"errors"
+	"net/url"
 	"testing"
 
 	"github.com/google/uuid"
@@ -53,6 +54,38 @@ func TestSiteInstallationContract(t *testing.T) {
 	expect(store.CheckSiteInstallTarget(ctx), ErrSiteInstallOccupied)
 	exec("DELETE FROM dependency_generations WHERE site_id=?", store.id(foreignSite))
 	must(store.CheckSiteInstallTarget(ctx))
+
+	if engine == PostgreSQL {
+		exec("CREATE SCHEMA unrelated_empty")
+		defer exec("DROP SCHEMA IF EXISTS unrelated_empty CASCADE")
+		must(store.CheckSiteInstallTarget(ctx))
+
+		// Test a completely unmigrated PostgreSQL schema alongside unrelated empty schemas.
+		exec("CREATE SCHEMA fresh_install_target")
+		defer exec("DROP SCHEMA IF EXISTS fresh_install_target CASCADE")
+		parsed, err := url.Parse(dsn)
+		must(err)
+		q := parsed.Query()
+		q.Set("search_path", "fresh_install_target")
+		parsed.RawQuery = q.Encode()
+		freshDSN := parsed.String()
+		fresh, err := Open(ctx, PostgreSQL, freshDSN)
+		must(err)
+		defer fresh.Close()
+		must(fresh.CheckSiteInstallTarget(ctx))
+
+		exec("CREATE TABLE fresh_install_target.foreign_app (id integer NOT NULL)")
+		expect(fresh.CheckSiteInstallTarget(ctx), ErrSiteInstallOccupied)
+		exec("DROP TABLE fresh_install_target.foreign_app")
+		must(fresh.CheckSiteInstallTarget(ctx))
+		must(Migrate(ctx, PostgreSQL, freshDSN))
+		must(fresh.CheckSiteInstallTarget(ctx))
+		installedFresh, err := fresh.InstallSite(ctx, "fresh-admin", "fixture", builtinmodules.Defaults())
+		must(err)
+		if installedFresh.SiteID == uuid.Nil {
+			t.Fatal("fresh schema install returned empty site id")
+		}
+	}
 
 	hookFailure := errors.New("failed to provision second type")
 	verified := 0
