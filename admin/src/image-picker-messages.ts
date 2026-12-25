@@ -49,4 +49,6 @@ export const imagePickerMessages = defineMessages("image-picker-messages", [
   "Searching file versions…",
   "Select file version {label}",
   "Select {label}",
+  "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.",
+  "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.",
 ]);

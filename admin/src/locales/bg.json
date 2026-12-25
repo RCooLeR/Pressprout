@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Добавете елемент, преди да зададете място за показване на менюто.",
     "The menu was saved, but its display locations could not be updated.": "Менюто е запазено, но местата му за показване не можаха да се актуализират.",
     "Retry display locations": "Нов опит за актуализиране на местата за показване",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без зададено меню тук все още се показва менюто със същия ключ. Изберете замяна в „Управление на местоположенията“."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без зададено меню тук все още се показва менюто със същия ключ. Изберете замяна в „Управление на местоположенията“.",
+    "Fall back to default language when untranslated": "Използвай езика по подразбиране, когато няма превод"
   },
   "features/overview/overview-messages": {
     "Overview": "Общ преглед",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "Търсене на статии...",
     "Searching file versions…": "Търсене на файлови версии...",
     "Select file version {label}": "Изберете файл версия {label}",
-    "Select {label}": "Избор на {label}"
+    "Select {label}": "Избор на {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Свързаната статия е на {target}; публичните страници ще използват превода на {current}, когато бъде публикуван, или езика по подразбиране.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Свързаната статия е на {target}, а не на {current}. Без резервен език по подразбиране тя няма да се показва на публичните страници на {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "Ресурсът не е намерен.",
     "The service is temporarily unavailable.": "Услугата временно е недостъпна.",
     "This account cannot perform this action.": "Този акаунт не може да изпълни това действие.",
-    "The request could not be completed.": "Заявлението не може да бъде завършено."
+    "The request could not be completed.": "Заявлението не може да бъде завършено.",
+    "Fall back to default language when untranslated": "Използвай езика по подразбиране, когато няма превод"
   },
   "sections#screen": {
     "Linked revision {revision}": "Ревюта на читатели {revision}",

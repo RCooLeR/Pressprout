@@ -3399,7 +3399,8 @@
     "Add an item before assigning this menu to a display location.": "Adaugă un element înainte de a atribui meniul unei poziții de afișare.",
     "The menu was saved, but its display locations could not be updated.": "Meniul a fost salvat, dar pozițiile de afișare nu au putut fi actualizate.",
     "Retry display locations": "Reîncearcă actualizarea pozițiilor de afișare",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Fără o atribuire, aici se afișează în continuare meniul cu aceeași cheie. Alege un înlocuitor în Gestionarea locațiilor."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Fără o atribuire, aici se afișează în continuare meniul cu aceeași cheie. Alege un înlocuitor în Gestionarea locațiilor.",
+    "Fall back to default language when untranslated": "Revino la limba implicită când nu există traducere"
   },
   "features/overview/overview-messages": {
     "Overview": "Prezentare generală",
@@ -6319,7 +6320,9 @@
     "Searching articles…": "Căutarea articolelor...",
     "Searching file versions…": "Căutarea versiunilor de fișiere...",
     "Select file version {label}": "Selectați fișierul versiunea {label}",
-    "Select {label}": "Selecție {label}"
+    "Select {label}": "Selecție {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Articolul asociat este în {target}; paginile publice vor folosi traducerea în {current} când este publicată sau vor reveni la limba implicită.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Articolul asociat este în {target}, nu în {current}. Fără revenirea la limba implicită, nu va apărea pe paginile publice în {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6763,7 +6766,8 @@
     "The resource was not found.": "Resursele nu au fost găsite.",
     "The service is temporarily unavailable.": "Serviciul este temporar indisponibil.",
     "This account cannot perform this action.": "Acest cont nu poate efectua această acțiune.",
-    "The request could not be completed.": "Cererea nu a putut fi completată."
+    "The request could not be completed.": "Cererea nu a putut fi completată.",
+    "Fall back to default language when untranslated": "Revino la limba implicită când nu există traducere"
   },
   "sections#screen": {
     "Linked revision {revision}": "Articolul următorRezultatele {revision}",

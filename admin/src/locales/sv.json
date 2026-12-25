@@ -3393,7 +3393,8 @@
     "Add an item before assigning this menu to a display location.": "Lägg till ett menyalternativ innan du väljer var menyn ska visas.",
     "The menu was saved, but its display locations could not be updated.": "Menyn sparades men det gick inte att uppdatera visningsplatserna.",
     "Retry display locations": "Försök uppdatera visningsplatserna igen",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Utan tilldelning visar den här platsen fortfarande menyn med samma nyckel. Välj en ersättare under Hantera platser."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Utan tilldelning visar den här platsen fortfarande menyn med samma nyckel. Välj en ersättare under Hantera platser.",
+    "Fall back to default language when untranslated": "Fall tillbaka till standardspråket när översättning saknas"
   },
   "features/overview/overview-messages": {
     "Overview": "Översikt",
@@ -6304,7 +6305,9 @@
     "Searching articles…": "Sök efter artiklar...",
     "Searching file versions…": "Sökning efter filversioner...",
     "Select file version {label}": "Välj filversion {label}",
-    "Select {label}": "Välj {label}"
+    "Select {label}": "Välj {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Den länkade artikeln är på {target}; publika sidor använder översättningen på {current} när den publicerats eller faller tillbaka till standardspråket.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Den länkade artikeln är på {target}, inte {current}. Utan återgång till standardspråket visas den inte på publika {current}-sidor."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6748,7 +6751,8 @@
     "The resource was not found.": "Resursen hittades inte.",
     "The service is temporarily unavailable.": "Tjänsten är tillfälligt otillgänglig.",
     "This account cannot perform this action.": "Det här kontot kan inte utföra den här åtgärden.",
-    "The request could not be completed.": "Ansökan kunde inte slutföras."
+    "The request could not be completed.": "Ansökan kunde inte slutföras.",
+    "Fall back to default language when untranslated": "Fall tillbaka till standardspråket när översättning saknas"
   },
   "sections#screen": {
     "Linked revision {revision}": "Länkad översyn {revision}",

@@ -107,6 +107,10 @@ export function MenuItemRow({item, depth, open, target, moves, neighbours, dragH
           <input type="checkbox" className="form-check-input" checked={item.newTab} onChange={event => onChange({newTab: event.target.checked})}/>
           <span>{t("Open link in a new tab")}</span>
         </label>
+        {item.kind === "article" && <label className="ps-menus-check ps-menus-wide">
+          <input type="checkbox" className="form-check-input" checked={item.fallbackDefaultLocale} onChange={event => onChange({fallbackDefaultLocale: event.target.checked})}/>
+          <span>{t("Fall back to default language when untranslated")}</span>
+        </label>}
       </>}
       <div className="ps-menus-field ps-menus-wide">
         <label htmlFor={`${id}-className`}>{t("CSS classes (optional)")}</label>

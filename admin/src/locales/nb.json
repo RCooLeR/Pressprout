@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Legg til et menypunkt før du velger hvor menyen skal vises.",
     "The menu was saved, but its display locations could not be updated.": "Menyen ble lagret, men visningsplasseringene kunne ikke oppdateres.",
     "Retry display locations": "Prøv å oppdatere visningsplasseringene på nytt",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Uten en tilordning viser denne plasseringen fortsatt menyen med samme nøkkel. Velg en erstatning under Administrer plasseringer."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Uten en tilordning viser denne plasseringen fortsatt menyen med samme nøkkel. Velg en erstatning under Administrer plasseringer.",
+    "Fall back to default language when untranslated": "Fall tilbake til standardspråket når den ikke er oversatt"
   },
   "features/overview/overview-messages": {
     "Overview": "Oversikt",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "Søker etter artikler...",
     "Searching file versions…": "Søk etter filversjoner...",
     "Select file version {label}": "Velg filversjon {label}",
-    "Select {label}": "Utvalgte {label}"
+    "Select {label}": "Utvalgte {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Den lenkede artikkelen er på {target}; offentlige sider bruker oversettelsen på {current} når den er publisert, eller faller tilbake til standardspråket.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Den lenkede artikkelen er på {target}, ikke {current}. Uten tilbakefall til standardspråket vises den ikke på offentlige {current}-sider."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "Ressursen ble ikke funnet.",
     "The service is temporarily unavailable.": "Tjenesten er midlertidig utilgjengelig.",
     "This account cannot perform this action.": "Denne kontoen kan ikke utføre denne handlingen.",
-    "The request could not be completed.": "Anmodningen kunne ikke fullføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fullføres.",
+    "Fall back to default language when untranslated": "Fall tilbake til standardspråket når den ikke er oversatt"
   },
   "sections#screen": {
     "Linked revision {revision}": "Tilbakemelding {revision}",

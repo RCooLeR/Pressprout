@@ -17,6 +17,7 @@ export interface MenuItem {
   label: string;
   kind: MenuItemKind;
   contentID: string;
+  fallbackDefaultLocale: boolean;
   termID: string;
   url: string;
   newTab: boolean;
@@ -28,14 +29,14 @@ export interface MenuItem {
 }
 
 export function newMenuItem(values: Partial<Omit<MenuItem, "id" | "children">> = {}): MenuItem {
-  return {id: newID(), label: "", kind: "url", contentID: "", termID: "", url: "", newTab: false, rel: "", title: "", className: "", children: [], ...values};
+  return {id: newID(), label: "", kind: "url", contentID: "", fallbackDefaultLocale: false, termID: "", url: "", newTab: false, rel: "", title: "", className: "", children: [], ...values};
 }
 
 export function editableItems(entries: readonly MenuEntry[]): MenuItem[] {
   return entries.map(entry => newMenuItem({
     label: entry.label,
     kind: entry.group ? "group" : entry.content_id ? "article" : entry.term_id ? "term" : "url",
-    contentID: entry.content_id ?? "", termID: entry.term_id ?? "", url: entry.url ?? "",
+    contentID: entry.content_id ?? "", fallbackDefaultLocale: entry.fallback_default_locale ?? false, termID: entry.term_id ?? "", url: entry.url ?? "",
     newTab: entry.new_tab ?? false, rel: entry.rel ?? "", title: entry.title ?? "", className: entry.class ?? "",
   })).map((item, index) => ({...item, children: editableItems(entries[index].children ?? [])}));
 }
@@ -48,7 +49,10 @@ export function savedEntries(items: readonly MenuItem[]): MenuEntry[] {
     const entry: MenuEntry = {label: item.label};
     if (item.kind === "group") entry.group = true;
     else {
-      if (item.kind === "article") entry.content_id = item.contentID;
+      if (item.kind === "article") {
+        entry.content_id = item.contentID;
+        if (item.fallbackDefaultLocale) entry.fallback_default_locale = true;
+      }
       else if (item.kind === "term") entry.term_id = item.termID;
       else entry.url = item.url;
       if (item.newTab) entry.new_tab = true;

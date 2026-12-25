@@ -3329,7 +3329,8 @@
     "Add an item before assigning this menu to a display location.": "Než nabídce přiřadíte místo zobrazení, přidejte položku.",
     "The menu was saved, but its display locations could not be updated.": "Nabídka byla uložena, ale místa zobrazení se nepodařilo aktualizovat.",
     "Retry display locations": "Znovu zkusit aktualizovat místa zobrazení",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez přiřazení se zde stále zobrazuje nabídka se stejným klíčem. Náhradu vyberte v části Správa umístění."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez přiřazení se zde stále zobrazuje nabídka se stejným klíčem. Náhradu vyberte v části Správa umístění.",
+    "Fall back to default language when untranslated": "Použít výchozí jazyk, pokud chybí překlad"
   },
   "features/overview/overview-messages": {
     "Overview": "Přehled",
@@ -6258,7 +6259,9 @@
     "Searching articles…": "Hledání článků...",
     "Searching file versions…": "Vyhledávání verzí souborů...",
     "Select file version {label}": "Vyberte soubor verze {label}",
-    "Select {label}": "Výběr {label}"
+    "Select {label}": "Výběr {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Odkazovaný článek je v jazyce {target}; veřejné stránky použijí překlad {current} po jeho zveřejnění, jinak výchozí jazyk.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Odkazovaný článek je v jazyce {target}, nikoli {current}. Bez zálohy na výchozí jazyk se nezobrazí na veřejných stránkách v jazyce {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6702,7 +6705,8 @@
     "The resource was not found.": "Zdroje nebyly nalezeny.",
     "The service is temporarily unavailable.": "Služba je dočasně nedostupná.",
     "This account cannot perform this action.": "Tento účet tuto akci nemůže provést.",
-    "The request could not be completed.": "Žádost nelze dokončit."
+    "The request could not be completed.": "Žádost nelze dokončit.",
+    "Fall back to default language when untranslated": "Použít výchozí jazyk, pokud chybí překlad"
   },
   "sections#screen": {
     "Linked revision {revision}": "Související články {revision}",

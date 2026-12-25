@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Tilføj et menupunkt, før du vælger, hvor menuen skal vises.",
     "The menu was saved, but its display locations could not be updated.": "Menuen blev gemt, men dens visningsplaceringer kunne ikke opdateres.",
     "Retry display locations": "Prøv at opdatere visningsplaceringer igen",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Uden en tildeling viser denne placering stadig menuen med samme nøgle. Vælg en anden under Administrer placeringer."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Uden en tildeling viser denne placering stadig menuen med samme nøgle. Vælg en anden under Administrer placeringer.",
+    "Fall back to default language when untranslated": "Fald tilbage til standardsproget, når den ikke er oversat"
   },
   "features/overview/overview-messages": {
     "Overview": "Oversigt",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "Søg efter artikler...",
     "Searching file versions…": "Søgning efter filversioner...",
     "Select file version {label}": "Vælg fil version {label}",
-    "Select {label}": "Udvalgt {label}"
+    "Select {label}": "Udvalgt {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Den linkede artikel er på {target}; offentlige sider bruger oversættelsen på {current}, når den er udgivet, eller falder tilbage til standardsproget.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Den linkede artikel er på {target}, ikke {current}. Uden fald tilbage til standardsproget vises den ikke på offentlige {current}-sider."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "Ressourcen blev ikke fundet.",
     "The service is temporarily unavailable.": "Tjenesten er midlertidigt utilgængelig.",
     "This account cannot perform this action.": "Denne konto kan ikke udføre denne handling.",
-    "The request could not be completed.": "Anmodningen kunne ikke fuldføres."
+    "The request could not be completed.": "Anmodningen kunne ikke fuldføres.",
+    "Fall back to default language when untranslated": "Fald tilbage til standardsproget, når den ikke er oversat"
   },
   "sections#screen": {
     "Linked revision {revision}": "Tilbagekaldelse {revision}",

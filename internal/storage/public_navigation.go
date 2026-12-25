@@ -118,20 +118,32 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return result, err
 	}
-	result.Links = publicHeadlessNavigation(menu.Entries, paths, terms, originURL.Hostname())
+	var fallbackArticles map[uuid.UUID]resolvedNavArticle
+	if missing := missingNavigationFallbackIDs(menu.Entries, paths); len(missing) > 0 {
+		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, settings.layout().Default, missing)
+		if err != nil {
+			return result, err
+		}
+	}
+	result.Links = publicHeadlessNavigation(menu.Entries, paths, fallbackArticles, terms, originURL.Hostname())
 	if result.Links == nil {
 		result.Links = []content.NavigationLink{}
 	}
 	return result, tx.Commit()
 }
 
-func publicHeadlessNavigation(entries []NavigationEntry, paths, terms map[uuid.UUID]string, originHost string) []content.NavigationLink {
+func publicHeadlessNavigation(entries []NavigationEntry, paths map[uuid.UUID]string, fallbackArticles map[uuid.UUID]resolvedNavArticle, terms map[uuid.UUID]string, originHost string) []content.NavigationLink {
 	var links []content.NavigationLink
 	for _, entry := range entries {
 		link := ""
+		linkLocale := ""
 		switch {
 		case entry.ContentID != nil:
 			link = paths[*entry.ContentID]
+			if link == "" && entry.FallbackDefaultLocale {
+				fb := fallbackArticles[*entry.ContentID]
+				link, linkLocale = fb.url, fb.locale
+			}
 		case entry.TermID != nil:
 			link = terms[*entry.TermID]
 		case entry.URL != "":
@@ -143,11 +155,11 @@ func publicHeadlessNavigation(entries []NavigationEntry, paths, terms map[uuid.U
 		if link == "" && !entry.Group {
 			continue
 		}
-		children := publicHeadlessNavigation(entry.Children, paths, terms, originHost)
+		children := publicHeadlessNavigation(entry.Children, paths, fallbackArticles, terms, originHost)
 		if entry.Group && len(children) == 0 {
 			continue
 		}
-		projected := content.NavigationLink{Label: entry.Label, URL: link, Group: entry.Group, NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children}
+		projected := content.NavigationLink{Label: entry.Label, URL: link, Locale: linkLocale, Group: entry.Group, NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children}
 		if entry.TermID != nil {
 			projected.TermID = entry.TermID.String()
 		}

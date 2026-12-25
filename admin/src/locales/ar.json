@@ -3417,7 +3417,8 @@
     "Add an item before assigning this menu to a display location.": "أضف عنصرًا قبل تعيين هذه القائمة لموضع عرض.",
     "The menu was saved, but its display locations could not be updated.": "تم حفظ القائمة، لكن تعذّر تحديث مواضع عرضها.",
     "Retry display locations": "إعادة محاولة تحديث مواضع العرض",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "إذا لم تعيّن قائمة، يستمر هذا الموضع في عرض القائمة ذات المفتاح نفسه. اختر بديلًا في إدارة المواضع."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "إذا لم تعيّن قائمة، يستمر هذا الموضع في عرض القائمة ذات المفتاح نفسه. اختر بديلًا في إدارة المواضع.",
+    "Fall back to default language when untranslated": "العودة إلى اللغة الافتراضية عند عدم توفر ترجمة"
   },
   "features/overview/overview-messages": {
     "Overview": "نظرة عامة",
@@ -6364,7 +6365,9 @@
     "Searching articles…": "البحث عن المواد...",
     "Searching file versions…": "البحث عن إصدارات الملفات ...",
     "Select file version {label}": "إختيار ملف النسخة {label}",
-    "Select {label}": "اختياري {label}"
+    "Select {label}": "اختياري {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "المقالة المرتبطة باللغة {target}؛ ستستخدم الصفحات العامة ترجمة {current} عند نشرها أو تعود إلى اللغة الافتراضية.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "المقالة المرتبطة باللغة {target} وليست {current}. بدون العودة إلى اللغة الافتراضية، لن تظهر على الصفحات العامة باللغة {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6808,7 +6811,8 @@
     "The resource was not found.": "لم يتم العثور على الموارد.",
     "The service is temporarily unavailable.": "الخدمة غير متاحة مؤقتاً.",
     "This account cannot perform this action.": "لا يمكن لأي حساب أن يقوم بتنفيذ هذه العملية.",
-    "The request could not be completed.": "لا يمكن إكمال الطلب."
+    "The request could not be completed.": "لا يمكن إكمال الطلب.",
+    "Fall back to default language when untranslated": "العودة إلى اللغة الافتراضية عند عدم توفر ترجمة"
   },
   "sections#screen": {
     "Linked revision {revision}": "التقييم {revision}",

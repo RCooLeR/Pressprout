@@ -490,6 +490,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       }
       return own(<ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
         label={label} value={value} summary={typeof entry === "object" ? entry : undefined}
+        articleLocale={locale} fallbackDefaultLocale={!!f.fallback_default_locale}
         disabled={disabled} required={f.required} removable={prunesOptionalGroup(v.value_id, v.parent_value_id)}
         autoOpen={newReferenceOccurrence?.scope === referenceScope && newReferenceOccurrence.id === v.value_id}
         loading={!!target && entry === undefined} loadFailed={entry === "failed"} onChange={pick}/>);
@@ -705,7 +706,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       </div>;
       return <div className="ps-cf-field" key={field.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
         <ReferencePicker key={referenceScope} kind={kind} label={label} value={String(row?.reference_value ?? "")}
-          summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required={minimum > 0} removable={prunesOptionalGroup(row?.value_id, scope.instance)} autoOpen={false}
+          summary={typeof entry === "object" ? entry : undefined} articleLocale={locale} fallbackDefaultLocale={!!field.fallback_default_locale}
+          disabled={disabled} required={minimum > 0} removable={prunesOptionalGroup(row?.value_id, scope.instance)} autoOpen={false}
           loading={!!id && entry === undefined} loadFailed={entry === "failed"} missingMessage={missingMessage} onChange={choose}/>{help}
       </div>;
     }
@@ -758,7 +760,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
               summary={typeof entry === "object" ? entry : undefined} loading={!!id && entry === undefined} loadFailed={entry === "failed"}
               locale={locale} session={session} disabledIDs={others} onChange={swap}/>
               : <ReferencePicker key={referenceScope} kind={kind} label={itemLabel} value={String(row.reference_value ?? "")}
-                summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required autoOpen={false}
+                summary={typeof entry === "object" ? entry : undefined} articleLocale={locale} fallbackDefaultLocale={!!field.fallback_default_locale}
+                disabled={disabled} required autoOpen={false}
                 loading={!!id && entry === undefined} loadFailed={entry === "failed"} selectedIDs={selectedIDs} onChange={swap}/>}
             {!disabled && <div className="ps-cf-item-tools">
               {tool(fillFieldMessage(t("Move {item} up"), {item:itemLabel}), kind === "image" ? "M15 6l-6 6 6 6" : "M6 15l6-6 6 6", () => move(index, -1), index === 0)}

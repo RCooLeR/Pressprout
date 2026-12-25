@@ -21,15 +21,15 @@ func TestArchiveArticleTargets(t *testing.T) {
 		{FieldID: field.ID, Ordinal: 1, Reference: &private},
 		{FieldID: uuid.New(), Reference: &hidden},
 	}
-	targets := make(articleTargets)
+	targets := newArticleTargets()
 	targets.collect(visible, values[:1])
 	targets.collect(visible, values)
-	if _, found := targets[hidden]; found || len(targets) != 3 {
+	if _, found := targets.strict[hidden]; found || len(targets.strict) != 3 {
 		t.Fatalf("wrong target set: %+v", targets)
 	}
-	targets[a], targets[b] = content.ArticleLink{URL: "/a"}, content.ArticleLink{URL: "/b"}
-	projection := projectThemeFields(visible, values, themeReferences{articles: targets})
-	if !slices.Equal(projection[field.Key].Value.([]content.ArticleLink), []content.ArticleLink{targets[b], targets[a]}) {
+	targets.strict[a], targets.strict[b] = content.ArticleLink{URL: "/a"}, content.ArticleLink{URL: "/b"}
+	projection := projectThemeFields(visible, values, themeReferences{articles: targets.strict})
+	if !slices.Equal(projection[field.Key].Value.([]content.ArticleLink), []content.ArticleLink{targets.strict[b], targets.strict[a]}) {
 		t.Fatalf("lost article order or visibility: %+v", projection[field.Key])
 	}
 }
@@ -159,4 +159,115 @@ func TestThemeArticleLinksContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	read()
+
+	t.Run("FallbackDefaultLocale", func(t *testing.T) {
+		fbSite, fbHost, fbType := uuid.New(), uuid.New(), uuid.New()
+		strictField := FieldDefinition{ID: uuid.New(), Key: "strict_links", Kind: "reference", ReferenceEditor: "article", ReferenceList: true, Public: true}
+		fallbackField := FieldDefinition{ID: uuid.New(), Key: "fallback_links", Kind: "reference", ReferenceEditor: "article", ReferenceList: true, Public: true, FallbackDefaultLocale: true}
+		fbDef := TypeDefinition{SiteID: fbSite, TypeID: fbType, Namespace: "contract", Key: "crosslang", Label: "CrossLang", Fields: []FieldDefinition{strictField, fallbackField}}
+		if err := store.ProvisionType(ctx, fbDef); err != nil {
+			t.Fatal(err)
+		}
+		settings := defaultReadingSettings()
+		settings.Locales = append(settings.Locales, HomepageLocale{Locale: "uk"})
+		if _, err := store.SetReadingSettings(ctx, fbSite, fbHost, 0, settings); err != nil {
+			t.Fatal(err)
+		}
+		// Create a default-locale (en) target article published on fbHost.
+		enTarget, err := store.CreateDraft(ctx, CreateDraftInput{
+			SiteID: fbSite, TypeID: fbType, ContentID: uuid.New(), OwnerID: contractActor, EditorID: contractActor,
+			Locale: "en", Title: "Global Guide", Slug: "global-guide", Body: []byte("[]"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: fbSite, ContentID: enTarget.ContentID, ActorID: contractActor, ExpectedVersion: enTarget.Version},
+			HostID: fbHost, Revision: enTarget.Revision, Path: "/global-guide", Visibility: "public",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		// Create a UK page referencing enTarget in both strict_links and fallback_links.
+		ukSource, err := store.CreateDraft(ctx, CreateDraftInput{
+			SiteID: fbSite, TypeID: fbType, ContentID: uuid.New(), OwnerID: contractActor, EditorID: contractActor,
+			Locale: "uk", Title: "UK Source", Slug: "uk-source", Body: []byte("[]"),
+			Values: []FieldValue{
+				{ID: uuid.New(), FieldID: strictField.ID, State: "scalar", Kind: "reference", Ordinal: 0, Reference: &enTarget.ContentID},
+				{ID: uuid.New(), FieldID: fallbackField.ID, State: "scalar", Kind: "reference", Ordinal: 1, Reference: &enTarget.ContentID},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: fbSite, ContentID: ukSource.ContentID, ActorID: contractActor, ExpectedVersion: ukSource.Version},
+			HostID: fbHost, Revision: ukSource.Revision, Path: "/uk/source", Visibility: "public",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		gateBefore, page, err := store.ReadPublicRender(ctx, fbSite, fbHost, "/uk/source")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.Fields["strict_links"] != nil {
+			t.Fatalf("strict field should hide cross-locale target, got %+v", page.Fields["strict_links"])
+		}
+		gotFB, ok := page.Fields["fallback_links"].Value.([]content.ArticleLink)
+		wantEN := []content.ArticleLink{{Title: "Global Guide", URL: "/global-guide", Locale: "en"}}
+		if !ok || !slices.Equal(gotFB, wantEN) {
+			t.Fatalf("fallback_links before UK translation = %+v, want %+v", gotFB, wantEN)
+		}
+		// Now add and publish a UK translation in the same translation group: fallback_links should switch to the UK edition with empty Locale!
+		ukTarget, err := store.CreateDraft(ctx, CreateDraftInput{
+			SiteID: fbSite, TypeID: fbType, ContentID: uuid.New(), TranslationGroupID: enTarget.TranslationGroupID,
+			OwnerID: contractActor, EditorID: contractActor,
+			Locale: "uk", Title: "Посібник", Slug: "posibnyk", Body: []byte("[]"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: fbSite, ContentID: ukTarget.ContentID, ActorID: contractActor, ExpectedVersion: ukTarget.Version},
+			HostID: fbHost, Revision: ukTarget.Revision, Path: "/uk/posibnyk", Visibility: "public",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		gateAfterUK, page, err := store.ReadPublicRender(ctx, fbSite, fbHost, "/uk/source")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if gateAfterUK.ArticleLinksGeneration == gateBefore.ArticleLinksGeneration {
+			t.Fatal("publishing UK translation did not invalidate ArticleLinksGeneration")
+		}
+		gotFB, ok = page.Fields["fallback_links"].Value.([]content.ArticleLink)
+		wantUK := []content.ArticleLink{{Title: "Посібник", URL: "/uk/posibnyk"}}
+		if !ok || !slices.Equal(gotFB, wantUK) {
+			t.Fatalf("fallback_links after UK translation = %+v, want %+v", gotFB, wantUK)
+		}
+		// Unpublish UK translation -> falls back to EN again; then unpublish EN -> ArticleLinksGeneration invalidates and link disappears!
+		if err := store.Unpublish(ctx, PublicationChange{SiteID: fbSite, ContentID: ukTarget.ContentID, ActorID: contractActor, ExpectedVersion: ukTarget.Version + 1}); err != nil {
+			t.Fatal(err)
+		}
+		gateFallbackAgain, page, err := store.ReadPublicRender(ctx, fbSite, fbHost, "/uk/source")
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotFB, ok = page.Fields["fallback_links"].Value.([]content.ArticleLink)
+		if !ok || !slices.Equal(gotFB, wantEN) {
+			t.Fatalf("fallback_links after unpublishing UK = %+v, want %+v", gotFB, wantEN)
+		}
+		if err := store.Unpublish(ctx, PublicationChange{SiteID: fbSite, ContentID: enTarget.ContentID, ActorID: contractActor, ExpectedVersion: enTarget.Version + 1}); err != nil {
+			t.Fatal(err)
+		}
+		gateNoTarget, page, err := store.ReadPublicRender(ctx, fbSite, fbHost, "/uk/source")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if gateNoTarget.ArticleLinksGeneration == gateFallbackAgain.ArticleLinksGeneration {
+			t.Fatal("unpublishing default-locale fallback target did not invalidate UK page ArticleLinksGeneration")
+		}
+		if page.Fields["fallback_links"] != nil {
+			t.Fatalf("fallback_links should vanish when neither UK nor EN is public, got %+v", page.Fields["fallback_links"])
+		}
+	})
 }

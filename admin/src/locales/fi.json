@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Lisää valikkoon kohde ennen näyttösijainnin määrittämistä.",
     "The menu was saved, but its display locations could not be updated.": "Valikko tallennettiin, mutta sen näyttösijainteja ei voitu päivittää.",
     "Retry display locations": "Yritä päivittää näyttösijainnit uudelleen",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Jos sijaintiin ei ole määritetty valikkoa, siinä näkyy yhä saman avaimen valikko. Valitse korvaava valikko kohdassa Hallitse sijainteja."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Jos sijaintiin ei ole määritetty valikkoa, siinä näkyy yhä saman avaimen valikko. Valitse korvaava valikko kohdassa Hallitse sijainteja.",
+    "Fall back to default language when untranslated": "Käytä oletuskieltä, kun käännöstä ei ole"
   },
   "features/overview/overview-messages": {
     "Overview": "Yleiskatsaus",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "Artikkelien etsiminen...",
     "Searching file versions…": "Tiedostojen versioiden etsiminen...",
     "Select file version {label}": "Valitse tiedosto versio {label}",
-    "Select {label}": "Valitse {label}"
+    "Select {label}": "Valitse {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Linkitetty artikkeli on kielellä {target}; julkiset sivut käyttävät {current}-käännöstä sen julkaisun jälkeen tai oletuskieltä.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Linkitetty artikkeli on kielellä {target}, ei {current}. Ilman oletuskielen vararatkaisua se ei näy julkisilla {current}-sivuilla."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "Resursseja ei löytynyt.",
     "The service is temporarily unavailable.": "Palvelu on tilapäisesti poissa käytöstä.",
     "This account cannot perform this action.": "Tämä tili ei voi suorittaa tätä toimintoa.",
-    "The request could not be completed.": "Pyyntöä ei voitu täydentää."
+    "The request could not be completed.": "Pyyntöä ei voitu täydentää.",
+    "Fall back to default language when untranslated": "Käytä oletuskieltä, kun käännöstä ei ole"
   },
   "sections#screen": {
     "Linked revision {revision}": "Yhteenveto {revision}",

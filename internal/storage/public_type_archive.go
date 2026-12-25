@@ -330,7 +330,7 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 	if fieldColumn == "NULL" {
 		return nil
 	}
-	targets := make(articleTargets)
+	targets := newArticleTargets()
 	for i := range items {
 		item := &items[i]
 		data := cards[item.ContentID]
@@ -365,7 +365,7 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 	}
 	// All cards share one archive snapshot, host and locale. Each card
 	// still applies its own retained field policy and reference order.
-	if err := s.resolveArticleTargets(ctx, tx, items[0], targets); err != nil {
+	if err := s.resolveArticleTargets(ctx, tx, items[0], &targets); err != nil {
 		return err
 	}
 	for i := range items {

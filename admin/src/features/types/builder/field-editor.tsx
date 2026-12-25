@@ -152,7 +152,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
         <div className="ps-fg-inline">
           <label>{t("Kind")}<select aria-label={t("Kind")} value={field.kind} disabled={fixed} onChange={event => patch({kind: event.target.value, layout: undefined,
             min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined,
-            editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, choices: undefined,
+            editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, fallback_default_locale: undefined, choices: undefined,
             choice_list: undefined, one_layout: undefined, presentation: presentation.width ? {width: presentation.width} : undefined,
             public: event.target.value === "reference" ? undefined : field.public,
             visibility: event.target.value === "reference" ? undefined : field.visibility})}>
@@ -170,10 +170,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             onChange={event => {
               const mode = event.target.value;
               if (mode === "article_list" || mode === "image_list") {
-                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined, visibility: undefined});
+                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, fallback_default_locale: mode === "article_list" ? field.fallback_default_locale : undefined, public: undefined, visibility: undefined});
               } else {
                 patch({reference_editor: mode === "article" || mode === "image" || mode === "file" || mode === "video" ? mode : undefined,
-                  reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined, visibility: undefined});
+                  reference_list: undefined, fallback_default_locale: mode === "article" ? field.fallback_default_locale : undefined, min_rows: undefined, max_rows: undefined, public: undefined, visibility: undefined});
               }
             }}>
             <option value="">{t("UUID")}</option><option value="article">{t("Article picker")}</option>
@@ -305,6 +305,7 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
         {(field.kind !== "reference" || field.reference_list || field.reference_editor === "video") && <>
           <label className="ps-checkbox"><input type="checkbox" checked={fieldThemeVisible(field)} disabled={locked} onChange={event => patch(event.target.checked ? {public: true, visibility: undefined} : {public: false, visibility: undefined})}/> {t("Public in themes")}</label>
           {fieldThemeVisible(field) && <label className="ps-checkbox"><input type="checkbox" checked={fieldPublicAPIVisible(field)} disabled={locked} onChange={event => patch({public: true, visibility: event.target.checked ? "public_api" : "theme_only"})}/> {t("Expose in public API and feeds")}</label>}
+          {field.kind === "reference" && field.reference_editor === "article" && field.reference_list && fieldThemeVisible(field) && <label className="ps-checkbox"><input type="checkbox" checked={!!field.fallback_default_locale} disabled={locked} onChange={event => patch({fallback_default_locale: event.target.checked || undefined})}/> {t("Fall back to default language when untranslated")}</label>}
         </>}
         {canSearchField(field, byID) && <label className="ps-checkbox">
           <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event => patch({searchable: event.target.checked || undefined})}/>

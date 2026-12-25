@@ -11,10 +11,12 @@ type NavigationLink struct {
 	TermID string `json:"term_id,omitempty"`
 	Label  string `json:"label"`
 	URL    string `json:"url,omitempty"`
-	Group  bool   `json:"group,omitempty"`
-	NewTab bool   `json:"new_tab,omitempty"`
-	Rel    string `json:"rel,omitempty"`
-	Title  string `json:"title,omitempty"`
+	// Locale is populated only when an article menu entry fell back to a different language.
+	Locale   string           `json:"locale,omitempty"`
+	Group    bool             `json:"group,omitempty"`
+	NewTab   bool             `json:"new_tab,omitempty"`
+	Rel      string           `json:"rel,omitempty"`
+	Title    string           `json:"title,omitempty"`
 	// Class holds the editor's CSS class tokens for the item, separated by single spaces.
 	Class    string           `json:"class,omitempty"`
 	Children []NavigationLink `json:"children,omitempty"`

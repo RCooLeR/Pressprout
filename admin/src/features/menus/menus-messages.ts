@@ -117,6 +117,7 @@ export const menusMessages = defineMessages("features/menus/menus-messages", [
   "Link relationship (XFN)",
   "CSS classes (optional)",
   "Open link in a new tab",
+  "Fall back to default language when untranslated",
   "Move {label}",
   "Move",
   "Up one",

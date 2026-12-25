@@ -3405,7 +3405,8 @@
     "Add an item before assigning this menu to a display location.": "Pred priradením ponuky k miestu zobrazenia pridajte položku.",
     "The menu was saved, but its display locations could not be updated.": "Ponuka sa uložila, ale miesta zobrazenia sa nepodarilo aktualizovať.",
     "Retry display locations": "Znova skúsiť aktualizovať miesta zobrazenia",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez priradenia sa tu stále zobrazuje menu s rovnakým kľúčom. Náhradu vyberte v časti Správa umiestnení."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez priradenia sa tu stále zobrazuje menu s rovnakým kľúčom. Náhradu vyberte v časti Správa umiestnení.",
+    "Fall back to default language when untranslated": "Použiť predvolený jazyk, ak chýba preklad"
   },
   "features/overview/overview-messages": {
     "Overview": "Prehľad",
@@ -6334,7 +6335,9 @@
     "Searching articles…": "Hľadanie článkov...",
     "Searching file versions…": "Vyhľadávanie verzií súborov...",
     "Select file version {label}": "Vyberte súbor verzia {label}",
-    "Select {label}": "Výber {label}"
+    "Select {label}": "Výber {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Odkazovaný článok je v jazyku {target}; verejné stránky použijú preklad v jazyku {current} po jeho zverejnení alebo predvolený jazyk.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Odkazovaný článok je v jazyku {target}, nie {current}. Bez zálohy na predvolený jazyk sa nezobrazí na verejných stránkach v jazyku {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6778,7 +6781,8 @@
     "The resource was not found.": "Zdroje sa nenašli.",
     "The service is temporarily unavailable.": "Služba je dočasne nedostupná.",
     "This account cannot perform this action.": "Toto konto nemôže vykonať túto akciu.",
-    "The request could not be completed.": "Žiadosť sa nedalo dokončiť."
+    "The request could not be completed.": "Žiadosť sa nedalo dokončiť.",
+    "Fall back to default language when untranslated": "Použiť predvolený jazyk, ak chýba preklad"
   },
   "sections#screen": {
     "Linked revision {revision}": "Príslušenstvo {revision}",

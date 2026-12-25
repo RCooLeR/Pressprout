@@ -3323,7 +3323,8 @@
     "Add an item before assigning this menu to a display location.": "Ajoutez un élément avant d’attribuer un emplacement d’affichage à ce menu.",
     "The menu was saved, but its display locations could not be updated.": "Menu enregistré, mais impossible de mettre à jour ses emplacements d’affichage.",
     "Retry display locations": "Réessayer de mettre à jour les emplacements",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Sans affectation, cet emplacement affiche toujours le menu portant la même clé. Choisissez un autre menu dans Gérer les emplacements."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Sans affectation, cet emplacement affiche toujours le menu portant la même clé. Choisissez un autre menu dans Gérer les emplacements.",
+    "Fall back to default language when untranslated": "Revenir à la langue par défaut en l’absence de traduction"
   },
   "features/overview/overview-messages": {
     "Overview": "Vue d'ensemble",
@@ -6243,7 +6244,9 @@
     "Searching articles…": "Rechercher des articles...",
     "Searching file versions…": "Rechercher des versions de fichiers...",
     "Select file version {label}": "Sélectionnez le fichier version {label}",
-    "Select {label}": "Sélectionnez {label}"
+    "Select {label}": "Sélectionnez {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "L’article lié est en {target} ; les pages publiques utiliseront la traduction en {current} une fois publiée ou reviendront à la langue par défaut.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "L’article lié est en {target}, pas en {current}. Sans repli vers la langue par défaut, il n’apparaîtra pas sur les pages publiques en {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6687,7 +6690,8 @@
     "The resource was not found.": "La ressource n'a pas été trouvée.",
     "The service is temporarily unavailable.": "Le service est temporairement indisponible.",
     "This account cannot perform this action.": "Ce compte ne peut pas effectuer cette action.",
-    "The request could not be completed.": "La demande ne peut pas être complétée."
+    "The request could not be completed.": "La demande ne peut pas être complétée.",
+    "Fall back to default language when untranslated": "Revenir à la langue par défaut en l’absence de traduction"
   },
   "sections#screen": {
     "Linked revision {revision}": "Résultats de la révision {revision}",

@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Voeg een item toe voordat je dit menu aan een weergavelocatie toewijst.",
     "The menu was saved, but its display locations could not be updated.": "Het menu is opgeslagen, maar de weergavelocaties konden niet worden bijgewerkt.",
     "Retry display locations": "Weergavelocaties opnieuw bijwerken",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Zonder toewijzing toont deze locatie nog steeds het menu met dezelfde sleutel. Kies een vervanging bij Locaties beheren."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Zonder toewijzing toont deze locatie nog steeds het menu met dezelfde sleutel. Kies een vervanging bij Locaties beheren.",
+    "Fall back to default language when untranslated": "Terugvallen op de standaardtaal indien niet vertaald"
   },
   "features/overview/overview-messages": {
     "Overview": "Overzicht",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "Op zoek naar artikelen...",
     "Searching file versions…": "Zoeken naar bestandsversies...",
     "Select file version {label}": "Selecteer bestand versie {label}",
-    "Select {label}": "Keuze {label}"
+    "Select {label}": "Keuze {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Het gekoppelde artikel is in {target}; openbare pagina’s gebruiken de vertaling in {current} zodra die is gepubliceerd of vallen terug op de standaardtaal.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Het gekoppelde artikel is in {target}, niet in {current}. Zonder terugval op de standaardtaal verschijnt het niet op openbare {current}-pagina’s."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "De bron werd niet gevonden.",
     "The service is temporarily unavailable.": "De service is tijdelijk niet beschikbaar.",
     "This account cannot perform this action.": "Dit account kan deze actie niet uitvoeren.",
-    "The request could not be completed.": "Het verzoek kon niet worden voltooid."
+    "The request could not be completed.": "Het verzoek kon niet worden voltooid.",
+    "Fall back to default language when untranslated": "Terugvallen op de standaardtaal indien niet vertaald"
   },
   "sections#screen": {
     "Linked revision {revision}": "Verwijzingen {revision}",

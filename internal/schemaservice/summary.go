@@ -46,8 +46,9 @@ type FieldSummary struct {
 	Public            bool      `json:"public,omitempty"`
 	Visibility        string    `json:"visibility,omitempty"`
 	TextEditor        string    `json:"text_editor,omitempty"`
-	ReferenceEditor   string    `json:"reference_editor,omitempty"`
-	ReferenceList     bool      `json:"reference_list,omitempty"`
+	ReferenceEditor       string    `json:"reference_editor,omitempty"`
+	ReferenceList         bool      `json:"reference_list,omitempty"`
+	FallbackDefaultLocale bool      `json:"fallback_default_locale,omitempty"`
 	MaxLength         int       `json:"max_length,omitempty"`
 	MinRows           int       `json:"min_rows,omitempty"`
 	MaxRows           int       `json:"max_rows,omitempty"`
@@ -89,8 +90,9 @@ func Summarize(status storage.TypeSchemaStatus) TypeSchemaSummary {
 			Public:            f.VisibleInTheme(),
 			Visibility:        f.Visibility,
 			TextEditor:        f.TextEditor,
-			ReferenceEditor:   f.ReferenceEditor,
-			ReferenceList:     f.ReferenceList,
+			ReferenceEditor:       f.ReferenceEditor,
+			ReferenceList:         f.ReferenceList,
+			FallbackDefaultLocale: f.FallbackDefaultLocale,
 			MaxLength:         f.MaxLength,
 			MinRows:           f.MinRows,
 			MaxRows:           f.MaxRows,

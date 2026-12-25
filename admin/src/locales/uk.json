@@ -3043,7 +3043,8 @@
     "Add an item before assigning this menu to a display location.": "Додайте пункт, перш ніж призначати цьому меню місце показу.",
     "The menu was saved, but its display locations could not be updated.": "Меню збережено, але не вдалося оновити місця показу.",
     "Retry display locations": "Повторити оновлення місць показу",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без призначення тут і далі відображатиметься меню з тим самим ключем. Виберіть заміну в розділі «Керувати розташуваннями»."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Без призначення тут і далі відображатиметься меню з тим самим ключем. Виберіть заміну в розділі «Керувати розташуваннями».",
+    "Fall back to default language when untranslated": "Показувати мовою за замовчуванням, якщо перекладу немає"
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",
@@ -5837,7 +5838,9 @@
     "Searching articles…": "Пошук статей…",
     "Searching file versions…": "Пошук версій файлів…",
     "Select file version {label}": "Вибрати версію файлу {label}",
-    "Select {label}": "Вибрати {label}"
+    "Select {label}": "Вибрати {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Пов’язана стаття має мову {target}; публічні сторінки використають переклад мовою {current} після публікації або повернуться до мови за замовчуванням.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Пов’язана стаття має мову {target}, а не {current}. Без повернення до мови за замовчуванням вона не з’явиться на публічних сторінках мовою {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6112,7 +6115,8 @@
     "The resource was not found.": "Ресурс не знайдено.",
     "The service is temporarily unavailable.": "Сервіс тимчасово недоступний.",
     "This account cannot perform this action.": "Цей обліковий запис не має дозволу на цю дію.",
-    "The request could not be completed.": "Не вдалося виконати запит."
+    "The request could not be completed.": "Не вдалося виконати запит.",
+    "Fall back to default language when untranslated": "Показувати мовою за замовчуванням, якщо перекладу немає"
   },
   "seo-focus": {
     "SEO focus phrases": "Ключові фрази для пошуку",

@@ -139,8 +139,9 @@ type contentAPIPrice struct {
 	Currency string `json:"currency"`
 }
 type contentAPILink struct {
-	Title string `json:"title"`
-	URL   string `json:"url"`
+	Title  string `json:"title"`
+	URL    string `json:"url"`
+	Locale string `json:"locale,omitempty"`
 }
 
 func (a *ContentAPI) absolute(path string) string {
@@ -247,7 +248,7 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 			links := make([]contentAPILink, 0, len(value))
 			for _, link := range value {
 				if u := a.absolute(link.URL); u != "" {
-					links = append(links, contentAPILink{Title: link.Title, URL: u})
+					links = append(links, contentAPILink{Title: link.Title, URL: u, Locale: link.Locale})
 				}
 			}
 			field.Value = links

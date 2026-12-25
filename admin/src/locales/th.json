@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "เพิ่มรายการก่อนกำหนดตำแหน่งแสดงเมนูนี้",
     "The menu was saved, but its display locations could not be updated.": "บันทึกเมนูแล้ว แต่อัปเดตตำแหน่งแสดงเมนูไม่ได้",
     "Retry display locations": "ลองอัปเดตตำแหน่งแสดงเมนูอีกครั้ง",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "หากไม่ได้กำหนดเมนู ตำแหน่งนี้จะยังแสดงเมนูที่มีคีย์เดียวกัน เลือกเมนูแทนได้ที่จัดการตำแหน่ง"
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "หากไม่ได้กำหนดเมนู ตำแหน่งนี้จะยังแสดงเมนูที่มีคีย์เดียวกัน เลือกเมนูแทนได้ที่จัดการตำแหน่ง",
+    "Fall back to default language when untranslated": "ใช้ภาษาเริ่มต้นแทนเมื่อยังไม่ได้แปล"
   },
   "features/overview/overview-messages": {
     "Overview": "ภาพรวม",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "ค้นหาบทความ",
     "Searching file versions…": "ค้นหาไฟล์รุ่น...",
     "Select file version {label}": "เลือกไฟล์รุ่น {label}",
-    "Select {label}": "เลือก {label}"
+    "Select {label}": "เลือก {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "บทความที่เชื่อมโยงเป็นภาษา {target} หน้าสาธารณะจะใช้ฉบับแปลภาษา {current} เมื่อเผยแพร่ หรือใช้ภาษาเริ่มต้นแทน",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "บทความที่เชื่อมโยงเป็นภาษา {target} ไม่ใช่ {current} หากไม่เปิดใช้ภาษาเริ่มต้นแทน บทความนี้จะไม่แสดงบนหน้าสาธารณะภาษา {current}"
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "ไม่พบทรัพยากร",
     "The service is temporarily unavailable.": "บริการนี้ไม่สามารถใช้ได้ชั่วคราว",
     "This account cannot perform this action.": "บัญชีนี้ไม่สามารถดําเนินการนี้ได้",
-    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ"
+    "The request could not be completed.": "ไม่สามารถเสร็จสิ้นการร้องขอ",
+    "Fall back to default language when untranslated": "ใช้ภาษาเริ่มต้นแทนเมื่อยังไม่ได้แปล"
   },
   "sections#screen": {
     "Linked revision {revision}": "การเชื่อมโยง {revision}",

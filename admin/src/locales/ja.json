@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "このメニューに表示位置を割り当てる前に項目を追加してください。",
     "The menu was saved, but its display locations could not be updated.": "メニューは保存されましたが、表示位置を更新できませんでした。",
     "Retry display locations": "表示位置の更新を再試行",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "割り当てがない場合も、この位置には同じキーのメニューが表示されます。「位置の管理」で代わりのメニューを選んでください。"
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "割り当てがない場合も、この位置には同じキーのメニューが表示されます。「位置の管理」で代わりのメニューを選んでください。",
+    "Fall back to default language when untranslated": "未翻訳の場合は既定の言語にフォールバックする"
   },
   "features/overview/overview-messages": {
     "Overview": "概要",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "記事検索...",
     "Searching file versions…": "ファイルのバージョン検索...",
     "Select file version {label}": "ファイルバージョン {label}",
-    "Select {label}": "選ぶ {label}"
+    "Select {label}": "選ぶ {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "リンク先の記事は {target} です。公開ページでは {current} の翻訳が公開されていればそれを使用し、なければ既定の言語にフォールバックします。",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "リンク先の記事は {current} ではなく {target} です。既定の言語へのフォールバックがないため、公開の {current} ページには表示されません。"
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "資源は見つかりませんでした。",
     "The service is temporarily unavailable.": "サービスは一時的に利用できません。",
     "This account cannot perform this action.": "このアカウントはこの操作を実行できません。",
-    "The request could not be completed.": "申請は完了できませんでした。"
+    "The request could not be completed.": "申請は完了できませんでした。",
+    "Fall back to default language when untranslated": "未翻訳の場合は既定の言語にフォールバックする"
   },
   "sections#screen": {
     "Linked revision {revision}": "関連記事 {revision}",

@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "이 메뉴의 표시 위치를 지정하기 전에 항목을 추가하세요.",
     "The menu was saved, but its display locations could not be updated.": "메뉴를 저장했지만 표시 위치를 업데이트할 수 없습니다.",
     "Retry display locations": "표시 위치 업데이트 다시 시도",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "지정하지 않아도 이 위치에는 같은 키의 메뉴가 표시됩니다. 위치 관리에서 대체 메뉴를 선택하세요."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "지정하지 않아도 이 위치에는 같은 키의 메뉴가 표시됩니다. 위치 관리에서 대체 메뉴를 선택하세요.",
+    "Fall back to default language when untranslated": "번역이 없으면 기본 언어로 대체"
   },
   "features/overview/overview-messages": {
     "Overview": "개요",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "기사 검색을 해보니...",
     "Searching file versions…": "파일 버전을 검색하는 방법...",
     "Select file version {label}": "파일 버전 {label} 선택",
-    "Select {label}": "선택 {label}"
+    "Select {label}": "선택 {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "연결된 글은 {target} 언어입니다. 공개 페이지는 {current} 번역이 게시되면 이를 사용하고, 없으면 기본 언어로 대체합니다.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "연결된 글은 {current}이 아니라 {target} 언어입니다. 기본 언어 대체가 없으면 공개 {current} 페이지에 표시되지 않습니다."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "자원 찾을 수 없었습니다.",
     "The service is temporarily unavailable.": "서비스는 일시적으로 사용할 수 없습니다.",
     "This account cannot perform this action.": "이 계정은 이 작업을 수행할 수 없습니다.",
-    "The request could not be completed.": "요청은 완료할 수 없었습니다."
+    "The request could not be completed.": "요청은 완료할 수 없었습니다.",
+    "Fall back to default language when untranslated": "번역이 없으면 기본 언어로 대체"
   },
   "sections#screen": {
     "Linked revision {revision}": "링크 리뷰 {revision}",

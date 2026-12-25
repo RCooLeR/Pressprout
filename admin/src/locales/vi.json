@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "Thêm một mục trước khi gán trình đơn này cho vị trí hiển thị.",
     "The menu was saved, but its display locations could not be updated.": "Đã lưu trình đơn nhưng không thể cập nhật các vị trí hiển thị.",
     "Retry display locations": "Thử cập nhật lại vị trí hiển thị",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Nếu chưa gán, vị trí này vẫn hiển thị menu có cùng khóa. Chọn menu thay thế trong Quản lý vị trí."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Nếu chưa gán, vị trí này vẫn hiển thị menu có cùng khóa. Chọn menu thay thế trong Quản lý vị trí.",
+    "Fall back to default language when untranslated": "Dùng ngôn ngữ mặc định khi chưa có bản dịch"
   },
   "features/overview/overview-messages": {
     "Overview": "Tổng quan",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "Tìm kiếm các bài viết...",
     "Searching file versions…": "Tìm kiếm file phiên bản...",
     "Select file version {label}": "Chọn tập tin phiên bản {label}",
-    "Select {label}": "Lựa chọn {label}"
+    "Select {label}": "Lựa chọn {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Bài viết được liên kết ở ngôn ngữ {target}; các trang công khai sẽ dùng bản dịch {current} khi xuất bản hoặc quay về ngôn ngữ mặc định.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Bài viết được liên kết ở ngôn ngữ {target}, không phải {current}. Nếu không bật dự phòng ngôn ngữ mặc định, bài viết sẽ không hiển thị trên trang công khai {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "Tài nguyên không được tìm thấy.",
     "The service is temporarily unavailable.": "Dịch vụ tạm thời không có sẵn.",
     "This account cannot perform this action.": "Tài khoản này không thể thực hiện hành động này.",
-    "The request could not be completed.": "Yêu cầu không thể hoàn thành."
+    "The request could not be completed.": "Yêu cầu không thể hoàn thành.",
+    "Fall back to default language when untranslated": "Dùng ngôn ngữ mặc định khi chưa có bản dịch"
   },
   "sections#screen": {
     "Linked revision {revision}": "Kết quả tìm kiếm: {revision}",

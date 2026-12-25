@@ -3317,7 +3317,8 @@
     "Add an item before assigning this menu to a display location.": "Adj hozzá egy elemet, mielőtt megjelenítési helyhez rendelnéd a menüt.",
     "The menu was saved, but its display locations could not be updated.": "A menü mentése sikerült, de a megjelenítési helyeket nem sikerült frissíteni.",
     "Retry display locations": "Megjelenítési helyek frissítése újra",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Hozzárendelés nélkül itt továbbra is az azonos kulcsú menü jelenik meg. Válasszon másikat a Helyek kezelése menüpontban."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Hozzárendelés nélkül itt továbbra is az azonos kulcsú menü jelenik meg. Válasszon másikat a Helyek kezelése menüpontban.",
+    "Fall back to default language when untranslated": "Visszalépés az alapértelmezett nyelvre fordítás hiányában"
   },
   "features/overview/overview-messages": {
     "Overview": "Áttekintés",
@@ -6228,7 +6229,9 @@
     "Searching articles…": "A cikkek keresése...",
     "Searching file versions…": "A fájl verziójának keresése...",
     "Select file version {label}": "Válassza ki a {label} verzió fájlt",
-    "Select {label}": "Válogatás {label}"
+    "Select {label}": "Válogatás {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "A hivatkozott cikk nyelve {target}; a nyilvános oldalak a közzétett {current} fordítást használják, vagy visszalépnek az alapértelmezett nyelvre.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "A hivatkozott cikk nyelve {target}, nem {current}. Alapértelmezett nyelvi tartalék nélkül nem jelenik meg a nyilvános {current} oldalakon."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6672,7 +6675,8 @@
     "The resource was not found.": "Az erőforrás nem található.",
     "The service is temporarily unavailable.": "A szolgáltatás ideiglenesen nem elérhető.",
     "This account cannot perform this action.": "Ez a számla nem tudja végrehajtani ezt a műveletet.",
-    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni."
+    "The request could not be completed.": "A kérelmet nem lehetett teljesíteni.",
+    "Fall back to default language when untranslated": "Visszalépés az alapértelmezett nyelvre fordítás hiányában"
   },
   "sections#screen": {
     "Linked revision {revision}": "Összehasonlítás {revision}",

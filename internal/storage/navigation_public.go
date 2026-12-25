@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -102,16 +104,110 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return publicNavigationEntries(menu.Entries, articlePaths, termPaths), nil
+	var fallbackArticles map[uuid.UUID]resolvedNavArticle
+	if missing := missingNavigationFallbackIDs(menu.Entries, articlePaths); len(missing) > 0 {
+		settings, err := s.readReadingSettings(ctx, tx, site, host, false)
+		if err != nil {
+			return nil, err
+		}
+		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, settings.layout().Default, missing)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return publicNavigationEntriesWithFallback(menu.Entries, articlePaths, fallbackArticles, termPaths), nil
+}
+
+type resolvedNavArticle struct {
+	url    string
+	locale string
+}
+
+func missingNavigationFallbackIDs(entries []NavigationEntry, strict map[uuid.UUID]string) []uuid.UUID {
+	var missing []uuid.UUID
+	seen := map[uuid.UUID]bool{}
+	var walk func([]NavigationEntry)
+	walk = func(list []NavigationEntry) {
+		for _, entry := range list {
+			if entry.ContentID != nil && entry.FallbackDefaultLocale && strict[*entry.ContentID] == "" && !seen[*entry.ContentID] {
+				seen[*entry.ContentID] = true
+				missing = append(missing, *entry.ContentID)
+			}
+			if len(entry.Children) > 0 {
+				walk(entry.Children)
+			}
+		}
+	}
+	walk(entries)
+	return missing
+}
+
+func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, defaultLocale string, missing []uuid.UUID) (map[uuid.UUID]resolvedNavArticle, error) {
+	resolved := make(map[uuid.UUID]resolvedNavArticle, len(missing))
+	for batch := range slices.Chunk(missing, 200) {
+		query := `SELECT src.content_id,p.locale,p.canonical_path
+			FROM content_items src
+			JOIN content_items sibling ON sibling.site_id=src.site_id
+				AND sibling.translation_group_id=src.translation_group_id
+				AND sibling.trashed=FALSE
+			JOIN published_items p ON p.site_id=sibling.site_id
+				AND p.content_id=sibling.content_id
+				AND p.host_id=? AND p.visibility='public' AND p.locale IN (?,?)
+			JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id
+				AND r.normalized_path=p.canonical_path AND r.kind='canonical'
+			JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
+			JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
+			WHERE src.site_id=? AND src.trashed=FALSE AND src.content_id IN (` + strings.Repeat("?,", len(batch)-1) + "?)"
+		args := []any{s.id(host), locale, defaultLocale, s.id(site)}
+		for _, id := range batch {
+			args = append(args, s.id(id))
+		}
+		started := time.Now()
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+		diagnostics.SQL(ctx, "public_navigation_fallback_targets", query, started)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var srcID uuid.UUID
+			var targetLocale, path string
+			if err := rows.Scan(&srcID, &targetLocale, &path); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			item := resolvedNavArticle{url: (&url.URL{Path: path}).EscapedPath()}
+			if targetLocale != locale {
+				item.locale = targetLocale
+			}
+			if targetLocale == locale || resolved[srcID].url == "" {
+				resolved[srcID] = item
+			}
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return resolved, nil
 }
 
 func publicNavigationEntries(entries []NavigationEntry, articlePaths, termPaths map[uuid.UUID]string) []content.NavigationLink {
+	return publicNavigationEntriesWithFallback(entries, articlePaths, nil, termPaths)
+}
+
+func publicNavigationEntriesWithFallback(entries []NavigationEntry, articlePaths map[uuid.UUID]string, fallbackArticles map[uuid.UUID]resolvedNavArticle, termPaths map[uuid.UUID]string) []content.NavigationLink {
 	var links []content.NavigationLink
 	for _, entry := range entries {
 		link := entry.URL
+		linkLocale := ""
 		switch {
 		case entry.ContentID != nil:
 			link = articlePaths[*entry.ContentID]
+			if link == "" && entry.FallbackDefaultLocale {
+				fb := fallbackArticles[*entry.ContentID]
+				link, linkLocale = fb.url, fb.locale
+			}
 		case entry.TermID != nil:
 			link = termPaths[*entry.TermID]
 		}
@@ -119,20 +215,59 @@ func publicNavigationEntries(entries []NavigationEntry, articlePaths, termPaths 
 			// Children inherit the visibility of their selected parent.
 			continue
 		}
-		children := publicNavigationEntries(entry.Children, articlePaths, termPaths)
+		children := publicNavigationEntriesWithFallback(entry.Children, articlePaths, fallbackArticles, termPaths)
 		if entry.Group && len(children) == 0 {
 			continue
 		}
-		links = append(links, content.NavigationLink{Label: entry.Label, URL: link, Group: entry.Group,
+		links = append(links, content.NavigationLink{Label: entry.Label, URL: link, Locale: linkLocale, Group: entry.Group,
 			NewTab: entry.NewTab, Rel: entry.Rel, Title: entry.Title, Class: entry.Class, Children: children})
 	}
 	return links
 }
 
 // The reverse index starts with (site_id,content_id,locale), so publishing
-// touches only generations for menus actually linked to this item.
+// touches only generations for menus actually linked to this item or its
+// translation siblings (supporting cross-language menu fallbacks).
 func (s *Store) bumpLinkedNavigation(ctx context.Context, tx *sql.Tx, t transition) error {
-	return s.bumpNavigationTarget(ctx, tx, t.SiteID, t.ContentID, t.locale, "navigation_menu_targets", "content_id")
+	menus := `UPDATE dependency_generations g SET generation=g.generation+1
+		FROM (SELECT DISTINCT n.site_id,CONCAT(n.locale,'/',n.menu_key) AS scope_key
+			FROM content_items src
+			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+			WHERE src.site_id=? AND src.content_id=?) l
+		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
+	if s.engine != PostgreSQL {
+		menus = `UPDATE (SELECT DISTINCT n.site_id,CAST(CONCAT(n.locale,'/',n.menu_key) AS BINARY) AS scope_key
+			FROM content_items src
+			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+			WHERE src.site_id=? AND src.content_id=?) l
+			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
+			SET g.generation=g.generation+1`
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(menus), s.id(t.SiteID), s.id(t.ContentID)); err != nil {
+		return err
+	}
+	locations := `UPDATE dependency_generations g SET generation=g.generation+1
+		FROM (SELECT DISTINCT a.site_id,CONCAT(a.locale,'/',a.location) AS scope_key
+			FROM content_items src
+			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+			WHERE src.site_id=? AND src.content_id=?) l
+		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
+	if s.engine != PostgreSQL {
+		locations = `UPDATE (SELECT DISTINCT a.site_id,CAST(CONCAT(a.locale,'/',a.location) AS BINARY) AS scope_key
+			FROM content_items src
+			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+			WHERE src.site_id=? AND src.content_id=?) l
+			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
+			SET g.generation=g.generation+1`
+	}
+	_, err := tx.ExecContext(ctx, s.bind(locations), s.id(t.SiteID), s.id(t.ContentID))
+	return err
 }
 
 func (s *Store) bumpNavigationTarget(ctx context.Context, tx *sql.Tx, site, id uuid.UUID, locale, table, column string) error {
