@@ -74,3 +74,50 @@ test("users screens have addresses, operator-only menus and a profile for everyo
   assert.equal(translateMessage("uk", usersMessages, "Profile"), "Профіль");
   assert.equal(translateMessage("pl", usersMessages, "Add user"), "Dodaj użytkownika");
 });
+
+test("multi-grant normalization, validation, equality and site-timezone end-date conversion", async () => {
+  const {
+    defaultSiteGrant, normalizeSiteGrants, siteGrantProblem, sameSiteGrants,
+    siteGrantsFromUser, endDateToSiteMidnightUTC, utcEndsAtToDateInput, MAX_USER_GRANTS,
+  } = await load();
+  assert.equal(MAX_USER_GRANTS, 20);
+  assert.deepEqual(defaultSiteGrant("translator"), {role: "translator", all_gardens: true, all_locales: false, locales: [], all_types: true});
+
+  // Admin grant always normalizes to unrestricted with no end date.
+  assert.deepEqual(normalizeSiteGrants([{
+    role: "admin", all_gardens: false, gardens: ["g1"], all_locales: false, locales: ["ja"], all_types: false, types: ["t1"], ends_at: "2026-12-31T00:00:00Z",
+  }]), [{role: "admin", all_gardens: true, all_locales: true, all_types: true}]);
+
+  // Validation catches empty selection in any restricted dimension.
+  assert.equal(siteGrantProblem({role: "editor", all_gardens: false, gardens: [], all_locales: true, all_types: true}), "garden-required");
+  assert.equal(siteGrantProblem({role: "translator", all_gardens: true, all_locales: true, all_types: true}), "locale-required");
+  assert.equal(siteGrantProblem({role: "editor", all_gardens: true, all_locales: true, all_types: false, types: []}), "type-required");
+  assert.equal(siteGrantProblem({role: "editor", all_gardens: false, gardens: ["g1"], all_locales: false, locales: ["en", "ja"], all_types: false, types: ["t1"]}), "");
+
+  // Equality ignores unsorted duplicate IDs / locales.
+  assert.equal(sameSiteGrants(
+    [{role: "editor", all_gardens: false, gardens: ["g2", "g1"], all_locales: false, locales: ["uk", "en"], all_types: true}],
+    [{role: "editor", all_gardens: false, gardens: ["g1", "g2", "g1"], all_locales: false, locales: ["en", "uk"], all_types: true}],
+  ), true);
+  assert.equal(sameSiteGrants([], []), true);
+  assert.equal(sameSiteGrants([], [defaultSiteGrant("editor")]), false);
+
+  // Legacy ManagedUser without grants array falls back cleanly; empty grants array stays 0 grants.
+  assert.deepEqual(siteGrantsFromUser({role: "translator", locale: "uk"}), [{
+    role: "translator", all_gardens: true, all_locales: false, locales: ["uk"], all_types: true,
+  }]);
+  assert.deepEqual(siteGrantsFromUser({role: "", grants: []}), []);
+
+  // End-date conversion: inclusive 2026-06-15 in UTC -> 2026-06-16T00:00:00Z; in Europe/Kyiv (UTC+3 summer) -> 2026-06-15T21:00:00Z.
+  const utcEnd = endDateToSiteMidnightUTC("2026-06-15", "UTC");
+  assert.equal(utcEnd, "2026-06-16T00:00:00Z");
+  assert.equal(utcEndsAtToDateInput(utcEnd, "UTC"), "2026-06-15");
+
+  const kyivSummer = endDateToSiteMidnightUTC("2026-06-15", "Europe/Kyiv");
+  assert.equal(kyivSummer, "2026-06-15T21:00:00Z");
+  assert.equal(utcEndsAtToDateInput(kyivSummer, "Europe/Kyiv"), "2026-06-15");
+
+  const kyivWinter = endDateToSiteMidnightUTC("2026-01-15", "Europe/Kyiv");
+  assert.equal(kyivWinter, "2026-01-15T22:00:00Z");
+  assert.equal(utcEndsAtToDateInput(kyivWinter, "Europe/Kyiv"), "2026-01-15");
+});

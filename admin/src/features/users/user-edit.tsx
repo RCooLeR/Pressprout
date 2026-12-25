@@ -2,21 +2,22 @@ import {useEffect, useRef, useState} from "react";
 import type {FormEvent} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {APIError, errorText} from "../../api";
-import type {Session} from "../../api";
+import type {ContentType, GardenSummary, Session, SiteUserGrant} from "../../api";
 import {useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {moduleOn} from "../../desk/modules";
 import {deskHref} from "../../desk/router";
 import {UserFields} from "../../site-options";
 import {integrationKeyMessages} from "../integration-keys/messages";
+import {listGardens} from "../settings/gardens-api";
 import {AccountActivity} from "./account-activity";
-import {accessLost, readUser, saveGrant} from "./api";
-import type {Grant, ManagedUser} from "./api";
-import {GrantFields} from "./grant-fields";
+import {accessLost, listGrantTypes, readUser, saveGrant} from "./api";
+import type {ManagedUser} from "./api";
+import {MultiGrantEditor} from "./grant-fields";
 import {GrantHistory} from "./grant-history";
 import {identityMessages} from "./identity-messages";
-import {grantBody, grantProblem, sameGrant} from "./roles-model";
-import type {GrantProblem} from "./roles-model";
+import {normalizeSiteGrants, sameSiteGrants, siteGrantProblem, siteGrantsFromUser} from "./roles-model";
+import type {SiteGrantProblem} from "./roles-model";
 import {StatusBadge} from "./ui/status-badge";
 import {UserAuthenticatorReset} from "./user-authenticator-reset";
 import {UserPasswordReset} from "./user-password-reset";
@@ -38,13 +39,15 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
   const labels = useAdminPatternLabels();
   const [user, setUser] = useState<ManagedUser>();
   const [activityRevision, setActivityRevision] = useState(0);
-  const [grant, setGrant] = useState<Grant>({role: ""});
+  const [grants, setGrants] = useState<SiteUserGrant[]>([]);
+  const [gardens, setGardens] = useState<GardenSummary[]>(() => session.gardens ?? []);
+  const [types, setTypes] = useState<ContentType[]>([]);
   const [readProblem, setReadProblem] = useState("");
   const [missing, setMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fieldsBusy, setFieldsBusy] = useState(false);
   const [fieldsDirty, setFieldsDirty] = useState(false);
-  const [problem, setProblem] = useState<GrantProblem>("");
+  const [problems, setProblems] = useState<SiteGrantProblem[]>([]);
   const [outcome, setOutcome] = useState<Outcome>("");
   const [failure, setFailure] = useState("");
   const [showAdded, setShowAdded] = useState(added);
@@ -56,14 +59,15 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
   };
   const custom = useCustomRoles(deny);
   const roleLabel = useRoleLabel(custom.roles);
-  const dirty = !!user && !sameGrant(user, grant);
+  const dirty = !!user && !sameSiteGrants(siteGrantsFromUser(user), grants);
   const locked = saving || fieldsBusy;
   const self = user?.user_id === session.user_id;
+  const timeZone = session.site_dates?.time_zone;
 
   const adopt = (account: ManagedUser) => {
     setUser(account);
-    setGrant({role: account.role, locale: account.locale ?? ""});
-    setProblem("");
+    setGrants(siteGrantsFromUser(account));
+    setProblems([]);
   };
   useEffect(() => {
     const request = new AbortController();
@@ -72,6 +76,10 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
       if (error instanceof APIError && (error.status === 404 || error.status === 400)) setMissing(true);
       else setReadProblem(errorText(error));
     });
+    listGrantTypes(request.signal).then(items => { if (!request.signal.aborted) setTypes(items); }).catch(() => {});
+    if (!session.gardens?.length) {
+      listGardens(request.signal).then(items => { if (!request.signal.aborted) setGardens(items); }).catch(() => {});
+    }
     return () => request.abort();
   }, [id]);
   useEffect(() => { onDirty(dirty || fieldsDirty); return () => onDirty(false); }, [dirty, fieldsDirty, onDirty]);
@@ -93,16 +101,16 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!user || locked || !dirty || outcome === "conflict") return;
-    const found = grantProblem(grant);
-    setProblem(found);
-    if (found) return;
+    const found = grants.map(siteGrantProblem);
+    setProblems(found);
+    if (found.some(Boolean)) return;
     setSaving(true);
     setOutcome("");
     setFailure("");
     try {
-      const saved = await saveGrant(user, grantBody(grant));
+      const saved = await saveGrant(user, {grants: normalizeSiteGrants(grants)});
       if (saved.user_id !== user.user_id) throw new Error(t("The server returned another account. Reload this page before editing again."));
-      adopt({...user, ...saved, locale: saved.locale});
+      adopt({...user, ...saved, locale: saved.locale, grants: saved.grants});
       if (self) {
         close(t("Your grant was saved. Sign in again with your updated access."));
         return;
@@ -150,8 +158,8 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
     {!user && !readProblem && <p role="status">{t("Loading the account…")}</p>}
     {user && <>
       <form className="ps-users-grant" aria-labelledby="ps-users-grant-heading" onSubmit={event => void save(event)} noValidate>
-        <h2 id="ps-users-grant-heading" tabIndex={-1} ref={heading}>{t("Grant")}</h2>
-        {outcome === "saved" && <Notice tone="success" inline><p>{t("Grant saved.")}</p></Notice>}
+        <h2 id="ps-users-grant-heading" tabIndex={-1} ref={heading}>{t("Access grants")}</h2>
+        {outcome === "saved" && <Notice tone="success" inline><p>{t("Access saved.")}</p></Notice>}
         {outcome.startsWith("reset-") && <Notice tone="success" inline>
           <p>{ti("Authenticator turned off for {username}. All their sessions ended.", {username: user.username})}</p>
           <p>{outcome === "reset-notified" ? ti("A notice went to their recovery address.") : ti("They have no recovery address: tell them yourself.")}</p>
@@ -171,8 +179,6 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
           <FormTableRow label={t("Username")} description={t("Usernames cannot be changed.")}>
             {control => <input {...control} className="form-control ps-users-short" value={user.username} readOnly/>}
           </FormTableRow>
-          <GrantFields grant={grant} onChange={next => { setGrant(next); setProblem(""); }} roles={custom.roles}
-            disabled={locked || outcome === "conflict"} problem={problem}/>
           <FormTableRow label={t("Sign-in")}>
             {() => <div className="ps-users-stack">
               <span className="ps-users-badges">
@@ -182,11 +188,15 @@ export function UserEdit({id, session, added, invited = false, onDirty, onBusy, 
             </div>}
           </FormTableRow>
         </FormTable>
+        <MultiGrantEditor grants={grants} onChange={next => { setGrants(next); setProblems([]); }} roles={custom.roles}
+          gardens={gardens} types={types} timeZone={timeZone} disabled={locked || outcome === "conflict"} problems={problems}/>
         {custom.problem && <p role="alert">{t("Could not load the custom roles.")}{" "}
           <button type="button" className="rc-button" onClick={custom.retry}>{t("Retry")}</button></p>}
-        <p className="ps-muted">{t("A changed grant signs the account out everywhere.")}</p>
+        <Notice tone="warning" inline>
+          <p>{t("Saving access changes signs this person out immediately and revokes their personal keys and AI connections.")}</p>
+        </Notice>
         <FormActions>
-          <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save grant")}</button>
+          <button type="submit" className="ps-primary btn btn-primary" disabled={!dirty || locked || outcome === "conflict"}>{t("Save access")}</button>
         </FormActions>
       </form>
       {!self && <UserPasswordReset user={user} disabled={locked} deny={deny} onSent={() => setActivityRevision(previous => previous + 1)}/>}

@@ -1,12 +1,15 @@
 import {api, APIError} from "../../api";
+import type {ContentType, SiteUserGrant} from "../../api";
 import {catalogResponses} from "../../desk/catalog-pages";
 
 // The users and account endpoints the feature calls. Every capability check stays on the server:
 // these screens only hide what the session says the reader cannot do.
 
-export interface Grant {role: string; locale?: string;}
+export type {SiteUserGrant};
+export interface Grant {role: string; locale?: string; grants?: SiteUserGrant[];}
 export interface ManagedUser extends Grant {
   user_id: string; username: string; display_name?: string; version: number;
+  grants?: SiteUserGrant[];
   authenticator?: boolean; linked_sign_in?: boolean;
 }
 export interface Page<T> {items: T[]; next?: string;}
@@ -36,13 +39,15 @@ export const countUsers = (signal?: AbortSignal) => api<RoleCounts>("/users/coun
 export const readUser = (id: string, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(id), "GET", undefined, undefined, signal);
 /** A first password, or an invitation address whose mailed link lets the holder choose one. */
-export const createUser = (input: {username: string; password?: string; invite_email?: string} & Grant, locale?: string, signal?: AbortSignal) =>
+export const createUser = (input: {username: string; password?: string; invite_email?: string; role?: string; locale?: string; grants?: SiteUserGrant[]}, locale?: string, signal?: AbortSignal) =>
   api<ManagedUser>("/users", "POST", input, undefined, signal, locale ? {acceptLanguage: locale} : undefined);
 /** Mails the account a password reset link in the operator's desk language. */
 export const sendPasswordReset = (id: string, locale: string, signal?: AbortSignal) =>
   api<{sent: true}>("/users/" + encodeURIComponent(id) + "/password-reset", "POST", {}, undefined, signal, {acceptLanguage: locale});
-export const saveGrant = (user: ManagedUser, grant: Grant, signal?: AbortSignal) =>
+export const saveGrant = (user: ManagedUser, grant: Grant | {grants: SiteUserGrant[]}, signal?: AbortSignal) =>
   api<ManagedUser>("/users/" + encodeURIComponent(user.user_id) + "/grant", "PUT", grant, user.version, signal);
+export const listGrantTypes = (signal?: AbortSignal) =>
+  api<Page<ContentType>>("/types" + query({limit: 100}), "GET", undefined, undefined, signal).then(page => page.items ?? []);
 export const listCustomRoles = (after: string, signal?: AbortSignal) =>
   api<Page<CustomRole>>("/users/roles" + query({limit: 100, after}), "GET", undefined, undefined, signal);
 export const readCapabilities = (signal?: AbortSignal) => api<CapabilityMatrix>("/users/capabilities", "GET", undefined, undefined, signal);

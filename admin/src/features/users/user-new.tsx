@@ -3,13 +3,22 @@ import type {FormEvent} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, ScreenHeader} from "@rcooler/react-admin";
 import {useRecoveryEnabled} from "../../account-recovery";
 import {APIError, errorText} from "../../api";
+import type {ContentType, GardenSummary, Session, SiteUserGrant} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref, navigate} from "../../desk/router";
-import {accessLost, createUser, problemType} from "./api";
-import type {Grant} from "./api";
-import {GrantFields} from "./grant-fields";
-import {generatePassword, grantBody, grantProblem, passwordUsable, validUsername} from "./roles-model";
-import type {GrantProblem} from "./roles-model";
+import {listGardens} from "../settings/gardens-api";
+import {accessLost, createUser, listGrantTypes, problemType} from "./api";
+import {MultiGrantEditor} from "./grant-fields";
+import {
+  defaultSiteGrant,
+  generatePassword,
+  normalizeSiteGrants,
+  passwordUsable,
+  sameSiteGrants,
+  siteGrantProblem,
+  validUsername,
+} from "./roles-model";
+import type {SiteGrantProblem} from "./roles-model";
 import {PasswordField} from "./ui/password-field";
 import {useCustomRoles} from "./use-roles";
 import {usersMessages} from "./users-messages";
@@ -18,11 +27,12 @@ type Field = "" | "username" | "username-taken" | "password" | "email";
 type Access = "invite" | "password";
 
 const mailboxShape = /^[^\s@]+@[^\s@]+$/;
+const initialGrants = [defaultSiteGrant("editor")];
 
 // Add user: a login, either an invitation mailed to the teammate or a first password the operator
-// hands over, and the account's grant. The new account opens on its Edit screen.
-export function UserNew({onDirty, onBusy, close}: {
-  onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
+// hands over, and the account's access grants. The new account opens on its Edit screen.
+export function UserNew({session, onDirty, onBusy, close}: {
+  session?: Session; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void; close: (message?: string) => void;
 }) {
   const t = useMessages(usersMessages);
   const {locale} = useDeskLanguage();
@@ -32,9 +42,11 @@ export function UserNew({onDirty, onBusy, close}: {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [grant, setGrant] = useState<Grant>({role: "editor", locale: ""});
+  const [grants, setGrants] = useState<SiteUserGrant[]>(() => [defaultSiteGrant("editor")]);
+  const [gardens, setGardens] = useState<GardenSummary[]>(() => session?.gardens ?? []);
+  const [types, setTypes] = useState<ContentType[]>([]);
   const [field, setField] = useState<Field>("");
-  const [problem, setProblem] = useState<GrantProblem>("");
+  const [problems, setProblems] = useState<SiteGrantProblem[]>([]);
   const [failure, setFailure] = useState("");
   const [saving, setSaving] = useState(false);
   const deny = (error: unknown) => {
@@ -43,7 +55,15 @@ export function UserNew({onDirty, onBusy, close}: {
     return true;
   };
   const custom = useCustomRoles(deny);
-  const dirty = !!(username || password || email || grant.locale || grant.role !== "editor");
+  const dirty = !!(username || password || email || !sameSiteGrants(grants, initialGrants));
+  useEffect(() => {
+    const request = new AbortController();
+    listGrantTypes(request.signal).then(items => { if (!request.signal.aborted) setTypes(items); }).catch(() => {});
+    if (!session?.gardens?.length) {
+      listGardens(request.signal).then(items => { if (!request.signal.aborted) setGardens(items); }).catch(() => {});
+    }
+    return () => request.abort();
+  }, []);
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   useEffect(() => { onBusy(saving); return () => onBusy(false); }, [saving, onBusy]);
 
@@ -55,16 +75,17 @@ export function UserNew({onDirty, onBusy, close}: {
     const wrong: Field = !validUsername(name) ? "username"
       : inviting ? (mailboxShape.test(email.trim()) ? "" : "email")
       : !passwordUsable(password) ? "password" : "";
-    const scope = grantProblem(grant);
+    const found = grants.map(siteGrantProblem);
     setField(wrong);
-    setProblem(scope);
+    setProblems(found);
     setFailure("");
-    if (wrong || scope) return;
+    if (wrong || found.some(Boolean)) return;
     setSaving(true);
     try {
+      const normalized = normalizeSiteGrants(grants);
       const account = await createUser(inviting
-        ? {username: name, invite_email: email.trim(), ...grantBody(grant)}
-        : {username: name, password, ...grantBody(grant)}, locale);
+        ? {username: name, invite_email: email.trim(), grants: normalized}
+        : {username: name, password, grants: normalized}, locale);
       onDirty(false);
       navigate(deskHref("users/" + account.user_id, inviting ? {added: 1, invited: 1} : {added: 1}), {force: true});
     } catch (error) {
@@ -118,8 +139,10 @@ export function UserNew({onDirty, onBusy, close}: {
               onChange={value => { setPassword(value); if (field === "password") setField(""); }}
               onGenerate={() => generatePassword()} labels={{show: t("Show"), hide: t("Hide"), generate: t("Generate password")}}/>}
           </FormTableRow>}
-        <GrantFields grant={grant} onChange={next => { setGrant(next); setProblem(""); }} roles={custom.roles} disabled={saving} problem={problem}/>
       </FormTable>
+      <h2>{t("Access grants")}</h2>
+      <MultiGrantEditor grants={grants} onChange={next => { setGrants(next); setProblems([]); }} roles={custom.roles}
+        gardens={gardens} types={types} timeZone={session?.site_dates?.time_zone} disabled={saving} problems={problems}/>
       {custom.problem && <p role="alert">{t("Could not load the custom roles.")}{" "}
         <button type="button" className="rc-button" onClick={custom.retry}>{t("Retry")}</button></p>}
       <FormActions>

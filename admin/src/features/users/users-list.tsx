@@ -142,8 +142,25 @@ export function UsersList({session, location, onBusy, close}: {
       {user.display_name && <span> · <bdi>{user.display_name}</bdi></span>}
       {user.user_id === session.user_id && <span className="ps-users-you"> — {t("you")}</span>}
     </>},
-    {key: "role", header: t("Role"), render: user => roleLabel(user.role)},
-    {key: "language", header: t("Language"), render: user => user.locale ? <bdi>{user.locale}</bdi> : t("All languages")},
+    {key: "role", header: t("Role"), render: user => {
+      const grants = user.grants;
+      if (Array.isArray(grants)) {
+        if (grants.length === 0) return <span className="ps-muted">{t("No grants")}</span>;
+        if (grants.length === 1) return roleLabel(grants[0].role);
+        return t("{role} (+{count} more)", {role: roleLabel(grants[0].role), count: String(grants.length - 1)});
+      }
+      return user.role ? roleLabel(user.role) : <span className="ps-muted">{t("No grants")}</span>;
+    }},
+    {key: "language", header: t("Language"), render: user => {
+      const grants = user.grants;
+      if (Array.isArray(grants)) {
+        if (grants.length === 0) return <span className="ps-muted">—</span>;
+        if (grants.some(g => g.all_locales)) return t("All languages");
+        const locs = [...new Set(grants.flatMap(g => g.locales ?? []))].sort();
+        return locs.length ? <bdi>{locs.join(", ")}</bdi> : <span className="ps-muted">—</span>;
+      }
+      return user.locale ? <bdi>{user.locale}</bdi> : t("All languages");
+    }},
     {key: "sign-in", header: t("Sign-in"), render: user => user.authenticator || user.linked_sign_in ? <span className="ps-users-badges">
       {user.authenticator && <StatusBadge on>{t("Authenticator")}</StatusBadge>}
       {user.linked_sign_in && <StatusBadge on>{t("Linked account")}</StatusBadge>}
