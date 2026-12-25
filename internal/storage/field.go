@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	nethtml "golang.org/x/net/html"
 )
 
 type TypeDefinition struct {
@@ -117,6 +118,49 @@ type definitionKey struct {
 
 func portableText(value string) bool {
 	return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
+}
+
+// richTextHasContent reports whether an HTML rich-text field carries visible
+// text or an embedded image rather than empty markup and whitespace.
+func richTextHasContent(source string) bool {
+	if strings.TrimSpace(source) == "" {
+		return false
+	}
+	z := nethtml.NewTokenizer(strings.NewReader(source))
+	for {
+		switch z.Next() {
+		case nethtml.ErrorToken:
+			return false
+		case nethtml.TextToken:
+			if strings.TrimSpace(string(z.Text())) != "" {
+				return true
+			}
+		case nethtml.StartTagToken, nethtml.SelfClosingTagToken:
+			name, _ := z.TagName()
+			if string(name) == "img" || string(name) == "svg" {
+				return true
+			}
+		}
+	}
+}
+
+func emptyRequiredText(f FieldDefinition, v FieldValue) bool {
+	if f.Kind != "text" || v.State != "scalar" || v.Text == nil || f.Choices != "" {
+		return false
+	}
+	if f.TextEditor == "html_source" {
+		return !richTextHasContent(*v.Text)
+	}
+	return strings.TrimSpace(*v.Text) == ""
+}
+
+func hasRequiredTextField(fields []FieldDefinition) bool {
+	for _, f := range fields {
+		if f.Required && f.Kind == "text" && f.Choices == "" {
+			return true
+		}
+	}
+	return false
 }
 
 var decimalPattern = regexp.MustCompile(`^-?(0|[1-9][0-9]{0,25})(\.[0-9]{1,12})?$`)
@@ -294,6 +338,15 @@ func fieldValidationError(valueID, fieldID uuid.UUID, fieldKey string, parentID 
 }
 
 func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue, error) {
+	return validateValuesWithOptions(fields, values, false)
+}
+
+func validatePublicationValues(fields []FieldDefinition, values []FieldValue) error {
+	_, err := validateValuesWithOptions(fields, values, true)
+	return err
+}
+
+func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, requireNonEmptyText bool) ([]FieldValue, error) {
 	if len(values) > MaxFieldValues {
 		return nil, fieldValidationError(uuid.Nil, uuid.Nil, "", uuid.Nil, fmt.Sprintf("exceeds maximum of %d field values", MaxFieldValues))
 	}
@@ -539,7 +592,7 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 				return fieldValidationError(uuid.Nil, f.ID, f.Key, parent, fmt.Sprintf("requires at least %d rows", f.MinRows))
 			}
 			value := byID[occurrences[key]]
-			if f.Required && (value.State == "" || value.State == "null") && schema.conditions.visible(f, parent, defs, byID, occurrences) {
+			if f.Required && (value.State == "" || value.State == "null" || (requireNonEmptyText && emptyRequiredText(f, value))) && schema.conditions.visible(f, parent, defs, byID, occurrences) {
 				return fieldValidationError(value.ID, f.ID, f.Key, parent, "missing required field")
 			}
 		}

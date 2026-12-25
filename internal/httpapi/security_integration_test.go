@@ -73,6 +73,11 @@ func TestSecurityHTTPContract(t *testing.T) {
 	}
 
 	t.Run("capability checks", func(t *testing.T) {
+		request("GET", "/api/v1/openapi.json", "", "", nil, 401)
+		specReply := request("GET", "/api/v1/openapi.json", editor, "", nil, 200)
+		if !bytes.Equal(specReply.Body.Bytes(), openAPI) {
+			t.Fatalf("authenticated /api/v1/openapi.json returned %d bytes, want embedded OpenAPI spec (%d bytes)", specReply.Body.Len(), len(openAPI))
+		}
 		paths := []string{"/api/v1/security/sign-in-limits", "/api/v1/security/lockouts", "/api/v1/security/authenticators", "/api/v1/security/ip-rules"}
 		for _, path := range paths {
 			request("GET", path, "", "", nil, 401)
@@ -111,8 +116,13 @@ func TestSecurityHTTPContract(t *testing.T) {
 				t.Fatalf("attempt %d answered %d", attempt+1, status)
 			}
 		}
-		if status := signIn("203.0.113.21", "security-editor", editorPassword); status != 429 {
-			t.Fatalf("a locked account answered %d", status)
+		// The offending source is throttled for this account even with the valid password.
+		if status := signIn("203.0.113.20", "security-editor", editorPassword); status != 429 {
+			t.Fatalf("throttled source answered %d, want 429", status)
+		}
+		// Another source is not locked out by targeted failures against this username.
+		if status := signIn("203.0.113.21", "security-editor", editorPassword); status != 200 {
+			t.Fatalf("valid user from another source answered %d, want 200", status)
 		}
 		var report struct {
 			Accounts []struct {
@@ -133,7 +143,7 @@ func TestSecurityHTTPContract(t *testing.T) {
 		request("DELETE", "/api/v1/security/lockouts/not-a-uuid", operator, "", nil, 400)
 		request("DELETE", "/api/v1/security/lockouts/"+uuid.NewString(), operator, "", nil, 404)
 		request("DELETE", "/api/v1/security/lockouts/"+editorID.String(), operator, "", nil, 204)
-		if status := signIn("203.0.113.21", "security-editor", editorPassword); status != 200 {
+		if status := signIn("203.0.113.20", "security-editor", editorPassword); status != 200 {
 			t.Fatalf("a cleared account answered %d", status)
 		}
 	})
@@ -236,6 +246,9 @@ func TestSecurityHTTPContract(t *testing.T) {
 		}
 		if status := signIn("198.51.100.7", "phantom-last", "wrong"); status != http.StatusTooManyRequests {
 			t.Fatalf("the per-address limit answered %d", status)
+		}
+		if status := signIn("198.51.100.7", "security-editor", editorPassword); status != http.StatusTooManyRequests {
+			t.Fatalf("source-limited client answered %d for a valid user, want 429", status)
 		}
 		var report struct {
 			Scopes map[string]int `json:"scopes"`

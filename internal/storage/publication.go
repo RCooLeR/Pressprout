@@ -75,6 +75,9 @@ type transition struct {
 	// reviewedCopy publishes a system copy of the live revision that differs
 	// only by a removed term, so it needs no review of its own.
 	reviewedCopy bool
+	// existingSchedule runs a schedule that was already persisted before reserved
+	// path enforcement took effect.
+	existingSchedule bool
 }
 
 func normalizePath(raw string) (string, error) {
@@ -228,9 +231,32 @@ func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, c
 	return fmt.Errorf("%w: a path in %s must start with /%s/", ErrInvalid, locale, locale)
 }
 
+// checkReservedPath refuses new reserved addresses while letting a page that
+// already holds that canonical path publish again at it.
+func (s *Store) checkReservedPath(ctx context.Context, tx *sql.Tx, site, host, content uuid.UUID, path string) error {
+	if !IsReservedPath(path) {
+		return nil
+	}
+	var current string
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?`),
+		s.id(site), s.id(host), s.id(content)).Scan(&current)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if current == path {
+		return nil
+	}
+	return ErrReservedPath
+}
+
 func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, path string, t transition, result *PublishedItem, eventID *uuid.UUID) error {
 	if t.typeID == SectionTypeID(in.SiteID) {
 		return fmt.Errorf("%w: approve this reusable section revision for inclusion in articles", ErrInvalid)
+	}
+	if !t.existingSchedule {
+		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, path); err != nil {
+			return err
+		}
 	}
 	if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, path); err != nil {
 		return err
@@ -243,18 +269,23 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	var activeFields []FieldDefinition
 	var selected map[uuid.UUID]bool
 	var err error
-	if in.Visibility == "public" {
+	validateContent := !t.reviewedCopy && !t.wordpressImport
+	if in.Visibility == "public" || validateContent {
 		fields, err = s.retainedSchema(ctx, tx, t.typeID, t.schemaVersion)
 		if err != nil {
 			return err
 		}
 		activeFields = fields
+	}
+	if in.Visibility == "public" {
 		policy, err := s.schemaProjectionFields(ctx, tx, t.typeID, fields)
 		if err != nil {
 			return err
 		}
 		selected = projectedFields(policy)
 	}
+	checkRequiredText := validateContent && hasRequiredTextField(activeFields)
+	loadFields := len(selected) > 0 || checkRequiredText
 	// The projection policy is fixed by the registry lock, so the immutable
 	// revision can be read once while loading its field document only when needed.
 	var body, rawValues []byte
@@ -264,7 +295,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		(NOT ? AND NOT EXISTS (SELECT 1 FROM wordpress_import_items m WHERE m.content_id=a.content_id)),
 		EXISTS (SELECT 1 FROM wordpress_feed_identities i WHERE i.content_id=a.content_id AND i.site_id=? AND i.host_id=?)`
 	destinations := []any{&item.Title, &snapshot.SchemaVersion, &body, &sourcePublished, &nativeItem, &wordpressFeedMember}
-	if len(selected) > 0 {
+	if loadFields {
 		columns += ",a.fields"
 		destinations = append(destinations, &rawValues)
 	}
@@ -282,6 +313,9 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	}
 	if reviewBlocked && !t.reviewedCopy {
 		return ErrReviewRequired
+	}
+	if validateContent && strings.TrimSpace(item.Title) == "" {
+		return fmt.Errorf("%w: title is required", ErrInvalid)
 	}
 	wordpressFeedMember = nativeItem || wordpressFeedMember
 	if in.Visibility == "public" {
@@ -305,7 +339,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		t.originalPublishedAt = sql.NullTime{Time: item.PublishedAt, Valid: true}
 	}
 	var values []FieldValue
-	if len(selected) > 0 {
+	if loadFields {
 		if snapshot.SchemaVersion != t.schemaVersion {
 			fields, err = s.retainedSchema(ctx, tx, t.typeID, snapshot.SchemaVersion)
 			if err != nil {
@@ -316,9 +350,16 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		if err != nil {
 			return err
 		}
-		values, err = projectionValues(fields, snapshot.Values, selected)
-		if err != nil {
-			return err
+		if checkRequiredText {
+			if err = validatePublicationValues(fields, snapshot.Values); err != nil {
+				return err
+			}
+		}
+		if len(selected) > 0 {
+			values, err = projectionValues(fields, snapshot.Values, selected)
+			if err != nil {
+				return err
+			}
 		}
 	}
 	delta, err := s.planPublicationDelta(ctx, tx, item, values)
@@ -364,7 +405,7 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	if in.Visibility == "public" {
 		var placed placedFieldSearch
 		if fieldSearchEnabled(activeFields) {
-			placed, err = s.projectPublicationFieldSearch(ctx, tx, item, t.schemaVersion, snapshot, body, fields, activeFields, len(selected) > 0)
+			placed, err = s.projectPublicationFieldSearch(ctx, tx, item, t.schemaVersion, snapshot, body, fields, activeFields, loadFields)
 			if err != nil {
 				return err
 			}

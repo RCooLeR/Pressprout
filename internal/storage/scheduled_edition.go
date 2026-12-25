@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -80,10 +82,24 @@ func (s *Store) checkScheduledEdition(ctx context.Context, tx *sql.Tx, currentGe
 }
 
 func (s *Store) checkScheduleRevision(ctx context.Context, tx *sql.Tx, t transition, revision int64) error {
+	activeFields, err := s.retainedSchema(ctx, tx, t.typeID, t.schemaVersion)
+	if err != nil {
+		return err
+	}
+	checkRequiredText := hasRequiredTextField(activeFields)
+	var title string
+	var schemaVersion int64
+	var rawValues []byte
 	var blocked bool
-	err := tx.QueryRowContext(ctx, s.bind("SELECT "+editorialReviewBlocked+` FROM article_revisions a
+	columns := "a.title,a.schema_version," + editorialReviewBlocked
+	dest := []any{&title, &schemaVersion, &blocked}
+	if checkRequiredText {
+		columns += ",a.fields"
+		dest = append(dest, &rawValues)
+	}
+	err = tx.QueryRowContext(ctx, s.bind("SELECT "+columns+` FROM article_revisions a
 		WHERE a.content_id=? AND a.revision=? AND a.type_id=?`),
-		s.id(t.SiteID), s.id(t.SiteID), s.id(t.ContentID), revision, s.id(t.typeID)).Scan(&blocked)
+		s.id(t.SiteID), s.id(t.SiteID), s.id(t.ContentID), revision, s.id(t.typeID)).Scan(dest...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -92,6 +108,25 @@ func (s *Store) checkScheduleRevision(ctx context.Context, tx *sql.Tx, t transit
 	}
 	if blocked {
 		return ErrReviewRequired
+	}
+	if strings.TrimSpace(title) == "" {
+		return fmt.Errorf("%w: title is required", ErrInvalid)
+	}
+	if checkRequiredText {
+		fields := activeFields
+		if schemaVersion != t.schemaVersion {
+			fields, err = s.retainedSchema(ctx, tx, t.typeID, schemaVersion)
+			if err != nil {
+				return err
+			}
+		}
+		values, err := decodeFieldValues(rawValues)
+		if err != nil {
+			return err
+		}
+		if err = validatePublicationValues(fields, values); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -37,4 +37,31 @@ func TestContentCollectionToolArguments(t *testing.T) {
 	if _, err := contentservice.ParseList(query, true); err == nil {
 		t.Fatal("mixed native list modes accepted")
 	}
+	// Tool schema documents allowed enum values and page requirement.
+	fields, _ := contentCollectionFields("listArticles")
+	for _, tc := range []struct {
+		name string
+		enum []string
+	}{
+		{"status", []string{"mine", "published", "drafts", "scheduled", "private", "trash"}},
+		{"state", []string{"active", "trash", "redirect-destinations"}},
+		{"orderby", []string{"date", "title", "author"}},
+		{"order", []string{"asc", "desc"}},
+	} {
+		prop, ok := fields[tc.name].(map[string]any)
+		if !ok {
+			t.Fatalf("missing field %s", tc.name)
+		}
+		got, ok := prop["enum"].([]string)
+		if !ok || len(got) != len(tc.enum) {
+			t.Fatalf("field %s enum = %#v, want %#v", tc.name, prop["enum"], tc.enum)
+		}
+	}
+	query, err = parseContentCollectionInput("listArticles", []byte(`{"status":"draft"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := contentservice.ParseList(query, true); err == nil || !strings.Contains(err.Error(), "status needs page. Send page=1.") {
+		t.Fatalf("status without page = %v", err)
+	}
 }

@@ -110,6 +110,7 @@ func TestPublicThemedNotFound(t *testing.T) {
 		handler      http.Handler
 	}{
 		{"/preview/secret", "GET", 404, public}, {"/login", "GET", 404, public},
+		{"/llms.txt", "GET", 404, public}, {"/LLMS.TXT", "GET", 404, cached},
 		{"/theme-assets/secret", "GET", 404, cached}, {"/download/secret", "GET", 404, cached},
 		{"/_pressprout/uk/unknown", "GET", 404, public}, {"/uk/a%2Fb", "GET", 400, public},
 		{"/uk/unavailable", "GET", 503, public}, {"/uk/a", "POST", 405, public},

@@ -10,15 +10,12 @@ import (
 
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 // Reserved endpoints can fall through when their handler is disabled.
 func reservedArticlePrefix(prefix string) bool {
-	switch strings.ToLower(prefix) {
-	case "_pressprout", "_media", "admin", "api", "login", "preview", "download", "theme-assets", "robots.txt", "sitemap.xml", ".well-known":
-		return true
-	}
-	return strings.HasPrefix(strings.ToLower(prefix), "sitemap-")
+	return storage.IsReservedFirstSegment(prefix)
 }
 
 func articleNotFound(ctx context.Context, w http.ResponseWriter, r *http.Request, current currentTheme, locale string) {

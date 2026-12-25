@@ -78,7 +78,8 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		}
 		bucket := SignInBucketDigest(siteID, "account", username.String)
 		resetBucket := SignInBucketDigest(siteID, "password-reset-account", username.String)
-		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM sign_in_limits WHERE site_id=? AND bucket IN (?,?)`), site, bucket[:], resetBucket[:]); err != nil {
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM sign_in_limits WHERE site_id=? AND (bucket IN (?,?) OR account_digest IN (?,?))`),
+			site, bucket[:], resetBucket[:], bucket[:], resetBucket[:]); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_recovery WHERE site_id=? AND user_id=?`), site, user); err != nil {

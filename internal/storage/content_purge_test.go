@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"crypto/sha256"
 	"errors"
 	"strings"
 	"testing"
@@ -203,5 +204,93 @@ func TestContentPurgeContract(t *testing.T) {
 	}
 	if _, err := store.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: contractSite, ContentID: purgedID, ActorID: uuid.Nil, ExpectedVersion: 1}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("purge without an actor returned %v", err)
+	}
+
+	// Bug 14: a worker discovering deliveries concurrently between deleting
+	// outbox_deliveries and deleting outbox must skip the locked outbox rows
+	// instead of inserting a new delivery and triggering a foreign-key error.
+	raceDraft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, Locale: "en", OwnerID: actor, EditorID: actor,
+		Title: "Outbox race", Slug: "outbox-race", Body: []byte(`[]`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.Publish(ctx, PublishInput{
+		PublicationChange: PublicationChange{SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: raceDraft.Version},
+		HostID: contractHost, Revision: raceDraft.Revision, Path: "/en/outbox-race", Visibility: "public",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	trashed, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: raceDraft.Version + 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const raceConsumer = "purge-race-consumer"
+	hookCalled := false
+	var claimErr error
+	store.provisionHook = func(point string) error {
+		if point == "content-purge:outbox-deliveries-deleted" {
+			hookCalled = true
+			_, claimErr = store.ClaimPublicationOutboxDelivery(ctx, contractSite, uuid.New(), raceConsumer)
+		}
+		return nil
+	}
+	defer func() { store.provisionHook = nil }()
+	if _, err := store.PurgeTrashedContent(ctx, PurgeContentInput{
+		SiteID: contractSite, ContentID: raceDraft.ContentID, ActorID: actor, ExpectedVersion: trashed.Version,
+	}); err != nil {
+		t.Fatalf("purge raced with outbox discovery failed: %v", err)
+	}
+	if !hookCalled {
+		t.Fatal("outbox purge test hook was not triggered")
+	}
+	if !errors.Is(claimErr, ErrNotFound) {
+		t.Fatalf("concurrent outbox discovery during purge returned %v, want ErrNotFound", claimErr)
+	}
+
+	// Bug 22: importing a WordPress item, purging it, re-importing the same
+	// source/external ID (which reuses the deterministic content_id), and
+	// purging it again must replace the tombstone instead of failing on PK.
+	wpInput := WordPressImportInput{
+		SourceKey:   "repeat-purge",
+		ExternalID:  777,
+		Fingerprint: sha256.Sum256([]byte("repeat-purge-v1")),
+		Draft: CreateDraftInput{
+			SiteID: contractSite, TypeID: contractType, OwnerID: actor, EditorID: actor,
+			Locale: "en", Title: "Imported once", Slug: "imported-once", Body: []byte(`[]`),
+		},
+	}
+	firstImport, err := store.ImportWordPressItem(ctx, wpInput)
+	if err != nil {
+		t.Fatalf("first WordPress import: %v", err)
+	}
+	firstTrash, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: firstImport.ContentID, ActorID: actor, ExpectedVersion: firstImport.Version})
+	if err != nil {
+		t.Fatalf("first WordPress trash: %v", err)
+	}
+	firstPurge, err := store.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: contractSite, ContentID: firstImport.ContentID, ActorID: actor, ExpectedVersion: firstTrash.Version})
+	if err != nil {
+		t.Fatalf("first WordPress purge: %v", err)
+	}
+
+	now = now.Add(time.Minute)
+	wpInput.Fingerprint = sha256.Sum256([]byte("repeat-purge-v2"))
+	wpInput.Draft.Title = "Imported twice"
+	secondImport, err := store.ImportWordPressItem(ctx, wpInput)
+	if err != nil {
+		t.Fatalf("second WordPress import: %v", err)
+	}
+	if secondImport.ContentID != firstImport.ContentID {
+		t.Fatalf("re-import derived %v, want deterministic %v", secondImport.ContentID, firstImport.ContentID)
+	}
+	secondTrash, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: secondImport.ContentID, ActorID: actor, ExpectedVersion: secondImport.Version})
+	if err != nil {
+		t.Fatalf("second WordPress trash: %v", err)
+	}
+	secondPurge, err := store.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: contractSite, ContentID: secondImport.ContentID, ActorID: actor, ExpectedVersion: secondTrash.Version})
+	if err != nil {
+		t.Fatalf("second WordPress purge failed: %v", err)
+	}
+	if secondPurge.WordPressSourceKey != "repeat-purge" || secondPurge.WordPressExternalID != 777 || !secondPurge.PurgedAt.After(firstPurge.PurgedAt) {
+		t.Fatalf("unexpected second purge record: %+v (first: %+v)", secondPurge, firstPurge)
 	}
 }

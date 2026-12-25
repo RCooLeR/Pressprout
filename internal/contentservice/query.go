@@ -112,6 +112,11 @@ func ParseList(raw string, canPublish bool) (ListQuery, error) {
 	if values.Has("page") {
 		return parseNumbered(values, canPublish)
 	}
+	for _, key := range []string{"status", "author", "category", "month", "orderby", "order", "per_page"} {
+		if values.Has(key) {
+			return ListQuery{}, problem(400, "query", key+" needs page. Send page=1.")
+		}
+	}
 	result := ListQuery{Limit: 50}
 	if v := values.Get("after"); v != "" {
 		result.After, err = uuid.Parse(v)
@@ -150,7 +155,7 @@ func ParseList(raw string, canPublish bool) (ListQuery, error) {
 				return result, problem(403, "forbidden", "Selecting redirect destinations requires publication access.")
 			}
 		default:
-			return result, storage.ErrInvalid
+			return result, problem(422, "invalid", "Invalid state. Allowed values: active, trash, redirect-destinations.")
 		}
 	}
 	if searching {
@@ -209,8 +214,11 @@ func parseNumbered(values url.Values, canPublish bool) (ListQuery, error) {
 		return result, problem(400, "page", "Invalid page number.")
 	}
 	q.Status, ok = single(values, "status")
-	if !ok || !storage.ValidLibraryStatus(q.Status) {
+	if !ok {
 		return result, storage.ErrInvalid
+	}
+	if !storage.ValidLibraryStatus(q.Status) {
+		return result, problem(422, "invalid", "Invalid status. Allowed values: mine, published, drafts, scheduled, private, trash.")
 	}
 	if q.Status == storage.LibraryTrash && !canPublish {
 		return result, problem(403, "forbidden", "Viewing Trash requires publication access.")
@@ -245,12 +253,18 @@ func parseNumbered(values url.Values, canPublish bool) (ListQuery, error) {
 		}
 	}
 	q.OrderBy, ok = single(values, "orderby")
-	if !ok || (q.OrderBy != "" && q.OrderBy != storage.LibraryByDate && q.OrderBy != storage.LibraryByTitle && q.OrderBy != storage.LibraryByAuthor) {
+	if !ok {
 		return result, storage.ErrInvalid
 	}
+	if q.OrderBy != "" && q.OrderBy != storage.LibraryByDate && q.OrderBy != storage.LibraryByTitle && q.OrderBy != storage.LibraryByAuthor {
+		return result, problem(422, "invalid", "Invalid orderby. Allowed values: date, title, author.")
+	}
 	order, ok := single(values, "order")
-	if !ok || (order != "" && order != "asc" && order != "desc") {
+	if !ok {
 		return result, storage.ErrInvalid
+	}
+	if order != "" && order != "asc" && order != "desc" {
+		return result, problem(422, "invalid", "Invalid order. Allowed values: asc, desc.")
 	}
 	q.Descending = order == "desc" || (order == "" && (q.OrderBy == "" || q.OrderBy == storage.LibraryByDate))
 	var err error

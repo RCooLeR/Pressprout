@@ -43,9 +43,10 @@ func TestSecurityContract(t *testing.T) {
 			want(err, nil)
 			return wait
 		}
-		account := NewSignInBucket(site, "account", "operator", 2)
+		account := NewSignInAccountSourceBucket(site, "account", "operator", "203.0.113.7", 2)
+		otherIPAccount := NewSignInAccountSourceBucket(site, "account", "operator", "203.0.113.8", 2)
 		source := NewSignInBucket(site, "source", "203.0.113.7", 3)
-		stranger := NewSignInBucket(site, "account", "nobody", 1)
+		stranger := NewSignInAccountSourceBucket(site, "account", "nobody", "203.0.113.7", 1)
 		legacy := SignInBucket{Digest: SignInBucketDigest(site, "account", "editor"), Limit: 1}
 		foreign := NewSignInBucket(otherSite, "account", "editor", 1)
 		for range 2 {
@@ -55,6 +56,10 @@ func TestSecurityContract(t *testing.T) {
 		}
 		if wait := reserve(site, now, account); wait != window {
 			t.Fatalf("locked account waits %s", wait)
+		}
+		// Another source IP is not blocked by failures from 203.0.113.7.
+		if wait := reserve(site, now, otherIPAccount); wait != 0 {
+			t.Fatalf("other source IP was blocked: %s", wait)
 		}
 		reserve(site, now, stranger)
 		reserve(site, now, legacy)

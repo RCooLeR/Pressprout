@@ -68,18 +68,18 @@ func TestPublicPatternRedirectFallback(t *testing.T) {
 	}
 	for _, handler := range []http.Handler{live, cached} {
 		for _, test := range []struct {
-			method, source  string
-			status, lookups int
+			method, source, wantLocation string
+			status, lookups              int
 		}{
-			{"GET", "/uk/obsolete/item", 308, 1},
-			{"HEAD", "/uk/obsolete/item?campaign=discard", 308, 1},
-			{"GET", "/uk/obsolete/item?pp_asset=private", 404, 0},
-			{"GET", "/admin/missing", 404, 0},
-			{"GET", "/", 302, 0},
-			{"POST", "/uk/obsolete/item", 405, 0},
-			{"GET", "/uk/no-pattern", 404, 1},
-			{"GET", "/uk/unavailable", 503, 1},
-			{"GET", "/uk/unsafe", 503, 1},
+			{"GET", "/uk/obsolete/item", origin + "/uk/%D1%81%D1%82%D0%B0%D1%82%D1%82%D1%96/item", 308, 1},
+			{"HEAD", "/uk/obsolete/item?campaign=keep", origin + "/uk/%D1%81%D1%82%D0%B0%D1%82%D1%82%D1%96/item?campaign=keep", 308, 1},
+			{"GET", "/uk/obsolete/item?pp_asset=private", "", 404, 0},
+			{"GET", "/admin/missing", "", 404, 0},
+			{"GET", "/", "", 302, 0},
+			{"POST", "/uk/obsolete/item", "", 405, 0},
+			{"GET", "/uk/no-pattern", "", 404, 1},
+			{"GET", "/uk/unavailable", "", 503, 1},
+			{"GET", "/uk/unsafe", "", 503, 1},
 		} {
 			before := reads
 			res := publicRequest(handler, test.method, test.source, nil)
@@ -87,9 +87,9 @@ func TestPublicPatternRedirectFallback(t *testing.T) {
 				t.Fatalf("%s %s: got %d and %d lookup(s), want %d and %d lookup(s)", test.method, test.source,
 					res.Code, reads-before, test.status, test.lookups)
 			}
-			if test.status == 308 && (res.Header().Get("Location") != origin+"/uk/%D1%81%D1%82%D0%B0%D1%82%D1%82%D1%96/item" ||
+			if test.status == 308 && (res.Header().Get("Location") != test.wantLocation ||
 				res.Header().Get("Cache-Control") != "private, no-store" || res.Body.Len() != 0) {
-				t.Fatalf("redirect lost canonical origin, escaping, or query policy: %v", res.Header())
+				t.Fatalf("redirect lost canonical origin, escaping, or query: %v", res.Header())
 			}
 		}
 	}

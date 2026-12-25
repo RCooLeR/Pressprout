@@ -37,7 +37,9 @@ func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Requ
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
 	}
-	w.Header().Set("Location", canonical.String())
+	location := canonical
+	location.RawQuery = r.URL.RawQuery
+	w.Header().Set("Location", location.String())
 	diagnostics.FromContext(ctx).Decision("pattern_redirect", "live_pattern", 0, 0, 0, 0, 0)
 	w.WriteHeader(status)
 	return true
