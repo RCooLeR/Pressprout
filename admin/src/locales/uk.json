@@ -1500,7 +1500,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} статей вже були опубліковані; їхні неопубліковані зміни все ще чекають.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статей вже були опубліковані ({waiting} із неопублікованими змінами все ще чекають).",
     "Publish unpublished changes": "Опублікувати неопубліковані зміни",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Відкрийте редактор, щоб вибрати новий шлях."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -3950,7 +3951,10 @@
     "Feed base": "Базовий шлях стрічок",
     "Active path:": "Активний шлях:",
     "Active paths:": "Активні шляхи:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Зараз використовується стара адреса /_pressprout/…. Задайте слаг архіву, наприклад {slug}, для чистих публічних URL (старі посилання переспрямовуватимуться з кодом 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Зараз використовується стара адреса /_pressprout/…. Задайте слаг архіву, наприклад {slug}, для чистих публічних URL (старі посилання переспрямовуватимуться з кодом 308).",
+    "Previous path": "Попередній шлях",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Виберіть новий шлях.",
+    "The previous address will redirect (308) to the new path when you publish.": "Під час публікації попередня адреса переспрямує (308) на новий шлях."
   },
   "features/settings/reading": {
     "Reading settings": "Налаштування читання",

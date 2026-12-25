@@ -1780,7 +1780,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} članaka je već bilo objavljeno; njihove neobjavljene promjene još čekaju.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} članaka je već bilo objavljeno ({waiting} s neobjavljenim promjenama još čeka).",
     "Publish unpublished changes": "Objavi neobjavljene promjene",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "Objavi i najnoviju skicu odabranih objavljenih članaka s neobjavljenim promjenama."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Objavi i najnoviju skicu odabranih objavljenih članaka s neobjavljenim promjenama.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -4289,7 +4290,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Sastave čitanja",

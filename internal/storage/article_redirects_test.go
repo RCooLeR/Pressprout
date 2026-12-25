@@ -207,8 +207,13 @@ func TestArticleRedirectContract(t *testing.T) {
 	}
 	publish(change, canonical)
 	change.ExpectedVersion++
-	if page := redirects("", "", 100); len(page.Items) != 0 {
-		t.Fatalf("republication resurrected deleted aliases: %+v", page)
+	// Active redirects from before unpublishing return when the article goes live again;
+	// an explicitly removed alias (/en/temp) stays gone.
+	expect("/legacy/café", canonical, 302)
+	expect("/en/old", canonical, 308)
+	expect("/imported", canonical, 302)
+	if _, err := peer.PublicGate(ctx, contractSite, contractHost, "/en/temp"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("republication resurrected explicitly removed alias: %v", err)
 	}
 	set("/legacy", 301, 1)
 	_, err = store.Trash(ctx, change)
@@ -346,6 +351,14 @@ func TestArticleRedirectRemovalContract(t *testing.T) {
 	must(store.Unpublish(ctx, other))
 	other.ExpectedVersion++
 	publish(&other, otherPath)
+	// Republishing elsewhere turns the former canonical path into a 308 redirect.
+	gate, err = peer.PublicGate(ctx, contractSite, contractHost, alias)
+	if err != nil || !gate.Redirect || gate.RedirectStatus != 308 || gate.Item.ContentID != other.ContentID {
+		t.Fatalf("republishing elsewhere did not redirect former path: %+v, %v", gate, err)
+	}
+	version, err = store.SetArticleRedirect(ctx, other, contractHost, alias, 0)
+	must(err)
+	other.ExpectedVersion = version
 	version, err = store.AddArticleRedirect(ctx, other, contractHost, alias, 302)
 	must(err)
 	other.ExpectedVersion = version

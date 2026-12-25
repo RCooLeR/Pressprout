@@ -55,6 +55,10 @@ func TestTrashRestartsWhenFirstScheduleAppears(t *testing.T) {
 				return rows(1, int64(1)), nil
 			case strings.HasPrefix(query, "SELECT revision FROM published_items"):
 				return rows(1), nil
+			case strings.Contains(query, "FROM content_items i"):
+				return rows(12, item.String(), typ.String(), "en", int64(2), int64(1), int64(1), true, nil, nil, nil, nil, int64(0)), nil
+			case strings.Contains(query, "FROM routes"):
+				return rows(1, false), nil
 			default:
 				t.Fatalf("unexpected trash query %s", query)
 				return nil, nil

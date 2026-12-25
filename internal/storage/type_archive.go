@@ -279,13 +279,13 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 
 // archiveClaimsPath reports whether a type archive uses path, /{slug} in a host's default
 // language or /{locale}/{slug} in another, so a publication cannot hide it behind an article.
-func (s *Store) archiveClaimsPath(ctx context.Context, tx *sql.Tx, site uuid.UUID, path string) (bool, error) {
+func (s *Store) archiveClaimsPath(ctx context.Context, q rowQueryer, site uuid.UUID, path string) (bool, error) {
 	slugs := []any{strings.TrimPrefix(path, "/")}
 	if _, slug, found := strings.Cut(strings.TrimPrefix(path, "/"), "/"); found && slug != "" {
 		slugs = append(slugs, slug)
 	}
 	var claimed int
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND enabled=TRUE AND slug IN (?`+
+	err := q.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND enabled=TRUE AND slug IN (?`+
 		strings.Repeat(",?", len(slugs)-1)+")"), append([]any{s.id(site)}, slugs...)...).Scan(&claimed)
 	return claimed > 0, err
 }

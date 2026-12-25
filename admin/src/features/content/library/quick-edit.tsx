@@ -4,7 +4,7 @@ import {Notice} from "@rcooler/react-admin";
 import {useMessages} from "../../../desk-language";
 import {chooseInstant, ScheduleOccurrence} from "../../../scheduling";
 import {localScheduleInstants} from "../../../scheduling-time";
-import {conflictMessage, failureReason, pendingMessage, quickEditArticle} from "./library-actions";
+import {conflictMessage, failureReason, lastPathTakenMessage, pendingMessage, quickEditArticle} from "./library-actions";
 import type {PartialEdit, StatusTarget} from "./library-actions";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
 import type {LibraryItem, PathContext} from "./library-api";
@@ -86,7 +86,8 @@ export function QuickEdit({item, paths, canPublish, onCancel, onSaved}: {
     <fieldset disabled={busy}>
       <legend id={legend}>{t("Quick edit · {title}", {title: item.title || t("Untitled article")})}</legend>
       {problem && <Notice tone="error" inline>
-        <p>{known ? t(problem as LibraryMessage) : <>{t("Could not update “{title}”.", {title: item.title || t("Untitled article")})} <span lang="en">{problem}</span></>}</p>
+        <p>{problem === lastPathTakenMessage ? t("Its previous address {path} is now used by another page. Open Edit to choose a new path.", {path: item.last_path ?? ""}) :
+          known ? t(problem as LibraryMessage) : <>{t("Could not update “{title}”.", {title: item.title || t("Untitled article")})} <span lang="en">{problem}</span></>}</p>
       </Notice>}
       <div className="ps-quick-edit-grid">
         <label className="ps-quick-field ps-quick-title">{t("Title")}

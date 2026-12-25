@@ -71,6 +71,7 @@ type ContentPurge struct {
 var purgeOwnedTables = []string{
 	"preview_grants",
 	"published_field_values",
+	"retained_article_routes",
 	"routes",
 	"published_items",
 	"publication_schedules",

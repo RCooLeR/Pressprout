@@ -133,7 +133,8 @@ export function PublishBox(props: PublishBoxProps) {
             <input lang={article.locale} value={props.path} onChange={event => props.setPath(event.target.value)} disabled={locked}
               placeholder={props.suggestedPath || `/${article.locale}/${article.slug || "article"}`} required/>
           </label>
-          <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} published={!!article.path} disabled={locked} onUse={props.setPath}/>
+          <PathSuggestion suggested={props.suggestedPath ?? ""} path={props.path} currentPath={article.path ?? ""}
+            lastPath={article.last_path ?? ""} lastPathTaken={!!article.last_path_taken} disabled={locked} onUse={props.setPath}/>
           {dirty && !props.canEdit && <p className="ps-muted">{t("Save your changes before publishing the draft.")}</p>}
         </form>}
         {publishing && props.password}

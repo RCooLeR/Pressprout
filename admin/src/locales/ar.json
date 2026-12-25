@@ -1871,7 +1871,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} مقالات منشورة بالفعل؛ تغييراتها غير المنشورة لا تزال بانتظار النشر.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مقالات منشورة بالفعل ({waiting} منها بتغييرات غير منشورة لا تزال بانتظار النشر).",
     "Publish unpublished changes": "نشر التغييرات غير المنشورة",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -4395,7 +4396,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "إعدادات القراءة",

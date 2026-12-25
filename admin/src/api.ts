@@ -172,6 +172,7 @@ export type ReferenceEditor = "article" | "image" | "file" | "video";
 export interface ArticleSummary extends ArticleLinkSummary {
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
+  last_path?: string; last_path_taken?: boolean;
   trashed?: boolean;
 }
 export interface WordPressAttribution {author_id?: string; published_at?: string;}

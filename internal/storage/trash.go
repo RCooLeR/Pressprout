@@ -93,8 +93,11 @@ func (s *Store) setTrashTx(ctx context.Context, tx *sql.Tx, change PublicationCh
 			return err
 		}
 	}
-	*result = ContentStatus{ContentID: t.ContentID, TypeID: t.typeID, Locale: t.locale, Version: t.ExpectedVersion + 1,
-		DraftRevision: t.draftRevision, Generation: t.generation, Trashed: trashed}
+	status, err := s.contentStatus(ctx, tx, t.SiteID, t.ContentID)
+	if err != nil {
+		return err
+	}
+	*result = status
 	return nil
 }
 

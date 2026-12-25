@@ -332,8 +332,13 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 		return page, nil
 	}
 	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
-		p.revision,p.visibility,p.canonical_path,t.api_key,a.title,a.slug,i.owner_id,COALESCE(u.username,''),a.created_at,
+		p.revision,p.visibility,p.canonical_path,rr.normalized_path,
+		CASE WHEN rr.normalized_path IS NOT NULL AND EXISTS (
+			SELECT 1 FROM routes r WHERE r.site_id=rr.site_id AND r.host_id=rr.host_id AND r.normalized_path=rr.normalized_path
+		) THEN 1 ELSE 0 END,
+		t.api_key,a.title,a.slug,i.owner_id,COALESCE(u.username,''),a.created_at,
 		p.published_at,sc.due_at,sc.action,COALESCE(sc.generation,0),i.translation_group_id` + libraryFromSQL +
+		` LEFT JOIN retained_article_routes rr ON p.content_id IS NULL AND rr.content_id=i.content_id AND rr.site_id=i.site_id AND rr.kind='canonical'` +
 		` LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=i.owner_id` + where + order + " LIMIT ? OFFSET ?"
 	rows, err := s.db.QueryContext(ctx, s.bind(query), append(args, q.Limit, q.Offset)...)
 	if err != nil {
@@ -343,12 +348,15 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	for rows.Next() {
 		var item ContentLibraryItem
 		var published, due sql.NullTime
-		var action sql.NullString
+		var action, lastPath sql.NullString
+		var lastPathTaken int
 		if err = rows.Scan(&item.ContentID, &item.TypeID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
-			&item.PublishedRevision, &item.Visibility, &item.Path, &item.TypeKey, &item.Title, &item.Slug, &item.OwnerID, &item.Author,
+			&item.PublishedRevision, &item.Visibility, &item.Path, &lastPath, &lastPathTaken, &item.TypeKey, &item.Title, &item.Slug, &item.OwnerID, &item.Author,
 			&item.ModifiedAt, &published, &due, &action, &item.ScheduleGeneration, &item.translationGroup); err != nil {
 			return page, err
 		}
+		item.LastPath = lastPath.String
+		item.LastPathTaken = lastPathTaken != 0
 		item.ModifiedAt = item.ModifiedAt.UTC()
 		if published.Valid {
 			at := published.Time.UTC()
@@ -365,6 +373,15 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 		return page, err
 	}
 	rows.Close()
+	for i := range page.Items {
+		if page.Items[i].LastPath != "" && !page.Items[i].LastPathTaken {
+			claimed, err := s.archiveClaimsPath(ctx, s.db, q.Scope.SiteID, page.Items[i].LastPath)
+			if err != nil {
+				return page, err
+			}
+			page.Items[i].LastPathTaken = claimed
+		}
+	}
 	if err = s.libraryCategories(ctx, q.Scope.SiteID, page.Items); err != nil {
 		return page, err
 	}
