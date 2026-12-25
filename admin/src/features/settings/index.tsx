@@ -50,8 +50,8 @@ export const settingsFeature = defineDeskFeature({
     {id: "search", path: "settings/search", title: deskMessage(searchMessages, "Search settings"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SearchSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "permalinks", path: "settings/permalinks", title: deskMessage(permalinksMessages, "Permalink settings"), visible: session => can(session, "settings"),
-      render: ({types, reloadTypes, setDirty, setBusy, session}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
-        languages={session.site_languages}/>},
+      render: ({types, reloadTypes, setDirty, setBusy, session, refreshSession}) => <PermalinksScreen types={types} reloadTypes={reloadTypes} onDirty={setDirty} onBusy={setBusy}
+        languages={session.site_languages} refreshSession={refreshSession}/>},
     {id: "options", path: "settings/options", title: deskMessage(workspaceMessages, "Site options"), visible: session => can(session, "settings"),
       render: ({setDirty, setBusy}) => <SiteOptions onDirty={setDirty} onBusy={setBusy}/>},
     {id: "operations", path: "settings/operations", title: deskMessage(operationsMessages, "Operations"), visible: session => can(session, "settings"),

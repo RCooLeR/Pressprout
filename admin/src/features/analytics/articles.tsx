@@ -47,7 +47,7 @@ export function AnalyticsArticles({session, location}: {session: Session; locati
   const rowActions = (item: ArticleViews): RowAction[] => {
     const actions: RowAction[] = [{key: "stats", label: t("Stats"), href: deskHref("analytics/articles/" + item.content_id, linked)}];
     if (item.status !== "deleted") actions.push({key: "edit", label: can(session, "content") ? t("Edit") : t("Open"), href: deskHref("articles/" + item.content_id)});
-    const live = item.status === "published" ? publicURL(session.public_origin, item.path) : undefined;
+    const live = item.status === "published" ? publicURL(session.public_origin, item.path, session.site_languages) : undefined;
     if (live) actions.push({key: "view", label: t("View"), href: live});
     return actions;
   };

@@ -73,7 +73,7 @@ import {usePreviewLinks, revokePreview, previewChanges} from "./use-preview-link
 import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
-import {suggestedArticlePath} from "./features/settings/permalinks";
+import {publicPathDisplay, publicURLDisplay, suggestedArticlePath} from "./features/settings/permalinks";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
 import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
 import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
@@ -408,7 +408,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const locked = busy || termsBusy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
   const publishBlocked = saveBlocked || dirty;
-  const publicURL = article?.path?.startsWith("/") ? new URL(article.path, session.public_origin).href : undefined;
+  const publicURL = publicURLDisplay(session.public_origin, article?.path, session.site_languages);
   const rowDesign: DesignControl | undefined = designCatalog ? {
     catalog: designCatalog,
     of: id => readDesign(draft.body)[id.toLowerCase()],
@@ -1119,9 +1119,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         </div>
         <div className="ps-article-permalink">
           <span className="ps-permalink-label">{t("Permalink")}</span>
-          {article?.visibility === "public" && article.path?.startsWith("/") && !article.path.startsWith("//")
-            ? <a className="ps-permalink-url" href={new URL(article.path.split("/").map(encodeURIComponent).join("/"), session.public_origin).href} target="_blank" rel="noreferrer">{new URL(article.path, session.public_origin).href}</a>
-            : <span className="ps-permalink-url ps-muted">{session.public_origin}{(!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`}</span>}
+          {article?.visibility === "public" && publicURL
+            ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{session.public_origin}{publicPathDisplay(article.path ?? "", session.site_languages)}</a>
+            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, session.site_languages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}

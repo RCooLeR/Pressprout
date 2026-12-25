@@ -4360,7 +4360,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Μορφή δημόσιων URL",
+    "Trailing slash": "Τελική κάθετος",
+    "Add a trailing slash to public URLs": "Προσθήκη τελικής καθέτου στα δημόσια URL",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Ισχύει για σελίδες, αρχικές σελίδες, αρχεία, ταξινομήσεις και αναζήτηση. Αρχεία, ροές, πολυμέσα και διαδρομές /_pressprout/ δεν παίρνουν ποτέ τελική κάθετο.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Η αλλαγή ενημερώνει αμέσως όλα τα δημόσια URL του ιστότοπου. Οι παλιές διευθύνσεις συνεχίζουν να λειτουργούν μέσω μόνιμων ανακατευθύνσεων 308."
   },
   "features/settings/reading": {
     "Reading settings": "Διαβάστε ρυθμίσεις",
@@ -4420,7 +4425,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Η προεπιλεγμένη γλώσσα εξυπηρετείται στο /. Όλες οι άλλες γλώσσες εξυπηρετούνται με /<code>/.",
     "Served at {path}": "ΣΕ {path} ΕΠΙΧΕΙΡΗΣΕΙΣ",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Επιλέξτε διαφορετικές σελίδες για την αρχική σελίδα και τη σελίδα αναρτήσεων ή καταργήστε την επιλογή της σελίδας αναρτήσεων.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Αυτή η γλώσσα άλλαξε αλλού. Αν διατηρήσετε τις αλλαγές σας, η γλώσσα θα παραμείνει. Αφαιρέστε την ξανά για να επιβεβαιώσετε τη διαγραφή."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Αυτή η γλώσσα άλλαξε αλλού. Αν διατηρήσετε τις αλλαγές σας, η γλώσσα θα παραμείνει. Αφαιρέστε την ξανά για να επιβεβαιώσετε τη διαγραφή.",
+    "URL address code": "Κωδικός διεύθυνσης URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Προαιρετικό σύντομο πρόθεμα URL αντί για /{locale}/. Η πλήρης ετικέτα και οι παλιοί κωδικοί ανακατευθύνονται (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Χρησιμοποιήστε πεζά λατινικά γράμματα, ψηφία και μονές παύλες (1 έως 32 χαρακτήρες).",
+    "This address code is already used by another language.": "Αυτός ο κωδικός διεύθυνσης χρησιμοποιείται ήδη από άλλη γλώσσα.",
+    "Former codes redirecting here: {codes}": "Προηγούμενοι κωδικοί που ανακατευθύνονται εδώ: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Ρυθμίσεις αναζήτησης",

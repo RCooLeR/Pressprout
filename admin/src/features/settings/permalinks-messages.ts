@@ -55,4 +55,9 @@ export const permalinksMessages = defineMessages("features/settings/permalinks-m
   "Active path:",
   "Active paths:",
   "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+  "Public URL format",
+  "Trailing slash",
+  "Add a trailing slash to public URLs",
+  "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.",
+  "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.",
 ]);

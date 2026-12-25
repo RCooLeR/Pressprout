@@ -4370,7 +4370,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Formatul adreselor URL publice",
+    "Trailing slash": "Bară oblică finală",
+    "Add a trailing slash to public URLs": "Adaugă o bară oblică finală la adresele URL publice",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Se aplică paginilor, paginilor principale, arhivelor, taxonomiilor și căutării. Fișierele, fluxurile, media și căile /_pressprout/ nu primesc niciodată bară finală.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Modificarea acestei setări actualizează imediat toate adresele URL publice ale site-ului. Adresele vechi continuă să funcționeze prin redirecționări permanente 308."
   },
   "features/settings/reading": {
     "Reading settings": "Settings lectură",
@@ -4430,7 +4435,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Limba implicită este servită la /. Toate celelalte limbi sunt servite la /<code>/.",
     "Served at {path}": "Întrebare la {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Alege pagini diferite pentru pagina principală și pagina de articole sau deselectează pagina de articole.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Această limbă a fost modificată în altă parte. Dacă păstrezi modificările tale, se va păstra și limba. Elimin-o din nou pentru a confirma ștergerea."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Această limbă a fost modificată în altă parte. Dacă păstrezi modificările tale, se va păstra și limba. Elimin-o din nou pentru a confirma ștergerea.",
+    "URL address code": "Cod de adresă URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Prefix URL scurt opțional în locul /{locale}/. Eticheta completă și codurile anterioare redirecționează (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Folosește litere mici, cifre și cratime simple (1 până la 32 de caractere).",
+    "This address code is already used by another language.": "Acest cod de adresă este deja folosit de altă limbă.",
+    "Former codes redirecting here: {codes}": "Coduri anterioare care redirecționează aici: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Setări de căutare",

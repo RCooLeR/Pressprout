@@ -4294,7 +4294,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Format javnih URL-ova",
+    "Trailing slash": "Završna kosa crta",
+    "Add a trailing slash to public URLs": "Dodaj završnu kosu crtu javnim URL-ovima",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Primjenjuje se na stranice, naslovnice, arhive, taksonomije i pretraživanje. Datoteke, sažeci, mediji i /_pressprout/ putanje nikada ne dobivaju završnu kosu crtu.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Promjena ove postavke odmah ažurira sve javne URL-ove na stranici. Stare adrese nastavljaju raditi putem trajnih 308 preusmjeravanja."
   },
   "features/settings/reading": {
     "Reading settings": "Sastave čitanja",
@@ -4354,7 +4359,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Podrazumijevani jezik se služi na /. Svaki drugi jezik se služi na /<code>/.",
     "Served at {path}": "Udruga {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Odaberite različite stranice za početnu stranicu i stranicu objava ili poništite odabir stranice objava.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ovaj je jezik izmijenjen drugdje. Ako zadržite svoje izmjene, jezik će ostati. Ponovno ga uklonite kako biste potvrdili brisanje."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ovaj je jezik izmijenjen drugdje. Ako zadržite svoje izmjene, jezik će ostati. Ponovno ga uklonite kako biste potvrdili brisanje.",
+    "URL address code": "Kôd URL adrese",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Neobavezni kratki URL prefiks umjesto /{locale}/. Puna oznaka i prijašnji kodovi preusmjeravaju (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Koristite mala slova, znamenke i jednostruke crtice (1 do 32 znaka).",
+    "This address code is already used by another language.": "Ovaj kôd adrese već koristi drugi jezik.",
+    "Former codes redirecting here: {codes}": "Prijašnji kodovi koji preusmjeravaju ovamo: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Postavke pretraživanja",

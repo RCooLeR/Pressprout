@@ -31,6 +31,55 @@ export function validArchiveSlug(slug: string) {
     slug.split("/").every(validSegment);
 }
 
+/** An optional short URL address code for a non-default language (lowercase letters, digits, single interior hyphens, 1-32 chars). */
+export function validAddressCode(code: string) {
+  if (!code) return true;
+  return code.length <= 32 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(code) && !code.includes("--");
+}
+
+const platformFirstSegments = new Set([
+  "_pressprout", "_media", "theme-assets", "download", "preview", "admin", "api", "oauth", "mcp",
+  "login", "robots.txt", "llms.txt", "favicon.ico", ".well-known",
+]);
+
+function hasFileExtension(path: string) {
+  const clean = path.endsWith("/") ? path.slice(0, -1) : path;
+  const last = clean.slice(clean.lastIndexOf("/") + 1);
+  const dot = last.lastIndexOf(".");
+  if (dot <= 0 || dot >= last.length - 1) return false;
+  const ext = last.slice(dot + 1);
+  return ext.length <= 8 && /^[a-zA-Z0-9]+$/.test(ext);
+}
+
+/** Formats an inside path (decoded, no trailing slash, real BCP 47 tag first) into its public display path. */
+export function publicPathDisplay(insidePath: string, languages?: SiteLanguages): string {
+  if (!insidePath || !insidePath.startsWith("/")) return insidePath;
+  if (insidePath === "/") return "/";
+  const trimmed = insidePath.endsWith("/") ? insidePath.slice(0, -1) : insidePath;
+  const parts = trimmed.slice(1).split("/");
+  if (platformFirstSegments.has(parts[0].toLowerCase())) return trimmed;
+  if (languages?.codes && parts[0] && parts[0] !== languages.default) {
+    const code = languages.codes[parts[0]];
+    if (code) parts[0] = code;
+  }
+  const joined = "/" + parts.join("/");
+  const trailing = languages?.trailing_slash !== false;
+  if (trailing && !hasFileExtension(joined)) return joined + "/";
+  return joined;
+}
+
+/** Safely joins origin and an inside path formatted with publicPathDisplay. */
+export function publicURLDisplay(origin: string | undefined, insidePath: string | undefined, languages?: SiteLanguages): string | undefined {
+  if (!origin || !insidePath || !insidePath.startsWith("/") || insidePath.startsWith("//")) return undefined;
+  try {
+    const display = publicPathDisplay(insidePath, languages);
+    const encoded = display.split("/").map(encodeURIComponent).join("/");
+    return new URL(encoded, origin).href;
+  } catch {
+    return undefined;
+  }
+}
+
 export function validPathTemplate(template: string) {
   if (!template) return true;
   if (template.length > 200 || !template.startsWith("/{locale}/") || template.endsWith("/") || template.split("{slug}").length !== 2) return false;
@@ -81,9 +130,12 @@ export function exampleLanguages(languages?: SiteLanguages): {main: string; othe
 }
 
 /** Where the type's archive lives in locale: "" when the type has none. A slug lives at /{slug} in the default language. */
-export function typeArchivePath(type: ContentType, locale = "{locale}", defaultLocale?: string) {
+export function typeArchivePath(type: ContentType, locale = "{locale}", defaultLocale?: string, languages?: SiteLanguages) {
   if (type.settings?.archive_disabled) return "";
-  if (type.settings?.archive_slug) return locale === defaultLocale ? `/${type.settings.archive_slug}` : `/${locale}/${type.settings.archive_slug}`;
+  if (type.settings?.archive_slug) {
+    const inside = locale === defaultLocale ? `/${type.settings.archive_slug}` : `/${locale}/${type.settings.archive_slug}`;
+    return languages ? publicPathDisplay(inside, languages) : inside;
+  }
   return `/_pressprout/${locale}/archive/${type.namespace ?? ""}/${type.key}`;
 }
 

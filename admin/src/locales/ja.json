@@ -4350,7 +4350,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "公開URLの形式",
+    "Trailing slash": "末尾のスラッシュ",
+    "Add a trailing slash to public URLs": "公開URLの末尾にスラッシュを付ける",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "ページ、ホームページ、アーカイブ、タクソノミー、検索に適用されます。ファイル、フィード、メディア、/_pressprout/ パスには付きません。",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "この設定を変更すると、サイトのすべての公開URLが即座に更新されます。旧アドレスは恒久的な 308 リダイレクトで引き続き機能します。"
   },
   "features/settings/reading": {
     "Reading settings": "読書設定",
@@ -4410,7 +4415,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "デフォルト言語は / で提供されます。他のすべての言語は /<code>/.",
     "Served at {path}": "シェア {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "ホームページと投稿ページには別のページを選択するか、投稿ページの指定を解除してください。",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "この言語は別の場所で変更されました。編集内容を保持すると、この言語も残ります。削除を確定するにはもう一度削除してください。"
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "この言語は別の場所で変更されました。編集内容を保持すると、この言語も残ります。削除を確定するにはもう一度削除してください。",
+    "URL address code": "URLアドレスコード",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "/{locale}/ の代わりに使う短いURL接頭辞（任意）。完全なタグと以前のコードはリダイレクト（308）されます。",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "半角小文字、数字、単独のハイフンを使用してください（1〜32文字）。",
+    "This address code is already used by another language.": "このアドレスコードは別の言語で既に使用されています。",
+    "Former codes redirecting here: {codes}": "ここにリダイレクトされる以前のコード: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "検索設定",

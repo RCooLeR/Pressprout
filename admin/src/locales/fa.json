@@ -4360,7 +4360,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "قالب نشانی‌های عمومی",
+    "Trailing slash": "اسلش پایانی",
+    "Add a trailing slash to public URLs": "افزودن اسلش پایانی به نشانی‌های عمومی",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "برای برگه‌ها، صفحه‌های اصلی، بایگانی‌ها، دسته‌بندی‌ها و جستجو اعمال می‌شود. پرونده‌ها، خوراک‌ها، رسانه‌ها و مسیرهای /_pressprout/ هرگز اسلش پایانی نمی‌گیرند.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "تغییر این تنظیم همه نشانی‌های عمومی سایت را فوراً به‌روزرسانی می‌کند. نشانی‌های قبلی با تغییرمسیر دائمی 308 همچنان کار می‌کنند."
   },
   "features/settings/reading": {
     "Reading settings": "تنظیمات خواندن",
@@ -4420,7 +4425,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "زبان پیش فرض در / ارائه می شود. هر زبان دیگر در /<code> / ارائه می شود.",
     "Served at {path}": "{path} بازدید",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "برای صفحهٔ نخست و صفحهٔ نوشته‌ها دو صفحهٔ متفاوت انتخاب کنید یا انتخاب صفحهٔ نوشته‌ها را پاک کنید.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "این زبان در جای دیگری تغییر کرده است. با حفظ ویرایش‌هایتان، زبان نیز حفظ می‌شود. برای تأیید حذف، دوباره آن را حذف کنید."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "این زبان در جای دیگری تغییر کرده است. با حفظ ویرایش‌هایتان، زبان نیز حفظ می‌شود. برای تأیید حذف، دوباره آن را حذف کنید.",
+    "URL address code": "کد نشانی URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "پیشوند کوتاه اختیاری به‌جای /{locale}/. برچسب کامل و کدهای پیشین به‌طور خودکار تغییرمسیر داده می‌شوند (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "از حروف کوچک انگلیسی، ارقام و خط تیره تکی استفاده کنید (۱ تا ۳۲ نویسه).",
+    "This address code is already used by another language.": "این کد نشانی قبلاً توسط زبان دیگری استفاده شده است.",
+    "Former codes redirecting here: {codes}": "کدهای قبلی که به اینجا تغییرمسیر می‌دهند: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "تنظیمات جست‌وجو",

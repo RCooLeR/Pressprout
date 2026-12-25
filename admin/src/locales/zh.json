@@ -4350,7 +4350,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "公开网址格式",
+    "Trailing slash": "末尾斜杠",
+    "Add a trailing slash to public URLs": "为公开网址添加末尾斜杠",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "适用于页面、首页、归档、分类法和搜索页面。文件、订阅源、媒体以及 /_pressprout/ 路径不会添加末尾斜杠。",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "更改此设置会立即更新站点的所有公开网址。旧地址将继续通过永久 308 重定向正常访问。"
   },
   "features/settings/reading": {
     "Reading settings": "阅读设置",
@@ -4410,7 +4415,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "默认语言在 / 服务。所有其他语言都以 /<code> / 服务。",
     "Served at {path}": "服务员 {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "请为首页和文章页选择不同的页面，或清除文章页设置。",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "此语言已在别处更改。保留您的更改也会保留此语言。要确认删除，请再次移除此语言。"
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "此语言已在别处更改。保留您的更改也会保留此语言。要确认删除，请再次移除此语言。",
+    "URL address code": "网址地址代码",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "可选的简短网址前缀，用于替代 /{locale}/。完整标签及旧代码会自动重定向（308）。",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "请使用小写字母、数字和单个连字符（1 到 32 个字符）。",
+    "This address code is already used by another language.": "此地址代码已被其他语言使用。",
+    "Former codes redirecting here: {codes}": "重定向至此的旧代码：{codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "搜索设置",

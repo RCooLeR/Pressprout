@@ -4400,7 +4400,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "تنسيق العناوين العامة",
+    "Trailing slash": "الشرطة المائلة الختامية",
+    "Add a trailing slash to public URLs": "إضافة شرطة مائلة في نهاية العناوين العامة",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "ينطبق على الصفحات والصفحات الرئيسية والأرشيفات والتصنيفات والبحث. لا تحصل الملفات والخلاصات والوسائط ومسارات /_pressprout/ على شرطة مائلة ختامية أبداً.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "تغيير إعداد الشرطة المائلة الختامية يحدّث جميع العناوين العامة في الموقع فوراً. تظل العناوين القديمة تعمل عبر إعادة توجيه دائمة 308."
   },
   "features/settings/reading": {
     "Reading settings": "إعدادات القراءة",
@@ -4460,7 +4465,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "يتم توفير اللغة المفتوحة في /. كل لغة أخرى يتم تقديمها في /<code>/.",
     "Served at {path}": "فيديوهات {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "اختر صفحتين مختلفتين للصفحة الرئيسية وصفحة المقالات، أو ألغِ تحديد صفحة المقالات.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "تغيّرت هذه اللغة في مكان آخر. سيؤدي الاحتفاظ بتعديلاتك إلى الإبقاء عليها. أزلها مجددًا لتأكيد الحذف."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "تغيّرت هذه اللغة في مكان آخر. سيؤدي الاحتفاظ بتعديلاتك إلى الإبقاء عليها. أزلها مجددًا لتأكيد الحذف.",
+    "URL address code": "رمز العنوان في الرابط",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "بادئة رابط قصيرة اختيارية بدلاً من /{locale}/. يتم توجيه الوسم الكامل والرموز السابقة تلقائياً (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطات مفردة (من 1 إلى 32 حرفاً).",
+    "This address code is already used by another language.": "رمز العنوان هذا مستخدم بالفعل للغة أخرى.",
+    "Former codes redirecting here: {codes}": "الرموز السابقة التي تعيد التوجيه إلى هنا: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "إعدادات البحث",

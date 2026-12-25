@@ -8,7 +8,7 @@ import {deskHref} from "../../desk/router";
 import {isReusableSectionType} from "../../sections";
 import {readTypeSettings, saveTypeSettings} from "../types/types-api";
 import type {TypeSettingsStatus} from "../types/types-api";
-import {cleanPermalinkSettings, exampleLanguages, permalinkProblem, validArchiveSlug} from "./permalinks";
+import {cleanPermalinkSettings, exampleLanguages, permalinkProblem, publicPathDisplay, validArchiveSlug} from "./permalinks";
 import {permalinksMessages} from "./permalinks-messages";
 import {TypePermalinkRows} from "./type-permalink-rows";
 
@@ -17,11 +17,20 @@ interface PermalinkBases {
   tag_base: string;
   search_base: string;
   feed_base: string;
+  trailing_slash?: boolean;
   version: number;
 }
 
+type PermalinkBasesDraft = {
+  category_base: string;
+  tag_base: string;
+  search_base: string;
+  feed_base: string;
+  trailing_slash: boolean;
+};
+
 const readPermalinkBases = (signal?: AbortSignal) => api<PermalinkBases>("/settings/permalinks", "GET", undefined, undefined, signal);
-const savePermalinkBases = (expectedVersion: number, bases: Omit<PermalinkBases, "version">) =>
+const savePermalinkBases = (expectedVersion: number, bases: PermalinkBasesDraft) =>
   api<PermalinkBases>("/settings/permalinks", "PUT", {expected_version: expectedVersion, ...bases});
 
 // Settings › Permalinks: WordPress's permalink structure, per content type. Each type keeps its
@@ -39,9 +48,9 @@ export function withPermalinks(saved: TypeSettings, draft: TypeSettings): TypeSe
   return {...next, ...cleanPermalinkSettings(draft)};
 }
 
-export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages}: {
+export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages, refreshSession}: {
   types: readonly ContentType[]; reloadTypes: () => void; onDirty: (dirty: boolean) => void; onBusy: (busy: boolean) => void;
-  languages?: SiteLanguages;
+  languages?: SiteLanguages; refreshSession?: () => Promise<void>;
 }) {
   const t = useMessages(permalinksMessages);
   const {locale} = useDeskLanguage();
@@ -50,8 +59,8 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
   const ids = listed.map(type => type.type_id).join(",");
   const [saved, setSaved] = useState<Record<string, TypeSettingsStatus>>({});
   const [drafts, setDrafts] = useState<Record<string, TypeSettings>>({});
-  const [savedBases, setSavedBases] = useState<PermalinkBases>({category_base: "", tag_base: "", search_base: "", feed_base: "", version: 0});
-  const [draftBases, setDraftBases] = useState<Omit<PermalinkBases, "version">>({category_base: "", tag_base: "", search_base: "", feed_base: ""});
+  const [savedBases, setSavedBases] = useState<PermalinkBases>({category_base: "", tag_base: "", search_base: "", feed_base: "", trailing_slash: true, version: 0});
+  const [draftBases, setDraftBases] = useState<PermalinkBasesDraft>({category_base: "", tag_base: "", search_base: "", feed_base: "", trailing_slash: true});
   const [basesProblem, setBasesProblem] = useState<string>("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -67,20 +76,23 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
       readPermalinkBases(request.signal),
     ]).then(([statuses, bases]) => {
       if (request.signal.aborted) return;
+      const trailing = bases.trailing_slash ?? true;
       setSaved(Object.fromEntries(statuses.map(status => [status.type_id, status])));
       setDrafts(Object.fromEntries(statuses.map(status => [status.type_id, cleanPermalinkSettings(status.settings)])));
-      setSavedBases(bases);
-      setDraftBases({category_base: bases.category_base, tag_base: bases.tag_base, search_base: bases.search_base, feed_base: bases.feed_base});
+      setSavedBases({...bases, trailing_slash: trailing});
+      setDraftBases({category_base: bases.category_base, tag_base: bases.tag_base, search_base: bases.search_base, feed_base: bases.feed_base, trailing_slash: trailing});
     }, () => { if (!request.signal.aborted) setLoadFailed(true); });
     return () => request.abort();
   }, [ids, attempt]);
 
+  const savedTrailing = savedBases.trailing_slash ?? true;
   const changed = listed.filter(type => saved[type.type_id] && drafts[type.type_id] &&
     writeJSON(cleanPermalinkSettings(drafts[type.type_id])) !== writeJSON(cleanPermalinkSettings(saved[type.type_id].settings)));
   const basesChanged = draftBases.category_base !== savedBases.category_base ||
     draftBases.tag_base !== savedBases.tag_base ||
     draftBases.search_base !== savedBases.search_base ||
-    draftBases.feed_base !== savedBases.feed_base;
+    draftBases.feed_base !== savedBases.feed_base ||
+    draftBases.trailing_slash !== savedTrailing;
   const basesInvalid = [draftBases.category_base, draftBases.tag_base, draftBases.search_base, draftBases.feed_base]
     .some(value => value !== "" && !validArchiveSlug(value));
   const invalid = basesInvalid || listed.some(type => drafts[type.type_id] && permalinkProblem(drafts[type.type_id]));
@@ -90,12 +102,13 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
   useEffect(() => { onBusy(saving); return () => onBusy(false); }, [saving, onBusy]);
 
   const applyCleanDefaults = () => {
-    setDraftBases({
-      category_base: draftBases.category_base || "category",
-      tag_base: draftBases.tag_base || "tag",
-      search_base: draftBases.search_base || "search",
-      feed_base: draftBases.feed_base || "feed",
-    });
+    setDraftBases(prev => ({
+      ...prev,
+      category_base: prev.category_base || "category",
+      tag_base: prev.tag_base || "tag",
+      search_base: prev.search_base || "search",
+      feed_base: prev.feed_base || "feed",
+    }));
     setDrafts(prev => {
       const next = {...prev};
       for (const type of listed) {
@@ -129,9 +142,11 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
     if (basesChanged) {
       try {
         const res = await savePermalinkBases(savedBases.version, draftBases);
-        setSavedBases(res);
-        setDraftBases({category_base: res.category_base, tag_base: res.tag_base, search_base: res.search_base, feed_base: res.feed_base});
+        const trailing = res.trailing_slash ?? true;
+        setSavedBases({...res, trailing_slash: trailing});
+        setDraftBases({category_base: res.category_base, tag_base: res.tag_base, search_base: res.search_base, feed_base: res.feed_base, trailing_slash: trailing});
         savedAny = true;
+        await refreshSession?.().catch(() => {});
       } catch (error) {
         failedAny = true;
         setBasesProblem(errorText(error));
@@ -145,10 +160,19 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
     if (Object.keys(updated).length) reloadTypes();
   };
 
-  const {main, other} = exampleLanguages(languages);
+  const effectiveLanguages: SiteLanguages = {
+    default: languages?.default ?? "en",
+    locales: languages?.locales ?? ["en"],
+    codes: languages?.codes,
+    trailing_slash: draftBases.trailing_slash,
+  };
+  const {main, other} = exampleLanguages(effectiveLanguages);
   const previewBase = (base: string, suffix: string, legacy: string) => {
     if (!base) return legacy;
-    return [main, ...(other ? [other] : [])].map(loc => loc === main ? `/${base}${suffix}` : `/${loc}/${base}${suffix}`).join(" · ");
+    return [main, ...(other ? [other] : [])].map(loc => {
+      const inside = loc === main ? `/${base}${suffix}` : `/${loc}/${base}${suffix}`;
+      return publicPathDisplay(inside, effectiveLanguages);
+    }).join(" · ");
   };
   const anyLegacy = !draftBases.category_base || !draftBases.tag_base || !draftBases.search_base || !draftBases.feed_base ||
     listed.some(type => !drafts[type.type_id]?.archive_disabled && !drafts[type.type_id]?.archive_slug);
@@ -180,11 +204,26 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
         title={typeName(type)}>
         <p className="ps-muted ps-permalinks-key"><bdi>{type.namespace}/{type.key}</bdi></p>
         <FormTable>
-          <TypePermalinkRows type={type} draft={drafts[type.type_id] ?? {}} disabled={saving} languages={languages}
+          <TypePermalinkRows type={type} draft={drafts[type.type_id] ?? {}} disabled={saving} languages={effectiveLanguages}
             onChange={changes => setDrafts(previous => ({...previous, [type.type_id]: {...previous[type.type_id], ...changes}}))}/>
         </FormTable>
         <p className="ps-permalinks-edit"><a href={deskHref(`types/${type.type_id}`)}>{t("Edit type")}</a></p>
       </PostBox>)}
+      <PostBox title={t("Public URL format")}>
+        {draftBases.trailing_slash !== savedTrailing && <Notice tone="warning">
+          <p>{t("Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.")}</p>
+        </Notice>}
+        <FormTable>
+          <FormTableRow label={t("Trailing slash")} group disabled={saving}
+            description={t("Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.")}>
+            {() => <label className="ps-settings-check">
+              <input type="checkbox" className="form-check-input" checked={draftBases.trailing_slash}
+                onChange={e => setDraftBases(p => ({...p, trailing_slash: e.target.checked}))}/>
+              <span>{t("Add a trailing slash to public URLs")}</span>
+            </label>}
+          </FormTableRow>
+        </FormTable>
+      </PostBox>
       <PostBox title={t("Taxonomy, search, and feed URLs")}>
         <p className="ps-muted">{t("Configure clean URL bases without /_pressprout/. Leave any field blank to keep the legacy /_pressprout/ path. Legacy links automatically 308-redirect to your clean bases.")}</p>
         <FormTable>

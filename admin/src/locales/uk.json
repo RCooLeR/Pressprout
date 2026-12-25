@@ -3955,7 +3955,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Зараз використовується стара адреса /_pressprout/…. Задайте слаг архіву, наприклад {slug}, для чистих публічних URL (старі посилання переспрямовуватимуться з кодом 308).",
     "Previous path": "Попередній шлях",
     "Its previous address {path} is now used by another page. Choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Виберіть новий шлях.",
-    "The previous address will redirect (308) to the new path when you publish.": "Під час публікації попередня адреса переспрямує (308) на новий шлях."
+    "The previous address will redirect (308) to the new path when you publish.": "Під час публікації попередня адреса переспрямує (308) на новий шлях.",
+    "Public URL format": "Формат публічних адрес",
+    "Trailing slash": "Кінцевий слеш",
+    "Add a trailing slash to public URLs": "Додавати кінцевий слеш до публічних адрес",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Застосовується до сторінок, головних сторінок, архівів, таксономій і пошуку. Файли, стрічки, медіа та шляхи /_pressprout/ ніколи не отримують кінцевий слеш.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Зміна цього налаштування одразу оновлює всі публічні адреси сайту. Старі адреси продовжують працювати через постійні перенаправлення 308."
   },
   "features/settings/reading": {
     "Reading settings": "Налаштування читання",
@@ -4015,7 +4020,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Мова за замовчуванням відкривається за адресою /. Усі інші мови — за адресою /<код>/.",
     "Served at {path}": "Адреса: {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Виберіть різні сторінки для головної сторінки та сторінки дописів або скасуйте вибір сторінки дописів.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Цю мову змінено в іншому місці. Якщо ви збережете свої зміни, мова залишиться. Щоб підтвердити видалення, вилучіть її знову."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Цю мову змінено в іншому місці. Якщо ви збережете свої зміни, мова залишиться. Щоб підтвердити видалення, вилучіть її знову.",
+    "URL address code": "Код адреси в URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Необов’язковий короткий префікс URL замість /{locale}/. Повний тег і колишні коди перенаправляються (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Використовуйте малі латинські літери, цифри та поодинокі дефіси (від 1 до 32 символів).",
+    "This address code is already used by another language.": "Цей код адреси вже використовується іншою мовою.",
+    "Former codes redirecting here: {codes}": "Колишні коди, що перенаправляють сюди: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Налаштування пошуку",

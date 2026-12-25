@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError} from "../../api";
 import type {ReadingReceipt as Receipt} from "./settings-api";
 import {profileFields} from "./settings-api";
+import {validAddressCode} from "./permalinks";
 import {settingsMessages} from "./settings-messages";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {useDeskLanguage, useMessages} from "../../desk-language";
@@ -68,11 +69,16 @@ const messages = defineMessages("features/settings/reading", [
   "Could not save reading settings. Check that each chosen page is still public.",
   "The default language is served at /. Every other language is served at /<code>/.",
   "Served at {path}",
+  "URL address code",
+  "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).",
+  "Use lowercase letters, digits, and single hyphens (1 to 32 characters).",
+  "This address code is already used by another language.",
+  "Former codes redirecting here: {codes}",
 ]);
 
 // Site titles and taglines share this resource but belong to General settings: a PUT without
 // site_title or tagline keeps them, so this screen never sends them.
-type LocaleHome = {locale:string; content_id?:string; posts_page_id?:string};
+type LocaleHome = {locale:string; address_code?:string; former_address_codes?:string[]; content_id?:string; posts_page_id?:string};
 type Settings = {default_locale:string; locales:LocaleHome[]};
 const feedModes = {links:"Links only",excerpt:"Excerpts",full:"Full text"} as const;
 type FeedMode = keyof typeof feedModes;
@@ -85,8 +91,15 @@ const endpoint = "/site/reading";
 const defaults: Draft = {default_locale:"en", locales:[{locale:"en"}], posts_per_page:"20", feed_items:"20", feed_content:"links"};
 const localeLimit = 32;
 const samePage = (row: LocaleHome) => !!row.content_id && row.content_id === row.posts_page_id;
+const cleanCode = (code?: string) => (code ?? "").trim().toLowerCase() || undefined;
 const toDraft = ({default_locale, locales, posts_per_page, feed_items, feed_content}: Receipt): Draft =>
-  ({default_locale, locales:locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id})),
+  ({default_locale, locales:locales.map(({locale,address_code,former_address_codes,content_id,posts_page_id})=>({
+      locale,
+      address_code: locale === default_locale ? undefined : cleanCode(address_code),
+      former_address_codes: former_address_codes?.length ? [...former_address_codes] : undefined,
+      content_id,
+      posts_page_id,
+    })),
     posts_per_page:String(posts_per_page ?? defaults.posts_per_page),
     feed_items:String(feed_items ?? defaults.feed_items),feed_content:feed_content ?? defaults.feed_content});
 const validCount = (value: string) => /^(?:[1-9][0-9]?|100)$/.test(value);
@@ -95,9 +108,28 @@ const fingerprint = (settings: Draft) => JSON.stringify({
   posts_per_page:settings.posts_per_page,
   feed_items:settings.feed_items,
   feed_content:settings.feed_content,
-  locales:settings.locales.map(({locale,content_id,posts_page_id})=>({locale,content_id,posts_page_id}))
+  locales:settings.locales.map(({locale,address_code,content_id,posts_page_id})=>({
+      locale,
+      address_code: locale === settings.default_locale ? undefined : cleanCode(address_code),
+      content_id,
+      posts_page_id,
+    }))
     .sort((left,right)=>left.locale.localeCompare(right.locale)),
 });
+
+function codeProblem(draft: Draft, row: LocaleHome): "Use lowercase letters, digits, and single hyphens (1 to 32 characters)." | "This address code is already used by another language." | undefined {
+  if (row.locale === draft.default_locale) return undefined;
+  const code = cleanCode(row.address_code);
+  if (!code) return undefined;
+  if (!validAddressCode(code)) return "Use lowercase letters, digits, and single hyphens (1 to 32 characters).";
+  for (const other of draft.locales) {
+    if (other.locale === row.locale) continue;
+    if (other.locale.toLowerCase() === code || cleanCode(other.address_code) === code) {
+      return "This address code is already used by another language.";
+    }
+  }
+  return undefined;
+}
 
 function mergeReading(draft: Draft, saved: Receipt, latest: Receipt) {
   const before = toDraft(saved), merged = toDraft(latest);
@@ -111,6 +143,7 @@ function mergeReading(draft: Draft, saved: Receipt, latest: Receipt) {
     const remote = latest.locales.find(entry=>entry.locale === row.locale);
     if (!remote) continue;
     if (remote.content_id !== row.content_id || remote.posts_page_id !== row.posts_page_id ||
+        cleanCode(remote.address_code) !== cleanCode(row.address_code) ||
         remote.site_title !== row.site_title || remote.tagline !== row.tagline ||
         (latest.default_locale === row.locale && saved.default_locale !== row.locale)) {
       retained.add(row.locale);
@@ -123,10 +156,11 @@ function mergeReading(draft: Draft, saved: Receipt, latest: Receipt) {
     const remote = merged.locales.find(entry=>entry.locale === row.locale);
     if (!remote) {
       if (!prior || row.content_id !== prior.content_id || row.posts_page_id !== prior.posts_page_id ||
+          cleanCode(row.address_code) !== cleanCode(prior.address_code) ||
           merged.default_locale === row.locale) merged.locales.push(row);
       continue;
     }
-    for (const key of ["content_id","posts_page_id"] as const) {
+    for (const key of ["address_code","content_id","posts_page_id"] as const) {
       if (row[key] !== prior?.[key]) remote[key] = row[key];
     }
   }
@@ -158,7 +192,8 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
   const dirty = !!draft && !!saved && fingerprint(draft) !== fingerprint(toDraft(saved));
   const pageSizeValid = !!draft && validCount(draft.posts_per_page);
   const feedSizeValid = !!draft && validCount(draft.feed_items);
-  const complete = draft && draft.locales.length <= localeLimit && draft.locales.every(entry => entry.content_id !== "" && !samePage(entry));
+  const complete = draft && draft.locales.length <= localeLimit &&
+    draft.locales.every(entry => entry.content_id !== "" && !samePage(entry) && !codeProblem(draft, entry));
 
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => onBusy(pending), [pending, onBusy]);
@@ -205,9 +240,16 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
         posts_per_page:Number(draft.posts_per_page),
         feed_items:draft.feed_items === baseline.feed_items ? undefined : Number(draft.feed_items),
         feed_content:draft.feed_content === baseline.feed_content ? undefined : draft.feed_content,
-        locales:draft.locales.map(({locale,content_id,posts_page_id})=>{
+        locales:draft.locales.map(({locale,address_code,content_id,posts_page_id})=>{
           const prior = savedLocales.get(locale);
-          return {locale,content_id,posts_page_id:posts_page_id === prior?.posts_page_id ? undefined : posts_page_id ?? null};
+          const nextCode = locale === draft.default_locale ? "" : (cleanCode(address_code) ?? "");
+          const priorCode = cleanCode(prior?.address_code) ?? "";
+          return {
+            locale,
+            address_code: nextCode === priorCode ? undefined : nextCode,
+            content_id,
+            posts_page_id:posts_page_id === prior?.posts_page_id ? undefined : posts_page_id ?? null,
+          };
         })},saved.version);
       setSaved(receipt);
       setDraft(toDraft(receipt));
@@ -275,16 +317,30 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
           description={t("The default language is served at /. Every other language is served at /<code>/.")}>
           {() => draft.locales.map(row=><label className="ps-checkbox" key={row.locale}>
             <input type="radio" name={radio} value={row.locale} checked={draft.default_locale === row.locale}
-              onChange={()=>setDraft({...draft,default_locale:row.locale})}/>
+              onChange={()=>setDraft({...draft,default_locale:row.locale,locales:draft.locales.map(entry=>
+                entry.locale === row.locale ? {...entry,address_code:undefined} : entry)})}/>
             {t("{language} as default",{language:row.locale})}
           </label>)}
         </FormTableRow>
         <FormTableRow group label={t("Languages")}
           description={<a href={deskHref("settings/general")}>{t("Site titles and taglines are in General settings.")}</a>}>
           {() => <div className="ps-reading-locales">
-            {draft.locales.map(row=><div className="ps-reading-locale card" key={row.locale}>
+            {draft.locales.map(row=>{
+              const codeErr = codeProblem(draft, row);
+              const served = row.locale === draft.default_locale ? "/" : `/${cleanCode(row.address_code) || row.locale}/`;
+              return <div className="ps-reading-locale card" key={row.locale}>
               <p className="ps-reading-locale-name"><strong lang={row.locale}>{languageName(row.locale)}</strong> <code>{row.locale}</code>
-                <br/><span className="ps-muted">{t("Served at {path}",{path:row.locale === draft.default_locale ? "/" : `/${row.locale}/`})}</span></p>
+                <br/><span className="ps-muted">{t("Served at {path}",{path:served})}</span></p>
+              {row.locale !== draft.default_locale && <div className="ps-reading-address-code">
+                <label>{t("URL address code")}
+                  <input className="form-control" value={row.address_code ?? ""} placeholder={row.locale} maxLength={32} spellCheck={false}
+                    disabled={pending} aria-invalid={!!codeErr}
+                    onChange={event=>editLocale(row.locale,{address_code:event.target.value.trim().toLowerCase() || undefined})}/>
+                </label>
+                <p className="ps-muted">{t("Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).",{locale:row.locale})}</p>
+                {codeErr && <p role="alert">{t(codeErr)}</p>}
+                {!!row.former_address_codes?.length && <p className="ps-muted">{t("Former codes redirecting here: {codes}",{codes:row.former_address_codes.map(c=>`/${c}/`).join(", ")})}</p>}
+              </div>}
               <fieldset disabled={pending}>
                 <legend>{t("Homepage for {language}",{language:row.locale})}</legend>
                 <label>{t("Homepage content")}
@@ -305,7 +361,8 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
                 {row.posts_page_id && <button type="button" className="rc-button" onClick={()=>editLocale(row.locale,{posts_page_id:undefined})}>{t("Clear Posts page")}</button>}
               </fieldset>
               <div><button type="button" className="rc-button" disabled={pending || draft.locales.length <= 1} onClick={()=>remove(row.locale)}>{t("Remove {language}",{language:row.locale})}</button></div>
-            </div>)}
+            </div>;
+            })}
           </div>}
         </FormTableRow>
         <FormTableRow label={t("Language tag")}

@@ -4370,7 +4370,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "תבנית כתובות ציבוריות",
+    "Trailing slash": "קו נטוי סוגר",
+    "Add a trailing slash to public URLs": "הוספת קו נטוי בסוף כתובות ציבוריות",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "חל על עמודים, דפי בית, ארכיונים, טקסונומיות וחיפוש. קבצים, עדכונים, מדיה ונתיבי /_pressprout/ לעולם אינם מקבלים קו נטוי סוגר.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "שינוי הגדרה זו מעדכן מיד את כל הכתובות הציבוריות באתר. כתובות ישנות ממשיכות לעבוד דרך הפניות קבועות 308."
   },
   "features/settings/reading": {
     "Reading settings": "קריאה סטיילינג",
@@ -4430,7 +4435,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "השפה המוגדרת כברירת מחדל מוגשת ב /. כל שפה אחרת משרתת ב /<code>/.",
     "Served at {path}": "תגיות {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "יש לבחור דפים שונים לדף הבית ולדף הפוסטים, או לבטל את בחירת דף הפוסטים.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "השפה השתנתה במקום אחר. שמירת העריכות שלך תשאיר את השפה ברשימה. לאישור המחיקה יש להסיר אותה שוב."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "השפה השתנתה במקום אחר. שמירת העריכות שלך תשאיר את השפה ברשימה. לאישור המחיקה יש להסיר אותה שוב.",
+    "URL address code": "קוד כתובת URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "קידומת URL קצרה אופציונלית במקום /{locale}/. התג המלא וקודים קודמים מפנים לכאן (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "יש להשתמש באותיות לטיניות קטנות, ספרות ומקפים בודדים (1 עד 32 תווים).",
+    "This address code is already used by another language.": "קוד כתובת זה כבר נמצא בשימוש בשפה אחרת.",
+    "Former codes redirecting here: {codes}": "קודים קודמים המפנים לכאן: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "הגדרות חיפוש",

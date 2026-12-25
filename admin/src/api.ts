@@ -147,8 +147,8 @@ export interface Session {
     site_titles: Record<string, string>; types: Record<string, {title_pattern: string; description: string}>;
   };
 }
-/** Where the public host serves each language: the default at /, every other language below /<tag>/. */
-export interface SiteLanguages {default: string; locales: string[]}
+/** Where the public host serves each language: the default at /, every other language below /<tag>/ or /<code>/. */
+export interface SiteLanguages {default: string; locales: string[]; codes?: Record<string, string>; trailing_slash?: boolean}
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
 export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
 export interface TypeSettings {

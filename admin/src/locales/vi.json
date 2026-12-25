@@ -4350,7 +4350,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Định dạng URL công khai",
+    "Trailing slash": "Dấu gạch chéo cuối URL",
+    "Add a trailing slash to public URLs": "Thêm dấu gạch chéo ở cuối các URL công khai",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Áp dụng cho trang, trang chủ, lưu trữ, phân loại và tìm kiếm. Tệp, nguồn cấp, phương tiện và đường dẫn /_pressprout/ không bao giờ có dấu gạch chéo cuối.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Thay đổi cài đặt này sẽ cập nhật ngay mọi URL công khai trên trang. Các địa chỉ cũ vẫn hoạt động qua chuyển hướng vĩnh viễn 308."
   },
   "features/settings/reading": {
     "Reading settings": "Settings Đọc",
@@ -4410,7 +4415,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Ngôn ngữ mặc định được phục vụ tại /. Tất cả các ngôn ngữ khác được phục vụ tại /<code>/.",
     "Served at {path}": "Đã được sử dụng {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Chọn hai trang khác nhau cho trang chủ và trang Bài viết hoặc bỏ chọn trang Bài viết.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ngôn ngữ này đã thay đổi ở nơi khác. Nếu giữ các chỉnh sửa của bạn, ngôn ngữ này sẽ được giữ lại. Hãy xóa lại để xác nhận."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ngôn ngữ này đã thay đổi ở nơi khác. Nếu giữ các chỉnh sửa của bạn, ngôn ngữ này sẽ được giữ lại. Hãy xóa lại để xác nhận.",
+    "URL address code": "Mã địa chỉ URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Tiền tố URL ngắn tùy chọn thay cho /{locale}/. Thẻ đầy đủ và các mã cũ tự động chuyển hướng (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Sử dụng chữ thường, chữ số và dấu gạch ngang đơn (1 đến 32 ký tự).",
+    "This address code is already used by another language.": "Mã địa chỉ này đã được ngôn ngữ khác sử dụng.",
+    "Former codes redirecting here: {codes}": "Các mã cũ đang chuyển hướng đến đây: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Cài đặt tìm kiếm",

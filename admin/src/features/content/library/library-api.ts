@@ -1,6 +1,6 @@
 import {api} from "../../../api";
-import type {ArticleSummary, ContentType} from "../../../api";
-import {suggestedArticlePath} from "../../settings/permalinks";
+import type {ArticleSummary, ContentType, SiteLanguages} from "../../../api";
+import {publicURLDisplay, suggestedArticlePath} from "../../settings/permalinks";
 import {filtersRequest, libraryRequest} from "./library-query";
 import type {LibraryQuery} from "./library-query";
 
@@ -80,11 +80,13 @@ export function hasUnpublishedChanges(item: Pick<LibraryItem, "published_revisio
 }
 
 /** The public address of a live article, when its path is local and the site origin is known. */
-export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "published_revision" | "path">, origin: string | undefined): string | undefined {
+export function publicArticleURL(item: Pick<LibraryItem, "visibility" | "published_revision" | "path">, origin: string | undefined, languages?: SiteLanguages): string | undefined {
   if (!origin || !/^https?:\/\//i.test(origin) || item.visibility !== "public" || !item.published_revision ||
     !item.path?.startsWith("/") || item.path.startsWith("//")) return undefined;
-  try { return new URL(item.path.split("/").map(encodeURIComponent).join("/"), origin).href; }
-  catch { return undefined; }
+  return languages ? publicURLDisplay(origin, item.path, languages) : (() => {
+    try { return new URL(item.path.split("/").map(encodeURIComponent).join("/"), origin).href; }
+    catch { return undefined; }
+  })();
 }
 
 /** What the type's permalink template needs besides the article. */

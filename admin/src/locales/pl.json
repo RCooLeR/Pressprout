@@ -3731,7 +3731,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Obecnie używany jest starszy adres /_pressprout/…. Ustaw slug archiwum, np. {slug}, aby uzyskać czytelne adresy publiczne (stare linki są przekierowywane kodem 308).",
     "Previous path": "Poprzednia ścieżka",
     "Its previous address {path} is now used by another page. Choose a new path.": "Jego poprzedni adres {path} jest już używany przez inną stronę. Wybierz nową ścieżkę.",
-    "The previous address will redirect (308) to the new path when you publish.": "Po publikacji poprzedni adres przekieruje (308) na nową ścieżkę."
+    "The previous address will redirect (308) to the new path when you publish.": "Po publikacji poprzedni adres przekieruje (308) na nową ścieżkę.",
+    "Public URL format": "Format publicznych adresów URL",
+    "Trailing slash": "Końcowy ukośnik",
+    "Add a trailing slash to public URLs": "Dodawaj końcowy ukośnik do publicznych adresów URL",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Dotyczy stron, stron głównych, archiwów, taksonomii i wyszukiwania. Pliki, kanały, media i ścieżki /_pressprout/ nigdy nie mają końcowego ukośnika.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Zmiana tego ustawienia natychmiast aktualizuje wszystkie publiczne adresy URL w witrynie. Stare adresy działają nadal dzięki stałym przekierowaniom 308."
   },
   "features/settings/reading": {
     "Reading settings": "Ustawienia czytania",
@@ -3791,7 +3796,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Język domyślny jest dostępny pod adresem /. Każdy inny język jest dostępny pod adresem /<code>/.",
     "Served at {path}": "Adres: {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Wybierz różne strony jako stronę główną i stronę wpisów lub wyczyść wybór strony wpisów.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ten język zmieniono w innym miejscu. Jeśli zachowasz swoje zmiany, język pozostanie. Aby potwierdzić usunięcie, usuń go ponownie."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Ten język zmieniono w innym miejscu. Jeśli zachowasz swoje zmiany, język pozostanie. Aby potwierdzić usunięcie, usuń go ponownie.",
+    "URL address code": "Kod adresu URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Opcjonalny krótki prefiks URL zamiast /{locale}/. Pełny znacznik i poprzednie kody przekierowują (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Użyj małych liter, cyfr i pojedynczych łączników (od 1 do 32 znaków).",
+    "This address code is already used by another language.": "Ten kod adresu jest już używany przez inny język.",
+    "Former codes redirecting here: {codes}": "Poprzednie kody przekierowujące tutaj: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Ustawienia wyszukiwania",
