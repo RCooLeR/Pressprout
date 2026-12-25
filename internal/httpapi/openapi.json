@@ -11001,6 +11001,118 @@
         }
       }
     },
+    "/redirects/external": {
+      "get": {
+        "operationId": "listExternalRedirects",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "redirects",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List external, prefix-rest, and fragment redirects",
+        "responses": {
+          "200": {"description": "One page of active rules"},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "put": {
+        "operationId": "setExternalRedirect",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "redirects",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Create or update an external, prefix-rest, or fragment redirect",
+        "responses": {
+          "200": {"description": "The saved rule"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "removeExternalRedirect",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "redirects",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "body_version"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Remove an external, prefix-rest, or fragment redirect",
+        "responses": {
+          "204": {"description": "Removed"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/redirects/external/history": {
+      "get": {
+        "operationId": "listExternalRedirectHistory",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "redirects",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "read"
+          ],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List audit history for external redirects",
+        "responses": {
+          "200": {"description": "Audit entries"},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/backups": {
       "get": {
         "operationId": "getBackupStatus",

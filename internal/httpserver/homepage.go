@@ -125,6 +125,9 @@ func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, p
 	if h.servePatternRedirect(w, r, path) {
 		return
 	}
+	if h.serveExternalRedirect(w, r, path) {
+		return
+	}
 	h.captureNotFound(r, path)
 	// A missing page speaks the language whose address space the path is in.
 	layout, err := h.languages(r.Context())

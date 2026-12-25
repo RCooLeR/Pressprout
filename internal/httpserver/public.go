@@ -109,6 +109,7 @@ type publicHandler struct {
 	notFound              *NotFoundRecorder
 	analytics             *analytics.Recorder
 	patternRedirects      patternRedirectReader
+	externalRedirects     externalRedirectReader
 	passwords             *ArticlePasswordAccess
 	moduleBlocks          rendering.ModuleBlocks
 	metadata              metadata.Hooks
@@ -201,6 +202,9 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 	// Prefix redirects apply whenever the site has any; exact routes come first.
 	if resolve, ok := lookup.(patternRedirectReader); ok {
 		h.patternRedirects = resolve
+	}
+	if resolve, ok := lookup.(externalRedirectReader); ok {
+		h.externalRedirects = resolve
 	}
 	if reader, ok := lookup.(articleLanguageReader); ok && options.LiveOptions != nil {
 		h.articleLanguages = reader
