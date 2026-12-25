@@ -20,9 +20,10 @@ func (s *Store) campaignVisibility(scope EditorialScope) (string, []any) {
 		return query, args
 	}
 	query += ` AND NOT EXISTS (SELECT 1 FROM editorial_campaign_members m
+		JOIN content_items i ON i.site_id=m.site_id AND i.content_id=m.content_id
 		WHERE m.site_id=c.site_id AND m.campaign_id=c.campaign_id AND (`
 	var visibility string
-	if clause, reachArgs := reach.notWhere("m"); clause != "" {
+	if clause, reachArgs := s.reachNotWhereCols(reach, "i.garden_id", "m.locale", "i.type_id"); clause != "" {
 		visibility = clause
 		args = append(args, reachArgs...)
 	}

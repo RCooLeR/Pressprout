@@ -13,7 +13,7 @@ import (
 // supplied for a package without a shared account quota.
 var ErrDownloadAccountPolicy = errors.New("account binding and a positive package account download limit are required together")
 
-const liveDownloadAccount = `u.username IS NOT NULL AND u.erased_at IS NULL AND (u.role IS NOT NULL OR u.custom_role IS NOT NULL)`
+const liveDownloadAccount = `u.username IS NOT NULL AND u.erased_at IS NULL`
 
 func (s *Store) lockDownloadAccount(ctx context.Context, tx *sql.Tx, site, account uuid.UUID) error {
 	mode := " FOR SHARE"

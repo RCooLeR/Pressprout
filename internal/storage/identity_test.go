@@ -72,7 +72,7 @@ func TestIdentityContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	current, err = store.UserForSession(ctx, contractSite, token, now)
-	if err != nil || current.UserGrant != translator {
+	if err != nil || current.Role != translator.Role || current.Locale != translator.Locale || !current.Access().Equal(translator.Access()) {
 		t.Fatalf("did not resolve updated grant: %+v, %v", current, err)
 	}
 	if err = store.RevokeUserSession(ctx, contractSite, token); err != nil {

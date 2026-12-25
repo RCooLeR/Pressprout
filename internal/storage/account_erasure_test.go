@@ -113,14 +113,17 @@ func TestAccountErasureContract(t *testing.T) {
 	if receipt.SiteID != site || receipt.UserID != publisher || !receipt.ErasedAt.Equal(now) || generation() != before+1 {
 		t.Fatal("erasure did not record the expected minimal receipt and generation")
 	}
-	var username, role, custom sql.NullString
-	var verifier, locale string
+	var username sql.NullString
+	var verifier string
 	var credentialVersion int64
-	must(store.db.QueryRowContext(ctx, store.bind(`SELECT username,role,custom_role,password_verifier,locale,credential_version
+	must(store.db.QueryRowContext(ctx, store.bind(`SELECT username,password_verifier,credential_version
 		FROM site_users WHERE site_id=? AND user_id=?`), store.id(site), store.id(publisher)).
-		Scan(&username, &role, &custom, &verifier, &locale, &credentialVersion))
-	if username.Valid || role.Valid || custom.Valid || verifier != "" || locale != "" || credentialVersion != current.Version+1 {
-		t.Fatal("tombstone retained account data or credential generation")
+		Scan(&username, &verifier, &credentialVersion))
+	var grantCount int
+	must(store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM site_user_grants WHERE site_id=? AND user_id=?`),
+		store.id(site), store.id(publisher)).Scan(&grantCount))
+	if username.Valid || verifier != "" || grantCount != 0 || credentialVersion != current.Version+1 {
+		t.Fatal("tombstone retained account data, grants or credential generation")
 	}
 	for _, table := range []string{"user_sessions", "preview_grants"} {
 		var count int

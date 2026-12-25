@@ -281,7 +281,7 @@ func (s *Store) checkArticleTargetBatches(ctx context.Context, tx *sql.Tx, scope
 		}
 		query += ` AND (EXISTS (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id
 			AND t.site_id=i.site_id AND t.provisioning_state='active')`
-		if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+		if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "i"); clause != "" {
 			query += " AND " + clause
 			args = append(args, reachArgs...)
 		}

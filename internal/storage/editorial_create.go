@@ -20,10 +20,10 @@ type EditorialDraftCreation struct {
 // DraftCreationRelease fences the new identity and its current field projection.
 // An empty identity is a prepared authority check, not a creation receipt.
 type DraftCreationRelease struct {
-	operation    OperationRelease
-	content, typ uuid.UUID
-	locale       string
-	schema       int64
+	operation            OperationRelease
+	content, typ, garden uuid.UUID
+	locale               string
+	schema               int64
 }
 type DraftCreationResult struct {
 	Status         ContentStatus
@@ -51,15 +51,20 @@ func (s *Store) CheckDraftCreationAuthority(ctx context.Context, a OperationAuth
 	})
 }
 
-func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAuthority, typ uuid.UUID, locale string) (DraftCreationRelease, time.Time, error) {
+func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAuthority, gardenID, typ uuid.UUID, locale string) (DraftCreationRelease, time.Time, error) {
 	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, "createDraft")
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	if !grant.Item(CapContent, Target{Locale: locale}) || !grant.Item(CapReadDraft, Target{Locale: locale}) {
+	if key.id != uuid.Nil && key.policy.locale != "" && key.policy.locale != locale {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
-	if key.id != uuid.Nil && key.policy.locale != "" && key.policy.locale != locale {
+	resolvedGarden, err := s.resolveWriteGardenTx(ctx, tx, a.SiteID, gardenID, typ)
+	if err != nil {
+		return DraftCreationRelease{}, time.Time{}, err
+	}
+	target := Target{GardenID: resolvedGarden, Locale: locale, TypeID: typ}
+	if !grant.Item(CapContent, target) || !grant.Item(CapReadDraft, target) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, typ); err != nil {
@@ -70,16 +75,20 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", access: grant, key: key, oauth: oauth}, typ: typ, locale: locale, schema: schema}
+	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", access: grant, key: key, oauth: oauth}, typ: typ, garden: resolvedGarden, locale: locale, schema: schema}
 	return release, expiry, nil
 }
 
 func (s *Store) PrepareDraftCreation(ctx context.Context, a OperationAuthority, typ uuid.UUID, locale string) (DraftCreationRelease, error) {
+	return s.PrepareDraftCreationInGarden(ctx, a, uuid.Nil, typ, locale)
+}
+
+func (s *Store) PrepareDraftCreationInGarden(ctx context.Context, a OperationAuthority, gardenID, typ uuid.UUID, locale string) (DraftCreationRelease, error) {
 	var release DraftCreationRelease
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		var expiry time.Time
 		var err error
-		release, expiry, err = s.lockDraftCreation(ctx, tx, a, typ, locale)
+		release, expiry, err = s.lockDraftCreation(ctx, tx, a, gardenID, typ, locale)
 		if err != nil {
 			return err
 		}
@@ -108,13 +117,13 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 	}
 	var result DraftCreationResult
 	err = s.runWriteWithoutCommitRetry(ctx, func(tx *sql.Tx) error {
-		release, expiry, err := s.lockDraftCreation(ctx, tx, a, in.TypeID, locale)
+		release, expiry, err := s.lockDraftCreation(ctx, tx, a, in.GardenID, in.TypeID, locale)
 		if err != nil {
 			return err
 		}
 		proof := release.operation
 		// A new draft starts with SEO fields only from an account and key that hold seo.
-		if !editsSEO(proof.access, proof.key, locale) {
+		if !editsSEO(proof.access, proof.key, Target{GardenID: release.garden, Locale: locale, TypeID: in.TypeID}) {
 			if err = requireSEOFields(nil, body.json); err != nil {
 				return err
 			}
@@ -128,11 +137,11 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		if proof.oauth.grant.id != uuid.Nil {
 			actor = proof.oauth.grant.actor
 		}
-		create := CreateDraftInput{SiteID: a.SiteID, GardenID: in.GardenID, TypeID: in.TypeID, OwnerID: actor, EditorID: actor, AgentName: proof.oauth.grant.client, Locale: locale,
+		create := CreateDraftInput{SiteID: a.SiteID, GardenID: release.garden, TypeID: in.TypeID, OwnerID: actor, EditorID: actor, AgentName: proof.oauth.grant.client, Locale: locale,
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,
-			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, Place{})}
+			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, Place{GardenID: release.garden})}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}
@@ -180,7 +189,7 @@ func (s *Store) FenceDraftCreationRelease(ctx context.Context, release DraftCrea
 		return ErrEditorialCredentials
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		current, expiry, err := s.lockDraftCreation(ctx, tx, release.operation.authority, release.typ, release.locale)
+		current, expiry, err := s.lockDraftCreation(ctx, tx, release.operation.authority, release.garden, release.typ, release.locale)
 		if err != nil {
 			return err
 		}

@@ -234,7 +234,7 @@ func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any)
 		where += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
 	}
-	if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "i"); clause != "" {
 		where += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -452,7 +452,7 @@ func (s *Store) libraryTranslations(ctx context.Context, scope EditorialScope, i
 	}
 	query := `SELECT i.translation_group_id,i.content_id,i.locale,a.title,p.visibility,CASE WHEN sc.content_id IS NULL THEN 0 ELSE 1 END` +
 		libraryFromSQL + ` WHERE i.site_id=? AND i.trashed=FALSE AND i.translation_group_id IN (` + placeholders(len(groups)) + `)`
-	if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "i"); clause != "" {
 		query += " AND " + clause
 		args = append(args, reachArgs...)
 	}

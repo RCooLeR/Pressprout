@@ -140,7 +140,7 @@ func TestAccountIdentityContract(t *testing.T) {
 		history, err := store.ManagedUserGrantHistory(ctx, site, admin, added.UserID, 0, 10)
 		want(err, nil)
 		if len(history) != 1 || history[0].Version != added.Version || history[0].ActorID != admin ||
-			history[0].Before != (UserGrant{}) || history[0].After.Role != "translator" || history[0].After.Locale != "uk" {
+			history[0].Before.Role != "" || history[0].Before.Locale != "" || history[0].After.Role != "translator" || history[0].After.Locale != "uk" {
 			t.Fatalf("first grant history: %+v", history)
 		}
 		changed, err := store.SetManagedSiteUserGrant(ctx, site, admin, added.UserID, added.Version, UserGrant{Role: "editor"})

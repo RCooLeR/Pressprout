@@ -37,9 +37,9 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
 	acc := grant
-	// A translation reads one language and writes another: it needs a grant and
-	// a key without a language.
-	if !allowsOperationAccess(grant, "createTranslation") || !acc.Place(CapContent, Place{}) || key.id != uuid.Nil && key.policy.locale != "" {
+	// A translation reads one language and writes another: it needs a key without a language
+	// and a grant that allows translating into another language.
+	if !allowsOperationAccess(grant, "createTranslation") || key.id != uuid.Nil && key.policy.locale != "" {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	status, err := s.contentStatus(ctx, tx, a.SiteID, source)
@@ -49,8 +49,15 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if status.Trashed || !acc.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrNotFound
 	}
-	if locale != "" && (!acc.Item(CapContent, Target{Locale: locale, TypeID: status.TypeID}) || !acc.Item(CapReadDraft, Target{Locale: locale, TypeID: status.TypeID})) {
-		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
+	if locale == "" {
+		if !acc.canTranslateIn(status.GardenID, status.TypeID, status.Locale) {
+			return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
+		}
+	} else {
+		dstTarget := Target{GardenID: status.GardenID, Locale: locale, TypeID: status.TypeID}
+		if !acc.Item(CapContent, dstTarget) || !acc.Item(CapReadDraft, dstTarget) {
+			return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
+		}
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err

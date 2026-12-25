@@ -106,14 +106,14 @@ func (s *Store) referenceUsageVisibility(scope EditorialScope, selected string) 
 	}
 	filter += " AND (SELECT 1 FROM " + referenceUsageActiveItem + `
 		WHERE i.site_id=u.site_id AND i.content_id=u.content_id AND i.trashed=FALSE`
-	itemFilter, itemArgs := referenceUsageItemScope(scope)
+	itemFilter, itemArgs := s.referenceUsageItemScope(scope)
 	return filter + itemFilter + selected + ") IS NOT NULL", append(args, itemArgs...)
 }
 
-func referenceUsageItemScope(scope EditorialScope) (string, []any) {
+func (s *Store) referenceUsageItemScope(scope EditorialScope) (string, []any) {
 	var filter string
 	var args []any
-	if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "i"); clause != "" {
 		filter += " AND " + clause
 		args = append(args, reachArgs...)
 	}

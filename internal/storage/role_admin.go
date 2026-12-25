@@ -146,7 +146,7 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 			return err
 		}
 		if bits != oldBits {
-			if err = tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM site_users WHERE site_id=? AND custom_role=?`),
+			if err = tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(DISTINCT user_id) FROM site_user_grants WHERE site_id=? AND custom_role=?`),
 				site, id).Scan(&signedOut); err != nil {
 				return err
 			}
@@ -172,16 +172,16 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 func (s *Store) revokeRoleHolders(ctx context.Context, tx *sql.Tx, siteID uuid.UUID, id string) error {
 	site := s.id(siteID)
 	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
-		WHERE site_id=? AND custom_role=?`), site, id); err != nil {
+		WHERE site_id=? AND user_id IN (SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET `+clearPasswordReset+
 		` WHERE site_id=? AND token_digest IS NOT NULL AND user_id IN
-		(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
+		(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id); err != nil {
 		return err
 	}
 	_, err := tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
-		(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), site, site, id)
+		(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), site, site, id)
 	return err
 }
 
@@ -222,7 +222,7 @@ func (s *Store) deleteManagedSiteRole(ctx context.Context, siteID uuid.UUID, id 
 			return ErrRoleRestricted
 		}
 		var held bool
-		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_users WHERE site_id=? AND custom_role=?)`),
+		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_user_grants WHERE site_id=? AND custom_role=?)`),
 			site, id).Scan(&held); err != nil {
 			return err
 		}

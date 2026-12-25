@@ -41,9 +41,8 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 		var erased sql.NullTime
 		var username sql.NullString
 		var unrestrictedAdmin bool
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT erased_at,username,
-			COALESCE(role='admin' AND locale='', FALSE)
-			FROM site_users WHERE site_id=? AND user_id=? FOR UPDATE`), site, user).Scan(&erased, &username, &unrestrictedAdmin)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT u.erased_at,u.username,`+userIsSiteAdminSQL+`
+			FROM site_users u WHERE u.site_id=? AND u.user_id=? FOR UPDATE`), site, user).Scan(&erased, &username, &unrestrictedAdmin)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -71,8 +70,11 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 			return ErrScheduledWithdrawal
 		}
 		receipt.ErasedAt = s.now().UTC().Truncate(time.Microsecond)
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_grants WHERE site_id=? AND user_id=?`), site, user); err != nil {
+			return err
+		}
 		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET username=NULL,password_verifier='',
-			role=NULL,custom_role=NULL,locale='',erased_at=?,credential_version=credential_version+1
+			erased_at=?,credential_version=credential_version+1
 			WHERE site_id=? AND user_id=?`), receipt.ErasedAt, site, user); err != nil {
 			return err
 		}
@@ -126,9 +128,9 @@ func (s *Store) EraseSiteAccount(ctx context.Context, siteID, userID uuid.UUID) 
 
 func (s *Store) requireOtherAdministrator(ctx context.Context, tx *sql.Tx, site, user any) error {
 	var exists bool
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_users
-		WHERE site_id=? AND user_id<>? AND username IS NOT NULL AND erased_at IS NULL
-		AND role='admin' AND locale='')`), site, user).Scan(&exists)
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM site_users u
+		WHERE u.site_id=? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
+		AND `+userIsSiteAdminSQL+`)`), site, user).Scan(&exists)
 	if err == nil && !exists {
 		return ErrLastAdministrator
 	}

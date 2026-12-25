@@ -30,7 +30,7 @@ func prepareManagedGrantBackup(t *testing.T, ctx context.Context, source *storag
 	return func(restored *storage.Store) {
 		t.Helper()
 		users, err := restored.ListManagedSiteUsers(ctx, site, actor, "", saved.Username, 2)
-		if err != nil || len(users) != 1 || users[0] != saved {
+		if err != nil || len(users) != 1 || users[0].UserID != saved.UserID || users[0].Username != saved.Username || users[0].Role != saved.Role || users[0].Locale != saved.Locale || users[0].Version != saved.Version {
 			t.Fatalf("restored grant differed from saved version: %v", err)
 		}
 		_, err = restored.SetManagedSiteUserGrant(ctx, site, actor, subject, 1, storage.UserGrant{Role: "publisher"})
@@ -43,7 +43,7 @@ func prepareManagedGrantBackup(t *testing.T, ctx context.Context, source *storag
 		}
 		event := events[0]
 		if event.Version != saved.Version || event.ActorID != actor || !event.ChangedAt.Equal(original[0].ChangedAt) ||
-			event.Before != (storage.UserGrant{Role: "editor"}) || event.After != translation {
+			event.Before.Role != "editor" || event.Before.Locale != "" || event.After.Role != translation.Role || event.After.Locale != translation.Locale {
 			t.Fatal("restored grant event lost its actor, timestamp, version or scope")
 		}
 	}

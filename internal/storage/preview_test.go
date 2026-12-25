@@ -142,7 +142,7 @@ func TestPreviewContract(t *testing.T) {
 		t.Fatalf("featured image lookup did not return the pinned rendition and scoped user: %+v, %v", asset, err)
 	}
 	inline, err := store.PreviewInlineRendition(ctx, contractSite, grant.TokenDigest, cover.ID, now)
-	if err != nil || inline != asset {
+	if err != nil || inline.ContentID != asset.ContentID || inline.Locale != asset.Locale || inline.Rendition != asset.Rendition || inline.User.UserID != asset.User.UserID || !inline.User.Access().Equal(asset.User.Access()) {
 		t.Fatalf("inline lookup lost the exact grant and scope: %+v, %v", inline, err)
 	}
 	for _, tc := range []struct {

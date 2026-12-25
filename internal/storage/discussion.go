@@ -134,7 +134,7 @@ func (s *Store) listDiscussion(ctx context.Context, in DiscussionQuery, queue *R
 	if queue == nil {
 		query += " AND d.content_id=?"
 		args = append(args, s.id(in.ContentID))
-	} else if clause, reachArgs := queue.where("i"); clause != "" {
+	} else if clause, reachArgs := s.reachWhere(*queue, "i"); clause != "" {
 		query += " AND " + clause
 		args = append(args, reachArgs...)
 	}

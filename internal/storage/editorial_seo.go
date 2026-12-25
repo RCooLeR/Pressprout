@@ -48,7 +48,7 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if clause, reachArgs := reach.where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -152,19 +152,19 @@ func (s *Store) saveEditorialSEO(ctx context.Context, tx *sql.Tx, site, actor, i
 	if err != nil {
 		return item, err
 	}
-	// Check general capabilities against the grant's own scope first, then
-	// match the actual draft locale before reading its body.
-	if !canEditSEO(grant, grant.Locale) {
+	// Check general capabilities first, then match the actual draft target before reading its body.
+	if !grant.Access().Anywhere(CapSEO) {
 		return item, ErrForbidden
 	}
 	if err := s.lockSEOReferenceRebuild(ctx, tx, site); err != nil {
 		return item, err
 	}
 	item.ContentID = id
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.locale,i.concurrency_version,i.draft_revision FROM content_items i
+	var gardenID, typeID, ownerID uuid.UUID
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.garden_id,i.type_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision FROM content_items i
 		WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND i.type_id<>? FOR UPDATE`),
-		s.id(site), s.id(id), s.id(SectionTypeID(site))).Scan(&item.Locale, &item.Version, &item.DraftRevision)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditSEO(grant, item.Locale)) {
+		s.id(site), s.id(id), s.id(SectionTypeID(site))).Scan(&gardenID, &typeID, &ownerID, &item.Locale, &item.Version, &item.DraftRevision)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !canEditSEO(grant, Target{GardenID: gardenID, Locale: item.Locale, TypeID: typeID, OwnerID: ownerID})) {
 		return EditorialSEODraft{}, ErrNotFound
 	}
 	if err != nil {

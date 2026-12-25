@@ -300,7 +300,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		}
 		// Without seo the body's SEO fields must stay as saved. A stale version is left to the
 		// save's own precondition, which reports it as such.
-		if !editsSEO(grant, key, status.Locale) && status.Version == change.ExpectedVersion {
+		if !editsSEO(grant, key, status.Target()) && status.Version == change.ExpectedVersion {
 			previous, err := s.draftBody(ctx, tx, status)
 			if err != nil {
 				return err
@@ -329,7 +329,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, AgentName: oauth.agent.client, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Place(CapMedia, Place{})}
+			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Place(CapMedia, Place{GardenID: status.GardenID})}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err

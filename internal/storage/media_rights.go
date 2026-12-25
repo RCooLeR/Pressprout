@@ -302,7 +302,7 @@ func (s *Store) ExpiringEditorialMediaRights(ctx context.Context, in MediaRights
 	} else {
 		// A key restricted to one article only needs rights for media from its
 		// selected revision. Use the content/revision index to find them.
-		itemScope, scopeArgs := referenceUsageItemScope(scope)
+		itemScope, scopeArgs := s.referenceUsageItemScope(scope)
 		uses := "SELECT DISTINCT u.site_id,u.target_id FROM " + referenceUsageActiveItem +
 			` JOIN revision_reference_uses u ON u.site_id=i.site_id AND u.content_id=i.content_id` + selected +
 			` WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE AND u.target_kind='media'

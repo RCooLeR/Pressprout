@@ -149,12 +149,12 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	if len(afterSchema.Snapshot.Values) != 2 {
 		t.Fatal("schema change lost a field value")
 	}
-	// Complete grant binding includes locale and object, even with the same role name.
+	// Complete grant binding includes locale and capabilities, even with the same role name.
 	altered := afterSchema.Release
-	altered.access.grant.Locale = "uk"
+	altered.access = altered.access.narrowLocale("uk")
 	want(store.FenceEditorialDraftRelease(ctx, altered), ErrEditorialCredentials)
 	altered = afterSchema.Release
-	altered.access.grant.Capabilities = 1
+	altered.access = altered.access.narrowCapabilities(1)
 	want(store.FenceEditorialDraftRelease(ctx, altered), ErrEditorialCredentials)
 	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"content"}, 0)
 	must(err)

@@ -40,24 +40,40 @@ type Target struct {
 	TypeID, OwnerID uuid.UUID
 }
 
-// Place is a part of the site that owns menus, files or settings.
-// A site has one part today, so Place has no fields yet.
-type Place struct{}
+// Place is a part of the site that owns menus, files, page tree or settings.
+// GardenID identifies the garden; uuid.Nil means an unspecified/main place.
+type Place struct {
+	GardenID uuid.UUID
+}
 
 // Access is what an account (or narrowed agent/key credential) may do now.
 // Its zero value allows nothing. It is intentionally non-comparable with ==
 // or !=; use Equal.
 type Access struct {
-	grant UserGrant
+	grants []Grant
 	// scope, when nonzero, narrows held capabilities to an agent connection's
-	// granted scopes. Only agent authority sets it.
+	// or personal key's granted scopes.
 	scope        RoleCapabilities
 	incomparable []struct{}
 }
 
 // AccessFromGrant builds an Access view from a stored or live UserGrant.
 func AccessFromGrant(g UserGrant) Access {
-	return Access{grant: g}
+	if g.Grants != nil {
+		return Access{grants: cloneGrants(g.Grants)}
+	}
+	if g.Role == "" {
+		return Access{}
+	}
+	return Access{grants: []Grant{LegacyGrant(g.Role, g.Locale, g.Capabilities)}}
+}
+
+// AccessFromGrants builds an Access view directly from a multi-grant list.
+func AccessFromGrants(grants []Grant) Access {
+	if len(grants) == 0 {
+		return Access{}
+	}
+	return Access{grants: cloneGrants(grants)}
 }
 
 // AccessFromCapabilities builds an Access view from a language restriction and
@@ -75,23 +91,74 @@ func AccessFromCapabilities(locale string, capabilities []string) Access {
 	if bits == 0 {
 		return Access{}
 	}
-	return Access{grant: UserGrant{Role: "custom:session", Locale: locale, Capabilities: bits}}
+	return Access{grants: []Grant{LegacyGrant("custom:session", locale, bits)}}
+}
+
+func cloneGrants(src []Grant) []Grant {
+	if len(src) == 0 {
+		return nil
+	}
+	out := make([]Grant, len(src))
+	for i, g := range src {
+		g.Gardens = slices.Clone(g.Gardens)
+		g.effectiveGardens = slices.Clone(g.effectiveGardens)
+		g.Locales = slices.Clone(g.Locales)
+		g.Types = slices.Clone(g.Types)
+		if g.EndsAt != nil {
+			t := *g.EndsAt
+			g.EndsAt = &t
+		}
+		out[i] = g
+	}
+	return out
 }
 
 // Access returns the explicit Access view of g.
 func (g UserGrant) Access() Access { return AccessFromGrant(g) }
 
-// held returns the effective capability bitmask, narrowed by scope when nonzero.
-func (a Access) held() RoleCapabilities {
-	held := a.grant.Held()
+// grantHeld returns the effective capability bitmask for a single grant after
+// applying any credential scope narrowing.
+func (a Access) grantHeld(g Grant) RoleCapabilities {
+	held := g.Held()
 	if a.scope != 0 {
 		held &= a.scope
 	}
 	return held
 }
 
+// held returns the union of effective capabilities across all grants.
+func (a Access) held() RoleCapabilities {
+	var union RoleCapabilities
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		union |= a.grantHeld(g)
+	}
+	return union
+}
+
+// Grants returns a copy of the active grants backing a.
+func (a Access) Grants() []Grant {
+	return cloneGrants(a.grants)
+}
+
+// isUnrestrictedAdmin reports whether a holds an unrestricted administrator grant
+// without agent/key scope narrowing.
+func (a Access) isUnrestrictedAdmin() bool {
+	if a.scope != 0 {
+		return false
+	}
+	for _, g := range a.grants {
+		if g.isUnrestrictedAdmin() {
+			return true
+		}
+	}
+	return false
+}
+
 // narrowCapabilities restricts a to the capabilities in scope (for agent
-// connections). A zero scope leaves a unchanged.
+// connections and personal keys). A zero scope leaves a unchanged.
 func (a Access) narrowCapabilities(scope RoleCapabilities) Access {
 	if scope == 0 {
 		return a
@@ -104,57 +171,213 @@ func (a Access) narrowCapabilities(scope RoleCapabilities) Access {
 	return a
 }
 
-func (a Access) locale() string { return a.grant.Locale }
+// narrowLocale restricts every grant in a to one locale (for language-scoped
+// personal keys). Any grant that does not cover locale is dropped.
+func (a Access) narrowLocale(locale string) Access {
+	if locale == "" {
+		return a
+	}
+	filtered := make([]Grant, 0, len(a.grants))
+	for _, g := range a.grants {
+		if !g.coversLocale(locale) {
+			continue
+		}
+		cp := g
+		cp.AllLocales = false
+		cp.Locales = []string{locale}
+		filtered = append(filtered, cp)
+	}
+	return Access{grants: filtered, scope: a.scope}
+}
 
-// Item reports whether a authorizes need on the specific article target.
+// locale returns the single locale restriction when a is restricted to one
+// language across all its grants, or "" otherwise (legacy summary helper).
+func (a Access) locale() string {
+	if len(a.grants) == 1 && !a.grants[0].AllLocales && len(a.grants[0].Locales) == 1 {
+		return a.grants[0].Locales[0]
+	}
+	return ""
+}
+
+// Item reports whether at least one grant in a authorizes need on the specific
+// article target. Grants add up and never mix across grant boundaries.
 func (a Access) Item(need Capability, on Target) bool {
-	if a.grant.Locale != "" && a.grant.Locale != on.Locale {
-		return false
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if !a.grantHeld(g).holds(string(need)) {
+			continue
+		}
+		if !g.coversGarden(on.GardenID) || !g.coversLocale(on.Locale) || !g.coversType(on.TypeID) {
+			continue
+		}
+		return true
 	}
-	return a.held().holds(string(need))
+	return false
 }
 
-// Place reports whether a authorizes need in a part of the site without a
-// language (menus, files, forms, redirects, analytics reading).
-// Today a site has one place, so Place matches Site.
-func (a Access) Place(need Capability, _ Place) bool {
-	if a.grant.Locale != "" {
+// EveryLanguage reports whether a authorizes need for every language in locales
+// on the given garden, type, and owner (used for shared field values and moves).
+func (a Access) EveryLanguage(need Capability, gardenID, typeID, ownerID uuid.UUID, locales []string) bool {
+	if len(locales) == 0 {
 		return false
 	}
-	return a.held().holds(string(need))
+	for _, loc := range locales {
+		if !a.Item(need, Target{GardenID: gardenID, Locale: loc, TypeID: typeID, OwnerID: ownerID}) {
+			return false
+		}
+	}
+	return true
 }
 
-// Site reports whether a authorizes need for the whole site.
+// Place reports whether at least one grant in a authorizes need in a garden
+// without a language or content-type restriction (menus, files, page tree,
+// reading settings, garden look).
+func (a Access) Place(need Capability, on Place) bool {
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !g.AllLocales || !g.AllTypes {
+			continue
+		}
+		if !a.grantHeld(g).holds(string(need)) {
+			continue
+		}
+		if on.GardenID == uuid.Nil {
+			if g.AllGardens {
+				return true
+			}
+			continue
+		}
+		if g.coversGarden(on.GardenID) {
+			return true
+		}
+	}
+	return false
+}
+
+// Site reports whether at least one grant in a authorizes need for the whole
+// site (no garden, language, or content-type restriction).
 func (a Access) Site(need Capability) bool {
-	if a.grant.Locale != "" {
-		return false
+	for _, g := range a.grants {
+		if !g.AllGardens || !g.AllLocales || !g.AllTypes {
+			continue
+		}
+		if a.grantHeld(g).holds(string(need)) {
+			return true
+		}
 	}
-	return a.held().holds(string(need))
+	return false
 }
 
-// Anywhere reports whether a authorizes need in at least one scope (for screen
-// visibility and navigation affordances).
+// Anywhere reports whether at least one non-empty grant in a holds need in any
+// scope (for screen visibility and navigation affordances).
 func (a Access) Anywhere(need Capability) bool {
-	return a.held().holds(string(need))
+	for _, g := range a.grants {
+		if !g.nonEmpty() {
+			continue
+		}
+		if a.grantHeld(g).holds(string(need)) {
+			return true
+		}
+	}
+	return false
 }
 
-// Reach returns the content reach authorized for need, for SQL list filtering.
+// canTranslateIn reports whether a authorizes creating a translation in some
+// language other than sourceLocale for (gardenID, typeID).
+func (a Access) canTranslateIn(gardenID, typeID uuid.UUID, sourceLocale string) bool {
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !a.grantHeld(g).holds(string(CapContent)) {
+			continue
+		}
+		if !g.coversGarden(gardenID) || !g.coversType(typeID) {
+			continue
+		}
+		if g.AllLocales {
+			return true
+		}
+		for _, loc := range g.Locales {
+			if loc != sourceLocale {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ReachClause is one grant's exact filter across garden, language, and type.
+// Multiple grants combine as OR of clauses so grants never mix across rows.
+type ReachClause struct {
+	allGardens bool
+	gardens    []uuid.UUID
+	allLocales bool
+	locales    []string
+	allTypes   bool
+	types      []uuid.UUID
+}
+
+func (c ReachClause) empty() bool {
+	return (!c.allGardens && len(c.gardens) == 0) ||
+		(!c.allLocales && len(c.locales) == 0) ||
+		(!c.allTypes && len(c.types) == 0)
+}
+
+func (c ReachClause) unrestricted() bool {
+	return c.allGardens && c.allLocales && c.allTypes
+}
+
+func (c ReachClause) equal(other ReachClause) bool {
+	return c.allGardens == other.allGardens &&
+		c.allLocales == other.allLocales &&
+		c.allTypes == other.allTypes &&
+		slices.Equal(c.gardens, other.gardens) &&
+		slices.Equal(c.locales, other.locales) &&
+		slices.Equal(c.types, other.types)
+}
+
+// Reach returns the exact content reach authorized for need, for SQL list
+// filtering. Each qualifying grant becomes one ReachClause combined with OR.
 func (a Access) Reach(need Capability) Reach {
-	if !a.held().holds(string(need)) {
+	var clauses []ReachClause
+	for _, g := range a.grants {
+		if !g.nonEmpty() || !a.grantHeld(g).holds(string(need)) {
+			continue
+		}
+		if g.AllGardens && g.AllLocales && g.AllTypes {
+			return Reach{all: true}
+		}
+		c := ReachClause{
+			allGardens: g.AllGardens,
+			gardens:    slices.Clone(g.EffectiveGardens()),
+			allLocales: g.AllLocales,
+			locales:    slices.Clone(g.Locales),
+			allTypes:   g.AllTypes,
+			types:      slices.Clone(g.Types),
+		}
+		if !c.empty() {
+			clauses = append(clauses, c)
+		}
+	}
+	if len(clauses) == 0 {
 		return Reach{}
 	}
-	if a.grant.Locale == "" {
-		return Reach{all: true}
-	}
-	return Reach{locales: []string{a.grant.Locale}}
+	return Reach{clauses: clauses}
 }
 
-// Equal reports whether a and b represent the exact same effective grant.
+// Equal reports whether a and b represent the exact same effective grant set.
 func (a Access) Equal(b Access) bool {
-	return a.grant == b.grant && a.scope == b.scope
+	if a.scope != b.scope || len(a.grants) != len(b.grants) {
+		return false
+	}
+	for i := range a.grants {
+		if !a.grants[i].equal(b.grants[i]) {
+			return false
+		}
+	}
+	return true
 }
 
-// Capabilities lists the held capability names in stable order.
+// Capabilities lists the held capability names across all grants in stable order.
 func (a Access) Capabilities() []string {
 	return capabilityNames(a.held())
 }
@@ -163,11 +386,11 @@ func (a Access) Capabilities() []string {
 // is empty (sees nothing), never unlimited. Only storage turns Reach into SQL.
 type Reach struct {
 	all     bool
-	locales []string
+	clauses []ReachClause
 }
 
 // EverythingReach returns an unrestricted reach for trusted internal callers
-// (worker, importer, quality sweeps) that intentionally read every locale.
+// (worker, importer, quality sweeps) that intentionally read every article.
 func EverythingReach() Reach { return Reach{all: true} }
 
 // LocaleReach returns a reach restricted to a single non-empty locale.
@@ -176,31 +399,51 @@ func LocaleReach(locale string) Reach {
 	if locale == "" {
 		return Reach{}
 	}
-	return Reach{locales: []string{locale}}
+	return Reach{clauses: []ReachClause{{allGardens: true, locales: []string{locale}, allTypes: true}}}
 }
 
 // Empty reports whether the reach matches no content.
-func (r Reach) Empty() bool { return !r.all && len(r.locales) == 0 }
+func (r Reach) Empty() bool { return !r.all && len(r.clauses) == 0 }
 
 // Union returns a reach covering everything in either r or other.
 func (r Reach) Union(other Reach) Reach {
 	if r.all || other.all {
 		return Reach{all: true}
 	}
-	if len(r.locales) == 0 {
+	if len(r.clauses) == 0 {
 		return other
 	}
-	if len(other.locales) == 0 {
+	if len(other.clauses) == 0 {
 		return r
 	}
-	merged := slices.Clone(r.locales)
-	for _, loc := range other.locales {
-		if !slices.Contains(merged, loc) {
-			merged = append(merged, loc)
+	// Optimize merging two simple locale-only clauses (allGardens && allTypes) into one.
+	if len(r.clauses) == 1 && len(other.clauses) == 1 &&
+		r.clauses[0].allGardens && r.clauses[0].allTypes &&
+		other.clauses[0].allGardens && other.clauses[0].allTypes {
+		merged := slices.Clone(r.clauses[0].locales)
+		for _, loc := range other.clauses[0].locales {
+			if !slices.Contains(merged, loc) {
+				merged = append(merged, loc)
+			}
+		}
+		slices.Sort(merged)
+		return Reach{clauses: []ReachClause{{allGardens: true, locales: merged, allTypes: true}}}
+	}
+	combined := make([]ReachClause, 0, len(r.clauses)+len(other.clauses))
+	combined = append(combined, r.clauses...)
+	for _, c := range other.clauses {
+		dup := false
+		for _, existing := range combined {
+			if existing.equal(c) {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			combined = append(combined, c)
 		}
 	}
-	slices.Sort(merged)
-	return Reach{locales: merged}
+	return Reach{clauses: combined}
 }
 
 // Narrow restricts r to one language (for example, a language-scoped personal
@@ -212,55 +455,231 @@ func (r Reach) Narrow(locale string) Reach {
 	if locale == "" {
 		return r
 	}
-	if r.all || slices.Contains(r.locales, locale) {
-		return Reach{locales: []string{locale}}
+	if r.all {
+		return LocaleReach(locale)
 	}
-	return Reach{}
+	var out []ReachClause
+	for _, c := range r.clauses {
+		if !c.allLocales && !slices.Contains(c.locales, locale) {
+			continue
+		}
+		cp := c
+		cp.allLocales = false
+		cp.locales = []string{locale}
+		out = append(out, cp)
+	}
+	if len(out) == 0 {
+		return Reach{}
+	}
+	return Reach{clauses: out}
 }
 
-// covers reports whether r includes locale.
+// covers reports whether r includes locale in at least one clause.
 func (r Reach) covers(locale string) bool {
 	if r.all {
 		return true
 	}
-	return locale != "" && slices.Contains(r.locales, locale)
+	if locale == "" {
+		return false
+	}
+	for _, c := range r.clauses {
+		if c.allLocales || slices.Contains(c.locales, locale) {
+			return true
+		}
+	}
+	return false
 }
 
-// singleLocale reports whether r matches exactly one language.
+// coversTarget reports whether r matches a specific (gardenID, locale, typeID).
+func (r Reach) coversTarget(gardenID uuid.UUID, locale string, typeID uuid.UUID) bool {
+	if r.all {
+		return true
+	}
+	for _, c := range r.clauses {
+		if !c.allGardens && (gardenID == uuid.Nil || !slices.Contains(c.gardens, gardenID)) {
+			continue
+		}
+		if !c.allLocales && (locale == "" || !slices.Contains(c.locales, locale)) {
+			continue
+		}
+		if !c.allTypes && (typeID == uuid.Nil || !slices.Contains(c.types, typeID)) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// singleLocale reports whether r matches exactly one language (and has no
+// garden or type restriction).
 func (r Reach) singleLocale() (string, bool) {
-	if !r.all && len(r.locales) == 1 {
-		return r.locales[0], true
+	if !r.all && len(r.clauses) == 1 && !r.clauses[0].allLocales && len(r.clauses[0].locales) == 1 {
+		return r.clauses[0].locales[0], true
 	}
 	return "", false
 }
 
+// localeFilter returns (true, nil) when r covers all languages, or (false, sortedLocales)
+// for the union of languages across r's clauses (used by locale-only resources such as forms).
+func (r Reach) localeFilter() (bool, []string) {
+	if r.all {
+		return true, nil
+	}
+	var locales []string
+	for _, c := range r.clauses {
+		if c.empty() {
+			continue
+		}
+		if c.allLocales {
+			return true, nil
+		}
+		for _, loc := range c.locales {
+			if !slices.Contains(locales, loc) {
+				locales = append(locales, loc)
+			}
+		}
+	}
+	slices.Sort(locales)
+	return false, locales
+}
+
 // where returns the SQL predicate (without leading AND) and bind parameters
-// restricting column alias.locale (or locale when alias is "").
-// An unlimited reach returns ("", nil) so queries emit the exact SQL of today.
+// restricting alias.garden_id, alias.locale, and alias.type_id.
+// Prefer s.reachWhere / s.reachWhereCols in Store queries so UUIDs encode
+// cleanly as BINARY(16) on MySQL/MariaDB.
 func (r Reach) where(alias string) (string, []any) {
+	return r.whereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+}
+
+// notWhere returns the negated SQL predicate matching rows outside r.
+func (r Reach) notWhere(alias string) (string, []any) {
+	return r.notWhereWithID(func(u uuid.UUID) any { return u }, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+}
+
+func aliasCol(alias, col string) string {
+	if alias == "" {
+		return col
+	}
+	return alias + "." + col
+}
+
+func (s *Store) reachWhere(r Reach, alias string) (string, []any) {
+	return r.whereWithID(s.id, aliasCol(alias, "garden_id"), aliasCol(alias, "locale"), aliasCol(alias, "type_id"))
+}
+
+func (s *Store) reachWhereCols(r Reach, gardenCol, localeCol, typeCol string) (string, []any) {
+	return r.whereWithID(s.id, gardenCol, localeCol, typeCol)
+}
+
+func (s *Store) reachNotWhereCols(r Reach, gardenCol, localeCol, typeCol string) (string, []any) {
+	return r.notWhereWithID(s.id, gardenCol, localeCol, typeCol)
+}
+
+func (r Reach) whereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol string) (string, []any) {
 	if r.all {
 		return "", nil
 	}
-	if len(r.locales) == 0 {
+	if len(r.clauses) == 0 {
 		return "1=0", nil
 	}
-	col := "locale"
-	if alias != "" {
-		col = alias + ".locale"
+	var clauseSQL []string
+	var args []any
+	for _, c := range r.clauses {
+		if c.empty() {
+			continue
+		}
+		if c.unrestricted() {
+			return "", nil
+		}
+		var parts []string
+		if !c.allGardens && gardenCol != "" {
+			if len(c.gardens) == 1 {
+				parts = append(parts, gardenCol+"=?")
+				args = append(args, encodeID(c.gardens[0]))
+			} else {
+				parts = append(parts, gardenCol+" IN ("+strings.TrimSuffix(strings.Repeat("?,", len(c.gardens)), ",")+")")
+				for _, g := range c.gardens {
+					args = append(args, encodeID(g))
+				}
+			}
+		}
+		if !c.allLocales && localeCol != "" {
+			if len(c.locales) == 1 {
+				parts = append(parts, localeCol+"=?")
+				args = append(args, c.locales[0])
+			} else {
+				parts = append(parts, localeCol+" IN ("+strings.TrimSuffix(strings.Repeat("?,", len(c.locales)), ",")+")")
+				for _, loc := range c.locales {
+					args = append(args, loc)
+				}
+			}
+		}
+		if !c.allTypes && typeCol != "" {
+			if len(c.types) == 1 {
+				parts = append(parts, typeCol+"=?")
+				args = append(args, encodeID(c.types[0]))
+			} else {
+				parts = append(parts, typeCol+" IN ("+strings.TrimSuffix(strings.Repeat("?,", len(c.types)), ",")+")")
+				for _, t := range c.types {
+					args = append(args, encodeID(t))
+				}
+			}
+		}
+		if len(parts) == 0 {
+			return "", nil
+		}
+		if len(parts) == 1 {
+			clauseSQL = append(clauseSQL, parts[0])
+		} else {
+			clauseSQL = append(clauseSQL, "("+strings.Join(parts, " AND ")+")")
+		}
 	}
-	if len(r.locales) == 1 {
-		return col + "=?", []any{r.locales[0]}
+	if len(clauseSQL) == 0 {
+		return "1=0", nil
 	}
-	args := make([]any, len(r.locales))
-	for i, loc := range r.locales {
-		args[i] = loc
+	if len(clauseSQL) == 1 {
+		return clauseSQL[0], args
 	}
-	return col + " IN (" + strings.TrimSuffix(strings.Repeat("?,", len(r.locales)), ",") + ")", args
+	return "(" + strings.Join(clauseSQL, " OR ") + ")", args
+}
+
+func (r Reach) notWhereWithID(encodeID func(uuid.UUID) any, gardenCol, localeCol, typeCol string) (string, []any) {
+	if r.all {
+		return "", nil
+	}
+	if len(r.clauses) == 0 {
+		return "1=1", nil
+	}
+	// Special-case a single locale-only clause for identical SQL on legacy queries.
+	if len(r.clauses) == 1 && r.clauses[0].allGardens && r.clauses[0].allTypes && !r.clauses[0].allLocales && localeCol != "" {
+		locs := r.clauses[0].locales
+		if len(locs) == 1 {
+			return localeCol + "<>?", []any{locs[0]}
+		}
+		args := make([]any, len(locs))
+		for i, loc := range locs {
+			args[i] = loc
+		}
+		return localeCol + " NOT IN (" + strings.TrimSuffix(strings.Repeat("?,", len(locs)), ",") + ")", args
+	}
+	pos, args := r.whereWithID(encodeID, gardenCol, localeCol, typeCol)
+	if pos == "" {
+		return "", nil
+	}
+	return "NOT (" + pos + ")", args
 }
 
 // Equal reports whether r and other represent the exact same reach.
 func (r Reach) Equal(other Reach) bool {
-	return r.all == other.all && slices.Equal(r.locales, other.locales)
+	if r.all != other.all || len(r.clauses) != len(other.clauses) {
+		return false
+	}
+	for i := range r.clauses {
+		if !r.clauses[i].equal(other.clauses[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // Equal reports whether two editorial scopes match identically.
@@ -273,29 +692,6 @@ func (s EditorialScope) Equal(other EditorialScope) bool {
 		s.Locale == other.Locale &&
 		s.TypeKey == other.TypeKey &&
 		s.TypeNamespace == other.TypeNamespace
-}
-
-// notWhere returns the negated SQL predicate matching rows outside r
-// (used for NOT EXISTS campaign visibility checks).
-func (r Reach) notWhere(alias string) (string, []any) {
-	if r.all {
-		return "", nil
-	}
-	if len(r.locales) == 0 {
-		return "1=1", nil
-	}
-	col := "locale"
-	if alias != "" {
-		col = alias + ".locale"
-	}
-	if len(r.locales) == 1 {
-		return col + "<>?", []any{r.locales[0]}
-	}
-	args := make([]any, len(r.locales))
-	for i, loc := range r.locales {
-		args[i] = loc
-	}
-	return col + " NOT IN (" + strings.TrimSuffix(strings.Repeat("?,", len(r.locales)), ",") + ")", args
 }
 
 // effectiveReach combines the account's reach limit with the reader's optional

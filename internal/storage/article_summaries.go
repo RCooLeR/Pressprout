@@ -44,7 +44,7 @@ func (s *Store) EditorialArticleSummaries(ctx context.Context, scope EditorialSc
 		JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=i.draft_revision
 		WHERE i.site_id=? AND i.trashed=FALSE AND i.content_id IN (` + strings.Repeat("?,", len(seen)-1) + "?)"
-	if clause, reachArgs := reach.where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		query += " AND " + clause
 		args = append(args, reachArgs...)
 	}

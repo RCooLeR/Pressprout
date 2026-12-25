@@ -19,7 +19,7 @@ func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope,
 		// is a different identity, including the other locales of this item.
 		return []EditorialItem{}, nil
 	}
-	query := `SELECT i.content_id,i.type_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+	query := `SELECT i.content_id,i.type_id,i.garden_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 		p.revision,p.visibility,p.canonical_path,rr.normalized_path,
 		CASE WHEN rr.normalized_path IS NOT NULL AND EXISTS (
 			SELECT 1 FROM routes r WHERE r.site_id=rr.site_id AND r.host_id=rr.host_id AND r.normalized_path=rr.normalized_path
@@ -33,8 +33,8 @@ func (s *Store) EditorialTranslations(ctx context.Context, scope EditorialScope,
 		LEFT JOIN retained_article_routes rr ON p.content_id IS NULL AND rr.content_id=i.content_id AND rr.site_id=i.site_id AND rr.kind='canonical'
 		WHERE src.site_id=? AND src.content_id=? AND src.trashed=FALSE AND i.trashed=FALSE AND i.content_id<>src.content_id`
 	args := []any{s.id(scope.SiteID), s.id(source)}
-	if srcClause, srcArgs := reach.where("src"); srcClause != "" {
-		iClause, iArgs := reach.where("i")
+	if srcClause, srcArgs := s.reachWhere(reach, "src"); srcClause != "" {
+		iClause, iArgs := s.reachWhere(reach, "i")
 		query += " AND " + srcClause + " AND " + iClause
 		args = append(args, srcArgs...)
 		args = append(args, iArgs...)

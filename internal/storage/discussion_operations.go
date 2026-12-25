@@ -26,11 +26,11 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 		return OperationRelease{}, expiry, err
 	}
 	// Moderators address an article's discussion without reading its draft.
-	if target.Trashed || !grant.Item(CapReadDraft, Target{Locale: target.Locale}) && !grant.Item(CapDiscussion, Target{Locale: target.Locale}) ||
+	if target.Trashed || !grant.Item(CapReadDraft, target.Target()) && !grant.Item(CapDiscussion, target.Target()) ||
 		key.id != uuid.Nil && !key.policy.covers(target) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Item(CapDiscussion, Target{Locale: target.Locale}) {
+	if !grant.Item(CapDiscussion, target.Target()) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if write {
@@ -45,7 +45,7 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if current.Trashed || current.Locale != target.Locale || current.TypeID != target.TypeID {
+	if current.Trashed || current.Locale != target.Locale || current.TypeID != target.TypeID || current.GardenID != target.GardenID || current.OwnerID != target.OwnerID {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
 	return OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: content, typ: target.TypeID, locale: target.Locale}, expiry, nil

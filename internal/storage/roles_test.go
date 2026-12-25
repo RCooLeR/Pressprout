@@ -113,7 +113,7 @@ func TestCustomRolesContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	var rawRole sql.NullString
-	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT role FROM site_users WHERE site_id=? AND user_id=?`),
+	if err := store.db.QueryRowContext(ctx, store.bind(`SELECT role FROM site_user_grants WHERE site_id=? AND user_id=? AND ordinal=0`),
 		store.id(contractSite), store.id(user)).Scan(&rawRole); err != nil || rawRole.Valid {
 		t.Fatalf("custom role must not read as a built-in: %+v, %v", rawRole, err)
 	}

@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 427
+const coreSchemaVersion = 438
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -436,6 +436,18 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "taxonomy_localizations", "garden_id", "binary(16)"
 	case 425:
 		table, column, expected = "taxonomy_slug_claims", "garden_id", "binary(16)"
+	case 428:
+		return migrationTableApplied(ctx, db, "site_user_grants", migration.sql)
+	case 429:
+		return migrationTableApplied(ctx, db, "site_user_grant_gardens", migration.sql)
+	case 430:
+		return migrationTableApplied(ctx, db, "site_user_grant_locales", migration.sql)
+	case 431:
+		return migrationTableApplied(ctx, db, "site_user_grant_types", migration.sql)
+	case 437:
+		table, column, expected = "site_user_grant_changes", "before_grants", "text"
+	case 438:
+		table, column, expected = "site_user_grant_changes", "after_grants", "text"
 	default:
 		return false, nil
 	}
@@ -573,6 +585,11 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_subgarden_taxonomy_terms":         {"taxonomy_terms WRITE", "taxonomy_terms WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy terms before downgrading"},
 	"-- require_no_subgarden_taxonomy_localizations": {"taxonomy_localizations WRITE", "taxonomy_localizations WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy localizations before downgrading"},
 	"-- require_no_subgarden_taxonomy_slug_claims":   {"taxonomy_slug_claims WRITE", "taxonomy_slug_claims WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy slug claims before downgrading"},
+	"-- require_single_legacy_grant": {
+		"site_users WRITE, site_user_grants READ, site_user_grant_locales READ, site_roles READ",
+		`site_users LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS grant_count, MIN(ordinal) AS min_ord, MAX(ordinal) AS max_ord, SUM(CASE WHEN all_gardens AND all_types AND ends_at IS NULL THEN 1 ELSE 0 END) AS legacy_ok, SUM(CASE WHEN all_locales THEN 1 ELSE 0 END) AS all_loc_ok FROM site_user_grants GROUP BY site_id, user_id) AS gsum ON gsum.site_id = site_users.site_id AND gsum.user_id = site_users.user_id LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS loc_count FROM site_user_grant_locales GROUP BY site_id, user_id) AS lsum ON lsum.site_id = site_users.site_id AND lsum.user_id = site_users.user_id WHERE site_users.erased_at IS NULL AND (COALESCE(gsum.grant_count, 0) <> 1 OR gsum.min_ord <> 0 OR gsum.max_ord <> 0 OR gsum.legacy_ok <> 1 OR (gsum.all_loc_ok = 1 AND COALESCE(lsum.loc_count, 0) <> 0) OR (gsum.all_loc_ok = 0 AND COALESCE(lsum.loc_count, 0) <> 1))`,
+		"accounts with multiple grants, no grants, garden/type limits, multiple languages or end dates cannot be downgraded",
+	},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

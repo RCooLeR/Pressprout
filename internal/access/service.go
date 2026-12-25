@@ -83,6 +83,7 @@ type Principal struct {
 	Role           Role
 	Locale         string
 	Capabilities   storage.RoleCapabilities
+	Grants         []storage.Grant
 	Access         storage.Access
 }
 
@@ -292,10 +293,10 @@ func (s *Service) Authenticate(ctx context.Context, siteID uuid.UUID, token stri
 	}
 	var acc storage.Access
 	if user.UserID != uuid.Nil && user.SiteID != uuid.Nil {
-		acc = (storage.UserGrant{Role: user.Role, Locale: user.Locale, Capabilities: user.Capabilities}).Access()
+		acc = user.UserGrant.Access()
 	}
 	return Principal{UserID: user.UserID, SiteID: user.SiteID, Username: user.Username,
-		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities, Access: acc}, nil
+		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities, Grants: user.Grants, Access: acc}, nil
 }
 
 // Revoke invalidates a bearer session, also for a desk sign-out. Agent

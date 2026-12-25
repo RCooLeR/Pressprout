@@ -55,7 +55,7 @@ func (s *Store) SEOOverview(ctx context.Context, scope EditorialScope, actor uui
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if clause, reachArgs := reach.where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -148,7 +148,7 @@ func (s *Store) seoQualityCounts(ctx context.Context, scope EditorialScope, acto
 		}
 		query := "SELECT f.rule,COUNT(*)" + qualityFindingJoins + " WHERE f.site_id=? AND c.trashed=FALSE AND f.state='open'"
 		args := []any{s.id(scope.SiteID)}
-		if clause, reachArgs := grant.Access().Reach(CapReadDraft).where("c"); clause != "" {
+		if clause, reachArgs := s.reachWhere(grant.Access().Reach(CapReadDraft), "c"); clause != "" {
 			query += " AND " + clause
 			args = append(args, reachArgs...)
 		}
@@ -156,7 +156,7 @@ func (s *Store) seoQualityCounts(ctx context.Context, scope EditorialScope, acto
 			query += " AND f.content_id=?"
 			args = append(args, s.id(scope.ContentID))
 		}
-		if clause, reachArgs := scope.effectiveReach().where("c"); clause != "" {
+		if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "c"); clause != "" {
 			query += " AND " + clause
 			args = append(args, reachArgs...)
 		}

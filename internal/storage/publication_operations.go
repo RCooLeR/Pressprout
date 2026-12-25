@@ -50,10 +50,10 @@ func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return PublicationAccess{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return PublicationAccess{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Item(CapPublish, Target{Locale: status.Locale}) {
+	if !grant.Item(CapPublish, status.Target()) {
 		return PublicationAccess{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {

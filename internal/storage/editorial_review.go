@@ -397,7 +397,7 @@ func (s *Store) editorialReviewScopedPage(in EditorialReviewQuery, reach Reach, 
 		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
 		WHERE r.site_id=? AND c.trashed=FALSE`
 	args := []any{s.id(in.SiteID)}
-	if clause, reachArgs := reach.where("c"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "c"); clause != "" {
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -454,11 +454,11 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 	if err != nil {
 		return err
 	}
+	var gardenID, typeID, owner uuid.UUID
 	var locale string
-	var owner uuid.UUID
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT c.locale,c.owner_id FROM content_items c
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT c.garden_id,c.locale,c.type_id,c.owner_id FROM content_items c
 		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
-		WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).Scan(&locale, &owner)
+		WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).Scan(&gardenID, &locale, &typeID, &owner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -466,15 +466,15 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 		return err
 	}
 	acc := grant.Access()
-	if !acc.Item(CapReadDraft, Target{Locale: locale}) || !acc.Item(CapContent, Target{Locale: locale}) {
+	target := Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: owner}
+	if !acc.Item(CapReadDraft, target) || !acc.Item(CapContent, target) {
 		return ErrReviewForbidden
 	}
-	holds, holdArgs := roleHoldsSQL(capPublish)
-	query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
+	holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, capPublish, false, s.now().UTC())
+	query := `SELECT u.user_id,u.username FROM site_users u
 		WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
-		  AND (u.locale='' OR u.locale=?)
 		  AND ` + holds
-	args := append([]any{s.id(site), s.id(actor), s.id(owner), locale}, holdArgs...)
+	args := append([]any{s.id(site), s.id(actor), s.id(owner)}, holdArgs...)
 	if after != uuid.Nil {
 		query += " AND u.user_id>?"
 		args = append(args, s.id(after))

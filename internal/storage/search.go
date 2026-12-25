@@ -303,7 +303,7 @@ func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit 
 		page += " AND kind.api_key=?"
 		args = append(args, scope.TypeKey)
 	}
-	if clause, reachArgs := scope.effectiveReach().where("active"); clause != "" {
+	if clause, reachArgs := s.reachWhere(scope.effectiveReach(), "active"); clause != "" {
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
