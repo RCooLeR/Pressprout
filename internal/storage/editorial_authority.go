@@ -90,6 +90,7 @@ type EditorialDraftResult struct {
 	CanEdit  bool
 	Status   ContentStatus
 	Snapshot Snapshot
+	Fields   []FieldDefinition
 	Release  EditorialRelease
 }
 
@@ -242,11 +243,20 @@ func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id
 		if oauth.grant.id != uuid.Nil && !oauth.grant.matchesDraft(current) {
 			return ErrEditorialCredentials
 		}
-		snap, err := s.readRevision(ctx, tx, id, current.TypeID, current.DraftRevision)
+		snap, defs, err := s.readRevisionWithSchema(ctx, tx, id, current.TypeID, current.DraftRevision)
 		if err != nil {
 			return err
 		}
+		if snap.SchemaVersion != schema {
+			defs, err = s.retainedSchema(ctx, tx, current.TypeID, schema)
+			if err != nil {
+				return err
+			}
+		}
 		result, err = s.editorialResult(ctx, tx, a, grant, key, oauth, expiry, current, schema, snap, true)
+		if err == nil {
+			result.Fields = defs
+		}
 		return err
 	})
 	if err != nil {

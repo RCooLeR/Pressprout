@@ -700,9 +700,17 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func problem(w http.ResponseWriter, status int, code, title string) {
+	problemWithDetails(w, status, code, title, nil)
+}
+
+func problemWithDetails(w http.ResponseWriter, status int, code, title string, details map[string]any) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]any{"type": "urn:pressprout:problem:" + code, "status": status, "title": title})
+	body := map[string]any{"type": "urn:pressprout:problem:" + code, "status": status, "title": title}
+	for k, v := range details {
+		body[k] = v
+	}
+	json.NewEncoder(w).Encode(body)
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
@@ -728,6 +736,24 @@ func failure(w http.ResponseWriter, err error) {
 	case errors.Is(err, storage.ErrSEOFieldsForbidden):
 		problem(w, 403, "seo-fields", "Changing SEO fields needs the SEO capability.")
 	case errors.Is(err, storage.ErrInvalid):
+		if fv, ok := errors.AsType[*storage.FieldValidationError](err); ok {
+			extra := map[string]any{"reason": fv.Reason}
+			if fv.ValueID != uuid.Nil {
+				extra["value_id"] = fv.ValueID
+			}
+			if fv.FieldID != uuid.Nil {
+				extra["field_id"] = fv.FieldID
+			}
+			if fv.FieldKey != "" {
+				extra["field_key"] = fv.FieldKey
+			}
+			title := fv.Reason
+			if fv.FieldKey != "" {
+				title = "field " + fv.FieldKey + ": " + fv.Reason
+			}
+			problemWithDetails(w, 422, "invalid", title, extra)
+			return
+		}
 		problem(w, 422, "invalid", "The submitted content is invalid.")
 	case errors.Is(err, storage.ErrNotFound):
 		problem(w, 404, "not-found", "The resource was not found.")

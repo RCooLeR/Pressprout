@@ -55,3 +55,24 @@ func TestConsentInputSchemaIsStrict(t *testing.T) {
 		t.Fatalf("setConsentSettings input schema: %v", problems)
 	}
 }
+
+func TestArticleToolSchemasAreStrict(t *testing.T) {
+	for name, rawSchema := range map[string]map[string]any{
+		"get_article":       articleReadSchema(true),
+		"get_saved_article": articleReadSchema(false),
+		"save_article":      articleSaveSchema(false),
+		"save_draft":        articleSaveSchema(true),
+	} {
+		raw, err := json.Marshal(rawSchema)
+		if err != nil {
+			t.Fatalf("%s marshal: %v", name, err)
+		}
+		var parsed any
+		if err := json.Unmarshal(raw, &parsed); err != nil {
+			t.Fatalf("%s unmarshal: %v", name, err)
+		}
+		if problems := strictSchemaProblems(parsed, name); len(problems) > 0 {
+			t.Fatalf("%s schema problems: %v", name, problems)
+		}
+	}
+}

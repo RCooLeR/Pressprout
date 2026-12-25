@@ -1,15 +1,48 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/editorialservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+type saveDraftRequest struct {
+	Title           *string                                           `json:"title"`
+	Slug            *string                                           `json:"slug"`
+	Body            json.RawMessage                                   `json:"body"`
+	Values          editorialservice.PatchValue[[]storage.FieldValue] `json:"values"`
+	SetValues       []editorialservice.SetFieldValue                  `json:"set_values"`
+	AddValues       []editorialservice.AddFieldValue                  `json:"add_values"`
+	RemoveValues    []uuid.UUID                                       `json:"remove_values"`
+	TermIDs         []uuid.UUID                                       `json:"term_ids"`
+	LayoutKey       *string                                           `json:"layout_key"`
+	FeaturedImage   content.FeaturedImageInput                        `json:"featured_image_version_id"`
+	ModuleOverrides map[string]*int64                                 `json:"module_overrides"`
+}
+
+func writeValuePatchProblem(w http.ResponseWriter, detail *editorialservice.ValuePatchError) {
+	extra := map[string]any{"reason": detail.Reason}
+	if detail.Pointer != "" {
+		extra["field"] = detail.Pointer
+	}
+	if detail.ValueID != uuid.Nil {
+		extra["value_id"] = detail.ValueID
+	}
+	if detail.FieldID != uuid.Nil {
+		extra["field_id"] = detail.FieldID
+	}
+	if detail.FieldKey != "" {
+		extra["field_key"] = detail.FieldKey
+	}
+	problemWithDetails(w, 422, "invalid", detail.Error(), extra)
+}
 
 // Private draft HEAD responses never release an encoded body, including errors.
 type editorialHeadWriter struct{ http.ResponseWriter }
@@ -55,6 +88,39 @@ func (a *API) releaseDraft(w http.ResponseWriter, r *http.Request, result storag
 		_, _ = w.Write(body)
 	}
 	a.notePersonalKeyUse(r, result.Release)
+}
+
+func (a *API) releasePatchReceipt(w http.ResponseWriter, r *http.Request, saved storage.EditorialDraftResult, summary editorialservice.ValuePatchSummary) {
+	if r.Method == http.MethodHead {
+		w = editorialHeadWriter{w}
+	}
+	receipt := editorialservice.PatchReceipt{
+		ContentID:     saved.Status.ContentID,
+		TypeID:        saved.Status.TypeID,
+		Locale:        saved.Status.Locale,
+		Version:       saved.Status.Version,
+		DraftRevision: saved.Snapshot.Revision,
+		ETag:          versionTag(saved.Status.Version),
+		UpdatedValues: summary.UpdatedValues,
+		AddedValues:   summary.AddedValues,
+	}
+	if summary.HasRemovals || summary.RemovedCount > 0 {
+		n := summary.RemovedCount
+		receipt.RemovedCount = &n
+	}
+	body, err := (editorialservice.Service{Store: a.store}).EncodePayloadAndFence(r.Context(), saved.Release, receipt)
+	if err != nil {
+		editorialAuthorityFailure(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("ETag", versionTag(saved.Status.Version))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+	a.notePersonalKeyUse(r, saved.Release)
 }
 
 func (a *API) sessionDraft(w http.ResponseWriter, r *http.Request, p access.Principal) {
@@ -104,9 +170,91 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 	if !condition(w, r, current.Status.Version) {
 		return
 	}
-	var in draft
-	if !decode(w, r, &in, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
+	var req saveDraftRequest
+	if !decode(w, r, &req, storage.MaxFieldsDocumentBytes+storage.MaxJSONBytes+(1<<20)) {
 		return
+	}
+	patch := editorialservice.ValuePatch{
+		SetValues:    req.SetValues,
+		AddValues:    req.AddValues,
+		RemoveValues: req.RemoveValues,
+	}
+	var in draft
+	var patchResult *editorialservice.ValuePatchResult
+	if patch.Present() {
+		if req.Values.Set {
+			if fenceErr := a.store.FenceEditorialDraftRelease(r.Context(), current.Release); fenceErr != nil {
+				editorialAuthorityFailure(w, fenceErr)
+				return
+			}
+			writeValuePatchProblem(w, &editorialservice.ValuePatchError{
+				Pointer: "/values",
+				Reason:  "cannot combine values with set_values, add_values, or remove_values",
+			})
+			return
+		}
+		res, patchErr := editorialservice.ApplyValuePatch(current.Fields, current.Snapshot.Values, patch, "")
+		if patchErr != nil {
+			if fenceErr := a.store.FenceEditorialDraftRelease(r.Context(), current.Release); fenceErr != nil {
+				editorialAuthorityFailure(w, fenceErr)
+				return
+			}
+			if detail, ok := errors.AsType[*editorialservice.ValuePatchError](patchErr); ok {
+				writeValuePatchProblem(w, detail)
+				return
+			}
+			editorialAuthorityFailure(w, patchErr)
+			return
+		}
+		patchResult = &res
+		title := current.Snapshot.Title
+		if req.Title != nil {
+			title = *req.Title
+		}
+		slug := current.Snapshot.Slug
+		if req.Slug != nil {
+			slug = *req.Slug
+		}
+		body := current.Snapshot.Body
+		if len(req.Body) > 0 {
+			body = req.Body
+		}
+		in = draft{
+			DraftFields: editorialservice.DraftFields{
+				Title:           title,
+				Slug:            slug,
+				Body:            body,
+				Values:          res.Values,
+				TermIDs:         req.TermIDs,
+				FeaturedImage:   req.FeaturedImage,
+				ModuleOverrides: req.ModuleOverrides,
+			},
+			LayoutKey: req.LayoutKey,
+		}
+	} else {
+		var title, slug string
+		if req.Title != nil {
+			title = *req.Title
+		}
+		if req.Slug != nil {
+			slug = *req.Slug
+		}
+		var values []storage.FieldValue
+		if req.Values.Valid {
+			values = req.Values.Value
+		}
+		in = draft{
+			DraftFields: editorialservice.DraftFields{
+				Title:           title,
+				Slug:            slug,
+				Body:            req.Body,
+				Values:          values,
+				TermIDs:         req.TermIDs,
+				FeaturedImage:   req.FeaturedImage,
+				ModuleOverrides: req.ModuleOverrides,
+			},
+			LayoutKey: req.LayoutKey,
+		}
 	}
 	saved, err := service.Save(r.Context(), authority, current, in)
 	if errors.Is(err, editorialservice.ErrInvalidLayout) {
@@ -128,7 +276,17 @@ func (a *API) authorityDraft(w http.ResponseWriter, r *http.Request, authority s
 				return
 			}
 		}
+		if patchResult != nil {
+			if detail := patchResult.MapFieldValidationError(err); detail != nil {
+				writeValuePatchProblem(w, detail)
+				return
+			}
+		}
 		editorialAuthorityFailure(w, err)
+		return
+	}
+	if patchResult != nil {
+		a.releasePatchReceipt(w, r, saved, patchResult.Summary)
 		return
 	}
 	a.releaseDraft(w, r, saved)
