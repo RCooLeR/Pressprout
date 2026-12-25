@@ -612,13 +612,14 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 	if _, typed := h.collections.(typedCollectionReader); typed && !structured && page.TypeLabel != "" && page.TypeNamespace != "" && page.TypeKey != "" {
 		typeURL := collectionURL(h.origin, page.Locale, "archive/"+page.TypeNamespace+"/"+page.TypeKey)
 		// A moved archive links to its slug; a type without an archive has no step.
-		if resolver, ok := h.collections.(typeArchiveResolver); ok {
-			archive, err := resolver.TypeArchive(ctx, h.siteID, page.TypeID)
+		if archive, hasResolver, err := h.typeArchive(ctx, page.TypeID); hasResolver {
 			if err != nil && !errors.Is(err, storage.ErrNotFound) {
 				return nil, err
 			}
 			if err == nil {
-				if !layoutLoaded {
+				if p, pErr := h.addressPolicy(ctx); pErr == nil {
+					policy = p
+				} else if !layoutLoaded {
 					layout, err = h.languages(ctx)
 					if err != nil {
 						return nil, err

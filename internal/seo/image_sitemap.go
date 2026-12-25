@@ -48,7 +48,7 @@ func (d Discovery) imageIndex(ctx context.Context, w http.ResponseWriter, r *htt
 		d.writeImageSitemap(ctx, w, r, nil)
 		return
 	}
-	d.writeIndex(w, r, anchors, imageShardPrefix)
+	d.writeIndex(ctx, w, r, anchors, imageShardPrefix)
 }
 
 func (d Discovery) imageShard(ctx context.Context, w http.ResponseWriter, r *http.Request, start, end uuid.UUID) {

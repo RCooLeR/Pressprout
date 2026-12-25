@@ -27,7 +27,11 @@ func (a *API) authorityPublication(w http.ResponseWriter, r *http.Request, autho
 	if !condition(w, r, current.Status.Version) {
 		return
 	}
-	input := storage.PublicationOperationInput{ContentID: id, ExpectedVersion: current.Status.Version, HostID: a.hostID}
+	hostID := a.hostID
+	if current.Status.GardenID != uuid.Nil {
+		hostID = current.Status.GardenID
+	}
+	input := storage.PublicationOperationInput{ContentID: id, ExpectedVersion: current.Status.Version, HostID: hostID}
 	if op == "publish" {
 		var body struct {
 			Revision   int64  `json:"revision"`

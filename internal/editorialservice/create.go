@@ -14,8 +14,9 @@ const CreateBodyLimit = storage.MaxFieldsDocumentBytes + storage.MaxJSONBytes + 
 
 type CreateDraft struct {
 	Draft
-	TypeID uuid.UUID `json:"type_id"`
-	Locale string    `json:"locale"`
+	GardenID uuid.UUID `json:"garden_id,omitempty"`
+	TypeID   uuid.UUID `json:"type_id"`
+	Locale   string    `json:"locale"`
 }
 
 // EmptyBody is the body of a new draft created without one.
@@ -66,7 +67,7 @@ func (s Service) Create(ctx context.Context, authority storage.OperationAuthorit
 			return storage.DraftCreationResult{}, ErrInvalidLayout
 		}
 	}
-	return s.Store.CreateEditorialDraft(ctx, authority, storage.EditorialDraftCreation{TypeID: in.TypeID, Locale: locale,
+	return s.Store.CreateEditorialDraft(ctx, authority, storage.EditorialDraftCreation{GardenID: in.GardenID, TypeID: in.TypeID, Locale: locale,
 		EditorialDraftChange: storage.EditorialDraftChange{Title: in.Title, Slug: in.Slug, Body: in.Body, Values: in.Values, TermIDs: in.TermIDs,
 			LayoutKey: in.LayoutKey, FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides}})
 }

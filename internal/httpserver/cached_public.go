@@ -24,6 +24,19 @@ var (
 	errModuleBlockRead     = errors.New("module block eligibility lookup failed")
 )
 
+// SharedHTMLCache holds a process-wide HTML cache shared across all gardens of a site.
+type SharedHTMLCache struct {
+	inner *htmlCache
+}
+
+// NewSharedHTMLCache validates options and allocates a shared HTML cache.
+func NewSharedHTMLCache(options PublicCacheOptions) (*SharedHTMLCache, error) {
+	if err := options.Validate(); err != nil {
+		return nil, err
+	}
+	return &SharedHTMLCache{inner: newHTMLCache(options)}, nil
+}
+
 // PublicCacheOptions configures the per-instance cache and opt-in tracing.
 type PublicCacheOptions struct {
 	PublicPageOptions
@@ -33,6 +46,8 @@ type PublicCacheOptions struct {
 	Epoch                               string
 	// CurrentTheme resolves the active release for HTML collection requests.
 	CurrentTheme func(context.Context) (*rendering.Renderer, error)
+	// SharedCache, when non-nil, shares one cache instance across gardens of a site.
+	SharedCache *SharedHTMLCache
 }
 
 // Validate checks the per-process settings before a serving process starts.
@@ -98,9 +113,13 @@ func newCachedPublic(siteID, hostID uuid.UUID, origin string, reader renderReade
 			return nil, err
 		}
 	}
+	cache := newHTMLCache(options)
+	if options.SharedCache != nil && options.SharedCache.inner != nil {
+		cache = options.SharedCache.inner
+	}
 	h.cached = &cachedPublic{
 		reader: reader, theme: theme, opts: options,
-		cache: newHTMLCache(options),
+		cache: cache,
 	}
 	return h, nil
 }

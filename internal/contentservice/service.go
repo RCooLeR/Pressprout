@@ -17,8 +17,9 @@ const ResponseLimit = storage.ContentCollectionResponseLimit
 var ErrResponseTooLarge = storage.ErrContentCollectionTooLarge
 
 type Service struct {
-	Store  *storage.Store
-	HostID uuid.UUID
+	Store    *storage.Store
+	HostID   uuid.UUID
+	GardenID uuid.UUID
 }
 type KeysetPage struct {
 	Items []storage.EditorialItem `json:"items"`
@@ -62,6 +63,7 @@ func (s Service) List(ctx context.Context, a storage.OperationAuthority, raw str
 		return ListResult{}, err
 	}
 	scope, visible := applyScope(authority, q.FiltersQuery)
+	scope.GardenID = s.GardenID
 	result := ListResult{Release: authority.Release}
 	if q.Numbered {
 		data := storage.ContentLibraryPage{Items: []storage.ContentLibraryItem{}}
@@ -114,6 +116,7 @@ func (s Service) Filters(ctx context.Context, a storage.OperationAuthority, raw 
 		return FilterResult{}, err
 	}
 	scope, visible := applyScope(authority, q)
+	scope.GardenID = s.GardenID
 	data := storage.ContentLibraryFilters{Authors: []storage.LibraryAuthor{}, Months: []string{}, Locales: []string{}, Categories: []storage.LibraryCategory{}}
 	if visible {
 		data, err = s.Store.ContentLibraryFilterPage(ctx, scope, authority.ActorID, authority.CanPublish, q.FilterAfter)

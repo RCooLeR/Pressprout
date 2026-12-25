@@ -21,6 +21,48 @@ type typeArchiveResolver interface {
 	TypeArchiveBySlug(context.Context, uuid.UUID, string) (storage.TypeArchive, error)
 }
 
+type gardenTypeArchiveResolver interface {
+	TypeArchiveForGarden(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (storage.TypeArchive, error)
+	TypeArchiveByKeyForGarden(context.Context, uuid.UUID, uuid.UUID, string, string) (storage.TypeArchive, error)
+	TypeArchiveBySlugForGarden(context.Context, uuid.UUID, uuid.UUID, string) (storage.TypeArchive, error)
+}
+
+func (h *publicHandler) typeArchive(ctx context.Context, typeID uuid.UUID) (storage.TypeArchive, bool, error) {
+	if r, ok := h.collections.(gardenTypeArchiveResolver); ok {
+		a, err := r.TypeArchiveForGarden(ctx, h.siteID, h.hostID, typeID)
+		return a, true, err
+	}
+	if r, ok := h.collections.(typeArchiveResolver); ok {
+		a, err := r.TypeArchive(ctx, h.siteID, typeID)
+		return a, true, err
+	}
+	return storage.TypeArchive{}, false, nil
+}
+
+func (h *publicHandler) typeArchiveByKey(ctx context.Context, namespace, key string) (storage.TypeArchive, bool, error) {
+	if r, ok := h.collections.(gardenTypeArchiveResolver); ok {
+		a, err := r.TypeArchiveByKeyForGarden(ctx, h.siteID, h.hostID, namespace, key)
+		return a, true, err
+	}
+	if r, ok := h.collections.(typeArchiveResolver); ok {
+		a, err := r.TypeArchiveByKey(ctx, h.siteID, namespace, key)
+		return a, true, err
+	}
+	return storage.TypeArchive{}, false, nil
+}
+
+func (h *publicHandler) typeArchiveBySlug(ctx context.Context, slug string) (storage.TypeArchive, bool, error) {
+	if r, ok := h.collections.(gardenTypeArchiveResolver); ok {
+		a, err := r.TypeArchiveBySlugForGarden(ctx, h.siteID, h.hostID, slug)
+		return a, true, err
+	}
+	if r, ok := h.collections.(typeArchiveResolver); ok {
+		a, err := r.TypeArchiveBySlug(ctx, h.siteID, slug)
+		return a, true, err
+	}
+	return storage.TypeArchive{}, false, nil
+}
+
 // typeArchiveURL is the absolute address of a type's archive in locale, or "" when the type
 // has no public archive. A slug lives at /{slug} in the host's default language and at
 // /{locale-or-code}/{slug} in the others, with trailing slash according to policy.
@@ -29,7 +71,7 @@ func typeArchiveURL(origin url.URL, policy address.Policy, locale string, archiv
 		return ""
 	}
 	if archive.Slug == "" {
-		return collectionURL(origin, locale, "archive/"+archive.Namespace+"/"+archive.Key)
+		return gardenCollectionURL(origin, policy, locale, "archive/"+archive.Namespace+"/"+archive.Key)
 	}
 	return languageURL(origin, policy, locale, "/"+archive.Slug)
 }
@@ -52,10 +94,14 @@ func redirectToArchive(w http.ResponseWriter, r *http.Request, target string) {
 // or a redirect from a slug it used before. Comparing canonical escaped paths directly fixes W1
 // so non-Latin archive slugs serve 200 instead of redirecting to themselves.
 func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
-	resolver, ok := h.collections.(typeArchiveResolver)
 	typedReader, typed := h.collections.(typedCollectionReader)
-	if !ok || !typed {
+	if !typed {
 		return false
+	}
+	if _, hasGarden := h.collections.(gardenTypeArchiveResolver); !hasGarden {
+		if _, hasLegacy := h.collections.(typeArchiveResolver); !hasLegacy {
+			return false
+		}
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
@@ -80,7 +126,7 @@ func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request,
 	if slug == "" {
 		return false
 	}
-	archive, err := resolver.TypeArchiveBySlug(ctx, h.siteID, slug)
+	archive, _, err := h.typeArchiveBySlug(ctx, slug)
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
 		return false
@@ -93,7 +139,7 @@ func (h *publicHandler) serveSlugArchive(w http.ResponseWriter, r *http.Request,
 	targetURL, targetOK := policy.PublicLanguageURL(h.origin, locale, "/"+archive.Slug)
 	if archive.Slug == "" {
 		// Type archive has moved back to default /_pressprout/ URL.
-		target := collectionURL(h.origin, locale, "archive/"+archive.Namespace+"/"+archive.Key)
+		target := gardenCollectionURL(h.origin, policy, locale, "archive/"+archive.Namespace+"/"+archive.Key)
 		redirectToArchive(w, r, target)
 		return true
 	}

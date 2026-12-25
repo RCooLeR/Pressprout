@@ -11672,6 +11672,199 @@
         }
       }
     },
+    "/gardens": {
+      "get": {
+        "operationId": "listGardens",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List gardens configured for this site",
+        "responses": {
+          "200": {"description": "Gardens list"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "createGarden",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Create a new sub-garden inside this site",
+        "parameters": [{"$ref": "#/components/parameters/origin"}],
+        "responses": {
+          "201": {"description": "Created garden"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/gardens/{id}": {
+      "put": {
+        "operationId": "updateGarden",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin", "body_version"],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Update a garden's name, address, style, state, or allowed content types",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/origin"}
+        ],
+        "responses": {
+          "200": {"description": "Updated garden"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "deleteGarden",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Delete an empty non-main garden",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/origin"}
+        ],
+        "responses": {
+          "204": {"description": "Garden deleted"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/gardens/{id}/former-addresses": {
+      "delete": {
+        "operationId": "deleteGardenFormerAddress",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Remove a retired former garden address",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/origin"}
+        ],
+        "responses": {
+          "204": {"description": "Former address removed"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/gardens/{id}/archives": {
+      "get": {
+        "operationId": "listGardenArchives",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["read"],
+          "preconditions": [],
+          "replay": "read_again",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "List per-garden content type archive settings",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {"description": "Garden archive settings"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/gardens/{id}/archives/{type_id}": {
+      "put": {
+        "operationId": "saveGardenArchive",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": ["state_write"],
+          "preconditions": ["admin_origin"],
+          "replay": "no_general_guarantee",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },
+        "summary": "Save per-garden archive settings for a content type",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "type_id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/origin"}
+        ],
+        "responses": {
+          "200": {"description": "Saved garden archive setting"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
     "/site/general": {
       "get": {
         "operationId": "getGeneralSettings",

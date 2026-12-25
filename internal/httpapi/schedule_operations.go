@@ -81,7 +81,11 @@ func (a *API) authoritySchedule(w http.ResponseWriter, r *http.Request, authorit
 		}
 		generation = body.ExpectedGeneration
 	}
-	result, err := a.store.WriteScheduleOperation(r.Context(), authority, op, id, input.Storage(a.hostID, current.Publication.Status.Version), generation)
+	hostID := a.hostID
+	if current.Publication.Status.GardenID != uuid.Nil {
+		hostID = current.Publication.Status.GardenID
+	}
+	result, err := a.store.WriteScheduleOperation(r.Context(), authority, op, id, input.Storage(hostID, current.Publication.Status.Version), generation)
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		scheduleUnknown(w)
 		return

@@ -86,7 +86,7 @@ func (d Discovery) newsIndex(ctx context.Context, w http.ResponseWriter, r *http
 		writeXML(w, r, newsURLs{XMLNS: xmlns, NewsNS: newsXMLNS})
 		return
 	}
-	d.writeIndex(w, r, anchors, newsShardPrefix)
+	d.writeIndex(ctx, w, r, anchors, newsShardPrefix)
 }
 
 func (d Discovery) newsShard(ctx context.Context, w http.ResponseWriter, r *http.Request, start, end uuid.UUID) {

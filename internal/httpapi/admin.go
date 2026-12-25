@@ -244,6 +244,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/site/announcements", api.auth(api.announcements))
 	api.mux.HandleFunc("PUT /api/v1/site/announcements", api.auth(api.announcements))
 	api.registerPermalinkSettings()
+	api.registerGardens()
 	api.importJobs = c.ImportJobs
 	if len(c.DownloadGrantKey) > 0 {
 		if len(c.DownloadGrantKey) < 32 || len(c.DownloadGrantKey) > 256 {
@@ -952,6 +953,9 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	info["max_terms_per_revision"] = storage.MaxTermsPerRevision
 	info["max_library_offset"] = storage.MaxLibraryOffset
 	info["site_languages"] = a.siteLanguagesInfo(r)
+	if gardens := a.gardensSessionInfo(r); len(gardens) > 0 {
+		info["gardens"] = gardens
+	}
 	info["max_schema_transfer_bytes"] = storage.MaxSchemaTransferBytes
 	info["max_field_group_transfer_bytes"] = storage.MaxFieldGroupTransferBytes
 	if p.Access.Anywhere(access.ReadDraft) {
