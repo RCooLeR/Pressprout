@@ -1844,7 +1844,14 @@
     "Complete the pending review before changing the owner.": "پیش از تغییر مالک، بازبینی معلق را کامل کنید.",
     "This account already owns the article.": "این حساب از قبل مالک مقاله است.",
     "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. برای مشاهده مطالب آن، یک نوع انتخاب کنید."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. برای مشاهده مطالب آن، یک نوع انتخاب کنید.",
+    "1 article was already live.": "۱ مطلب از قبل منتشر شده بود.",
+    "{count} articles were already live.": "{count} مطلب از قبل منتشر شده بودند.",
+    "1 article was already live; its unpublished changes are still waiting.": "۱ مطلب از قبل منتشر شده بود؛ تغییرات منتشرنشده آن همچنان در انتظار است.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} مطلب از قبل منتشر شده بودند؛ تغییرات منتشرنشده آن‌ها همچنان در انتظار است.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مطلب از قبل منتشر شده بودند ({waiting} مورد با تغییرات منتشرنشده همچنان در انتظار است).",
+    "Publish unpublished changes": "انتشار تغییرات منتشرنشده",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "جدیدترین پیش‌نویس مطالب منتشرشده انتخاب‌شده را که تغییرات منتشرنشده دارند نیز منتشر کنید."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",

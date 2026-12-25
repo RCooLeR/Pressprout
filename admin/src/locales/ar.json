@@ -1864,7 +1864,14 @@
     "Complete the pending review before changing the owner.": "أكمل المراجعة المعلقة قبل تغيير المالك.",
     "This account already owns the article.": "هذا الحساب يملك المقالة بالفعل.",
     "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر نوعاً لعرض مقالاته."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر نوعاً لعرض مقالاته.",
+    "1 article was already live.": "مقالة واحدة منشورة بالفعل.",
+    "{count} articles were already live.": "{count} مقالات منشورة بالفعل.",
+    "1 article was already live; its unpublished changes are still waiting.": "مقالة واحدة منشورة بالفعل؛ تغييراتها غير المنشورة لا تزال بانتظار النشر.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} مقالات منشورة بالفعل؛ تغييراتها غير المنشورة لا تزال بانتظار النشر.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مقالات منشورة بالفعل ({waiting} منها بتغييرات غير منشورة لا تزال بانتظار النشر).",
+    "Publish unpublished changes": "نشر التغييرات غير المنشورة",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",

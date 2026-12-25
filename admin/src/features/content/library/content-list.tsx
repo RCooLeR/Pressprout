@@ -15,8 +15,8 @@ import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
-import type {ActionResult, StatusTarget} from "./library-actions";
+import {conflictMessage, formatStatusOutcome, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
+import type {ActionResult, StatusOptions, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
 import {articleTitle, libraryColumns, optionalLibraryColumns} from "./library-columns";
@@ -275,7 +275,7 @@ export function ContentList(props: ContentListProps) {
     else if (action === "transfer" || action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
   };
   const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
-  const applyStatus = (target: StatusTarget) => void run("status", () => setArticleStatus(selectedItems, target, paths));
+  const applyStatus = (target: StatusTarget, options?: StatusOptions) => void run("status", () => setArticleStatus(selectedItems, target, paths, options));
   // The dialog stays open, showing progress, until every chosen article is done.
   const confirmPurge = () => {
     const chosen = purging ?? [];
@@ -372,6 +372,7 @@ export function ContentList(props: ContentListProps) {
     field("{label} allows at most {count}.", {label: workspace("Categories and tags"), count: session.max_terms_per_revision}) :
     [conflictMessage, pendingMessage, skippedMessage, ...ownershipMessages].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
+    if (current.action === "status") return formatStatusOutcome(current, t);
     const count = current.done.length;
     switch (current.action) {
     case "trash": return count === 1 ? t("Article moved to Trash.") : t("{count} articles moved to Trash.", {count});
@@ -410,7 +411,8 @@ export function ContentList(props: ContentListProps) {
         <p>{displayedArticleCount(locale, lastPage * perPage)} / {new Intl.NumberFormat(locale).format(total)}</p>
         {filterBar && <button type="button" className="rc-button" onClick={() => filterBarRef.current?.querySelector("select")?.focus()}>{t("Filter articles")}</button>}
       </Notice>}
-      {outcome && outcome.done.length > 0 && <Notice tone="success" onDismiss={() => setOutcome({...outcome, done: []})} dismissLabel={labels.dismiss}>
+      {outcome && (outcome.done.length > 0 || (outcome.unchanged?.length ?? 0) > 0) &&
+        <Notice tone={outcome.done.length > 0 ? "success" : "info"} onDismiss={() => setOutcome({...outcome, done: [], unchanged: []})} dismissLabel={labels.dismiss}>
         <p>{successText(outcome)}</p>
         {outcome.action === "trash" && can(session, "publish") && <button type="button" className="rc-button" disabled={busy}
           onClick={() => void run("restore", () => restoreArticles(outcome.done))}>{t(outcome.done.length === 1 ? "Restore as draft" : "Restore as drafts")}</button>}

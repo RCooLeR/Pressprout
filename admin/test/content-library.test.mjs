@@ -10,7 +10,7 @@ async function load() {
       contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
       export * from './features/content/library/library-query';
         export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath, loadLibraryFilters} from './features/content/library/library-api';
-        export {failureReason, conflictMessage, quickEditArticle, setArticleStatus, skippedMessage, retagDrafts, termLimitMessage} from './features/content/library/library-actions';
+        export {failureReason, conflictMessage, formatStatusOutcome, quickEditArticle, setArticleStatus, skippedMessage, retagDrafts, termLimitMessage} from './features/content/library/library-actions';
         export {planTags} from './taxonomy-values';
         export {listPrivateGroups} from './features/types/types-api';
         export {loadAllReleases} from './features/themes/themes-api';
@@ -231,4 +231,49 @@ test("bulk Private skips listed and newly scheduled rows through publication tim
   assert.deepEqual([...live], [["clear", "private"]]);
   for (const key of queued) live.set(key, "public");
   assert.deepEqual(result.done.map(item => [item.content_id, live.get(item.content_id)]), [["clear", "private"]]);
+});
+
+test("bulk status separates changed, unchanged and failed articles and optionally publishes unpublished changes", async t => {
+  const {setArticleStatus, formatStatusOutcome, libraryMessages, translateMessage} = await load();
+  const translate = (key, values) => translateMessage("en", libraryMessages, key, values);
+  const notLive = {content_id:"draft-1", title:"Fresh draft", locale:"en", slug:"fresh", version:1, draft_revision:1};
+  const liveClean = {content_id:"live-1", title:"Clean live", locale:"en", slug:"clean", version:2, draft_revision:1, published_revision:1, visibility:"public", path:"/clean"};
+  const liveAhead = {content_id:"live-2", title:"Ahead live", locale:"en", slug:"ahead", version:3, draft_revision:2, published_revision:1, visibility:"public", path:"/ahead"};
+  const refused = {content_id:"refused-1", title:"Refused", locale:"en", slug:"refused", version:1, draft_revision:1};
+  const posts = [];
+  t.mock.method(globalThis, "fetch", async (path, {body}) => {
+    const parsed = JSON.parse(body);
+    posts.push({path, revision:parsed.revision, visibility:parsed.visibility});
+    if (path.includes("/refused-1/")) return Response.json({title:"Publish refused"}, {status:403});
+    return Response.json({version:9});
+  });
+
+  // Safe default: only the unpublished draft is sent; live articles stay untouched and are reported accurately.
+  const safe = await setArticleStatus([notLive, liveClean, liveAhead, refused], "published", {types:[]});
+  assert.deepEqual(safe.done.map(item => item.content_id), ["draft-1"]);
+  assert.deepEqual(safe.unchanged.map(item => item.content_id), ["live-1", "live-2"]);
+  assert.deepEqual(safe.failed.map(entry => [entry.item.content_id, entry.reason]), [["refused-1", "Publish refused"]]);
+  assert.deepEqual(posts, [{path:"/api/v1/content/draft-1/publication", revision:1, visibility:"public"},
+    {path:"/api/v1/content/refused-1/publication", revision:1, visibility:"public"}]);
+  assert.equal(formatStatusOutcome(safe, translate),
+    "“Fresh draft” updated. 2 articles were already live (1 with unpublished changes still waiting).");
+
+  // Only already-live articles with waiting drafts: zero requests, accurate message.
+  posts.length = 0;
+  const onlyWaiting = await setArticleStatus([liveAhead, {...liveAhead, content_id:"live-3"}], "published", {types:[]});
+  assert.equal(posts.length, 0);
+  assert.equal(onlyWaiting.done.length, 0);
+  assert.equal(formatStatusOutcome(onlyWaiting, translate),
+    "2 articles were already live; their unpublished changes are still waiting.");
+
+  // Explicit opt-in: publishes the latest draft of live articles with unpublished changes, still leaves clean live untouched.
+  const optedIn = await setArticleStatus([notLive, liveClean, liveAhead, refused], "published", {types:[]}, {publishUnpublished:true});
+  assert.deepEqual(optedIn.done.map(item => item.content_id), ["draft-1", "live-2"]);
+  assert.deepEqual(optedIn.unchanged.map(item => item.content_id), ["live-1"]);
+  assert.deepEqual(posts, [
+    {path:"/api/v1/content/draft-1/publication", revision:1, visibility:"public"},
+    {path:"/api/v1/content/live-2/publication", revision:2, visibility:"public"},
+    {path:"/api/v1/content/refused-1/publication", revision:1, visibility:"public"},
+  ]);
+  assert.equal(formatStatusOutcome(optedIn, translate), "2 articles updated. 1 article was already live.");
 });

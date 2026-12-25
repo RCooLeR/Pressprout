@@ -1839,7 +1839,14 @@
     "Complete the pending review before changing the owner.": "ตรวจสอบรายการที่ค้างอยู่ให้เสร็จก่อนเปลี่ยนเจ้าของ",
     "This account already owns the article.": "บัญชีนี้เป็นเจ้าของบทความอยู่แล้ว",
     "Check that the new owner can edit content in this language.": "ตรวจสอบว่าเจ้าของใหม่แก้ไขเนื้อหาในภาษานี้ได้",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทเพื่อดูบทความ"
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทเพื่อดูบทความ",
+    "1 article was already live.": "มี 1 บทความที่เผยแพร่อยู่แล้ว",
+    "{count} articles were already live.": "มี {count} บทความที่เผยแพร่อยู่แล้ว",
+    "1 article was already live; its unpublished changes are still waiting.": "มี 1 บทความที่เผยแพร่อยู่แล้ว การเปลี่ยนแปลงที่ยังไม่เผยแพร่ยังคงรออยู่",
+    "{count} articles were already live; their unpublished changes are still waiting.": "มี {count} บทความที่เผยแพร่อยู่แล้ว การเปลี่ยนแปลงที่ยังไม่เผยแพร่ยังคงรออยู่",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "มี {count} บทความที่เผยแพร่อยู่แล้ว ({waiting} รายการมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่รออยู่)",
+    "Publish unpublished changes": "เผยแพร่การเปลี่ยนแปลงที่ยังไม่เผยแพร่",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "เผยแพร่ฉบับร่างล่าสุดของบทความที่เผยแพร่อยู่แล้วซึ่งเลือกไว้และมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่ด้วย"
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",

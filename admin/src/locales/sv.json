@@ -1844,7 +1844,14 @@
     "Complete the pending review before changing the owner.": "Slutför den väntande granskningen innan du byter ägare.",
     "This account already owns the article.": "Kontot äger redan artikeln.",
     "Check that the new owner can edit content in this language.": "Kontrollera att den nya ägaren kan redigera innehåll på det här språket.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Fler än en innehållstyp använder “{key}”. Välj en typ för att visa dess artiklar."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Fler än en innehållstyp använder “{key}”. Välj en typ för att visa dess artiklar.",
+    "1 article was already live.": "1 artikel var redan publicerad.",
+    "{count} articles were already live.": "{count} artiklar var redan publicerade.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artikel var redan publicerad; dess opublicerade ändringar väntar fortfarande.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artiklar var redan publicerade; deras opublicerade ändringar väntar fortfarande.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artiklar var redan publicerade ({waiting} med opublicerade ändringar väntar fortfarande).",
+    "Publish unpublished changes": "Publicera opublicerade ändringar",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publicera även det senaste utkastet för valda publicerade artiklar som har opublicerade ändringar."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Radera permanent",

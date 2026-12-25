@@ -1768,7 +1768,14 @@
     "Complete the pending review before changing the owner.": "Fullfør den ventende gjennomgangen før du bytter eier.",
     "This account already owns the article.": "Denne kontoen eier allerede artikkelen.",
     "Check that the new owner can edit content in this language.": "Kontroller at den nye eieren kan redigere innhold på dette språket.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mer enn én innholdstype bruker «{key}». Velg en type for å vise artiklene."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mer enn én innholdstype bruker «{key}». Velg en type for å vise artiklene.",
+    "1 article was already live.": "1 artikkel var allerede publisert.",
+    "{count} articles were already live.": "{count} artikler var allerede publisert.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artikkel var allerede publisert; upubliserte endringer venter fortsatt.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artikler var allerede publisert; upubliserte endringer venter fortsatt.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikler var allerede publisert ({waiting} med upubliserte endringer venter fortsatt).",
+    "Publish unpublished changes": "Publiser upubliserte endringer",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publiser også det siste utkastet for valgte publiserte artikler som har upubliserte endringer."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",

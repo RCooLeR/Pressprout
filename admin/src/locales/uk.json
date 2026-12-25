@@ -1493,7 +1493,14 @@
     "Complete the pending review before changing the owner.": "Завершіть поточну перевірку, перш ніж змінювати власника.",
     "This account already owns the article.": "Цей обліковий запис уже є власником статті.",
     "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Кілька типів вмісту використовують «{key}». Оберіть тип, щоб переглянути його статті."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Кілька типів вмісту використовують «{key}». Оберіть тип, щоб переглянути його статті.",
+    "1 article was already live.": "1 стаття вже була опублікована.",
+    "{count} articles were already live.": "{count} статей вже були опубліковані.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 стаття вже була опублікована; її неопубліковані зміни все ще чекають.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} статей вже були опубліковані; їхні неопубліковані зміни все ще чекають.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статей вже були опубліковані ({waiting} із неопублікованими змінами все ще чекають).",
+    "Publish unpublished changes": "Опублікувати неопубліковані зміни",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
