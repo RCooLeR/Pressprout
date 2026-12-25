@@ -27,6 +27,10 @@ func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.
 		problem(w, http.StatusForbidden, "forbidden", "Prefix redirects require a site-wide operator grant.")
 		return
 	}
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
 	switch r.Method {
 	case http.MethodPut:
@@ -47,7 +51,7 @@ func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.
 			problem(w, http.StatusUnprocessableEntity, "redirect-status", "Choose status 301, 302, 307, or 308.")
 			return
 		}
-		rule, err := a.store.SetPatternRedirect(ctx, a.siteID, a.hostID, input.ExpectedVersion,
+		rule, err := a.store.SetPatternRedirect(ctx, a.siteID, hostID, input.ExpectedVersion,
 			storage.PatternRedirect{Source: input.Source, Target: input.Target, Status: input.Status})
 		if !patternRedirectFailure(w, err) {
 			writeJSON(w, http.StatusOK, rule)
@@ -64,7 +68,7 @@ func (a *API) patternRedirects(w http.ResponseWriter, r *http.Request, p access.
 			problem(w, http.StatusUnprocessableEntity, "pattern-version", "Supply the rule's current version.")
 			return
 		}
-		err := a.store.RemovePatternRedirect(ctx, a.siteID, a.hostID, input.Source, input.ExpectedVersion)
+		err := a.store.RemovePatternRedirect(ctx, a.siteID, hostID, input.Source, input.ExpectedVersion)
 		if !patternRedirectFailure(w, err) {
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -94,6 +98,10 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 		problem(w, http.StatusForbidden, "forbidden", "External redirects require a site-wide operator grant.")
 		return
 	}
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
 	switch r.Method {
 	case http.MethodPut:
@@ -114,7 +122,7 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 			problem(w, http.StatusUnprocessableEntity, "redirect-status", "Choose status 301, 302, 307, or 308.")
 			return
 		}
-		rule, err := a.store.SetExternalRedirect(ctx, a.siteID, a.hostID, p.UserID, input.ExpectedVersion,
+		rule, err := a.store.SetExternalRedirect(ctx, a.siteID, hostID, p.UserID, input.ExpectedVersion,
 			storage.ExternalRedirect{Source: input.Source, Target: input.Target, Status: input.Status})
 		if !externalRedirectFailure(w, err) {
 			writeJSON(w, http.StatusOK, rule)
@@ -131,7 +139,7 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 			problem(w, http.StatusUnprocessableEntity, "redirect-version", "Supply the rule's current version.")
 			return
 		}
-		err := a.store.RemoveExternalRedirect(ctx, a.siteID, a.hostID, p.UserID, input.Source, input.ExpectedVersion)
+		err := a.store.RemoveExternalRedirect(ctx, a.siteID, hostID, p.UserID, input.Source, input.ExpectedVersion)
 		if !externalRedirectFailure(w, err) {
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -147,7 +155,7 @@ func (a *API) externalRedirects(w http.ResponseWriter, r *http.Request, p access
 			}
 			limit = n
 		}
-		items, err := a.store.ListExternalRedirects(ctx, a.siteID, a.hostID, after, limit+1)
+		items, err := a.store.ListExternalRedirects(ctx, a.siteID, hostID, after, limit+1)
 		if externalRedirectFailure(w, err) {
 			return
 		}
@@ -176,7 +184,11 @@ func (a *API) externalRedirectHistory(w http.ResponseWriter, r *http.Request, p 
 		}
 		limit = n
 	}
-	items, err := a.store.ListExternalRedirectHistory(r.Context(), a.siteID, a.hostID, source, limit)
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	items, err := a.store.ListExternalRedirectHistory(r.Context(), a.siteID, hostID, source, limit)
 	if externalRedirectFailure(w, err) {
 		return
 	}

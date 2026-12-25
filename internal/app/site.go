@@ -189,7 +189,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if err != nil {
 		return nil, fmt.Errorf("load theme: %w", err)
 	}
-	var pages http.Handler
 	blocks := modules.NewBlockPresenter(registry, store, siteID, hostID)
 	var traces *diagnostics.Store
 	currentTheme := func(context.Context) (*rendering.Renderer, error) { return base, nil }
@@ -227,7 +226,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		LiveOptions:           liveOpts,
 		WordPressFeedSource:   c.wordpressFeedSource, WordPressFeedBase: c.wordpressFeedBase,
 		WordPressEventFeedSource: c.wordpressEventFeedSource, WordPressEventFeedBase: c.wordpressEventFeedBase,
-		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, Analytics: c.analytics, ModuleBlocks: blocks}
+		OmitArticleImages: c.privateFiles == "", NotFoundRecorder: c.notFoundRecorder, Analytics: c.analytics}
 	if c.hybridSearch != nil {
 		pageOptions.HybridSearch = c.hybridSearch
 	}
@@ -237,40 +236,20 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			downloads.ServePrivateFeaturedRendition(w, r, c.privateFiles, rendition)
 		}
 	}
-	pageOptions.PasswordAccess = httpserver.NewArticlePasswordAccess(siteID, hostID, *publicOrigin, store,
-		httpserver.NewPasswordArticleRenderer(store, passwordTheme, blocks, protectedImage))
-	if developmentMode {
-		pages, err = httpserver.NewPublicWithThemes(siteID, hostID, c.public, store, currentTheme, pageOptions)
-	} else {
+	var sharedCache *httpserver.SharedHTMLCache
+	if !developmentMode {
 		currentTheme = selected.current
 		if _, err := currentTheme(ctx); err != nil {
 			return nil, fmt.Errorf("load active theme: %w", err)
 		}
-		cache := c.publicCache
-		cache.PublicPageOptions, cache.Epoch, cache.CurrentTheme = pageOptions, c.cacheEpoch, currentTheme
-		pages, err = httpserver.NewCachedPublic(siteID, hostID, c.public, store, selected.renderReference, cache)
-	}
-	if err != nil {
-		return nil, err
-	}
-	var cacheCtrl httpserver.CacheController
-	if cc, ok := pages.(httpserver.CacheController); ok {
-		cacheCtrl = cc
-		if c.onCacheController != nil {
-			c.onCacheController(cc)
+		sharedCache, err = httpserver.NewSharedHTMLCache(c.publicCache)
+		if err != nil {
+			return nil, err
 		}
 	}
 	assets := repo.AssetHandler()
 	if development != nil {
 		assets = development
-	}
-	terms, err := httpserver.NewTaxonomyWithThemes(siteID, hostID, c.public, store, currentTheme, c.analytics)
-	if err != nil {
-		return nil, err
-	}
-	discussion, err := httpserver.NewDiscussionWithThemes(siteID, hostID, c.public, store, currentTheme, c.publicDiscussionOrigins...)
-	if err != nil {
-		return nil, err
 	}
 	publicForms, err := forms.NewProtectedHandler(siteID, c.public, store, forms.Recaptcha{Settings: store, Verifier: c.recaptcha}, c.publicFormOrigins...)
 	if err != nil {
@@ -294,48 +273,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		video = downloads.VideoHandler(siteID, hostID, store, c.privateFiles, videoOrigins)
 		siteImages = downloads.SiteImageHandler(siteID, store, c.privateFiles)
 	}
-	// The public content API and /llms.txt are the headless-api module; the
-	// dispatcher below answers 404 module_disabled while it is off.
-	var publicContent, agentDiscovery http.Handler
-	{
-		api, err := httpserver.NewContentAPI(siteID, hostID, c.public, store, c.privateFiles != "", c.cacheEpoch, c.publicContentAPIOrigins...)
-		if err != nil {
-			return nil, err
-		}
-		api.SetCollectionThemes(func(ctx context.Context, ref *storage.ThemeReference) (*rendering.Renderer, error) {
-			if developmentMode {
-				return currentTheme(ctx)
-			}
-			return selected.renderReference(ctx, ref)
-		})
-		api.SetNavigationLocations(func(ctx context.Context, ref *storage.ThemeReference, location string) (bool, string, error) {
-			var renderer *rendering.Renderer
-			var err error
-			if developmentMode {
-				renderer, err = currentTheme(ctx)
-			} else {
-				renderer, err = selected.renderReference(ctx, ref)
-			}
-			if err != nil {
-				return false, "", err
-			}
-			locations := renderer.NavigationLocations()
-			for _, key := range locations {
-				if key == location {
-					return true, fmt.Sprintf("%q", locations), nil
-				}
-			}
-			return false, "", nil
-		})
-		if c.hybridSearch != nil {
-			api.SetPublicSearchHybrid(c.hybridSearch)
-		}
-		publicContent = api
-		agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)
-		if err != nil {
-			return nil, err
-		}
-	}
 	resolveRegion := c.consentRegionResolver
 	if resolveRegion == nil {
 		resolveRegion, err = newConsentRegionResolver(nil)
@@ -354,103 +291,204 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	if c.postmarkEvents != nil {
 		postmarkHooks.Handle("POST /hooks/postmark/{generation}", c.postmarkEvents)
 	}
-	public := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		path := r.URL.EscapedPath()
-		modules := builtinmodules.FromContext(r.Context())
-		if strings.HasPrefix(path, httpserver.AnnouncementsPrefix) {
-			if !modules.On(builtinmodules.Announcements) {
-				publicModuleDisabled(w, builtinmodules.Announcements)
-			} else if path == httpserver.AnnouncementsPrefix+"event" {
-				events(w, r)
-			} else {
-				announcements.ServeHTTP(w, r)
+	var cacheCtrl httpserver.CacheController
+	buildHostPublic := func(targetHostID uuid.UUID) (http.Handler, error) {
+		hostBlocks := modules.NewBlockPresenter(registry, store, siteID, targetHostID)
+		opts := pageOptions
+		opts.ModuleBlocks = hostBlocks
+		opts.PasswordAccess = httpserver.NewArticlePasswordAccess(siteID, targetHostID, *publicOrigin, store,
+			httpserver.NewPasswordArticleRenderer(store, passwordTheme, hostBlocks, protectedImage))
+		var hostPages http.Handler
+		if developmentMode {
+			hostPages, err = httpserver.NewPublicWithThemes(siteID, targetHostID, c.public, store, currentTheme, opts)
+		} else {
+			cache := c.publicCache
+			cache.PublicPageOptions, cache.Epoch, cache.CurrentTheme, cache.SharedCache = opts, c.cacheEpoch, currentTheme, sharedCache
+			hostPages, err = httpserver.NewCachedPublic(siteID, targetHostID, c.public, store, selected.renderReference, cache)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if targetHostID == hostID {
+			if cc, ok := hostPages.(httpserver.CacheController); ok {
+				cacheCtrl = cc
+				if c.onCacheController != nil {
+					c.onCacheController(cc)
+				}
 			}
-			return
 		}
-		if strings.HasPrefix(path, consentPrefix) || strings.HasPrefix(path, measurementPrefix) {
-			if !modules.On(builtinmodules.Consent) {
-				publicModuleDisabled(w, builtinmodules.Consent)
-			} else if strings.HasPrefix(path, consentPrefix) {
-				consentPublic.ServeHTTP(w, r)
-			} else {
-				measurementPublic.ServeHTTP(w, r)
+		terms, err := httpserver.NewTaxonomyWithThemes(siteID, targetHostID, c.public, store, currentTheme, c.analytics)
+		if err != nil {
+			return nil, err
+		}
+		discussion, err := httpserver.NewDiscussionWithThemes(siteID, targetHostID, c.public, store, currentTheme, c.publicDiscussionOrigins...)
+		if err != nil {
+			return nil, err
+		}
+		var publicContent, agentDiscovery http.Handler
+		{
+			api, err := httpserver.NewContentAPI(siteID, targetHostID, c.public, store, c.privateFiles != "", c.cacheEpoch, c.publicContentAPIOrigins...)
+			if err != nil {
+				return nil, err
 			}
-			return
+			api.SetCollectionThemes(func(ctx context.Context, ref *storage.ThemeReference) (*rendering.Renderer, error) {
+				if developmentMode {
+					return currentTheme(ctx)
+				}
+				return selected.renderReference(ctx, ref)
+			})
+			api.SetNavigationLocations(func(ctx context.Context, ref *storage.ThemeReference, location string) (bool, string, error) {
+				var renderer *rendering.Renderer
+				var err error
+				if developmentMode {
+					renderer, err = currentTheme(ctx)
+				} else {
+					renderer, err = selected.renderReference(ctx, ref)
+				}
+				if err != nil {
+					return false, "", err
+				}
+				locations := renderer.NavigationLocations()
+				for _, key := range locations {
+					if key == location {
+						return true, fmt.Sprintf("%q", locations), nil
+					}
+				}
+				return false, "", nil
+			})
+			if c.hybridSearch != nil {
+				api.SetPublicSearchHybrid(c.hybridSearch)
+			}
+			publicContent = api
+			agentDiscovery, err = api.AgentDiscovery(c.llmsPaths)
+			if err != nil {
+				return nil, err
+			}
 		}
-		if strings.HasPrefix(path, "/hooks/postmark/") {
-			postmarkHooks.ServeHTTP(w, r)
-			return
-		}
-		if path == httpserver.AgentDiscoveryPath || path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
-			w.Header().Set("Cache-Control", "no-store")
-			w.Header().Set("X-Robots-Tag", "noindex")
+		hostHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			path := r.URL.EscapedPath()
+			modules := builtinmodules.FromContext(r.Context())
+			if strings.HasPrefix(path, httpserver.DiscussionPrefix) {
+				if !modules.On(builtinmodules.Discussion) {
+					publicModuleDisabled(w, builtinmodules.Discussion)
+					return
+				}
+				discussion.ServeHTTP(w, r)
+				return
+			}
+			if strings.HasPrefix(path, httpserver.AnnouncementsPrefix) {
+				if !modules.On(builtinmodules.Announcements) {
+					publicModuleDisabled(w, builtinmodules.Announcements)
+				} else if path == httpserver.AnnouncementsPrefix+"event" {
+					events(w, r)
+				} else {
+					announcements.ServeHTTP(w, r)
+				}
+				return
+			}
+			if strings.HasPrefix(path, consentPrefix) || strings.HasPrefix(path, measurementPrefix) {
+				if !modules.On(builtinmodules.Consent) {
+					publicModuleDisabled(w, builtinmodules.Consent)
+				} else if strings.HasPrefix(path, consentPrefix) {
+					consentPublic.ServeHTTP(w, r)
+				} else {
+					measurementPublic.ServeHTTP(w, r)
+				}
+				return
+			}
+			if strings.HasPrefix(path, "/hooks/postmark/") {
+				postmarkHooks.ServeHTTP(w, r)
+				return
+			}
+			if path == httpserver.AgentDiscoveryPath || path == httpserver.ContentAPIPath || strings.HasPrefix(path, httpserver.ContentAPIPath+"/") {
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("X-Robots-Tag", "noindex")
+				switch {
+				case !modules.On(builtinmodules.HeadlessAPI):
+					publicModuleDisabled(w, builtinmodules.HeadlessAPI)
+				case path == httpserver.AgentDiscoveryPath:
+					agentDiscovery.ServeHTTP(w, r)
+				default:
+					publicContent.ServeHTTP(w, r)
+				}
+				return
+			}
+			// WordPress comment feed addresses belong to the import module's
+			// WordPress compatibility and lead to the discussion feed.
+			if modules.On(builtinmodules.Import) && modules.On(builtinmodules.Discussion) && wordpressCommentFeedAlias(r.URL) {
+				w.Header().Set("Cache-Control", "no-store")
+				if r.Method != http.MethodGet && r.Method != http.MethodHead {
+					w.Header().Set("Allow", "GET, HEAD")
+					w.WriteHeader(http.StatusMethodNotAllowed)
+					return
+				}
+				w.Header().Set("Location", publicOrigin.JoinPath(httpserver.SiteDiscussionFeedPath).String())
+				w.WriteHeader(http.StatusPermanentRedirect)
+				return
+			}
 			switch {
-			case !modules.On(builtinmodules.HeadlessAPI):
-				publicModuleDisabled(w, builtinmodules.HeadlessAPI)
-			case path == httpserver.AgentDiscoveryPath:
-				agentDiscovery.ServeHTTP(w, r)
-			default:
-				publicContent.ServeHTTP(w, r)
-			}
-			return
-		}
-		// WordPress comment feed addresses belong to the import module's
-		// WordPress compatibility and lead to the discussion feed.
-		if modules.On(builtinmodules.Import) && modules.On(builtinmodules.Discussion) && wordpressCommentFeedAlias(r.URL) {
-			w.Header().Set("Cache-Control", "no-store")
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				w.Header().Set("Allow", "GET, HEAD")
-				w.WriteHeader(http.StatusMethodNotAllowed)
+			case strings.HasPrefix(path, content.FeaturedImagePrefix):
+				featured.ServeHTTP(w, r)
+				return
+			case strings.HasPrefix(path, content.InlineImagePrefix):
+				inline.ServeHTTP(w, r)
+				return
+			case strings.HasPrefix(path, content.VideoPrefix):
+				video.ServeHTTP(w, r)
+				return
+			case strings.HasPrefix(path, content.GalleryImagePrefix):
+				gallery.ServeHTTP(w, r)
+				return
+			case strings.HasPrefix(path, content.SiteImagePrefix):
+				siteImages.ServeHTTP(w, r)
 				return
 			}
-			w.Header().Set("Location", publicOrigin.JoinPath(httpserver.SiteDiscussionFeedPath).String())
-			w.WriteHeader(http.StatusPermanentRedirect)
-			return
-		}
-		switch {
-		case strings.HasPrefix(path, content.FeaturedImagePrefix):
-			featured.ServeHTTP(w, r)
-			return
-		case strings.HasPrefix(path, content.InlineImagePrefix):
-			inline.ServeHTTP(w, r)
-			return
-		case strings.HasPrefix(path, content.VideoPrefix):
-			video.ServeHTTP(w, r)
-			return
-		case strings.HasPrefix(path, content.GalleryImagePrefix):
-			gallery.ServeHTTP(w, r)
-			return
-		case strings.HasPrefix(path, content.SiteImagePrefix):
-			siteImages.ServeHTTP(w, r)
-			return
-		}
-		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.TaxonomyPrefix) {
-			terms.ServeHTTP(w, r)
-			return
-		}
-		if strings.HasPrefix(r.URL.EscapedPath(), forms.PathPrefix) {
-			if !modules.On(builtinmodules.Forms) {
-				publicModuleDisabled(w, builtinmodules.Forms)
+			if strings.HasPrefix(r.URL.EscapedPath(), httpserver.TaxonomyPrefix) {
+				terms.ServeHTTP(w, r)
 				return
 			}
-			publicForms.ServeHTTP(w, r)
-			return
-		}
-		if strings.HasPrefix(r.URL.EscapedPath(), downloads.PathPrefix) && (files != nil || !modules.On(builtinmodules.Downloads)) {
-			if !modules.On(builtinmodules.Downloads) {
-				publicModuleDisabled(w, builtinmodules.Downloads)
+			if strings.HasPrefix(r.URL.EscapedPath(), forms.PathPrefix) {
+				if !modules.On(builtinmodules.Forms) {
+					publicModuleDisabled(w, builtinmodules.Forms)
+					return
+				}
+				publicForms.ServeHTTP(w, r)
 				return
 			}
-			files.ServeHTTP(w, r)
-			return
+			if strings.HasPrefix(r.URL.EscapedPath(), downloads.PathPrefix) && (files != nil || !modules.On(builtinmodules.Downloads)) {
+				if !modules.On(builtinmodules.Downloads) {
+					publicModuleDisabled(w, builtinmodules.Downloads)
+					return
+				}
+				files.ServeHTTP(w, r)
+				return
+			}
+			if strings.HasPrefix(r.URL.EscapedPath(), themes.AssetPrefix) {
+				assets.ServeHTTP(w, r)
+				return
+			}
+			hostPages.ServeHTTP(w, r)
+		})
+		return liveOpts.TraceArchives(siteID, traces, hostHandler), nil
+	}
+	mainPublic, err := buildHostPublic(hostID)
+	if err != nil {
+		return nil, err
+	}
+	var pagesWithTraces http.Handler = mainPublic
+	// Only route sub-gardens when this process serves the main garden (not a separate --host-id host).
+	separateHost := false
+	if g, gErr := store.Garden(ctx, siteID, hostID); gErr == nil && g.State == storage.GardenStateSeparate {
+		separateHost = true
+	}
+	if !separateHost {
+		gardenRouter, err := httpserver.NewGardenRouter(siteID, hostID, c.public, store, buildHostPublic)
+		if err != nil {
+			return nil, err
 		}
-		if strings.HasPrefix(r.URL.EscapedPath(), themes.AssetPrefix) {
-			assets.ServeHTTP(w, r)
-			return
-		}
-		pages.ServeHTTP(w, r)
-	})
-	pagesWithTraces := liveOpts.TraceArchives(siteID, traces, public)
+		gardenRouter.SetMainHandler(mainPublic)
+		pagesWithTraces = gardenRouter
+	}
 	qualityPublic := httpserver.AtOrigin(publicOrigin, httpserver.PublicSecurityHeadersMiddleware(liveOpts, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Every public request carries the module state its renderers read
 		// (.Modules.<id>, consent slots).
@@ -460,14 +498,6 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			ctx = analytics.WithExcludedIP(ctx, true)
 		}
 		r = r.WithContext(ctx)
-		if strings.HasPrefix(r.URL.EscapedPath(), httpserver.DiscussionPrefix) {
-			if !modules.On(builtinmodules.Discussion) {
-				publicModuleDisabled(w, builtinmodules.Discussion)
-				return
-			}
-			discussion.ServeHTTP(w, r)
-			return
-		}
 		pagesWithTraces.ServeHTTP(w, r)
 	})), http.NotFoundHandler())
 	addresses := protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress)

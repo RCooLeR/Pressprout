@@ -82,7 +82,11 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 		problem(w, http.StatusBadRequest, "outside-type-id", "Use one content type ID for the unplaced items.")
 		return
 	}
-	tree, err := a.store.PageTreeAfter(r.Context(), a.siteID, after, outsideType, p.Locale)
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	tree, err := a.store.PageTreeForGarden(r.Context(), a.siteID, gardenID, after, outsideType, p.Locale)
 	if err != nil {
 		failure(w, err)
 		return

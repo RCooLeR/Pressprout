@@ -97,7 +97,11 @@ func (a *API) authorityAnalytics(w http.ResponseWriter, r *http.Request, authori
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	service := a.analyticsService()
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	service := analyticsservice.Service{Store: a.store, HostID: hostID}
 	ctx := r.Context()
 	q := analyticsservice.HTTPQuery(r.URL.Query())
 	switch operation {

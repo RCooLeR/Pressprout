@@ -1,0 +1,413 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
+)
+
+func (a *API) registerGardens() {
+	a.mux.HandleFunc("GET /api/v1/gardens", a.auth(a.listGardens))
+	a.mux.HandleFunc("POST /api/v1/gardens", a.auth(a.createGarden))
+	a.mux.HandleFunc("PUT /api/v1/gardens/{id}", a.auth(a.updateGarden))
+	a.mux.HandleFunc("DELETE /api/v1/gardens/{id}", a.auth(a.deleteGarden))
+	a.mux.HandleFunc("DELETE /api/v1/gardens/{id}/former-addresses", a.auth(a.deleteGardenFormerAddress))
+	a.mux.HandleFunc("GET /api/v1/gardens/{id}/archives", a.auth(a.listGardenArchives))
+	a.mux.HandleFunc("PUT /api/v1/gardens/{id}/archives/{type_id}", a.auth(a.saveGardenArchive))
+}
+
+type gardenLanguagesSummary struct {
+	Default string            `json:"default"`
+	Locales []string          `json:"locales"`
+	Codes   map[string]string `json:"codes,omitempty"`
+}
+
+type gardenSessionSummary struct {
+	GardenID               uuid.UUID              `json:"garden_id"`
+	Key                    string                 `json:"key"`
+	Name                   string                 `json:"name"`
+	Main                   bool                   `json:"main"`
+	ParentGardenID         uuid.UUID              `json:"parent_garden_id,omitempty"`
+	Address                string                 `json:"address"`
+	FullAddress            string                 `json:"full_address"`
+	SegmentsBeforeLanguage int                    `json:"segments_before_language"`
+	State                  string                 `json:"state"`
+	EffectiveState         string                 `json:"effective_state"`
+	AllTypes               bool                   `json:"all_types"`
+	TypeIDs                []uuid.UUID            `json:"type_ids,omitempty"`
+	Languages              gardenLanguagesSummary `json:"languages"`
+}
+
+func (a *API) gardensSessionInfo(r *http.Request) []gardenSessionSummary {
+	if a.store == nil {
+		return nil
+	}
+	list, err := a.store.ListGardens(r.Context(), a.siteID)
+	if err != nil || len(list) == 0 {
+		return nil
+	}
+	out := make([]gardenSessionSummary, 0, len(list))
+	for _, g := range list {
+		layout, err := a.store.LanguageLayout(r.Context(), a.siteID, g.GardenID)
+		if err != nil {
+			layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
+		}
+		out = append(out, gardenSessionSummary{
+			GardenID:               g.GardenID,
+			Key:                    g.Key,
+			Name:                   g.Name,
+			Main:                   g.Main,
+			ParentGardenID:         g.ParentGardenID,
+			Address:                g.Address,
+			FullAddress:            g.FullAddress,
+			SegmentsBeforeLanguage: g.SegmentsBeforeLanguage,
+			State:                  g.State,
+			EffectiveState:         g.EffectiveState,
+			AllTypes:               g.AllTypes,
+			TypeIDs:                g.TypeIDs,
+			Languages: gardenLanguagesSummary{
+				Default: layout.Default,
+				Locales: layout.Locales,
+				Codes:   layout.Codes,
+			},
+		})
+	}
+	return out
+}
+
+// resolveGardenHost resolves an optional ?garden=<key> or ?garden_id=<uuid> query parameter
+// to a single garden's host ID, defaulting to a.hostID when omitted or "all".
+func (a *API) resolveGardenHost(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return uuid.Nil, false
+	}
+	if id == uuid.Nil {
+		return a.hostID, true
+	}
+	return id, true
+}
+
+// resolveGardenFilter resolves an optional ?garden=<key> or ?garden_id=<uuid> query parameter.
+// Omitted or ?garden=all returns (uuid.Nil, true) meaning "all gardens".
+func (a *API) resolveGardenFilter(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	q := r.URL.Query()
+	rawID := strings.TrimSpace(q.Get("garden_id"))
+	rawKey := strings.TrimSpace(q.Get("garden"))
+	if rawID == "" && (rawKey == "" || rawKey == "all") {
+		return uuid.Nil, true
+	}
+	if rawID != "" {
+		id, err := uuid.Parse(rawID)
+		if err != nil || id == uuid.Nil {
+			problem(w, http.StatusBadRequest, "garden", "Invalid garden_id parameter.")
+			return uuid.Nil, false
+		}
+		if a.store == nil {
+			return id, true
+		}
+		g, err := a.store.Garden(r.Context(), a.siteID, id)
+		if errors.Is(err, storage.ErrNotFound) {
+			problem(w, http.StatusNotFound, "garden-not-found", "Garden not found.")
+			return uuid.Nil, false
+		}
+		if err != nil {
+			failure(w, err)
+			return uuid.Nil, false
+		}
+		return g.GardenID, true
+	}
+	if !storage.ValidGardenKey(rawKey) {
+		problem(w, http.StatusBadRequest, "garden", "Invalid garden parameter.")
+		return uuid.Nil, false
+	}
+	if a.store == nil {
+		return a.hostID, true
+	}
+	g, err := a.store.GardenByKey(r.Context(), a.siteID, rawKey)
+	if errors.Is(err, storage.ErrNotFound) {
+		problem(w, http.StatusNotFound, "garden-not-found", "Garden not found.")
+		return uuid.Nil, false
+	}
+	if err != nil {
+		failure(w, err)
+		return uuid.Nil, false
+	}
+	return g.GardenID, true
+}
+
+func (a *API) listGardens(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Anywhere(access.ReadDraft) && !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "This account cannot view gardens.")
+		return
+	}
+	list, err := a.store.ListGardens(r.Context(), a.siteID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	type gardenDetail struct {
+		storage.Garden
+		Languages gardenLanguagesSummary `json:"languages"`
+	}
+	items := make([]gardenDetail, 0, len(list))
+	for _, g := range list {
+		layout, lErr := a.store.LanguageLayout(r.Context(), a.siteID, g.GardenID)
+		if lErr != nil {
+			layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
+		}
+		items = append(items, gardenDetail{
+			Garden: g,
+			Languages: gardenLanguagesSummary{
+				Default: layout.Default,
+				Locales: layout.Locales,
+				Codes:   layout.Codes,
+			},
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (a *API) createGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Creating gardens requires site settings access.")
+		return
+	}
+	var in struct {
+		ParentGardenID         uuid.UUID   `json:"parent_garden_id"`
+		Key                    string      `json:"key"`
+		Name                   string      `json:"name"`
+		Address                string      `json:"address"`
+		SegmentsBeforeLanguage int         `json:"segments_before_language"`
+		AllTypes               *bool       `json:"all_types"`
+		TypeIDs                []uuid.UUID `json:"type_ids"`
+		DefaultLocale          string      `json:"default_locale"`
+		Locales                []string    `json:"locales"`
+	}
+	if !decode(w, r, &in, 16<<10) {
+		return
+	}
+	allTypes := true
+	if in.AllTypes != nil {
+		allTypes = *in.AllTypes
+	}
+	created, err := a.store.CreateGarden(r.Context(), storage.CreateGardenInput{
+		SiteID:                 a.siteID,
+		ParentGardenID:         in.ParentGardenID,
+		ActorID:                p.UserID,
+		Key:                    strings.TrimSpace(in.Key),
+		Name:                   in.Name,
+		Address:                strings.TrimSpace(in.Address),
+		SegmentsBeforeLanguage: in.SegmentsBeforeLanguage,
+		AllTypes:               allTypes,
+		TypeIDs:                in.TypeIDs,
+		DefaultLocale:          strings.TrimSpace(in.DefaultLocale),
+		Locales:                in.Locales,
+	})
+	if err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(created.Version))
+	writeJSON(w, http.StatusCreated, created)
+}
+
+func (a *API) updateGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Updating gardens requires site settings access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		ExpectedVersion        *int64      `json:"expected_version"`
+		Name                   *string     `json:"name"`
+		Address                *string     `json:"address"`
+		SegmentsBeforeLanguage *int        `json:"segments_before_language"`
+		State                  *string     `json:"state"`
+		AllTypes               *bool       `json:"all_types"`
+		TypeIDs                []uuid.UUID `json:"type_ids"`
+	}
+	if !decode(w, r, &in, 16<<10) {
+		return
+	}
+	if in.ExpectedVersion == nil || *in.ExpectedVersion < 1 {
+		problem(w, http.StatusUnprocessableEntity, "expected-version", "Provide the current garden version.")
+		return
+	}
+	if in.Address != nil {
+		trimmed := strings.TrimSpace(*in.Address)
+		in.Address = &trimmed
+	}
+	updated, err := a.store.UpdateGarden(r.Context(), storage.UpdateGardenInput{
+		SiteID:                 a.siteID,
+		GardenID:               id,
+		ActorID:                p.UserID,
+		ExpectedVersion:        *in.ExpectedVersion,
+		Name:                   in.Name,
+		Address:                in.Address,
+		SegmentsBeforeLanguage: in.SegmentsBeforeLanguage,
+		State:                  in.State,
+		AllTypes:               in.AllTypes,
+		TypeIDs:                in.TypeIDs,
+	})
+	if err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	w.Header().Set("ETag", versionTag(updated.Version))
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (a *API) deleteGarden(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Deleting gardens requires site settings access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var expected int64
+	if raw := strings.TrimSpace(r.URL.Query().Get("expected_version")); raw != "" {
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || v < 1 {
+			problem(w, http.StatusUnprocessableEntity, "expected-version", "Provide a valid expected_version.")
+			return
+		}
+		expected = v
+	} else {
+		v, ok := requiredVersion(w, r, 1, "garden")
+		if !ok {
+			return
+		}
+		expected = v
+	}
+	if err := a.store.DeleteGarden(r.Context(), a.siteID, id, expected); err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) deleteGardenFormerAddress(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Managing former garden addresses requires site settings access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	addr := strings.TrimSpace(r.URL.Query().Get("address"))
+	if addr == "" || !strings.HasPrefix(addr, "/") {
+		problem(w, http.StatusUnprocessableEntity, "address", "Provide the former full address starting with /.")
+		return
+	}
+	if err := a.store.DeleteGardenFormerAddress(r.Context(), a.siteID, id, addr); err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) listGardenArchives(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Viewing garden archive settings requires site settings access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if _, err := a.store.Garden(r.Context(), a.siteID, id); err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	types, err := a.store.EditorialTypes(r.Context(), storage.EditorialScope{SiteID: a.siteID, Reach: storage.EverythingReach()}, uuid.Nil, 100)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	type gardenArchiveItem struct {
+		TypeID    uuid.UUID `json:"type_id"`
+		Namespace string    `json:"namespace"`
+		Key       string    `json:"key"`
+		Label     string    `json:"label"`
+		Enabled   bool      `json:"enabled"`
+		Slug      string    `json:"slug"`
+	}
+	items := make([]gardenArchiveItem, 0, len(types))
+	for _, t := range types {
+		arch, aErr := a.store.TypeArchiveForGarden(r.Context(), a.siteID, id, t.TypeID)
+		if aErr != nil && !errors.Is(aErr, storage.ErrNotFound) {
+			failure(w, aErr)
+			return
+		}
+		items = append(items, gardenArchiveItem{
+			TypeID:    t.TypeID,
+			Namespace: t.Namespace,
+			Key:       t.Key,
+			Label:     t.Label,
+			Enabled:   arch.Enabled,
+			Slug:      arch.Slug,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"garden_id": id, "items": items})
+}
+
+func (a *API) saveGardenArchive(w http.ResponseWriter, r *http.Request, p access.Principal) {
+	if !p.Access.Site(access.Settings) {
+		problem(w, http.StatusForbidden, "forbidden", "Saving garden archive settings requires site settings access.")
+		return
+	}
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	typeID, err := uuid.Parse(r.PathValue("type_id"))
+	if err != nil || typeID == uuid.Nil {
+		problem(w, http.StatusBadRequest, "type-id", "Invalid content type ID.")
+		return
+	}
+	if _, err := a.store.Garden(r.Context(), a.siteID, id); err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	var in struct {
+		Enabled bool   `json:"enabled"`
+		Slug    string `json:"slug"`
+	}
+	if !decode(w, r, &in, 4<<10) {
+		return
+	}
+	saved, err := a.store.SaveGardenTypeArchive(r.Context(), a.siteID, id, typeID, in.Enabled, strings.TrimSpace(in.Slug))
+	if err != nil {
+		gardenMutationFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
+}
+
+func gardenMutationFailure(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, storage.ErrNotFound):
+		problem(w, http.StatusNotFound, "not-found", err.Error())
+	case errors.Is(err, storage.ErrConflict):
+		problem(w, http.StatusConflict, "conflict", err.Error())
+	case errors.Is(err, storage.ErrReservedPath):
+		problem(w, http.StatusUnprocessableEntity, "reserved-path", err.Error())
+	case errors.Is(err, storage.ErrInvalid):
+		problem(w, http.StatusUnprocessableEntity, "invalid-garden", err.Error())
+	default:
+		failure(w, err)
+	}
+}

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/contentservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -30,7 +32,15 @@ func (a *API) authorityContentCollection(w http.ResponseWriter, r *http.Request,
 		w = editorialHeadWriter{w}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	service := contentservice.Service{Store: a.store, HostID: a.hostID}
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	hostID := a.hostID
+	if gardenID != uuid.Nil {
+		hostID = gardenID
+	}
+	service := contentservice.Service{Store: a.store, HostID: hostID, GardenID: gardenID}
 	var body []byte
 	var err error
 	var release storage.OperationRelease

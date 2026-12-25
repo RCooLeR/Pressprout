@@ -201,10 +201,29 @@ func (d Discovery) index(ctx context.Context, w http.ResponseWriter, r *http.Req
 		writeXML(w, r, sitemapURLs{XMLNS: xmlns})
 		return
 	}
-	d.writeIndex(w, r, anchors, shardPrefix)
+	d.writeIndex(ctx, w, r, anchors, shardPrefix)
 }
 
-func (d Discovery) writeIndex(w http.ResponseWriter, r *http.Request, anchors []uuid.UUID, prefix string) {
+func (d Discovery) gardenPrefix(ctx context.Context) (string, error) {
+	if d.AddressPolicy == nil {
+		return "", nil
+	}
+	policy, err := d.AddressPolicy(ctx)
+	if err != nil {
+		return "", err
+	}
+	if len(policy.Garden.Segments) == 0 {
+		return "", nil
+	}
+	return "/" + strings.Join(policy.Garden.Segments, "/"), nil
+}
+
+func (d Discovery) writeIndex(ctx context.Context, w http.ResponseWriter, r *http.Request, anchors []uuid.UUID, prefix string) {
+	gardenPrefix, err := d.gardenPrefix(ctx)
+	if err != nil {
+		sitemapUnavailable(w, r)
+		return
+	}
 	entries := make([]sitemapLoc, 0, len(anchors))
 	for i, start := range anchors {
 		if i == 0 {
@@ -215,7 +234,7 @@ func (d Discovery) writeIndex(w http.ResponseWriter, r *http.Request, anchors []
 			// Adjacent half-open ranges remain disjoint as rows are removed.
 			end = anchors[i+1]
 		}
-		link, ok := AbsoluteURL(d.Origin, prefix+start.String()+"."+end.String()+".xml")
+		link, ok := AbsoluteURL(d.Origin, gardenPrefix+prefix+start.String()+"."+end.String()+".xml")
 		if !ok {
 			sitemapUnavailable(w, r)
 			return

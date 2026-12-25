@@ -31,7 +31,11 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 			return
 		}
 	}
-	items, err := a.store.NotFoundReportPage(r.Context(), a.siteID, a.hostID, 100, offset)
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	items, err := a.store.NotFoundReportPage(r.Context(), a.siteID, hostID, 100, offset)
 	if err != nil {
 		failure(w, err)
 		return
@@ -72,9 +76,13 @@ func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access
 
 	rows := csv.NewWriter(file)
 	rows.UseCRLF = true
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
 	err = rows.Write([]string{"path", "hits", "last_seen"})
 	if err == nil {
-		err = a.store.VisitNotFoundReport(r.Context(), a.siteID, a.hostID, func(hit storage.NotFoundHit) error {
+		err = a.store.VisitNotFoundReport(r.Context(), a.siteID, hostID, func(hit storage.NotFoundHit) error {
 			return rows.Write([]string{hit.Path, strconv.FormatInt(hit.Hits, 10), hit.LastSeen.Format(time.RFC3339Nano)})
 		})
 	}

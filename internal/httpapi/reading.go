@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/readingservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -30,10 +32,14 @@ func (a *API) authorityReadingSettings(w http.ResponseWriter, r *http.Request, a
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	ctx := r.Context()
-	service := readingservice.Service{Store: a.store, HostID: a.hostID}
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	service := readingservice.Service{Store: a.store, HostID: hostID}
 	if op == "getReadingSettings" {
 		result, err := service.Read(ctx, authority, op)
-		releaseReadingSettings(a, w, r, result, err, false, false)
+		releaseReadingSettings(a, w, r, hostID, result, err, false, false)
 		return
 	}
 	if op != "setReadingSettings" {
@@ -75,14 +81,14 @@ func (a *API) authorityReadingSettings(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	result, err := service.Write(ctx, authority, expected, change)
-	releaseReadingSettings(a, w, r, readingservice.Result[storage.ReadingSettings]{Data: result.Settings, Release: result.Release}, err, result.Conflict, result.Release.Committed())
+	releaseReadingSettings(a, w, r, hostID, readingservice.Result[storage.ReadingSettings]{Data: result.Settings, Release: result.Release}, err, result.Conflict, result.Release.Committed())
 }
-func releaseReadingSettings(a *API, w http.ResponseWriter, r *http.Request, result readingservice.Result[storage.ReadingSettings], err error, conflict, committed bool) {
+func releaseReadingSettings(a *API, w http.ResponseWriter, r *http.Request, hostID uuid.UUID, result readingservice.Result[storage.ReadingSettings], err error, conflict, committed bool) {
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
 	}
-	body, err := readingservice.EncodeAndFence(r.Context(), readingservice.Service{Store: a.store, HostID: a.hostID}, result)
+	body, err := readingservice.EncodeAndFence(r.Context(), readingservice.Service{Store: a.store, HostID: hostID}, result)
 	if err != nil {
 		if committed {
 			problem(w, 503, "outcome-unknown", "Reading settings may have been saved. Reload before retrying.")
@@ -141,7 +147,11 @@ func (a *API) authorityReadingTargets(w http.ResponseWriter, r *http.Request, au
 		problem(w, 400, category, detail)
 		return
 	}
-	service := readingservice.Service{Store: a.store, HostID: a.hostID}
+	hostID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	service := readingservice.Service{Store: a.store, HostID: hostID}
 	result, err := service.Targets(ctx, authority, query)
 	if err != nil {
 		editorialAuthorityFailure(w, err)

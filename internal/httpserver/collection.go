@@ -47,6 +47,18 @@ func collectionURL(origin url.URL, locale, kind string) string {
 	return link.String()
 }
 
+func gardenCollectionURL(origin url.URL, policy address.Policy, locale, kind string) string {
+	prefix := ""
+	if len(policy.Garden.Segments) > 0 {
+		prefix = "/" + strings.Join(policy.Garden.Segments, "/")
+	}
+	link, ok := seo.AbsoluteURL(origin, prefix+collectionPrefix+locale+"/"+kind)
+	if !ok {
+		return ""
+	}
+	return link.String()
+}
+
 func siteURL(origin url.URL) string {
 	root, _ := seo.AbsoluteURL(origin, "/")
 	return root.String()
@@ -115,8 +127,7 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 		}
 		// A type whose archive moved to /{locale}/{slug} or was turned off answers here
 		// with a permanent redirect or a missing page.
-		if resolver, ok := h.collections.(typeArchiveResolver); ok {
-			current, err := resolver.TypeArchiveByKey(ctx, h.siteID, namespace, key)
+		if current, hasResolver, err := h.typeArchiveByKey(ctx, namespace, key); hasResolver {
 			switch {
 			case errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid):
 			case err != nil:
