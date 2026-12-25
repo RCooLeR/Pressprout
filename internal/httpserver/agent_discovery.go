@@ -125,9 +125,11 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		if err := write("\n## Selected pages\n\n"); err != nil {
 			return nil, err
 		}
+		policy := layout.AddressPolicy(readPermalinkBases(ctx, a.reader, a.site).UseTrailingSlash())
 		seen := make(map[string]bool, len(paths))
 		for _, path := range paths {
-			_, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, path)
+			lookupPath := a.resolveRequestTarget(policy, path)
+			_, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, lookupPath)
 			if errors.Is(err, storage.ErrNotFound) {
 				continue
 			}
@@ -145,7 +147,7 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 					note += " Development documentation, not a released version."
 				}
 			}
-			if err := link(page.Title, a.representationURL(page.Path, "markdown"), note); err != nil {
+			if err := link(page.Title, a.representationURLWithPolicy(policy, page.Path, "markdown"), note); err != nil {
 				return nil, err
 			}
 		}

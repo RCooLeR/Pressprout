@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
-	"github.com/RCooLeR/Pressprout/internal/seo"
 )
 
 type homepageReader interface {
@@ -32,9 +31,9 @@ func homeLocale(path, fallback string, homes map[string]string) (string, bool) {
 // published at / or /uk keeps its canonical, status and permissions. The default language's
 // home is /, every other language's home is /<tag>: it lists the latest articles in place, or
 // sends the reader to the article chosen as that language's homepage.
-func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, path string) bool {
+func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	reader, ok := h.lookup.(homepageReader)
-	if !ok || path == "" || strings.Count(path, "/") > 2 {
+	if !ok || lookupPath == "" || strings.Count(lookupPath, "/") > 2 {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
@@ -48,27 +47,36 @@ func (h *publicHandler) serveHomepage(w http.ResponseWriter, r *http.Request, pa
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
 	}
-	locale, home := homeLocale(path, fallback, paths)
+	locale, home := homeLocale(lookupPath, fallback, paths)
 	if !home {
 		return false
+	}
+	policy, err := h.addressPolicy(ctx)
+	if err != nil {
+		publicReadError(w, r, err)
+		return true
 	}
 	target := paths[locale]
 	if target == "" {
 		if h.collections == nil {
 			return false
 		}
-		layout, err := h.languages(ctx)
-		if err != nil {
-			publicReadError(w, r, err)
+		homeURL, ok := policy.PublicLanguageURL(h.origin, locale, "/")
+		if !ok {
+			publicError(w, r, http.StatusServiceUnavailable)
 			return true
 		}
-		return h.serveArchive(ctx, w, r, locale, "archive", true, false, true, "", "", nil, languageURL(h.origin, layout, locale, "/"), "", nil)
+		if homeURL.EscapedPath() != requestPath {
+			redirectToArchive(w, r, homeURL.String())
+			return true
+		}
+		return h.serveArchive(ctx, w, r, locale, "archive", true, false, true, "", "", nil, homeURL.String(), "", nil)
 	}
 	routeQuery, campaign := campaignQuery(r.URL.RawQuery)
 	if routeQuery != "" {
 		return false
 	}
-	destination, valid := seo.AbsoluteURL(h.origin, target)
+	destination, valid := policy.PublicURL(h.origin, target)
 	if !valid {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
@@ -102,38 +110,38 @@ func (h *publicHandler) breadcrumbHome(ctx context.Context, locale string) (stri
 	if target == "" {
 		return "", "", nil
 	}
-	layout, err := h.languages(ctx)
+	policy, err := h.addressPolicy(ctx)
 	if err != nil {
 		return "", "", err
 	}
-	return languageURL(h.origin, layout, locale, "/"), target, nil
+	return languageURL(h.origin, policy, locale, "/"), target, nil
 }
 
-func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, path string) {
-	if h.passwords != nil && h.passwords.serve(w, r, path, false) {
+func (h *publicHandler) missingArticle(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) {
+	if h.passwords != nil && h.passwords.serve(w, r, lookupPath, false) {
 		return
 	}
-	if h.serveHomepage(w, r, path) {
+	if h.serveHomepage(w, r, requestPath, lookupPath) {
 		return
 	}
-	if h.serveSlugArchive(w, r, path) {
+	if h.serveSlugArchive(w, r, requestPath, lookupPath) {
 		return
 	}
-	if h.serveCleanPermalink(w, r, path) {
+	if h.serveCleanPermalink(w, r, requestPath, lookupPath) {
 		return
 	}
-	if h.servePatternRedirect(w, r, path) {
+	if h.servePatternRedirect(w, r, requestPath, lookupPath) {
 		return
 	}
-	if h.serveExternalRedirect(w, r, path) {
+	if h.serveExternalRedirect(w, r, requestPath, lookupPath) {
 		return
 	}
-	h.captureNotFound(r, path)
+	h.captureNotFound(r, requestPath)
 	// A missing page speaks the language whose address space the path is in.
-	layout, err := h.languages(r.Context())
-	if err != nil {
-		layout = englishOnly
+	policy := h.addressPolicyOrDefault(r.Context())
+	locale := policy.DefaultLocale
+	if resolved, ok := policy.ResolveRequest(requestPath); ok && resolved.Locale != "" {
+		locale = resolved.Locale
 	}
-	locale, _ := layout.LocaleOf(r.URL.Path)
 	articleNotFound(r.Context(), w, r, h.theme, locale)
 }

@@ -114,8 +114,9 @@ func (h *publicHandler) presentAttachedArchive(ctx context.Context, archive *ren
 	if page.SiteTitle != "" {
 		archive.SiteTitle, archive.Tagline = page.SiteTitle, page.Tagline
 	}
+	policy := h.addressPolicyOrDefault(ctx)
 	for _, alternate := range page.Alternates {
-		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
+		if link, ok := policy.PublicURL(h.origin, alternate.Path); ok {
 			archive.Translations = append(archive.Translations, rendering.ArchiveTranslation{
 				Locale: alternate.Locale, Label: display.Self.Name(language.Make(alternate.Locale)), URL: link.String(),
 			})

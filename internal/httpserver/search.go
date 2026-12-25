@@ -164,8 +164,8 @@ func (h *publicHandler) serveSearch(ctx context.Context, w http.ResponseWriter, 
 	if canonical, err := storage.CanonicalLocale(locale); err == nil && canonical == locale {
 		bases := readPermalinkBases(ctx, h.lookup, h.siteID)
 		if bases.SearchBase != "" {
-			if layout, err := h.languages(ctx); err == nil {
-				redirectToArchive(w, r, cleanSearchURL(h.origin, layout, bases, locale))
+			if policy, err := h.addressPolicy(ctx); err == nil {
+				redirectToArchive(w, r, cleanSearchURL(h.origin, policy, bases, locale))
 				return true
 			}
 		}
@@ -291,7 +291,7 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 				page.Next = searchResultsURL(page.Action, query.text, query.limit, cursor, false)
 			}
 		}
-		page.Items = searchItems(h.origin, items, locale, false)
+		page.Items = searchItemsWithPolicy(h.origin, h.addressPolicyOrDefault(ctx), items, locale, false)
 		if query.after == nil {
 			h.countSearch(r, locale, query.text, len(items) == 0)
 		}
@@ -301,8 +301,8 @@ func (h *publicHandler) serveSearchWithAction(ctx context.Context, w http.Respon
 			altAction := collectionURL(h.origin, fallback, "search")
 			bases := readPermalinkBases(ctx, h.lookup, h.siteID)
 			if bases.SearchBase != "" {
-				if layout, err := h.languages(ctx); err == nil {
-					altAction = cleanSearchURL(h.origin, layout, bases, fallback)
+				if policy, err := h.addressPolicy(ctx); err == nil {
+					altAction = cleanSearchURL(h.origin, policy, bases, fallback)
 				}
 			}
 			page.AlternateURL = searchResultsURL(altAction, query.text, query.limit, "", query.hybrid)

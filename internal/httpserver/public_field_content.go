@@ -112,8 +112,9 @@ func (a *ContentAPI) servePublicFieldContent(ctx context.Context, w http.Respons
 		raw, _ := json.Marshal(publicFieldAPICursor{Version: 1, Scope: scope, ID: last.ContentID, PublishedAt: last.PublishedAt, SortValue: last.SortValue, Policy: page.Policy})
 		result.Next = base64.RawURLEncoding.EncodeToString(raw)
 	}
+	policy, _ := a.addressPolicy(ctx)
 	for _, item := range page.Items {
-		dto := a.summary(item.PublishedItem, apiType(item.Type.Namespace, item.Type.Key, item.Type.Label))
+		dto := a.summary(policy, item.PublishedItem, apiType(item.Type.Namespace, item.Type.Key, item.Type.Label))
 		dto.Documentation = apiDocumentation(item.Documentation)
 		result.Items = append(result.Items, dto)
 	}

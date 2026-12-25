@@ -48,7 +48,7 @@ func wordPressFeedHome(origin url.URL, base string) (url.URL, error) {
 		dir = "/"
 	}
 	home, valid := seo.AbsoluteURL(origin, dir)
-	if !valid || base == "//" {
+	if !valid || base == "//" || (dir != "/" && strings.HasSuffix(dir, "/")) {
 		return url.URL{}, errors.New("WordPress feed base must be an absolute, canonical site path")
 	}
 	if home.Path != "/" {

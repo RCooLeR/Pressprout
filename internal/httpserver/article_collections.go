@@ -31,6 +31,12 @@ func (h *publicHandler) articleCollections(ctx context.Context, page storage.Pub
 
 // ArticleCollections resolves only published cards for public and preview templates.
 func ArticleCollections(ctx context.Context, reader typedCollectionReader, site, host uuid.UUID, origin url.URL, omitImages bool, page storage.PublicPage, queries []rendering.NamedCollection) (map[string][]rendering.ArchiveItem, error) {
+	policy := englishOnly.AddressPolicy(false)
+	if lr, ok := reader.(languageLayoutReader); ok {
+		if layout, err := lr.LanguageLayout(ctx, site, host); err == nil {
+			policy = layout.AddressPolicy(readPermalinkBases(ctx, reader, site).UseTrailingSlash())
+		}
+	}
 	result := make(map[string][]rendering.ArchiveItem, len(queries))
 	for _, query := range queries {
 		_, rows, available, err := readArticleCollection(ctx, reader, site, host, page, query, false)
@@ -38,7 +44,7 @@ func ArticleCollections(ctx context.Context, reader typedCollectionReader, site,
 			return nil, err
 		}
 		if available {
-			result[query.Name] = publicArchiveItems(origin, rows, omitImages)
+			result[query.Name] = publicArchiveItemsWithPolicy(origin, policy, rows, omitImages)
 		}
 	}
 	return result, nil

@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
@@ -125,12 +126,12 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 				writeNotFound(ctx, w, r, h.theme, locale)
 				return true
 			case current.Slug != "":
-				layout, err := h.languages(ctx)
+				policy, err := h.addressPolicy(ctx)
 				if err != nil {
 					publicReadError(w, r, err)
 					return true
 				}
-				redirectToArchive(w, r, typeArchiveURL(h.origin, layout, locale, current))
+				redirectToArchive(w, r, typeArchiveURL(h.origin, policy, locale, current))
 				return true
 			}
 		}
@@ -138,8 +139,8 @@ func (h *publicHandler) serveCollection(ctx context.Context, w http.ResponseWrit
 	if !archive {
 		bases := readPermalinkBases(ctx, h.lookup, h.siteID)
 		if bases.FeedBase != "" {
-			if layout, err := h.languages(ctx); err == nil {
-				redirectToArchive(w, r, cleanFeedURL(h.origin, layout, bases, locale, kind))
+			if policy, err := h.addressPolicy(ctx); err == nil {
+				redirectToArchive(w, r, cleanFeedURL(h.origin, policy, bases, locale, kind))
 				return true
 			}
 		}
@@ -207,9 +208,9 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 	rssURL := collectionURL(h.origin, locale, "feed.rss")
 	atomURL := collectionURL(h.origin, locale, "feed.atom")
 	if bases.FeedBase != "" {
-		if layout, err := h.languages(ctx); err == nil {
-			rssURL = cleanFeedURL(h.origin, layout, bases, locale, "feed.rss")
-			atomURL = cleanFeedURL(h.origin, layout, bases, locale, "feed.atom")
+		if policy, err := h.addressPolicy(ctx); err == nil {
+			rssURL = cleanFeedURL(h.origin, policy, bases, locale, "feed.rss")
+			atomURL = cleanFeedURL(h.origin, policy, bases, locale, "feed.atom")
 		}
 	}
 	page := rendering.ArchivePage{Modules: builtinmodules.FromContext(ctx),
@@ -259,7 +260,7 @@ func (h *publicHandler) serveArchive(ctx context.Context, w http.ResponseWriter,
 		}
 		theme = func(context.Context) (*rendering.Renderer, error) { return attached.theme, nil }
 	}
-	page.Items = h.publicArchiveItems(rows)
+	page.Items = h.publicArchiveItems(ctx, rows)
 	if !typed && page.Modules.On(builtinmodules.Discussion) {
 		// Both comment subscriptions belong to the general archive.
 		localLabel := i18n.Public.Format(locale, "public", "Recent comments ({language})", map[string]string{"language": locale})
@@ -296,12 +297,16 @@ func typeArchiveSegments(path string) (string, string, bool) {
 		namespace != "" && len(namespace) <= 64 && key != "" && len(key) <= 64 && !strings.ContainsAny(namespace+key, "/\\")
 }
 
-func (h *publicHandler) publicArchiveItems(rows []storage.PublishedItem) []rendering.ArchiveItem {
-	return publicArchiveItems(h.origin, rows, h.omitArticleImages)
+func (h *publicHandler) publicArchiveItems(ctx context.Context, rows []storage.PublishedItem) []rendering.ArchiveItem {
+	return publicArchiveItemsWithPolicy(h.origin, h.addressPolicyOrDefault(ctx), rows, h.omitArticleImages)
 }
 
 func publicArchiveItems(origin url.URL, rows []storage.PublishedItem, omitImages bool) []rendering.ArchiveItem {
-	items := archiveItems(origin, rows)
+	return publicArchiveItemsWithPolicy(origin, englishOnly.AddressPolicy(false), rows, omitImages)
+}
+
+func publicArchiveItemsWithPolicy(origin url.URL, policy address.Policy, rows []storage.PublishedItem, omitImages bool) []rendering.ArchiveItem {
+	items := archiveItemsWithPolicy(origin, policy, rows)
 	if omitImages {
 		for i := range items {
 			items[i].FeaturedImageURL = ""
@@ -314,9 +319,13 @@ func publicArchiveItems(origin url.URL, rows []storage.PublishedItem, omitImages
 }
 
 func archiveItems(origin url.URL, rows []storage.PublishedItem) []rendering.ArchiveItem {
+	return archiveItemsWithPolicy(origin, englishOnly.AddressPolicy(false), rows)
+}
+
+func archiveItemsWithPolicy(origin url.URL, policy address.Policy, rows []storage.PublishedItem) []rendering.ArchiveItem {
 	items := make([]rendering.ArchiveItem, 0, len(rows))
 	for _, row := range rows {
-		link, ok := seo.AbsoluteURL(origin, row.Path)
+		link, ok := policy.PublicURL(origin, row.Path)
 		if ok {
 			item := rendering.ArchiveItem{
 				Title: row.Title, URL: link.String(), ID: "urn:uuid:" + row.ContentID.String(), PublishedAt: row.PublishedAt, UpdatedAt: row.UpdatedAt, Excerpt: row.Excerpt, Sticky: row.Sticky,

@@ -24,11 +24,13 @@ type Input struct {
 	Locales       []*LocaleInput  `json:"locales"`
 }
 type LocaleInput struct {
-	Locale      string          `json:"locale"`
-	ContentID   json.RawMessage `json:"content_id"`
-	PostsPageID json.RawMessage `json:"posts_page_id"`
-	SiteTitle   json.RawMessage `json:"site_title"`
-	Tagline     json.RawMessage `json:"tagline"`
+	Locale             string          `json:"locale"`
+	AddressCode        json.RawMessage `json:"address_code"`
+	FormerAddressCodes json.RawMessage `json:"former_address_codes"`
+	ContentID          json.RawMessage `json:"content_id"`
+	PostsPageID        json.RawMessage `json:"posts_page_id"`
+	SiteTitle          json.RawMessage `json:"site_title"`
+	Tagline            json.RawMessage `json:"tagline"`
 }
 
 func optional[T any](raw json.RawMessage) (*T, error) {
@@ -69,6 +71,22 @@ func (input Input) Change() (storage.ReadingSettingsChange, error) {
 			return result, ErrInput
 		}
 		next := storage.ReadingLocaleChange{Locale: entry.Locale}
+		if len(entry.AddressCode) != 0 {
+			if bytes.Equal(bytes.TrimSpace(entry.AddressCode), []byte("null")) {
+				empty := ""
+				next.AddressCode = &empty
+			} else if next.AddressCode, err = optional[string](entry.AddressCode); err != nil {
+				return result, err
+			}
+		}
+		if len(entry.FormerAddressCodes) != 0 {
+			if bytes.Equal(bytes.TrimSpace(entry.FormerAddressCodes), []byte("null")) {
+				empty := []string{}
+				next.FormerAddressCodes = &empty
+			} else if next.FormerAddressCodes, err = optional[[]string](entry.FormerAddressCodes); err != nil {
+				return result, err
+			}
+		}
 		if next.ContentID, err = optional[uuid.UUID](entry.ContentID); err != nil {
 			return result, err
 		}

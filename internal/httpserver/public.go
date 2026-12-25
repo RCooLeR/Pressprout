@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
@@ -247,7 +248,8 @@ func newPublicHandler(siteID, hostID uuid.UUID, origin string, lookup PublicRead
 		}
 		h.discovery = &seo.Discovery{SiteID: siteID, HostID: hostID, Origin: parsed, Reader: reader, ImageReader: imageReader,
 			SitemapLastModified: options.Metadata.SitemapLastModified,
-			NewsReader:          newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader}
+			NewsReader:          newsReader, NewsName: options.NewsPublicationName, NewsNameFunc: newsNameFunc, Settings: settingsReader,
+			AddressPolicy: h.addressPolicy}
 	}
 	h.collections, _ = lookup.(collectionReader)
 	h.feedSlots = make(chan struct{}, 4)
@@ -291,6 +293,7 @@ func parsePublicOrigin(raw string) (url.URL, error) {
 }
 
 func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r = r.WithContext(withRequestAddressCache(r.Context()))
 	sw := &securityHeadersWriter{ResponseWriter: w, policy: h.activePublicCSP()}
 	w = sw
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -343,6 +346,12 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		cancel()
 		return
 	}
+	_, lookupPath, policyErr := h.resolveRequestPath(ctx, path)
+	if policyErr != nil {
+		cancel()
+		publicReadError(w, r, policyErr)
+		return
+	}
 	// Sample only after dispatching archives and discovery endpoints. All
 	// remaining reads and renderers belong to this same article request.
 	var capture *diagnostics.Capture
@@ -371,7 +380,7 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.cached != nil {
 		cancel()
-		h.cached.serve(h, w, r, path, capture)
+		h.cached.serve(h, w, r, path, lookupPath, capture)
 		return
 	}
 	if capture != nil {
@@ -381,9 +390,9 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var page storage.PublicPage
 	var err error
 	if reader, ok := h.lookup.(httpArticleReader); ok {
-		_, page, err = reader.ReadHTTPArticleRender(ctx, h.siteID, h.hostID, path, true, nil)
+		_, page, err = reader.ReadHTTPArticleRender(ctx, h.siteID, h.hostID, lookupPath, true, nil)
 	} else {
-		page, err = h.lookup.LookupPublicPage(ctx, h.siteID, h.hostID, path)
+		page, err = h.lookup.LookupPublicPage(ctx, h.siteID, h.hostID, lookupPath)
 	}
 	cancel()
 	if err != nil {
@@ -393,7 +402,7 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, storage.ErrInvalid):
 		publicError(w, r, http.StatusBadRequest)
 	case errors.Is(err, storage.ErrNotFound):
-		h.missingArticle(w, r, path)
+		h.missingArticle(w, r, path, lookupPath)
 	case err != nil:
 		publicError(w, r, http.StatusServiceUnavailable)
 	default:
@@ -401,7 +410,7 @@ func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			publicError(w, r, http.StatusNotFound)
 			return
 		}
-		h.servePage(w, r, page, path, capture)
+		h.servePage(w, r, page, path, lookupPath, capture)
 	}
 }
 
@@ -410,7 +419,7 @@ func matchesAuthority(requested, configured string) bool {
 		strings.EqualFold(requested, configured)
 }
 
-func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page storage.PublicPage, escapedPath string, capture *diagnostics.Capture) {
+func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page storage.PublicPage, escapedPath, lookupPath string, capture *diagnostics.Capture) {
 	outcome := "render_error"
 	if capture != nil {
 		// A local theme has no installed release generation. Only record
@@ -424,7 +433,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 	}
 	if page.IsPostsPage {
 		outcome = "posts_page"
-		h.servePostsPage(w, r, escapedPath, page.ContentID)
+		h.servePostsPage(w, r, escapedPath, lookupPath, page.ContentID)
 		return
 	}
 
@@ -469,7 +478,14 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 // revalidating HTML. An alias redirects directly to that canonical even after
 // further moves. URL spelling normalization always uses a permanent redirect.
 func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, requestPath, target string, redirect bool, status int) (string, bool) {
-	canonical, ok := seo.AbsoluteURL(h.origin, target)
+	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
+	policy, err := h.addressPolicy(ctx)
+	cancel()
+	if err != nil {
+		publicReadError(w, r, err)
+		return "", false
+	}
+	canonical, ok := policy.PublicURL(h.origin, target)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return "", false
@@ -569,20 +585,26 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 			breadcrumbs[0].URL = homeURL
 		}
 	}
+	policy := h.addressPolicyOrDefault(ctx)
+	pagePublicPath, _ := policy.PublicPath(page.Path)
+	var homePublicPath string
+	if homePath != "" {
+		homePublicPath, _ = policy.PublicPath(homePath)
+	}
 	structured := false
 	if page.PageTree != nil {
 		// A page placed in the page tree is found through its parents, not its type's archive.
 		structured = true
 		for _, ancestor := range page.PageTree.Ancestors {
-			if u, ok := seo.AbsoluteURL(h.origin, ancestor.URL); ok && ancestor.URL != homePath {
+			if u, ok := seo.AbsoluteURL(h.origin, ancestor.URL); ok && ancestor.URL != homePath && ancestor.URL != homePublicPath {
 				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: ancestor.Title, URL: u.String()})
 			}
 		}
-	} else if section := page.SiteSection; section != nil && section.URL != "" && section.URL != page.Path {
+	} else if section := page.SiteSection; section != nil && section.URL != "" && section.URL != page.Path && section.URL != pagePublicPath {
 		// A site section that claims the article's type stands in for the type's archive.
 		if u, ok := seo.AbsoluteURL(h.origin, section.URL); ok {
 			structured = true
-			if section.URL != homePath {
+			if section.URL != homePath && section.URL != homePublicPath {
 				breadcrumbs = append(breadcrumbs, seo.Breadcrumb{Name: section.Title, URL: u.String()})
 			}
 		}
@@ -601,9 +623,11 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 					if err != nil {
 						return nil, err
 					}
-
+					policy = layout.AddressPolicy(readPermalinkBases(ctx, h.lookup, h.siteID).UseTrailingSlash())
+				} else {
+					policy = layout.AddressPolicy(readPermalinkBases(ctx, h.lookup, h.siteID).UseTrailingSlash())
 				}
-				typeURL = typeArchiveURL(h.origin, layout, page.Locale, archive)
+				typeURL = typeArchiveURL(h.origin, policy, page.Locale, archive)
 			}
 		}
 		if typeURL != "" {
@@ -631,7 +655,11 @@ func (h *publicHandler) canonicalOverride(ctx context.Context, target uuid.UUID)
 	if err != nil || path == "" {
 		return "", err
 	}
-	if link, ok := seo.AbsoluteURL(h.origin, path); ok {
+	policy, err := h.addressPolicy(ctx)
+	if err != nil {
+		return "", err
+	}
+	if link, ok := policy.PublicURL(h.origin, path); ok {
 		return link.String(), nil
 	}
 	return "", nil
@@ -682,21 +710,23 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	// The type's robots settings reach the head, the X-Robots-Tag header and
 	// the language picker, like the article's own directives.
 	override = page.SEOSettings.ApplyTypeRobots(page.TypeKey, override)
-	var alternates []seo.Alternate
-	for _, alternate := range page.Alternates {
-		if link, ok := seo.AbsoluteURL(h.origin, alternate.Path); ok {
-			alternates = append(alternates, seo.Alternate{Locale: alternate.Locale, URL: link.String()})
-		}
-	}
 	var layout storage.LanguageLayout
 	layoutLoaded := false
-	if len(alternates) > 1 || h.articleLanguages != nil && !override.NoIndex {
+	var policy address.Policy
+	if len(page.Alternates) > 0 || h.articleLanguages != nil && !override.NoIndex {
 		var err error
 		layout, err = h.languages(ctx)
 		if err != nil {
 			return representation{}, err
 		}
 		layoutLoaded = true
+		policy = layout.AddressPolicy(h.permalinkBases(ctx).UseTrailingSlash())
+	}
+	var alternates []seo.Alternate
+	for _, alternate := range page.Alternates {
+		if link, ok := policy.PublicURL(h.origin, alternate.Path); ok {
+			alternates = append(alternates, seo.Alternate{Locale: alternate.Locale, URL: link.String()})
+		}
 	}
 	var translations []rendering.ArticleTranslation
 	if !override.NoIndex {

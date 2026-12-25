@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/text/language"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -97,8 +98,14 @@ func (d Discovery) newsShard(ctx context.Context, w http.ResponseWriter, r *http
 		return
 	}
 	doc := newsURLs{XMLNS: xmlns, NewsNS: newsXMLNS, Entries: make([]newsURL, 0, len(rows))}
+	var policy address.Policy
+	var policyLoaded bool
 	for _, row := range rows {
-		link, ok := AbsoluteURL(d.Origin, row.Path)
+		link, ok, err := d.pageURL(ctx, &policy, &policyLoaded, row.Path)
+		if err != nil {
+			sitemapUnavailable(w, r)
+			return
+		}
 		lang := newsLanguage(row.Locale)
 		if !ok || len(link.String()) > maxURLLength || lang == "" || strings.TrimSpace(row.Title) == "" || row.PublishedAt.IsZero() {
 			continue

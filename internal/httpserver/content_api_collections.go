@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -68,7 +69,10 @@ type collectionProjection struct {
 }
 
 func (a *ContentAPI) collectionsURL(path, name string) string {
-	values := url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}}
+	return a.collectionsURLWithPolicy(address.Policy{}, path, name)
+}
+func (a *ContentAPI) collectionsURLWithPolicy(policy address.Policy, path, name string) string {
+	values := url.Values{"path": {a.publicEscapedPath(policy, path)}}
 	if name != "" {
 		values.Set("name", name)
 	}
@@ -82,9 +86,12 @@ func collectionIdentity(value any) (string, error) {
 	return fmt.Sprintf("%x", sha256.Sum256(raw)), nil
 }
 func (a *ContentAPI) collectionCards(rows []storage.PublishedItem, typ contentAPIType) []contentAPICollectionCard {
+	return a.collectionCardsWithPolicy(address.Policy{}, rows, typ)
+}
+func (a *ContentAPI) collectionCardsWithPolicy(policy address.Policy, rows []storage.PublishedItem, typ contentAPIType) []contentAPICollectionCard {
 	result := make([]contentAPICollectionCard, 0, len(rows))
 	for _, row := range rows {
-		item := contentAPICollectionCard{contentAPIItem: a.summary(row, typ), Sticky: row.Sticky, Fields: map[string]contentAPIField{}}
+		item := contentAPICollectionCard{contentAPIItem: a.summary(policy, row, typ), Sticky: row.Sticky, Fields: map[string]contentAPIField{}}
 		if row.PublishedCard != nil {
 			item.Fields = a.fields(row.Fields)
 			item.FeaturedImage = a.image(content.BlockImage{URL: row.FeaturedImageURL, Width: row.FeaturedImageWidth, Height: row.FeaturedImageHeight})
@@ -124,18 +131,21 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		name != "" && !content.ValidLayoutKey(name) {
 		return collectionProjection{}, storage.ErrInvalid
 	}
-	gate, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, target)
+	addrPolicy, _ := a.addressPolicy(ctx)
+	lookupTarget := a.resolveRequestTarget(addrPolicy, target)
+	gate, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, lookupTarget)
 	if err != nil {
 		return collectionProjection{}, err
 	}
 	result := collectionProjection{Data: contentAPICollections{ContentID: page.ContentID, Locale: page.Locale,
-		CanonicalURL: a.absolute(page.Path), Collections: []contentAPICollection{}}}
+		CanonicalURL: a.publicURL(addrPolicy, page.Path), Collections: []contentAPICollection{}}}
 	if page.ContentID == uuid.Nil || result.Data.CanonicalURL == "" {
 		return collectionProjection{}, storage.ErrNotFound
 	}
-	if gate.Redirect || (&url.URL{Path: page.Path}).EscapedPath() != target {
+	canonicalEscaped := a.publicEscapedPath(addrPolicy, page.Path)
+	if gate.Redirect || canonicalEscaped != target {
 		redirected := maps.Clone(values)
-		redirected.Set("path", (&url.URL{Path: page.Path}).EscapedPath())
+		redirected.Set("path", canonicalEscaped)
 		result.Redirect = a.absolute(ContentAPIPath+"/content/collections") + "?" + redirected.Encode()
 		result.RedirectStatus = gate.RedirectStatus
 		if !storage.ValidArticleRedirectStatus(result.RedirectStatus) {
@@ -213,7 +223,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		if cursor != nil {
 			after = &cursor.Position
 		}
-		entry := contentAPICollection{Name: selected, Kind: kind, Choices: []storage.PublicArchiveChoice{}, Filters: filters, URL: a.collectionsURL(page.Path, selected)}
+		entry := contentAPICollection{Name: selected, Kind: kind, Choices: []storage.PublicArchiveChoice{}, Filters: filters, URL: a.collectionsURLWithPolicy(addrPolicy, page.Path, selected)}
 		var rows []storage.PublishedItem
 		var policy int64
 		var size int
@@ -222,7 +232,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 			if !ok {
 				return collectionProjection{}, storage.ErrNotFound
 			}
-			posts, err := reader.ReadPostsPage(ctx, a.site, a.host, target, after)
+			posts, err := reader.ReadPostsPage(ctx, a.site, a.host, lookupTarget, after)
 			if err != nil {
 				return collectionProjection{}, err
 			}
@@ -277,7 +287,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		}
 		link.RawQuery = query.Encode()
 		entry.URL = link.String()
-		entry.Items = a.collectionCards(rows, entry.Type)
+		entry.Items = a.collectionCardsWithPolicy(addrPolicy, rows, entry.Type)
 		result.Data.Collections = append(result.Data.Collections, entry)
 		type identity struct {
 			ID                   uuid.UUID
@@ -315,8 +325,8 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		}
 		typ := apiType(query.Namespace, query.Type, publicTypeLabel(page.Locale, query.Namespace, query.Type, label))
 		result.Data.Collections = append(result.Data.Collections, contentAPICollection{
-			Name: query.Name, Kind: "related", Type: typ, Items: a.collectionCards(rows, typ), Choices: []storage.PublicArchiveChoice{},
-			Filters: map[string]string{}, URL: a.collectionsURL(page.Path, query.Name),
+			Name: query.Name, Kind: "related", Type: typ, Items: a.collectionCardsWithPolicy(addrPolicy, rows, typ), Choices: []storage.PublicArchiveChoice{},
+			Filters: map[string]string{}, URL: a.collectionsURLWithPolicy(addrPolicy, page.Path, query.Name),
 		})
 	}
 	if name != "" && len(result.Data.Collections) == 0 {

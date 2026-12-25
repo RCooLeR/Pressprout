@@ -20,7 +20,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
-	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -69,12 +68,18 @@ func (a *ArticlePasswordAccess) serve(w http.ResponseWriter, r *http.Request, pa
 		publicError(w, r, status)
 		return true
 	}
-	canonical, ok := seo.AbsoluteURL(a.origin, gate.Path)
+	policy := englishOnly.AddressPolicy(false)
+	if lr, ok := a.store.(languageLayoutReader); ok {
+		if layout, err := lr.LanguageLayout(ctx, a.site, a.host); err == nil {
+			policy = layout.AddressPolicy(readPermalinkBases(ctx, a.store, a.site).UseTrailingSlash())
+		}
+	}
+	canonical, ok := policy.PublicURL(a.origin, gate.Path)
 	if !ok || !a.secureTransport() {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
 	}
-	if canonical.EscapedPath() != path {
+	if canonical.EscapedPath() != r.URL.EscapedPath() {
 		if !asset && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			location := canonical
 			location.RawQuery = r.URL.RawQuery

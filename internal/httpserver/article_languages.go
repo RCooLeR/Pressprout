@@ -81,10 +81,11 @@ func (h *publicHandler) articleTranslations(ctx context.Context, page storage.Pu
 			if err != nil {
 				return nil, err
 			}
+			policy := h.addressPolicyOrDefault(ctx)
 			locales = result.Locales
 			clear(paths)
 			for _, edition := range result.Editions {
-				if u, ok := seo.AbsoluteURL(h.origin, edition.Path); ok {
+				if u, ok := policy.PublicURL(h.origin, edition.Path); ok {
 					paths[edition.Locale] = u.String()
 				}
 			}
@@ -117,7 +118,12 @@ func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.Respons
 			return
 		}
 	}
-	result, err := h.articleLanguages.PublicArticleLanguages(ctx, h.siteID, h.hostID, path)
+	policy, lookupPath, err := h.resolveRequestPath(ctx, path)
+	if err != nil {
+		publicError(w, r, http.StatusServiceUnavailable)
+		return
+	}
+	result, err := h.articleLanguages.PublicArticleLanguages(ctx, h.siteID, h.hostID, lookupPath)
 	if errors.Is(err, storage.ErrInvalid) {
 		publicError(w, r, http.StatusBadRequest)
 		return
@@ -134,7 +140,7 @@ func (h *publicHandler) serveArticleLanguage(ctx context.Context, w http.Respons
 	// configured it. Draft-only siblings never expand this list.
 	paths := make(map[string]string, len(result.Editions))
 	for _, edition := range result.Editions {
-		if canonical, ok := seo.AbsoluteURL(h.origin, edition.Path); ok {
+		if canonical, ok := policy.PublicURL(h.origin, edition.Path); ok {
 			if edition.Locale == result.Current && canonical.EscapedPath() != path {
 				publicError(w, r, http.StatusNotFound)
 				return

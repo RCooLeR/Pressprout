@@ -45,7 +45,8 @@ func (a *ContentAPI) serveSite(ctx context.Context, w http.ResponseWriter, r *ht
 	}
 	var detail string
 	if site.HomepagePath != "" {
-		detail = a.detailURL(site.HomepagePath)
+		policy, _ := a.addressPolicy(ctx)
+		detail = a.detailURLWithPolicy(policy, site.HomepagePath)
 	}
 	a.send(w, r, contentAPISite{HomepageDetailURL: detail, LatestArticles: site.LatestArticles, Locale: locale, PublicOrigin: a.origin.String(),
 		SiteTitle: site.SiteTitle, Tagline: site.Tagline, TimeZone: site.TimeZone,

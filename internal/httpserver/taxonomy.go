@@ -118,14 +118,15 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	term, items := archive.Term, archive.Items
 	bases := readPermalinkBases(ctx, h.reader, h.site)
-	if (term.Kind == "category" && bases.CategoryBase != "") || (term.Kind == "tag" && bases.TagBase != "") {
-		layout := englishOnly
-		if langReader, ok := h.reader.(languageLayoutReader); ok {
-			if l, err := langReader.LanguageLayout(ctx, h.site, h.host); err == nil {
-				layout = l
-			}
+	layout := englishOnly
+	if langReader, ok := h.reader.(languageLayoutReader); ok {
+		if l, err := langReader.LanguageLayout(ctx, h.site, h.host); err == nil {
+			layout = l
 		}
-		if target := cleanTermURL(*h.base, layout, bases, term.Locale, term.Kind, term.Slug); target != "" {
+	}
+	policy := layout.AddressPolicy(bases.UseTrailingSlash())
+	if (term.Kind == "category" && bases.CategoryBase != "") || (term.Kind == "tag" && bases.TagBase != "") {
+		if target := cleanTermURL(*h.base, policy, bases, term.Locale, term.Kind, term.Slug); target != "" {
 			redirectToArchive(w, r, target)
 			return
 		}
@@ -164,7 +165,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		items = items[:size]
 		page.Next = canonical.String() + "?after=" + encodeArchiveCursor(items[len(items)-1])
 	}
-	page.Items = archiveItems(*h.base, items)
+	page.Items = archiveItemsWithPolicy(*h.base, policy, items)
 	if _, ok := h.reader.(searchReader); ok {
 		archiveSearchLink(&page, *h.base)
 	}

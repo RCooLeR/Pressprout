@@ -74,7 +74,7 @@ func TestArchiveTermModules(t *testing.T) {
 	cursor := encodeArchiveCursor(storage.PublishedItem{ContentID: uuid.New(), PublishedAt: time.Now()})
 	for _, enabled := range []bool{false, true} {
 		for kind, base := range map[string]string{"category": "topics", "tag": "tags"} {
-			for path, h := range map[string]http.Handler{TaxonomyPrefix + "en/" + kind + "/events": standard, "/" + base + "/events": clean} {
+			for path, h := range map[string]http.Handler{TaxonomyPrefix + "en/" + kind + "/events": standard, "/" + base + "/events/": clean} {
 				for _, query := range []string{"", "?after=" + cursor} {
 					res := archiveWithModules(h, path+query, builtinmodules.Everything().With(builtinmodules.Downloads, enabled))
 					if res.Code != 200 || strings.Contains(res.Body.String(), `href="/downloads"`) != enabled {

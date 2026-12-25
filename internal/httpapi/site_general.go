@@ -163,13 +163,22 @@ func releaseGeneralSettings[T any](a *API, w http.ResponseWriter, r *http.Reques
 // siteDatesInfo is the public part of the General settings in the session:
 // editors need the site's zone and formats for the calendar and list filters.
 // siteLanguagesInfo tells the desk where the public host serves each language: the default
-// at /, the others below /<tag>/ (path suggestions and previews follow it).
+// at /, the others below /<tag>/ or /<code>/ (path suggestions and previews follow it).
 func (a *API) siteLanguagesInfo(r *http.Request) map[string]any {
 	layout, err := a.store.LanguageLayout(r.Context(), a.siteID, a.hostID)
 	if err != nil {
 		layout = storage.LanguageLayout{Default: "en", Locales: []string{"en"}}
 	}
-	return map[string]any{"default": layout.Default, "locales": layout.Locales}
+	bases, err := a.store.ReadPermalinkBases(r.Context(), a.siteID)
+	trailingSlash := true
+	if err == nil {
+		trailingSlash = bases.UseTrailingSlash()
+	}
+	info := map[string]any{"default": layout.Default, "locales": layout.Locales, "trailing_slash": trailingSlash}
+	if len(layout.Codes) > 0 {
+		info["codes"] = layout.Codes
+	}
+	return info
 }
 
 // Draft readers need only the public text defaults, never the complete SEO settings.

@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
-	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -22,7 +21,7 @@ type externalRedirectReader interface {
 	ResolveExternalRedirect(context.Context, uuid.UUID, uuid.UUID, string) (string, int, error)
 }
 
-func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Request, path string) bool {
+func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	if h.patternRedirects == nil || diagnostics.ArticleProbeFrom(r.Context()) != nil ||
 		r.URL.Query().Has(passwordArticleAssetParam) {
 		return false
@@ -33,12 +32,17 @@ func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Requ
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
-	target, status, err := h.patternRedirects.ResolvePatternRedirect(ctx, h.siteID, h.hostID, path)
+	target, status, err := h.patternRedirects.ResolvePatternRedirect(ctx, h.siteID, h.hostID, lookupPath)
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
 		return false
 	}
-	canonical, ok := seo.AbsoluteURL(h.origin, target)
-	if err != nil || !ok || !storage.ValidArticleRedirectStatus(status) || canonical.EscapedPath() == path {
+	policy, policyErr := h.addressPolicy(ctx)
+	if policyErr != nil {
+		publicReadError(w, r, policyErr)
+		return true
+	}
+	canonical, ok := policy.PublicURL(h.origin, target)
+	if err != nil || !ok || !storage.ValidArticleRedirectStatus(status) || canonical.EscapedPath() == requestPath {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return true
 	}
@@ -50,7 +54,7 @@ func (h *publicHandler) servePatternRedirect(w http.ResponseWriter, r *http.Requ
 	return true
 }
 
-func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Request, path string) bool {
+func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	if h.externalRedirects == nil || diagnostics.ArticleProbeFrom(r.Context()) != nil ||
 		r.URL.Query().Has(passwordArticleAssetParam) {
 		return false
@@ -61,7 +65,7 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
-	target, status, err := h.externalRedirects.ResolveExternalRedirect(ctx, h.siteID, h.hostID, path)
+	target, status, err := h.externalRedirects.ResolveExternalRedirect(ctx, h.siteID, h.hostID, lookupPath)
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
 		return false
 	}
@@ -81,9 +85,14 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 			dest.RawQuery = r.URL.RawQuery
 		}
 	} else {
+		policy, policyErr := h.addressPolicy(ctx)
+		if policyErr != nil {
+			publicReadError(w, r, policyErr)
+			return true
+		}
 		beforeFrag, frag, _ := strings.Cut(target, "#")
 		pathPart, queryPart, _ := strings.Cut(beforeFrag, "?")
-		canonical, ok := seo.AbsoluteURL(h.origin, pathPart)
+		canonical, ok := policy.PublicURL(h.origin, pathPart)
 		if !ok {
 			publicError(w, r, http.StatusServiceUnavailable)
 			return true
@@ -95,7 +104,7 @@ func (h *publicHandler) serveExternalRedirect(w http.ResponseWriter, r *http.Req
 			dest.RawQuery = r.URL.RawQuery
 		}
 		dest.Fragment = frag
-		if dest.EscapedPath() == path && dest.RawQuery == r.URL.RawQuery && dest.Fragment == "" {
+		if dest.EscapedPath() == requestPath && dest.RawQuery == r.URL.RawQuery && dest.Fragment == "" {
 			publicError(w, r, http.StatusServiceUnavailable)
 			return true
 		}

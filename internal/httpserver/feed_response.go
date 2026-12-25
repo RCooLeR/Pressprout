@@ -90,7 +90,8 @@ func (h *publicHandler) serveScopedFeed(w http.ResponseWriter, r *http.Request, 
 		publicReadError(w, r, ctx.Err())
 		return
 	}
-	entries := feedEntries{scope: scope, origin: h.origin, locale: locale, atom: kind == "feed.atom", atomSelf: atomSelf, event: event}
+	policy := h.addressPolicyOrDefault(ctx)
+	entries := feedEntries{scope: scope, origin: h.origin, policy: policy, locale: locale, atom: kind == "feed.atom", atomSelf: atomSelf, event: event}
 	// A compatibility feed spans languages and reads its captured Atom ID
 	// in the same snapshot as the entries. Native feeds have a locale.
 	if locale == "" && event == nil {

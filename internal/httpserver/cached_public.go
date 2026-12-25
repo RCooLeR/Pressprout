@@ -122,33 +122,33 @@ func cacheBypass(r *http.Request) string {
 	}
 }
 
-func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Request, path string, capture *diagnostics.Capture) {
+func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Request, requestPath, lookupPath string, capture *diagnostics.Capture) {
 	ctx := r.Context()
 	if reason := cacheBypass(r); reason != "" {
 		p.cache.recordBypass()
-		p.uncached(ctx, h, w, r, path, reason, false, capture)
+		p.uncached(ctx, h, w, r, requestPath, lookupPath, reason, false, capture)
 		return
 	}
 	if p.opts.Disable {
 		p.cache.recordBypass()
-		p.uncached(ctx, h, w, r, path, "bypass_disabled", true, capture)
+		p.uncached(ctx, h, w, r, requestPath, lookupPath, "bypass_disabled", true, capture)
 		return
 	}
 	for range 2 {
-		gate, err := p.gate(ctx, h, path)
+		gate, err := p.gate(ctx, h, lookupPath)
 		if err != nil {
 			traceDecision(capture, "route_error", "gate", gate)
-			p.articleReadError(ctx, h, w, r, path, err)
+			p.articleReadError(ctx, h, w, r, requestPath, lookupPath, err)
 			return
 		}
-		canonical, serve := h.checkCanonical(w, r, path, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+		canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
 		if !serve {
 			traceDecision(capture, "redirect_or_invalid", "bypass_route", gate)
 			return
 		}
 		if gate.IsPostsPage {
 			traceDecision(capture, "posts_page", "live_archive", gate)
-			h.servePostsPage(w, r, path, gate.Item.ContentID)
+			h.servePostsPage(w, r, requestPath, lookupPath, gate.Item.ContentID)
 			return
 		}
 		if gate.TypeNamespace == "core" && gate.TypeKey == "page" && gate.LayoutKey != "" {
@@ -160,13 +160,13 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 				return
 			}
 			if _, bound := theme.ArchivePageBinding(gate.LayoutKey); bound {
-				p.uncached(ctx, h, w, r, path, "live_archive", false, capture)
+				p.uncached(ctx, h, w, r, requestPath, lookupPath, "live_archive", false, capture)
 				return
 			}
 		}
 		key := htmlCacheKey{PublicRenderGate: gate, fallback: h.activeContentFallback()}
 		value, decision, err := p.cache.resolve(ctx, key, func(loadCtx context.Context) (representation, error) {
-			actual, page, err := p.httpArticle(loadCtx, h, path, true)
+			actual, page, err := p.httpArticle(loadCtx, h, lookupPath, true)
 			if err != nil {
 				return representation{}, err
 			}
@@ -181,7 +181,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 		case errors.Is(err, errGateChanged), errors.Is(err, storage.ErrNotFound):
 			continue
 		case errors.Is(err, errUnknownDependencies):
-			p.uncached(ctx, h, w, r, path, "bypass_dependencies", false, capture)
+			p.uncached(ctx, h, w, r, requestPath, lookupPath, "bypass_dependencies", false, capture)
 			return
 		case err != nil:
 			traceDecision(capture, "render_error", decision, gate)
@@ -196,7 +196,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 		h.writeArticle(w, r, value, true)
 		return
 	}
-	p.uncached(ctx, h, w, r, path, "bypass_changed", true, capture)
+	p.uncached(ctx, h, w, r, requestPath, lookupPath, "bypass_changed", true, capture)
 }
 
 func (p *cachedPublic) gate(ctx context.Context, h *publicHandler, path string) (storage.PublicRenderGate, error) {
@@ -213,7 +213,7 @@ func (p *cachedPublic) httpArticle(ctx context.Context, h *publicHandler, path s
 	return p.reader.ReadArticleRender(ctx, h.siteID, h.hostID, path, load, p.menu)
 }
 
-func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, path, decision string, anonymous bool, capture *diagnostics.Capture) {
+func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, requestPath, lookupPath, decision string, anonymous bool, capture *diagnostics.Capture) {
 	ctx, cancel := context.WithTimeout(ctx, publicLookupTimeout)
 	defer cancel()
 	if err := p.cache.acquire(ctx); err != nil {
@@ -221,11 +221,11 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		publicReadError(w, r, err)
 		return
 	}
-	gate, page, err := p.httpArticle(ctx, h, path, true)
+	gate, page, err := p.httpArticle(ctx, h, lookupPath, true)
 	if err != nil {
 		p.cache.release()
 		traceDecision(capture, "route_error", decision, gate)
-		p.articleReadError(ctx, h, w, r, path, err)
+		p.articleReadError(ctx, h, w, r, requestPath, lookupPath, err)
 		return
 	}
 	if probe := diagnostics.ArticleProbeFrom(ctx); probe != nil && probe.ContentID != gate.Item.ContentID {
@@ -233,7 +233,7 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		publicError(w, r, http.StatusNotFound)
 		return
 	}
-	canonical, serve := h.checkCanonical(w, r, path, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+	canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
 	if !serve {
 		p.cache.release()
 		traceDecision(capture, "redirect_or_invalid", decision, gate)
@@ -242,7 +242,7 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 	if gate.IsPostsPage {
 		p.cache.release()
 		traceDecision(capture, "posts_page", "live_archive", gate)
-		h.servePostsPage(w, r, path, gate.Item.ContentID)
+		h.servePostsPage(w, r, requestPath, lookupPath, gate.Item.ContentID)
 		return
 	}
 	if page.TypeNamespace == "core" && page.TypeKey == "page" && page.LayoutKey != "" {
@@ -288,9 +288,9 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 	h.writeArticle(w, r, value, anonymous)
 }
 
-func (p *cachedPublic) articleReadError(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, path string, err error) {
+func (p *cachedPublic) articleReadError(ctx context.Context, h *publicHandler, w http.ResponseWriter, r *http.Request, requestPath, lookupPath string, err error) {
 	if errors.Is(err, storage.ErrNotFound) && !errors.Is(err, storage.ErrInvalid) {
-		h.missingArticle(w, r, path)
+		h.missingArticle(w, r, requestPath, lookupPath)
 		return
 	}
 	publicReadError(w, r, err)

@@ -262,18 +262,20 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			a.problem(w, r, 400)
 			return
 		}
-		gate, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, target)
+		policy, _ := a.addressPolicy(ctx)
+		lookupTarget := a.resolveRequestTarget(policy, target)
+		gate, page, err := a.reader.ReadPublicContent(ctx, a.site, a.host, lookupTarget)
 		if err != nil {
 			a.failure(w, r, err)
 			return
 		}
-		canonical := (&url.URL{Path: page.Path}).EscapedPath()
+		canonical := a.publicEscapedPath(policy, page.Path)
 		if gate.Redirect || canonical != target {
 			status := gate.RedirectStatus
 			if !storage.ValidArticleRedirectStatus(status) {
 				status = http.StatusPermanentRedirect
 			}
-			w.Header().Set("Location", a.representationURL(page.Path, values.Get("format")))
+			w.Header().Set("Location", a.representationURLWithPolicy(policy, page.Path, values.Get("format")))
 			w.WriteHeader(status)
 			return
 		}
@@ -393,8 +395,9 @@ func (a *ContentAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		last := rows[len(rows)-1]
 		result.Next = a.cursor(cursorKind, q, last.ContentID, last.PublishedAt)
 	}
+	policy, _ := a.addressPolicy(ctx)
 	for _, row := range rows {
-		item := a.summary(row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label))
+		item := a.summary(policy, row.PublishedItem, apiType(row.Type.Namespace, row.Type.Key, row.Type.Label))
 		item.Documentation = apiDocumentation(row.Documentation)
 		result.Items = append(result.Items, item)
 	}

@@ -37,6 +37,7 @@ func (a *API) savePermalinkBases(w http.ResponseWriter, r *http.Request, p acces
 		TagBase         string `json:"tag_base"`
 		SearchBase      string `json:"search_base"`
 		FeedBase        string `json:"feed_base"`
+		TrailingSlash   *bool  `json:"trailing_slash"`
 	}
 	if !decode(w, r, &in, 4<<10) {
 		return
@@ -46,10 +47,11 @@ func (a *API) savePermalinkBases(w http.ResponseWriter, r *http.Request, p acces
 		return
 	}
 	saved, err := a.store.SavePermalinkBases(r.Context(), a.siteID, *in.ExpectedVersion, storage.PermalinkBases{
-		CategoryBase: in.CategoryBase,
-		TagBase:      in.TagBase,
-		SearchBase:   in.SearchBase,
-		FeedBase:     in.FeedBase,
+		CategoryBase:  in.CategoryBase,
+		TagBase:       in.TagBase,
+		SearchBase:    in.SearchBase,
+		FeedBase:      in.FeedBase,
+		TrailingSlash: in.TrailingSlash,
 	})
 	switch {
 	case errors.Is(err, storage.ErrInvalid):

@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/RCooLeR/Pressprout/internal/seo"
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -136,6 +136,7 @@ type archiveFeedReader interface {
 type feedEntries struct {
 	scope     string
 	origin    url.URL
+	policy    address.Policy
 	locale    string
 	atom      bool
 	atomSelf  string
@@ -224,7 +225,7 @@ func (s feedEntries) MarshalXML(enc *xml.Encoder, _ xml.StartElement) error {
 		return s.writeHeader(enc, id, meta)
 	}
 	err := s.walk(begin, func(mode string, row storage.FeedEntry) error {
-		link, ok := seo.AbsoluteURL(s.origin, row.Path)
+		link, ok := s.policy.PublicURL(s.origin, row.Path)
 		if !ok {
 			return errors.New("invalid canonical feed item")
 		}

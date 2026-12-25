@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -22,6 +23,7 @@ type httpThemeQueryBackend struct {
 	reader            themeQueryReader
 	siteID, hostID    uuid.UUID
 	origin            url.URL
+	policy            address.Policy
 	omitArticleImages bool
 }
 
@@ -41,7 +43,7 @@ func (b httpThemeQueryBackend) List(ctx context.Context, namespace, typeKey, loc
 	if err != nil {
 		return nil, err
 	}
-	return publicArchiveItems(b.origin, rows, b.omitArticleImages), nil
+	return publicArchiveItemsWithPolicy(b.origin, b.policy, rows, b.omitArticleImages), nil
 }
 
 func (b httpThemeQueryBackend) Count(ctx context.Context, namespace, typeKey, locale string, filters map[string]string) (int64, error) {
@@ -67,7 +69,7 @@ func (b httpThemeQueryBackend) ByPath(ctx context.Context, path string) (*render
 	if err != nil {
 		return nil, err
 	}
-	converted := publicArchiveItems(b.origin, []storage.PublishedItem{item}, b.omitArticleImages)
+	converted := publicArchiveItemsWithPolicy(b.origin, b.policy, []storage.PublishedItem{item}, b.omitArticleImages)
 	if len(converted) == 0 {
 		return nil, rendering.ErrThemeQueryNotFound
 	}
@@ -82,7 +84,7 @@ func (b httpThemeQueryBackend) ByID(ctx context.Context, contentID uuid.UUID) (*
 	if err != nil {
 		return nil, err
 	}
-	converted := publicArchiveItems(b.origin, []storage.PublishedItem{item}, b.omitArticleImages)
+	converted := publicArchiveItemsWithPolicy(b.origin, b.policy, []storage.PublishedItem{item}, b.omitArticleImages)
 	if len(converted) == 0 {
 		return nil, rendering.ErrThemeQueryNotFound
 	}
@@ -99,6 +101,7 @@ func (h *publicHandler) themeQueries(ctx context.Context, locale string) *render
 		siteID:            h.siteID,
 		hostID:            h.hostID,
 		origin:            h.origin,
+		policy:            h.addressPolicyOrDefault(ctx),
 		omitArticleImages: h.omitArticleImages,
 	})
 }

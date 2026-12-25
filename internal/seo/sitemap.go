@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
@@ -50,6 +51,26 @@ type Discovery struct {
 	// Settings supplies the site's own robots.txt rules; without it, or
 	// without rules, robots.txt allows every crawler.
 	Settings SiteSEOReader
+	// AddressPolicy formats inside page paths into public URLs (trailing slash,
+	// language address codes, garden prefix). When nil, AbsoluteURL is used directly.
+	AddressPolicy func(context.Context) (address.Policy, error)
+}
+
+func (d Discovery) pageURL(ctx context.Context, policy *address.Policy, loaded *bool, insidePath string) (url.URL, bool, error) {
+	if d.AddressPolicy == nil {
+		u, ok := AbsoluteURL(d.Origin, insidePath)
+		return u, ok, nil
+	}
+	if !*loaded {
+		p, err := d.AddressPolicy(ctx)
+		if err != nil {
+			return url.URL{}, false, err
+		}
+		*policy = p
+		*loaded = true
+	}
+	u, ok := policy.PublicURL(d.Origin, insidePath)
+	return u, ok, nil
 }
 
 // defaultRobots allows every crawler everything.
@@ -212,8 +233,14 @@ func (d Discovery) shard(ctx context.Context, w http.ResponseWriter, r *http.Req
 	}
 	entries := make([]sitemapLoc, 0, len(rows))
 	now := time.Now().UTC()
+	var policy address.Policy
+	var policyLoaded bool
 	for _, row := range rows {
-		link, ok := AbsoluteURL(d.Origin, row.Path)
+		link, ok, err := d.pageURL(ctx, &policy, &policyLoaded, row.Path)
+		if err != nil {
+			sitemapUnavailable(w, r)
+			return
+		}
 		if !ok || len(link.String()) > maxURLLength {
 			continue
 		}
