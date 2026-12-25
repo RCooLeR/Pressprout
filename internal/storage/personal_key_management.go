@@ -14,7 +14,7 @@ import (
 type PersonalKeyRelease struct {
 	store          *Store
 	authority      EditorialAuthority
-	grant          UserGrant
+	access         Access
 	owner          uuid.UUID
 	ownerVersion   int64
 	ownerActive    bool
@@ -80,7 +80,7 @@ func (s *Store) lockPersonalKeyManager(ctx context.Context, tx *sql.Tx, a Editor
 	if err != nil {
 		return personalKeyManager{}, err
 	}
-	if administrative && !grant.Allows("users", "") {
+	if administrative && !grant.Access().Site(CapUsers) {
 		return personalKeyManager{}, ErrForbidden
 	}
 	result.grant = grant
@@ -104,7 +104,7 @@ func (s *Store) personalKeyManagerCurrent(m personalKeyManager) error {
 	return nil
 }
 func (s *Store) keyManagementRelease(a EditorialAuthority, m personalKeyManager, owner uuid.UUID, administrative bool, record *personalKeyRecord, active bool) PersonalKeyRelease {
-	token := PersonalKeyRelease{store: s, authority: a, grant: m.grant, owner: owner, ownerVersion: m.ownerVersion, ownerActive: m.ownerActive, administrative: administrative, requireActive: active}
+	token := PersonalKeyRelease{store: s, authority: a, access: m.grant.Access(), owner: owner, ownerVersion: m.ownerVersion, ownerActive: m.ownerActive, administrative: administrative, requireActive: active}
 	if record != nil {
 		token.key = record.proof()
 	}
@@ -120,7 +120,7 @@ func (s *Store) FencePersonalKeyRelease(ctx context.Context, token PersonalKeyRe
 		if err != nil {
 			return err
 		}
-		if manager.grant != token.grant || manager.ownerVersion != token.ownerVersion || manager.ownerActive != token.ownerActive {
+		if !manager.grant.Access().Equal(token.access) || manager.ownerVersion != token.ownerVersion || manager.ownerActive != token.ownerActive {
 			return ErrEditorialCredentials
 		}
 		if token.key.id != uuid.Nil {

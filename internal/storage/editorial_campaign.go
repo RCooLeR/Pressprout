@@ -207,7 +207,7 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if err != nil {
 		return member, err
 	}
-	if !grant.Allows("content", member.Locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: member.Locale}) {
 		return member, ErrNotFound
 	}
 	if input.ExpectedVersion != version {
@@ -304,7 +304,7 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 			return err
 		}
 		for _, member := range result.Members {
-			if !grant.AllowsPublication(member.Locale) {
+			if !grant.Access().Item(CapPublish, Target{Locale: member.Locale}) {
 				return ErrScheduleForbidden
 			}
 		}
@@ -323,7 +323,7 @@ func (s *Store) AuthorizeCampaignReplacing(ctx context.Context, scope EditorialS
 			if err := s.normalizeSchedule(&in); err != nil {
 				return err
 			}
-			pending, err := s.schedulePublication(ctx, tx, in, prior[i], grant)
+			pending, err := s.schedulePublication(ctx, tx, in, prior[i], grant.Access())
 			if err != nil {
 				return err
 			}

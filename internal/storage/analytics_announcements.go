@@ -38,7 +38,7 @@ func (s *Store) AnalyticsAnnouncements(ctx context.Context, a EditorialAuthority
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("analytics", "") {
+		if !grant.Access().Place(CapAnalytics, Place{}) {
 			return ErrForbidden
 		}
 		for _, module := range []string{builtinmodules.Analytics, builtinmodules.Announcements} {
@@ -94,7 +94,7 @@ func (s *Store) AnalyticsAnnouncements(ctx context.Context, a EditorialAuthority
 		result = make([]AnnouncementHistory, 0, len(list.Items))
 		for _, item := range list.Items {
 			days, measured := history[item.ID]
-			showLabel := grant.Allows("settings", "") || item.active(now)
+			showLabel := grant.Access().Site(CapSettings) || item.active(now)
 			if !showLabel && !measured {
 				continue
 			}

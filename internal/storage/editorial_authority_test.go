@@ -151,10 +151,10 @@ func TestEditorialAuthorityContract(t *testing.T) {
 	}
 	// Complete grant binding includes locale and object, even with the same role name.
 	altered := afterSchema.Release
-	altered.grant.Locale = "uk"
+	altered.access.grant.Locale = "uk"
 	want(store.FenceEditorialDraftRelease(ctx, altered), ErrEditorialCredentials)
 	altered = afterSchema.Release
-	altered.grant.Capabilities = 1
+	altered.access.grant.Capabilities = 1
 	want(store.FenceEditorialDraftRelease(ctx, altered), ErrEditorialCredentials)
 	_, err = store.SetSiteRole(ctx, contractSite, "custom:author", "Author", []string{"content"}, 0)
 	must(err)

@@ -67,7 +67,7 @@ func (s *Store) ContentQualityWorkStatus(ctx context.Context, site, actor, conte
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", locale) {
+		if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
 			return ErrQualityForbidden
 		}
 		status.Revision = revision.Int64

@@ -78,7 +78,7 @@ func (s *Store) fenceSchedule(ctx context.Context, old ScheduleAccess, matchSche
 			return err
 		}
 		c := current.Publication.Release
-		if c.grant != r.grant || c.key != r.key || c.oauth != r.oauth || c.typ != r.typ || c.locale != r.locale || current.Publication.Schema != old.Publication.Schema || matchSchedule && (current.Schedule.ID != old.Schedule.ID || current.Schedule.Generation != old.Schedule.Generation || current.Schedule.State != old.Schedule.State) {
+		if !c.access.Equal(r.access) || c.key != r.key || c.oauth != r.oauth || c.typ != r.typ || c.locale != r.locale || current.Publication.Schema != old.Publication.Schema || matchSchedule && (current.Schedule.ID != old.Schedule.ID || current.Schedule.Generation != old.Schedule.Generation || current.Schedule.State != old.Schedule.State) {
 			return ErrEditorialCredentials
 		}
 		if err = s.siteOperationEvent(ctx, tx, r, "release_authorized", "authorized"); err != nil {
@@ -118,7 +118,7 @@ func (s *Store) WriteScheduleOperation(ctx context.Context, a OperationAuthority
 			if err = s.normalizeSchedule(&in); err != nil {
 				return err
 			}
-			value, err = s.schedulePublication(ctx, tx, in, access.Schedule, access.Publication.Release.grant)
+			value, err = s.schedulePublication(ctx, tx, in, access.Schedule, access.Publication.Release.access)
 		} else if op == "cancelSchedule" {
 			value = access.Schedule
 			if value.ID == uuid.Nil {

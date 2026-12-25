@@ -30,7 +30,7 @@ type EditorialReviewCommentQuery struct {
 	Limit                             int
 }
 
-func (s *Store) scopedEditorialReview(ctx context.Context, tx *sql.Tx, site, content uuid.UUID, revision int64, grant UserGrant) (EditorialReview, error) {
+func (s *Store) scopedEditorialReview(ctx context.Context, tx *sql.Tx, site, content uuid.UUID, revision int64, acc Access) (EditorialReview, error) {
 	review, err := s.editorialReview(ctx, tx, site, content, revision)
 	if err != nil {
 		return EditorialReview{}, err
@@ -38,7 +38,7 @@ func (s *Store) scopedEditorialReview(ctx context.Context, tx *sql.Tx, site, con
 	if review.trashed {
 		return EditorialReview{}, ErrNotFound
 	}
-	if !grant.Allows("content.read_draft", review.Locale) {
+	if !acc.Item(CapReadDraft, Target{Locale: review.Locale, OwnerID: review.ownerID}) {
 		return EditorialReview{}, ErrReviewForbidden
 	}
 	return review, nil
@@ -80,11 +80,12 @@ func (s *Store) appendEditorialReviewCommentTx(ctx context.Context, tx *sql.Tx, 
 	if err != nil {
 		return err
 	}
-	review, err := s.scopedEditorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision, grant)
+	acc := grant.Access()
+	review, err := s.scopedEditorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision, acc)
 	if err != nil {
 		return err
 	}
-	if !review.canComment(in.ActorID, grant) {
+	if !review.canComment(in.ActorID, acc) {
 		return ErrReviewForbidden
 	}
 	query := s.bind(editorialCommentSelect + " AND c.request_id=?")
@@ -137,7 +138,7 @@ func (s *Store) editorialReviewCommentsTx(ctx context.Context, tx *sql.Tx, in Ed
 	if err != nil {
 		return err
 	}
-	review, err := s.scopedEditorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision, grant)
+	review, err := s.scopedEditorialReview(ctx, tx, in.SiteID, in.ContentID, in.Revision, grant.Access())
 	if err != nil {
 		return err
 	}

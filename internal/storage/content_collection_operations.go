@@ -60,7 +60,7 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && result.Scope.ContentID != uuid.Nil {
 			return ErrEditorialCredentials
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		if err = s.siteOperationEvent(ctx, tx, result.Release, "operation_prepared", "prepared"); err != nil {
 			return err
 		}

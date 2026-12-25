@@ -79,7 +79,7 @@ func (s *Store) formReviewGrant(ctx context.Context, tx *sql.Tx, site, actor uui
 		return UserGrant{}, ErrForbidden
 	case err != nil:
 		return UserGrant{}, err
-	case !grant.Allows("forms", grant.Locale):
+	case !grant.Access().Anywhere(CapForms):
 		return UserGrant{}, ErrForbidden
 	}
 	return grant, nil
@@ -295,7 +295,7 @@ func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID
 		if err != nil {
 			return err
 		}
-		return s.promoteFormSubmissionTx(ctx, tx, site, actor, key, id, in, grant, uuid.Nil, &contentID, &created)
+		return s.promoteFormSubmissionTx(ctx, tx, site, actor, key, id, in, grant.Access(), grant.Locale, uuid.Nil, &contentID, &created)
 	})
 	if err != nil {
 		return uuid.Nil, false, err
@@ -303,12 +303,12 @@ func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID
 	return contentID, created, nil
 }
 
-func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput, grant UserGrant, typ uuid.UUID, contentID *uuid.UUID, created *bool) error {
+func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput, acc Access, localeLimit string, typ uuid.UUID, contentID *uuid.UUID, created *bool) error {
 	*contentID, *created = uuid.Nil, false
-	if !grant.Allows("content", grant.Locale) {
+	if !acc.Anywhere(CapContent) {
 		return ErrForbidden
 	}
-	rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, grant.Locale, true)
+	rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, localeLimit, true)
 	if err != nil {
 		return err
 	}
@@ -319,7 +319,7 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 		var locale string
 		err := tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND type_id=? AND content_id=?"),
 			s.id(site), s.id(rec.TypeID), s.id(*rec.ContentID)).Scan(&locale)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && !grant.Allows("content", locale)) {
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !acc.Item(CapContent, Target{Locale: locale})) {
 			return ErrNotFound
 		}
 		if err != nil {
@@ -340,7 +340,7 @@ func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, a
 	} else if in.Locale != "" && in.Locale != locale {
 		return fmt.Errorf("%w: destination locale does not match the receipt", ErrInvalid)
 	}
-	if !grant.Allows("content", locale) {
+	if !acc.Item(CapContent, Target{Locale: locale}) || (localeLimit != "" && localeLimit != locale) {
 		return ErrForbidden
 	}
 	if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.Slug) == "" {

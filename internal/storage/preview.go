@@ -376,7 +376,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScope), s
 		return PreviewPage{}, err
 	}
 	result.Body, err = s.expandSections(ctx, tx, sectionRead{site: siteID, locale: result.Locale, includeRetired: true, allow: func(section uuid.UUID) bool {
-		return result.User.Allows("content.read_draft", result.Locale)
+		return result.User.Access().Item(CapReadDraft, Target{Locale: result.Locale})
 	}}, result.ContentID, json.RawMessage(body.String))
 	if err != nil {
 		return PreviewPage{}, err

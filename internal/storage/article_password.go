@@ -97,7 +97,7 @@ func (s *Store) SetArticlePassword(ctx context.Context, change PublicationChange
 		if err != nil {
 			return err
 		}
-		if t.typeID == SectionTypeID(change.SiteID) || !grant.AllowsPublication(t.locale) {
+		if t.typeID == SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, Target{Locale: t.locale}) {
 			return ErrNotFound
 		}
 		if t.ExpectedVersion != change.ExpectedVersion {

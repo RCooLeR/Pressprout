@@ -26,11 +26,11 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 		return OperationRelease{}, expiry, err
 	}
 	// Moderators address an article's discussion without reading its draft.
-	if target.Trashed || !grant.Allows("content.read_draft", target.Locale) && !grant.Allows("discussion", target.Locale) ||
+	if target.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) && !grant.Access().Item(CapDiscussion, Target{Locale: target.Locale}) ||
 		key.id != uuid.Nil && !key.policy.covers(target) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Allows("discussion", target.Locale) {
+	if !grant.Access().Item(CapDiscussion, Target{Locale: target.Locale}) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if write {
@@ -48,7 +48,7 @@ func (s *Store) lockDiscussionOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if current.Trashed || current.Locale != target.Locale || current.TypeID != target.TypeID {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	return OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: content, typ: target.TypeID, locale: target.Locale}, expiry, nil
+	return OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: content, typ: target.TypeID, locale: target.Locale}, expiry, nil
 }
 
 func (s *Store) PrepareDiscussionOperation(ctx context.Context, a OperationAuthority, operation string, content uuid.UUID) (OperationRelease, error) {
@@ -61,7 +61,7 @@ func (s *Store) PrepareDiscussionOperation(ctx context.Context, a OperationAutho
 			var key personalKeyProof
 			var oauth remoteMCPSiteProof
 			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, a, operation)
-			release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+			release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		} else {
 			release, expiry, err = s.lockDiscussionOperation(ctx, tx, a, operation, content, false)
 		}
@@ -127,7 +127,7 @@ func (s *Store) WriteOperationDiscussion(ctx context.Context, a OperationAuthori
 			var key personalKeyProof
 			var oauth remoteMCPSiteProof
 			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, a, operation)
-			result.Release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+			result.Release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		} else {
 			result.Release, expiry, err = s.lockDiscussionOperation(ctx, tx, a, operation, in.ContentID, true)
 		}

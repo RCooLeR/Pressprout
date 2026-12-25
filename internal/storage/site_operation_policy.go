@@ -22,12 +22,25 @@ func holdsOperation(bits RoleCapabilities, definition machineops.Definition) boo
 // a language. Article operations also check the actual target and credential
 // inside their transaction.
 func AllowsOperation(grant UserGrant, id string) bool {
+	return allowsOperationAccess(grant.Access(), id)
+}
+
+func allowsOperationAccess(acc Access, id string) bool {
 	definition, ok := machineops.Lookup(id)
 	if !ok {
 		return false
 	}
 	if mediaSelectionOperations[id] {
-		return CanReadMediaTexts(grant)
+		return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
 	}
-	return grant.Held().holds(definition.Capability) && (definition.ScopeKind != "site" || grant.Locale == "")
+	need := Capability(definition.Capability)
+	if definition.ScopeKind == "site" {
+		switch definition.Domain {
+		case "navigation", "media", "redirects", "analytics":
+			return acc.Place(need, Place{})
+		default:
+			return acc.Site(need)
+		}
+	}
+	return acc.Anywhere(need)
 }

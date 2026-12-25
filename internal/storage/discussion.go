@@ -108,11 +108,12 @@ func (s *Store) PendingDiscussion(ctx context.Context, a OperationAuthority, in 
 		return DiscussionPage{}, OperationRelease{}, err
 	}
 	in.SiteID, in.ContentID, in.Status = a.SiteID, uuid.Nil, DiscussionPending
-	page, err := s.listDiscussion(ctx, in, &release.grant)
+	reach := release.access.Reach(CapDiscussion)
+	page, err := s.listDiscussion(ctx, in, &reach)
 	return page, release, err
 }
 
-func (s *Store) listDiscussion(ctx context.Context, in DiscussionQuery, queue *UserGrant) (DiscussionPage, error) {
+func (s *Store) listDiscussion(ctx context.Context, in DiscussionQuery, queue *Reach) (DiscussionPage, error) {
 	if in.Limit == 0 {
 		in.Limit = 20
 	}
@@ -133,9 +134,9 @@ func (s *Store) listDiscussion(ctx context.Context, in DiscussionQuery, queue *U
 	if queue == nil {
 		query += " AND d.content_id=?"
 		args = append(args, s.id(in.ContentID))
-	} else if queue.Locale != "" {
-		query += " AND i.locale=?"
-		args = append(args, queue.Locale)
+	} else if clause, reachArgs := queue.where("i"); clause != "" {
+		query += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if in.Status != "" {
 		query += " AND d.status=?"

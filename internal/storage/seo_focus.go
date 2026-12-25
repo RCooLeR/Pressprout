@@ -163,8 +163,8 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale) ||
-			(expected != nil && !grant.Allows("seo", grant.Locale)) {
+		if !grant.Access().Anywhere(CapReadDraft) ||
+			(expected != nil && !grant.Access().Anywhere(CapSEO)) {
 			return ErrForbidden
 		}
 		change := PublicationChange{SiteID: site, ContentID: content, ActorID: actor}
@@ -173,8 +173,8 @@ func (s *Store) articleSEOFocusTx(ctx context.Context, tx *sql.Tx, site, content
 			return err
 		}
 		if item.trashed || item.typeID == SectionTypeID(site) || item.draftRevision == 0 ||
-			!grant.Allows("content.read_draft", item.locale) ||
-			(expected != nil && !grant.Allows("seo", item.locale)) {
+			!grant.Access().Item(CapReadDraft, Target{Locale: item.locale}) ||
+			(expected != nil && !grant.Access().Item(CapSEO, Target{Locale: item.locale})) {
 			return ErrNotFound
 		}
 		current, err = s.readSEOFocus(ctx, tx, site, content)

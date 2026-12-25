@@ -49,7 +49,7 @@ func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, dige
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	// All nested sections use the article's locale.
-	if err == nil && !direct && !result.User.Allows("content.read_draft", result.Locale) {
+	if err == nil && !direct && !result.User.Access().Item(CapReadDraft, Target{Locale: result.Locale}) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
 	return result, err

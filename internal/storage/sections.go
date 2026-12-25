@@ -291,7 +291,7 @@ func (s *Store) ApproveReusableSection(ctx context.Context, change PublicationCh
 		if err != nil {
 			return err
 		}
-		if target.typeID != SectionTypeID(change.SiteID) || !grant.AllowsPublication(target.locale) {
+		if target.typeID != SectionTypeID(change.SiteID) || !grant.Access().Item(CapPublish, Target{Locale: target.locale}) {
 			return ErrNotFound
 		}
 		if revision != target.draftRevision {

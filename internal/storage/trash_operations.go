@@ -44,10 +44,10 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return LifecycleAccess{}, schedule, expiry, err
 	}
-	if !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return LifecycleAccess{}, schedule, expiry, ErrNotFound
 	}
-	if !grant.AllowsPublication(status.Locale) {
+	if !grant.Access().Item(CapPublish, Target{Locale: status.Locale}) {
 		if status.Trashed {
 			return LifecycleAccess{}, schedule, expiry, ErrNotFound
 		}
@@ -83,7 +83,7 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return LifecycleAccess{}, schedule, expiry, err
 	}
-	release := OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
+	release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
 	return LifecycleAccess{release, status, schema}, schedule, expiry, nil
 }
 func (s *Store) PrepareLifecycleOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID) (LifecycleAccess, error) {
@@ -124,7 +124,7 @@ func (s *Store) fenceLifecycle(ctx context.Context, old LifecycleAccess, receipt
 			return err
 		}
 		c := current.Release
-		if c.grant != r.grant || c.key != r.key || c.oauth != r.oauth || c.typ != r.typ || c.locale != r.locale || current.Schema != old.Schema {
+		if !c.access.Equal(r.access) || c.key != r.key || c.oauth != r.oauth || c.typ != r.typ || c.locale != r.locale || current.Schema != old.Schema {
 			return ErrEditorialCredentials
 		}
 		if receipt && (current.Status.Version != old.Status.Version || current.Status.DraftRevision != old.Status.DraftRevision || current.Status.Trashed != old.Status.Trashed || current.Status.Generation != old.Status.Generation) {

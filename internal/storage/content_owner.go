@@ -33,7 +33,7 @@ func (s *Store) TransferOwner(ctx context.Context, in TransferOwnerInput) error 
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content", item.locale) {
+		if !grant.Access().Item(CapContent, Target{Locale: item.locale}) {
 			return ErrForbidden
 		}
 		previous, err := s.editorialReviewOwner(ctx, tx, in.SiteID, in.ContentID)

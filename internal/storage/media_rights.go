@@ -173,7 +173,7 @@ func (s *Store) saveMediaVersionRightsTx(ctx context.Context, tx *sql.Tx, in Sav
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("media", "") {
+		if !grant.Access().Place(CapMedia, Place{}) {
 			return ErrMediaRightsForbidden
 		}
 		result, err = s.mediaRightsFile(ctx, tx, in.SiteID, in.VersionID, " FOR UPDATE")

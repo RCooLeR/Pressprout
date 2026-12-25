@@ -52,7 +52,7 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	result.query.SiteID = a.SiteID
 	result.query.ActorID = result.actor
 	result.query.ContentID = uuid.Nil
-	result.Release = OperationRelease{store: s, authority: a, operation: "listEditorialReviews", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+	result.Release = OperationRelease{store: s, authority: a, operation: "listEditorialReviews", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 	return result, expiry, nil
 }
 func (s *Store) PrepareReviewQueue(ctx context.Context, a OperationAuthority) (ReviewQueueAccess, error) {
@@ -105,8 +105,8 @@ func (s *Store) ReadReviewQueue(ctx context.Context, a OperationAuthority, in Ed
 					rows.Close()
 					return e
 				}
-				v.CanDecide = v.canDecide(access.actor, access.Release.grant)
-				v.CanComment = v.canComment(access.actor, access.Release.grant)
+				v.CanDecide = v.canDecide(access.actor, access.Release.access)
+				v.CanComment = v.canComment(access.actor, access.Release.access)
 				encoded, e := json.Marshal(v)
 				if e != nil {
 					rows.Close()
@@ -181,15 +181,15 @@ func (s *Store) checkReviewQueueTargets(ctx context.Context, tx *sql.Tx, a Revie
 		if err != nil {
 			return err
 		}
-		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.grant.Allows("content.read_draft", status.Locale) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
+		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.access.Item(CapReadDraft, Target{Locale: status.Locale}) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
 			return ErrEditorialCredentials
 		}
 		current, err := s.editorialReview(ctx, tx, a.scope.SiteID, p.review.ContentID, p.review.Revision)
 		if err != nil {
 			return err
 		}
-		current.CanDecide = current.canDecide(a.actor, a.Release.grant)
-		current.CanComment = current.canComment(a.actor, a.Release.grant)
+		current.CanDecide = current.canDecide(a.actor, a.Release.access)
+		current.CanComment = current.canComment(a.actor, a.Release.access)
 		if !sameEditorialReviewProof(p.review, current) || a.query.PendingOnly && (current.State != "pending" || current.Revision != current.CurrentRevision) || a.query.AssignedToMe && (current.ReviewerID == nil || *current.ReviewerID != a.actor) {
 			return ErrConflict
 		}
@@ -205,7 +205,7 @@ func (s *Store) FenceReviewQueueRelease(ctx context.Context, old ReviewQueueAcce
 		if err != nil {
 			return err
 		}
-		if current.Release.grant != old.Release.grant || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || !current.scope.Equal(old.scope) || current.actor != old.actor || current.empty != old.empty {
+		if !current.Release.access.Equal(old.Release.access) || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || !current.scope.Equal(old.scope) || current.actor != old.actor || current.empty != old.empty {
 			return ErrEditorialCredentials
 		}
 		if err = s.checkReviewQueueTargets(ctx, tx, old); err != nil {

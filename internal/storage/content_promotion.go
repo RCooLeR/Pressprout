@@ -166,7 +166,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if item.ContentID == uuid.Nil {
 		item.ContentID = in.Package.destinationID(in.SiteID, entry.ContentID)
 	}
-	if !grant.Allows("content", target.Locale) || !grant.Allows("content.read_draft", target.Locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: target.Locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) {
 		return work, ErrPromotionForbidden
 	}
 	if source.Kind == "repository" {
@@ -242,7 +242,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 			item.Conflicts = append(item.Conflicts, "destination_article_missing")
 			return work, nil
 		}
-		if !grant.Allows("content", target.Locale) {
+		if !grant.Access().Item(CapContent, Target{Locale: target.Locale}) {
 			return work, ErrPromotionForbidden
 		}
 		if err := s.preparePromotionReferences(ctx, tx, in, grant, &work, fields, uuid.Nil); err != nil {
@@ -281,7 +281,7 @@ func (s *Store) prepareContentPromotionItem(ctx context.Context, tx *sql.Tx, in 
 	if err != nil {
 		return work, err
 	}
-	if !grant.Allows("content", t.locale) || !grant.Allows("content.read_draft", t.locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: t.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: t.locale}) {
 		return work, ErrPromotionForbidden
 	}
 	if translation != nil && t.groupID != translation.seed.TranslationGroupID {
@@ -554,8 +554,8 @@ func (s *Store) contentPromotionReceipt(ctx context.Context, tx *sql.Tx, in Cont
 		var locale string
 		err = tx.QueryRowContext(ctx, s.bind("SELECT locale FROM content_items WHERE site_id=? AND content_id=? AND trashed=FALSE"),
 			s.id(in.SiteID), s.id(draft.ContentID)).Scan(&locale)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!grant.Allows("content", locale) ||
-			!grant.Allows("content.read_draft", locale))) {
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!grant.Access().Item(CapContent, Target{Locale: locale}) ||
+			!grant.Access().Item(CapReadDraft, Target{Locale: locale}))) {
 			return ContentPromotionReceipt{}, false, ErrPromotionForbidden
 		}
 		if err != nil {

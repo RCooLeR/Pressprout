@@ -63,10 +63,10 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Allows("content", status.Locale) || op == "decideEditorialReview" && !grant.AllowsPublication(status.Locale) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Access().Item(CapContent, Target{Locale: status.Locale}) || op == "decideEditorialReview" && !grant.Access().Item(CapPublish, Target{Locale: status.Locale}) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -101,7 +101,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	release := OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
+	release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
 	return ReviewAccess{Release: release, Status: status, owner: owner, actor: actor}, expiry, nil
 }
 func (s *Store) PrepareReviewOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID) (ReviewAccess, error) {
@@ -171,11 +171,11 @@ func (s *Store) CurrentReviewDecision(ctx context.Context, a OperationAuthority,
 		if err != nil {
 			return err
 		}
-		if !review.canReview(access.actor, access.Release.grant) {
+		if !review.canReview(access.actor, access.Release.access) {
 			return ErrReviewForbidden
 		}
-		review.CanDecide = review.canDecide(access.actor, access.Release.grant)
-		review.CanComment = review.canComment(access.actor, access.Release.grant)
+		review.CanDecide = review.canDecide(access.actor, access.Release.access)
+		review.CanComment = review.canComment(access.actor, access.Release.access)
 		access.reviews = []EditorialReview{review}
 		result = ReviewOperationResult{Access: access, Review: review}
 		if !s.now().Before(expiry) {
@@ -220,7 +220,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
+		if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 			return ErrNotFound
 		}
 		if op == "requestEditorialReview" {
@@ -242,7 +242,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: current.TypeID, locale: current.Locale, committed: true}
+		release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: current.TypeID, locale: current.Locale, committed: true}
 		result.Access = ReviewAccess{Release: release, Status: current, owner: owner, actor: actor, reviews: []EditorialReview{result.Review}}
 		if op == "requestEditorialReview" {
 			result.Access.requestedReviewer = reviewer
@@ -280,7 +280,7 @@ func (s *Store) FenceReviewRelease(ctx context.Context, old ReviewAccess) error 
 		if err != nil {
 			return err
 		}
-		if current.Release.grant != old.Release.grant || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || current.Release.typ != old.Release.typ || current.Release.locale != old.Release.locale || current.owner != old.owner || current.actor != old.actor {
+		if !current.Release.access.Equal(old.Release.access) || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || current.Release.typ != old.Release.typ || current.Release.locale != old.Release.locale || current.owner != old.owner || current.actor != old.actor {
 			return ErrEditorialCredentials
 		}
 		if old.requestedReviewer != uuid.Nil {
@@ -288,7 +288,7 @@ func (s *Store) FenceReviewRelease(ctx context.Context, old ReviewAccess) error 
 			if err != nil {
 				return err
 			}
-			if !eligibleEditorialReviewer(old.requestedReviewer, current.actor, current.owner, g, current.Status.Locale, current.Status.ContentID) {
+			if !eligibleEditorialReviewer(old.requestedReviewer, current.actor, current.owner, g.Access(), current.Status.Locale, current.Status.ContentID) {
 				return ErrReviewForbidden
 			}
 		}
@@ -297,8 +297,8 @@ func (s *Store) FenceReviewRelease(ctx context.Context, old ReviewAccess) error 
 			if err != nil {
 				return err
 			}
-			review.CanDecide = review.canDecide(current.actor, current.Release.grant)
-			review.CanComment = review.canComment(current.actor, current.Release.grant)
+			review.CanDecide = review.canDecide(current.actor, current.Release.access)
+			review.CanComment = review.canComment(current.actor, current.Release.access)
 			if !sameEditorialReviewProof(prior, review) {
 				return ErrConflict
 			}

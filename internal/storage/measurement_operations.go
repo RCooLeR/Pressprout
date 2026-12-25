@@ -27,7 +27,7 @@ func (s *Store) WriteOperationMeasurement(ctx context.Context, a OperationAuthor
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "setMeasurementSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "setMeasurementSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		result.Setting, err = s.setMeasurementSettingTx(ctx, tx, a.SiteID, expected, enabled, id)
 		if errors.Is(err, ErrConflict) {
 			result.Conflict = true

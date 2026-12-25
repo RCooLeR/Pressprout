@@ -151,7 +151,7 @@ func (s *Store) SetAgentSettings(ctx context.Context, a EditorialAuthority, expe
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("settings", "") {
+		if !grant.Access().Site(CapSettings) {
 			return ErrForbidden
 		}
 		current, err := s.agentSettings(ctx, tx, a.SiteID)

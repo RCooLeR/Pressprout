@@ -76,7 +76,7 @@ func (s *Store) WriteOperationReadingSettings(ctx context.Context, a OperationAu
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "setReadingSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "setReadingSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		current, err := s.readCompleteReadingSettings(ctx, tx, a.SiteID, host, true)
 		if err != nil {
 			return err

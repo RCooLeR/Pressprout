@@ -33,11 +33,11 @@ func (s *Store) lockReviewCommentMode(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return ReviewCommentAccess{}, expiry, err
 	}
-	review, err := s.scopedEditorialReview(ctx, tx, a.SiteID, id, revision, target.Release.grant)
+	review, err := s.scopedEditorialReview(ctx, tx, a.SiteID, id, revision, target.Release.access)
 	if err != nil {
 		return ReviewCommentAccess{}, expiry, err
 	}
-	if op == "appendEditorialReviewComment" && !review.canComment(target.actor, target.Release.grant) {
+	if op == "appendEditorialReviewComment" && !review.canComment(target.actor, target.Release.access) {
 		return ReviewCommentAccess{}, expiry, ErrReviewForbidden
 	}
 	return ReviewCommentAccess{Target: target, review: review.ID, revision: revision}, expiry, nil
@@ -130,7 +130,7 @@ func (s *Store) FenceReviewCommentRelease(ctx context.Context, old ReviewComment
 			return err
 		}
 		x, y := current.Target, old.Target
-		if x.Release.grant != y.Release.grant || x.Release.key != y.Release.key || x.Release.oauth != y.Release.oauth || x.Release.typ != y.Release.typ || x.Release.locale != y.Release.locale || x.owner != y.owner || x.actor != y.actor || current.review != old.review {
+		if !x.Release.access.Equal(y.Release.access) || x.Release.key != y.Release.key || x.Release.oauth != y.Release.oauth || x.Release.typ != y.Release.typ || x.Release.locale != y.Release.locale || x.owner != y.owner || x.actor != y.actor || current.review != old.review {
 			return ErrEditorialCredentials
 		}
 		if len(old.comments) > 101 {

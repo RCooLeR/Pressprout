@@ -34,10 +34,10 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return RevisionRestorationResult{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Allows("content", status.Locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: status.Locale}) {
 		return RevisionRestorationResult{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -68,7 +68,7 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if current.Trashed || current.TypeID != status.TypeID || current.Locale != status.Locale {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
-	release := RevisionRestorationRelease{operation: OperationRelease{store: s, authority: a, operation: "restoreRevision", grant: grant, key: key, oauth: oauth, content: id, typ: status.TypeID, locale: status.Locale}, schema: schema}
+	release := RevisionRestorationRelease{operation: OperationRelease{store: s, authority: a, operation: "restoreRevision", access: grant.Access(), key: key, oauth: oauth, content: id, typ: status.TypeID, locale: status.Locale}, schema: schema}
 	return RevisionRestorationResult{Status: current, Release: release}, expiry, nil
 }
 
@@ -136,7 +136,7 @@ func (s *Store) RestoreEditorialRevision(ctx context.Context, a OperationAuthori
 			}
 		}
 		proof := current.Release.operation
-		reach := proof.grant.Access().Reach(CapContent)
+		reach := proof.access.Reach(CapContent)
 		if proof.key.id != uuid.Nil {
 			reach = reach.Narrow(proof.key.policy.locale)
 		}
@@ -187,7 +187,7 @@ func (s *Store) FenceRevisionRestoration(ctx context.Context, release RevisionRe
 		if err != nil {
 			return err
 		}
-		if current.Release.operation.grant != release.operation.grant || current.Release.operation.key != release.operation.key || current.Release.operation.oauth != release.operation.oauth {
+		if !current.Release.operation.access.Equal(release.operation.access) || current.Release.operation.key != release.operation.key || current.Release.operation.oauth != release.operation.oauth {
 			return ErrEditorialCredentials
 		}
 		if current.Release.schema != release.schema {

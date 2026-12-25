@@ -83,9 +83,9 @@ func (s *Store) readQualityPolicy(ctx context.Context, tx *sql.Tx, site, content
 // cannot read the source draft. The source identity and versions stay scoped.
 func (p policyRecord) visible(grant UserGrant) QualityPolicy {
 	result := p.QualityPolicy
-	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Allows("content.read_draft", p.sourceLocale)) {
+	if result.SourceContentID != nil && (p.sourceTrashed || !grant.Access().Item(CapReadDraft, Target{Locale: p.sourceLocale})) {
 		result.SourceContentID, result.SourceRevision, result.CurrentSource = nil, 0, 0
-		result.SourceHidden = !grant.Allows("content.read_draft", p.sourceLocale)
+		result.SourceHidden = !grant.Access().Item(CapReadDraft, Target{Locale: p.sourceLocale})
 		result.SourceUnavailable = !result.SourceHidden && p.sourceTrashed
 	}
 	return result
@@ -102,7 +102,7 @@ func (s *Store) ArticleQualityPolicy(ctx context.Context, site, content, actor u
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", policy.locale) {
+		if !grant.Access().Item(CapReadDraft, Target{Locale: policy.locale}) {
 			return ErrQualityForbidden
 		}
 		result = policy.visible(grant)
@@ -135,7 +135,7 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 		if err != nil {
 			return err
 		}
-		if target.trashed || !grant.Allows("content", target.locale) || !grant.Allows("content.read_draft", target.locale) {
+		if target.trashed || !grant.Access().Item(CapContent, Target{Locale: target.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: target.locale}) {
 			return ErrQualityForbidden
 		}
 		prior, err := s.readQualityPolicy(ctx, tx, in.SiteID, in.ContentID)
@@ -152,14 +152,14 @@ func (s *Store) SetArticleQualityPolicy(ctx context.Context, in QualityPolicyCha
 			var revision int64
 			err := tx.QueryRowContext(ctx, s.bind(`SELECT locale,translation_group_id,draft_revision FROM content_items
 				WHERE site_id=? AND content_id=? AND trashed=FALSE FOR UPDATE`), s.id(in.SiteID), s.id(in.SourceContentID)).Scan(&locale, &group, &revision)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Allows("content.read_draft", locale))) {
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && (group != prior.group || !grant.Access().Item(CapReadDraft, Target{Locale: locale}))) {
 				return ErrQualityForbidden
 			}
 			if err != nil {
 				return err
 			}
 			if sourceID != nil && *sourceID != in.SourceContentID {
-				if !grant.Allows("content.read_draft", prior.sourceLocale) {
+				if !grant.Access().Item(CapReadDraft, Target{Locale: prior.sourceLocale}) {
 					return ErrQualityForbidden
 				}
 				// A concurrent restore must not turn a replacement into an active source switch.

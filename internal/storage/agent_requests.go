@@ -93,6 +93,16 @@ func agentRequestCapability(operation string) string {
 	return definition.Capability
 }
 
+// allowsAgentRequest reports whether acc may request or decide an approval
+// inbox entry for operation and locale.
+func allowsAgentRequest(acc Access, operation, locale string) bool {
+	need := Capability(agentRequestCapability(operation))
+	if agentSiteApprovalOperations[operation] != "" {
+		return acc.Site(need)
+	}
+	return acc.Item(need, Target{Locale: locale})
+}
+
 // CreateAgentRequest puts an agent's publication, scheduling, trashing, or
 // high-impact site mutation call into the approval inbox. The connection must
 // be live, hold the operation's capability and lack direct execution.
@@ -110,9 +120,10 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 		if g.direct {
 			return ErrConflict
 		}
+		acc := grant.Access()
 		locale := ""
 		if siteOp {
-			if !grant.Allows(agentRequestCapability(operation), "") {
+			if !allowsAgentRequest(acc, operation, "") {
 				return ErrForbidden
 			}
 		} else {
@@ -120,7 +131,7 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 			if err != nil {
 				return err
 			}
-			if (operation != "trashArticle" && status.Trashed) || !grant.Allows(agentRequestCapability(operation), status.Locale) {
+			if (operation != "trashArticle" && status.Trashed) || !acc.Item(Capability(agentRequestCapability(operation)), status.Target()) {
 				return ErrForbidden
 			}
 			// The person approving sees the current draft: an agent may only ask to
@@ -216,14 +227,16 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 		now := s.now().UTC()
 		where := "r.site_id=?"
 		args := []any{s.id(a.SiteID)}
-		canSeeSite := grant.Allows("publish", "") || grant.Allows("settings", "") || grant.Allows("themes", "")
+		acc := grant.Access()
+		canSeeSite := acc.Site(CapPublish) || acc.Site(CapSettings) || acc.Site(CapThemes)
 		if !canSeeSite {
-			if !grant.Allows("publish", grant.Locale) {
+			reach := acc.Reach(CapPublish)
+			if reach.Empty() {
 				where += " AND r.actor_id=?"
 				args = append(args, s.id(a.ActorID))
-			} else if grant.Locale != "" {
-				where += " AND (r.locale=? OR r.actor_id=?)"
-				args = append(args, grant.Locale, s.id(a.ActorID))
+			} else if clause, reachArgs := reach.where("r"); clause != "" {
+				where += " AND (" + clause + " OR r.actor_id=?)"
+				args = append(args, append(reachArgs, s.id(a.ActorID))...)
 			}
 		}
 		if status == "pending" {
@@ -251,7 +264,7 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 				break
 			}
 			item.Title = title.String
-			item.CanDecide = item.Status == "pending" && grant.Allows(agentRequestCapability(item.Operation), item.Locale)
+			item.CanDecide = item.Status == "pending" && allowsAgentRequest(acc, item.Operation, item.Locale)
 			items = append(items, item)
 		}
 		if err := rows.Err(); err != nil {
@@ -292,7 +305,7 @@ func (s *Store) ReadAgentRequestDecision(ctx context.Context, a EditorialAuthori
 		if out.Status != "pending" {
 			return ErrConflict
 		}
-		if !grant.Allows(agentRequestCapability(out.Operation), out.Locale) {
+		if !allowsAgentRequest(grant.Access(), out.Operation, out.Locale) {
 			return ErrForbidden
 		}
 		var revoked bool
@@ -336,7 +349,7 @@ func (s *Store) DecideAgentRequest(ctx context.Context, a EditorialAuthority, id
 		if err != nil {
 			return err
 		}
-		if !grant.Allows(agentRequestCapability(operation), locale) {
+		if !allowsAgentRequest(grant.Access(), operation, locale) {
 			return ErrForbidden
 		}
 		now := s.now().UTC().Truncate(time.Microsecond)

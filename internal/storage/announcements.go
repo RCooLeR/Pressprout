@@ -212,7 +212,7 @@ func (s *Store) SaveAnnouncements(ctx context.Context, a EditorialAuthority, exp
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("settings", "") {
+		if !grant.Access().Site(CapSettings) {
 			return ErrForbidden
 		}
 		if on, err := s.moduleOnTx(ctx, tx, builtinmodules.Announcements); err != nil {

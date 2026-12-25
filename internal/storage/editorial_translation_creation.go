@@ -36,19 +36,20 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
+	acc := grant.Access()
 	// A translation reads one language and writes another: it needs a grant and
 	// a key without a language.
-	if !AllowsOperation(grant, "createTranslation") || grant.Locale != "" || key.id != uuid.Nil && key.policy.locale != "" {
+	if !AllowsOperation(grant, "createTranslation") || !acc.Place(CapContent, Place{}) || key.id != uuid.Nil && key.policy.locale != "" {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	status, err := s.contentStatus(ctx, tx, a.SiteID, source)
 	if err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !acc.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrNotFound
 	}
-	if locale != "" && (!grant.Allows("content", locale) || !grant.Allows("content.read_draft", locale)) {
+	if locale != "" && (!acc.Item(CapContent, Target{Locale: locale, TypeID: status.TypeID}) || !acc.Item(CapReadDraft, Target{Locale: locale, TypeID: status.TypeID})) {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -58,7 +59,7 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if err = tx.QueryRowContext(ctx, s.bind("SELECT active_schema_version FROM content_types WHERE site_id=? AND type_id=?"), s.id(a.SiteID), s.id(status.TypeID)).Scan(&schema); err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
-	release := TranslationCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createTranslation", grant: grant, key: key, oauth: oauth, content: source, typ: status.TypeID, locale: status.Locale}, source: source, typ: status.TypeID, sourceLocale: status.Locale, destinationLocale: locale, schema: schema, version: status.Version}
+	release := TranslationCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createTranslation", access: acc, key: key, oauth: oauth, content: source, typ: status.TypeID, locale: status.Locale}, source: source, typ: status.TypeID, sourceLocale: status.Locale, destinationLocale: locale, schema: schema, version: status.Version}
 	return release, status, expiry, nil
 }
 
@@ -227,7 +228,7 @@ func (s *Store) FenceTranslationCreation(ctx context.Context, release Translatio
 		if err != nil {
 			return err
 		}
-		if current.operation.grant != release.operation.grant || current.operation.key != release.operation.key || current.operation.oauth != release.operation.oauth {
+		if !current.operation.access.Equal(release.operation.access) || current.operation.key != release.operation.key || current.operation.oauth != release.operation.oauth {
 			return ErrEditorialCredentials
 		}
 		if current.typ != release.typ || current.sourceLocale != release.sourceLocale {

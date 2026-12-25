@@ -57,7 +57,7 @@ func (s *Store) requireUserAdministrator(ctx context.Context, tx *sql.Tx, siteID
 // capability site-wide.
 func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actorID uuid.UUID) (UserGrant, error) {
 	grant, err := s.lockSiteUserGrant(ctx, tx, siteID, actorID)
-	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("users", "")) {
+	if errors.Is(err, ErrNotFound) || (err == nil && !grant.Access().Site(CapUsers)) {
 		return UserGrant{}, ErrForbidden
 	}
 	return grant, err
@@ -289,7 +289,7 @@ func (s *Store) runDeskUserWrite(ctx context.Context, a EditorialAuthority, appl
 		if err != nil {
 			return err
 		}
-		if !actor.Allows("users", "") {
+		if !actor.Access().Site(CapUsers) {
 			return ErrForbidden
 		}
 		if err := apply(tx, actor); err != nil {

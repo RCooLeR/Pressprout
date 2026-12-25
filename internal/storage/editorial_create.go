@@ -55,7 +55,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	if !grant.Allows("content", locale) || !grant.Allows("content.read_draft", locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
 	if key.id != uuid.Nil && key.policy.locale != "" && key.policy.locale != locale {
@@ -69,7 +69,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", grant: grant, key: key, oauth: oauth}, typ: typ, locale: locale, schema: schema}
+	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", access: grant.Access(), key: key, oauth: oauth}, typ: typ, locale: locale, schema: schema}
 	return release, expiry, nil
 }
 
@@ -113,12 +113,12 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		}
 		proof := release.operation
 		// A new draft starts with SEO fields only from an account and key that hold seo.
-		if !editsSEO(proof.grant, proof.key, locale) {
+		if !editsSEO(proof.access, proof.key, locale) {
 			if err = requireSEOFields(nil, body.json); err != nil {
 				return err
 			}
 		}
-		reach := proof.grant.Access().Reach(CapContent)
+		reach := proof.access.Reach(CapContent)
 		if proof.key.id != uuid.Nil {
 			reach = reach.Narrow(proof.key.policy.locale)
 		}
@@ -131,7 +131,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,
-			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.grant.Allows("media", "")}
+			CanSelectPrivateMedia: a.Kind == EditorialSession && proof.access.Place(CapMedia, Place{})}
 		if in.LayoutKey != nil {
 			create.LayoutKey = *in.LayoutKey
 		}
@@ -183,7 +183,7 @@ func (s *Store) FenceDraftCreationRelease(ctx context.Context, release DraftCrea
 		if err != nil {
 			return err
 		}
-		if current.operation.grant != release.operation.grant || current.operation.key != release.operation.key || current.operation.oauth != release.operation.oauth {
+		if !current.operation.access.Equal(release.operation.access) || current.operation.key != release.operation.key || current.operation.oauth != release.operation.oauth {
 			return ErrEditorialCredentials
 		}
 		if current.schema != release.schema {
