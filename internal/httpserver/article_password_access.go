@@ -76,7 +76,9 @@ func (a *ArticlePasswordAccess) serve(w http.ResponseWriter, r *http.Request, pa
 	}
 	if canonical.EscapedPath() != path {
 		if !asset && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-			w.Header().Set("Location", canonical.String())
+			location := canonical
+			location.RawQuery = r.URL.RawQuery
+			w.Header().Set("Location", location.String())
 			w.WriteHeader(http.StatusPermanentRedirect)
 		} else {
 			publicError(w, r, http.StatusNotFound)
