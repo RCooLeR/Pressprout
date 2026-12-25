@@ -101,8 +101,8 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	if reach.Empty() {
 		return []EditorialItem{}, nil
 	}
-	if clause, reachArgs := reach.where("p"); clause != "" {
-		// The publication's locale is FK-bound to the editorial identity.
+	if clause, reachArgs := s.reachWhereCols(reach, "p.host_id", "p.locale", "p.type_id"); clause != "" {
+		// The publication's host, locale and type are FK-bound to the editorial identity.
 		page += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -173,7 +173,7 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	if reach.Empty() {
 		return []EditorialItem{}, nil
 	}
-	if clause, reachArgs := reach.where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		q += " AND " + clause
 		args = append(args, reachArgs...)
 	}

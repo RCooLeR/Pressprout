@@ -239,7 +239,7 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 	if err != nil {
 		return scheduled, err
 	}
-	if !acc.Item(CapPublish, Target{Locale: t.locale, TypeID: t.typeID}) {
+	if !acc.Item(CapPublish, Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID}) {
 		return scheduled, ErrScheduleForbidden
 	}
 	if prior.Generation != in.ExpectedGeneration || t.ExpectedVersion != in.ExpectedVersion || t.trashed {
@@ -322,7 +322,12 @@ func (s *Store) CancelSchedule(ctx context.Context, siteID, contentID, actorID u
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Item(CapPublish, Target{Locale: p.Locale}) {
+		var gardenID, typeID uuid.UUID
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(siteID), s.id(contentID)).Scan(&gardenID, &typeID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if !grant.Access().Item(CapPublish, Target{GardenID: gardenID, Locale: p.Locale, TypeID: typeID}) {
 			return ErrScheduleForbidden
 		}
 		canceled, err = s.cancelScheduleLocked(ctx, tx, p, expectedGeneration)
@@ -363,28 +368,20 @@ func (s *Store) lockSiteUserGrant(ctx context.Context, tx *sql.Tx, siteID, actor
 	if s.engine != PostgreSQL {
 		lock = " LOCK IN SHARE MODE"
 	}
-	var grant UserGrant
-	var builtIn, custom sql.NullString
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT role,custom_role,locale FROM site_users WHERE site_id=? AND user_id=? AND username IS NOT NULL`+lock),
-		s.id(siteID), s.id(actorID)).Scan(&builtIn, &custom, &grant.Locale)
+	var found uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM site_users WHERE site_id=? AND user_id=? AND username IS NOT NULL AND erased_at IS NULL`+lock),
+		s.id(siteID), s.id(actorID)).Scan(&found)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UserGrant{}, ErrNotFound
 	}
 	if err != nil {
 		return UserGrant{}, err
 	}
-	grant.Role = builtIn.String
-	if custom.Valid {
-		grant.Role = custom.String
-		// A capability edit cannot commit without updating this locked user.
-		// A nonlocking read avoids reversing the role editor's lock order.
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT capabilities FROM site_roles WHERE site_id=? AND role_id=?`),
-			s.id(siteID), grant.Role).Scan(&grant.Capabilities)
-		if errors.Is(err, sql.ErrNoRows) {
-			return UserGrant{}, ErrNotFound
-		}
+	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, actorID, true, s.now().UTC())
+	if err != nil {
+		return UserGrant{}, err
 	}
-	return grant, err
+	return buildUserGrant(grants, nextExp), nil
 }
 
 // RunSchedule processes one due publication. Claim, grant checks, publication
@@ -421,7 +418,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	// Hold the current grant through commit so privilege changes and publication
 	// are ordered by the database.
 	grant, err := s.lockScheduleGrant(ctx, tx, p.SiteID, p.ActorID)
-	if errors.Is(err, ErrScheduleForbidden) || (err == nil && !grant.Access().Item(CapPublish, Target{Locale: p.Locale})) {
+	if errors.Is(err, ErrScheduleForbidden) {
 		p.State, p.FailureReason = "failed", "grant_revoked"
 		return nil
 	}
@@ -436,6 +433,10 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	}
 	if err != nil {
 		return err
+	}
+	if !grant.Access().Item(CapPublish, Target{GardenID: t.gardenID, Locale: t.locale, TypeID: t.typeID}) {
+		p.State, p.FailureReason = "failed", "grant_revoked"
+		return nil
 	}
 	if p.EndAt != nil && !s.now().Before(*p.EndAt) {
 		p.State, p.FailureReason = "failed", "window_elapsed"

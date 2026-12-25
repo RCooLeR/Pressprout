@@ -30,7 +30,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if initial.Trashed || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || !grant.Item(CapReadDraft, initial.Target()) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
 	if err = s.lockEditorialItem(ctx, tx, a.SiteID, source); err != nil {
@@ -40,7 +40,7 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
+	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.GardenID != initial.GardenID || current.OwnerID != initial.OwnerID {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
 	reach := grant.Reach(CapReadDraft)

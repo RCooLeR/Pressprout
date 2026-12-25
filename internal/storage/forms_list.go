@@ -71,17 +71,20 @@ func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after s
 	}
 	query := "SELECT form_key,version,definition FROM public_forms WHERE site_id=? AND form_key>?"
 	args := []any{s.id(scope.SiteID), after}
-	if !reach.all {
+	if allLocales, locales := reach.localeFilter(); !allLocales {
+		if len(locales) == 0 {
+			return SiteFormsPage{Items: []SiteFormSummary{}}, nil
+		}
 		expr := "JSON_UNQUOTE(JSON_EXTRACT(definition,'$.locale'))"
 		if s.engine == PostgreSQL {
 			expr = "definition->>'locale'"
 		}
-		if len(reach.locales) == 1 {
+		if len(locales) == 1 {
 			query += " AND " + expr + "=?"
-			args = append(args, reach.locales[0])
+			args = append(args, locales[0])
 		} else {
-			query += " AND " + expr + " IN (" + placeholders(len(reach.locales)) + ")"
-			for _, loc := range reach.locales {
+			query += " AND " + expr + " IN (" + placeholders(len(locales)) + ")"
+			for _, loc := range locales {
 				args = append(args, loc)
 			}
 		}

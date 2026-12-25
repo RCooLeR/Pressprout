@@ -37,7 +37,7 @@ func (s *Store) revisionScope(scope EditorialScope, id uuid.UUID) (string, []any
 	}
 	predicate := "i.site_id=? AND i.content_id=? AND i.trashed=FALSE"
 	args := []any{s.id(scope.SiteID), s.id(id)}
-	if clause, reachArgs := reach.where("i"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
 		predicate += " AND " + clause
 		args = append(args, reachArgs...)
 	}

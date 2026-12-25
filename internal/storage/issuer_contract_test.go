@@ -297,7 +297,7 @@ func TestIssuerProofContract(t *testing.T) {
 		// Use a write without a foreign key to site_users so InnoDB FK shared locks
 		// do not block the test hook's synchronous UPDATE on site_users.
 		atBeforeProof(func() {
-			_, err := competitor.db.ExecContext(ctx, competitor.bind("UPDATE site_users SET locale='fr' WHERE site_id=? AND user_id=?"), competitor.id(contractSite), competitor.id(editor))
+			_, err := competitor.db.ExecContext(ctx, competitor.bind("UPDATE site_user_grant_locales SET locale='fr' WHERE site_id=? AND user_id=? AND ordinal=0"), competitor.id(contractSite), competitor.id(editor))
 			must(err)
 		})
 		_, err = store.SetPatternRedirect(ic, contractSite, contractHost, 0, PatternRedirect{Source: "/c2/*", Target: "/c2-new/*", Status: 301})

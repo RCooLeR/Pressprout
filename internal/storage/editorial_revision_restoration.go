@@ -34,10 +34,10 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return RevisionRestorationResult{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Item(CapContent, Target{Locale: status.Locale}) {
+	if !grant.Item(CapContent, status.Target()) {
 		return RevisionRestorationResult{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -65,7 +65,7 @@ func (s *Store) lockRevisionRestoration(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return RevisionRestorationResult{}, time.Time{}, err
 	}
-	if current.Trashed || current.TypeID != status.TypeID || current.Locale != status.Locale {
+	if current.Trashed || current.TypeID != status.TypeID || current.Locale != status.Locale || current.GardenID != status.GardenID || current.OwnerID != status.OwnerID {
 		return RevisionRestorationResult{}, time.Time{}, ErrNotFound
 	}
 	release := RevisionRestorationRelease{operation: OperationRelease{store: s, authority: a, operation: "restoreRevision", access: grant, key: key, oauth: oauth, content: id, typ: status.TypeID, locale: status.Locale}, schema: schema}

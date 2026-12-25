@@ -167,15 +167,14 @@ func (s *Store) qualityGrant(ctx context.Context, tx *sql.Tx, site, actor uuid.U
 	return grant, err
 }
 
-func canEditQuality(grant UserGrant, locale string) bool {
+func canEditQuality(grant UserGrant, target Target) bool {
 	acc := grant.Access()
-	target := Target{Locale: locale}
 	return acc.Item(CapReadDraft, target) && acc.Item(CapContent, target)
 }
 
 // canEditSEO reports whether the grant may change an article's SEO fields.
-func canEditSEO(grant UserGrant, locale string) bool {
-	return grant.Access().Item(CapSEO, Target{Locale: locale})
+func canEditSEO(grant UserGrant, target Target) bool {
+	return grant.Access().Item(CapSEO, target)
 }
 
 // ReconcileContentQuality records observed failures for the exact saved draft.
@@ -202,7 +201,7 @@ func (s *Store) reconcileContentQuality(ctx context.Context, in QualityCheck, wo
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, item.locale) {
+		if !canEditQuality(grant, Target{GardenID: item.gardenID, Locale: item.locale, TypeID: item.typeID}) {
 			return ErrQualityForbidden
 		}
 		if item.trashed {
@@ -379,7 +378,7 @@ func (s *Store) reconcileQualityRule(ctx context.Context, tx *sql.Tx, in Quality
 	return nil
 }
 
-const qualityFindingSelect = `SELECT f.finding_id,f.content_id,a.title,c.locale,f.rule,f.occurrence,f.target_path,f.state,f.finding_version,
+const qualityFindingSelect = `SELECT f.finding_id,f.content_id,c.garden_id,c.type_id,c.owner_id,a.title,c.locale,f.rule,f.occurrence,f.target_path,f.state,f.finding_version,
 	f.first_revision,f.checked_revision,c.draft_revision,f.assignee_id,u.username,f.opened_at,f.checked_at,f.resolved_at`
 const qualityFindingJoins = ` FROM content_quality_findings f
 	JOIN content_items c ON c.site_id=f.site_id AND c.content_id=f.content_id
@@ -389,10 +388,11 @@ const qualityFindingJoins = ` FROM content_quality_findings f
 
 func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (QualityFinding, error) {
 	var finding QualityFinding
+	var gardenID, typeID, ownerID uuid.UUID
 	var assignee uuid.NullUUID
 	var username sql.NullString
 	var resolved sql.NullTime
-	err := row.Scan(&finding.ID, &finding.ContentID, &finding.Title, &finding.Locale, &finding.Rule, &finding.Occurrence,
+	err := row.Scan(&finding.ID, &finding.ContentID, &gardenID, &typeID, &ownerID, &finding.Title, &finding.Locale, &finding.Rule, &finding.Occurrence,
 		&finding.Path, &finding.State, &finding.Version, &finding.FirstRevision, &finding.CheckedRevision, &finding.CurrentRevision,
 		&assignee, &username, &finding.OpenedAt, &finding.CheckedAt, &resolved)
 	if assignee.Valid {
@@ -406,7 +406,7 @@ func scanQualityFinding(row interface{ Scan(...any) error }, grant UserGrant) (Q
 		finding.ResolvedAt = &utc
 	}
 	finding.OpenedAt, finding.CheckedAt = finding.OpenedAt.UTC(), finding.CheckedAt.UTC()
-	finding.CanAssign = canEditQuality(grant, finding.Locale)
+	finding.CanAssign = canEditQuality(grant, Target{GardenID: gardenID, Locale: finding.Locale, TypeID: typeID, OwnerID: ownerID})
 	return finding, err
 }
 
@@ -464,7 +464,7 @@ func (s *Store) qualityQuery(in QualityQuery, reach Reach) (string, []any) {
 		query += " AND f.content_id=?"
 		args = append(args, s.id(in.ContentID))
 	}
-	if clause, reachArgs := reach.where("c"); clause != "" {
+	if clause, reachArgs := s.reachWhere(reach, "c"); clause != "" {
 		query += " AND " + clause
 		args = append(args, reachArgs...)
 	}
@@ -512,8 +512,9 @@ func (s *Store) SetContentQualityAssignee(ctx context.Context, in QualityAssignm
 		if item.trashed {
 			return ErrNotFound
 		}
-		if !canEditQuality(grant, item.locale) ||
-			(in.AssigneeID != uuid.Nil && !canEditQuality(assignee, item.locale)) {
+		target := Target{GardenID: item.gardenID, Locale: item.locale, TypeID: item.typeID}
+		if !canEditQuality(grant, target) ||
+			(in.AssigneeID != uuid.Nil && !canEditQuality(assignee, target)) {
 			return ErrQualityForbidden
 		}
 		query := s.bind(qualityFindingSelect + qualityFindingJoins + " WHERE f.site_id=? AND f.content_id=? AND f.finding_id=?")
@@ -559,24 +560,25 @@ func (s *Store) ContentQualityAssignees(ctx context.Context, site, actor, id, af
 		if err != nil {
 			return err
 		}
+		var gardenID, typeID, ownerID uuid.UUID
 		var locale string
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT c.locale FROM content_items c
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT c.garden_id,c.locale,c.type_id,c.owner_id FROM content_items c
 			JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
-			WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).Scan(&locale)
+			WHERE c.site_id=? AND c.content_id=? AND c.trashed=FALSE`), s.id(site), s.id(id)).Scan(&gardenID, &locale, &typeID, &ownerID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, locale) {
+		if !canEditQuality(grant, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
 			return ErrQualityForbidden
 		}
-		holds, holdArgs := roleHoldsSQL(capContent)
-		query := "SELECT u.user_id,u.username FROM site_users u" + siteRoleJoin + `
-			WHERE u.site_id=? AND (u.locale='' OR u.locale=?)
+		holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, capContent, false, s.now().UTC())
+		query := `SELECT u.user_id,u.username FROM site_users u
+			WHERE u.site_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
 			AND ` + holds
-		args := append([]any{s.id(site), locale}, holdArgs...)
+		args := append([]any{s.id(site)}, holdArgs...)
 		if after != uuid.Nil {
 			query += " AND u.user_id>?"
 			args = append(args, s.id(after))

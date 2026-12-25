@@ -66,20 +66,19 @@ func (s *Store) VisitAccountExport(ctx context.Context, siteID uuid.UUID, digest
 		return err
 	}
 	defer tx.Rollback()
-	var grant UserGrant
 	// The active session join is constrained by the user/expiry index and the
 	// credential generation. The authenticating session guarantees a summary.
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username,u.locale,`+effectiveRole+`,
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username,
 		COALESCE(r.email,''),COUNT(*),MIN(active.expires_at),MAX(active.expires_at)
 		FROM user_sessions s JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id
-		AND u.username IS NOT NULL AND u.credential_version=s.credential_version`+siteRoleJoin+`
+		AND u.username IS NOT NULL AND u.erased_at IS NULL AND u.credential_version=s.credential_version
 		JOIN user_sessions active ON active.site_id=u.site_id AND active.user_id=u.user_id
 		AND active.credential_version=u.credential_version AND active.expires_at>?
 		LEFT JOIN site_user_recovery r ON r.site_id=u.site_id AND r.user_id=u.user_id
 		WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
-		GROUP BY u.user_id,u.username,u.locale,u.custom_role,u.role,cr.capabilities,r.email`),
+		GROUP BY u.user_id,u.username,r.email`),
 		now, s.id(siteID), digest[:], now).
-		Scan(&result.UserID, &result.Username, &result.Locale, &result.Role, &grant.Capabilities,
+		Scan(&result.UserID, &result.Username,
 			&result.RecoveryEmail, &result.ActiveSessions.Count, &result.ActiveSessions.FirstExpiresAt, &result.ActiveSessions.LastExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
@@ -87,8 +86,13 @@ func (s *Store) VisitAccountExport(ctx context.Context, siteID uuid.UUID, digest
 	if err != nil {
 		return err
 	}
-	grant.Role, grant.Locale = result.Role, result.Locale
-	result.Capabilities = grant.CapabilityNames()
+	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, result.UserID, true, now)
+	if err != nil {
+		return err
+	}
+	ug := buildUserGrant(grants, nextExp)
+	result.Role, result.Locale = ug.Role, ug.Locale
+	result.Capabilities = ug.CapabilityNames()
 	result.ActiveSessions.FirstExpiresAt = result.ActiveSessions.FirstExpiresAt.UTC()
 	result.ActiveSessions.LastExpiresAt = result.ActiveSessions.LastExpiresAt.UTC()
 	if err := visit(result, s.accountDownloadQuotas(ctx, tx, siteID, result.UserID)); err != nil {

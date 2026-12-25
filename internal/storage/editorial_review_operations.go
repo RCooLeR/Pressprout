@@ -63,10 +63,10 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, Target{Locale: status.Locale}) || op == "decideEditorialReview" && !grant.Item(CapPublish, Target{Locale: status.Locale}) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, status.Target()) || op == "decideEditorialReview" && !grant.Item(CapPublish, status.Target()) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -94,7 +94,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if status.Trashed || status.TypeID != initial.TypeID || status.Locale != initial.Locale {
+	if status.Trashed || status.TypeID != initial.TypeID || status.Locale != initial.Locale || status.GardenID != initial.GardenID || status.OwnerID != initial.OwnerID {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
 	owner, err := s.editorialReviewOwner(ctx, tx, a.SiteID, id)
@@ -220,7 +220,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+		if status.Trashed || !grant.Item(CapReadDraft, status.Target()) || key.id != uuid.Nil && !key.policy.covers(status) {
 			return ErrNotFound
 		}
 		if op == "requestEditorialReview" {
@@ -235,7 +235,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if current.TypeID != status.TypeID || current.Locale != status.Locale {
+		if current.TypeID != status.TypeID || current.Locale != status.Locale || current.GardenID != status.GardenID || current.OwnerID != status.OwnerID {
 			return ErrConflict
 		}
 		owner, err := s.editorialReviewOwner(ctx, tx, a.SiteID, id)

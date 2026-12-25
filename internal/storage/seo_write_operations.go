@@ -47,10 +47,10 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Item(CapReadDraft, initial.Target()) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Item(CapSEO, Target{Locale: initial.Locale}) {
+	if !grant.Item(CapSEO, initial.Target()) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {
@@ -78,7 +78,7 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
+	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.GardenID != initial.GardenID || current.OwnerID != initial.OwnerID {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
 	var schema int64

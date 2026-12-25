@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
-	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -22,7 +22,7 @@ type ModuleTarget struct {
 
 const moduleTargetJoins = `FROM user_sessions s
 	JOIN site_users u ON u.site_id=s.site_id AND u.user_id=s.user_id
-		AND u.username IS NOT NULL AND u.credential_version=s.credential_version` + siteRoleJoin + `
+		AND u.username IS NOT NULL AND u.credential_version=s.credential_version
 	JOIN published_items p ON p.site_id=s.site_id AND p.visibility='public'
 	JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
 		AND i.publication_generation=p.publication_generation
@@ -33,11 +33,12 @@ const moduleTargetJoins = `FROM user_sessions s
 
 // Module actions need the settings capability on a site-wide grant, as
 // UserGrant.Access().Site(CapSettings) decides.
-var moduleTargetWhere = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
+func moduleTargetWhere(now time.Time) (string, []any) {
+	pred, predArgs := userHasSiteGrantSQL("u", capSettings, now)
+	return ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
 		AND p.content_id=? AND p.revision=?
-		AND (u.role='admin' OR (cr.capabilities & ` + strconv.Itoa(int(capSettings)) + `)<>0) AND u.locale=''`
-
-var moduleTargetSQL = moduleTargetJoins + moduleTargetWhere
+		AND ` + pred, predArgs
+}
 
 var moduleActionID = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`)
 
@@ -47,9 +48,11 @@ func (s *Store) ModuleActionCatalog(ctx context.Context, siteID uuid.UUID, sessi
 	if siteID == uuid.Nil || contentID == uuid.Nil || revision < 1 {
 		return "", nil, ErrInvalid
 	}
+	now := s.now().UTC()
+	where, whereArgs := moduleTargetWhere(now)
+	args := append([]any{s.id(siteID), session[:], now, s.id(contentID), revision}, whereArgs...)
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT t.api_key,m.module_id,m.package_version,m.package_digest `+
-		moduleTargetJoins+` LEFT JOIN module_states m ON m.enabled=TRUE AND m.`+compiledModuleRows+moduleTargetWhere),
-		s.id(siteID), session[:], s.now().UTC(), s.id(contentID), revision)
+		moduleTargetJoins+` LEFT JOIN module_states m ON m.enabled=TRUE AND m.`+compiledModuleRows+where), args...)
 	if err != nil {
 		return "", nil, err
 	}
@@ -89,8 +92,11 @@ func (s *Store) modulePublishedTarget(ctx context.Context, db rowQueryer, siteID
 		return target, ErrInvalid
 	}
 	var body []byte
+	now := s.now().UTC()
+	where, whereArgs := moduleTargetWhere(now)
+	args := append([]any{s.id(siteID), session[:], now, s.id(contentID), revision}, whereArgs...)
 	err := db.QueryRowContext(ctx, s.bind(`SELECT u.user_id,p.content_id,p.revision,p.publication_generation,t.api_key,p.locale,a.body `+
-		moduleTargetSQL), s.id(siteID), session[:], s.now().UTC(), s.id(contentID), revision).
+		moduleTargetJoins+where), args...).
 		Scan(&target.ActorID, &target.ContentID, &target.Revision, &target.Generation, &target.TypeKey, &target.Locale, &body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ModuleTarget{}, ErrNotFound
@@ -122,12 +128,13 @@ func (s *Store) recordModuleAction(ctx context.Context, db interface {
 		return uuid.Nil, err
 	}
 	now := s.now().UTC()
+	where, whereArgs := moduleTargetWhere(now)
+	args := append([]any{s.id(auditID), action, now, s.id(siteID), session[:], now, s.id(target.ContentID), target.Revision}, whereArgs...)
+	args = append(args, target.Generation, s.id(target.ActorID))
 	result, err := db.ExecContext(ctx, s.bind(`INSERT INTO audit_entries
 		(audit_id,site_id,content_id,actor_id,action,revision,publication_generation,created_at)
-		SELECT ?,p.site_id,p.content_id,u.user_id,?,p.revision,p.publication_generation,? `+moduleTargetSQL+
-		` AND p.publication_generation=? AND u.user_id=?`),
-		s.id(auditID), action, now, s.id(siteID), session[:], now, s.id(target.ContentID), target.Revision,
-		target.Generation, s.id(target.ActorID))
+		SELECT ?,p.site_id,p.content_id,u.user_id,?,p.revision,p.publication_generation,? `+moduleTargetJoins+where+
+		` AND p.publication_generation=? AND u.user_id=?`), args...)
 	if err != nil {
 		return uuid.Nil, err
 	}

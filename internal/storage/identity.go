@@ -9,16 +9,29 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserGrant is the role and optional language of a site user.
+// UserGrant is the active access grant(s) of a site user.
+// Role, Locale and Capabilities summarize grant 0 for legacy single-grant callers;
+// Grants holds the complete multi-grant list when loaded from site_user_grants.
 type UserGrant struct {
 	Role         string
 	Locale       string
 	Capabilities RoleCapabilities
+	Grants       []Grant
+	NextExpiry   *time.Time
 }
 
-// Held is the grant's capability set: a built-in role's fixed set, or a custom
-// role's own.
+// Held is the grant's capability set: union across all active Grants when loaded,
+// or the single role's capability set for legacy callers.
 func (g UserGrant) Held() RoleCapabilities {
+	if g.Grants != nil {
+		var union RoleCapabilities
+		for _, gr := range g.Grants {
+			if gr.nonEmpty() {
+				union |= gr.Held()
+			}
+		}
+		return union
+	}
 	if IsCustomRole(g.Role) {
 		return g.Capabilities
 	}
@@ -84,24 +97,20 @@ func (s *Store) CreateSiteUser(ctx context.Context, siteID uuid.UUID, username, 
 }
 
 func (s *Store) createSiteUser(ctx context.Context, tx *sql.Tx, siteID, userID uuid.UUID, username, verifier string, grant UserGrant, bootstrap bool) error {
-	builtIn, custom, err := persistedRole(grant.Role)
+	var grants []Grant
+	if grant.Grants != nil {
+		grants = grant.Grants
+	} else {
+		if _, _, err := persistedRole(grant.Role); err != nil {
+			return err
+		}
+		grants = []Grant{LegacyGrant(grant.Role, grant.Locale, grant.Capabilities)}
+	}
+	clean, err := normalizeUserGrantsWithPolicy(grants, bootstrap)
 	if err != nil {
 		return err
 	}
-	// Serialize first-account creation with all subsequent grant writes.
-	if err := s.advanceAccess(ctx, tx, siteID, bootstrap); err != nil {
-		return err
-	}
-	if err := s.requireSiteRole(ctx, tx, siteID, custom); err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO site_users
-		(site_id,user_id,username,password_verifier,role,custom_role,locale) VALUES (?,?,?,?,?,?,?)`),
-		s.id(siteID), s.id(userID), username, verifier, builtIn, custom, grant.Locale)
-	if uniqueViolation(err) {
-		return ErrConflict
-	}
-	return err
+	return s.createSiteUserWithGrantsTx(ctx, tx, siteID, userID, username, verifier, clean, bootstrap)
 }
 
 func (s *Store) nullableID(id uuid.UUID) any {
@@ -125,18 +134,69 @@ func (s *Store) SiteUserCredential(ctx context.Context, siteID uuid.UUID, userna
 
 // ChangeSiteUserGrant replaces the site's active grant and revokes issued sessions.
 func (s *Store) ChangeSiteUserGrant(ctx context.Context, siteID uuid.UUID, username string, grant UserGrant) error {
-	builtIn, custom, err := persistedRole(grant.Role)
+	var grants []Grant
+	if grant.Grants != nil {
+		grants = grant.Grants
+	} else {
+		if _, _, err := persistedRole(grant.Role); err != nil {
+			return err
+		}
+		grants = []Grant{LegacyGrant(grant.Role, grant.Locale, grant.Capabilities)}
+	}
+	clean, err := normalizeUserGrantsWithPolicy(grants, false)
 	if err != nil {
 		return err
 	}
-	return s.updateSiteUser(ctx, siteID, username, custom, func(tx *sql.Tx, userID uuid.UUID, previous UserGrant, version int64) error {
-		if previous.Role == "admin" && previous.Locale == "" && (grant.Role != "admin" || grant.Locale != "") {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if err := s.advanceAccess(ctx, tx, siteID, false); err != nil {
+			return err
+		}
+		if err := s.requireGrantTargetsTx(ctx, tx, siteID, clean); err != nil {
+			return err
+		}
+		var userID uuid.UUID
+		var version int64
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id,credential_version FROM site_users
+			WHERE site_id=? AND username=? AND erased_at IS NULL FOR UPDATE`), s.id(siteID), username).Scan(&userID, &version)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		prevGrants, _, err := s.loadUserGrants(ctx, tx, siteID, userID, false, s.now().UTC())
+		if err != nil {
+			return err
+		}
+		if userHoldsUnrestrictedAdmin(prevGrants) && !userHoldsUnrestrictedAdmin(clean) {
 			if err := s.requireOtherAdministrator(ctx, tx, s.id(siteID), s.id(userID)); err != nil {
 				return err
 			}
 		}
-		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, previous.Role, grant.Role, version)
-	}, "role=?,custom_role=?,locale=?", builtIn, custom, grant.Locale)
+		if err := s.replaceUserGrantsTx(ctx, tx, siteID, userID, clean); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
+			WHERE site_id=? AND user_id=?`), s.id(siteID), s.id(userID)); err != nil {
+			return err
+		}
+		if err := s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND user_id=?"), s.id(siteID), s.id(userID)); err != nil {
+			return err
+		}
+		// Owner Decision Q4: revoke active personal keys and AI connections immediately.
+		if err := s.disarmPersonalKeysTx(ctx, tx, siteID, userID, "owner_changed", false); err != nil {
+			return err
+		}
+		if err := s.revokeUserAgentConnections(ctx, tx, siteID, userID); err != nil {
+			return err
+		}
+		prevRole, _, _ := summarizeGrants(prevGrants)
+		nextRole, _, _ := summarizeGrants(clean)
+		return s.notifyRoleChangedTx(ctx, tx, siteID, uuid.Nil, userID, username, prevRole, nextRole, version+1)
+	})
 }
 
 // RecoverSiteUser replaces the verifier and revokes issued sessions.
@@ -144,48 +204,28 @@ func (s *Store) RecoverSiteUser(ctx context.Context, siteID uuid.UUID, username,
 	if verifier == "" {
 		return ErrInvalid
 	}
-	return s.updateSiteUser(ctx, siteID, username, nil, nil, "password_verifier=?", verifier)
-}
-
-// updateSiteUser changes one account and ends its sessions. After, if set,
-// runs in the same transaction with the account's previous grant and
-// its new credential version.
-func (s *Store) updateSiteUser(ctx context.Context, siteID uuid.UUID, username string, custom any,
-	after func(tx *sql.Tx, userID uuid.UUID, previous UserGrant, version int64) error, fields string, args ...any) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		// Acquire the site's access-generation row before its user row.
 		if err := s.advanceAccess(ctx, tx, siteID, false); err != nil {
 			return err
 		}
-		if err := s.requireSiteRole(ctx, tx, siteID, custom); err != nil {
-			return err
-		}
 		var userID uuid.UUID
-		var previous UserGrant
-		var version int64
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id,COALESCE(custom_role,role),locale,credential_version FROM site_users
-			WHERE site_id=? AND username=? FOR UPDATE`), s.id(siteID), username).Scan(&userID, &previous.Role, &previous.Locale, &version)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT user_id FROM site_users
+			WHERE site_id=? AND username=? AND erased_at IS NULL FOR UPDATE`), s.id(siteID), username).Scan(&userID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		params := append(append([]any(nil), args...), s.id(siteID), s.id(userID))
-		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET `+fields+
-			`,credential_version=credential_version+1 WHERE site_id=? AND user_id=?`), params...); err != nil {
+		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET password_verifier=?,
+			credential_version=credential_version+1 WHERE site_id=? AND user_id=?`), verifier, s.id(siteID), s.id(userID)); err != nil {
 			return err
 		}
 		if err = s.clearAccountPasswordReset(ctx, tx, siteID, userID); err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND user_id=?"), s.id(siteID), s.id(userID)); err != nil {
-			return err
-		}
-		if after != nil {
-			return after(tx, userID, previous, version+1)
-		}
-		return nil
+		_, err = tx.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND user_id=?"), s.id(siteID), s.id(userID))
+		return err
 	})
 }
 
@@ -248,18 +288,31 @@ func (s *Store) insertUserSession(ctx context.Context, tx *sql.Tx, siteID, userI
 	return s.recordSignInDeviceTx(ctx, tx, siteID, userID)
 }
 
-// UserForSession resolves the grant through the live user and session rows.
+// UserForSession resolves the active grants through the live user and session rows.
 func (s *Store) UserForSession(ctx context.Context, siteID uuid.UUID, digest [32]byte, now time.Time) (SiteUser, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return SiteUser{}, err
+	}
+	defer tx.Rollback()
 	user := SiteUser{SiteID: siteID}
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username,u.locale,`+effectiveRole+`
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT u.user_id,u.username
 		FROM user_sessions s JOIN site_users u
-		ON u.site_id=s.site_id AND u.user_id=s.user_id AND u.username IS NOT NULL AND u.credential_version=s.credential_version`+siteRoleJoin+`
+		ON u.site_id=s.site_id AND u.user_id=s.user_id AND u.username IS NOT NULL AND u.erased_at IS NULL AND u.credential_version=s.credential_version
 		WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?`), s.id(siteID), digest[:], now.UTC()).
-		Scan(&user.UserID, &user.Username, &user.Locale, &user.Role, &user.Capabilities)
+		Scan(&user.UserID, &user.Username)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SiteUser{}, ErrNotFound
 	}
-	return user, err
+	if err != nil {
+		return SiteUser{}, err
+	}
+	grants, nextExp, err := s.loadUserGrants(ctx, tx, siteID, user.UserID, true, now.UTC())
+	if err != nil {
+		return SiteUser{}, err
+	}
+	user.UserGrant = buildUserGrant(grants, nextExp)
+	return user, tx.Commit()
 }
 
 // RevokeUserSession deletes one site-local session, as when a new sign-in
@@ -291,6 +344,7 @@ func (s *Store) lockSessionGrant(ctx context.Context, tx *sql.Tx, siteID, actorI
 		err = ErrNotFound
 	}
 	if err == nil {
+		expires = minExpiry(expires.UTC(), grant.NextExpiry)
 		s.noteIssuerSessionProof(ctx, tx, siteID, actorID, digest, grant.Access(), expires)
 	}
 	return grant, expires, err

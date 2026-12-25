@@ -284,7 +284,7 @@ func TestWordPressAttributionCLIContract(t *testing.T) {
 	}
 	var users, editors int
 	must(database.QueryRowContext(ctx, bind("SELECT COUNT(*) FROM site_users WHERE site_id=?"), idArg(site)).Scan(&users))
-	must(database.QueryRowContext(ctx, bind("SELECT COUNT(*) FROM site_users WHERE site_id=? AND role='editor'"), idArg(site)).Scan(&editors))
+	must(database.QueryRowContext(ctx, bind("SELECT COUNT(DISTINCT user_id) FROM site_user_grants WHERE site_id=? AND role='editor'"), idArg(site)).Scan(&editors))
 	if users != 3 || editors != 2 {
 		t.Fatalf("import changed target accounts or grants: users=%d editors=%d", users, editors)
 	}

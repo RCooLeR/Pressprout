@@ -91,7 +91,8 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, grant.Locale) {
+		reach := grant.Access().Reach(CapContent)
+		if reach.Empty() {
 			return ErrQualityForbidden
 		}
 		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
@@ -107,9 +108,9 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 				WHERE i.site_id=q.site_id AND i.content_id=q.content_id AND i.draft_revision=q.saved_revision
 					AND i.trashed=FALSE AND t.provisioning_state='active'`
 		args := []any{s.id(site), now}
-		if grant.Locale != "" {
-			query += " AND i.locale=?"
-			args = append(args, grant.Locale)
+		if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
+			query += " AND " + clause
+			args = append(args, reachArgs...)
 		}
 		query += ") ORDER BY q.available_at,q.content_id LIMIT 1 FOR UPDATE SKIP LOCKED"
 		work = QualityWork{SiteID: site, ActorID: actor}
@@ -124,7 +125,7 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		var lastPath sql.NullString
 		var lastPathTaken int
 		err = tx.QueryRowContext(ctx, s.bind(editorialSummarySQL+" WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE"),
-			s.id(site), s.id(id)).Scan(&work.Item.ContentID, &work.Item.TypeID, &work.Item.Locale, &work.Item.Version,
+			s.id(site), s.id(id)).Scan(&work.Item.ContentID, &work.Item.TypeID, &work.Item.GardenID, &work.Item.OwnerID, &work.Item.Locale, &work.Item.Version,
 			&work.Item.DraftRevision, &work.Item.Generation, &work.Item.Trashed, &work.Item.PublishedRevision,
 			&work.Item.Visibility, &work.Item.Path, &lastPath, &lastPathTaken, &work.Item.TypeKey, &work.Item.Title)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -135,7 +136,7 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		}
 		work.Item.LastPath = lastPath.String
 		work.Item.LastPathTaken = lastPathTaken != 0
-		if !canEditQuality(grant, work.Item.Locale) {
+		if !canEditQuality(grant, Target{GardenID: work.Item.GardenID, Locale: work.Item.Locale, TypeID: work.Item.TypeID, OwnerID: work.Item.OwnerID}) {
 			return ErrQualityForbidden
 		}
 		work.Token, err = s.newID()
@@ -187,7 +188,7 @@ func (s *Store) RetryContentQualityWork(ctx context.Context, work QualityWork) e
 		if err != nil {
 			return err
 		}
-		if !canEditQuality(grant, work.Item.Locale) {
+		if !canEditQuality(grant, Target{GardenID: work.Item.GardenID, Locale: work.Item.Locale, TypeID: work.Item.TypeID, OwnerID: work.Item.OwnerID}) {
 			return ErrQualityForbidden
 		}
 		return s.finishQualityWork(ctx, tx, work, true)

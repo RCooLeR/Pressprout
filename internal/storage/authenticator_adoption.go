@@ -31,8 +31,8 @@ type AuthenticatorAdoption struct {
 // maxListedOperators bounds the operators listed without an authenticator.
 const maxListedOperators = 50
 
-// The operator grant: the built-in admin role without a locale.
-const siteOperatorCondition = `u.role='admin' AND u.custom_role IS NULL AND u.locale=''`
+// The operator grant: an active built-in admin grant.
+const siteOperatorCondition = userIsSiteAdminSQL
 const hasAuthenticator = `EXISTS (SELECT 1 FROM site_user_totp t WHERE t.site_id=u.site_id AND t.user_id=u.user_id)`
 
 // AuthenticatorAdoption reports second-factor adoption for the site.
@@ -41,11 +41,20 @@ func (s *Store) AuthenticatorAdoption(ctx context.Context, siteID uuid.UUID) (Au
 		return AuthenticatorAdoption{}, ErrInvalid
 	}
 	report := AuthenticatorAdoption{Roles: []RoleAdoption{}, OperatorsWithout: []AccountRef{}}
-	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT COALESCE(u.custom_role,u.role),COUNT(*),
-		SUM(CASE WHEN `+hasAuthenticator+` THEN 1 ELSE 0 END),
-		SUM(CASE WHEN EXISTS (SELECT 1 FROM federated_identities f WHERE f.site_id=u.site_id AND f.user_id=u.user_id) THEN 1 ELSE 0 END)
-		FROM site_users u WHERE u.site_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
-		GROUP BY COALESCE(u.custom_role,u.role) ORDER BY COALESCE(u.custom_role,u.role)`), s.id(siteID))
+	now := s.now().UTC()
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT role_key,COUNT(*),
+		SUM(CASE WHEN has_totp THEN 1 ELSE 0 END),
+		SUM(CASE WHEN has_fed THEN 1 ELSE 0 END)
+		FROM (
+			SELECT DISTINCT COALESCE(g.custom_role,g.role) AS role_key, u.user_id,
+				`+hasAuthenticator+` AS has_totp,
+				EXISTS (SELECT 1 FROM federated_identities f WHERE f.site_id=u.site_id AND f.user_id=u.user_id) AS has_fed
+			FROM site_users u
+			JOIN site_user_grants g ON g.site_id=u.site_id AND g.user_id=u.user_id
+			WHERE u.site_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
+				AND (g.ends_at IS NULL OR g.ends_at>?)
+		) AS role_users
+		GROUP BY role_key ORDER BY role_key`), s.id(siteID), now)
 	if err != nil {
 		return report, err
 	}

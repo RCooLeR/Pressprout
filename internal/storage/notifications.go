@@ -374,11 +374,18 @@ func (s *Store) notifyReviewRequestedTx(ctx context.Context, tx *sql.Tx, review 
 	if reviewer != uuid.Nil {
 		recipients = append(recipients, reviewer)
 	} else {
-		holds, holdArgs := roleHoldsSQL(capPublish)
-		args := append([]any{s.id(review.SiteID), s.id(review.RequesterID), s.id(review.ownerID), review.Locale}, holdArgs...)
-		rows, err := tx.QueryContext(ctx, s.bind("SELECT u.user_id FROM site_users u"+siteRoleJoin+`
+		var gardenID, typeID uuid.UUID
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT garden_id,type_id FROM content_items WHERE site_id=? AND content_id=?`),
+			s.id(review.SiteID), s.id(review.ContentID)).Scan(&gardenID, &typeID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
+		holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, review.Locale, typeID, capPublish, false, s.now().UTC())
+		args := append([]any{s.id(review.SiteID), s.id(review.RequesterID), s.id(review.ownerID)}, holdArgs...)
+		rows, err := tx.QueryContext(ctx, s.bind(`SELECT u.user_id FROM site_users u
 			WHERE u.site_id=? AND u.user_id<>? AND u.user_id<>? AND u.username IS NOT NULL AND u.erased_at IS NULL
-			  AND (u.locale='' OR u.locale=?)
 			  AND `+holds+` ORDER BY u.user_id LIMIT ?`), append(args, maxReviewNotices)...)
 		if err != nil {
 			return err
@@ -433,10 +440,14 @@ func (s *Store) SetPublicationSubscription(ctx context.Context, site, article, u
 // Scheduled publication also notifies the person who scheduled it if eligible.
 func (s *Store) notifyPublishedTx(ctx context.Context, tx *sql.Tx, item PublishedItem, actor uuid.UUID, always bool) error {
 	site, article := s.id(item.SiteID), s.id(item.ContentID)
+	readsPred, readsArgs := userHasArticleGrantSQL("u", "c.garden_id", "c.locale", "c.type_id", 0, true, s.now().UTC())
+	qArgs := append([]any{site, article, site, article}, readsArgs...)
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT owner_id FROM content_items WHERE site_id=? AND content_id=?
-        UNION SELECT u.user_id FROM publication_subscriptions f JOIN site_users u ON u.site_id=f.site_id AND u.user_id=f.user_id`+siteRoleJoin+`
+        UNION SELECT u.user_id FROM publication_subscriptions f
+        JOIN content_items c ON c.site_id=f.site_id AND c.content_id=f.content_id
+        JOIN site_users u ON u.site_id=f.site_id AND u.user_id=f.user_id
         WHERE f.site_id=? AND f.content_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
-        AND (u.locale='' OR u.locale=?) AND `+readsDraftsSQL), site, article, site, article, item.Locale)
+        AND `+readsPred), qArgs...)
 	if err != nil {
 		return err
 	}

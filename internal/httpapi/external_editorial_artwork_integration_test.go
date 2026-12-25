@@ -247,7 +247,8 @@ func TestExternalEditorialArtworkHTTPContract(t *testing.T) {
 	// Simulate a live grant losing the media capability, which artwork needs,
 	// while the issuing session and the article edit grant remain valid: a
 	// translator in the article's language edits content without media.
-	updateExternalEditorialFixture(t, "UPDATE site_users SET role='translator', locale='en' WHERE user_id=", operator)
+	updateExternalEditorialFixture(t, "UPDATE site_user_grants SET role='translator', all_locales=FALSE WHERE ordinal=0 AND user_id=", operator)
+	updateExternalEditorialFixture(t, "INSERT INTO site_user_grant_locales (site_id,user_id,ordinal,locale) SELECT site_id,user_id,0,'en' FROM site_user_grants WHERE ordinal=0 AND user_id=", operator)
 	assertEditorialPermissions(t, bearer("GET", externalEditorialPath+"/draft?view=permissions", second.Token, nil, 200), externalEditorialScope{})
 	downgraded := bearer("GET", externalEditorialPath+"/draft", second.Token, nil, 200).Body.String()
 	if strings.Contains(downgraded, "share_artwork") {

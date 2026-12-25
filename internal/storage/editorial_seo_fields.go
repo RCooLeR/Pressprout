@@ -15,9 +15,9 @@ import (
 // without the seo capability: whoever edits SEO edits all SEO fields, and nobody else edits them.
 var ErrSEOFieldsForbidden = fmt.Errorf("%w: changing SEO fields needs the seo capability", ErrForbidden)
 
-// editsSEO reports whether the grant, and the personal key when one is used, hold seo in locale.
-func editsSEO(acc Access, key personalKeyProof, locale string) bool {
-	return acc.Item(CapSEO, Target{Locale: locale}) && (key.id == uuid.Nil || key.policy.capabilities.holds("seo"))
+// editsSEO reports whether the grant, and the personal key when one is used, hold seo on target.
+func editsSEO(acc Access, key personalKeyProof, target Target) bool {
+	return acc.Item(CapSEO, target) && (key.id == uuid.Nil || key.policy.capabilities.holds("seo"))
 }
 
 // requireSEOFields refuses a body whose SEO fields differ from previous, the stored draft body or

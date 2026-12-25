@@ -132,7 +132,7 @@ func TestManagedSiteUserContract(t *testing.T) {
 	history, err = store.ManagedUserGrantHistory(ctx, site, admin, editor, 0, 1)
 	must(err)
 	if len(history) != 1 || history[0].Version != promoted.Version || history[0].ActorID != admin || !history[0].ChangedAt.Equal(now) ||
-		history[0].Before != (UserGrant{Role: "translator", Locale: "uk"}) || history[0].After != publisher {
+		history[0].Before.Role != "translator" || history[0].Before.Locale != "uk" || history[0].After.Role != publisher.Role || history[0].After.Locale != publisher.Locale {
 		t.Fatalf("latest history = %+v", history)
 	}
 	history, err = store.ManagedUserGrantHistory(ctx, site, admin, editor, history[0].Version, 101)

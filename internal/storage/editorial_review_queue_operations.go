@@ -181,7 +181,7 @@ func (s *Store) checkReviewQueueTargets(ctx context.Context, tx *sql.Tx, a Revie
 		if err != nil {
 			return err
 		}
-		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.access.Item(CapReadDraft, Target{Locale: status.Locale}) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
+		if status.Trashed || status.TypeID != p.typ || status.Locale != p.review.Locale || !a.Release.access.Item(CapReadDraft, status.Target()) || a.Release.key.id != uuid.Nil && !a.Release.key.policy.covers(status) {
 			return ErrEditorialCredentials
 		}
 		current, err := s.editorialReview(ctx, tx, a.scope.SiteID, p.review.ContentID, p.review.Revision)

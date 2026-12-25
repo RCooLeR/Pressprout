@@ -60,14 +60,7 @@ func hasIssuer(ctx context.Context) bool {
 }
 
 func narrowPersonalKeyAccess(grant UserGrant, policy personalKeyPolicy) Access {
-	if grant.Locale != "" && policy.locale != "" && grant.Locale != policy.locale {
-		return Access{}
-	}
-	narrowed := grant
-	if policy.locale != "" {
-		narrowed.Locale = policy.locale
-	}
-	return narrowed.Access().narrowCapabilities(policy.capabilities)
+	return grant.Access().narrowLocale(policy.locale).narrowCapabilities(policy.capabilities)
 }
 
 func (s *Store) clearIssuerProof(tx *sql.Tx) {

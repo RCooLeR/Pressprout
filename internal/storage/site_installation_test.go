@@ -144,7 +144,7 @@ func TestSiteInstallationContract(t *testing.T) {
 		}
 	}
 	var username string
-	must(store.db.QueryRowContext(ctx, "SELECT username FROM site_users WHERE role='admin'").Scan(&username))
+	must(store.db.QueryRowContext(ctx, "SELECT u.username FROM site_users u JOIN site_user_grants g ON g.site_id=u.site_id AND g.user_id=u.user_id WHERE g.role='admin'").Scan(&username))
 	previous, err := store.SiteUserCredential(ctx, site.SiteID, username)
 	must(err)
 	exec("UPDATE content_types SET label='Edited' WHERE type_id=?", store.id(site.PostTypeID))
@@ -160,7 +160,7 @@ func TestSiteInstallationContract(t *testing.T) {
 	if current.Verifier != previous.Verifier || current.UserID != previous.UserID {
 		t.Fatal("installer replay replaced the existing account")
 	}
-	count("SELECT COUNT(*) FROM site_users WHERE role='editor'", 1)
+	count("SELECT COUNT(DISTINCT user_id) FROM site_user_grants WHERE role='editor'", 1)
 	count("SELECT COUNT(*) FROM content_types WHERE label='Edited'", 1)
 	_, err = store.EraseSiteAccount(ctx, site.SiteID, previous.UserID)
 	must(err)

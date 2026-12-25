@@ -35,24 +35,40 @@ func (s *Store) PublishedInlineRendition(ctx context.Context, site, host, articl
 // pinned revision of a live preview grant.
 func (s *Store) PreviewInlineRendition(ctx context.Context, site uuid.UUID, digest [32]byte, version uuid.UUID, now time.Time) (PreviewFeaturedAsset, error) {
 	result := PreviewFeaturedAsset{User: SiteUser{SiteID: site}}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return PreviewFeaturedAsset{}, err
+	}
+	defer tx.Rollback()
+	var gardenID, typeID uuid.UUID
 	var direct bool
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.locale,u.user_id,u.locale,`+effectiveRole+`,
+	gate, gateArgs := previewArticleGrantGate(now)
+	qArgs := append([]any{s.id(site), digest[:], now.UTC(), now.UTC()}, gateArgs...)
+	qArgs = append(qArgs, s.id(version))
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT i.content_id,i.garden_id,i.locale,i.type_id,u.user_id,
 		f.checksum,f.byte_length,f.width,f.height,f.media_type,im.direct_reference `+previewGrantFrom+`
 		JOIN revision_inline_images im ON im.content_id=p.content_id AND im.revision=p.revision AND im.site_id=p.site_id
 		JOIN public_inline_media f ON f.site_id=p.site_id AND f.version_id=im.version_id
-		`+previewGrantScope+` AND p.flexible_row_id IS NULL AND im.version_id=?`),
-		s.id(site), digest[:], now.UTC(), now.UTC(), s.id(version)).
-		Scan(&result.ContentID, &result.Locale, &result.User.UserID, &result.User.Locale,
-			&result.User.Role, &result.User.Capabilities,
+		`+previewGrantScopeBase+gate+` AND p.flexible_row_id IS NULL AND im.version_id=?`),
+		qArgs...).
+		Scan(&result.ContentID, &gardenID, &result.Locale, &typeID, &result.User.UserID,
 			&result.Rendition.Checksum, &result.Rendition.Size, &result.Rendition.Width, &result.Rendition.Height, &result.Rendition.MediaType, &direct)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
+	if err != nil {
+		return PreviewFeaturedAsset{}, err
+	}
+	grants, nextExp, err := s.loadUserGrants(ctx, tx, site, result.User.UserID, true, now.UTC())
+	if err != nil {
+		return PreviewFeaturedAsset{}, err
+	}
+	result.User.UserGrant = buildUserGrant(grants, nextExp)
 	// All nested sections use the article's locale.
-	if err == nil && !direct && !result.User.Access().Item(CapReadDraft, Target{Locale: result.Locale}) {
+	if !direct && !result.User.Access().Item(CapReadDraft, Target{GardenID: gardenID, Locale: result.Locale, TypeID: typeID}) {
 		return PreviewFeaturedAsset{}, ErrNotFound
 	}
-	return result, err
+	return result, tx.Commit()
 }
 
 func (s *Store) loadInlineRenditions(ctx context.Context, tx *sql.Tx, site, article uuid.UUID, revision int64) (map[uuid.UUID]FeaturedRendition, error) {

@@ -477,12 +477,12 @@ func TestGardensCoreContract(t *testing.T) {
 	must(store.DeleteGarden(ctx, site, awards.GardenID, awards.Version))
 	must(store.DeleteGarden(ctx, site, patents.GardenID, patents.Version))
 
-	for ver := uint(418); ver >= 394; ver-- {
+	for ver := uint(coreSchemaVersion); ver >= 394; ver-- {
 		if err := runMigration(source.ReadDown, ver); err != nil {
 			t.Fatalf("[%s] down migration %06d failed on clean single-garden DB: %v", engine, ver, err)
 		}
 	}
-	for ver := uint(394); ver <= 418; ver++ {
+	for ver := uint(394); ver <= coreSchemaVersion; ver++ {
 		if err := runMigration(source.ReadUp, ver); err != nil {
 			t.Fatalf("[%s] up migration %06d re-apply failed: %v", engine, ver, err)
 		}

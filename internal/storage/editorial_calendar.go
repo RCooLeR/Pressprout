@@ -133,10 +133,6 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		args = append(args, span.from.UTC(), span.until.UTC())
 	}
 	page += strings.Join(ranges, " OR ") + ")"
-	if clause, reachArgs := reach.where("s"); clause != "" {
-		page += " AND " + clause
-		args = append(args, reachArgs...)
-	}
 	if q.Scope.ContentID != uuid.Nil {
 		page += " AND s.content_id=?"
 		args = append(args, s.id(q.Scope.ContentID))
@@ -155,6 +151,10 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=s.revision
 		WHERE i.site_id=s.site_id AND i.content_id=s.content_id AND i.locale=s.locale AND i.trashed=FALSE`
+	if clause, reachArgs := s.reachWhere(reach, "i"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
+	}
 	if q.OwnerID != uuid.Nil {
 		page += " AND i.owner_id=?"
 		args = append(args, s.id(q.OwnerID))

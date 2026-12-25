@@ -332,6 +332,8 @@ func (s *Store) disarmPersonalKeysTx(ctx context.Context, tx *sql.Tx, site, owne
 				action := "restore_disarmed"
 				if eraseName {
 					action = "owner_erased"
+				} else if reason == "owner_changed" {
+					action = "retired"
 				}
 				events = append(events, personalKeyLifecycleEvent(uuid.Nil, record, action, reason))
 			}

@@ -75,22 +75,6 @@ func AgentScopeNames() []string { return capabilityNames(areaCapabilities) }
 // BuiltInRoleCapabilities names the capabilities of a built-in role.
 func BuiltInRoleCapabilities(role string) []string { return capabilityNames(builtInRoles[role]) }
 
-// roleHoldsSQL is a predicate over site_users u, joined with siteRoleJoin, that
-// is true when the user's role holds every capability in required.
-func roleHoldsSQL(required RoleCapabilities) (string, []any) {
-	var roles []string
-	for _, role := range []string{"admin", "editor", "publisher", "translator"} {
-		if builtInRoles[role]&required == required {
-			roles = append(roles, "'"+role+"'")
-		}
-	}
-	return "(u.role IN (" + strings.Join(roles, ",") + ") OR (cr.capabilities & ?)=?)", []any{int64(required), int64(required)}
-}
-
-// readsDraftsSQL is a predicate over site_users u, joined with siteRoleJoin,
-// that is true when the user may read drafts: every built-in role can.
-const readsDraftsSQL = "(u.role IS NOT NULL OR (COALESCE(cr.capabilities,0) & 7)<>0)"
-
 // agentReadsDraftsSQL is a predicate over agent_connections c that is true
 // when the connection holds a scope that reads drafts (draftReaders).
 const agentReadsDraftsSQL = "(c.capabilities & 7)<>0"
@@ -151,12 +135,6 @@ func capabilityNames(bits RoleCapabilities) []string {
 	}
 	return names
 }
-
-// Built-in-only SQL checks see NULL for custom members. Grant readers use
-// the site-scoped join and zero capabilities if a role ever goes missing.
-const siteRoleJoin = ` LEFT JOIN site_roles cr ON cr.site_id=u.site_id AND cr.role_id=u.custom_role`
-const effectiveRoleName = `COALESCE(u.custom_role,u.role)`
-const effectiveRole = effectiveRoleName + `,COALESCE(cr.capabilities,0)`
 
 func persistedRole(role string) (builtIn, custom any, err error) {
 	switch role {
@@ -284,7 +262,7 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 			return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)
 		}
 		signedOut, err := tx.ExecContext(ctx, s.bind(`UPDATE site_users SET credential_version=credential_version+1
-			WHERE site_id=? AND custom_role=?`), s.id(siteID), id)
+			WHERE site_id=? AND user_id IN (SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id)
 		if err != nil {
 			return err
 		}
@@ -293,11 +271,11 @@ func (s *Store) SetSiteRole(ctx context.Context, siteID uuid.UUID, id, label str
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_user_recovery SET `+clearPasswordReset+
 			` WHERE site_id=? AND token_digest IS NOT NULL AND user_id IN
-			(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
+			(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM user_sessions WHERE site_id=? AND user_id IN
-			(SELECT user_id FROM site_users WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
+			(SELECT user_id FROM site_user_grants WHERE site_id=? AND custom_role=?)`), s.id(siteID), s.id(siteID), id); err != nil {
 			return err
 		}
 		return s.writeAccountAudit(ctx, tx, siteID, uuid.Nil, AuditRoleUpdated, uuid.Nil, id, details)

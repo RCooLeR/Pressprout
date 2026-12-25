@@ -60,7 +60,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, initial.Target()) || key.id != uuid.Nil && !key.policy.covers(initial) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {
@@ -73,7 +73,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, Target{Locale: current.Locale}) || key.id != uuid.Nil && !key.policy.covers(current) {
+		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.GardenID != initial.GardenID || current.OwnerID != initial.OwnerID || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, current.Target()) || key.id != uuid.Nil && !key.policy.covers(current) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		result.Release.content, result.Release.typ, result.Release.locale = target, current.TypeID, current.Locale
