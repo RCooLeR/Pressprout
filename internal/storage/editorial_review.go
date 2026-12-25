@@ -128,7 +128,7 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content", t.locale) || !grant.Allows("content.read_draft", t.locale) {
+	if !grant.Access().Item(CapContent, Target{Locale: t.locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: t.locale}) {
 		return ErrReviewForbidden
 	}
 	if t.trashed || (!reassign && t.ExpectedVersion != in.ExpectedVersion) || t.draftRevision != in.Revision {
@@ -162,7 +162,7 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 		if err != nil {
 			return err
 		}
-		if !eligibleEditorialReviewer(in.ReviewerID, in.ActorID, owner, reviewer, t.locale, in.ContentID) {
+		if !eligibleEditorialReviewer(in.ReviewerID, in.ActorID, owner, reviewer.Access(), t.locale, in.ContentID) {
 			return ErrReviewForbidden
 		}
 	}
@@ -196,23 +196,25 @@ func (s *Store) submitEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	return s.notifyReviewRequestedTx(ctx, tx, *result, in.ReviewerID)
 }
 
-func eligibleEditorialReviewer(actor, requester, owner uuid.UUID, grant UserGrant, locale string, id uuid.UUID) bool {
+func eligibleEditorialReviewer(actor, requester, owner uuid.UUID, acc Access, locale string, id uuid.UUID) bool {
+	target := Target{Locale: locale, OwnerID: owner}
 	return actor != requester && actor != owner &&
-		grant.Allows("content.read_draft", locale) && grant.AllowsPublication(locale)
+		acc.Item(CapReadDraft, target) && acc.Item(CapPublish, target)
 }
 
-func (r EditorialReview) canDecide(actor uuid.UUID, grant UserGrant) bool {
-	return !r.trashed && r.State == "pending" && r.Revision == r.CurrentRevision && r.canReview(actor, grant)
+func (r EditorialReview) canDecide(actor uuid.UUID, acc Access) bool {
+	return !r.trashed && r.State == "pending" && r.Revision == r.CurrentRevision && r.canReview(actor, acc)
 }
 
-func (r EditorialReview) canReview(actor uuid.UUID, grant UserGrant) bool {
+func (r EditorialReview) canReview(actor uuid.UUID, acc Access) bool {
 	return (r.ReviewerID == nil || *r.ReviewerID == actor) &&
-		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, grant, r.Locale, r.ContentID)
+		eligibleEditorialReviewer(actor, r.RequesterID, r.ownerID, acc, r.Locale, r.ContentID)
 }
 
-func (r EditorialReview) canComment(actor uuid.UUID, grant UserGrant) bool {
-	return !r.trashed && grant.Allows("content.read_draft", r.Locale) &&
-		(grant.Allows("content", r.Locale) || r.canReview(actor, grant))
+func (r EditorialReview) canComment(actor uuid.UUID, acc Access) bool {
+	target := Target{Locale: r.Locale, OwnerID: r.ownerID}
+	return !r.trashed && acc.Item(CapReadDraft, target) &&
+		(acc.Item(CapContent, target) || r.canReview(actor, acc))
 }
 
 // DecideEditorialReview changes a pending request once. A later draft has a
@@ -243,7 +245,8 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content.read_draft", t.locale) || !grant.AllowsPublication(t.locale) {
+	acc := grant.Access()
+	if !acc.Item(CapReadDraft, Target{Locale: t.locale}) || !acc.Item(CapPublish, Target{Locale: t.locale}) {
 		return ErrReviewForbidden
 	}
 	if t.trashed {
@@ -253,16 +256,16 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	if !prior.canReview(in.ActorID, grant) {
+	if !prior.canReview(in.ActorID, acc) {
 		return ErrReviewForbidden
 	}
-	prior.CanComment = prior.canComment(in.ActorID, grant)
+	prior.CanComment = prior.canComment(in.ActorID, acc)
 	if prior.Version != in.ExpectedVersion {
-		prior.CanDecide = prior.canDecide(in.ActorID, grant)
+		prior.CanDecide = prior.canDecide(in.ActorID, acc)
 		*result = prior
 		return ErrReviewStale
 	}
-	if !prior.canDecide(in.ActorID, grant) {
+	if !prior.canDecide(in.ActorID, acc) {
 		return ErrConflict
 	}
 	when := s.now().UTC().Truncate(time.Microsecond)
@@ -274,7 +277,7 @@ func (s *Store) decideEditorialReviewTx(ctx context.Context, tx *sql.Tx, in Edit
 	if err != nil {
 		return err
 	}
-	result.CanComment = result.canComment(in.ActorID, grant)
+	result.CanComment = result.canComment(in.ActorID, acc)
 	return s.notifyReviewDecidedTx(ctx, tx, *result)
 }
 
@@ -356,15 +359,12 @@ func (s *Store) editorialReviewsTx(ctx context.Context, tx *sql.Tx, in Editorial
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content.read_draft", grant.Locale) ||
-		(in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale) {
+	acc := grant.Access()
+	reach := acc.Reach(CapReadDraft)
+	if reach.Empty() || (in.Locale != "" && !reach.covers(in.Locale)) {
 		return ErrReviewForbidden
 	}
-	locale, id := in.Locale, in.ContentID
-	if grant.Locale != "" {
-		locale = grant.Locale
-	}
-	query, args := s.editorialReviewPage(in, locale, id)
+	query, args := s.editorialReviewScopedPage(in, reach.Narrow(in.Locale), in.ContentID)
 	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return err
@@ -376,8 +376,8 @@ func (s *Store) editorialReviewsTx(ctx context.Context, tx *sql.Tx, in Editorial
 		if err != nil {
 			return err
 		}
-		review.CanDecide = review.canDecide(in.ActorID, grant)
-		review.CanComment = review.canComment(in.ActorID, grant)
+		review.CanDecide = review.canDecide(in.ActorID, acc)
+		review.CanComment = review.canComment(in.ActorID, acc)
 		*result = append(*result, review)
 	}
 	return rows.Err()
@@ -465,7 +465,8 @@ func (s *Store) editorialReviewersTx(ctx context.Context, tx *sql.Tx, site, acto
 	if err != nil {
 		return err
 	}
-	if !grant.Allows("content.read_draft", locale) || !grant.Allows("content", locale) {
+	acc := grant.Access()
+	if !acc.Item(CapReadDraft, Target{Locale: locale}) || !acc.Item(CapContent, Target{Locale: locale}) {
 		return ErrReviewForbidden
 	}
 	holds, holdArgs := roleHoldsSQL(capPublish)

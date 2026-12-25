@@ -39,7 +39,7 @@ func (s *Store) WriteOperationSearchSettings(ctx context.Context, a OperationAut
 		if settings.Mode == "hybrid" && (provisionedProfile == "" || provisionedProfile != settings.ProfileID) {
 			return ErrSearchProfileUnavailable
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "setSearchSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "setSearchSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		current, err := scanSearchSettings(tx.QueryRowContext(ctx, s.bind(readSearchSettings+" FOR UPDATE"), s.id(a.SiteID), s.id(host)))
 		if err != nil {
 			return err

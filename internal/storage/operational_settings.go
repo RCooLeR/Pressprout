@@ -142,7 +142,7 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, a EditorialAuthorit
 	if err != nil {
 		return OperationalSettings{}, err
 	}
-	if !grant.Allows("settings", "") {
+	if !grant.Access().Site(CapSettings) {
 		return OperationalSettings{}, ErrForbidden
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)

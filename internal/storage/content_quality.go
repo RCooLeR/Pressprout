@@ -168,12 +168,14 @@ func (s *Store) qualityGrant(ctx context.Context, tx *sql.Tx, site, actor uuid.U
 }
 
 func canEditQuality(grant UserGrant, locale string) bool {
-	return grant.Allows("content.read_draft", locale) && grant.Allows("content", locale)
+	acc := grant.Access()
+	target := Target{Locale: locale}
+	return acc.Item(CapReadDraft, target) && acc.Item(CapContent, target)
 }
 
 // canEditSEO reports whether the grant may change an article's SEO fields.
 func canEditSEO(grant UserGrant, locale string) bool {
-	return grant.Allows("seo", locale)
+	return grant.Access().Item(CapSEO, Target{Locale: locale})
 }
 
 // ReconcileContentQuality records observed failures for the exact saved draft.
@@ -432,14 +434,11 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale) ||
-			(in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale) {
+		reach := grant.Access().Reach(CapReadDraft)
+		if reach.Empty() || (in.Locale != "" && !reach.covers(in.Locale)) {
 			return ErrQualityForbidden
 		}
-		if grant.Locale != "" {
-			in.Locale = grant.Locale
-		}
-		query, args := s.qualityQuery(in)
+		query, args := s.qualityQuery(in, reach.Narrow(in.Locale))
 		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 		if err != nil {
 			return err
@@ -458,16 +457,16 @@ func (s *Store) ContentQualityFindings(ctx context.Context, in QualityQuery) ([]
 	return result, err
 }
 
-func (s *Store) qualityQuery(in QualityQuery) (string, []any) {
+func (s *Store) qualityQuery(in QualityQuery, reach Reach) (string, []any) {
 	query := qualityFindingSelect + qualityFindingJoins + " WHERE f.site_id=? AND c.trashed=FALSE"
 	args := []any{s.id(in.SiteID)}
 	if in.ContentID != uuid.Nil {
 		query += " AND f.content_id=?"
 		args = append(args, s.id(in.ContentID))
 	}
-	if in.Locale != "" {
-		query += " AND c.locale=?"
-		args = append(args, in.Locale)
+	if clause, reachArgs := reach.where("c"); clause != "" {
+		query += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if in.State != "" {
 		query += " AND f.state=?"

@@ -171,7 +171,7 @@ func (s *Store) setBuiltinModule(ctx context.Context, siteID, actorID uuid.UUID,
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
 		if actorID != uuid.Nil {
 			grant, _, err := s.lockSessionGrant(ctx, tx, siteID, actorID, digest)
-			if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "") {
+			if errors.Is(err, ErrNotFound) || err == nil && !grant.Access().Site(CapSettings) {
 				return ErrForbidden
 			}
 			if err != nil {

@@ -103,7 +103,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 		reach = reach.Narrow(key.policy.locale)
 	}
 	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, Operator: acc.Site(CapSettings), Empty: reach.Empty(), Target: target}
-	result.Release = OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 	if target != uuid.Nil {
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, target); err != nil {
 			return SchemaReadAccess{}, time.Time{}, err
@@ -191,7 +191,7 @@ func (s *Store) FenceSchemaRead(ctx context.Context, old SchemaReadAccess) error
 		if err != nil {
 			return err
 		}
-		if now.Release.grant != old.Release.grant || now.Release.key != old.Release.key || now.Release.oauth != old.Release.oauth || !now.Scope.Equal(old.Scope) || now.Empty != old.Empty || now.ObjectType != old.ObjectType || now.ObjectLocale != old.ObjectLocale || now.Version != old.Version || now.Pending != old.Pending || now.modulePlan != old.modulePlan || !slices.Equal(now.moduleStates, old.moduleStates) {
+		if !now.Release.access.Equal(old.Release.access) || now.Release.key != old.Release.key || now.Release.oauth != old.Release.oauth || !now.Scope.Equal(old.Scope) || now.Empty != old.Empty || now.ObjectType != old.ObjectType || now.ObjectLocale != old.ObjectLocale || now.Version != old.Version || now.Pending != old.Pending || now.modulePlan != old.modulePlan || !slices.Equal(now.moduleStates, old.moduleStates) {
 			return ErrEditorialCredentials
 		}
 		if err = s.siteOperationEvent(ctx, tx, old.Release, "release_authorized", "authorized"); err != nil {

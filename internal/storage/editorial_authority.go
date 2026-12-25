@@ -76,7 +76,7 @@ type EditorialDraftChange struct {
 type EditorialRelease struct {
 	store          *Store
 	authority      EditorialAuthority
-	grant          UserGrant
+	access         Access
 	key            personalKeyProof
 	oauth          remoteMCPEditorialProof
 	keyCorrelation uuid.UUID
@@ -139,10 +139,11 @@ func (s *Store) editorialTarget(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if err != nil {
 		return ContentStatus{}, 0, err
 	}
-	if status.Trashed || !grant.Allows("content.read_draft", status.Locale) {
+	acc := grant.Access()
+	if status.Trashed || !acc.Item(CapReadDraft, status.Target()) {
 		return ContentStatus{}, 0, ErrNotFound
 	}
-	if (edit || (a.Kind == EditorialPersonalKey || a.Kind == EditorialOAuth) && a.Operation == PersonalKeySave) && !grant.Allows("content", status.Locale) {
+	if (edit || (a.Kind == EditorialPersonalKey || a.Kind == EditorialOAuth) && a.Operation == PersonalKeySave) && !acc.Item(CapContent, status.Target()) {
 		return ContentStatus{}, 0, ErrForbidden
 	}
 	if oauth.grant.id != uuid.Nil && (!oauth.grant.matchesDraft(status) || !remoteScopeAllowsArticle(oauth.grant.scope(), grant, editorialMCPArticle{locale: status.Locale, version: status.Version, revision: status.DraftRevision, trashed: status.Trashed}, id)) {
@@ -177,7 +178,8 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if err != nil {
 		return EditorialDraftResult{}, err
 	}
-	if status.Trashed || status.TypeID != initial.TypeID || status.Locale != initial.Locale || !grant.Allows("content.read_draft", status.Locale) {
+	acc := grant.Access()
+	if status.Trashed || status.TypeID != initial.TypeID || status.Locale != initial.Locale || !acc.Item(CapReadDraft, status.Target()) {
 		return EditorialDraftResult{}, ErrNotFound
 	}
 	if oauth.grant.id != uuid.Nil && !oauth.grant.matchesDraft(status) {
@@ -204,11 +206,11 @@ func (s *Store) editorialResult(ctx context.Context, tx *sql.Tx, a EditorialAuth
 	if !s.now().Before(expiry) {
 		return EditorialDraftResult{}, ErrEditorialCredentials
 	}
-	release := EditorialRelease{store: s, authority: a, grant: grant, key: key, oauth: oauth, keyCorrelation: keyCorrelation, content: status.ContentID, typ: status.TypeID, locale: status.Locale, schemaVersion: schema}
+	release := EditorialRelease{store: s, authority: a, access: acc, key: key, oauth: oauth, keyCorrelation: keyCorrelation, content: status.ContentID, typ: status.TypeID, locale: status.Locale, schemaVersion: schema}
 	if read {
 		release.readVersion = status.Version
 	}
-	return EditorialDraftResult{CanEdit: grant.Allows("content", status.Locale) && (key.id == uuid.Nil || key.policy.allows(PersonalKeySave)) && (oauth.grant.id == uuid.Nil || oauth.grant.save), Status: status, Snapshot: snap, Release: release}, nil
+	return EditorialDraftResult{CanEdit: acc.Item(CapContent, status.Target()) && (key.id == uuid.Nil || key.policy.allows(PersonalKeySave)) && (oauth.grant.id == uuid.Nil || oauth.grant.save), Status: status, Snapshot: snap, Release: release}, nil
 }
 
 // ReadEditorialDraft takes shared user/session, type and item locks. The user
@@ -296,7 +298,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		}
 		// Without seo the body's SEO fields must stay as saved. A stale version is left to the
 		// save's own precondition, which reports it as such.
-		if !editsSEO(grant, key, status.Locale) && status.Version == change.ExpectedVersion {
+		if !editsSEO(grant.Access(), key, status.Locale) && status.Version == change.ExpectedVersion {
 			previous, err := s.draftBody(ctx, tx, status)
 			if err != nil {
 				return err
@@ -325,7 +327,7 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, AgentName: oauth.agent.client, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Allows("media", "")}
+			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Access().Place(CapMedia, Place{})}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err
@@ -380,7 +382,7 @@ func (s *Store) FenceEditorialDraftRelease(ctx context.Context, token EditorialR
 		if err != nil {
 			return err
 		}
-		if grant != token.grant || key != token.key || oauth != token.oauth {
+		if !grant.Access().Equal(token.access) || key != token.key || oauth != token.oauth {
 			return ErrEditorialCredentials
 		}
 		status, schema, err := s.editorialTarget(ctx, tx, token.authority, token.content, grant, key, oauth, false)

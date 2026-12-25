@@ -740,7 +740,7 @@ func (s *Store) ListAgentConnections(ctx context.Context, a EditorialAuthority, 
 		if err != nil {
 			return err
 		}
-		if all && !grant.Allows("users", "") {
+		if all && !grant.Access().Site(CapUsers) {
 			return ErrForbidden
 		}
 		where := "c.site_id=?"
@@ -828,7 +828,7 @@ func (s *Store) RevokeAgentConnection(ctx context.Context, a EditorialAuthority,
 		}
 		reason := AgentRevokedByUser
 		if owner != a.ActorID {
-			if !grant.Allows("users", "") {
+			if !grant.Access().Site(CapUsers) {
 				return ErrNotFound
 			}
 			reason = AgentRevokedByOperator
@@ -857,7 +857,7 @@ func (s *Store) SetAgentDirectPublication(ctx context.Context, a EditorialAuthor
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("users", "") || !grant.Allows("publish", "") {
+		if !grant.Access().Site(CapUsers) || !grant.Access().Site(CapPublish) {
 			return ErrForbidden
 		}
 		result, err := tx.ExecContext(ctx, s.bind("UPDATE agent_connections SET direct_publication=? WHERE site_id=? AND connection_id=? AND revoked_at IS NULL AND expires_at>?"), direct, s.id(a.SiteID), s.id(id), s.now().UTC())

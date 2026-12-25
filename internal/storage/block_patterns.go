@@ -185,7 +185,7 @@ func (s *Store) scanBlockPattern(row *sql.Row) (BlockPattern, error) {
 // canSaveBlockPatterns reports whether a grant may add patterns: one that edits articles and is not
 // limited to a single article (a pattern is site-wide).
 func canSaveBlockPatterns(grant UserGrant) bool {
-	return grant.Allows("content", grant.Locale)
+	return grant.Access().Anywhere(CapContent)
 }
 
 // CanSaveBlockPatterns reports whether a grant may add patterns (the desk's session flag).
@@ -263,7 +263,7 @@ func (s *Store) lockBlockPatternForChange(ctx context.Context, tx *sql.Tx, siteI
 	if err != nil {
 		return BlockPattern{}, err
 	}
-	if !grant.Allows("content", "") && (p.CreatedBy != actorID || !canSaveBlockPatterns(grant)) {
+	if !grant.Access().Site(CapContent) && (p.CreatedBy != actorID || !canSaveBlockPatterns(grant)) {
 		return BlockPattern{}, ErrForbidden
 	}
 	if p.Version != expected {

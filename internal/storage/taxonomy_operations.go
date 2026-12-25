@@ -63,7 +63,7 @@ func (s *Store) WriteOperationTaxonomyTerm(ctx context.Context, a OperationAutho
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		if expected != nil {
 			if in.TermID == uuid.Nil {
 				return ErrInvalid

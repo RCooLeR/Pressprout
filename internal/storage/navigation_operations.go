@@ -38,7 +38,7 @@ func (s *Store) WriteOperationNavigationMenu(ctx context.Context, a OperationAut
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "saveNavigationMenu", grant: grant, key: keyProof, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "saveNavigationMenu", access: grant.Access(), key: keyProof, oauth: oauth, correlation: uuid.New()}
 		if err = s.lockNavigationTargets(ctx, tx, a.SiteID, locale, targets.articles, "content_id", "FROM content_items WHERE site_id=? AND locale=?"); err != nil {
 			return err
 		}

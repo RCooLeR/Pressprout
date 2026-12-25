@@ -42,9 +42,7 @@ func (s *Store) PromoteOperationFormSubmission(ctx context.Context, a OperationA
 		if actor == uuid.Nil {
 			return ErrEditorialCredentials
 		}
-		grant := access.release.grant
-		grant.Locale = access.locale
-		if err = s.promoteFormSubmissionTx(ctx, tx, a.SiteID, actor, key, id, in, grant, access.typ, &result.ContentID, &result.Created); err != nil {
+		if err = s.promoteFormSubmissionTx(ctx, tx, a.SiteID, actor, key, id, in, access.release.access, access.locale, access.typ, &result.ContentID, &result.Created); err != nil {
 			return err
 		}
 		if err = tx.QueryRowContext(ctx, s.bind("SELECT type_id,locale FROM content_items WHERE site_id=? AND content_id=?"), s.id(a.SiteID), s.id(result.ContentID)).Scan(&result.Release.typ, &result.Release.locale); err != nil {

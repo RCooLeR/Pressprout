@@ -16,7 +16,8 @@ type MediaTextsReadRelease struct {
 }
 
 func CanReadMediaTexts(grant UserGrant) bool {
-	return grant.Allows("media", "") || grant.Allows("content.read_draft", grant.Locale)
+	acc := grant.Access()
+	return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
 }
 
 func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant UserGrant) error {
@@ -26,7 +27,7 @@ func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, 
 	}
 	var editorial bool
 	err := tx.QueryRowContext(ctx, s.bind("SELECT editorial FROM private_file_versions WHERE site_id=? AND version_id=?"+lock), s.id(site), s.id(version)).Scan(&editorial)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Allows("media", "") {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Access().Place(CapMedia, Place{}) {
 		return ErrNotFound
 	}
 	return err
@@ -43,7 +44,7 @@ func (s *Store) ReadOperationMediaTexts(ctx context.Context, a OperationAuthorit
 		if err != nil {
 			return err
 		}
-		release = MediaTextsReadRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: "getMediaTexts", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}, version: version}
+		release = MediaTextsReadRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: "getMediaTexts", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}, version: version}
 		if err = s.lockMediaTextsVisibility(ctx, tx, a.SiteID, version, grant); err != nil {
 			return err
 		}
@@ -83,7 +84,7 @@ func (s *Store) fenceMediaTextsRead(ctx context.Context, release MediaTextsReadR
 		if err != nil {
 			return err
 		}
-		if grant != release.grant || key != release.key || oauth != release.oauth {
+		if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		if err = s.lockMediaTextsVisibility(ctx, tx, release.authority.SiteID, release.version, grant); err != nil {

@@ -31,10 +31,10 @@ func validRemoteGrantScope(format int, scope EditorialMCPScope) bool {
 	return scope.ShareFullRead && (format == remoteMCPNativeGrantFormat && !scope.ShareHistory || format == remoteMCPHistoryGrantFormat && scope.ShareHistory)
 }
 func remoteScopeAllowsArticle(scope EditorialMCPScope, grant UserGrant, item editorialMCPArticle, id uuid.UUID) bool {
-	if item.trashed || item.revision < 1 || !grant.Allows("content.read_draft", item.locale) {
+	if item.trashed || item.revision < 1 || !grant.Access().Item(CapReadDraft, Target{Locale: item.locale}) {
 		return false
 	}
-	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || grant.Allows("content", item.locale)
+	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || grant.Access().Item(CapContent, Target{Locale: item.locale})
 }
 
 type RemoteMCPConsentPermissions struct {
@@ -62,8 +62,8 @@ func (s *Store) ReadRemoteMCPConsentPermissions(ctx context.Context, a Editorial
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
-		read := grant.Allows("content.read_draft", grant.Locale)
-		edit := grant.Allows("content", grant.Locale)
+		read := grant.Access().Anywhere(CapReadDraft)
+		edit := grant.Access().Anywhere(CapContent)
 		out = RemoteMCPConsentPermissions{CanFullRead: read, CanHistory: read, CanSave: read && edit, CanShareLegacy: read && edit}
 		return nil
 	})

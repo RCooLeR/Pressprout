@@ -32,7 +32,7 @@ const moduleTargetJoins = `FROM user_sessions s
 	JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision`
 
 // Module actions need the settings capability on a site-wide grant, as
-// UserGrant.Allows("settings", "") decides.
+// UserGrant.Access().Site(CapSettings) decides.
 var moduleTargetWhere = ` WHERE s.site_id=? AND s.token_digest=? AND s.expires_at>?
 		AND p.content_id=? AND p.revision=?
 		AND (u.role='admin' OR (cr.capabilities & ` + strconv.Itoa(int(capSettings)) + `)<>0) AND u.locale=''`

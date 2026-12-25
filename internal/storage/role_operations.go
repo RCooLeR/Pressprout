@@ -31,7 +31,7 @@ func (s *Store) WriteOperationRole(ctx context.Context, a OperationAuthority, op
 			return uuid.Nil, UserGrant{}, err
 		}
 		expiry = deadline
-		release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		actor := a.ActorID
 		if oauth.grant.id != uuid.Nil {
 			actor = oauth.grant.actor
@@ -113,7 +113,7 @@ func (s *Store) checkRoleWriteRelease(ctx context.Context, release OperationRele
 		if err != nil {
 			return err
 		}
-		if grant != release.grant || key != release.key || oauth != release.oauth || !s.now().Before(expiry) {
+		if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth || !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
 		return nil

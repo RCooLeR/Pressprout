@@ -185,7 +185,7 @@ func (s *Store) SchedulePublication(ctx context.Context, in ScheduleInput) (Publ
 		if err != nil {
 			return err
 		}
-		scheduled, err = s.schedulePublication(ctx, tx, in, prior, grant)
+		scheduled, err = s.schedulePublication(ctx, tx, in, prior, grant.Access())
 		return err
 	})
 	if err != nil {
@@ -233,13 +233,13 @@ func (s *Store) scheduleBase(ctx context.Context, tx *sql.Tx, site, item uuid.UU
 	return prior, err
 }
 
-func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in ScheduleInput, prior PublicationSchedule, grant UserGrant) (PublicationSchedule, error) {
+func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in ScheduleInput, prior PublicationSchedule, acc Access) (PublicationSchedule, error) {
 	var scheduled PublicationSchedule
 	t, err := s.lockPublicationVersion(ctx, tx, in.PublicationChange, true)
 	if err != nil {
 		return scheduled, err
 	}
-	if !grant.AllowsPublication(t.locale) {
+	if !acc.Item(CapPublish, Target{Locale: t.locale, TypeID: t.typeID}) {
 		return scheduled, ErrScheduleForbidden
 	}
 	if prior.Generation != in.ExpectedGeneration || t.ExpectedVersion != in.ExpectedVersion || t.trashed {
@@ -322,7 +322,7 @@ func (s *Store) CancelSchedule(ctx context.Context, siteID, contentID, actorID u
 		if err != nil {
 			return err
 		}
-		if !grant.AllowsPublication(p.Locale) {
+		if !grant.Access().Item(CapPublish, Target{Locale: p.Locale}) {
 			return ErrScheduleForbidden
 		}
 		canceled, err = s.cancelScheduleLocked(ctx, tx, p, expectedGeneration)
@@ -421,7 +421,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 	// Hold the current grant through commit so privilege changes and publication
 	// are ordered by the database.
 	grant, err := s.lockScheduleGrant(ctx, tx, p.SiteID, p.ActorID)
-	if errors.Is(err, ErrScheduleForbidden) || (err == nil && !grant.AllowsPublication(p.Locale)) {
+	if errors.Is(err, ErrScheduleForbidden) || (err == nil && !grant.Access().Item(CapPublish, Target{Locale: p.Locale})) {
 		p.State, p.FailureReason = "failed", "grant_revoked"
 		return nil
 	}

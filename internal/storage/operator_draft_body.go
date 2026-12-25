@@ -20,7 +20,7 @@ func (s *Store) ReviewOperatorDraftBody(ctx context.Context, site, actor, id uui
 	}
 	return s.writeDraft(ctx, func(tx *sql.Tx) (Snapshot, error) {
 		grant, err := s.lockSiteUserGrant(ctx, tx, site, actor)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("content", "")) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Access().Site(CapContent)) {
 			return Snapshot{}, ErrForbidden
 		}
 		if err != nil {
@@ -41,7 +41,7 @@ func (s *Store) ReviewOperatorDraftBody(ctx context.Context, site, actor, id uui
 		if err != nil {
 			return Snapshot{}, err
 		}
-		if !grant.Allows("content", locale) {
+		if !grant.Access().Item(CapContent, Target{Locale: locale, TypeID: snap.TypeID}) {
 			return Snapshot{}, ErrForbidden
 		}
 		if snap.Version != expected {

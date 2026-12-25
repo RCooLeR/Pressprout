@@ -30,7 +30,7 @@ func (s *Store) writeMediaMetadata(ctx context.Context, a OperationAuthority, op
 		if err != nil {
 			return err
 		}
-		release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		actor := a.ActorID
 		if oauth.grant.id != uuid.Nil {
 			actor = oauth.grant.actor

@@ -70,7 +70,7 @@ func (s *Store) writeOperationGeneralSettings(ctx context.Context, a OperationAu
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "setGeneralSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "setGeneralSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		current, err := scanSiteGeneral(tx.QueryRowContext(ctx, s.bind(readSiteGeneral+" FOR UPDATE"), s.id(a.SiteID)))
 		if err != nil {
 			return err

@@ -46,7 +46,7 @@ func (s *Store) PrepareHTMLConversion(ctx context.Context, a OperationAuthority)
 		if err != nil {
 			return err
 		}
-		release = OperationRelease{store: s, authority: a, operation: htmlConversion, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: htmlConversion, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		if err := s.siteOperationEvent(ctx, tx, release, "operation_prepared", "prepared"); err != nil {
 			return err
 		}
@@ -66,5 +66,5 @@ func (s *Store) PrepareHTMLConversion(ctx context.Context, a OperationAuthority)
 // language. Keys and agents map editor-shared images only, the ones draft
 // creation lets them select.
 func (release OperationRelease) PlacesPrivateImages() bool {
-	return release.store != nil && release.authority.Kind == EditorialSession && release.grant.Allows("content", "")
+	return release.store != nil && release.authority.Kind == EditorialSession && release.access.Site(CapContent)
 }

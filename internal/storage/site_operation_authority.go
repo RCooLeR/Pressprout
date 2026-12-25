@@ -19,7 +19,7 @@ type OperationRelease struct {
 	store          *Store
 	authority      OperationAuthority
 	operation      string
-	grant          UserGrant
+	access         Access
 	key            personalKeyProof
 	oauth          remoteMCPSiteProof
 	correlation    uuid.UUID
@@ -132,7 +132,7 @@ func (s *Store) PrepareSiteOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		release = OperationRelease{store: s, authority: a, operation: operation, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		if err := s.siteOperationEvent(ctx, tx, release, "operation_prepared", "prepared"); err != nil {
 			return err
 		}
@@ -152,7 +152,7 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 		return ErrEditorialCredentials
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		var grant UserGrant
+		var acc Access
 		var expiry time.Time
 		var key personalKeyProof
 		var oauth remoteMCPSiteProof
@@ -161,7 +161,7 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 			current, deadline, e := s.lockSEOWrite(ctx, tx, release.authority, release.operation, release.content, false)
 			err = e
 			expiry = deadline
-			grant = current.grant
+			acc = current.access
 			key = current.key
 			oauth = current.oauth
 			if err == nil && (current.typ != release.typ || current.locale != release.locale || current.seoWriteSchema != release.seoWriteSchema) {
@@ -171,40 +171,46 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 			current, deadline, e := s.fenceSEORead(ctx, tx, release)
 			err = e
 			expiry = deadline
-			grant = current.grant
+			acc = current.access
 			key = current.key
 			oauth = current.oauth
 		} else if release.operation == "listTranslations" {
 			current, deadline, e := s.lockTranslationRead(ctx, tx, release.authority, release.content)
 			err = e
 			expiry = deadline
-			grant = current.Release.grant
+			acc = current.Release.access
 			key = current.Release.key
 			oauth = current.Release.oauth
 			if err == nil && (current.Release.typ != release.typ || current.Release.locale != release.locale) {
 				return ErrEditorialCredentials
 			}
 		} else if release.operation == htmlConversion {
+			var grant UserGrant
 			grant, expiry, key, oauth, err = s.lockHTMLConversion(ctx, tx, release.authority)
+			acc = grant.Access()
 		} else if release.content != uuid.Nil {
 			current, deadline, e := s.lockDiscussionOperation(ctx, tx, release.authority, release.operation, release.content, false)
 			err = e
 			expiry = deadline
-			grant = current.grant
+			acc = current.access
 			key = current.key
 			oauth = current.oauth
 			if err == nil && (current.typ != release.typ || current.locale != release.locale) {
 				return ErrEditorialCredentials
 			}
 		} else if definition, ok := machineops.Lookup(release.operation); ok && definition.Domain == "content" && definition.ScopeKind == "editorial" {
+			var grant UserGrant
 			grant, expiry, key, oauth, err = s.lockContentCollection(ctx, tx, release.authority, release.operation)
+			acc = grant.Access()
 		} else {
+			var grant UserGrant
 			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, release.authority, release.operation)
+			acc = grant.Access()
 		}
 		if err != nil {
 			return err
 		}
-		if grant != release.grant || key != release.key || oauth != release.oauth {
+		if !acc.Equal(release.access) || key != release.key || oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		if err := s.siteOperationEvent(ctx, tx, release, "release_authorized", "authorized"); err != nil {
@@ -241,7 +247,7 @@ func (release OperationRelease) ActorID() uuid.UUID {
 
 // CanEditSEOSession reports a desk session that may manage SEO, such as redirects.
 func (release OperationRelease) CanEditSEOSession() bool {
-	return release.store != nil && release.authority.Kind == EditorialSession && release.grant.Allows("seo", "")
+	return release.store != nil && release.authority.Kind == EditorialSession && release.access.Place(CapSEO, Place{})
 }
 
 type OperationAnalyticsSettingsResult struct {
@@ -260,7 +266,7 @@ func (s *Store) WriteOperationAnalyticsSettings(ctx context.Context, a Operation
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: "setAnalyticsSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release := OperationRelease{store: s, authority: a, operation: "setAnalyticsSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		setting, err := s.setAnalyticsSettingTx(ctx, tx, a.SiteID, expected, input)
 		if errors.Is(err, ErrConflict) {
 			current, readErr := s.analyticsSetting(ctx, tx, a.SiteID)

@@ -43,7 +43,7 @@ func (s *Store) ReadOperationNavigationLocations(ctx context.Context, a Operatio
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: "getNavigationLocations", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		release := OperationRelease{store: s, authority: a, operation: "getNavigationLocations", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		assignments, err := s.readNavigationLocations(ctx, tx, a.SiteID, locale)
 		if err != nil {
 			return err
@@ -80,7 +80,7 @@ func (s *Store) WriteOperationNavigationLocations(ctx context.Context, a Operati
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: "assignNavigationLocations", grant: grant, key: key, oauth: oauth, correlation: uuid.New(), committed: true}
+		release := OperationRelease{store: s, authority: a, operation: "assignNavigationLocations", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), committed: true}
 		assignments, err := s.assignNavigationLocationsTx(ctx, tx, a.SiteID, locale, ordered)
 		if err != nil {
 			return err
@@ -123,7 +123,7 @@ func (s *Store) FenceNavigationLocationsRelease(ctx context.Context, r Navigatio
 		if err != nil {
 			return err
 		}
-		if grant != original.grant || key != original.key || oauth != original.oauth {
+		if !grant.Access().Equal(original.access) || key != original.key || oauth != original.oauth {
 			return ErrEditorialCredentials
 		}
 		state, err := s.readThemeStatus(ctx, tx, original.authority.SiteID)
@@ -161,7 +161,7 @@ func (s *Store) DeleteOperationNavigationMenu(ctx context.Context, a OperationAu
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: "deleteNavigationMenu", grant: grant, key: keyProof, oauth: oauth, correlation: uuid.New()}
+		release := OperationRelease{store: s, authority: a, operation: "deleteNavigationMenu", access: grant.Access(), key: keyProof, oauth: oauth, correlation: uuid.New()}
 		actor := a.ActorID
 		if a.Kind == EditorialOAuth {
 			actor = oauth.grant.actor

@@ -66,7 +66,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 	if !enabled {
 		return nil, nil
 	}
-	if !grant.Allows("content.read_draft", grant.Locale) || !grant.Allows("content", grant.Locale) {
+	if !grant.Access().Anywhere(CapReadDraft) || !grant.Access().Anywhere(CapContent) {
 		return nil, ErrPromotionForbidden
 	}
 	sourceIdentity := in.Package.sourceIdentity()
@@ -98,7 +98,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		id := promotionDestinationID(in.SiteID, in.Package, entry, target, linked)
 		targetIDs[entry.ContentID] = id
 		linkedTargets[entry.ContentID] = linked
-		if target.TranslationSource != nil && (!grant.Allows("content.read_draft", target.Locale) || !grant.Allows("content", target.Locale)) {
+		if target.TranslationSource != nil && (!grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) || !grant.Access().Item(CapContent, Target{Locale: target.Locale})) {
 			return nil, ErrPromotionForbidden
 		}
 		destinations[id] = true
@@ -201,7 +201,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 				rows.Close()
 				return nil, err
 			}
-			if !grant.Allows("content.read_draft", locale) {
+			if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
 				if destinations[id] || anchorIDs[id] {
 					rows.Close()
 					return nil, ErrPromotionForbidden
@@ -306,7 +306,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		if err != nil {
 			return nil, err
 		}
-		if !grant.Allows("content.read_draft", locale) {
+		if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
 			return nil, ErrPromotionForbidden
 		}
 		var sourceRetired bool
@@ -324,7 +324,7 @@ func (s *Store) prepareContentPromotionTranslations(ctx context.Context, tx *sql
 		if retired {
 			work.conflicts = append(work.conflicts, "destination_article_purged")
 		}
-		if !grant.Allows("content.read_draft", target.Locale) || !grant.Allows("content", target.Locale) {
+		if !grant.Access().Item(CapReadDraft, Target{Locale: target.Locale}) || !grant.Access().Item(CapContent, Target{Locale: target.Locale}) {
 			return nil, ErrPromotionForbidden
 		}
 		if existing[id] && !retired {
@@ -380,7 +380,7 @@ func (s *Store) promotionTranslationSnapshot(ctx context.Context, tx *sql.Tx, si
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if !grant.Allows("content.read_draft", locale) {
+	if !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
 		return Snapshot{}, ErrPromotionForbidden
 	}
 	var retired bool

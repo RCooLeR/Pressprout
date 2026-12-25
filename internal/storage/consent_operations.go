@@ -29,7 +29,7 @@ func (s *Store) WriteOperationConsent(ctx context.Context, a OperationAuthority,
 		if err != nil {
 			return err
 		}
-		result.Release = OperationRelease{store: s, authority: a, operation: "setConsentSettings", grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
+		result.Release = OperationRelease{store: s, authority: a, operation: "setConsentSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
 		result.Setting, result.Policy, err = s.setConsentSettingTx(ctx, tx, a.SiteID, expected, prepared)
 		if errors.Is(err, ErrConflict) {
 			result.Conflict = true

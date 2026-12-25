@@ -251,7 +251,7 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 	edition := OptionPageEdition{Locale: locale, Version: expected + 1}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Allows("settings", "")) {
+		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Access().Site(CapSettings)) {
 			return ErrForbidden
 		}
 		if err != nil {
@@ -294,7 +294,7 @@ func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthor
 		if err != nil {
 			return remoteMCPEditorialError(err)
 		}
-		if !grant.Allows("settings", "") {
+		if !grant.Access().Site(CapSettings) {
 			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(a.SiteID), key))

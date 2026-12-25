@@ -100,7 +100,7 @@ func (s *Store) setTheme(ctx context.Context, siteID, actorID uuid.UUID, digest 
 		var actor any
 		if actorID != uuid.Nil {
 			grant, _, err := s.lockSessionGrant(ctx, tx, siteID, actorID, digest)
-			if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("themes", "") {
+			if errors.Is(err, ErrNotFound) || err == nil && !grant.Access().Site(CapThemes) {
 				return ErrForbidden
 			}
 			if err != nil {

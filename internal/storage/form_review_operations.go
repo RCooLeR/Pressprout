@@ -31,13 +31,14 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return formReviewAccess{}, expiry, err
 	}
-	if !grant.Allows("forms", grant.Locale) {
+	acc := grant.Access()
+	if !acc.Anywhere(CapForms) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	if op == "createDraftFromFormSubmission" && !grant.Allows("content", grant.Locale) {
+	if op == "createDraftFromFormSubmission" && !acc.Anywhere(CapContent) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	result := formReviewAccess{locale: grant.Locale, release: OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth}}
+	result := formReviewAccess{locale: grant.Locale, release: OperationRelease{store: s, authority: a, operation: op, access: acc, key: key, oauth: oauth}}
 	if key.policy.locale != "" {
 		if result.locale != "" && result.locale != key.policy.locale {
 			result.empty = true
@@ -178,7 +179,7 @@ func (s *Store) fenceFormReviewRelease(ctx context.Context, release FormReviewRe
 		if err != nil {
 			return err
 		}
-		if access.release.grant != release.grant || access.release.key != release.key || access.release.oauth != release.oauth {
+		if !access.release.access.Equal(release.access) || access.release.key != release.key || access.release.oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		if release.typ != uuid.Nil {
@@ -197,7 +198,7 @@ func (s *Store) fenceFormReviewRelease(ctx context.Context, release FormReviewRe
 			if err != nil {
 				return ErrEditorialCredentials
 			}
-			if typ != release.typ || locale != release.locale || !access.release.grant.Allows("content", locale) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
+			if typ != release.typ || locale != release.locale || !access.release.access.Item(CapContent, Target{Locale: locale, TypeID: typ}) || access.locale != "" && locale != access.locale || access.typ != uuid.Nil && typ != access.typ {
 				return ErrEditorialCredentials
 			}
 		}

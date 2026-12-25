@@ -82,7 +82,7 @@ func (s *Store) lockModuleManagementGrant(ctx context.Context, tx *sql.Tx, in Mo
 	} else {
 		grant, err = s.lockSiteUserGrant(ctx, tx, in.SiteID, in.ActorID)
 	}
-	if errors.Is(err, ErrNotFound) || err == nil && !grant.Allows("settings", "") {
+	if errors.Is(err, ErrNotFound) || err == nil && !grant.Access().Site(CapSettings) {
 		return ErrModuleManagementForbidden
 	}
 	return err
