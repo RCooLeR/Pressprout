@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Bara konton med SEO-behörigheten ändrar de här fälten.",
     "Suggested snippet from article text": "Föreslaget utdrag ur artikeltexten",
     "Canonical page": "Kanonisk sida",
-    "Use this page": "Använd den här sidan"
+    "Use this page": "Använd den här sidan",
+    "Use at most {limit} characters.": "Använd högst {limit} tecken."
   },
   "block-messages": {
     "Add media": "Lägg till media",
@@ -4235,7 +4236,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Använd högst {limit} tecken.",
+    "{used} of {limit} characters": "{used} av {limit} tecken"
   },
   "features/settings/network": {
     "Network sites": "Nätverk webbplatser",

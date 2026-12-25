@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。",
     "Suggested snippet from article text": "記事本文からの抜粋候補",
     "Canonical page": "正規ページ",
-    "Use this page": "このページを使用"
+    "Use this page": "このページを使用",
+    "Use at most {limit} characters.": "{limit} 文字以内で入力してください。"
   },
   "block-messages": {
     "Add media": "メディアを追加",
@@ -4225,7 +4226,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "{limit} 文字以内で入力してください。",
+    "{used} of {limit} characters": "{used} / {limit} 文字"
   },
   "features/settings/network": {
     "Network sites": "ネットワークサイト",

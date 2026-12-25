@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้",
     "Suggested snippet from article text": "ข้อความตัวอย่างที่แนะนำจากบทความ",
     "Canonical page": "หน้ามาตรฐาน",
-    "Use this page": "ใช้หน้านี้"
+    "Use this page": "ใช้หน้านี้",
+    "Use at most {limit} characters.": "ใช้ได้ไม่เกิน {limit} ตัวอักษร"
   },
   "block-messages": {
     "Add media": "เพิ่มสื่อ",
@@ -4225,7 +4226,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "ใช้ได้ไม่เกิน {limit} ตัวอักษร",
+    "{used} of {limit} characters": "{used} จาก {limit} ตัวอักษร"
   },
   "features/settings/network": {
     "Network sites": "เว็บไซต์เครือข่าย",

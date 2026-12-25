@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Само профили с възможност за SEO променят тези полета.",
     "Suggested snippet from article text": "Предложен откъс от текста на статията",
     "Canonical page": "Канонична страница",
-    "Use this page": "Използване на тази страница"
+    "Use this page": "Използване на тази страница",
+    "Use at most {limit} characters.": "Използвайте най-много {limit} знака."
   },
   "block-messages": {
     "Add media": "Добавяне на медия",
@@ -4159,7 +4160,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Използвайте най-много {limit} знака.",
+    "{used} of {limit} characters": "{used} от {limit} знака"
   },
   "features/settings/network": {
     "Network sites": "Мрежови сайтове",

@@ -30,6 +30,7 @@ const messages = defineMessages("article-seo", [
   "Desktop",
   "Mobile",
   "{count} / {limit} characters",
+  "Use at most {limit} characters.",
 ], [blockMessages]);
 const views = ["General", "Social", "Advanced"] as const;
 type View = typeof views[number];
@@ -56,7 +57,6 @@ const numberFields = [
 ] as const;
 const form = "article-draft-form";
 const string = (value: unknown) => typeof value === "string" ? value : "";
-const utf8 = new TextEncoder();
 const groupLabels: Record<SEOCheckGroup, "Basic SEO" | "Additional" | "Title readability" | "Content readability"> =
   {basic:"Basic SEO", additional:"Additional", title:"Title readability", readability:"Content readability"};
 const stateLabels: Record<SEOCheckState, "Passed" | "Needs improvement" | "Failed"> = {pass:"Passed", improve:"Needs improvement", fail:"Failed"};
@@ -221,7 +221,7 @@ export function useSEOBox({draft, defaults, typeKey, articleID, path, origin, di
               ref={input => {
                 if (!input) return;
                 const problem = /\p{Cc}/u.test(input.value) ? t("Use plain text without control characters.") :
-                  utf8.encode(input.value).length > field.limit ? t("Use at most {limit} UTF-8 bytes.", {limit:field.limit}) : "";
+                  Array.from(input.value).length > field.limit ? t("Use at most {limit} characters.", {limit:field.limit}) : "";
                 input.setCustomValidity(problem);
               }} onChange={event => set(field.key,event.currentTarget.value)}/></label>
             {meter > 0 && <span className={`ps-seo-meter ${!count ? "is-empty" : count > meter ? "is-over" : "is-fit"}`}>

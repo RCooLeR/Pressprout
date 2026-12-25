@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO.",
     "Suggested snippet from article text": "Navrhovaný úryvok z textu článku",
     "Canonical page": "Kanonická stránka",
-    "Use this page": "Použiť túto stránku"
+    "Use this page": "Použiť túto stránku",
+    "Use at most {limit} characters.": "Použite najviac {limit} znakov."
   },
   "block-messages": {
     "Add media": "Pridať médiá",
@@ -4255,7 +4256,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Použite najviac {limit} znakov.",
+    "{used} of {limit} characters": "{used} z {limit} znakov"
   },
   "features/settings/network": {
     "Network sites": "Sieťové stránky",

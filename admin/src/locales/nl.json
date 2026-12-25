@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Alleen accounts met het SEO-recht wijzigen deze velden.",
     "Suggested snippet from article text": "Voorgesteld fragment uit de artikeltekst",
     "Canonical page": "Canonieke pagina",
-    "Use this page": "Deze pagina gebruiken"
+    "Use this page": "Deze pagina gebruiken",
+    "Use at most {limit} characters.": "Gebruik hoogstens {limit} tekens."
   },
   "block-messages": {
     "Add media": "Media toevoegen",
@@ -4159,7 +4160,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Gebruik hoogstens {limit} tekens.",
+    "{used} of {limit} characters": "{used} van {limit} tekens"
   },
   "features/settings/network": {
     "Network sites": "Netwerk sites",

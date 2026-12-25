@@ -34,9 +34,21 @@ func TestNativeSEORevision(t *testing.T) {
 	if m := ReadSEO(good); m.Title != "Мета" || m.SocialDescription != "Description" || m.CanonicalContentID.String() != "c0473094-89e8-441a-90df-62bf865adea7" || !m.NoIndex {
 		t.Fatalf("metadata did not round trip: %+v", m)
 	}
+	jpTitle, jpDesc := strings.Repeat("あ", 256), strings.Repeat("漢", 512)
+	jpDoc := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":{"title":"` + jpTitle + `","description":"` + jpDesc + `"}}`)
+	if _, native, err := ParseBlocks(jpDoc); !native || err != nil {
+		t.Fatalf("256/512 Japanese SEO text was rejected: %t, %v", native, err)
+	}
+	if m := ReadSEO(jpDoc); m.Title != jpTitle || m.Description != jpDesc {
+		t.Fatalf("Japanese SEO text did not round trip: %d/%d", len(m.Title), len(m.Description))
+	}
+	if _, _, err := ParseBlocks([]byte("{\"format\":\"pressprout.blocks\",\"version\":1,\"blocks\":[],\"seo\":{\"description\":\"\xff\"}}")); err == nil {
+		t.Error("accepted broken UTF-8 in SEO description")
+	}
 	for _, bad := range []string{
 		`{"noindex":"true"}`, `{"noindex":null}`, `{"title":false}`, `{"title":null}`, `{"title":"a\nb"}`,
-		`{"canonical_content_id":"other"}`, `{"canonical_content_id":null}`, `{"canonical":"https://other.test"}`, `{"title":"` + strings.Repeat("г", 129) + `"}`,
+		`{"canonical_content_id":"other"}`, `{"canonical_content_id":null}`, `{"canonical":"https://other.test"}`, `{"title":"` + strings.Repeat("г", 257) + `"}`,
+		`{"title":"` + strings.Repeat("あ", 257) + `"}`, `{"description":"` + strings.Repeat("あ", 513) + `"}`,
 	} {
 		raw := []byte(`{"format":"pressprout.blocks","version":1,"blocks":[],"seo":` + bad + `}`)
 		if _, _, err := ParseBlocks(raw); err == nil {
@@ -118,7 +130,7 @@ func TestNativeTwitterAndRobotsSEO(t *testing.T) {
 		`{"max_snippet":-2}`, `{"max_snippet":2147483648}`, `{"max_video_preview":1.5}`,
 		`{"max_video_preview":1e1}`, `{"max_snippet":"5"}`, `{"max_image_preview":"SMALL"}`,
 		`{"twitter_title":"a\u0000"}`, `{"twitter_title":"\ud800"}`,
-		`{"twitter_description":"` + strings.Repeat("г", 257) + `"}`,
+		`{"twitter_description":"` + strings.Repeat("г", 513) + `"}`,
 	} {
 		if _, _, err := ParseBlocks(encode(bad)); err == nil {
 			t.Errorf("accepted invalid metadata %s", bad)

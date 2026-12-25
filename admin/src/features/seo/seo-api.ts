@@ -168,14 +168,15 @@ export const fingerprint = (draft: SEODraft) => stableJSON(toSettings(draft));
 
 const encoder = new TextEncoder();
 export const byteLength = (value: string) => encoder.encode(value.trim()).length;
+export const charLength = (value: string) => Array.from(value.trim()).length;
 const controls = /[\p{Cc}]/u;
 
 export const limits = {title: 256, description: 512, name: 256, url: 2048, robots: 8192} as const;
 
 /** The problem with a text value, as a message key, or undefined when it is valid. */
-export function textIssue(value: string, limit: number): "Use at most {limit} bytes." | "Remove line breaks and control characters." | undefined {
+export function textIssue(value: string, limit: number): "Use at most {limit} characters." | "Remove line breaks and control characters." | undefined {
   if (controls.test(value.trim())) return "Remove line breaks and control characters.";
-  if (byteLength(value) > limit) return "Use at most {limit} bytes.";
+  if (charLength(value) > limit) return "Use at most {limit} characters.";
   return undefined;
 }
 

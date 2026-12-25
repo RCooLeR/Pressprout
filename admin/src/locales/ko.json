@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다.",
     "Suggested snippet from article text": "글 본문에서 추천한 발췌문",
     "Canonical page": "표준 페이지",
-    "Use this page": "이 페이지 사용"
+    "Use this page": "이 페이지 사용",
+    "Use at most {limit} characters.": "최대 {limit}자까지 사용할 수 있습니다."
   },
   "block-messages": {
     "Add media": "미디어 추가",
@@ -4225,7 +4226,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "최대 {limit}자까지 사용할 수 있습니다.",
+    "{used} of {limit} characters": "{used} / {limit}자"
   },
   "features/settings/network": {
     "Network sites": "네트워크 사이트",

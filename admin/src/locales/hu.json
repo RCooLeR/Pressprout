@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják.",
     "Suggested snippet from article text": "Javasolt részlet a cikk szövegéből",
     "Canonical page": "Kanonikus oldal",
-    "Use this page": "Ennek az oldalnak a használata"
+    "Use this page": "Ennek az oldalnak a használata",
+    "Use at most {limit} characters.": "Legfeljebb {limit} karaktert használjon."
   },
   "block-messages": {
     "Add media": "Média hozzáadása",
@@ -4159,7 +4160,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Legfeljebb {limit} karaktert használjon.",
+    "{used} of {limit} characters": "{used} / {limit} karakter"
   },
   "features/settings/network": {
     "Network sites": "Hálózati weboldalak",

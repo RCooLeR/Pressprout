@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -245,12 +246,13 @@ func wordpressSEOText(provider, title, value string, limit int) (string, string)
 	}
 	if replace != "" {
 		title = html.UnescapeString(title)
-		if !content.ValidSEOText(title, limit) || len(value)+(len(title)-len(replace))*strings.Count(value, replace) > limit {
+		if !content.ValidSEOChars(title, limit) ||
+			utf8.RuneCountInString(value)+(utf8.RuneCountInString(title)-utf8.RuneCountInString(replace))*strings.Count(value, replace) > limit {
 			return "", "seo_invalid_text"
 		}
 		value = strings.ReplaceAll(value, replace, title)
 	}
-	if !content.ValidSEOText(value, limit) {
+	if !content.ValidSEOChars(value, limit) {
 		return "", "seo_invalid_text"
 	}
 	return strings.TrimSpace(value), ""

@@ -279,7 +279,7 @@
             "application/json":{"schema":{"$ref":"#/components/schemas/EditorialSEODraft"}},
             "application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}
           }},
-          "413":{"description":"The request body exceeds 8 KiB"},
+          "413":{"description":"The request body exceeds 16 KiB"},
           "415":{"description":"Send an application/json object"},
           "422":{"description":"The SEO or draft format cannot be edited"},
           "428":{"description":"If-Match is required"}
@@ -20254,7 +20254,7 @@
       "RevisionSEO": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Localized overrides for this revision. Text must contain valid UTF-8 and no control characters. Titles allow 256 UTF-8 bytes and descriptions allow 512. An omitted Twitter override follows Open Graph. Omit a preview limit to leave it unspecified.",
+        "description": "Localized overrides for this revision. Text must contain valid UTF-8 and no control characters. Titles allow 256 characters and descriptions allow 512. An omitted Twitter override follows Open Graph. Omit a preview limit to leave it unspecified.",
         "properties": {
           "title": { "type": "string", "maxLength": 256 },
           "description": { "type": "string", "maxLength": 512 },
@@ -20897,7 +20897,7 @@
       "SiteSEO": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Text values are plain text without control characters, limited in UTF-8 bytes. A title pattern contains {title} exactly once and may use {site} and {sep}; no other braces. Empty or omitted members use the built-in behaviour.",
+        "description": "Text values are plain text without control characters, limited in characters (addresses, keys, separators and robots.txt keep their own byte limits). A title pattern contains {title} exactly once and may use {site} and {sep}; no other braces. Empty or omitted members use the built-in behaviour.",
         "properties": {
           "title_pattern": {"type": "string", "maxLength": 256, "description": "Search title for articles without their own, such as \"{title} {sep} {site}\". {site} is the site title in the page's language; without one, {site} and the separators beside it drop out."},
           "title_separator": {"type": "string", "maxLength": 32, "description": "Replaces {sep}: up to 8 characters without surrounding spaces or braces. Empty means an en dash."},

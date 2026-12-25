@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط.",
     "Suggested snippet from article text": "مقتطف مقترح من نص المقال",
     "Canonical page": "الصفحة الأساسية",
-    "Use this page": "استخدام هذه الصفحة"
+    "Use this page": "استخدام هذه الصفحة",
+    "Use at most {limit} characters.": "استخدم {limit} حرفاً على الأكثر."
   },
   "block-messages": {
     "Add media": "إضافة وسائط",
@@ -4275,7 +4276,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "استخدم {limit} حرفاً على الأكثر.",
+    "{used} of {limit} characters": "{used} من {limit} حرفاً"
   },
   "features/settings/network": {
     "Network sites": "شبكة مواقع",

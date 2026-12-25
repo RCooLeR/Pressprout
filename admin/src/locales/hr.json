@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Ova polja mijenjaju samo računi s mogućnošću SEO.",
     "Suggested snippet from article text": "Predloženi isječak iz teksta članka",
     "Canonical page": "Kanonska stranica",
-    "Use this page": "Upotrijebi ovu stranicu"
+    "Use this page": "Upotrijebi ovu stranicu",
+    "Use at most {limit} characters.": "Koristite najviše {limit} znakova."
   },
   "block-messages": {
     "Add media": "Dodaj medij",
@@ -4169,7 +4170,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Koristite najviše {limit} znakova.",
+    "{used} of {limit} characters": "{used} od {limit} znakova"
   },
   "features/settings/network": {
     "Network sites": "Mrežne stranice",

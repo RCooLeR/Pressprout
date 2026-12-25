@@ -676,7 +676,8 @@
     "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO.",
     "Suggested snippet from article text": "Пропонований уривок із тексту статті",
     "Canonical page": "Канонічна сторінка",
-    "Use this page": "Використати цю сторінку"
+    "Use this page": "Використати цю сторінку",
+    "Use at most {limit} characters.": "Використовуйте не більше {limit} символів."
   },
   "block-messages": {
     "Add media": "Додати медіа",
@@ -3830,7 +3831,9 @@
     "Back": "Назад",
     "Save SEO defaults": "Зберегти типові налаштування SEO",
     "SEO defaults saved.": "Типові налаштування SEO збережено.",
-    "No default search description yet.": "Типовий пошуковий опис ще не задано."
+    "No default search description yet.": "Типовий пошуковий опис ще не задано.",
+    "Use at most {limit} characters.": "Використовуйте не більше {limit} символів.",
+    "{used} of {limit} characters": "{used} із {limit} символів"
   },
   "features/settings/network": {
     "Network sites": "Сайти мережі",

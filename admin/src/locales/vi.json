@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này.",
     "Suggested snippet from article text": "Đoạn trích đề xuất từ nội dung bài viết",
     "Canonical page": "Trang chính tắc",
-    "Use this page": "Dùng trang này"
+    "Use this page": "Dùng trang này",
+    "Use at most {limit} characters.": "Dùng tối đa {limit} ký tự."
   },
   "block-messages": {
     "Add media": "Thêm nội dung đa phương tiện",
@@ -4225,7 +4226,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Dùng tối đa {limit} ký tự.",
+    "{used} of {limit} characters": "{used} / {limit} ký tự"
   },
   "features/settings/network": {
     "Network sites": "Mạng web",

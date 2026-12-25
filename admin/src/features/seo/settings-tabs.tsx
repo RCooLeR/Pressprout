@@ -3,7 +3,7 @@ import {FormTable, FormTableRow} from "@rcooler/react-admin";
 import type {ContentType, MediaVersion, Session} from "../../api";
 import {useMessages} from "../../desk-language";
 import {SEOImageField} from "./image-field";
-import {applyPattern, byteLength, defaultTitleSeparator, limits, normalizedRobots, robotsDirectives, schemaTypes, titleSeparators, verificationIssue, verificationServices} from "./seo-api";
+import {applyPattern, byteLength, charLength, defaultTitleSeparator, limits, normalizedRobots, robotsDirectives, schemaTypes, titleSeparators, verificationIssue, verificationServices} from "./seo-api";
 import {emptyTypeDraft} from "./seo-api";
 import type {DraftIssues, SEODraft, TypeDraft, VerificationService} from "./seo-api";
 import {seoMessages} from "./seo-messages";
@@ -29,7 +29,7 @@ function TextRow({label, description, field, limit, issue, multiline, placeholde
   return <FormTableRow label={label} error={issueText(t, issue, limit)} description={<>
     {description && <span>{description}</span>}
     {description && " · "}
-    <span className="ps-seo-count">{t("{used} of {limit} bytes", {used: byteLength(value), limit})}</span>
+    <span className="ps-seo-count">{t("{used} of {limit} characters", {used: charLength(value), limit})}</span>
   </>}>
     {control => multiline ?
       <textarea {...control} className="form-control ps-seo-text" rows={3} value={value} placeholder={placeholder} disabled={props.pending}
