@@ -19,12 +19,15 @@ export function TaxonomyScreen({taxonomy, context}: {taxonomy: TaxonomyDescripto
   const t = useMessages(taxonomiesMessages);
   const labels = useAdminPatternLabels();
   const texts = taxonomyTexts[taxonomy.key];
-  const {session, location, rest, setDirty, setBusy} = context;
-  const {languages, problem, retry} = useSiteLanguages();
+  const {session, location, rest, setDirty, setBusy, activeGarden, gardenKey} = context;
+  const gardens = session.gardens ?? [];
+  const targetGarden = activeGarden ?? gardens.find(g => g.main) ?? gardens[0];
+  const activeGardenKey = targetGarden ? targetGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
+  const {languages, problem, retry} = useSiteLanguages(activeGardenKey);
   const siteLocales = languages?.locales ?? [];
   const locale = canonicalLocale(location.query.get("locale")) ?? languages?.defaultLocale ?? "";
   const loaded = locale && !siteLocales.includes(locale) ? [...siteLocales, locale] : siteLocales;
-  const library = useTermLibrary(taxonomy.key, loaded);
+  const library = useTermLibrary(taxonomy.key, loaded, activeGardenKey);
   const [notices, setNotices] = useState<ScreenNotice[]>([]);
 
   if (!languages) {
@@ -38,7 +41,7 @@ export function TaxonomyScreen({taxonomy, context}: {taxonomy: TaxonomyDescripto
     </main>;
   }
   const shared = {taxonomy, locale, siteLocales, library, location, notices, onNotices: setNotices, onDirty: setDirty, onBusy: setBusy,
-    publicOrigin: session.public_origin};
+    publicOrigin: session.public_origin, gardenID: targetGarden?.garden_id, gardenName: gardens.length > 1 ? targetGarden?.name : undefined};
   if (rest === "") return <TermListView {...shared}/>;
   if (isTermID(rest)) return <TermEditView {...shared} termID={rest.toLowerCase()}/>;
   return <UnknownTaxonomy/>;

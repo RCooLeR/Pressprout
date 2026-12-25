@@ -17,6 +17,8 @@ import type {LanguageState, PageNode} from "./page-tree-model";
 import {loadPageTree, placePage, removePage} from "./pages-api";
 import type {PageTreeData, PageTreeNodeData} from "./pages-api";
 import {pagesMessages} from "./pages-messages";
+import {GardenMoveDialog} from "../settings/garden-move-dialog";
+import {gardensMessages} from "../settings/gardens-messages";
 
 // Pages › Page tree: every language shares one tree of translation groups. A drag or a move
 // button saves at once against the tree version; a stale version reloads the tree. The tree
@@ -55,8 +57,10 @@ export function LanguageStates({data, locales}: {data: PageTreeNodeData; locales
 
 export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(pagesMessages);
+  const tg = useMessages(gardensMessages);
   const labels = useAdminPatternLabels();
   const {session, activeGarden, gardenKey, types, articles, setBusy} = context;
+  const multiGarden = (session.gardens?.length ?? 0) > 1;
   const activeGardenKey = activeGarden ? activeGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
   const languages = activeGarden ? activeGarden.languages : session.site_languages;
   const locales = useMemo(() => languages?.locales.length ? languages.locales : ["en"], [languages]);
@@ -71,6 +75,8 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<Message | {completed: number; total: number; title: string; cause: Message}>();
+  const [movingBranch, setMovingBranch] = useState<string>();
+  const [moveNotice, setMoveNotice] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const {announce, region} = useAnnouncer();
   const writable = changesPageTree(session);
@@ -260,6 +266,8 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
           {(["up", "down", "under", "out", "top"] as const).filter(direction => moves.has(direction)).map(direction =>
             <button key={direction} type="button" className="ps-page-tree-action" data-move={direction} onClick={() => move(node, direction)}>{t(moveLabels[direction])}</button>)}
         </span>}
+        {writable && !own && multiGarden && <button type="button" className="ps-page-tree-action" disabled={pending}
+          onClick={() => setMovingBranch(node.id)}>{tg("Move branch to garden")}</button>}
         {writable && !own && <button type="button" className="ps-page-tree-action is-danger" disabled={pending}
           aria-label={t("Remove {title} from the tree", {title: name})} onClick={() => void remove(node)}>{t("Remove from tree")}</button>}
       </div>
@@ -271,6 +279,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
       action={sectionsOn ? {label: t("Site sections"), href: deskHref("pages/sections")} : undefined}>
       {problem && <Notice tone="error" onDismiss={() => setProblem(undefined)} dismissLabel={labels.dismiss}>{typeof problem === "string" ? t(problem)
         : t("Added {completed} of {total} pages. Could not add “{title}”. {cause}", {...problem, cause: t(problem.cause)})}</Notice>}
+      {moveNotice && <Notice tone="success" onDismiss={() => setMoveNotice("")} dismissLabel={labels.dismiss}><p>{moveNotice}</p></Notice>}
       {!writable && <Notice tone="info">{t("You can read the page tree. Changing it needs content access for every language.")}</Notice>}
     </ScreenHeader>
     {region}
@@ -326,6 +335,22 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
         pagination={{page: cursors.length, hasNext: !!tree.outside_next, labels: labels.paginationLabels, disabled: pending,
           onPage: target => void showOutsidePage(target)}}/>
     </>}
+    {movingBranch && (
+      <GardenMoveDialog
+        session={session}
+        mode="branch"
+        branchRootGroupID={movingBranch}
+        sourceGardenID={activeGarden?.garden_id}
+        onCancel={() => setMovingBranch(undefined)}
+        onMoved={({movedGroups, movedItems, targetGarden}) => {
+          setMovingBranch(undefined);
+          setMoveNotice(tg("Moved {groups} article group(s) ({items} edition(s)) to {garden}.", {
+            groups: movedGroups, items: movedItems, garden: targetGarden.name,
+          }));
+          void reload();
+        }}
+      />
+    )}
   </main>;
 }
 

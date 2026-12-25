@@ -19,12 +19,13 @@ const blank: Draft = {label: "", slug: "", parent: "", description: ""};
 
 // The left pane of a taxonomy screen: a new term in the shown language, with its parent and
 // description, and optionally its names in the site's other languages.
-export function AddTermForm({taxonomy, locale, otherLocales, terms, onAdded, onDirty, onBusy}: {
+export function AddTermForm({taxonomy, locale, otherLocales, terms, gardenID, onAdded, onDirty, onBusy}: {
   taxonomy: TaxonomyDescriptor;
   locale: string;
   otherLocales: readonly string[];
   /** The shown language's terms, for the parent choice. */
   terms: readonly Term[];
+  gardenID?: string;
   /** A created term, and the languages whose translation the API refused. */
   onAdded: (term: Term, failed: string[]) => void;
   onDirty: (dirty: boolean) => void;
@@ -49,7 +50,7 @@ export function AddTermForm({taxonomy, locale, otherLocales, terms, onAdded, onD
     onBusy(true);
     setProblem("");
     try {
-      const created = await saveTerm({kind: taxonomy.key, locale, label: draft.label, slug: draft.slug,
+      const created = await saveTerm({gardenID, kind: taxonomy.key, locale, label: draft.label, slug: draft.slug,
         description: draft.description || undefined, parentID: draft.parent || undefined});
       const failed: string[] = [];
       for (const other of otherLocales) {

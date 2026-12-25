@@ -184,6 +184,7 @@ export interface MediaVersion {
 export type ReferenceEditor = "article" | "image" | "file" | "video";
 export interface ArticleSummary extends ArticleLinkSummary {
   garden_id?: string;
+  translation_group_id?: string;
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
   last_path?: string; last_path_taken?: boolean;
