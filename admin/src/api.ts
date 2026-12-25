@@ -109,8 +109,21 @@ export function readsTypes(session: {capabilities?: readonly string[]; locale?: 
   return readsDrafts(session) || managesForms(session);
 }
 
+export interface SiteUserGrant {
+  role: string;
+  all_gardens: boolean;
+  gardens?: string[];
+  all_locales: boolean;
+  locales?: string[];
+  all_types: boolean;
+  types?: string[];
+  ends_at?: string;
+}
+
 export interface Session {
   username: string; role: string; public_origin: string; locale?: string;
+  /** Complete active multi-grant list held by this session. */
+  grants?: SiteUserGrant[];
   /** The capabilities this session can use: content, SEO, publishing and discussion within the grant's language,
    * forms within its language, and the other areas only on a grant without a language restriction. */
   capabilities: Capability[];

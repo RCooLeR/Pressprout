@@ -44,7 +44,18 @@ export function GrantHistory({user, roleLabel, deny}: {
     return () => read.current?.abort();
   }, [opened, user.version]);
 
-  const scope = (grant: Grant) => [roleLabel(grant.role), grant.locale || t("All languages")].join(" · ");
+  const scope = (grant: Grant) => {
+    if (Array.isArray(grant.grants)) {
+      if (grant.grants.length === 0) return t("No grants");
+      return grant.grants.map(g => [
+        roleLabel(g.role),
+        g.all_locales ? t("All languages") : (g.locales?.join(", ") || ""),
+        ...(g.ends_at ? [t("Through {date}", {date: g.ends_at.slice(0, 10)})] : []),
+      ].filter(Boolean).join(" · ")).join("; ");
+    }
+    if (!grant.role) return t("No grants");
+    return [roleLabel(grant.role), grant.locale || t("All languages")].join(" · ");
+  };
   const time = new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"});
   return <details className="ps-panel ps-users-history" onToggle={event => setOpened(event.currentTarget.open)}>
     <summary>{t("Grant history")}</summary>
@@ -55,7 +66,7 @@ export function GrantHistory({user, roleLabel, deny}: {
       {!pending && !problem && !changes.length && <p>{t("No grant changes recorded.")}</p>}
       {!!changes.length && <ol>{changes.map(change => <li key={String(change.version)}>
         <time dateTime={change.changed_at}>{time.format(new Date(change.changed_at))}</time> · {t("Operator")} <code>{change.actor_id}</code>
-        {change.before.role
+        {(change.before.role || (change.before.grants && change.before.grants.length > 0))
           ? <><div>{t("From {grant}", {grant: scope(change.before)})}</div><div>{t("To {grant}", {grant: scope(change.after)})}</div></>
           : <div>{ti("Account added with {grant}", {grant: scope(change.after)})}</div>}
       </li>)}</ol>}

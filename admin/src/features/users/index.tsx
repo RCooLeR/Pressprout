@@ -29,7 +29,7 @@ export const usersFeature = defineDeskFeature({
         ? <UserEdit key={rest} id={rest} session={session} added={location.query.get("added") === "1"} invited={location.query.get("invited") === "1"} onDirty={setDirty} onBusy={setBusy} close={close}/>
         : <UsersList session={session} location={location} onBusy={setBusy} close={close}/>},
     {id: "user-new", path: "users/new", title: deskMessage(usersMessages, "Add user"), visible: session => can(session, "users"),
-      render: ({setDirty, setBusy, close}) => <UserNew onDirty={setDirty} onBusy={setBusy} close={close}/>},
+      render: ({session, setDirty, setBusy, close}) => <UserNew session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "user-roles", path: "users/roles", title: deskMessage(usersMessages, "Roles"), visible: session => can(session, "users"),
       render: ({session, setDirty, setBusy, close}) => <RolesScreen session={session} onDirty={setDirty} onBusy={setBusy} close={close}/>},
     {id: "profile", personal: true, path: "profile", title: deskMessage(usersMessages, "Profile"), visible: () => true,

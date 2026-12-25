@@ -1,5 +1,5 @@
-import type {Capability} from "../../api";
-import type {CustomRole, Grant} from "./api";
+import type {Capability, SiteUserGrant} from "../../api";
+import type {CustomRole, Grant, ManagedUser} from "./api";
 
 // Role and grant rules the screens share. The server enforces each of them; the desk repeats the
 // cheap ones so a form can explain a problem before it sends anything.
@@ -42,6 +42,161 @@ export function bulkGrant(current: Grant, role: string): Grant | undefined {
   if (role === "admin") return {role};
   const next = grantBody({...current, role});
   return grantProblem(next) ? undefined : next;
+}
+
+export const MAX_USER_GRANTS = 20;
+
+export type SiteGrantProblem = "" | "locale-required" | "garden-required" | "type-required";
+
+export function defaultSiteGrant(role = "editor"): SiteUserGrant {
+  return {
+    role,
+    all_gardens: true,
+    all_locales: role !== "translator",
+    ...(role === "translator" ? {locales: []} : {}),
+    all_types: true,
+  };
+}
+
+export function siteGrantsFromUser(user: Pick<ManagedUser, "role" | "locale" | "grants">): SiteUserGrant[] {
+  if (Array.isArray(user.grants)) {
+    return user.grants.map(g => ({
+      role: g.role,
+      all_gardens: g.all_gardens,
+      ...(g.gardens?.length ? {gardens: [...g.gardens]} : {}),
+      all_locales: g.all_locales,
+      ...(g.locales?.length ? {locales: [...g.locales]} : {}),
+      all_types: g.all_types,
+      ...(g.types?.length ? {types: [...g.types]} : {}),
+      ...(g.ends_at ? {ends_at: g.ends_at} : {}),
+    }));
+  }
+  if (!user.role) return [];
+  const locale = user.locale?.trim();
+  return [{
+    role: user.role,
+    all_gardens: true,
+    all_locales: !locale,
+    ...(locale ? {locales: [locale]} : {}),
+    all_types: true,
+  }];
+}
+
+function uniqueSorted(values: readonly string[] | undefined): string[] {
+  const seen = new Set<string>();
+  for (const raw of values ?? []) {
+    const trimmed = raw.trim();
+    if (trimmed) seen.add(trimmed);
+  }
+  return [...seen].sort();
+}
+
+export function normalizeSiteGrant(grant: SiteUserGrant): SiteUserGrant {
+  if (grant.role === "admin") {
+    return {role: "admin", all_gardens: true, all_locales: true, all_types: true};
+  }
+  const allGardens = grant.all_gardens;
+  const gardens = allGardens ? [] : uniqueSorted(grant.gardens);
+  const allLocales = grant.role === "translator" ? false : grant.all_locales;
+  const locales = allLocales ? [] : uniqueSorted(grant.locales);
+  const allTypes = grant.all_types;
+  const types = allTypes ? [] : uniqueSorted(grant.types);
+  const endsAt = grant.ends_at?.trim() || "";
+  return {
+    role: grant.role,
+    all_gardens: allGardens,
+    ...(!allGardens ? {gardens} : {}),
+    all_locales: allLocales,
+    ...(!allLocales ? {locales} : {}),
+    all_types: allTypes,
+    ...(!allTypes ? {types} : {}),
+    ...(endsAt ? {ends_at: endsAt} : {}),
+  };
+}
+
+export function normalizeSiteGrants(grants: readonly SiteUserGrant[]): SiteUserGrant[] {
+  return grants.map(normalizeSiteGrant);
+}
+
+export function siteGrantProblem(grant: SiteUserGrant): SiteGrantProblem {
+  const clean = normalizeSiteGrant(grant);
+  if (clean.role === "admin") return "";
+  if (!clean.all_gardens && !(clean.gardens?.length)) return "garden-required";
+  if (!clean.all_locales && !(clean.locales?.length)) return "locale-required";
+  if (!clean.all_types && !(clean.types?.length)) return "type-required";
+  return "";
+}
+
+export function sameSiteGrants(left: readonly SiteUserGrant[], right: readonly SiteUserGrant[]): boolean {
+  const a = normalizeSiteGrants(left);
+  const b = normalizeSiteGrants(right);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i], y = b[i];
+    if (x.role !== y.role || x.all_gardens !== y.all_gardens || x.all_locales !== y.all_locales || x.all_types !== y.all_types) return false;
+    if ((x.ends_at ?? "") !== (y.ends_at ?? "")) return false;
+    const xg = x.gardens ?? [], yg = y.gardens ?? [];
+    if (xg.length !== yg.length || xg.some((v, idx) => v !== yg[idx])) return false;
+    const xl = x.locales ?? [], yl = y.locales ?? [];
+    if (xl.length !== yl.length || xl.some((v, idx) => v !== yl[idx])) return false;
+    const xt = x.types ?? [], yt = y.types ?? [];
+    if (xt.length !== yt.length || xt.some((v, idx) => v !== yt[idx])) return false;
+  }
+  return true;
+}
+
+function safeTimeZone(tz?: string): string {
+  if (!tz) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(0));
+    return tz;
+  } catch {
+    return "UTC";
+  }
+}
+
+function wallClockAsUTC(ms: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(ms));
+  const num = (type: string) => Number(parts.find(p => p.type === type)?.value ?? "0");
+  return Date.UTC(num("year"), num("month") - 1, num("day"), num("hour") % 24, num("minute"), num("second"));
+}
+
+/** Converts an inclusive last-day YYYY-MM-DD date in the site's time zone into the UTC RFC3339
+ * timestamp for 00:00:00 of the following day (when access stops). */
+export function endDateToSiteMidnightUTC(dateYYYYMMDD: string, timeZone?: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYYYYMMDD.trim());
+  if (!match) return "";
+  const tz = safeTimeZone(timeZone);
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const targetWall = Date.UTC(year, month - 1, day + 1, 0, 0, 0);
+  let candidate = targetWall;
+  for (let pass = 0; pass < 3; pass++) {
+    const observed = wallClockAsUTC(candidate, tz);
+    const diff = observed - targetWall;
+    if (diff === 0) break;
+    candidate -= diff;
+  }
+  return new Date(candidate).toISOString().replace(/\.000Z$/, "Z");
+}
+
+/** Converts a stored ends_at UTC timestamp back to the inclusive last-day YYYY-MM-DD date
+ * in the site's time zone for an <input type="date">. */
+export function utcEndsAtToDateInput(endsAtISO: string | undefined, timeZone?: string): string {
+  if (!endsAtISO) return "";
+  const ms = Date.parse(endsAtISO);
+  if (Number.isNaN(ms)) return "";
+  const tz = safeTimeZone(timeZone);
+  // Subtract one second so 00:00:00 of next day maps cleanly to the inclusive last day.
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(ms - 1000));
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 /** Area capabilities available to integration keys. Roles use the server's matrix. */
