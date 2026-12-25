@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"maps"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -103,6 +102,10 @@ func (s *Store) publicModuleBlockPackages(ctx context.Context, tx *sql.Tx, owner
 }
 
 func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, targets []uuid.UUID, articles map[uuid.UUID]ModuleBlockTarget) error {
+	policy, err := s.addressPolicy(ctx, tx, site, host)
+	if err != nil {
+		return err
+	}
 	query := `SELECT p.content_id,p.title,p.canonical_path,t.api_key FROM published_items p` + publicArticleTargetJoins + `
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision` +
 		publicArticleTargetPredicate + strings.Repeat("?,", len(targets)-1) + "?)"
@@ -122,9 +125,8 @@ func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, 
 		if err := rows.Scan(&id, &target.Title, &target.Path, &target.TypeKey); err != nil {
 			return err
 		}
-		escapedPath := (&url.URL{Path: target.Path}).EscapedPath()
-		if canonical, err := normalizePath(escapedPath); err == nil && canonical == target.Path {
-			target.Path = escapedPath
+		if href, ok := policy.PublicHref(target.Path); ok {
+			target.Path = href
 			articles[id] = target
 		}
 	}

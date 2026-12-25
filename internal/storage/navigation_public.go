@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
@@ -89,6 +89,14 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		return nil, err
 	}
 	defer rows.Close()
+	policy, err := s.addressPolicy(ctx, tx, site, host)
+	if err != nil {
+		return nil, err
+	}
+	bases, err := s.readPermalinkBases(ctx, tx, site)
+	if err != nil {
+		return nil, err
+	}
 	for rows.Next() {
 		var id uuid.UUID
 		var path, kind string
@@ -96,9 +104,13 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 			return nil, err
 		}
 		if kind == "" {
-			articlePaths[id] = (&url.URL{Path: path}).EscapedPath()
+			if href, ok := policy.PublicHref(path); ok {
+				articlePaths[id] = href
+			}
 		} else {
-			termPaths[id] = (&url.URL{Path: content.TaxonomyArchivePath(locale, kind, path)}).EscapedPath()
+			if href, ok := termPublicHref(policy, bases, locale, kind, path); ok {
+				termPaths[id] = href
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -106,16 +118,27 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 	}
 	var fallbackArticles map[uuid.UUID]resolvedNavArticle
 	if missing := missingNavigationFallbackIDs(menu.Entries, articlePaths); len(missing) > 0 {
-		settings, err := s.readReadingSettings(ctx, tx, site, host, false)
-		if err != nil {
-			return nil, err
-		}
-		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, settings.layout().Default, missing)
+		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, policy, missing)
 		if err != nil {
 			return nil, err
 		}
 	}
 	return publicNavigationEntriesWithFallback(menu.Entries, articlePaths, fallbackArticles, termPaths), nil
+}
+
+func termPublicHref(policy address.Policy, bases PermalinkBases, locale, kind, slug string) (string, bool) {
+	base := ""
+	switch kind {
+	case "category":
+		base = bases.CategoryBase
+	case "tag":
+		base = bases.TagBase
+	}
+	if base != "" {
+		inside := policy.InsideLanguagePath(locale, "/"+base+"/"+slug)
+		return policy.PublicHref(inside)
+	}
+	return policy.PublicHref(content.TaxonomyArchivePath(locale, kind, slug))
 }
 
 type resolvedNavArticle struct {
@@ -142,7 +165,8 @@ func missingNavigationFallbackIDs(entries []NavigationEntry, strict map[uuid.UUI
 	return missing
 }
 
-func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, defaultLocale string, missing []uuid.UUID) (map[uuid.UUID]resolvedNavArticle, error) {
+func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, policy address.Policy, missing []uuid.UUID) (map[uuid.UUID]resolvedNavArticle, error) {
+	defaultLocale := policy.DefaultLocale
 	resolved := make(map[uuid.UUID]resolvedNavArticle, len(missing))
 	for batch := range slices.Chunk(missing, 200) {
 		query := `SELECT src.content_id,p.locale,p.canonical_path
@@ -175,7 +199,11 @@ func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.T
 				rows.Close()
 				return nil, err
 			}
-			item := resolvedNavArticle{url: (&url.URL{Path: path}).EscapedPath()}
+			href, ok := policy.PublicHref(path)
+			if !ok {
+				continue
+			}
+			item := resolvedNavArticle{url: href}
 			if targetLocale != locale {
 				item.locale = targetLocale
 			}

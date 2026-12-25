@@ -98,6 +98,12 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return result, err
 	}
+	bases, err := s.readPermalinkBases(ctx, tx, site)
+	if err != nil {
+		rows.Close()
+		return result, err
+	}
+	policy := settings.layout().AddressPolicy(bases.UseTrailingSlash())
 	terms := map[uuid.UUID]string{}
 	paths := map[uuid.UUID]string{}
 	for rows.Next() {
@@ -108,10 +114,14 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 			return result, err
 		}
 		if kind != "" {
-			terms[id] = (&url.URL{Path: content.TaxonomyArchivePath(locale, kind, path)}).EscapedPath()
+			if href, ok := termPublicHref(policy, bases, locale, kind, path); ok {
+				terms[id] = href
+			}
 			continue
 		}
-		paths[id] = (&url.URL{Path: path}).EscapedPath()
+		if href, ok := policy.PublicHref(path); ok {
+			paths[id] = href
+		}
 	}
 	err = rows.Err()
 	rows.Close()
@@ -120,7 +130,7 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	}
 	var fallbackArticles map[uuid.UUID]resolvedNavArticle
 	if missing := missingNavigationFallbackIDs(menu.Entries, paths); len(missing) > 0 {
-		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, settings.layout().Default, missing)
+		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, policy, missing)
 		if err != nil {
 			return result, err
 		}

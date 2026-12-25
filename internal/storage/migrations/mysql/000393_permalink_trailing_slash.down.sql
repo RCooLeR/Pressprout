@@ -1,0 +1,2 @@
+-- require_no_trailing_slash_or_address_codes
+ALTER TABLE site_permalink_settings DROP COLUMN trailing_slash;

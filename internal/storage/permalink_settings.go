@@ -12,16 +12,26 @@ import (
 )
 
 // PermalinkBases configures clean public URL prefixes for category archives,
-// tag archives, site search, and RSS/Atom feeds. Any empty base keeps the
-// built-in /_pressprout/... address for backward compatibility.
+// tag archives, site search, and RSS/Atom feeds, plus the site-wide trailing
+// slash switch (on by default). Any empty base keeps the built-in /_pressprout/...
+// address for backward compatibility.
 type PermalinkBases struct {
-	CategoryBase string    `json:"category_base"`
-	TagBase      string    `json:"tag_base"`
-	SearchBase   string    `json:"search_base"`
-	FeedBase     string    `json:"feed_base"`
-	Version      int64     `json:"version"`
-	UpdatedAt    time.Time `json:"updated_at,omitzero"`
+	CategoryBase  string    `json:"category_base"`
+	TagBase       string    `json:"tag_base"`
+	SearchBase    string    `json:"search_base"`
+	FeedBase      string    `json:"feed_base"`
+	TrailingSlash *bool     `json:"trailing_slash,omitempty"`
+	Version       int64     `json:"version"`
+	UpdatedAt     time.Time `json:"updated_at,omitzero"`
 }
+
+// UseTrailingSlash reports whether public content, archive, and home URLs end
+// with a trailing slash. Absent values default to true.
+func (b PermalinkBases) UseTrailingSlash() bool {
+	return b.TrailingSlash == nil || *b.TrailingSlash
+}
+
+func boolPtr(v bool) *bool { return &v }
 
 const maxPermalinkBaseBytes = 80
 
@@ -48,8 +58,11 @@ func ValidatePermalinkBases(b PermalinkBases) error {
 			return fmt.Errorf("%w: %s is not a valid URL segment", ErrInvalid, entry.name)
 		}
 		prefix, _, _ := strings.Cut(v, "/")
+		if IsReservedFirstSegment(prefix) && !(entry.name == "feed_base" && prefix == "feed") {
+			return fmt.Errorf("%w: %s cannot use reserved prefix %q", ErrInvalid, entry.name, prefix)
+		}
 		switch prefix {
-		case "admin", "api", "preview", "assets", "media", "downloads", "download", "theme-assets":
+		case "assets", "media", "downloads":
 			return fmt.Errorf("%w: %s cannot use reserved prefix %q", ErrInvalid, entry.name, prefix)
 		}
 		if other, dup := seen[v]; dup {
@@ -60,26 +73,35 @@ func ValidatePermalinkBases(b PermalinkBases) error {
 	return nil
 }
 
-// ReadPermalinkBases returns the site's configured clean permalink bases.
-// Version 0 means no custom bases have been saved yet.
+// ReadPermalinkBases returns the site's configured clean permalink bases and
+// trailing-slash switch. Version 0 means no custom settings have been saved yet;
+// trailing slashes default to on.
 func (s *Store) ReadPermalinkBases(ctx context.Context, siteID uuid.UUID) (PermalinkBases, error) {
 	if siteID == uuid.Nil {
 		return PermalinkBases{}, ErrInvalid
 	}
+	return s.readPermalinkBases(ctx, s.db, siteID)
+}
+
+func (s *Store) readPermalinkBases(ctx context.Context, q rowQueryer, siteID uuid.UUID) (PermalinkBases, error) {
 	var b PermalinkBases
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT category_base, tag_base, search_base, feed_base, version, updated_at
+	var trailing bool
+	err := q.QueryRowContext(ctx, s.bind(`SELECT category_base, tag_base, search_base, feed_base, trailing_slash, version, updated_at
 		FROM site_permalink_settings WHERE site_id = ?`), s.id(siteID)).Scan(
-		&b.CategoryBase, &b.TagBase, &b.SearchBase, &b.FeedBase, &b.Version, &b.UpdatedAt)
+		&b.CategoryBase, &b.TagBase, &b.SearchBase, &b.FeedBase, &trailing, &b.Version, &b.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return PermalinkBases{}, nil
+		return PermalinkBases{TrailingSlash: boolPtr(true)}, nil
 	}
 	if err != nil {
 		return PermalinkBases{}, err
 	}
+	b.TrailingSlash = &trailing
 	return b, nil
 }
 
-// SavePermalinkBases updates the site's clean permalink bases with optimistic locking.
+// SavePermalinkBases updates the site's clean permalink bases and trailing-slash
+// setting with optimistic locking. Omitting TrailingSlash (nil) preserves the
+// current setting (or defaults to true on first save).
 func (s *Store) SavePermalinkBases(ctx context.Context, siteID uuid.UUID, expectedVersion int64, b PermalinkBases) (PermalinkBases, error) {
 	if siteID == uuid.Nil || expectedVersion < 0 {
 		return PermalinkBases{}, ErrInvalid
@@ -103,21 +125,39 @@ func (s *Store) SavePermalinkBases(ctx context.Context, siteID uuid.UUID, expect
 			if !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
+			trailing := true
+			if b.TrailingSlash != nil {
+				trailing = *b.TrailingSlash
+			}
 			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_permalink_settings
-				(site_id, category_base, tag_base, search_base, feed_base, version, updated_at)
-				VALUES (?, ?, ?, ?, ?, 1, ?)`),
-				site, b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now); err != nil {
+				(site_id, category_base, tag_base, search_base, feed_base, trailing_slash, version, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, 1, ?)`),
+				site, b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, trailing, now); err != nil {
 				if uniqueViolation(err) {
 					return ErrConflict
 				}
 				return err
 			}
+			b.TrailingSlash = &trailing
 			b.Version = 1
 		} else {
+			var curTrailing bool
+			var curVersion int64
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT trailing_slash, version FROM site_permalink_settings WHERE site_id = ? FOR UPDATE`), site).Scan(&curTrailing, &curVersion)
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && curVersion != expectedVersion) {
+				return ErrConflict
+			}
+			if err != nil {
+				return err
+			}
+			trailing := curTrailing
+			if b.TrailingSlash != nil {
+				trailing = *b.TrailingSlash
+			}
 			res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_permalink_settings
-				SET category_base = ?, tag_base = ?, search_base = ?, feed_base = ?, version = version + 1, updated_at = ?
+				SET category_base = ?, tag_base = ?, search_base = ?, feed_base = ?, trailing_slash = ?, version = version + 1, updated_at = ?
 				WHERE site_id = ? AND version = ?`),
-				b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now, site, expectedVersion)
+				b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, trailing, now, site, expectedVersion)
 			if err != nil {
 				return err
 			}
@@ -128,9 +168,10 @@ func (s *Store) SavePermalinkBases(ctx context.Context, siteID uuid.UUID, expect
 			if n == 0 {
 				return ErrConflict
 			}
+			b.TrailingSlash = &trailing
 			b.Version = expectedVersion + 1
 		}
-		return nil
+		return s.advanceSettingsGeneration(ctx, tx, siteID)
 	})
 	if err != nil {
 		return PermalinkBases{}, err

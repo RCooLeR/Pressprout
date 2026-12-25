@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"maps"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -157,6 +156,10 @@ func (targets *articleTargets) collect(visible map[uuid.UUID]FieldDefinition, va
 // Fields opting into FallbackDefaultLocale resolve missing targets to a
 // same-locale sibling translation or the host's default-locale edition.
 func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item PublishedItem, links *articleTargets) error {
+	policy, err := s.addressPolicy(ctx, tx, item.SiteID, item.HostID)
+	if err != nil {
+		return err
+	}
 	ids := slices.Collect(maps.Keys(links.strict))
 	for batch := range slices.Chunk(ids, 200) {
 		query := `SELECT p.content_id,p.title,p.canonical_path FROM published_items p` + publicArticleTargetJoins +
@@ -178,7 +181,9 @@ func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item Publ
 				rows.Close()
 				return err
 			}
-			links.strict[id] = content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
+			if href, ok := policy.PublicHref(path); ok {
+				links.strict[id] = content.ArticleLink{Title: title, URL: href}
+			}
 		}
 		err = rows.Err()
 		rows.Close()
@@ -198,11 +203,7 @@ func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item Publ
 	if len(missing) == 0 {
 		return nil
 	}
-	settings, err := s.readReadingSettings(ctx, tx, item.SiteID, item.HostID, false)
-	if err != nil {
-		return err
-	}
-	defaultLocale := settings.layout().Default
+	defaultLocale := policy.DefaultLocale
 	links.fallback = make(map[uuid.UUID]content.ArticleLink, len(missing))
 	for batch := range slices.Chunk(missing, 200) {
 		query := `SELECT src.content_id,p.locale,p.title,p.canonical_path
@@ -232,7 +233,11 @@ func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item Publ
 				rows.Close()
 				return err
 			}
-			resolved := content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
+			href, ok := policy.PublicHref(path)
+			if !ok {
+				continue
+			}
+			resolved := content.ArticleLink{Title: title, URL: href}
 			if targetLocale != item.Locale {
 				resolved.Locale = targetLocale
 			}
