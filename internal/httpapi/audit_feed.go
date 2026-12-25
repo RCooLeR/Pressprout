@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) listAuditEntries(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") && !p.Allows(access.Users, "") {
+	if !p.Access.Site(access.Settings) && !p.Access.Site(access.Users) {
 		problem(w, http.StatusForbidden, "forbidden", "Audit log access requires settings or users capability.")
 		return
 	}
@@ -39,7 +39,7 @@ func (a *API) listAuditEntries(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func (a *API) exportAuditEntriesCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") && !p.Allows(access.Users, "") {
+	if !p.Access.Site(access.Settings) && !p.Access.Site(access.Users) {
 		problem(w, http.StatusForbidden, "forbidden", "Audit log export requires settings or users capability.")
 		return
 	}

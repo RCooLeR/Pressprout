@@ -175,7 +175,7 @@ func (a *API) liveContent(w http.ResponseWriter, r *http.Request, p access.Princ
 			return true
 		}
 		current, err := a.identity.Authenticate(ctx, a.siteID, token)
-		if err != nil || current.UserID != p.UserID || !current.Allows(access.ReadDraft, locale) {
+		if err != nil || current.UserID != p.UserID || !current.Access.Item(access.ReadDraft, storage.Target{Locale: locale}) {
 			return false
 		}
 		checked = time.Now()
@@ -352,7 +352,7 @@ func (a *API) editingLock(w http.ResponseWriter, r *http.Request, p access.Princ
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) && !p.Allows(access.SEO, status.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) && !p.Access.Item(access.SEO, storage.Target{Locale: status.Locale}) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this article.")
 		return
 	}
@@ -374,7 +374,7 @@ func (a *API) editingLock(w http.ResponseWriter, r *http.Request, p access.Princ
 // editingSettings reads or saves the site's editing policy. Every desk reader may read it;
 // saving needs the settings capability.
 func (a *API) editingSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) && !p.Allows(access.Settings, "") {
+	if !p.Access.Anywhere(access.ReadDraft) && !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read the editing settings.")
 		return
 	}
@@ -388,7 +388,7 @@ func (a *API) editingSettings(w http.ResponseWriter, r *http.Request, p access.P
 		writeJSON(w, http.StatusOK, settings)
 		return
 	}
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Only an account with the settings capability can change editing settings.")
 		return
 	}

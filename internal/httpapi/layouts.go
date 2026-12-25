@@ -24,7 +24,7 @@ func (a *API) themeLayouts(ctx context.Context) ([]rendering.Layout, error) {
 }
 
 func (a *API) layouts(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, 403, "forbidden", "Listing article layouts requires editorial access.")
 		return
 	}
@@ -72,7 +72,7 @@ func (a *API) allowLayout(w http.ResponseWriter, r *http.Request, key string, ex
 // layout, from the desk origin so the desk's img-src 'self' policy covers it.
 // The layout catalog links it with a version that changes with the bytes.
 func (a *API) layoutPreview(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, 403, "forbidden", "Layout previews require editorial access.")
 		return
 	}

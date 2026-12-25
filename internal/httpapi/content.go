@@ -61,7 +61,7 @@ func (a *API) scopedStatus(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return status, false
 	}
-	if !p.Allows(access.ReadDraft, status.Locale) {
+	if !p.Access.Item(access.ReadDraft, status.Target()) {
 		failure(w, storage.ErrNotFound)
 		return status, false
 	}
@@ -106,7 +106,7 @@ func (a *API) transitionError(w http.ResponseWriter, r *http.Request, prior stor
 // readsSchemas reports whether the account may list content types and read their
 // fields: draft readers, and those who manage the types or the public forms.
 func readsSchemas(p access.Principal) bool {
-	return p.Allows(access.ReadDraft, p.Locale) || p.Allows(access.Settings, "") || p.Allows(access.Forms, "")
+	return p.Access.Anywhere(access.ReadDraft) || p.Access.Site(access.Settings) || p.Access.Place(access.Forms, storage.Place{})
 }
 
 func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Principal) (uuid.UUID, bool) {
@@ -114,7 +114,7 @@ func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return uuid.Nil, false
 	}
-	if !p.Allows(access.Settings, "") && (r.Method == http.MethodPut || !readsSchemas(p)) {
+	if !p.Access.Site(access.Settings) && (r.Method == http.MethodPut || !readsSchemas(p)) {
 		problem(w, 403, "forbidden", "Schema changes require an administrator.")
 		return uuid.Nil, false
 	}
@@ -122,7 +122,7 @@ func (a *API) scopedTypeID(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) moduleFields(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Content, p.Locale) {
+	if !p.Access.Anywhere(access.Content) {
 		problem(w, 403, "forbidden", "This account cannot edit articles.")
 		return
 	}

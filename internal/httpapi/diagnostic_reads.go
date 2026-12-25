@@ -10,7 +10,7 @@ import (
 )
 
 func (a *API) nativeDiagnosticRead(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "This report requires a site-wide operator grant.")
 		return
 	}

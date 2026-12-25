@@ -98,13 +98,13 @@ func (p Principal) Allows(capability Capability, locale string) bool {
 
 // CanViewAdminBar reports whether the principal may see the public frontend admin bar.
 func (p Principal) CanViewAdminBar() bool {
-	return p.Allows(AdminBar, p.Locale)
+	return p.Access.Anywhere(AdminBar)
 }
 
 // CanUseDebugBar reports whether the principal may toggle the per-user debug bar
 // and inspect request traces and error/warning logs.
 func (p Principal) CanUseDebugBar() bool {
-	return p.Allows(DebugBar, "") || p.Allows(Settings, "")
+	return p.Access.Site(DebugBar) || p.Access.Site(Settings)
 }
 
 // Session is a new bearer credential shown once when sign-in succeeds.

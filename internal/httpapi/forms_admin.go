@@ -9,7 +9,7 @@ import (
 )
 
 func (a *API) listPublicForms(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Forms, p.Locale) && !p.Allows(access.Settings, "") {
+	if !p.Access.Anywhere(access.Forms) && !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Listing public forms requires forms or settings capability.")
 		return
 	}
@@ -23,7 +23,7 @@ func (a *API) listPublicForms(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) savePublicForm(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") && !p.Allows(access.Forms, "") {
+	if !p.Access.Site(access.Settings) && !p.Access.Place(access.Forms, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a site-wide forms or settings grant.")
 		return
 	}
@@ -45,7 +45,7 @@ type formRevision struct {
 }
 
 func (a *API) disablePublicForm(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") && !p.Allows(access.Forms, "") {
+	if !p.Access.Site(access.Settings) && !p.Access.Place(access.Forms, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a site-wide forms or settings grant.")
 		return
 	}
@@ -62,7 +62,7 @@ func (a *API) disablePublicForm(w http.ResponseWriter, r *http.Request, p access
 }
 
 func (a *API) deletePublicForm(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") && !p.Allows(access.Forms, "") {
+	if !p.Access.Site(access.Settings) && !p.Access.Place(access.Forms, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting public forms requires a site-wide forms or settings grant.")
 		return
 	}

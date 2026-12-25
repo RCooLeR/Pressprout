@@ -12,7 +12,7 @@ import (
 // Source metadata may include fields that were never published by WordPress.
 // A site operator chooses the exact occurrences that the source theme used.
 func (a *API) previewACFBody(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Content, "") {
+	if !p.Access.Site(access.Content) {
 		problem(w, 403, "forbidden", "Reviewing retained WordPress fields requires the content capability on a grant without a language restriction.")
 		return
 	}
@@ -48,7 +48,7 @@ func (a *API) previewACFBody(w http.ResponseWriter, r *http.Request, p access.Pr
 		failure(w, err)
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, status.Target()) {
 		problem(w, 403, "forbidden", "The current grant cannot review WordPress fields.")
 		return
 	}

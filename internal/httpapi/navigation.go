@@ -12,7 +12,7 @@ import (
 )
 
 func (a *API) listNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "") {
+	if !p.Access.Place(access.Menus, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Listing navigation requires a site-wide operator grant.")
 		return
 	}
@@ -55,7 +55,7 @@ func (a *API) navigationMenuPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) navigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "") {
+	if !p.Access.Place(access.Menus, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing navigation requires a site-wide operator grant.")
 		return
 	}

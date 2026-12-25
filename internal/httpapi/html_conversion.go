@@ -16,7 +16,7 @@ import (
 // without saving anything. The caller saves the body through the usual
 // draft create or save operation, which applies its own checks.
 func (a *API) convertHTMLFragment(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Content, p.Locale) {
+	if !p.Access.Anywhere(access.Content) {
 		problem(w, 403, "forbidden", "Converting HTML requires draft editing access.")
 		return
 	}

@@ -14,7 +14,7 @@ func (a *API) registerPermalinkSettings() {
 }
 
 func (a *API) readPermalinkBases(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot view permalink settings.")
 		return
 	}
@@ -27,7 +27,7 @@ func (a *API) readPermalinkBases(w http.ResponseWriter, r *http.Request, p acces
 }
 
 func (a *API) savePermalinkBases(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot change permalink settings.")
 		return
 	}

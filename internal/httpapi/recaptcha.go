@@ -28,7 +28,7 @@ func (a *API) recaptchaView(settings storage.RecaptchaSettings) recaptchaView {
 
 // formsOperator is the authority that manages public forms: a site-wide forms or settings grant.
 func formsOperator(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Settings, "") || p.Allows(access.Forms, "") {
+	if p.Access.Site(access.Settings) || p.Access.Site(access.Forms) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Public form protection requires a site-wide forms or settings grant.")

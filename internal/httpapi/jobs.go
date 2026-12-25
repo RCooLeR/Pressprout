@@ -14,7 +14,7 @@ import (
 )
 
 func (a *API) queueOverview(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -27,7 +27,7 @@ func (a *API) queueOverview(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) listQueueJobs(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -60,7 +60,7 @@ func (a *API) listQueueJobs(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) getQueueJob(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -77,7 +77,7 @@ func (a *API) getQueueJob(w http.ResponseWriter, r *http.Request, p access.Princ
 }
 
 func (a *API) retryQueueJob(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -98,7 +98,7 @@ func (a *API) retryQueueJob(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) cancelQueueJob(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -136,7 +136,7 @@ func decodeQueueFilter[T any](w http.ResponseWriter, r *http.Request, dst *T) bo
 }
 
 func (a *API) retryFailedQueueJobs(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -165,7 +165,7 @@ func (a *API) retryFailedQueueJobs(w http.ResponseWriter, r *http.Request, p acc
 }
 
 func (a *API) purgeQueueJobs(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -185,7 +185,7 @@ func (a *API) purgeQueueJobs(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) setQueueControl(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -207,7 +207,7 @@ func (a *API) setQueueControl(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) setQueueSchedule(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}
@@ -226,7 +226,7 @@ func (a *API) setQueueSchedule(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func (a *API) runQueueScheduleNow(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Queue management requires the settings capability.")
 		return
 	}

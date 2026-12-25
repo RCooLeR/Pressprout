@@ -11,7 +11,7 @@ import (
 )
 
 func (a *API) listUserFieldGroups(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Users, "") && !canManageFieldGroups(w, p) {
+	if !p.Access.Site(access.Users) && !canManageFieldGroups(w, p) {
 		return
 	}
 	after, limit, ok := fieldGroupWindow(w, r)

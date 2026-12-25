@@ -300,7 +300,7 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 	}
 
 	var createTypes []adminBarTypeItem
-	if p.Allows(access.Content, p.Locale) {
+	if p.Access.Anywhere(access.Content) {
 		if types, err := cfg.Store.EditorialTypes(ctx, storage.EditorialScope{SiteID: cfg.SiteID, Reach: p.Access.Reach(access.Content)}, uuid.Nil, 50); err == nil {
 			for _, ct := range types {
 				label := ct.Label
@@ -312,21 +312,22 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 		}
 	}
 
+	pageTarget := storage.Target{Locale: pageLocale}
 	caps := adminBarCapsPayload{
-		EditCurrent: slot.ContentID != uuid.Nil && (p.Allows(access.Content, pageLocale) || p.Allows(access.SEO, pageLocale) || p.Allows(access.Publish, pageLocale)),
+		EditCurrent: slot.ContentID != uuid.Nil && (p.Access.Item(access.Content, pageTarget) || p.Access.Item(access.SEO, pageTarget) || p.Access.Item(access.Publish, pageTarget)),
 		CreateTypes: createTypes,
-		Design:      p.Allows(access.Themes, ""),
-		Menus:       p.Allows(access.Menus, ""),
-		Media:       p.Allows(access.Media, ""),
-		Redirects:   p.Allows(access.SEO, p.Locale) || p.Allows(access.Settings, ""),
-		CachePurge:  p.Allows(access.Settings, ""),
+		Design:      p.Access.Site(access.Themes),
+		Menus:       p.Access.Place(access.Menus, storage.Place{}),
+		Media:       p.Access.Place(access.Media, storage.Place{}),
+		Redirects:   p.Access.Anywhere(access.SEO) || p.Access.Site(access.Settings),
+		CachePurge:  p.Access.Site(access.Settings),
 		DebugBar:    p.CanUseDebugBar(),
-		Users:       p.Allows(access.Users, ""),
-		Settings:    p.Allows(access.Settings, ""),
-		Analytics:   mods.On(builtinmodules.Analytics) && p.Allows(access.Analytics, ""),
-		Forms:       mods.On(builtinmodules.Forms) && p.Allows(access.Forms, p.Locale),
-		Downloads:   mods.On(builtinmodules.Downloads) && p.Allows(access.Downloads, ""),
-		Discussion:  mods.On(builtinmodules.Discussion) && p.Allows(access.Discussion, p.Locale),
+		Users:       p.Access.Site(access.Users),
+		Settings:    p.Access.Site(access.Settings),
+		Analytics:   mods.On(builtinmodules.Analytics) && p.Access.Place(access.Analytics, storage.Place{}),
+		Forms:       mods.On(builtinmodules.Forms) && p.Access.Anywhere(access.Forms),
+		Downloads:   mods.On(builtinmodules.Downloads) && p.Access.Site(access.Downloads),
+		Discussion:  mods.On(builtinmodules.Discussion) && p.Access.Anywhere(access.Discussion),
 		Diagnostics: p.CanUseDebugBar(),
 	}
 

@@ -18,11 +18,11 @@ func (a *API) purgeContent(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	// Like Trash itself, a trashed article does not exist for accounts that
 	// cannot manage Trash.
-	if status.Trashed && !p.Allows(access.Publish, status.Locale) {
+	if status.Trashed && !p.Access.Item(access.Publish, storage.Target{Locale: status.Locale}) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Allows(access.Publish, "") || !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Publish) || !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting an article permanently requires the site-wide publish and settings capabilities.")
 		return
 	}

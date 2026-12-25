@@ -66,7 +66,7 @@ func managedAccountView(user storage.ManagedSiteUser) managedUserResponse {
 }
 
 func canManageUsers(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Users, "") {
+	if !p.Access.Site(access.Users) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing user grants requires a site-wide operator grant.")
 		return false
 	}

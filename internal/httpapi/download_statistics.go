@@ -14,7 +14,7 @@ import (
 // Package labels and issuance totals cover the whole site. A grant limited to
 // one edition or locale cannot authorize these operational reads.
 func (a *API) downloadReports(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Downloads, "") {
+	if !p.Access.Site(access.Downloads) {
 		problem(w, http.StatusForbidden, "forbidden", "Download reports require a site operator.")
 		return
 	}

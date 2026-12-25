@@ -19,7 +19,7 @@ func webhookFailure(w http.ResponseWriter, err error) {
 }
 
 func (a *API) listWebhooks(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -35,7 +35,7 @@ func (a *API) listWebhooks(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) createWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -64,7 +64,7 @@ func (a *API) createWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) setWebhookEnabled(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -90,7 +90,7 @@ func (a *API) setWebhookEnabled(w http.ResponseWriter, r *http.Request, p access
 }
 
 func (a *API) updateWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -120,7 +120,7 @@ func (a *API) updateWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) deleteWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -136,7 +136,7 @@ func (a *API) deleteWebhook(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) testWebhook(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}
@@ -162,7 +162,7 @@ func (a *API) testWebhook(w http.ResponseWriter, r *http.Request, p access.Princ
 }
 
 func (a *API) listWebhookDeliveries(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Webhook management requires the settings capability.")
 		return
 	}

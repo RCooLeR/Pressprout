@@ -60,7 +60,7 @@ func (a *API) agentConsent(w http.ResponseWriter, r *http.Request, p access.Prin
 	writeJSON(w, 200, map[string]any{"kind": "agent", "account": p.Username, "review_context": remoteMCPReviewContext(session, pending.ID), "pending_id": pending.ID,
 		"client_name": client.Name, "client_id": client.ID, "metadata_document": oauthserver.IsClientIDMetadataURL(client.ID), "native": client.Native,
 		"redirect_uri": pending.RedirectURI, "redirect_host": host, "resource": pending.Resource, "requested_scopes": strings.Split(pending.RequestedScopes, " "),
-		"eligible_scopes": storage.AgentEligibleScopes(grant), "locale": p.Locale, "can_connect": p.Allows(access.Agents, p.Locale),
+		"eligible_scopes": storage.AgentEligibleScopes(grant), "locale": p.Locale, "can_connect": p.Access.Anywhere(access.Agents),
 		"connections_enabled": a.store.ModuleOn(r.Context(), builtinmodules.Agents), "lifetime_hours": settings.ConnectionLifetimeHours, "expires_at": pending.ExpiresAt})
 }
 
@@ -108,7 +108,7 @@ func (a *API) agentApprove(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) agentSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Agent settings require the settings capability.")
 		return
 	}

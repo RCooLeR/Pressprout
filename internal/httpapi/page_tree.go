@@ -20,7 +20,7 @@ import (
 // assignment does.
 
 func pageTreeReadable(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "Reading the page tree requires editorial access.")
 		return false
 	}
@@ -28,7 +28,7 @@ func pageTreeReadable(w http.ResponseWriter, p access.Principal) bool {
 }
 
 func pageTreeWritable(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Content, "") {
+	if !p.Access.Place(access.Content, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Changing the page tree or site sections requires content access for every language.")
 		return false
 	}
@@ -258,7 +258,7 @@ func (a *API) createSiteSection(w http.ResponseWriter, r *http.Request, p access
 	if !decode(w, r, &input, 8<<10) {
 		return
 	}
-	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Allows(access.Menus, "") {
+	if menuBindingChanged(storage.SiteSectionSettings{}, input.settings()) && !p.Access.Place(access.Menus, storage.Place{}) {
 		siteSectionMenuForbidden(w)
 		return
 	}
@@ -299,7 +299,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 			return
 		}
 		before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Allows(access.Menus, "") {
+		if menuBindingChanged(before, storage.SiteSectionSettings{}) && !p.Access.Place(access.Menus, storage.Place{}) {
 			siteSectionMenuForbidden(w)
 			return
 		}
@@ -322,7 +322,7 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 		return
 	}
 	before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-	if menuBindingChanged(before, input.settings()) && !p.Allows(access.Menus, "") {
+	if menuBindingChanged(before, input.settings()) && !p.Access.Place(access.Menus, storage.Place{}) {
 		siteSectionMenuForbidden(w)
 		return
 	}

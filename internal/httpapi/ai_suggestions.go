@@ -28,7 +28,7 @@ type TextAssistant interface {
 }
 
 func (a *API) canUseAssistant(p access.Principal) bool {
-	return a.textAssistant != nil && p.Allows(access.Content, p.Locale)
+	return a.textAssistant != nil && p.Access.Anywhere(access.Content)
 }
 
 // All editorial text tools use the same two slots. Reserve one before loading a
@@ -92,7 +92,7 @@ func (a *API) assistantDraft(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return status, false
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
 		problem(w, http.StatusForbidden, "forbidden", "Draft editing access is required.")
 		return status, false
 	}

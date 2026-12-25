@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/modules"
 )
 
@@ -20,7 +21,7 @@ func (a *API) moduleBlockTargets(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this source draft.")
 		return
 	}
@@ -87,7 +88,7 @@ func (a *API) moduleBlockTargets(w http.ResponseWriter, r *http.Request, p acces
 	if !ok {
 		return
 	}
-	if fresh.Locale != status.Locale || !current.Allows(access.Content, fresh.Locale) || !current.Allows(access.Settings, "") {
+	if fresh.Locale != status.Locale || !current.Access.Item(access.Content, storage.Target{Locale: fresh.Locale}) || !current.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit and browse this source draft.")
 		return
 	}

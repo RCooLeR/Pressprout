@@ -14,7 +14,7 @@ import (
 )
 
 func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.SEO, "") {
+	if !p.Access.Place(access.SEO, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
@@ -46,7 +46,7 @@ func (a *API) notFoundReport(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) notFoundReportCSV(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.SEO, "") {
+	if !p.Access.Place(access.SEO, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "The 404 report requires an operator grant.")
 		return
 	}
