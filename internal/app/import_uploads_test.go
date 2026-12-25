@@ -139,7 +139,7 @@ func TestWordPressUploadsCLIContract(t *testing.T) {
 	file := filepath.Join(uploads, "2025", "cover.png")
 	check(os.Mkdir(filepath.Dir(file), 0700))
 	var original bytes.Buffer
-	check(png.Encode(&original, image.NewRGBA(image.Rect(0, 0, 2, 3))))
+	check(png.Encode(&original, image.NewGray(image.Rect(0, 0, 2, 3))))
 	check(os.WriteFile(file, original.Bytes(), 0600))
 	inventory("available", nil)
 	version := apply("created", "imported", nil).VersionID

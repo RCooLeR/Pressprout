@@ -40,7 +40,7 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		article, version, preset, variant, svg, ok := parseArticleImage(r.URL.EscapedPath(), prefix)
+		article, version, preset, variant, mediaType, ok := parseArticleImage(r.URL.EscapedPath(), prefix)
 		if !ok || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.NotFound(w, r)
 			return
@@ -64,7 +64,11 @@ func articleImageHandlerUsing(site, host uuid.UUID, dir, prefix string, lookup f
 		}
 		// Each URL has one representation: the suffix must name the approved
 		// format, and an SVG rendition has no derived sizes.
-		if svg != (file.MediaType == content.SVGRendition) {
+		approvedType := file.MediaType
+		if approvedType == "" {
+			approvedType = content.JPEGRendition
+		}
+		if mediaType != approvedType || (variant && approvedType == content.SVGRendition) {
 			http.NotFound(w, r)
 			return
 		}

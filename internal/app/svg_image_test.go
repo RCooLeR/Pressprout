@@ -60,8 +60,8 @@ func TestSVGImagePublicationContract(t *testing.T) {
 		}
 		return version
 	}
-	cover := importSVG("cover.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400" onload="alert(1)"><script>alert(2)</script>`+
-		`<rect width="1600" height="400" fill="#174d5b"/><text x="40" y="80" font-family="Segoe UI, Arial, sans-serif">Cover text</text></svg>`)
+	cover := importSVG("cover.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="800" onload="alert(1)"><script>alert(2)</script>`+
+		`<rect width="3200" height="800" fill="#174d5b"/><text x="40" y="80" font-family="Segoe UI, Arial, sans-serif">Cover text</text></svg>`)
 	diagram := importSVG("diagram.svg", `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 996 243">`+
 		`<image xlink:href="https://tracker.example/p.png" width="1" height="1"/><text x="10" y="20">Diagram text</text></svg>`)
 	check(downloads.PrepareFeaturedImage(ctx, dir, store, site, cover.ID))
@@ -89,7 +89,7 @@ func TestSVGImagePublicationContract(t *testing.T) {
 	}
 	html := request(route, http.StatusOK).Body.String()
 	for _, want := range []string{
-		`<img src="` + coverPath + `" alt="" width="1280" height="320"`,
+		`<img src="` + coverPath + `" alt="" width="2560" height="640"`,
 		`src="` + figurePath + `"`, `alt="Backup sequence" width="996" height="243"`,
 		`"image":"` + origin + coverPath + `"`,
 		`<meta name="twitter:card" content="summary">`,

@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 390
+const coreSchemaVersion = 392
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -388,6 +388,28 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "external_redirects", migration.sql)
 	case 390:
 		return migrationTableApplied(ctx, db, "external_redirect_audit", migration.sql)
+	case 391, 392:
+		// MariaDB's MODIFY is repeatable. MySQL replaces a named check.
+		if strings.Contains(migration.sql, "MODIFY COLUMN") {
+			return false, nil
+		}
+		name := "public_featured_media_media_type"
+		if version == 392 {
+			name = "public_inline_media_media_type"
+		}
+		var check string
+		err := db.QueryRowContext(ctx, `SELECT CHECK_CLAUSE FROM information_schema.check_constraints
+			WHERE constraint_schema=DATABASE() AND constraint_name=?`, name).Scan(&check)
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		if normalizedCheck(mysqlCatalogCheck(check)) != normalizedCheck("media_type IN ('image/jpeg', 'image/webp', 'image/svg+xml')") {
+			return false, fmt.Errorf("unexpected definition of %s", name)
+		}
+		return true, nil
 	default:
 		return false, nil
 	}
@@ -502,8 +524,10 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 		"agent_connections WHERE revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(6) AND expires_at > DATE_ADD(approved_at, INTERVAL 8 HOUR)",
 		"set the agent connection lifetime to eight hours before downgrading"},
 	// Older binaries serve every rendition as a JPEG.
-	"-- require_no_svg_featured_renditions": {"public_featured_media WRITE", "public_featured_media WHERE media_type<>'image/jpeg'", "withdraw SVG cover renditions before downgrading"},
-	"-- require_no_svg_inline_renditions":   {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
+	"-- require_no_svg_featured_renditions":  {"public_featured_media WRITE", "public_featured_media WHERE media_type<>'image/jpeg'", "withdraw SVG cover renditions before downgrading"},
+	"-- require_no_svg_inline_renditions":    {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
+	"-- require_no_webp_featured_renditions": {"public_featured_media WRITE", "public_featured_media WHERE media_type='image/webp'", "withdraw WebP cover renditions before downgrading"},
+	"-- require_no_webp_inline_renditions":   {"public_inline_media WRITE", "public_inline_media WHERE media_type='image/webp'", "withdraw WebP inline renditions before downgrading"},
 	"-- require_no_public_videos":           {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
 	"-- require_no_video_companions":        {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
 }

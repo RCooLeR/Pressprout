@@ -3,7 +3,10 @@ package app
 import (
 	"bytes"
 	"fmt"
+	"image"
+	"image/color"
 	"image/jpeg"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -117,4 +120,42 @@ func TestResponsiveImagesHTTPContract(t *testing.T) {
 	_, err = store.SetSiteSEOSettings(ctx, site, seo.Version, content.SiteSEO{})
 	must(err)
 	request(handler, siteImage, tags[siteImage], 404)
+
+	// A transparent PNG produces a lossless WebP rendition with .webp responsive variants.
+	alphaImg := image.NewNRGBA(image.Rect(0, 0, 2000, 1000))
+	for y := 0; y < 1000; y++ {
+		for x := 0; x < 1000; x++ {
+			alphaImg.SetNRGBA(x, y, color.NRGBA{R: 40, G: 130, B: 210, A: 255})
+		}
+	}
+	var alphaPNG bytes.Buffer
+	must(png.Encode(&alphaPNG, alphaImg))
+	logo, err := downloads.Import(ctx, dir, store, site, uuid.Nil, "transparent-logo.png", "", &alphaPNG)
+	must(err)
+	must(downloads.PrepareFeaturedImage(ctx, dir, store, site, logo.ID))
+	status, err = store.ContentStatus(ctx, site, draft.ContentID)
+	must(err)
+	withLogo, err := store.SaveDraft(ctx, storage.SaveDraftInput{ContentID: draft.ContentID, TypeID: kind, EditorID: actor, ExpectedVersion: status.Version, Title: draft.Title, Slug: draft.Slug, Body: []byte("[]"), FeaturedImageVersionID: &logo.ID})
+	must(err)
+	publish(withLogo)
+	webpApproved := content.FeaturedImagePath(draft.ContentID, logo.ID, content.WebPRendition)
+	webpSmall := strings.TrimSuffix(webpApproved, ".webp") + "/small.webp"
+	webpXLarge := strings.TrimSuffix(webpApproved, ".webp") + "/xlarge.webp"
+	request(handler, content.FeaturedImagePath(draft.ContentID, logo.ID, content.JPEGRendition), "", 404)
+	gotWebP := request(handler, webpSmall, "", 200)
+	if gotWebP.Header().Get("Content-Type") != content.WebPRendition {
+		t.Fatalf("small.webp content-type = %q", gotWebP.Header().Get("Content-Type"))
+	}
+	decodedWebP, fmtName, err := image.Decode(bytes.NewReader(gotWebP.Body.Bytes()))
+	must(err)
+	if fmtName != "webp" || decodedWebP.Bounds().Dx() != 320 || decodedWebP.Bounds().Dy() != 160 {
+		t.Fatalf("small.webp decoded = %q %v", fmtName, decodedWebP.Bounds())
+	}
+	if _, _, _, a := decodedWebP.At(300, 80).RGBA(); a != 0 {
+		t.Fatalf("small.webp lost transparency: alpha=%d", a)
+	}
+	gotXL := request(handler, webpXLarge, "", 200)
+	if gotXL.Header().Get("X-Pressprout-Image-Width") != "1920" {
+		t.Fatalf("xlarge.webp width = %q", gotXL.Header().Get("X-Pressprout-Image-Width"))
+	}
 }

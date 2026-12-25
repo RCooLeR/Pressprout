@@ -25,7 +25,7 @@ const featuredSourceMarker = "private bytes after PNG end"
 func importTestCover(t *testing.T, ctx context.Context, store *storage.Store, dir string, site, fileID uuid.UUID, width, height int) storage.PrivateFileVersion {
 	t.Helper()
 	var pngBytes bytes.Buffer
-	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, width, height))); err != nil {
+	if err := png.Encode(&pngBytes, image.NewGray(image.Rect(0, 0, width, height))); err != nil {
 		t.Fatal(err)
 	}
 	pngBytes.WriteString(featuredSourceMarker)
@@ -74,7 +74,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 		return w
 	}
 	check(first.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: kind, Namespace: "featured", Key: "guide", Label: "Guide"}))
-	original := importTestCover(t, ctx, first, dir, site, uuid.Nil, 1600, 400)
+	original := importTestCover(t, ctx, first, dir, site, uuid.Nil, 3200, 800)
 	check(downloads.PrepareFeaturedImage(ctx, dir, first, site, original.ID))
 	draft, err := first.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: actor, EditorID: actor,
 		Locale: "en", Title: "Publication cover", Slug: "cover-contract", Body: []byte("[]"), FeaturedImageVersionID: &original.ID})
@@ -92,7 +92,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 	image := request(firstSite, imagePath, "", http.StatusOK)
 	imageTag := image.Header().Get("ETag")
 	jpegSize, err := jpeg.DecodeConfig(bytes.NewReader(image.Body.Bytes()))
-	if err != nil || jpegSize.Width != 1280 || jpegSize.Height != 320 || imageTag == "" ||
+	if err != nil || jpegSize.Width != 2560 || jpegSize.Height != 640 || imageTag == "" ||
 		image.Header().Get("Content-Type") != "image/jpeg" || bytes.Contains(image.Body.Bytes(), []byte(featuredSourceMarker)) {
 		t.Fatalf("public rendition did not return the resized JPEG: %+v, %v", jpegSize, err)
 	}
@@ -113,8 +113,8 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 		}
 		return tag
 	}
-	firstTag := assertCoverLinks(request(firstSite, route, "", http.StatusOK), imagePath, 1280, 320)
-	secondTag := assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 1280, 320)
+	firstTag := assertCoverLinks(request(firstSite, route, "", http.StatusOK), imagePath, 2560, 640)
+	secondTag := assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 2560, 640)
 
 	check(second.SetFeaturedRendition(ctx, site, original.ID, nil))
 	for _, entry := range []struct {
@@ -128,7 +128,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 		}
 	}
 	check(downloads.PrepareFeaturedImage(ctx, dir, first, site, original.ID))
-	assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 1280, 320)
+	assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 2560, 640)
 
 	replacement := importTestCover(t, ctx, first, dir, site, original.FileID, 20, 10)
 	check(downloads.PrepareFeaturedImage(ctx, dir, first, site, replacement.ID))
@@ -140,7 +140,7 @@ func TestFeaturedImagePublicationContract(t *testing.T) {
 	replacementPath := content.FeaturedImagePath(draft.ContentID, replacement.ID, content.JPEGRendition)
 	request(secondSite, replacementPath, "", http.StatusNotFound)
 	request(secondSite, imagePath, imageTag, http.StatusNotModified)
-	assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 1280, 320)
+	assertCoverLinks(request(secondSite, route, "", http.StatusOK), imagePath, 2560, 640)
 	publish(edit.Revision, edit.Version)
 	request(firstSite, imagePath, imageTag, http.StatusNotFound)
 	newImage := request(firstSite, replacementPath, "", http.StatusOK)

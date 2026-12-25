@@ -17,6 +17,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/HugoSmits86/nativewebp"
 	"github.com/RCooLeR/kit/imagevariant"
 	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
@@ -234,5 +235,76 @@ func TestImageVariantHTTPRechecksLiveEligibilityAfterGeneration(t *testing.T) {
 				t.Fatalf("warm cache bypassed current state: %d", again.Code)
 			}
 		})
+	}
+}
+
+func TestImageVariantHTTPWebPAndSiteSEOConversion(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewNRGBA(image.Rect(0, 0, 2000, 1000))
+	for y := 0; y < 1000; y++ {
+		for x := 0; x < 1000; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: 10, G: 180, B: 60, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := nativewebp.Encode(&encoded, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(encoded.Bytes())
+	source := storage.FeaturedRendition{
+		Checksum:  hex.EncodeToString(digest[:]),
+		Size:      int64(encoded.Len()),
+		Width:     2000,
+		Height:    1000,
+		MediaType: content.WebPRendition,
+	}
+	if err := os.WriteFile(filepath.Join(dir, source.Checksum), encoded.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	site, host, article, version := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	cache := variantTestCache()
+	handler := articleImageHandlerUsing(site, host, dir, content.FeaturedImagePrefix, func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error) {
+		return source, nil
+	}, cache)
+
+	// Exact suffix match required: .jpg returns 404 for a WebP rendition.
+	if got := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+".jpg", "", ""); got.Code != 404 {
+		t.Fatalf(".jpg on WebP rendition = %d, want 404", got.Code)
+	}
+	if got := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+"/small.jpg", "", ""); got.Code != 404 {
+		t.Fatalf("/small.jpg on WebP rendition = %d, want 404", got.Code)
+	}
+
+	// Approved .webp and xlarge/small .webp variants preserve format and alpha.
+	approved := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+".webp", "", "")
+	if approved.Code != 200 || approved.Header().Get("Content-Type") != content.WebPRendition {
+		t.Fatalf("approved .webp = %d %q", approved.Code, approved.Header().Get("Content-Type"))
+	}
+	small := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+"/small.webp", "", "")
+	if small.Code != 200 || small.Header().Get("Content-Type") != content.WebPRendition || small.Header().Get("X-Pressprout-Image-Width") != "320" {
+		t.Fatalf("small.webp = %d %q width=%s", small.Code, small.Header().Get("Content-Type"), small.Header().Get("X-Pressprout-Image-Width"))
+	}
+	decoded, format, err := image.Decode(bytes.NewReader(small.Body.Bytes()))
+	if err != nil || format != "webp" || decoded.Bounds().Dx() != 320 || decoded.Bounds().Dy() != 160 {
+		t.Fatalf("decoded small.webp = %q %v err=%v", format, decoded.Bounds(), err)
+	}
+	if _, _, _, a := decoded.At(300, 80).RGBA(); a != 0 {
+		t.Fatalf("small.webp lost transparency: alpha=%d", a)
+	}
+	xlarge := variantRequest(handler, "GET", content.FeaturedImagePrefix+article.String()+"/"+version.String()+"/xlarge.webp", "", "")
+	if xlarge.Code != 200 || xlarge.Header().Get("X-Pressprout-Image-Width") != "1920" || xlarge.Header().Get("X-Pressprout-Image-Height") != "960" {
+		t.Fatalf("xlarge.webp = %d %sx%s", xlarge.Code, xlarge.Header().Get("X-Pressprout-Image-Width"), xlarge.Header().Get("X-Pressprout-Image-Height"))
+	}
+
+	// Site SEO image handler converts a WebP cover/logo to valid JPEG for social crawlers.
+	seoHandler := siteImageHandler(site, dir, func(context.Context, uuid.UUID, uuid.UUID) (storage.FeaturedRendition, error) {
+		return source, nil
+	}, cache)
+	seoFull := variantRequest(seoHandler, "GET", content.SiteImagePath(version.String()), "", "")
+	if seoFull.Code != 200 || seoFull.Header().Get("Content-Type") != content.JPEGRendition {
+		t.Fatalf("site SEO JPEG from WebP = %d %q", seoFull.Code, seoFull.Header().Get("Content-Type"))
+	}
+	if cfg, err := jpeg.DecodeConfig(bytes.NewReader(seoFull.Body.Bytes())); err != nil || cfg.Width != 2000 || cfg.Height != 1000 {
+		t.Fatalf("site SEO JPEG decode = %+v err=%v", cfg, err)
 	}
 }

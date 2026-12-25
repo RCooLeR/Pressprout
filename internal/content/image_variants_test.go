@@ -50,8 +50,42 @@ func TestImageCandidatesNeverInferExternalOrPrivatePlacement(t *testing.T) {
 			t.Fatal("native placement missing candidates")
 		}
 	}
-	if len(PublicImageVariants(base, 1281, 720)) != 0 || len(PublicImageVariants(base, 0, 10)) != 0 {
+	if len(PublicImageVariants(base, 2561, 720)) != 0 || len(PublicImageVariants(base, 0, 10)) != 0 {
 		t.Fatal("unbounded source dimensions accepted")
+	}
+}
+
+func TestHighResAndWebPImageVariants(t *testing.T) {
+	article, version := uuid.New(), uuid.New()
+	jpgBase := FeaturedImagePath(article, version, JPEGRendition)
+	gotJPG := PublicImageVariants(jpgBase, 2560, 1440)
+	wantJPG := []ImageVariant{
+		{"small", strings.TrimSuffix(jpgBase, ".jpg") + "/small.jpg", 320, 180},
+		{"medium", strings.TrimSuffix(jpgBase, ".jpg") + "/medium.jpg", 640, 360},
+		{"large", strings.TrimSuffix(jpgBase, ".jpg") + "/large.jpg", 960, 540},
+		{"xlarge", strings.TrimSuffix(jpgBase, ".jpg") + "/xlarge.jpg", 1920, 1080},
+		{"approved", jpgBase, 2560, 1440},
+	}
+	if !reflect.DeepEqual(gotJPG, wantJPG) {
+		t.Fatalf("2560x1440 JPEG candidates = %#v, want %#v", gotJPG, wantJPG)
+	}
+	webpBase := InlineImagePath(article, version, WebPRendition)
+	if !strings.HasSuffix(webpBase, "/"+version.String()+".webp") || !IsWebPRenditionURL(webpBase) {
+		t.Fatalf("WebP rendition path %q", webpBase)
+	}
+	gotWebP := PublicImageVariants(webpBase, 2560, 1440)
+	wantWebP := []ImageVariant{
+		{"small", strings.TrimSuffix(webpBase, ".webp") + "/small.webp", 320, 180},
+		{"medium", strings.TrimSuffix(webpBase, ".webp") + "/medium.webp", 640, 360},
+		{"large", strings.TrimSuffix(webpBase, ".webp") + "/large.webp", 960, 540},
+		{"xlarge", strings.TrimSuffix(webpBase, ".webp") + "/xlarge.webp", 1920, 1080},
+		{"approved", webpBase, 2560, 1440},
+	}
+	if !reflect.DeepEqual(gotWebP, wantWebP) {
+		t.Fatalf("2560x1440 WebP candidates = %#v, want %#v", gotWebP, wantWebP)
+	}
+	if len(PublicImageVariants(SiteImagePrefix+version.String()+".webp", 640, 360)) != 0 {
+		t.Fatal("site SEO image accepted .webp URL")
 	}
 }
 

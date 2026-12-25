@@ -171,7 +171,7 @@ func parseVideoPath(path string) (article, video, companion uuid.UUID, suffix st
 	}
 	parts := strings.Split(rest[:dot], "/")
 	suffix = rest[dot:]
-	companions := suffix == ".jpg" || suffix == ".svg" || suffix == ".vtt"
+	companions := suffix == ".jpg" || suffix == ".webp" || suffix == ".svg" || suffix == ".vtt"
 	if !(len(parts) == 2 && suffix == ".mp4") && !(len(parts) == 3 && companions) {
 		return
 	}
