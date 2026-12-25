@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/HugoSmits86/nativewebp"
 	"github.com/google/uuid"
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -22,7 +23,7 @@ import (
 )
 
 const (
-	featuredMaxEdge   = 1280
+	featuredMaxEdge   = 2560
 	featuredMaxPixels = 24_000_000
 )
 
@@ -65,17 +66,17 @@ func prepareImage(ctx context.Context, dir string, store *storage.Store, site, v
 		return err
 	}
 	defer root.Close()
-	jpg, width, height, err := privateImageJPEG(ctx, root, source, featuredMaxEdge)
+	data, width, height, mediaType, err := privateImageRendition(ctx, root, source, featuredMaxEdge)
 	// The decode slot covers verification and rendering, not staging or approval.
 	<-featuredDecodes
 	if err != nil {
 		return err
 	}
-	blob, err := stageBlob(ctx, root, "", bytes.NewReader(jpg))
+	blob, err := stageBlob(ctx, root, "", bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
-	return approve(ctx, site, version, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: width, Height: height, MediaType: content.JPEGRendition})
+	return approve(ctx, site, version, &storage.FeaturedRendition{Checksum: blob.Checksum, Size: blob.Size, Width: width, Height: height, MediaType: mediaType})
 }
 
 // admitImageDecode validates source metadata before reserving shared decoder
@@ -117,6 +118,28 @@ func acquireDecode(ctx context.Context, wait bool) error {
 	return nil
 }
 
+// privateImageRendition verifies and renders through the caller's already-open
+// root, choosing lossless WebP when the source has transparency and JPEG otherwise.
+func privateImageRendition(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, string, error) {
+	original, err := openBlob(root, source.Checksum, source.Size)
+	if err != nil {
+		return nil, 0, 0, "", err
+	}
+	defer original.Close()
+	// Verify the exact stored source before returning any derived bytes.
+	actual, err := readBlob(ctx, io.Discard, original, source.Size)
+	if err != nil {
+		return nil, 0, 0, "", err
+	}
+	if actual.Size != source.Size || actual.Checksum != source.Checksum || actual.ContentType != source.ContentType {
+		return nil, 0, 0, "", ErrBlobCorrupt
+	}
+	if _, err = original.Seek(0, io.SeekStart); err != nil {
+		return nil, 0, 0, "", err
+	}
+	return boundedImageRendition(ctx, original, maxEdge, true)
+}
+
 // privateImageJPEG verifies and renders through the caller's already-open root.
 // The caller holds decode admission and retains this root for any later staging.
 func privateImageJPEG(ctx context.Context, root *os.Root, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, error) {
@@ -146,44 +169,65 @@ func featuredJPEG(ctx context.Context, src io.ReadSeeker) ([]byte, int, int, err
 }
 
 func boundedImageJPEG(ctx context.Context, src io.ReadSeeker, maxEdge int) ([]byte, int, int, error) {
+	data, w, h, _, err := boundedImageRendition(ctx, src, maxEdge, false)
+	return data, w, h, err
+}
+
+func imageHasTransparency(img image.Image) bool {
+	if opaque, ok := img.(interface{ Opaque() bool }); ok && opaque.Opaque() {
+		return false
+	}
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			_, _, _, a := img.At(x, y).RGBA()
+			if a < 0xffff {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func boundedImageRendition(ctx context.Context, src io.ReadSeeker, maxEdge int, preserveAlphaWebP bool) ([]byte, int, int, string, error) {
 	stream := checkedReader{ctx, src}
 	cfg, format, err := image.DecodeConfig(stream)
 	if ctx.Err() != nil {
-		return nil, 0, 0, ctx.Err()
+		return nil, 0, 0, "", ctx.Err()
 	}
 	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > featuredMaxPixels/cfg.Height {
-		return nil, 0, 0, ErrFeaturedImageFormat
+		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
 	switch format {
 	case "jpeg", "png", "gif", "webp":
 	default:
-		return nil, 0, 0, ErrFeaturedImageFormat
+		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
 	if _, err = src.Seek(0, io.SeekStart); err != nil {
-		return nil, 0, 0, err
+		return nil, 0, 0, "", err
 	}
 	orientation := 1
 	if format == "jpeg" {
 		orientation = jpegOrientation(stream)
 		if err := ctx.Err(); err != nil {
-			return nil, 0, 0, err
+			return nil, 0, 0, "", err
 		}
 		if _, err = src.Seek(0, io.SeekStart); err != nil {
-			return nil, 0, 0, err
+			return nil, 0, 0, "", err
 		}
 	}
 	pixels, decoded, err := image.Decode(stream)
 	if ctx.Err() != nil {
-		return nil, 0, 0, ctx.Err()
+		return nil, 0, 0, "", ctx.Err()
 	}
 	if err != nil || format != decoded {
-		return nil, 0, 0, ErrFeaturedImageFormat
+		return nil, 0, 0, "", ErrFeaturedImageFormat
 	}
 	w, h := cfg.Width, cfg.Height
 	canvas := image.Rect(0, 0, w, h)
 	if bounds := pixels.Bounds(); bounds != canvas {
 		if format != "gif" || bounds.Empty() || !bounds.In(canvas) {
-			return nil, 0, 0, ErrFeaturedImageFormat
+			return nil, 0, 0, "", ErrFeaturedImageFormat
 		}
 		pixels = featuredGIFScreen{Image: pixels, screen: canvas}
 	}
@@ -191,24 +235,39 @@ func boundedImageJPEG(ctx context.Context, src io.ReadSeeker, maxEdge int) ([]by
 		w = max(1, int(int64(w)*int64(maxEdge)/int64(edge)))
 		h = max(1, int(int64(h)*int64(maxEdge)/int64(edge)))
 	}
+	if preserveAlphaWebP && format != "jpeg" && imageHasTransparency(pixels) {
+		dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Src, nil)
+		if err := ctx.Err(); err != nil {
+			return nil, 0, 0, "", err
+		}
+		var out bytes.Buffer
+		if err := nativewebp.Encode(&out, dst, nil); err != nil {
+			return nil, 0, 0, "", err
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, 0, 0, "", err
+		}
+		return out.Bytes(), dst.Bounds().Dx(), dst.Bounds().Dy(), content.WebPRendition, nil
+	}
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
 	xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Over, nil)
 	if orientation != 1 {
 		dst, err = orientFeaturedPixels(ctx, dst, orientation)
 		if err != nil {
-			return nil, 0, 0, err
+			return nil, 0, 0, "", err
 		}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, 0, 0, err
+		return nil, 0, 0, "", err
 	}
 	var out bytes.Buffer
 	if err := jpeg.Encode(&out, dst, &jpeg.Options{Quality: 82}); err != nil {
-		return nil, 0, 0, err
+		return nil, 0, 0, "", err
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, 0, 0, err
+		return nil, 0, 0, "", err
 	}
-	return out.Bytes(), dst.Bounds().Dx(), dst.Bounds().Dy(), nil
+	return out.Bytes(), dst.Bounds().Dx(), dst.Bounds().Dy(), content.JPEGRendition, nil
 }

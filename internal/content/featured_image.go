@@ -12,19 +12,25 @@ const FeaturedImagePrefix = "/_media/featured/"
 const InlineImagePrefix = "/_media/inline/"
 const GalleryImagePrefix = "/_media/gallery/"
 
-// A public rendition is a re-encoded JPEG or, for an SVG original, a
-// sanitized SVG. The URL suffix names the format.
+// A public rendition is a re-encoded JPEG, a lossless WebP when a raster
+// original has transparency, or a sanitized SVG for an SVG original. The URL
+// suffix names the format.
 const (
 	JPEGRendition = "image/jpeg"
+	WebPRendition = "image/webp"
 	SVGRendition  = "image/svg+xml"
 )
 
 // RenditionSuffix is the file suffix of a rendition's public URL.
 func RenditionSuffix(mediaType string) string {
-	if mediaType == SVGRendition {
+	switch mediaType {
+	case SVGRendition:
 		return ".svg"
+	case WebPRendition:
+		return ".webp"
+	default:
+		return ".jpg"
 	}
-	return ".jpg"
 }
 
 // IsSVGRenditionURL reports whether a rendition URL names a sanitized SVG.
@@ -32,6 +38,12 @@ func RenditionSuffix(mediaType string) string {
 func IsSVGRenditionURL(raw string) bool {
 	path, _, _ := strings.Cut(raw, "?")
 	return strings.HasSuffix(path, ".svg")
+}
+
+// IsWebPRenditionURL reports whether a rendition URL names a lossless WebP rendition.
+func IsWebPRenditionURL(raw string) bool {
+	path, _, _ := strings.Cut(raw, "?")
+	return strings.HasSuffix(path, ".webp")
 }
 
 // Including the owning article in the URL lets delivery check that exact

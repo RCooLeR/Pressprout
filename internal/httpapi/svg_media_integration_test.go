@@ -56,11 +56,11 @@ func TestSVGMediaHTTPContract(t *testing.T) {
 	}
 	const hostile = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- Generator: an editor; author path C:\Users\someone -->
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="400" onload="alert(1)">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3200" height="800" onload="alert(1)">
 <script>alert(document.cookie)</script>
 <image href="https://tracker.example/pixel.png" width="1" height="1"/>
 <a xlink:href="javascript:alert(2)"><text x="20" y="40" font-family="Segoe UI, Arial, sans-serif">Grid backup</text></a>
-<rect width="1600" height="400" fill="#174d5b" style="fill:url(https://tracker.example/x)"/>
+<rect width="3200" height="800" fill="#174d5b" style="fill:url(https://tracker.example/x)"/>
 </svg>`
 	drawing := importFile("cover.svg", hostile)
 	if drawing.ContentType != content.SVGRendition {
@@ -92,7 +92,7 @@ func TestSVGMediaHTTPContract(t *testing.T) {
 	// The operator reviews exactly what approval would publish, at preview size.
 	preview := request(http.MethodGet, versionPath+drawing.ID.String()+"/preview", operator, "", nil, 200)
 	svgHeaders(t, preview.Header())
-	if out := clean(t, preview.Body.Bytes()); !strings.HasPrefix(out, `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 1600 400"`) {
+	if out := clean(t, preview.Body.Bytes()); !strings.HasPrefix(out, `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 3200 800"`) {
 		t.Fatalf("preview size:\n%s", out)
 	}
 	request(http.MethodGet, versionPath+drawing.ID.String()+"/preview", editor, "", nil, 403)
@@ -134,7 +134,7 @@ func TestSVGMediaHTTPContract(t *testing.T) {
 	for _, token := range []string{operator, editor} {
 		res := request(http.MethodGet, thumbnail, token, "", nil, 200)
 		svgHeaders(t, res.Header())
-		if out := clean(t, res.Body.Bytes()); !strings.HasPrefix(out, `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1600 400"`) {
+		if out := clean(t, res.Body.Bytes()); !strings.HasPrefix(out, `<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="640" viewBox="0 0 3200 800"`) {
 			t.Fatalf("thumbnail size:\n%s", out)
 		}
 	}

@@ -1,20 +1,21 @@
 # Responsive approved images
 
-Pressprout can derive smaller JPEGs on demand from an operator-approved public rendition. It uses the approved, oriented pixels; it does not expose or transform the private original through these routes.
+Pressprout can derive smaller images on demand from an operator-approved public rendition. It uses the approved, oriented pixels; it does not expose or transform the private original through these routes.
 
 ## Presets
 
 | Name | Maximum width | Maximum height | JPEG quality |
 | --- | --- | --- | --- |
-| small | 320 | 1280 | 82 |
-| medium | 640 | 1280 | 82 |
-| large | 960 | 1280 | 82 |
+| small | 320 | 2560 | 82 |
+| medium | 640 | 2560 | 82 |
+| large | 960 | 2560 | 82 |
+| xlarge | 1920 | 2560 | 82 |
 
-Each recipe contains the image without cropping or upscaling and reports its actual dimensions. Portrait images can reach the height bound before the width bound. JPEG is the only output format; Accept does not select WebP or AVIF. A fresh JPEG encode strips source metadata and is lossy.
+Each recipe contains the image without cropping or upscaling and reports its actual dimensions. Portrait images can reach the height bound before the width bound. Opaque raster originals produce JPEG renditions and `.jpg` variants; raster originals with transparency (PNG, GIF, or WebP with non-opaque pixels) produce lossless WebP renditions and `.webp` variants so transparency is preserved. `Accept` negotiation does not change a URL's format. A fresh encode strips source metadata.
 
-Approval accepts JPEG, PNG, GIF and WebP, strips metadata and produces a public JPEG with a maximum edge of 1280. Preview and approval correct EXIF orientation only for JPEG originals. For other formats, rotate the pixels before upload so the image displays upright without metadata. Presets operate on that JPEG. Inline and gallery approval remains separate from featured and site-SEO approval. Site SEO requires a public JPEG rendition for the default social image and organization logo. An SVG original's rendition is a sanitized SVG at `{version-id}.svg` ([SVG renditions](storage.md#svg-renditions)); it has no presets, its candidate list holds only the approved URL, and every preset URL for it returns 404.
+Approval accepts JPEG, PNG, GIF and WebP, strips metadata and produces a public JPEG (when opaque) or lossless WebP (when transparent) with a maximum edge of 2560. Preview and approval correct EXIF orientation only for JPEG originals. For other formats, rotate the pixels before upload so the image displays upright without metadata. Presets operate on that approved rendition. Inline and gallery approval remains separate from featured and site-SEO approval. Site SEO accepts raster cover renditions (JPEG or WebP) and serves JPEG at `/_media/site/{version-id}.jpg` for social-crawler compatibility. An SVG original's rendition is a sanitized SVG at `{version-id}.svg` ([SVG renditions](storage.md#svg-renditions)); it has no presets, its candidate list holds only the approved URL, and every preset URL for it returns 404.
 
-For example, a 1280 × 640 approved cover has 320 × 160, 640 × 320 and 960 × 480 variants. A 100 × 50 image has no smaller advertised candidate. Candidate lists include the existing approved URL as the final width and omit duplicate widths.
+For example, a 2560 × 1440 approved cover has 320 × 180 (`small`), 640 × 360 (`medium`), 960 × 540 (`large`), 1920 × 1080 (`xlarge`), and 2560 × 1440 (`approved`) variants. A 100 × 50 image has no smaller advertised candidate. Candidate lists include the existing approved URL as the final width and omit duplicate widths.
 
 ## URLs and authority
 
@@ -55,6 +56,6 @@ Variants use a process-local LRU with at most 128 entries and 32 MiB of encoded 
 
 Generation shares the existing two decode slots with approval and private-preview preparation. A generation has its own five-second deadline; one request cancelling does not cancel other waiters. Once the last waiter leaves, the generation is cancelled. Go's synchronous decoder and scaler cannot be interrupted mid-computation, so the slot stays owned until they return. Request waits are bounded; socket write deadlines depend on the host response-writer/server support.
 
-Input and output are each limited to 8 MiB, and approved dimensions to 1280 × 1280. Before a warm hit or 304, the exact approved blob must still exist as a regular file with the recorded size. New generation also verifies its complete digest and JPEG dimensions before decoding.
+Input and output are each limited to 16 MiB, and approved dimensions to 2560 × 2560. Before a warm hit or 304, the exact approved blob must still exist as a regular file with the recorded size. New generation also verifies its complete digest and image dimensions before decoding.
 
 There is no persisted variant cache, failed-result cache, background retry or new database table. A failed or overloaded request returns 503; a later request can try again. Restarting drops derivatives and regenerates them when requested. Operators must back up and restore the existing authoritative SQL approval/publication state and private blob store. The normal artifact verifier checks the approved rendition blobs. Restored variants need no cache files, and a warm cache cannot hide a missing restored source.

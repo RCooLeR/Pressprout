@@ -22,12 +22,15 @@ const SVGContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline';
 // caching and authorization headers themselves.
 func setRenditionHeaders(h http.Header, rendition storage.FeaturedRendition) {
 	h.Set("X-Content-Type-Options", "nosniff")
-	if rendition.MediaType == content.SVGRendition {
+	switch rendition.MediaType {
+	case content.SVGRendition:
 		h.Set("Content-Type", content.SVGRendition)
 		h.Set("Content-Security-Policy", SVGContentSecurityPolicy)
-		return
+	case content.WebPRendition:
+		h.Set("Content-Type", content.WebPRendition)
+	default:
+		h.Set("Content-Type", content.JPEGRendition)
 	}
-	h.Set("Content-Type", content.JPEGRendition)
 }
 
 // prepareSVG sanitizes an SVG original into its rendition. The original stays

@@ -47,14 +47,14 @@ func TestFeaturedImageOrientationTransforms(t *testing.T) {
 }
 
 func TestFeaturedJPEGEXIF(t *testing.T) {
-	src := image.NewGray(image.Rect(0, 0, 1400, 700))
+	src := image.NewGray(image.Rect(0, 0, 2800, 1400))
 	fill := func(bounds image.Rectangle, gray uint8) {
 		draw.Draw(src, bounds, image.NewUniform(color.Gray{Y: gray}), image.Point{}, draw.Src)
 	}
-	fill(image.Rect(0, 0, 700, 350), 40)
-	fill(image.Rect(700, 0, 1400, 350), 90)
-	fill(image.Rect(0, 350, 700, 700), 160)
-	fill(image.Rect(700, 350, 1400, 700), 220)
+	fill(image.Rect(0, 0, 1400, 700), 40)
+	fill(image.Rect(1400, 0, 2800, 700), 90)
+	fill(image.Rect(0, 700, 1400, 1400), 160)
+	fill(image.Rect(1400, 700, 2800, 1400), 220)
 	var original bytes.Buffer
 	if err := jpeg.Encode(&original, src, nil); err != nil {
 		t.Fatal(err)
@@ -65,11 +65,11 @@ func TestFeaturedJPEGEXIF(t *testing.T) {
 		wantDimensions image.Point
 		wantCorners    [4]uint8
 	}{
-		{"missing", nil, image.Pt(1280, 640), [4]uint8{40, 90, 160, 220}},
-		{"rotated", testFeaturedEXIF(binary.LittleEndian, 6, 8), image.Pt(640, 1280), [4]uint8{160, 40, 220, 90}},
-		{"mirrored", testFeaturedEXIF(binary.BigEndian, 2, 8), image.Pt(1280, 640), [4]uint8{90, 40, 220, 160}},
-		{"invalid offset", testFeaturedEXIF(binary.LittleEndian, 6, ^uint32(0)), image.Pt(1280, 640), [4]uint8{40, 90, 160, 220}},
-		{"invalid value", testFeaturedEXIF(binary.BigEndian, 9, 8), image.Pt(1280, 640), [4]uint8{40, 90, 160, 220}},
+		{"missing", nil, image.Pt(2560, 1280), [4]uint8{40, 90, 160, 220}},
+		{"rotated", testFeaturedEXIF(binary.LittleEndian, 6, 8), image.Pt(1280, 2560), [4]uint8{160, 40, 220, 90}},
+		{"mirrored", testFeaturedEXIF(binary.BigEndian, 2, 8), image.Pt(2560, 1280), [4]uint8{90, 40, 220, 160}},
+		{"invalid offset", testFeaturedEXIF(binary.LittleEndian, 6, ^uint32(0)), image.Pt(2560, 1280), [4]uint8{40, 90, 160, 220}},
+		{"invalid value", testFeaturedEXIF(binary.BigEndian, 9, 8), image.Pt(2560, 1280), [4]uint8{40, 90, 160, 220}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := original.Bytes()

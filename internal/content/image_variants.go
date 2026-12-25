@@ -18,9 +18,10 @@ type ImagePreset struct {
 
 func ImagePresets() []ImagePreset {
 	return []ImagePreset{
-		{Name: "small", Recipe: imagevariant.Recipe{MaxWidth: 320, MaxHeight: 1280, Quality: 82}},
-		{Name: "medium", Recipe: imagevariant.Recipe{MaxWidth: 640, MaxHeight: 1280, Quality: 82}},
-		{Name: "large", Recipe: imagevariant.Recipe{MaxWidth: 960, MaxHeight: 1280, Quality: 82}},
+		{Name: "small", Recipe: imagevariant.Recipe{MaxWidth: 320, MaxHeight: 2560, Quality: 82}},
+		{Name: "medium", Recipe: imagevariant.Recipe{MaxWidth: 640, MaxHeight: 2560, Quality: 82}},
+		{Name: "large", Recipe: imagevariant.Recipe{MaxWidth: 960, MaxHeight: 2560, Quality: 82}},
+		{Name: "xlarge", Recipe: imagevariant.Recipe{MaxWidth: 1920, MaxHeight: 2560, Quality: 82}},
 	}
 }
 func NamedImagePreset(name string) (ImagePreset, bool) {
@@ -44,7 +45,7 @@ type ImageVariant struct {
 // Dimensions come from approved rendition metadata; no transform is scheduled.
 // An SVG rendition scales by itself: it has only the approved candidate.
 func PublicImageVariants(raw string, width, height int) []ImageVariant {
-	if width < 1 || height < 1 || width > 1280 || height > 1280 {
+	if width < 1 || height < 1 || width > 2560 || height > 2560 {
 		return nil
 	}
 	base, err := url.Parse(raw)
@@ -54,11 +55,11 @@ func PublicImageVariants(raw string, width, height int) []ImageVariant {
 	if base.Scheme != "" || base.Host != "" {
 		return nil
 	}
-	svg, ok := publicImageBasePath(base.Path)
+	suffix, ok := publicImageBasePath(base.Path)
 	if !ok {
 		return nil
 	}
-	if svg {
+	if suffix == ".svg" {
 		return []ImageVariant{{Preset: "approved", URL: base.String(), Width: width, Height: height}}
 	}
 	result := []ImageVariant{}
@@ -72,7 +73,7 @@ func PublicImageVariants(raw string, width, height int) []ImageVariant {
 			continue
 		}
 		variant := *base
-		variant.Path = strings.TrimSuffix(base.Path, ".jpg") + "/" + preset.Name + ".jpg"
+		variant.Path = strings.TrimSuffix(base.Path, suffix) + "/" + preset.Name + suffix
 		result = append(result, ImageVariant{Preset: preset.Name, URL: variant.String(), Width: dimensions.Width, Height: dimensions.Height})
 		last = dimensions.Width
 	}
@@ -80,8 +81,9 @@ func PublicImageVariants(raw string, width, height int) []ImageVariant {
 }
 
 // publicImageBasePath reports whether path is a native rendition URL and
-// whether it names an SVG rendition. Site SEO images are always JPEG.
-func publicImageBasePath(path string) (svg, ok bool) {
+// returns its format suffix (".jpg", ".webp", or ".svg"). Site SEO images
+// always use ".jpg".
+func publicImageBasePath(path string) (suffix string, ok bool) {
 	var rest string
 	site := false
 	switch {
@@ -95,29 +97,31 @@ func publicImageBasePath(path string) (svg, ok bool) {
 		rest = strings.TrimPrefix(path, SiteImagePrefix)
 		site = true
 	default:
-		return false, false
+		return "", false
 	}
 	parts := strings.Split(rest, "/")
 	if site && len(parts) != 1 || !site && len(parts) != 2 {
-		return false, false
+		return "", false
 	}
 	for index, part := range parts {
 		if index == len(parts)-1 {
-			var found bool
-			if part, found = strings.CutSuffix(part, ".jpg"); !found && !site {
-				part, svg = strings.CutSuffix(part, ".svg")
-				found = svg
-			}
-			if !found {
-				return false, false
+			switch {
+			case strings.HasSuffix(part, ".jpg"):
+				part, suffix = strings.TrimSuffix(part, ".jpg"), ".jpg"
+			case !site && strings.HasSuffix(part, ".webp"):
+				part, suffix = strings.TrimSuffix(part, ".webp"), ".webp"
+			case !site && strings.HasSuffix(part, ".svg"):
+				part, suffix = strings.TrimSuffix(part, ".svg"), ".svg"
+			default:
+				return "", false
 			}
 		}
 		id, err := uuid.Parse(part)
 		if err != nil || id == uuid.Nil || id.String() != part {
-			return false, false
+			return "", false
 		}
 	}
-	return svg, true
+	return suffix, true
 }
 
 func ImageSrcSet(variants []ImageVariant) string {

@@ -43,6 +43,20 @@ func TestSVGRenditionContract(t *testing.T) {
 	if err := s.SetFeaturedRendition(ctx, site, photo.ID, &svg); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("raster original accepted an SVG rendition: %v", err)
 	}
+	webp := FeaturedRendition{Checksum: strings.Repeat("e", 64), Size: 234, Width: 2560, Height: 1280, MediaType: content.WebPRendition}
+	if err := s.SetFeaturedRendition(ctx, site, drawing.ID, &webp); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("SVG original accepted a WebP rendition: %v", err)
+	}
+	webpSite := uuid.New()
+	logo := registerEditorialTestMedia(t, ctx, s, webpSite, uuid.Nil, "logo.png", "image/png")
+	must(s.SetFeaturedRendition(ctx, webpSite, logo.ID, &webp))
+	if _, err := s.SetSiteSEOSettings(ctx, webpSite, 0, content.SiteSEO{OrganizationName: "Example", OrganizationURL: "https://example.test", OrganizationLogo: logo.ID.String()}); err != nil {
+		t.Fatalf("site SEO rejected WebP raster logo: %v", err)
+	}
+	if got, err := s.SiteSEOImageRendition(ctx, webpSite, logo.ID); err != nil || got != webp {
+		t.Fatalf("WebP site SEO image: %+v %v", got, err)
+	}
+	must(s.SetFeaturedRendition(ctx, webpSite, logo.ID, nil))
 	// The zero value is a JPEG, as every rendition was before SVG.
 	must(s.SetFeaturedRendition(ctx, site, photo.ID, &FeaturedRendition{Checksum: jpeg.Checksum, Size: jpeg.Size, Width: jpeg.Width, Height: jpeg.Height}))
 

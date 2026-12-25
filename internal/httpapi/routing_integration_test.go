@@ -176,7 +176,7 @@ func TestRoutingHTTPContract(t *testing.T) {
 </channel></rss>`
 		mapping := `{"source_key":"desk-job","types":{"post":{"type_id":"` + kind.String() + `","locale":"en"}}}`
 		var picture bytes.Buffer
-		must(png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 4, 3))))
+		must(png.Encode(&picture, image.NewGray(image.Rect(0, 0, 4, 3))))
 		var archive bytes.Buffer
 		zipped := zip.NewWriter(&archive)
 		file, err := zipped.Create("wp-content/uploads/2026/01/seed.png")

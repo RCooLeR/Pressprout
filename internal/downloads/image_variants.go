@@ -1,22 +1,30 @@
 package downloads
 
 import (
+	"bytes"
 	"container/list"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"image"
+	"image/draw"
+	"image/jpeg"
+	"io"
 	"os"
 	"sync"
 	"time"
 
+	"github.com/HugoSmits86/nativewebp"
 	"github.com/RCooLeR/kit/imagevariant"
+	xdraw "golang.org/x/image/draw"
+	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 const (
-	variantSourceBytes  = 8 << 20
-	variantOutputBytes  = 8 << 20
+	variantSourceBytes  = 16 << 20
+	variantOutputBytes  = 16 << 20
 	variantCacheBytes   = 32 << 20
 	variantCacheEntries = 128
 	variantFlights      = 16
@@ -71,7 +79,7 @@ func newApprovedImageVariants() *approvedImageVariants {
 var publicImageVariants = newApprovedImageVariants()
 
 func validVariantSource(source storage.FeaturedRendition) bool {
-	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= 1280 && source.Height > 0 && source.Height <= 1280 && len(source.Checksum) == 64
+	return source.Size > 0 && source.Size <= variantSourceBytes && source.Width > 0 && source.Width <= featuredMaxEdge && source.Height > 0 && source.Height <= featuredMaxEdge && len(source.Checksum) == 64
 }
 
 func processApprovedVariant(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, error) {
@@ -92,7 +100,65 @@ func processApprovedVariant(ctx context.Context, dir string, source storage.Feat
 		return zero, err
 	}
 	defer input.Close()
-	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: 1280 * 1280, MaxOutputBytes: variantOutputBytes})
+	if source.MediaType == content.WebPRendition {
+		return transformWebPVariant(ctx, input, source, recipe, false)
+	}
+	return imagevariant.Transform(ctx, input, imagevariant.Source{SHA256: source.Checksum, Size: source.Size, Width: source.Width, Height: source.Height}, recipe, imagevariant.Limits{MaxInputBytes: variantSourceBytes, MaxPixels: featuredMaxEdge * featuredMaxEdge, MaxOutputBytes: variantOutputBytes})
+}
+
+func transformWebPVariant(ctx context.Context, input io.Reader, source storage.FeaturedRendition, recipe imagevariant.Recipe, encodeJPEG bool) (imagevariant.Result, error) {
+	var zero imagevariant.Result
+	raw, err := io.ReadAll(io.LimitReader(checkedReader{ctx, input}, variantSourceBytes+1))
+	if err != nil {
+		return zero, err
+	}
+	if int64(len(raw)) != source.Size {
+		return zero, ErrBlobCorrupt
+	}
+	sum := sha256.Sum256(raw)
+	if hex.EncodeToString(sum[:]) != source.Checksum {
+		return zero, ErrBlobCorrupt
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || format != "webp" || cfg.Width != source.Width || cfg.Height != source.Height || cfg.Width > featuredMaxEdge || cfg.Height > featuredMaxEdge {
+		return zero, ErrBlobCorrupt
+	}
+	pixels, decoded, err := image.Decode(bytes.NewReader(raw))
+	if err != nil || decoded != "webp" {
+		return zero, ErrBlobCorrupt
+	}
+	dimensions, err := imagevariant.Fit(source.Width, source.Height, recipe)
+	if err != nil {
+		return zero, err
+	}
+	var out bytes.Buffer
+	if encodeJPEG {
+		dst := image.NewRGBA(image.Rect(0, 0, dimensions.Width, dimensions.Height))
+		draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Over, nil)
+		q := recipe.Quality
+		if q <= 0 {
+			q = 82
+		}
+		if err := jpeg.Encode(&out, dst, &jpeg.Options{Quality: q}); err != nil {
+			return zero, err
+		}
+	} else {
+		dst := image.NewNRGBA(image.Rect(0, 0, dimensions.Width, dimensions.Height))
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), pixels, pixels.Bounds(), draw.Src, nil)
+		if err := nativewebp.Encode(&out, dst, nil); err != nil {
+			return zero, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return zero, err
+	}
+	data := out.Bytes()
+	if len(data) == 0 || len(data) > variantOutputBytes {
+		return zero, errVariantFailed
+	}
+	digest := sha256.Sum256(data)
+	return imagevariant.Result{JPEG: data, SHA256: hex.EncodeToString(digest[:]), Width: dimensions.Width, Height: dimensions.Height}, nil
 }
 
 func (c *approvedImageVariants) get(ctx context.Context, dir string, source storage.FeaturedRendition, recipe imagevariant.Recipe) (imagevariant.Result, bool, error) {

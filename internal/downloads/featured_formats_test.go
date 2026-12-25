@@ -12,9 +12,11 @@ import (
 	"image/draw"
 	"image/gif"
 	"image/jpeg"
+	"image/png"
 	"testing"
 
 	"github.com/RCooLeR/kit/imagevariant"
+	"github.com/RCooLeR/Pressprout/internal/content"
 )
 
 func TestFeaturedWebP(t *testing.T) {
@@ -109,5 +111,52 @@ func TestRasterOrientationAcrossRenditions(t *testing.T) {
 			}
 			check(small.JPEG, tc.small)
 		})
+	}
+}
+
+func TestTransparentPNGProducesAlphaPreservingWebPRendition(t *testing.T) {
+	transparent := image.NewNRGBA(image.Rect(0, 0, 3200, 1600))
+	for y := 0; y < 1600; y++ {
+		for x := 0; x < 1600; x++ {
+			transparent.SetNRGBA(x, y, color.NRGBA{R: 20, G: 120, B: 200, A: 255})
+		}
+		for x := 1600; x < 3200; x++ {
+			transparent.SetNRGBA(x, y, color.NRGBA{R: 0, G: 0, B: 0, A: 0})
+		}
+	}
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, transparent); err != nil {
+		t.Fatal(err)
+	}
+	data, w, h, mediaType, err := boundedImageRendition(t.Context(), bytes.NewReader(pngBuf.Bytes()), featuredMaxEdge, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mediaType != content.WebPRendition || w != 2560 || h != 1280 {
+		t.Fatalf("transparent PNG rendition = %q %dx%d, want %q 2560x1280", mediaType, w, h, content.WebPRendition)
+	}
+	decoded, format, err := image.Decode(bytes.NewReader(data))
+	if err != nil || format != "webp" {
+		t.Fatalf("failed to decode WebP rendition: format=%q err=%v", format, err)
+	}
+	_, _, _, leftAlpha := decoded.At(200, 200).RGBA()
+	_, _, _, rightAlpha := decoded.At(2400, 200).RGBA()
+	if leftAlpha != 0xffff || rightAlpha != 0 {
+		t.Fatalf("alpha not preserved: left=%d right=%d", leftAlpha, rightAlpha)
+	}
+
+	// Opaque PNG still renders compact JPEG (up to 2560px).
+	opaque := image.NewNRGBA(image.Rect(0, 0, 1600, 800))
+	draw.Draw(opaque, opaque.Bounds(), image.NewUniform(color.NRGBA{R: 180, G: 90, B: 30, A: 255}), image.Point{}, draw.Src)
+	var opaqueBuf bytes.Buffer
+	if err := png.Encode(&opaqueBuf, opaque); err != nil {
+		t.Fatal(err)
+	}
+	_, w, h, mediaType, err = boundedImageRendition(t.Context(), bytes.NewReader(opaqueBuf.Bytes()), featuredMaxEdge, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mediaType != content.JPEGRendition || w != 1600 || h != 800 {
+		t.Fatalf("opaque PNG rendition = %q %dx%d, want %q 1600x800", mediaType, w, h, content.JPEGRendition)
 	}
 }

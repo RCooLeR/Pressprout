@@ -64,7 +64,7 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 		rendition = &jpeg
 	}
 	if site == uuid.Nil || version == uuid.Nil || (rendition != nil && (!downloadDigest(rendition.Checksum) || rendition.Size < 1 || rendition.Width < 1 || rendition.Height < 1 ||
-		rendition.MediaType != content.JPEGRendition && rendition.MediaType != content.SVGRendition)) {
+		rendition.MediaType != content.JPEGRendition && rendition.MediaType != content.WebPRendition && rendition.MediaType != content.SVGRendition)) {
 		return ErrInvalid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
@@ -76,7 +76,7 @@ func (s *Store) setImageRendition(ctx context.Context, site, version uuid.UUID, 
 		if err != nil {
 			return err
 		}
-		// An SVG original has only a sanitized SVG rendition; rasters have JPEG ones.
+		// An SVG original has only a sanitized SVG rendition; rasters have JPEG or WebP ones.
 		if rendition != nil && (!IsEditorialImage(detected) || (detected == content.SVGRendition) != (rendition.MediaType == content.SVGRendition)) {
 			return ErrInvalid
 		}

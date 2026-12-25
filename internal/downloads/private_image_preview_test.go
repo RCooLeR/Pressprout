@@ -180,7 +180,7 @@ func TestRenderInspectionJPEGAndEmptyFile(t *testing.T) {
 	}
 
 	var large bytes.Buffer
-	if err := png.Encode(&large, image.NewNRGBA(image.Rect(0, 0, 1600, 800))); err != nil {
+	if err := png.Encode(&large, image.NewNRGBA(image.Rect(0, 0, 3200, 1600))); err != nil {
 		t.Fatal(err)
 	}
 	dir, source := previewSource(t, large.Bytes())
@@ -197,7 +197,7 @@ func TestRenderInspectionJPEGAndEmptyFile(t *testing.T) {
 	}
 	// Capped at featuredMaxEdge even when caller requests larger.
 	_, wCap, hCap, err := RenderInspectionJPEG(t.Context(), dir, source, 4000)
-	if err != nil || wCap != featuredMaxEdge || hCap != 640 {
+	if err != nil || wCap != featuredMaxEdge || hCap != featuredMaxEdge/2 {
 		t.Fatalf("cap failed: %dx%d err=%v", wCap, hCap, err)
 	}
 

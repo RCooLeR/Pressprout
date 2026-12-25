@@ -34,10 +34,10 @@ func beginVariantRequest(w http.ResponseWriter, r *http.Request) (*http.Request,
 	return r.WithContext(ctx), func() { cancel(); _ = controller.SetWriteDeadline(time.Time{}); <-variantRequests }, true
 }
 
-// parseArticleImage reads {article}/{version}.jpg, {article}/{version}.svg or
-// {article}/{version}/{preset}.jpg. svg reports the requested format; only an
-// approved rendition of that format answers.
-func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset content.ImagePreset, variant, svg, ok bool) {
+// parseArticleImage reads {article}/{version}.jpg, .webp, .svg or
+// {article}/{version}/{preset}.jpg or .webp. mediaType reports the requested
+// format; only an approved rendition of that format answers.
+func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset content.ImagePreset, variant bool, mediaType string, ok bool) {
 	if len(path) > 256 {
 		return
 	}
@@ -51,35 +51,42 @@ func parseArticleImage(path, prefix string) (article, version uuid.UUID, preset 
 	}
 	article, err := uuid.Parse(parts[0])
 	if err != nil || article == uuid.Nil || article.String() != parts[0] {
-		return uuid.Nil, uuid.Nil, preset, false, false, false
+		return uuid.Nil, uuid.Nil, preset, false, "", false
 	}
 	name := parts[1]
 	if len(parts) == 2 {
-		var found bool
-		if name, found = strings.CutSuffix(name, ".jpg"); !found {
-			name, svg = strings.CutSuffix(name, ".svg")
-			found = svg
-		}
-		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false, false
+		switch {
+		case strings.HasSuffix(name, ".jpg"):
+			name, mediaType = strings.TrimSuffix(name, ".jpg"), content.JPEGRendition
+		case strings.HasSuffix(name, ".webp"):
+			name, mediaType = strings.TrimSuffix(name, ".webp"), content.WebPRendition
+		case strings.HasSuffix(name, ".svg"):
+			name, mediaType = strings.TrimSuffix(name, ".svg"), content.SVGRendition
+		default:
+			return uuid.Nil, uuid.Nil, preset, false, "", false
 		}
 	} else {
-		var found bool
-		presetName, found := strings.CutSuffix(parts[2], ".jpg")
-		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false, false
+		var presetName string
+		switch {
+		case strings.HasSuffix(parts[2], ".jpg"):
+			presetName, mediaType = strings.TrimSuffix(parts[2], ".jpg"), content.JPEGRendition
+		case strings.HasSuffix(parts[2], ".webp"):
+			presetName, mediaType = strings.TrimSuffix(parts[2], ".webp"), content.WebPRendition
+		default:
+			return uuid.Nil, uuid.Nil, preset, false, "", false
 		}
+		var found bool
 		preset, found = content.NamedImagePreset(presetName)
 		if !found {
-			return uuid.Nil, uuid.Nil, preset, false, false, false
+			return uuid.Nil, uuid.Nil, preset, false, "", false
 		}
 		variant = true
 	}
 	version, err = uuid.Parse(name)
 	if err != nil || version == uuid.Nil || version.String() != name {
-		return uuid.Nil, uuid.Nil, preset, false, false, false
+		return uuid.Nil, uuid.Nil, preset, false, "", false
 	}
-	return article, version, preset, variant, svg, true
+	return article, version, preset, variant, mediaType, true
 }
 
 func parseSiteImage(path string) (version uuid.UUID, preset content.ImagePreset, variant, ok bool) {
@@ -166,10 +173,16 @@ func serveApprovedVariant(w http.ResponseWriter, r *http.Request, dir string, so
 		return
 	}
 	w.Header().Set("Cache-Control", "public, no-cache, must-revalidate")
-	w.Header().Set("Content-Type", "image/jpeg")
+	contentType := content.JPEGRendition
+	filename := "image.jpg"
+	if source.MediaType == content.WebPRendition {
+		contentType = content.WebPRendition
+		filename = "image.webp"
+	}
+	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("ETag", `"`+result.SHA256+`"`)
 	w.Header().Set("X-Pressprout-Image-Width", strconv.Itoa(result.Width))
 	w.Header().Set("X-Pressprout-Image-Height", strconv.Itoa(result.Height))
 	w.Header().Set("X-Pressprout-Image-Preset", preset.Name)
-	http.ServeContent(w, r, "image.jpg", time.Time{}, bytes.NewReader(result.JPEG))
+	http.ServeContent(w, r, filename, time.Time{}, bytes.NewReader(result.JPEG))
 }

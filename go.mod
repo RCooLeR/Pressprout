@@ -3,6 +3,7 @@ module github.com/RCooLeR/Pressprout
 go 1.27.5
 
 require (
+	github.com/HugoSmits86/nativewebp v1.3.0
 	github.com/RCooLeR/AegrailGate v0.0.0-20261223100713-341524742f99
 	github.com/RCooLeR/consent v0.0.0-20261216102034-3b433bfcff94
 	github.com/RCooLeR/kit v0.0.0-20261216131528-34c401188589

@@ -143,7 +143,7 @@ func TestVideoPublicationContract(t *testing.T) {
 	send(http.MethodGet, api+"versions/"+film.ID.String()+"/preview", editor, nil, nil, 403)
 
 	var still bytes.Buffer
-	must(png.Encode(&still, image.NewRGBA(image.Rect(0, 0, 1620, 1080))))
+	must(png.Encode(&still, image.NewGray(image.Rect(0, 0, 1620, 1080))))
 	poster, captions := upload("poster.png", still.Bytes()), upload("film.uk.vtt", []byte("WEBVTT\n\n00:00.000 --> 00:01.500\nПривіт\n"))
 	if captions.ContentType != storage.SubtitlesMediaType {
 		t.Fatalf("subtitles detected as %s", captions.ContentType)
