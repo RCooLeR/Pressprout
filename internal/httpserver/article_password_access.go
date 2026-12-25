@@ -68,12 +68,7 @@ func (a *ArticlePasswordAccess) serve(w http.ResponseWriter, r *http.Request, pa
 		publicError(w, r, status)
 		return true
 	}
-	policy := englishOnly.AddressPolicy(false)
-	if lr, ok := a.store.(languageLayoutReader); ok {
-		if layout, err := lr.LanguageLayout(ctx, a.site, a.host); err == nil {
-			policy = layout.AddressPolicy(readPermalinkBases(ctx, a.store, a.site).UseTrailingSlash())
-		}
-	}
+	policy := readAddressPolicyOrFallback(ctx, a.store, a.site, a.host)
 	canonical, ok := policy.PublicURL(a.origin, gate.Path)
 	if !ok || !a.secureTransport() {
 		publicError(w, r, http.StatusServiceUnavailable)

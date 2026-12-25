@@ -125,7 +125,7 @@ func (a *ContentAPI) agentIndex(ctx context.Context, paths []string) ([]byte, er
 		if err := write("\n## Selected pages\n\n"); err != nil {
 			return nil, err
 		}
-		policy := layout.AddressPolicy(readPermalinkBases(ctx, a.reader, a.site).UseTrailingSlash())
+		policy, _ := a.addressPolicy(ctx)
 		seen := make(map[string]bool, len(paths))
 		for _, path := range paths {
 			lookupPath := a.resolveRequestTarget(policy, path)

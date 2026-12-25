@@ -716,12 +716,15 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	var policy address.Policy
 	if len(page.Alternates) > 0 || h.articleLanguages != nil && !override.NoIndex {
 		var err error
+		policy, err = h.addressPolicy(ctx)
+		if err != nil {
+			return representation{}, err
+		}
 		layout, err = h.languages(ctx)
 		if err != nil {
 			return representation{}, err
 		}
 		layoutLoaded = true
-		policy = layout.AddressPolicy(h.permalinkBases(ctx).UseTrailingSlash())
 	}
 	var alternates []seo.Alternate
 	for _, alternate := range page.Alternates {

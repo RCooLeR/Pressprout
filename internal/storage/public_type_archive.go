@@ -78,8 +78,12 @@ func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery,
 	q.typedArchive = true
 	explicit := q.ArchiveSlug != "" || q.AttachedPage
 	if explicit {
+		slot, err := s.archiveGardenSlot(ctx, tx, q.SiteID, q.HostID)
+		if err != nil {
+			return PublicTypeCollection{}, err
+		}
 		archive, err := scanTypeArchive(tx.QueryRowContext(ctx, s.bind(typeArchiveColumns+
-			` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(q.SiteID), s.id(q.TypeID)))
+			` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(slot), s.id(q.SiteID), s.id(q.TypeID)))
 		if err != nil {
 			return PublicTypeCollection{}, err
 		}
