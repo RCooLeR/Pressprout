@@ -1766,7 +1766,8 @@
     "Show more users": "Vis flere brugere",
     "Complete the pending review before changing the owner.": "Afslut den ventende gennemgang, før du skifter ejer.",
     "This account already owns the article.": "Denne konto ejer allerede artiklen.",
-    "Check that the new owner can edit content in this language.": "Kontrollér, at den nye ejer kan redigere indhold på dette sprog."
+    "Check that the new owner can edit content in this language.": "Kontrollér, at den nye ejer kan redigere indhold på dette sprog.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mere end én indholdstype bruger “{key}”. Vælg en type for at se dens artikler."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -7029,7 +7030,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mere end én indholdstype bruger “{key}”. Vælg, hvilken type der skal oprettes."
   },
   "writing-guide-messages": {
     "Writing guides": "Skrive guider",

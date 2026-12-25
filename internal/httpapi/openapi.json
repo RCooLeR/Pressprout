@@ -14929,6 +14929,15 @@
             "description": "Filter the collection to this locale within the caller's existing scope."
           },
           {
+            "name": "type_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Match this exact content type UUID within the caller's existing scope."
+          },
+          {
             "name": "type_key",
             "in": "query",
             "schema": {
@@ -15459,6 +15468,14 @@
             "name": "after",
             "in": "query",
             "schema": {"type":"string","maxLength":2048}
+          },
+          {
+            "name": "type_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           {
             "name": "type_key",

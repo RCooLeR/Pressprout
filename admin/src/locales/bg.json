@@ -1766,7 +1766,8 @@
     "Show more users": "Показване на още потребители",
     "Complete the pending review before changing the owner.": "Завършете чакащия преглед, преди да смените собственика.",
     "This account already owns the article.": "Този профил вече е собственик на статията.",
-    "Check that the new owner can edit content in this language.": "Проверете дали новият собственик може да редактира съдържание на този език."
+    "Check that the new owner can edit content in this language.": "Проверете дали новият собственик може да редактира съдържание на този език.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Повече от един тип съдържание използва “{key}”. Изберете тип, за да видите статиите му."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",
@@ -7029,7 +7030,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Повече от един тип съдържание използва “{key}”. Изберете кой тип да създадете."
   },
   "writing-guide-messages": {
     "Writing guides": "Писане на ръководства",

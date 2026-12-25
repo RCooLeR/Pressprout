@@ -1771,7 +1771,8 @@
     "Show more users": "Prikaži više korisnika",
     "Complete the pending review before changing the owner.": "Dovršite pregled na čekanju prije promjene vlasnika.",
     "This account already owns the article.": "Ovaj račun već je vlasnik članka.",
-    "Check that the new owner can edit content in this language.": "Provjerite može li novi vlasnik uređivati sadržaj na ovom jeziku."
+    "Check that the new owner can edit content in this language.": "Provjerite može li novi vlasnik uređivati sadržaj na ovom jeziku.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Više vrsta sadržaja koristi „{key}“. Odaberite vrstu za prikaz njezinih članaka."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Trajno izbriši",
@@ -7045,7 +7046,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Više vrsta sadržaja koristi „{key}“. Odaberite koju vrstu želite stvoriti."
   },
   "writing-guide-messages": {
     "Writing guides": "Pisana vodiča",

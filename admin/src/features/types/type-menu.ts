@@ -5,8 +5,9 @@ import type {ContentType, Session} from "../../api";
 import type {DeskIconName} from "../../desk-icons";
 import {deskMessage} from "../../desk/registry";
 import type {DeskMenuContext, DeskMenuEntry, DeskMenuSectionDefinition, DeskMessage} from "../../desk/registry";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {builtInTypeLabels} from "./type-labels";
+import {typeQueryValue} from "./type-ref";
 import {typesMessages} from "./types-messages";
 
 /** The menu icons an operator can choose for a type, with their labels in the settings screen. */
@@ -59,7 +60,7 @@ function defaultTypeMenuIcon(type: ContentType): DeskIconName {
 }
 
 export function menuTypes(types: readonly ContentType[]) {
-  return types.filter(type => type.key !== reusableSectionType && !type.settings?.hide_from_menu)
+  return types.filter(type => !isReusableSectionType(type) && !type.settings?.hide_from_menu)
     .sort((left, right) => left.label.localeCompare(right.label) || left.type_id.localeCompare(right.type_id));
 }
 
@@ -76,10 +77,11 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
       : own ? deskMessage(typesMessages, own.plural) : literal(plural);
     sections.push({id, label, icon: defaultTypeMenuIcon(type),
       order: (settings.menu_position || defaultTypeMenuOrder) + index / 1000});
-    entries.push({section: id, screen: articlesScreen, order: 10, path: "articles", query: {type: type.key}, exact: true,
+    const typeParam = typeQueryValue(type, types);
+    entries.push({section: id, screen: articlesScreen, order: 10, path: "articles", query: {type: typeParam}, exact: true,
       label: settings.all_items_label ? literal(settings.all_items_label)
         : own && !settings.plural_label ? deskMessage(typesMessages, own.all) : templated("All {label}", plural)});
-    entries.push({section: id, screen: articlesScreen, order: 20, path: "articles/new", query: {type: type.key}, exact: true,
+    entries.push({section: id, screen: articlesScreen, order: 20, path: "articles/new", query: {type: typeParam}, exact: true,
       label: settings.add_new_label ? literal(settings.add_new_label)
         : own ? deskMessage(typesMessages, own.add) : templated("Add new {label}", type.label),
       visible: (_reader, {canCreate}) => canCreate});

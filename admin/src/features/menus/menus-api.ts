@@ -139,9 +139,9 @@ export interface ArticlePage {
 interface LibraryItem {content_id: string; title: string; type_id: string; published_revision?: number; published_at?: string}
 
 /** One page of a type's articles in a language: newest first, by title, or matching a search. */
-export async function loadArticles(typeKey: string, locale: string, order: ArticleOrder, page: number, search: string, signal?: AbortSignal): Promise<ArticlePage> {
+export async function loadArticles(typeID: string, locale: string, order: ArticleOrder, page: number, search: string, signal?: AbortSignal): Promise<ArticlePage> {
   const perPage = order === "recent" ? 10 : 20;
-  const query = new URLSearchParams({type_key: typeKey, locale, page: String(page), per_page: String(perPage)});
+  const query = new URLSearchParams({type_id: typeID, locale, page: String(page), per_page: String(perPage)});
   if (order === "all") query.set("orderby", "title"), query.set("order", "asc");
   else query.set("orderby", "date"), query.set("order", "desc");
   if (order === "search") query.set("q", search);

@@ -1842,7 +1842,8 @@
     "Show more users": "Visa fler användare",
     "Complete the pending review before changing the owner.": "Slutför den väntande granskningen innan du byter ägare.",
     "This account already owns the article.": "Kontot äger redan artikeln.",
-    "Check that the new owner can edit content in this language.": "Kontrollera att den nya ägaren kan redigera innehåll på det här språket."
+    "Check that the new owner can edit content in this language.": "Kontrollera att den nya ägaren kan redigera innehåll på det här språket.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Fler än en innehållstyp använder “{key}”. Välj en typ för att visa dess artiklar."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Radera permanent",
@@ -7105,7 +7106,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Fler än en innehållstyp använder “{key}”. Välj vilken typ som ska skapas."
   },
   "writing-guide-messages": {
     "Writing guides": "Skriva guider",

@@ -15,6 +15,8 @@ const {outputFiles} = await build({bundle:true, format:"esm", platform:"browser"
       export {cleanSettings, settingsProblem} from './features/types/type-edit';
       export {groupPath, parseGroupPath} from './features/types/types-api';
       export {typeMenu, menuTypes, typeMenuIcon} from './features/types/type-menu';
+      export {resolveTypeQuery, typeQueryValue} from './features/types/type-ref';
+      export {isReusableSectionType} from './sections';
       export {buildDeskMenu} from './desk/registry';
       export {deskFeatures} from './desk/features';
       export {deskMenuSections} from './desk/menu-sections';
@@ -198,6 +200,32 @@ test("each visible type gets its own menu section with its list and Add new", ()
   const reader = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, {...operator, capabilities:["content", "publish"]}, {screen:"articles", href:"/admin/articles"}, {canCreate:false, types});
   assert.deepEqual(reader.find(section => section.id === `type:${id(1)}`).items.length, 1, "Add new needs the right to create");
   assert.equal(reader.some(section => section.id === "types"), false);
+
+  // Two types sharing a key get namespace-qualified links; a custom reusable-section stays visible.
+  const colliding = [
+    {type_id:id(1), key:"page", namespace:"core", label:"Page"},
+    {type_id:id(2), key:"page", namespace:"library", label:"Catalogue page", settings:{plural_label:"Catalogue pages"}},
+    {type_id:id(3), key:"book", namespace:"library", label:"Book"},
+    {type_id:id(4), key:"reusable-section", namespace:"core", label:"Reusable section"},
+    {type_id:id(5), key:"reusable-section", namespace:"custom", label:"Custom section"},
+  ];
+  assert.deepEqual(m.menuTypes(colliding).map(type => `${type.namespace}/${type.key}`), ["library/book", "library/page", "custom/reusable-section", "core/page"]);
+  assert.equal(m.isReusableSectionType(colliding[3]), true);
+  assert.equal(m.isReusableSectionType(colliding[4]), false);
+  const dupMenu = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:"/admin/articles?type=library%2Fpage"}, {canCreate:true, types:colliding});
+  assert.deepEqual(dupMenu.find(section => section.id === `type:${id(1)}`).items.map(item => item.href),
+    ["/admin/articles?type=core%2Fpage", "/admin/articles/new?type=core%2Fpage", "/admin/pages/tree", "/admin/pages/sections"]);
+  const catSection = dupMenu.find(section => section.id === `type:${id(2)}`);
+  assert.deepEqual(catSection.items.map(item => item.href),
+    ["/admin/articles?type=library%2Fpage", "/admin/articles/new?type=library%2Fpage"]);
+  assert.equal(catSection.current, true);
+  assert.equal(dupMenu.find(section => section.id === `type:${id(1)}`).current, false);
+  assert.deepEqual(dupMenu.find(section => section.id === `type:${id(3)}`).items.map(item => item.href),
+    ["/admin/articles?type=book", "/admin/articles/new?type=book"], "unique keys keep short addresses");
+  assert.equal(m.resolveTypeQuery("page", colliding).status, "ambiguous");
+  assert.equal(m.resolveTypeQuery("library/page", colliding).type?.type_id, id(2));
+  assert.equal(m.resolveTypeQuery("core/page", colliding).type?.type_id, id(1));
+  assert.equal(m.resolveTypeQuery("book", colliding).type?.type_id, id(3));
 });
 
 test("the Content types section lists types, Add new type, Field groups and Import and export", () => {

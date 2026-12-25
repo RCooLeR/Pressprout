@@ -1842,7 +1842,8 @@
     "Show more users": "Εμφάνιση περισσότερων χρηστών",
     "Complete the pending review before changing the owner.": "Ολοκληρώστε τον εκκρεμή έλεγχο πριν αλλάξετε ιδιοκτήτη.",
     "This account already owns the article.": "Το άρθρο ανήκει ήδη σε αυτόν τον λογαριασμό.",
-    "Check that the new owner can edit content in this language.": "Βεβαιωθείτε ότι ο νέος ιδιοκτήτης μπορεί να επεξεργάζεται περιεχόμενο σε αυτή τη γλώσσα."
+    "Check that the new owner can edit content in this language.": "Βεβαιωθείτε ότι ο νέος ιδιοκτήτης μπορεί να επεξεργάζεται περιεχόμενο σε αυτή τη γλώσσα.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε έναν τύπο για να δείτε τα άρθρα του."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -7105,7 +7106,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε ποιον τύπο θα δημιουργήσετε."
   },
   "writing-guide-messages": {
     "Writing guides": "Γράφοντας οδηγούς",

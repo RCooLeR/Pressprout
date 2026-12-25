@@ -15,7 +15,11 @@ import (
 )
 
 func contentCollectionFields(op string) (map[string]any, []string) {
-	fields := map[string]any{"type_key": map[string]any{"type": "string", "maxLength": 64}, "locale": map[string]any{"type": "string", "maxLength": 35}}
+	fields := map[string]any{
+		"type_id":  map[string]any{"type": "string", "format": "uuid"},
+		"type_key": map[string]any{"type": "string", "maxLength": 64},
+		"locale":   map[string]any{"type": "string", "maxLength": 35},
+	}
 	if op == "listArticles" {
 		for _, name := range []string{"after", "q", "state", "status", "author", "category", "month", "orderby", "order"} {
 			fields[name] = map[string]any{"type": "string"}

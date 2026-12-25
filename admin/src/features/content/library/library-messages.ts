@@ -110,6 +110,7 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Loading articles…",
   "Loading Trash…",
   "No articles found.",
+  "More than one content type uses “{key}”. Choose a type to view its articles.",
   "No articles yet.",
   "Use New article to write your first draft.",
   "No articles are available with your access.",

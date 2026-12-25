@@ -95,6 +95,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   const shell = useMessages(deskShellMessages);
   const location = useDeskLocation();
   const [types, setTypes] = useState<ContentType[]>([]);
+  const [typesLoaded, setTypesLoaded] = useState(!readsTypes(session));
   const [problem, setProblem] = useState<{detail: string; action: "types" | "logout"}>();
   const [dirty, setDirty] = useState(false);
   const [managementBusy, setManagementBusy] = useState(false);
@@ -110,7 +111,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   const typeRead = useRef(0);
   const typesReadable = readsTypes(session);
   const loadTypes = async () => {
-    if (!typesReadable) return;
+    if (!typesReadable) { setTypesLoaded(true); return; }
     const request = ++typeRead.current;
     const loaded: ContentType[] = [];
     let after = "";
@@ -124,11 +125,17 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
         after = page.next ?? "";
       } while (after);
       setTypes(loaded);
-    } catch (error) { if (request === typeRead.current) setProblem({detail: errorText(error), action: "types"}); }
+      setTypesLoaded(true);
+    } catch (error) {
+      if (request === typeRead.current) {
+        setProblem({detail: errorText(error), action: "types"});
+        setTypesLoaded(true);
+      }
+    }
   };
   useEffect(() => { void loadTypes(); }, [typesReadable]);
 
-  const articles = useArticleDesk({session, types, reloadTypes: () => void loadTypes(), location,
+  const articles = useArticleDesk({session, types, typesLoaded, reloadTypes: () => void loadTypes(), location,
     screen: {id: screen?.id ?? "", keepsArticle: !!screen?.keepsArticle}, setDirty});
 
   const mayLeave = () => !managementBusy && (!dirty || window.confirm(t("Leave without saving your changes?")));
@@ -228,7 +235,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   });
 
   const context: DeskScreenContext = {
-    session, location, rest, types, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
+    session, location, rest, types, typesLoaded, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
     refreshSession: refreshSession ?? (async () => {}),
     openScreen: id => {
       const target = deskFeatures.flatMap(feature => feature.screens).find(candidate => candidate.id === id);

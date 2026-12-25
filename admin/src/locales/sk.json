@@ -1852,7 +1852,8 @@
     "Show more users": "Zobraziť ďalších používateľov",
     "Complete the pending review before changing the owner.": "Pred zmenou vlastníka dokončite čakajúcu kontrolu.",
     "This account already owns the article.": "Tento účet už článok vlastní.",
-    "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku."
+    "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Viac typov obsahu používa „{key}“. Vyberte typ na zobrazenie jeho článkov."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",
@@ -7137,7 +7138,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Viac typov obsahu používa „{key}“. Vyberte, ktorý typ chcete vytvoriť."
   },
   "writing-guide-messages": {
     "Writing guides": "Písanie sprievodcov",

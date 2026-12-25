@@ -46,6 +46,7 @@ func (s Service) Prepare(ctx context.Context, a storage.OperationAuthority, op s
 }
 func applyScope(authority storage.ContentCollection, q FiltersQuery) (storage.EditorialScope, bool) {
 	scope := authority.Scope
+	scope.TypeID = q.TypeID
 	scope.TypeKey = q.TypeKey
 	if q.Locale != "" {
 		if scope.Locale != "" && scope.Locale != q.Locale {

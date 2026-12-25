@@ -1,4 +1,5 @@
 import {createContext, useContext, useEffect, useRef, useState} from "react";
+import {Notice} from "@rcooler/react-admin";
 import {api, errorText, can} from "../../api";
 import type {Article, ContentType, Session} from "../../api";
 import {ArticleEditor} from "../../article";
@@ -9,6 +10,8 @@ import type {ArticleRemovalNotice} from "../../workspace-messages";
 import type {DeskArticles} from "../../desk/registry";
 import {deskHref, navigate, useDeskLocation} from "../../desk/router";
 import type {DeskLocation} from "../../desk/router";
+import {useTypeLabels} from "../types/type-labels";
+import {resolveTypeQuery, typeDisambiguatedLabel, typeQueryValue} from "../types/type-ref";
 import {ContentList} from "./library/content-list";
 
 // The article desk: the list (/admin/articles with its filters, see library/library-query.ts), the
@@ -27,19 +30,28 @@ export function articleRoute(path: string): string | undefined {
   return rest || undefined;
 }
 
-/** The type key a new draft started with ("new:<n>:<type key>"), or "". */
-export function draftType(id: string) {
-  return id.startsWith("new:") ? id.split(":")[2] ?? "" : "";
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The content type ID a new draft started with ("new:<n>:<type_id>"), or "". */
+export function draftTypeID(id: string) {
+  const value = id.startsWith("new:") ? id.split(":")[2] ?? "" : "";
+  return uuidPattern.test(value) ? value.toLowerCase() : "";
 }
 
-export function articleHref(id: string) {
-  return id.startsWith("new:") ? deskHref(`${articlesPath}/new`, {type: draftType(id)}) : deskHref(`${articlesPath}/${encodeURIComponent(id)}`);
+export function articleHref(id: string, types: readonly ContentType[] = []) {
+  if (!id.startsWith("new:")) return deskHref(`${articlesPath}/${encodeURIComponent(id)}`);
+  const typeID = draftTypeID(id);
+  const type = typeID ? types.find(candidate => candidate.type_id === typeID) : undefined;
+  return deskHref(`${articlesPath}/new`, type ? {type: typeQueryValue(type, types)} : undefined);
 }
 
 /** An open new draft serves an address for a new draft when no type is asked for, or the same type. */
-function servesNewDraft(id: string, article: Article | null | undefined, query: URLSearchParams) {
-  const type = query.get("type") ?? "";
-  return article === null && id.startsWith("new:") && (!type || draftType(id) === type);
+function servesNewDraft(id: string, article: Article | null | undefined, query: URLSearchParams, types: readonly ContentType[]) {
+  if (article !== null || !id.startsWith("new:")) return false;
+  const raw = (query.get("type") ?? "").trim();
+  if (!raw) return true;
+  const resolved = resolveTypeQuery(raw, types);
+  return resolved.status === "matched" && draftTypeID(id) === resolved.type.type_id;
 }
 
 interface PendingOpen {id: string; source: Article | null; locale?: string; redirectPath: string; from: string}
@@ -55,7 +67,10 @@ export interface ArticleDesk extends DeskArticles {
 interface ArticleDeskView {
   session: Session;
   types: ContentType[];
+  typesLoaded: boolean;
   libraryVisible: boolean;
+  waitingForNewType: boolean;
+  ambiguousNewType?: {key: string; matches: ContentType[]};
   target: string;
   article: Article | null | undefined;
   articleProblem: string;
@@ -80,9 +95,10 @@ interface ArticleDeskView {
   browse: () => void;
 }
 
-export function useArticleDesk({session, types, reloadTypes, location, screen, setDirty}: {
+export function useArticleDesk({session, types, typesLoaded = true, reloadTypes, location, screen, setDirty}: {
   session: Session;
   types: ContentType[];
+  typesLoaded?: boolean;
   reloadTypes: () => void;
   location: DeskLocation;
   /** The screen the address opens and whether it keeps the open article. */
@@ -92,6 +108,10 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const onArticles = screen.id === articlesScreen;
   const routeTarget = onArticles ? articleRoute(location.path) : undefined;
   const canCreate = can(session, "content");
+  const requestedType = onArticles && routeTarget === "new" ? (location.query.get("type") ?? "").trim() : "";
+  const resolvedNewType = onArticles && routeTarget === "new" && typesLoaded ? resolveTypeQuery(requestedType, types) : undefined;
+  const waitingForNewType = onArticles && routeTarget === "new" && canCreate && requestedType !== "" && !typesLoaded;
+  const ambiguousNewType = onArticles && routeTarget === "new" && canCreate && resolvedNewType?.status === "ambiguous" ? resolvedNewType : undefined;
   const [listRevision, setListRevision] = useState(0);
   const [target, setTarget] = useState("");
   const [article, setArticle] = useState<Article | null>();
@@ -105,8 +125,8 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const [translationLocale, setTranslationLocale] = useState<string>();
   const [trashRevision, setTrashRevision] = useState(0);
   const nextDraft = useRef(0);
-  // A new draft's key carries the type it starts with, so "Add new Book" opens a Book draft.
-  const newDraft = (type = "") => `new:${++nextDraft.current}${/^[a-z0-9_-]+$/i.test(type) ? `:${type}` : ""}`;
+  // A new draft carries its resolved type UUID so duplicate keys and keys with dots never collide or get dropped.
+  const newDraft = (typeID = "") => `new:${++nextDraft.current}${uuidPattern.test(typeID) ? `:${typeID.toLowerCase()}` : ""}`;
   const pendingOpen = useRef<PendingOpen | null>(null);
   // Going from the editor back to the list keeps it as it was, unless articles changed meanwhile.
   const quietBrowse = useRef(false);
@@ -118,10 +138,10 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
 
   // Apply each new address while rendering, so the editor never shows one frame of the previous
   // article under the new address. Only state changes happen here; requests run in effects.
-  const [seen, setSeen] = useState({key: -1, screen: ""});
-  if (seen.key !== location.key) {
+  const [seen, setSeen] = useState({key: -1, screen: "", typesLoaded: false});
+  if (seen.key !== location.key || (onArticles && routeTarget === "new" && !seen.typesLoaded && typesLoaded)) {
     const previous = seen.key < 0 ? "" : seen.screen;
-    setSeen({key: location.key, screen: screen.id});
+    setSeen({key: location.key, screen: screen.id, typesLoaded});
     const opening = pendingOpen.current;
     pendingOpen.current = null;
     if (!onArticles) {
@@ -142,10 +162,17 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
         if (target && article) setArticle(undefined);
         setRedirectPath("");
       }
+    } else if (waitingForNewType || ambiguousNewType) {
+      if (previous !== articlesScreen) setDirty(false);
+      if (target) {
+        setDirty(false);
+        setTarget("");
+        setArticle(undefined);
+      }
     } else {
-      const requestedType = location.query.get("type") ?? "";
+      const matchedTypeID = resolvedNewType?.status === "matched" ? resolvedNewType.type.type_id : "";
       const wanted = routeTarget === "new" ?
-        opening?.id.startsWith("new:") ? opening.id : servesNewDraft(target, article, location.query) ? target : canCreate ? newDraft(requestedType) : "" :
+        opening?.id.startsWith("new:") ? opening.id : servesNewDraft(target, article, location.query, types) ? target : canCreate ? newDraft(matchedTypeID) : "" :
         routeTarget;
       // The loaded article counts only while it is still the open one (a saved new draft).
       const same = wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
@@ -189,9 +216,15 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
 
   const open = (id: string, options: {redirectPath?: string; source?: Article | null; locale?: string} = {}) => {
     pendingOpen.current = {id, source: options.source ?? null, locale: options.locale, redirectPath: options.redirectPath ?? "", from: screenID.current};
-    if (!navigate(articleHref(id))) pendingOpen.current = null;
+    if (!navigate(articleHref(id, types))) pendingOpen.current = null;
   };
-  const create = canCreate ? (typeKey?: string) => open(newDraft(typeKey)) : undefined;
+  const create = canCreate ? (typeIDOrKey?: string) => {
+    const value = (typeIDOrKey ?? "").trim();
+    if (!value) { open(newDraft()); return; }
+    if (uuidPattern.test(value)) { open(newDraft(value)); return; }
+    const resolved = resolveTypeQuery(value, types);
+    open(newDraft(resolved.status === "matched" ? resolved.type.type_id : ""));
+  } : undefined;
   const changed = () => {
     setTrashRevision(previous => previous + 1);
     setListRevision(previous => previous + 1);
@@ -217,7 +250,7 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
   const keepsWork = (to: DeskLocation) => {
     const destination = articleRoute(to.path);
     if (destination === undefined) return true;
-    const wanted = destination === "new" ? pendingOpen.current?.id ?? (servesNewDraft(target, article, to.query) ? target : "") : destination;
+    const wanted = destination === "new" ? pendingOpen.current?.id ?? (servesNewDraft(target, article, to.query, types) ? target : "") : destination;
     return wanted !== "" && target !== "" && (wanted === target || article?.content_id === wanted);
   };
   return {
@@ -228,8 +261,9 @@ export function useArticleDesk({session, types, reloadTypes, location, screen, s
     trashRevision,
     keepsWork,
     view: {
-      session, types,
-      libraryVisible: !routeTarget || !target, target, article, articleProblem, notice, redirectPath, openReview, openQuality,
+      session, types, typesLoaded,
+      libraryVisible: !routeTarget || (!target && !waitingForNewType && !ambiguousNewType),
+      waitingForNewType, ambiguousNewType, target, article, articleProblem, notice, redirectPath, openReview, openQuality,
       translationSource, translationLocale, canCreate, listRevision,
       consumeQuiet: () => {
         const quiet = quietBrowse.current;
@@ -254,21 +288,33 @@ export const ArticleDeskContext = createContext<ArticleDesk | null>(null);
 export function ArticlesScreen() {
   const desk = useContext(ArticleDeskContext);
   const t = useMessages(workspaceMessages);
+  const typeLabels = useTypeLabels();
   const location = useDeskLocation();
   if (!desk) return null;
   const view = desk.view;
   const {session, target, article, libraryVisible} = view;
+  const hrefFor = (id: string) => articleHref(id, view.types);
   return <>
     {view.notice && <p className="ps-notice ps-success ps-global-notice" role="status"><span>{t(view.notice.text)}</span>
       {can(session, "settings") && view.notice.eventID && <> <PublicationEventLink id={view.notice.eventID} label={t("View publication event")}/></>}
     </p>}
     <main className={libraryVisible ? "ps-main ps-articles-workspace" : "ps-main ps-article-edit-workspace"} id="main">
       <div className="ps-library-pane" hidden={!libraryVisible}>
-        <ContentList mode="articles" session={session} types={view.types} location={location} active={libraryVisible}
-          revision={view.listRevision} articleHref={articleHref} currentID={article?.content_id} quietReturn={view.consumeQuiet}
+        <ContentList mode="articles" session={session} types={view.types} typesLoaded={view.typesLoaded} location={location} active={libraryVisible}
+          revision={view.listRevision} articleHref={hrefFor} currentID={article?.content_id} quietReturn={view.consumeQuiet}
           onNew={desk.create} onChanged={desk.changed} onOpen={id => desk.open(id)}
-          onReturn={target ? () => { navigate(articleHref(target.startsWith("new:") && article ? article.content_id : target)); } : undefined}/>
+          onReturn={target ? () => { navigate(hrefFor(target.startsWith("new:") && article ? article.content_id : target)); } : undefined}/>
       </div>
+      {!libraryVisible && view.waitingForNewType && <p role="status">{t("Loading article…")}</p>}
+      {!libraryVisible && view.ambiguousNewType && <Notice tone="warning">
+        <p>{t("More than one content type uses “{key}”. Choose which type to create.", {key: view.ambiguousNewType.key})}</p>
+        <div className="ps-actions">
+          {view.ambiguousNewType.matches.map(match => <a key={match.type_id} className="rc-button"
+            href={deskHref(`${articlesPath}/new`, {type: typeQueryValue(match, view.types)})}>
+            {typeDisambiguatedLabel(typeLabels(match).singular, match, view.types)}
+          </a>)}
+        </div>
+      </Notice>}
       {target && <div hidden={libraryVisible}>
         {view.articleProblem ?
           <div className="ps-notice"><p role="alert">{t("Could not load the article.")} <span lang="en">{view.articleProblem}</span></p>
@@ -279,7 +325,7 @@ export function ArticlesScreen() {
             onDirty={view.setDirty} onBrowse={view.browse}
             onNew={desk.create} redirectPath={view.redirectPath} onFinishRedirect={view.finishRedirect}
             openReview={view.openReview} openQuality={view.openQuality} translationSource={view.translationSource}
-            translationLocale={view.translationLocale} initialTypeKey={draftType(target)}
+            translationLocale={view.translationLocale} initialTypeID={draftTypeID(target)}
             onOpen={id => desk.open(id)} onTranslate={(source, locale) => desk.translate(source, locale)} />}
       </div>}
     </main>

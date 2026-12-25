@@ -43,15 +43,15 @@ export interface LibraryFilters {
 
 export const noLibraryFilters: LibraryFilters = {authors: [], months: [], locales: [], categories: []};
 
-export async function loadLibraryPage(query: LibraryQuery, perPage: number, signal: AbortSignal): Promise<LibraryPage> {
-  const result = await api<{items?: LibraryItem[]; total?: number}>(`/content?${libraryRequest(query, perPage)}`, "GET", undefined, undefined, signal);
+export async function loadLibraryPage(query: LibraryQuery, perPage: number, signal: AbortSignal, typeID?: string): Promise<LibraryPage> {
+  const result = await api<{items?: LibraryItem[]; total?: number}>(`/content?${libraryRequest(query, perPage, typeID)}`, "GET", undefined, undefined, signal);
   const items = result.items ?? [];
   return {items, total: typeof result.total === "number" ? result.total : items.length};
 }
 
 /** Counts and choices are a convenience: without them the list still works, unfiltered by them. */
-export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal, previous: LibraryFilters = noLibraryFilters): Promise<LibraryFilters> {
-  const params = new URLSearchParams(filtersRequest(query));
+export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal, previous: LibraryFilters = noLibraryFilters, typeID?: string): Promise<LibraryFilters> {
+  const params = new URLSearchParams(filtersRequest(query, typeID));
   if (previous.next) params.set("after", previous.next);
   const search = params.toString();
   const result = await api<Partial<LibraryFilters>>(`/content/filters${search ? `?${search}` : ""}`, "GET", undefined, undefined, signal);

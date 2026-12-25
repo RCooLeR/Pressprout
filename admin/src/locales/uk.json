@@ -1491,7 +1491,8 @@
     "Show more users": "Показати більше користувачів",
     "Complete the pending review before changing the owner.": "Завершіть поточну перевірку, перш ніж змінювати власника.",
     "This account already owns the article.": "Цей обліковий запис уже є власником статті.",
-    "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою."
+    "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Кілька типів вмісту використовують «{key}». Оберіть тип, щоб переглянути його статті."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -6369,7 +6370,8 @@
     },
     "Webhooks": "Вебхуки",
     "Audit log": "Журнал аудиту",
-    "Form builder": "Конструктор форм"
+    "Form builder": "Конструктор форм",
+    "More than one content type uses “{key}”. Choose which type to create.": "Кілька типів вмісту використовують «{key}». Оберіть, який тип створити."
   },
   "writing-guide-messages": {
     "Writing guides": "Редакційні настанови",

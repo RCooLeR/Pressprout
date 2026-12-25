@@ -1837,7 +1837,8 @@
     "Show more users": "사용자 더 보기",
     "Complete the pending review before changing the owner.": "소유자를 변경하기 전에 대기 중인 검토를 완료하세요.",
     "This account already owns the article.": "이 계정이 이미 글을 소유하고 있습니다.",
-    "Check that the new owner can edit content in this language.": "새 소유자가 이 언어의 콘텐츠를 편집할 수 있는지 확인하세요."
+    "Check that the new owner can edit content in this language.": "새 소유자가 이 언어의 콘텐츠를 편집할 수 있는지 확인하세요.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 글을 보려면 유형을 선택하세요."
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -7089,7 +7090,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 만들 유형을 선택하세요."
   },
   "writing-guide-messages": {
     "Writing guides": "글쓰기 가이드",

@@ -129,7 +129,10 @@ test("API requests carry the numbered page and only the filters in use", async (
   const {readLibraryQuery, libraryRequest, filtersRequest, librarySort} = await load();
   const query = readLibraryQuery(new URLSearchParams(`status=scheduled&type=post&lang=en&author=${id}&s=tomato&paged=2`));
   assert.equal(libraryRequest(query, 25), `page=2&per_page=25&status=scheduled&type_key=post&locale=en&author=${id}&q=tomato`);
+  assert.equal(libraryRequest(query, 25, id), `page=2&per_page=25&status=scheduled&type_id=${id}&locale=en&author=${id}&q=tomato`);
   assert.equal(filtersRequest(query), "type_key=post&locale=en");
+  assert.equal(filtersRequest(query, id), `type_id=${id}&locale=en`);
+  assert.equal(readLibraryQuery(new URLSearchParams(`type=${"a".repeat(64)}/${"b".repeat(64)}`)).type, `${"a".repeat(64)}/${"b".repeat(64)}`);
   assert.equal(libraryRequest(readLibraryQuery(new URLSearchParams()), 20), "page=1&per_page=20");
   assert.deepEqual(librarySort(readLibraryQuery(new URLSearchParams())), {key:"date", direction:"desc"});
   assert.deepEqual(librarySort(readLibraryQuery(new URLSearchParams("orderby=title"))), {key:"title", direction:"asc"});

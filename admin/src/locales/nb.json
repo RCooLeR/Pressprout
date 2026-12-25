@@ -1766,7 +1766,8 @@
     "Show more users": "Vis flere brukere",
     "Complete the pending review before changing the owner.": "Fullfør den ventende gjennomgangen før du bytter eier.",
     "This account already owns the article.": "Denne kontoen eier allerede artikkelen.",
-    "Check that the new owner can edit content in this language.": "Kontroller at den nye eieren kan redigere innhold på dette språket."
+    "Check that the new owner can edit content in this language.": "Kontroller at den nye eieren kan redigere innhold på dette språket.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mer enn én innholdstype bruker «{key}». Velg en type for å vise artiklene."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slett permanent",
@@ -7029,7 +7030,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mer enn én innholdstype bruker «{key}». Velg hvilken type du vil opprette."
   },
   "writing-guide-messages": {
     "Writing guides": "Skrive guider",
