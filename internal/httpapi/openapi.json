@@ -20360,6 +20360,58 @@
                   }
                 ],
                 "description": "Omission or null keeps the current selection. An empty string clears it. A new nonempty key must appear in the active theme catalog. An existing selection may be kept if the active theme no longer offers it."
+              },
+              "set_values": {
+                "type": "array",
+                "description": "Update existing custom field values in place by value_id without resending untouched values. Cannot be combined with values. When any of set_values, add_values or remove_values is supplied, omitted title/slug/body are preserved and the response returns a compact patch receipt with updated_values, added_values and removed_count.",
+                "items": {
+                  "type": "object",
+                  "required": ["value_id"],
+                  "properties": {
+                    "value_id": { "type": "string", "format": "uuid" },
+                    "clear": { "type": "boolean" },
+                    "text_value": { "type": ["string", "null"] },
+                    "integer_value": { "type": ["integer", "null"] },
+                    "decimal_value": { "type": ["string", "null"] },
+                    "boolean_value": { "type": ["boolean", "null"] },
+                    "date_value": { "type": ["string", "null"] },
+                    "instant_value": { "type": ["string", "null"], "format": "date-time" },
+                    "reference_value": { "type": ["string", "null"], "format": "uuid" },
+                    "json_value": {},
+                    "currency": { "type": ["string", "null"] }
+                  }
+                }
+              },
+              "add_values": {
+                "type": "array",
+                "description": "Insert new custom field values or nested blocks. The server derives kind, state and layout and allocates value_id, row_id and ordinal. Cannot be combined with values.",
+                "items": {
+                  "type": "object",
+                  "required": ["field_id"],
+                  "properties": {
+                    "field_id": { "type": "string", "format": "uuid" },
+                    "parent_value_id": { "type": ["string", "null"], "format": "uuid" },
+                    "after": { "type": "string", "format": "uuid" },
+                    "before": { "type": "string", "format": "uuid" },
+                    "position": { "type": "string", "enum": ["start", "end"] },
+                    "clear": { "type": "boolean" },
+                    "text_value": { "type": ["string", "null"] },
+                    "integer_value": { "type": ["integer", "null"] },
+                    "decimal_value": { "type": ["string", "null"] },
+                    "boolean_value": { "type": ["boolean", "null"] },
+                    "date_value": { "type": ["string", "null"] },
+                    "instant_value": { "type": ["string", "null"], "format": "date-time" },
+                    "reference_value": { "type": ["string", "null"], "format": "uuid" },
+                    "json_value": {},
+                    "currency": { "type": ["string", "null"] },
+                    "children": { "type": "array", "items": { "type": "object" } }
+                  }
+                }
+              },
+              "remove_values": {
+                "type": "array",
+                "description": "Remove custom field values or blocks (with all descendants) by value_id. Cannot be combined with values.",
+                "items": { "type": "string", "format": "uuid" }
               }
             }
           }

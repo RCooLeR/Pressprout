@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"io"
@@ -174,4 +175,148 @@ func TestEditorialAuthorityHTTPContract(t *testing.T) {
 	}
 	// The callback reader is a normal bounded io.Reader, not a transport bypass.
 	var _ io.Reader = editorialReadFunc(nil)
+
+	t.Run("PartialValuePatch", func(t *testing.T) {
+		_, freshEditor, _ := login("authority-http-patch-editor", access.Translator, "en")
+		patchAdmin, freshAdmin, _ := login("authority-http-patch-admin", access.Admin, "")
+		patchType := uuid.New()
+		fBlocks, fStmt, fTitle, fNote, fSummary := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		patchDef := storage.TypeDefinition{
+			SiteID: site, TypeID: patchType, Namespace: "authority", Key: "patched", Label: "Patched",
+			Fields: []storage.FieldDefinition{
+				{ID: fSummary, Key: "summary", Kind: "text"},
+				{ID: fBlocks, Key: "blocks", Kind: "container", Layout: "blocks", OneLayout: true, MaxRows: 3},
+				{ID: fStmt, ParentID: fBlocks, Key: "statement", Kind: "container", Layout: "statement"},
+				{ID: fTitle, ParentID: fStmt, Key: "title", Kind: "text", Required: true},
+				{ID: fNote, ParentID: fStmt, Key: "note", Kind: "text"},
+			},
+		}
+		must(store.ProvisionType(ctx, patchDef))
+		blocksLay, stmtLay := "blocks", "statement"
+		sumText, t0, n0, t1 := "Keep summary", "First 5 million", "Optional note", "Second 5 million"
+		vSum := uuid.New()
+		r0, r0Row, l0, l0Row, vt0, vn0 := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		r1, r1Row, l1, l1Row, vt1 := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		initialVals := []storage.FieldValue{
+			{ID: vSum, FieldID: fSummary, Ordinal: 0, State: "scalar", Kind: "text", Text: &sumText},
+			{ID: r0, FieldID: fBlocks, RowID: &r0Row, Ordinal: 1, State: "container", Kind: "container", Layout: &blocksLay},
+			{ID: l0, FieldID: fStmt, ParentID: &r0, RowID: &l0Row, Ordinal: 0, State: "container", Kind: "container", Layout: &stmtLay},
+			{ID: vt0, FieldID: fTitle, ParentID: &l0, Ordinal: 0, State: "scalar", Kind: "text", Text: &t0},
+			{ID: vn0, FieldID: fNote, ParentID: &l0, Ordinal: 1, State: "scalar", Kind: "text", Text: &n0},
+			{ID: r1, FieldID: fBlocks, RowID: &r1Row, Ordinal: 2, State: "container", Kind: "container", Layout: &blocksLay},
+			{ID: l1, FieldID: fStmt, ParentID: &r1, RowID: &l1Row, Ordinal: 0, State: "container", Kind: "container", Layout: &stmtLay},
+			{ID: vt1, FieldID: fTitle, ParentID: &l1, Ordinal: 0, State: "scalar", Kind: "text", Text: &t1},
+		}
+		doc, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+			SiteID: site, TypeID: patchType, OwnerID: patchAdmin, EditorID: patchAdmin,
+			Locale: "en", Title: "Patch page", Slug: "patch-page", Body: []byte(`[]`), Values: initialVals,
+		})
+		must(err)
+		otherDoc, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+			SiteID: site, TypeID: patchType, OwnerID: patchAdmin, EditorID: patchAdmin,
+			Locale: "en", Title: "Other page", Slug: "other-page", Body: []byte(`[]`),
+			Values: []storage.FieldValue{{ID: uuid.New(), FieldID: fSummary, Ordinal: 0, State: "scalar", Kind: "text", Text: &sumText}},
+		})
+		must(err)
+		pPath := "/api/v1/content/" + doc.ContentID.String()
+
+		// Scoped rights match ordinary save: uk translator -> 404, publisher -> 403.
+		patchBody := map[string]any{
+			"set_values": []map[string]any{{"value_id": vt0, "text_value": "First 6 million"}},
+		}
+		request("PUT", pPath, uk, versionTag(1), patchBody, 404)
+		request("PUT", pPath, publisher, versionTag(1), patchBody, 403)
+
+		// Refusals with structured 422 details: values + set_values, other article ID, unknown ID, remove required field.
+		for _, tc := range []struct {
+			body      map[string]any
+			wantField string
+		}{
+			{map[string]any{"values": []any{}, "set_values": []any{}}, "/values"},
+			{map[string]any{"set_values": []map[string]any{{"value_id": otherDoc.Values[0].ID, "text_value": "x"}}}, "/set_values/0/value_id"},
+			{map[string]any{"set_values": []map[string]any{{"value_id": uuid.New(), "text_value": "x"}}}, "/set_values/0/value_id"},
+			{map[string]any{"remove_values": []uuid.UUID{vt0}}, "/remove_values/0"},
+		} {
+			resp := request("PUT", pPath, freshEditor, versionTag(1), tc.body, 422)
+			var prob map[string]any
+			must(json.Unmarshal(resp.Body.Bytes(), &prob))
+			if prob["field"] != tc.wantField || prob["reason"] == "" {
+				t.Fatalf("unexpected 422 problem for %v: %+v", tc.body, prob)
+			}
+		}
+
+		// Successful partial patch: update title, clear optional note, add a 3rd block between block 0 and block 1.
+		resp := request("PUT", pPath, freshEditor, versionTag(1), map[string]any{
+			"set_values": []map[string]any{
+				{"value_id": vt0, "text_value": "First 6 million"},
+				{"value_id": vn0, "text_value": nil},
+			},
+			"add_values": []map[string]any{
+				{
+					"field_id": fStmt,
+					"after":    l0,
+					"children": []map[string]any{{"field_id": fTitle, "text_value": "Inserted middle block"}},
+				},
+			},
+		}, 200)
+		if resp.Header().Get("ETag") != versionTag(2) {
+			t.Fatalf("unexpected etag %q", resp.Header().Get("ETag"))
+		}
+		var receipt struct {
+			Version       int64 `json:"version"`
+			UpdatedValues []struct {
+				ValueID uuid.UUID `json:"value_id"`
+			} `json:"updated_values"`
+			AddedValues []struct {
+				ValueID  uuid.UUID `json:"value_id"`
+				FieldKey string    `json:"field_key"`
+			} `json:"added_values"`
+		}
+		must(json.Unmarshal(resp.Body.Bytes(), &receipt))
+		if receipt.Version != 2 || len(receipt.UpdatedValues) != 2 || len(receipt.AddedValues) != 3 {
+			t.Fatalf("unexpected compact patch receipt: %+v", receipt)
+		}
+
+		// Concurrent caller reusing stale versionTag(1) gets 412.
+		request("PUT", pPath, freshAdmin, versionTag(1), patchBody, 412)
+
+		// Adding a 4th block exceeds MaxRows: 3 and returns 422 naming /add_values/0.
+		overResp := request("PUT", pPath, freshEditor, versionTag(2), map[string]any{
+			"add_values": []map[string]any{
+				{"field_id": fStmt, "children": []map[string]any{{"field_id": fTitle, "text_value": "Fourth block"}}},
+			},
+		}, 422)
+		var overProb map[string]any
+		must(json.Unmarshal(overResp.Body.Bytes(), &overProb))
+		if overProb["field"] != "/add_values/0" || !strings.Contains(overProb["reason"].(string), "maximum") {
+			t.Fatalf("unexpected MaxRows problem: %+v", overProb)
+		}
+
+		// Exclusive editing lock held by freshAdmin refuses freshEditor with 423.
+		_, err = store.SetEditingSettings(ctx, site, 0, true)
+		must(err)
+		adminDigest := sha256.Sum256([]byte(freshAdmin))
+		adminEditing := storage.EditingSession{SiteID: site, ContentID: doc.ContentID, ActorID: patchAdmin, Digest: adminDigest}
+		presence, err := store.JoinEditing(ctx, adminEditing)
+		must(err)
+		_, err = store.TakeEditingLock(ctx, adminEditing, presence.PresenceID, storage.EditingArticlePath, false)
+		must(err)
+		request("PUT", pPath, freshEditor, versionTag(2), map[string]any{
+			"remove_values": []uuid.UUID{l1},
+		}, http.StatusLocked)
+		must(store.LeaveEditing(ctx, adminEditing, presence.PresenceID))
+
+		// After lock release, removing block 1 by layout ID succeeds and reports removed_count=3 (row+layout+title).
+		remResp := request("PUT", pPath, freshEditor, versionTag(2), map[string]any{
+			"remove_values": []uuid.UUID{l1},
+		}, 200)
+		var remReceipt struct {
+			Version      int64 `json:"version"`
+			RemovedCount int   `json:"removed_count"`
+		}
+		must(json.Unmarshal(remResp.Body.Bytes(), &remReceipt))
+		if remReceipt.Version != 3 || remReceipt.RemovedCount != 3 {
+			t.Fatalf("unexpected remove receipt: %+v", remReceipt)
+		}
+	})
 }
