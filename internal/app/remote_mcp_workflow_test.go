@@ -659,6 +659,208 @@ func testMCPTaxonomy(t *testing.T, cs *workflowSession) {
 	w.call("deleteTaxonomyTerm", workflowArgs{"term_id": term["term_id"], "locale": "en", "expected_state": state})
 }
 
+func testMCPPartialValueEdits(t *testing.T, cs, peer *workflowSession) {
+	w := mcpWorkflow{t, cs}
+	callError := func(session *workflowSession, name string, args workflowArgs) (string, map[string]any) {
+		t.Helper()
+		res, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil {
+			t.Fatalf("%s transport error: %v", name, err)
+		}
+		if !res.IsError || len(res.Content) == 0 {
+			t.Fatalf("%s: expected tool error, got %+v", name, res)
+		}
+		text := res.Content[0].(*mcp.TextContent).Text
+		var sc map[string]any
+		if res.StructuredContent != nil {
+			raw, _ := json.Marshal(res.StructuredContent)
+			_ = json.Unmarshal(raw, &sc)
+		}
+		return text, sc
+	}
+
+	fBlocks, fStmt, fTitle, fNote, fSummary := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	createdType := w.call("create_content_type", workflowArgs{
+		"definition": workflowArgs{
+			"namespace": "site", "key": "briefing", "label": "Briefings",
+			"fields": []workflowArgs{
+				{"id": fSummary, "key": "summary", "kind": "text"},
+				{"id": fBlocks, "key": "blocks", "kind": "container", "layout": "blocks", "one_layout": true, "max_rows": 3},
+				{"id": fStmt, "parent_id": fBlocks, "key": "statement", "kind": "container", "layout": "statement"},
+				{"id": fTitle, "parent_id": fStmt, "key": "title", "kind": "text", "required": true},
+				{"id": fNote, "parent_id": fStmt, "key": "note", "kind": "text"},
+			},
+		},
+	})
+	typeID := createdType["definition"].(workflowArgs)["type_id"].(string)
+
+	row0, lay0, row1, lay1 := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	draft := w.call("createDraft", workflowArgs{
+		"type_id": typeID, "locale": "en", "title": "Grant totals", "slug": "grant-totals",
+		"values": []workflowArgs{
+			{"field_id": fSummary, "state": "scalar", "kind": "text", "text_value": "Unchanged summary"},
+			{"value_id": row0, "field_id": fBlocks, "state": "container", "kind": "container", "layout": "blocks"},
+			{"value_id": lay0, "field_id": fStmt, "parent_value_id": row0, "state": "container", "kind": "container", "layout": "statement"},
+			{"field_id": fTitle, "parent_value_id": lay0, "state": "scalar", "kind": "text", "text_value": "Over 5 million awarded grants"},
+			{"field_id": fNote, "parent_value_id": lay0, "state": "scalar", "kind": "text", "text_value": "Footnote zero"},
+			{"value_id": row1, "field_id": fBlocks, "state": "container", "kind": "container", "layout": "blocks"},
+			{"value_id": lay1, "field_id": fStmt, "parent_value_id": row1, "state": "container", "kind": "container", "layout": "statement"},
+			{"field_id": fTitle, "parent_value_id": lay1, "state": "scalar", "kind": "text", "text_value": "Second 5 million reference"},
+		},
+	})
+	contentID := draft["content_id"].(string)
+
+	// 1. view=content -> set_values directly with returned value_id (no other call needed).
+	contentView := w.call("get_article", workflowArgs{"content_id": contentID, "view": "content"})
+	etag1 := contentView["etag"].(string)
+	blocks := contentView["blocks"].([]any)
+	if len(blocks) != 2 {
+		t.Fatalf("expected 2 blocks in view=content, got %d", len(blocks))
+	}
+	block0 := blocks[0].(workflowArgs)
+	title0ID := block0["title"].(workflowArgs)["id"].(string)
+	note0ID := block0["note"].(workflowArgs)["id"].(string)
+
+	// get_article(block=...) and get_article(find=...)
+	singleBlock := w.call("get_article", workflowArgs{"content_id": contentID, "block": block0["id"]})
+	if singleBlock["block"].(workflowArgs)["id"] != block0["id"] {
+		t.Fatalf("unexpected single block response: %+v", singleBlock)
+	}
+	found := w.call("get_article", workflowArgs{"content_id": contentID, "find": "5 million"})
+	matches := found["matches"].([]any)
+	if len(matches) != 2 || matches[0].(workflowArgs)["value_id"] != title0ID {
+		t.Fatalf("unexpected find matches: %+v", matches)
+	}
+
+	// Capture untouched values before partial save to confirm byte-for-byte preservation.
+	beforeFull := w.call("get_article", workflowArgs{"content_id": contentID, "view": "full"})
+	beforeVals := beforeFull["article"].(workflowArgs)["values"].([]any)
+
+	// Save single text update using ID directly from view=content.
+	saved1 := w.call("save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag1,
+		"changes": workflowArgs{
+			"set_values": []workflowArgs{
+				{"value_id": title0ID, "text_value": "Over 6 million awarded grants"},
+			},
+		},
+	})
+	etag2 := saved1["etag"].(string)
+	if len(saved1["updated_values"].([]any)) != 1 {
+		t.Fatalf("expected 1 updated value: %+v", saved1)
+	}
+
+	// Second agent with the same stale etag1 gets stale_version, nothing mixed.
+	_, stale := callError(peer, "save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag1,
+		"changes": workflowArgs{"set_values": []workflowArgs{{"value_id": note0ID, "text_value": "Stale edit"}}},
+	})
+	if stale["code"] != "stale_version" {
+		t.Fatalf("expected stale_version for concurrent agent, got %+v", stale)
+	}
+
+	afterFull := w.call("get_article", workflowArgs{"content_id": contentID, "view": "full"})
+	afterVals := afterFull["article"].(workflowArgs)["values"].([]any)
+	if len(afterVals) != len(beforeVals) {
+		t.Fatalf("value count changed: %d vs %d", len(afterVals), len(beforeVals))
+	}
+	for i := range beforeVals {
+		bv, av := beforeVals[i].(workflowArgs), afterVals[i].(workflowArgs)
+		if bv["value_id"] == title0ID {
+			if av["text_value"] != "Over 6 million awarded grants" {
+				t.Fatalf("target value not updated: %+v", av)
+			}
+			continue
+		}
+		if !reflect.DeepEqual(bv, av) {
+			t.Fatalf("untouched value %d changed:\n got: %+v\nwant: %+v", i, av, bv)
+		}
+	}
+
+	// 2. Add block between two others, verify max_rows=3 refusal on 4th block, then remove a block.
+	saved2 := w.call("save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag2,
+		"changes": workflowArgs{
+			"add_values": []workflowArgs{
+				{"field_id": fStmt, "after": block0["id"], "children": []workflowArgs{{"field_id": fTitle, "text_value": "Middle block"}}},
+			},
+		},
+	})
+	etag3 := saved2["etag"].(string)
+	if len(saved2["added_values"].([]any)) != 3 {
+		t.Fatalf("expected 3 added values (row+layout+title), got %+v", saved2["added_values"])
+	}
+	errMsg, errDetail := callError(cs, "save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag3,
+		"changes": workflowArgs{
+			"add_values": []workflowArgs{
+				{"field_id": fStmt, "children": []workflowArgs{{"field_id": fTitle, "text_value": "Fourth block"}}},
+			},
+		},
+	})
+	if errDetail["field"] != "/changes/add_values/0" || !strings.Contains(errMsg, "maximum") {
+		t.Fatalf("expected max_rows refusal at /changes/add_values/0, got %q %+v", errMsg, errDetail)
+	}
+
+	// Removing required field is refused with pointer /changes/remove_values/0.
+	errMsg, errDetail = callError(cs, "save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag3,
+		"changes":    workflowArgs{"remove_values": []any{title0ID}},
+	})
+	if errDetail["field"] != "/changes/remove_values/0" || !strings.Contains(errMsg, "required") {
+		t.Fatalf("expected required-field refusal at /changes/remove_values/0, got %q %+v", errMsg, errDetail)
+	}
+
+	// Removing block 1 by layout ID removes row + layout + title (3 values).
+	saved3 := w.call("save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag3,
+		"changes":    workflowArgs{"remove_values": []any{lay1}},
+	})
+	etag4 := saved3["etag"].(string)
+	if saved3["removed_count"] != float64(3) {
+		t.Fatalf("expected removed_count=3, got %+v", saved3)
+	}
+
+	// 3. Bug 16: flat changes.values adding a new optional note inside the middle block without value_id.
+	currentFull := w.call("get_article", workflowArgs{"content_id": contentID, "view": "full"})
+	currentVals := currentFull["article"].(workflowArgs)["values"].([]any)
+	// Find the middle block's layout container ID.
+	var middleLayoutID string
+	for _, rawVal := range currentVals {
+		v := rawVal.(workflowArgs)
+		if v["field_id"] == fStmt && v["value_id"] != lay0 {
+			middleLayoutID = v["value_id"].(string)
+			break
+		}
+	}
+	if middleLayoutID == "" {
+		t.Fatal("middle block layout ID not found")
+	}
+	withNewNote := append(slices.Clone(currentVals), workflowArgs{
+		"field_id": fNote, "parent_value_id": middleLayoutID, "state": "scalar", "kind": "text", "text_value": "Added without value_id",
+	})
+	saved4 := w.call("save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag4,
+		"changes":    workflowArgs{"values": withNewNote},
+	})
+	etag5 := saved4["etag"].(string)
+	if len(saved4["added_values"].([]any)) != 1 {
+		t.Fatalf("expected allocated value_id in answer for Bug 16, got %+v", saved4)
+	}
+
+	// Bug 16: sending an existing single-value field again without value_id must be refused (no silent duplicate).
+	withDupSummary := append(slices.Clone(currentVals), workflowArgs{
+		"field_id": fSummary, "state": "scalar", "kind": "text", "text_value": "Duplicate summary",
+	})
+	errMsg, _ = callError(cs, "save_article", workflowArgs{
+		"content_id": contentID, "if_match": etag5,
+		"changes":    workflowArgs{"values": withDupSummary},
+	})
+	if !strings.Contains(errMsg, "duplicate") {
+		t.Fatalf("expected duplicate refusal for single-value field, got %q", errMsg)
+	}
+}
+
 func TestRemoteMCPWorkflowContract(t *testing.T) {
 	cs, reviewer := workflowClients(t)
 	tools := map[string]bool{}
@@ -696,6 +898,7 @@ func TestRemoteMCPWorkflowContract(t *testing.T) {
 	t.Run("LocalSettings", func(t *testing.T) { testMCPLocalSettings(t, cs) })
 	t.Run("Operations", func(t *testing.T) { testMCPOperations(t, cs) })
 	t.Run("Pages", func(t *testing.T) { testMCPPage(t, cs, types) })
+	t.Run("PartialValueEdits", func(t *testing.T) { testMCPPartialValueEdits(t, cs, reviewer) })
 	t.Run("Reports", func(t *testing.T) {
 		for _, name := range strings.Fields(`countManagedUsers count_articles_by_type getAnalyticsNotFound getAnalyticsOverview
             getAnalyticsSettings getAnalyticsSummary getConsentPolicies getConsentReceipts getConsentSettings

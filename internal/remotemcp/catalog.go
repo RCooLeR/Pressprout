@@ -28,7 +28,7 @@ func (c *toolCatalog) AddTool(tool *mcp.Tool, handle mcp.ToolHandler) {
 func (c *toolCatalog) instructions(profile mcpProfile) string {
 	text := " Tool profile: " + string(profile) + ". Use /mcp for all available tools or append ?profile=editorial, ?profile=builder or ?profile=ops to focus discovery."
 	if c.names["get_article"] && c.names["save_article"] {
-		text += " For a small edit use get_article with view=summary, then save_article with content_id, if_match from etag, and only the changes."
+		text += " For targeted edits use get_article with view=content, block, or find (or view=summary for metadata), then save_article with content_id, if_match from etag, and changes (set_values, add_values, remove_values)."
 	}
 	if c.names["get_approval_request"] {
 		text += " If a tool returns a pending request_id, check get_approval_request before reporting completion."

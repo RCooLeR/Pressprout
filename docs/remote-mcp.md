@@ -296,19 +296,38 @@ which rule the request broke.
 
 ## Editing a site article
 
-For a small change, use `listArticles` to find the ID. Pass that `content_id` and
-`"view": "summary"` to `get_article`. The summary skips the body. Use the returned
-ID and exact `etag` in `save_article`, for example
+For targeted edits to custom fields and blocks, use `listArticles` to find the ID and call
+`get_article` with `"view": "content"` (or `"block": "<block_id>"` for a single block, or
+`"find": "<text>"` to locate matching values with snippets and `value_id`s). Use `"view": "summary"`
+when you only need metadata and the `etag`. Then pass the returned `etag` as `if_match` and use
+`changes.set_values`, `changes.add_values`, or `changes.remove_values` in `save_article`:
 
 ```json
-{"content_id":"2e1db650-118b-43e0-8da1-22e703d19482","if_match":"\"7\"","changes":{"title":"Planting in April"}}
+{"content_id":"2e1db650-118b-43e0-8da1-22e703d19482","if_match":"\"7\"","changes":{
+  "set_values":[{"value_id":"154144ca-0000-7000-8000-000000000001","text_value":"over 6 million awarded grants"}],
+  "add_values":[{"field_id":"7431e3cc-0000-7000-8000-000000000002","parent_value_id":"342e5891-0000-7000-8000-000000000003","after":"154144ca-0000-7000-8000-000000000001","text_value":"New note","children":[]}],
+  "remove_values":["9a0b8e5c-0000-7000-8000-000000000004"]
+}}
 ```
 
-A partial save returns a compact `summary` and the new `etag`. Omitted fields remain
-unchanged. Providing `body`, `values` or `term_ids` replaces that entire field.
-Send `[]` to clear a list. Use either `changes` or `draft` in a save.
+- `set_values` updates existing scalar values in place by `value_id` while leaving all untouched
+  values unchanged byte-for-byte. Pass `null` for the matching typed value key (or `"clear": true`)
+  to clear an optional field.
+- `add_values` inserts new scalar values or container blocks with nested `children`; the server
+  derives `kind`, `state` and `layout` from the schema and allocates `value_id`, `row_id` and
+  `ordinal`. Use `after`, `before`, or `position` (`"start"` or `"end"`, default `"end"`).
+- `remove_values` deletes each target value and all its descendants.
+- `set_values`, `add_values` and `remove_values` cannot be combined with `values` in the same call.
+  The same three keys are accepted by the HTTP `save` operation (`PUT /api/v1/content/{id}`).
 
-For a complete edit, call `get_article` with its default view. When `can_edit` is true, copy the
+A partial save returns a compact `summary`, the new `etag`, and (when custom field values were
+patched or allocated) `updated_values`, `added_values` with server-allocated IDs, and
+`removed_count`. Omitted fields remain unchanged. Providing `body`, `values` or `term_ids` replaces
+that entire field; omitting `value_id` (and `row_id`/`ordinal`) on newly added items in `values`
+allocates them automatically while preserving existing `value_id`s. Send `[]` to clear a list.
+Use either `changes` or `draft` in a save.
+
+For a complete edit, call `get_article` with its default view (`"full"`). When `can_edit` is true, copy the
 returned `article` object into `save_article.draft`, change only the fields you intend to edit
 and send its `content_id` as the outer `content_id`. Copy the exact `etag` string, including
 the quotes inside it, into `if_match`. The saved article and its new ETag come back together.

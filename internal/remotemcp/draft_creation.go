@@ -64,6 +64,13 @@ func fillNewFieldValues(raw []byte, values []storage.FieldValue) error {
 			}
 			v.ID = id
 		}
+		if v.State == "container" && (v.RowID == nil || *v.RowID == uuid.Nil) {
+			rowID, err := uuid.NewV7()
+			if err != nil {
+				return err
+			}
+			v.RowID = &rowID
+		}
 		if automatic {
 			var parent uuid.UUID
 			if v.ParentID != nil {
