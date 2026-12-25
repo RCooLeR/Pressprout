@@ -38,12 +38,16 @@ func inputProblem(field, message string) *toolProblem {
 	return &toolProblem{Code: "invalid_input", Field: field, Message: message, Retry: "correct_input"}
 }
 
-func articleDecodeProblem(err error) *toolProblem {
+func jsonDecodeProblem(err error, fallback string) *toolProblem {
 	if detail, ok := errors.AsType[*jsonv2.SemanticError](err); ok && detail.JSONPointer != "" {
 		field := string(detail.JSONPointer)
 		return inputProblem(field, fmt.Sprintf("Invalid field %q. Check its name and type against the tool schema.", field))
 	}
-	return inputProblem("", "Provide a valid article edit as a JSON object.")
+	return inputProblem("", fallback)
+}
+
+func articleDecodeProblem(err error) *toolProblem {
+	return jsonDecodeProblem(err, "Provide a valid article edit as a JSON object.")
 }
 
 func staleDraft(etag string) *mcp.CallToolResult {

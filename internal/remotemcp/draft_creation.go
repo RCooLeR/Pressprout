@@ -27,8 +27,14 @@ func draftCreationInputFields() (map[string]any, []string) {
 }
 
 func parseDraftCreation(raw []byte) (editorialservice.CreateDraft, error) {
+	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit {
+		return editorialservice.CreateDraft{}, storage.ErrInvalid
+	}
 	var in *editorialservice.CreateDraft
-	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit || jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)) != nil || in == nil {
+	if err := jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)); err != nil {
+		return editorialservice.CreateDraft{}, err
+	}
+	if in == nil {
 		return editorialservice.CreateDraft{}, storage.ErrInvalid
 	}
 	return *in, fillNewFieldValues(raw, in.Values)
@@ -90,11 +96,16 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 	}
 	in, err := parseDraftCreation(req.Params.Arguments)
 	if err != nil {
-		return toolFailure("Invalid draft creation arguments."), nil
+		return jsonDecodeProblem(err, "Invalid draft creation arguments.").result(), nil
 	}
 	service := editorialservice.Service{Store: s.Store, Layouts: s.Layouts}
 	result, err := service.Create(ctx, authority, in)
 	if err != nil {
+		if !errors.Is(err, storage.ErrWriteOutcomeUnknown) {
+			if detail := editorialservice.FormatFieldValidationError(err, "/values"); detail != nil {
+				return inputProblem(detail.Pointer, detail.Error()).result(), nil
+			}
+		}
 		return toolFailure(draftCreationErrorMessage(err)), nil
 	}
 	body, err := service.EncodeCreatedAndFence(ctx, result)
@@ -107,6 +118,9 @@ func (s *Server) createDraftTool(ctx context.Context, remote caller, req *mcp.Ca
 func draftCreationErrorMessage(err error) string {
 	if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 		return "Creation may have completed. Check the article list before creating again."
+	}
+	if detail := editorialservice.FormatFieldValidationError(err, "/values"); detail != nil {
+		return detail.Error()
 	}
 	switch {
 	case errors.Is(err, editorialservice.ErrInvalidLayout):
