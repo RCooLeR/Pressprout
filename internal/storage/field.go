@@ -519,9 +519,11 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 				}
 				totalBytes += len(v.JSON) - rawBytes
 			}
-			if valid && !f.Presentation.acceptsScalar(v, f.Required) {
-				valid = false
-				reason = "value does not match field format or range"
+			if valid {
+				if rej := f.Presentation.scalarRejection(v, f.Required); rej != "" {
+					valid = false
+					reason = rej
+				}
 			}
 			if !valid {
 				if reason == "" {
@@ -593,7 +595,11 @@ func validateValuesWithOptions(fields []FieldDefinition, values []FieldValue, re
 			}
 			value := byID[occurrences[key]]
 			if f.Required && (value.State == "" || value.State == "null" || (requireNonEmptyText && emptyRequiredText(f, value))) && schema.conditions.visible(f, parent, defs, byID, occurrences) {
-				return fieldValidationError(value.ID, f.ID, f.Key, parent, "missing required field")
+				reason := "missing required field"
+				if value.State != "" && value.State != "null" && requireNonEmptyText && emptyRequiredText(f, value) {
+					reason = "required text field must not be blank"
+				}
+				return fieldValidationError(value.ID, f.ID, f.Key, parent, reason)
 			}
 		}
 		for _, quota := range schema.layoutMinima[field] {

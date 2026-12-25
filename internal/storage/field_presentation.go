@@ -189,22 +189,39 @@ func (p FieldPresentation) validateRelations(f FieldDefinition, byID map[uuid.UU
 // acceptsScalar applies the format and range to one stored value. An empty text
 // is accepted where the field is optional, as for other text fields.
 func (p FieldPresentation) acceptsScalar(v FieldValue, required bool) bool {
+	return p.scalarRejection(v, required) == ""
+}
+
+// scalarRejection returns a human-readable validation reason when v violates
+// the field's presentation format or numeric range, or "" when accepted.
+func (p FieldPresentation) scalarRejection(v FieldValue, required bool) string {
 	switch p.Format {
 	case "email", "url", "time":
 		text := *v.Text
 		if text == "" {
-			return !required
+			if required {
+				return fmt.Sprintf("text_value must not be empty for %s field", p.Format)
+			}
+			return ""
 		}
 		switch p.Format {
 		case "email":
-			return ValidMailAddress(text)
+			if !ValidMailAddress(text) {
+				return "text_value must be a valid email address"
+			}
 		case "url":
-			return validLinkAddress(text)
+			if !validLinkAddress(text) {
+				return "text_value must be a valid http(s), mailto, tel, or site-relative URL"
+			}
 		default:
-			return timeOfDayPattern.MatchString(text)
+			if !timeOfDayPattern.MatchString(text) {
+				return "text_value must be a 24-hour time (HH:MM or HH:MM:SS)"
+			}
 		}
 	case "link":
-		return validLinkValue(v.JSON)
+		if !validLinkValue(v.JSON) {
+			return "json_value must be a link object with a valid url and optional title and target (_blank)"
+		}
 	}
 	if p.Control == "range" {
 		var value *big.Rat
@@ -216,9 +233,11 @@ func (p FieldPresentation) acceptsScalar(v FieldValue, required bool) bool {
 		}
 		low, _ := new(big.Rat).SetString(p.RangeMin)
 		high, _ := new(big.Rat).SetString(p.RangeMax)
-		return value != nil && value.Cmp(low) >= 0 && value.Cmp(high) <= 0
+		if value == nil || value.Cmp(low) < 0 || value.Cmp(high) > 0 {
+			return fmt.Sprintf("value must be between %s and %s", p.RangeMin, p.RangeMax)
+		}
 	}
-	return true
+	return ""
 }
 
 // validLinkAddress accepts absolute http, https, mailto and tel addresses and

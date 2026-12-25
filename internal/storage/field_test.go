@@ -277,4 +277,29 @@ func TestValidateValuesReturnsFieldValidationError(t *testing.T) {
 	if !ok || fv.ValueID != parent2 || fv.FieldKey != "rows" || !strings.Contains(fv.Reason, "maximum") {
 		t.Fatalf("unexpected max rows detail: %+v", fv)
 	}
+
+	// Specific format and range reasons.
+	emailField := FieldDefinition{ID: uuid.New(), Key: "contact_email", Kind: "text", Presentation: FieldPresentation{Format: "email"}}
+	badEmail := "not-an-email"
+	_, err = validateValues([]FieldDefinition{emailField}, []FieldValue{{ID: uuid.New(), FieldID: emailField.ID, State: "scalar", Kind: "text", Text: &badEmail}})
+	fv, ok = errors.AsType[*FieldValidationError](err)
+	if !ok || fv.FieldKey != "contact_email" || !strings.Contains(fv.Reason, "email") {
+		t.Fatalf("unexpected email error: %+v (%v)", fv, err)
+	}
+
+	rangeField := FieldDefinition{ID: uuid.New(), Key: "score", Kind: "integer", Presentation: FieldPresentation{Control: "range", RangeMin: "1", RangeMax: "5", RangeStep: "1"}}
+	outOfRange := int64(9)
+	_, err = validateValues([]FieldDefinition{rangeField}, []FieldValue{{ID: uuid.New(), FieldID: rangeField.ID, State: "scalar", Kind: "integer", Integer: &outOfRange}})
+	fv, ok = errors.AsType[*FieldValidationError](err)
+	if !ok || fv.FieldKey != "score" || !strings.Contains(fv.Reason, "between 1 and 5") {
+		t.Fatalf("unexpected range error: %+v (%v)", fv, err)
+	}
+
+	reqTextField := FieldDefinition{ID: uuid.New(), Key: "headline", Kind: "text", Required: true}
+	blank := "   "
+	err = validatePublicationValues([]FieldDefinition{reqTextField}, []FieldValue{{ID: uuid.New(), FieldID: reqTextField.ID, State: "scalar", Kind: "text", Text: &blank}})
+	fv, ok = errors.AsType[*FieldValidationError](err)
+	if !ok || fv.FieldKey != "headline" || !strings.Contains(fv.Reason, "blank") {
+		t.Fatalf("unexpected blank required text error: %+v (%v)", fv, err)
+	}
 }

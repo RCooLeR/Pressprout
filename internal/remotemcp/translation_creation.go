@@ -32,8 +32,14 @@ func translationCreationFields() (map[string]any, []string) {
 	return fields, []string{"content_id", "expected_version", "source_revision", "locale"}
 }
 func parseTranslationCreation(raw []byte) (translationCreationInput, error) {
+	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit {
+		return translationCreationInput{}, storage.ErrInvalid
+	}
 	var in *translationCreationInput
-	if len(raw) == 0 || len(raw) > editorialservice.CreateBodyLimit || jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)) != nil || in == nil {
+	if err := jsonv2.Unmarshal(raw, &in, jsonv2.RejectUnknownMembers(true)); err != nil {
+		return translationCreationInput{}, err
+	}
+	if in == nil {
 		return translationCreationInput{}, storage.ErrInvalid
 	}
 	id, err := uuid.Parse(in.ContentID)
@@ -52,7 +58,7 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 	}
 	in, err := parseTranslationCreation(req.Params.Arguments)
 	if err != nil {
-		return toolFailure("Invalid current-draft translation arguments."), nil
+		return jsonDecodeProblem(err, "Invalid current-draft translation arguments.").result(), nil
 	}
 	source, _ := uuid.Parse(in.ContentID)
 	prepared, err := s.Store.PrepareTranslationCreation(ctx, authority, source)
@@ -64,6 +70,9 @@ func (s *Server) createTranslationTool(ctx context.Context, remote caller, req *
 	if err != nil {
 		if errors.Is(err, storage.ErrWriteOutcomeUnknown) {
 			return toolFailure("Translation creation may have completed. Check readable translations before creating again."), nil
+		}
+		if detail := editorialservice.FormatFieldValidationError(err, "/values"); detail != nil {
+			return inputProblem(detail.Pointer, detail.Error()).result(), nil
 		}
 		return toolFailure("Translation creation is unavailable or its current-source arguments are invalid."), nil
 	}

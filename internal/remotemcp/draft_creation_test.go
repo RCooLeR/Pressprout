@@ -50,9 +50,29 @@ func TestDraftCreationErrorsNameTheField(t *testing.T) {
 		storage.ErrForbidden:                   "type_id",
 		storage.ErrNotFound:                    "type_id",
 		storage.ErrInvalid:                     "body",
+		&storage.FieldValidationError{FieldKey: "cta_link", Reason: "json_value must be a link object"}: "cta_link",
 	} {
 		if got := draftCreationErrorMessage(err); !strings.Contains(got, want) {
 			t.Errorf("%v: %q names no %s", err, got, want)
 		}
+	}
+}
+
+func TestDraftCreationDecodeErrorNamesPointer(t *testing.T) {
+	_, err := parseDraftCreation([]byte(`{"type_id":"10000000-0000-4000-8000-000000000001","locale":"en","titel":"typo"}`))
+	if err == nil {
+		t.Fatal("expected unknown field error")
+	}
+	problem := jsonDecodeProblem(err, "Invalid draft creation arguments.")
+	if problem.Field != "/titel" || !strings.Contains(problem.Message, "/titel") {
+		t.Fatalf("expected /titel pointer, got %+v", problem)
+	}
+	_, err = parseDraftCreation([]byte(`{"type_id":"10000000-0000-4000-8000-000000000001","locale":"en","values":[{"bad_key":1}]}`))
+	if err == nil {
+		t.Fatal("expected nested unknown field error")
+	}
+	problem = jsonDecodeProblem(err, "Invalid draft creation arguments.")
+	if problem.Field != "/values/0/bad_key" {
+		t.Fatalf("expected /values/0/bad_key pointer, got %+v", problem)
 	}
 }

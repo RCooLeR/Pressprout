@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"net"
@@ -986,6 +987,27 @@ func testMCPPublishing(t *testing.T, cs *workflowSession) {
 	if !bytes.Equal(buf.Bytes(), w.download(cover)) {
 		t.Fatal("cover download mismatch")
 	}
+	// Visual inspection returns an MCP ImageContent block + metadata JSON by default for raster images.
+	imgRes, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "read_media_file", Arguments: workflowArgs{"version_id": imageID}})
+	if err != nil || imgRes.IsError || len(imgRes.Content) != 2 {
+		t.Fatalf("read_media_file image inspection failed: err=%v res=%+v", err, imgRes)
+	}
+	imgBlock, ok := imgRes.Content[0].(*mcp.ImageContent)
+	if !ok || imgBlock.MIMEType != "image/jpeg" {
+		t.Fatalf("expected JPEG ImageContent, got %T", imgRes.Content[0])
+	}
+	decodedPreview, err := jpeg.Decode(bytes.NewReader(imgBlock.Data))
+	if err != nil || decodedPreview.Bounds().Size() != image.Pt(640, 360) {
+		t.Fatalf("unexpected inspection preview: err=%v bounds=%v", err, decodedPreview)
+	}
+	rawBytes := w.call("read_media_file", workflowArgs{"version_id": imageID, "format": "bytes"})
+	if rawBytes["data_base64"] == nil || rawBytes["detected_type"] != "image/png" {
+		t.Fatalf("format=bytes did not return raw bytes: %+v", rawBytes)
+	}
+	emptyRes, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "upload_media", Arguments: workflowArgs{"name": "zero.txt", "data_base64": ""}})
+	if err != nil || !emptyRes.IsError || !strings.Contains(emptyRes.Content[0].(*mcp.TextContent).Text, "The file is empty.") {
+		t.Fatalf("empty upload_media did not report empty file: err=%v res=%+v", err, emptyRes)
+	}
 	w.call("set_media_editorial", workflowArgs{"version_id": imageID, "editorial": true})
 	w.call("set_inline_rendition", workflowArgs{"version_id": imageID, "enabled": true})
 	w.call("set_featured_rendition", workflowArgs{"version_id": imageID, "enabled": true})
@@ -1002,11 +1024,30 @@ func testMCPPublishing(t *testing.T, cs *workflowSession) {
 	def["groups"] = []workflowArgs{{"key": "details", "title": "Workshop details"}}
 	def["fields"] = append(fields, workflowArgs{"key": "seats", "label": "Seats", "kind": "integer", "group": "details", "public": true})
 	w.call("update_content_type_schema", workflowArgs{"definition": def, "type_id": typeID, "expected_version": schema["version"]})
-	w.call("typeSchema", workflowArgs{"type_id": typeID})
+	fullSchema := w.call("typeSchema", workflowArgs{"type_id": typeID})
+	summarySchema := w.call("typeSchema", workflowArgs{"type_id": typeID, "view": "summary"})
+	if summarySchema["etag"] != fullSchema["etag"] {
+		t.Fatalf("summary etag %v != full etag %v", summarySchema["etag"], fullSchema["etag"])
+	}
 	schema = w.call("export_schema", workflowArgs{"type_id": typeID})
 	fields = schema["envelope"].(workflowArgs)["definition"].(workflowArgs)["fields"].([]any)
 	venueID := fields[0].(workflowArgs)["id"]
 	seatsID := fields[1].(workflowArgs)["id"]
+	// Invalid field value on createDraft reports the exact field key and reason.
+	badFieldRes, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "createDraft", Arguments: workflowArgs{
+		"type_id": typeID, "locale": "en", "title": "Bad field", "slug": "bad-field",
+		"values": []workflowArgs{{"field_id": seatsID, "kind": "integer", "state": "scalar", "text_value": "wrong"}},
+	}})
+	if err != nil || !badFieldRes.IsError || !strings.Contains(badFieldRes.Content[0].(*mcp.TextContent).Text, "seats") {
+		t.Fatalf("createDraft invalid field did not name field: err=%v res=%+v", err, badFieldRes)
+	}
+	// Unknown JSON key on createDraft reports exact JSON pointer.
+	badKeyRes, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "createDraft", Arguments: workflowArgs{
+		"type_id": typeID, "locale": "en", "titel": "Typo",
+	}})
+	if err != nil || !badKeyRes.IsError || !strings.Contains(badKeyRes.Content[0].(*mcp.TextContent).Text, "/titel") {
+		t.Fatalf("createDraft unknown field did not report /titel: err=%v res=%+v", err, badKeyRes)
+	}
 	values := []workflowArgs{
 		{"field_id": venueID, "kind": "text", "state": "scalar", "text_value": "North Studio"},
 		{"field_id": seatsID, "kind": "integer", "state": "scalar", "integer_value": 24},
