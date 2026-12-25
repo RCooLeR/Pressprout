@@ -38,7 +38,7 @@ Pressprout links localized versions of an article via a **translation group**, w
 2. Each edition shows its own status badge (*Draft*, *Published*, *Unpublished changes*, *Scheduled*).
 3. Custom fields respect their **translation policy**:
    - **`translated`** — independent value per language (e.g. `summary`, `cta_label`).
-   - **`shared`** — synchronized across all linked editions (e.g. `topic_id`, `price`, `event_date`).
+   - **`shared`** — creates a new shared edition whenever changed; other linked languages keep their current value until an editor adopts the newer shared edition there (e.g. `topic_id`, `price`, `event_date`).
    - **`copy_once`** — copied from the source edition on creation, then editable independently.
    - **`excluded`** — omitted on secondary editions.
 4. Track **Translation Source**: Set a source edition so **Content Quality** alerts translators whenever the source revision changes.

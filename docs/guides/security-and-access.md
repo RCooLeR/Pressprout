@@ -17,9 +17,7 @@ Open **Users › Roles** (`/admin/users/roles`) to inspect built-in roles or cre
 - **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with a single-locale grant such as `uk` or `de`).
 
 ### Scoped User Grants
-Beyond a user's role, site administrators can scope an account to:
-- **Specific languages** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
-- **Specific content types** (e.g. allow editing `Documentation` without touching marketing `Page`s).
+Beyond a user's role, site administrators can scope an account to a **specific language** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
 
 The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts and Contributions. Site-wide screens such as **Redirects**, **404 report**, **SEO settings**, **Discussion settings** and **Form builder** need the capability without a language.
 
