@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 	"time"
 
@@ -37,10 +38,19 @@ func seedLegacyDraft(t *testing.T, ctx context.Context, s *Store, in CreateDraft
 			t.Fatal(err)
 		}
 	}
-	exec("INSERT INTO translation_groups(translation_group_id,site_id,type_id,source_content_id) VALUES (?,?,?,?)",
-		s.id(group), s.id(in.SiteID), s.id(in.TypeID), s.id(in.ContentID))
-	exec("INSERT INTO content_items(content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision) VALUES (?,?,?,?,?,?,1)",
-		s.id(in.ContentID), s.id(in.SiteID), s.id(in.TypeID), in.Locale, s.id(group), s.id(in.OwnerID))
+	var gardenID uuid.UUID
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		var e error
+		gardenID, e = s.ensureMainGardenTx(ctx, tx, in.SiteID, in.GardenID)
+		return e
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec("INSERT INTO translation_groups(translation_group_id,site_id,type_id,source_content_id,garden_id) VALUES (?,?,?,?,?)",
+		s.id(group), s.id(in.SiteID), s.id(in.TypeID), s.id(in.ContentID), s.id(gardenID))
+	exec("INSERT INTO content_items(content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,garden_id) VALUES (?,?,?,?,?,?,1,?)",
+		s.id(in.ContentID), s.id(in.SiteID), s.id(in.TypeID), in.Locale, s.id(group), s.id(in.OwnerID), s.id(gardenID))
 	fields, err := encodeFieldValues(nil, nil)
 	if err != nil {
 		t.Fatal(err)

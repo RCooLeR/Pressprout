@@ -138,21 +138,13 @@ func (l LanguageLayout) AddressPolicy(trailingSlash bool) address.Policy {
 	}
 }
 
-// AddressPolicy reads the host's language layout and the site's trailing-slash
-// setting and returns the unified public address Policy.
+// AddressPolicy reads the host's language layout, garden prefix/style, and the
+// site's trailing-slash setting and returns the unified public address Policy.
 func (s *Store) AddressPolicy(ctx context.Context, site, host uuid.UUID) (address.Policy, error) {
 	if site == uuid.Nil || host == uuid.Nil {
 		return address.Policy{}, ErrInvalid
 	}
-	layout, err := s.languageLayout(ctx, s.db, site, host)
-	if err != nil {
-		return address.Policy{}, err
-	}
-	bases, err := s.readPermalinkBases(ctx, s.db, site)
-	if err != nil {
-		return address.Policy{}, err
-	}
-	return layout.AddressPolicy(bases.UseTrailingSlash()), nil
+	return s.addressPolicy(ctx, s.db, site, host)
 }
 
 func (s *Store) addressPolicy(ctx context.Context, q rowQueryer, site, host uuid.UUID) (address.Policy, error) {
@@ -164,7 +156,13 @@ func (s *Store) addressPolicy(ctx context.Context, q rowQueryer, site, host uuid
 	if err != nil {
 		return address.Policy{}, err
 	}
-	return layout.AddressPolicy(bases.UseTrailingSlash()), nil
+	garden, err := s.gardenAddressSpec(ctx, q, site, host)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	p := layout.AddressPolicy(bases.UseTrailingSlash())
+	p.Garden = garden
+	return p, nil
 }
 
 // LanguageLayout reads a host's languages and default language.

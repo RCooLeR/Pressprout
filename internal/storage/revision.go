@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -23,6 +24,7 @@ import (
 type Snapshot struct {
 	ContentID, TypeID, EditorID uuid.UUID
 	TranslationGroupID          uuid.UUID
+	GardenID                    uuid.UUID
 	SharedEditionID             uuid.UUID
 	FeaturedImageVersionID      *uuid.UUID
 	Revision, SchemaVersion     int64
@@ -47,6 +49,7 @@ type Snapshot struct {
 }
 type CreateDraftInput struct {
 	SiteID                 uuid.UUID         `json:"site_id"`
+	GardenID               uuid.UUID         `json:"garden_id,omitempty"`
 	TypeID                 uuid.UUID         `json:"type_id"`
 	ContentID              uuid.UUID         `json:"content_id"`
 	TranslationGroupID     uuid.UUID         `json:"translation_group_id"`
@@ -330,28 +333,48 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 			return Snapshot{}, err
 		}
 	}
+	var gardenID uuid.UUID
 	if newGroup {
-		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO translation_groups (translation_group_id,site_id,type_id,source_content_id) VALUES (?,?,?,?)"),
-			s.id(in.TranslationGroupID), s.id(in.SiteID), s.id(in.TypeID), s.id(in.ContentID))
+		gardenID, err = s.resolveWriteGardenTx(ctx, tx, in.SiteID, in.GardenID, in.TypeID)
+		if err != nil {
+			return Snapshot{}, err
+		}
+		_, err = tx.ExecContext(ctx, s.bind("INSERT INTO translation_groups (translation_group_id,site_id,type_id,source_content_id,garden_id) VALUES (?,?,?,?,?)"),
+			s.id(in.TranslationGroupID), s.id(in.SiteID), s.id(in.TypeID), s.id(in.ContentID), s.id(gardenID))
 		if uniqueViolation(err) {
 			return Snapshot{}, ErrConflict
 		}
 		if err != nil {
 			return Snapshot{}, err
 		}
+	} else {
+		err = tx.QueryRowContext(ctx, s.bind("SELECT garden_id FROM translation_groups WHERE translation_group_id=? AND site_id=?"),
+			s.id(in.TranslationGroupID), s.id(in.SiteID)).Scan(&gardenID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return Snapshot{}, err
+		}
+		if errors.Is(err, sql.ErrNoRows) {
+			// Let the content_items foreign key report the missing group cleanly.
+			gardenID, err = s.ensureMainGardenTx(ctx, tx, in.SiteID, uuid.Nil)
+			if err != nil {
+				return Snapshot{}, err
+			}
+		} else if in.GardenID != uuid.Nil && in.GardenID != gardenID {
+			return Snapshot{}, fmt.Errorf("%w: translation must share its group's garden", ErrInvalid)
+		}
 	}
 	target := translationTarget{in.SiteID, in.TranslationGroupID, in.TypeID}
 	if err = s.requireSourceForExcluded(ctx, tx, target, in.ContentID, in.Values, policies); err != nil {
 		return Snapshot{}, err
 	}
-	_, err = tx.ExecContext(ctx, s.bind("INSERT INTO content_items (content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,concurrency_version,publication_generation) VALUES (?,?,?,?,?,?,1,1,0)"), s.id(in.ContentID), s.id(in.SiteID), s.id(in.TypeID), in.Locale, s.id(in.TranslationGroupID), s.id(in.OwnerID))
+	_, err = tx.ExecContext(ctx, s.bind("INSERT INTO content_items (content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,concurrency_version,publication_generation,garden_id) VALUES (?,?,?,?,?,?,1,1,0,?)"), s.id(in.ContentID), s.id(in.SiteID), s.id(in.TypeID), in.Locale, s.id(in.TranslationGroupID), s.id(in.OwnerID), s.id(gardenID))
 	if uniqueViolation(err) {
 		return Snapshot{}, ErrConflict
 	}
 	if err != nil {
 		return Snapshot{}, err
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: in.TranslationGroupID, GardenID: gardenID, Revision: 1, Version: 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: in.LayoutKey, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
 	snap.Attribution = in.attribution
 	snap.ModuleOverrides = overrides
 	if in.FeaturedImageVersionID != nil && *in.FeaturedImageVersionID != uuid.Nil {
@@ -407,6 +430,7 @@ func (s *Store) saveCurrentDraft(ctx context.Context, tx *sql.Tx, in SaveDraftIn
 
 func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDraftInput, body revisionBody, edition uuid.UUID, restore bool) (Snapshot, error) {
 	var revision, current int64
+	var gardenID uuid.UUID
 	var locale string
 	var hasTerms bool
 	var priorFeaturedImage uuid.NullUUID
@@ -414,14 +438,14 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	var priorPublished sql.NullTime
 	var priorOverrides sql.NullString
 	target := translationTarget{typeID: in.TypeID}
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.draft_revision,i.concurrency_version,i.translation_group_id,i.site_id,i.locale,
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.draft_revision,i.concurrency_version,i.translation_group_id,i.site_id,i.garden_id,i.locale,
 		EXISTS (SELECT 1 FROM term_assignments a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision),
 		(SELECT r.featured_image_version_id FROM article_revisions r WHERE r.content_id=i.content_id AND r.revision=i.draft_revision),
 		(SELECT w.author_id FROM wordpress_revision_attribution w WHERE w.content_id=i.content_id AND w.revision=i.draft_revision),
 		(SELECT w.source_published_at FROM wordpress_revision_attribution w WHERE w.content_id=i.content_id AND w.revision=i.draft_revision),
 		(SELECT r.module_overrides FROM article_revisions r WHERE r.content_id=i.content_id AND r.revision=i.draft_revision)
 		FROM content_items i WHERE i.content_id=? AND i.type_id=? AND i.trashed=FALSE FOR UPDATE`),
-		s.id(in.ContentID), s.id(in.TypeID)).Scan(&revision, &current, &target.groupID, &target.siteID, &locale, &hasTerms, &priorFeaturedImage, &priorAuthor, &priorPublished, &priorOverrides)
+		s.id(in.ContentID), s.id(in.TypeID)).Scan(&revision, &current, &target.groupID, &target.siteID, &gardenID, &locale, &hasTerms, &priorFeaturedImage, &priorAuthor, &priorPublished, &priorOverrides)
 	if err == sql.ErrNoRows {
 		return Snapshot{}, ErrNotFound
 	}
@@ -464,7 +488,7 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if in.LayoutKey != nil {
 		layout = *in.LayoutKey
 	}
-	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
+	snap := Snapshot{ContentID: in.ContentID, TypeID: in.TypeID, EditorID: in.EditorID, TranslationGroupID: target.groupID, GardenID: gardenID, Revision: revision + 1, Version: current + 1, SchemaVersion: version, Title: in.Title, Slug: in.Slug, LayoutKey: layout, Body: body.json, Values: in.Values, CreatedAt: s.now().UTC().Truncate(time.Microsecond), AgentName: in.AgentName}
 	snap.Attribution = storedWordPressAttribution(priorAuthor, priorPublished)
 	if restore {
 		snap.ModuleOverrides = in.restoredModuleOverrides

@@ -67,7 +67,7 @@ func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a Operati
 		if e != nil {
 			return PublicationAccess{}, time.Time{}, e
 		}
-		if current.TypeID != status.TypeID || current.Locale != status.Locale || current.Trashed {
+		if current.TypeID != status.TypeID || current.Locale != status.Locale || current.GardenID != status.GardenID || current.OwnerID != status.OwnerID || current.Trashed {
 			return PublicationAccess{}, time.Time{}, ErrNotFound
 		}
 		status = current

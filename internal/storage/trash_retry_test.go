@@ -47,7 +47,7 @@ func TestTrashRestartsWhenFirstScheduleAppears(t *testing.T) {
 			case strings.Contains(query, "FROM content_types"):
 				return rows(3, "article", int64(1), "fixture"), nil
 			case strings.HasPrefix(query, "SELECT translation_group_id"):
-				return rows(7, group.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
+				return rows(8, group.String(), contractHost.String(), "en", int64(1), int64(0), int64(1), false, nil), nil
 			case strings.HasPrefix(query, "SELECT 1 FROM publication_schedules"):
 				if currentTransaction != 1 {
 					t.Error("retry did not claim the first schedule")
@@ -56,7 +56,7 @@ func TestTrashRestartsWhenFirstScheduleAppears(t *testing.T) {
 			case strings.HasPrefix(query, "SELECT revision FROM published_items"):
 				return rows(1), nil
 			case strings.Contains(query, "FROM content_items i"):
-				return rows(13, item.String(), typ.String(), actor.String(), "en", int64(2), int64(1), int64(1), true, nil, nil, nil, nil, int64(0)), nil
+				return rows(14, item.String(), typ.String(), contractHost.String(), actor.String(), "en", int64(2), int64(1), int64(1), true, nil, nil, nil, nil, int64(0)), nil
 			case strings.Contains(query, "FROM routes"):
 				return rows(1, false), nil
 			default:

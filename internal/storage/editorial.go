@@ -9,13 +9,13 @@ import (
 )
 
 // EditorialScope contains restrictions from the principal (Reach) and
-// optional collection filters (Locale, TypeID, TypeKey, TypeNamespace).
+// optional collection filters (GardenID, Locale, TypeID, TypeKey, TypeNamespace).
 type EditorialScope struct {
-	SiteID, ContentID, TypeID uuid.UUID
-	Reach                     Reach
-	Locale                    string
-	TypeKey                   string
-	TypeNamespace             string // Optional qualifier for ArticleRedirectDestinations.
+	SiteID, GardenID, ContentID, TypeID uuid.UUID
+	Reach                               Reach
+	Locale                              string
+	TypeKey                             string
+	TypeNamespace                       string // Optional qualifier for ArticleRedirectDestinations.
 }
 
 // ValidateEditorialTypeKey accepts the same key values as the type registry.
@@ -119,7 +119,7 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 		page += predicates
 		args = append(args, terms...)
 	}
-	query := `SELECT i.content_id,i.type_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+	query := `SELECT i.content_id,i.type_id,i.garden_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 		p.revision,p.visibility,p.canonical_path,NULL,0,t.api_key,p.title FROM (` + page + ` ORDER BY p.content_id LIMIT ?) found
 		JOIN published_items p ON p.content_id=found.content_id
 		JOIN content_items i ON i.content_id=found.content_id
@@ -128,7 +128,7 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	return s.readEditorialItems(ctx, scope.SiteID, query, append(args, limit), limit)
 }
 
-const editorialSummarySQL = `SELECT i.content_id,i.type_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+const editorialSummarySQL = `SELECT i.content_id,i.type_id,i.garden_id,i.owner_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 	p.revision,p.visibility,p.canonical_path,rr.normalized_path,
 	CASE WHEN rr.normalized_path IS NOT NULL AND EXISTS (
 		SELECT 1 FROM routes r WHERE r.site_id=rr.site_id AND r.host_id=rr.host_id AND r.normalized_path=rr.normalized_path
@@ -153,6 +153,10 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	// Verify the type and draft by their unique keys before taking that limit.
 	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?`
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.GardenID != uuid.Nil {
+		q += " AND i.garden_id=?"
+		args = append(args, s.id(scope.GardenID))
+	}
 	if scope.TypeID != uuid.Nil {
 		q += " AND i.type_id=?"
 		args = append(args, s.id(scope.TypeID))
@@ -195,7 +199,7 @@ func (s *Store) readEditorialItems(ctx context.Context, siteID uuid.UUID, query 
 		var item EditorialItem
 		var lastPath sql.NullString
 		var lastPathTaken int
-		err := rows.Scan(&item.ContentID, &item.TypeID, &item.OwnerID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
+		err := rows.Scan(&item.ContentID, &item.TypeID, &item.GardenID, &item.OwnerID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
 			&item.PublishedRevision, &item.Visibility, &item.Path, &lastPath, &lastPathTaken, &item.TypeKey, &item.Title)
 		if err != nil {
 			return nil, err
@@ -210,7 +214,7 @@ func (s *Store) readEditorialItems(ctx context.Context, siteID uuid.UUID, query 
 	rows.Close()
 	for i := range items {
 		if items[i].LastPath != "" && !items[i].LastPathTaken {
-			claimed, err := s.archiveClaimsPath(ctx, s.db, siteID, items[i].LastPath)
+			claimed, err := s.archiveClaimsPathForHost(ctx, s.db, siteID, items[i].GardenID, items[i].LastPath)
 			if err != nil {
 				return nil, err
 			}

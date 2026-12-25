@@ -73,7 +73,7 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 		if err != nil {
 			return LifecycleAccess{}, schedule, expiry, err
 		}
-		if current.TypeID != status.TypeID || current.Locale != status.Locale {
+		if current.TypeID != status.TypeID || current.Locale != status.Locale || current.GardenID != status.GardenID || current.OwnerID != status.OwnerID {
 			return LifecycleAccess{}, schedule, expiry, ErrNotFound
 		}
 		status = current

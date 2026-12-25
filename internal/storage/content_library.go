@@ -221,6 +221,10 @@ func (s *Store) siteLocation(ctx context.Context, site uuid.UUID) (*time.Locatio
 func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any) {
 	where := " WHERE i.site_id=? AND i.trashed=?"
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.GardenID != uuid.Nil {
+		where += " AND i.garden_id=?"
+		args = append(args, s.id(scope.GardenID))
+	}
 	if scope.TypeID != uuid.Nil {
 		where += " AND i.type_id=?"
 		args = append(args, s.id(scope.TypeID))
@@ -331,7 +335,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	if page.Total == 0 || int64(q.Offset) >= page.Total {
 		return page, nil
 	}
-	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
+	query := `SELECT i.content_id,i.type_id,i.garden_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
 		p.revision,p.visibility,p.canonical_path,rr.normalized_path,
 		CASE WHEN rr.normalized_path IS NOT NULL AND EXISTS (
 			SELECT 1 FROM routes r WHERE r.site_id=rr.site_id AND r.host_id=rr.host_id AND r.normalized_path=rr.normalized_path
@@ -350,7 +354,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 		var published, due sql.NullTime
 		var action, lastPath sql.NullString
 		var lastPathTaken int
-		if err = rows.Scan(&item.ContentID, &item.TypeID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
+		if err = rows.Scan(&item.ContentID, &item.TypeID, &item.GardenID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
 			&item.PublishedRevision, &item.Visibility, &item.Path, &lastPath, &lastPathTaken, &item.TypeKey, &item.Title, &item.Slug, &item.OwnerID, &item.Author,
 			&item.ModifiedAt, &published, &due, &action, &item.ScheduleGeneration, &item.translationGroup); err != nil {
 			return page, err
@@ -375,7 +379,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 	rows.Close()
 	for i := range page.Items {
 		if page.Items[i].LastPath != "" && !page.Items[i].LastPathTaken {
-			claimed, err := s.archiveClaimsPath(ctx, s.db, q.Scope.SiteID, page.Items[i].LastPath)
+			claimed, err := s.archiveClaimsPathForHost(ctx, s.db, q.Scope.SiteID, page.Items[i].GardenID, page.Items[i].LastPath)
 			if err != nil {
 				return page, err
 			}

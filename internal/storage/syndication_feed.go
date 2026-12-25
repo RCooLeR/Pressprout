@@ -51,15 +51,19 @@ type FeedMetadata struct {
 }
 
 func (s *Store) advanceFeed(ctx context.Context, tx *sql.Tx, t transition, when time.Time) error {
-	query := `INSERT INTO feed_changes(site_id,locale,type_id,changed_at) VALUES(?,?,?,?)`
-	if s.engine == PostgreSQL {
-		query += ` ON CONFLICT(site_id,locale,type_id) DO UPDATE SET changed_at=GREATEST(feed_changes.changed_at,EXCLUDED.changed_at)`
-	} else {
-		query += ` ON DUPLICATE KEY UPDATE changed_at=GREATEST(changed_at,?)`
-		_, err := tx.ExecContext(ctx, query, s.id(t.SiteID), t.locale, s.id(t.typeID), when, when)
+	slot, err := s.archiveGardenSlot(ctx, tx, t.SiteID, t.gardenID)
+	if err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, s.bind(query), s.id(t.SiteID), t.locale, s.id(t.typeID), when)
+	query := `INSERT INTO feed_changes(site_id,garden_id,locale,type_id,changed_at) VALUES(?,?,?,?,?)`
+	if s.engine == PostgreSQL {
+		query += ` ON CONFLICT(site_id,garden_id,locale,type_id) DO UPDATE SET changed_at=GREATEST(feed_changes.changed_at,EXCLUDED.changed_at)`
+	} else {
+		query += ` ON DUPLICATE KEY UPDATE changed_at=GREATEST(changed_at,?)`
+		_, err := tx.ExecContext(ctx, query, s.id(t.SiteID), s.id(slot), t.locale, s.id(t.typeID), when, when)
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(query), s.id(t.SiteID), s.id(slot), t.locale, s.id(t.typeID), when)
 	return err
 }
 
@@ -96,16 +100,20 @@ func (s *Store) WalkArchiveFeed(ctx context.Context, site, host uuid.UUID, local
 	if err != nil {
 		return err
 	}
+	slot, err := s.archiveGardenSlot(ctx, tx, site, host)
+	if err != nil {
+		return err
+	}
 	meta := FeedMetadata{Profile: profile}
 	q := ArchiveQuery{SiteID: site, HostID: host, Locale: locale, Limit: limit, omitExcerpt: mode == FeedContentLinks, omitNoIndexTypes: true}
-	clock := `SELECT MAX(changed_at) FROM feed_changes WHERE site_id=? AND locale=?`
-	args := []any{s.id(site), locale}
+	clock := `SELECT MAX(changed_at) FROM feed_changes WHERE site_id=? AND garden_id=? AND locale=?`
+	args := []any{s.id(site), s.id(slot), locale}
 	if namespace != "" || key != "" {
 		var registeredNamespace, registeredKey string
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT t.type_id,t.namespace,t.api_key,t.label FROM content_types t
-            LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.type_id=t.type_id
+            LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.garden_id=? AND a.type_id=t.type_id
             WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active' AND COALESCE(a.enabled,TRUE)`),
-			s.id(site), namespace, key).Scan(&q.TypeID, &registeredNamespace, &registeredKey, &meta.TypeLabel)
+			s.id(slot), s.id(site), namespace, key).Scan(&q.TypeID, &registeredNamespace, &registeredKey, &meta.TypeLabel)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}

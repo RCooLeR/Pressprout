@@ -79,9 +79,9 @@ type PageTree struct {
 
 // pageTreeRow is one stored position.
 type pageTreeRow struct {
-	group, parent uuid.UUID
-	ordinal       int
-	ancestry      string
+	group, parent, garden uuid.UUID
+	ordinal               int
+	ancestry              string
 }
 
 // pageTreeDepth is the depth of a node with this ancestry: 0 at the top level.
@@ -157,8 +157,8 @@ func (s *Store) advancePageTree(ctx context.Context, tx *sql.Tx, site uuid.UUID)
 func (s *Store) readPageTreeRow(ctx context.Context, tx *sql.Tx, site, group uuid.UUID) (pageTreeRow, bool, error) {
 	row := pageTreeRow{group: group}
 	var parent uuid.NullUUID
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT parent_group_id,ordinal,ancestry FROM page_tree WHERE site_id=? AND translation_group_id=?`),
-		s.id(site), s.id(group)).Scan(&parent, &row.ordinal, &row.ancestry)
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT parent_group_id,garden_id,ordinal,ancestry FROM page_tree WHERE site_id=? AND translation_group_id=?`),
+		s.id(site), s.id(group)).Scan(&parent, &row.garden, &row.ordinal, &row.ancestry)
 	if errors.Is(err, sql.ErrNoRows) {
 		return pageTreeRow{}, false, nil
 	}
@@ -174,13 +174,13 @@ func (s *Store) parentClause(parent uuid.UUID) (string, []any) {
 	return "parent_group_id=?", []any{s.id(parent)}
 }
 
-// shiftSiblings adds delta to the ordinals of parent's children at or after
+// shiftSiblings adds delta to the ordinals of parent's children in garden at or after
 // from, leaving the group except out.
-func (s *Store) shiftSiblings(ctx context.Context, tx *sql.Tx, site, parent, except uuid.UUID, from, delta int) error {
+func (s *Store) shiftSiblings(ctx context.Context, tx *sql.Tx, site, garden, parent, except uuid.UUID, from, delta int) error {
 	clause, args := s.parentClause(parent)
-	args = append([]any{delta, s.id(site)}, args...)
+	args = append([]any{delta, s.id(site), s.id(garden)}, args...)
 	args = append(args, from, s.id(except))
-	_, err := tx.ExecContext(ctx, s.bind(`UPDATE page_tree SET ordinal=ordinal+? WHERE site_id=? AND `+clause+` AND ordinal>=? AND translation_group_id<>?`), args...)
+	_, err := tx.ExecContext(ctx, s.bind(`UPDATE page_tree SET ordinal=ordinal+? WHERE site_id=? AND garden_id=? AND `+clause+` AND ordinal>=? AND translation_group_id<>?`), args...)
 	return err
 }
 
@@ -253,8 +253,8 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 		if err := s.lockPageTree(ctx, tx, site, expected); err != nil {
 			return err
 		}
-		var groupSite uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT site_id FROM translation_groups WHERE translation_group_id=?`), s.id(group)).Scan(&groupSite)
+		var groupSite, groupGarden uuid.UUID
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT site_id,garden_id FROM translation_groups WHERE translation_group_id=?`), s.id(group)).Scan(&groupSite, &groupGarden)
 		if errors.Is(err, sql.ErrNoRows) || err == nil && groupSite != site {
 			return ErrNotFound
 		}
@@ -271,7 +271,7 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 			if err != nil {
 				return err
 			}
-			if !ok || strings.Contains(above.ancestry, group.String()) {
+			if !ok || above.garden != groupGarden || strings.Contains(above.ancestry, group.String()) {
 				return ErrPageTreePlacement
 			}
 			ancestry = childAncestry(above)
@@ -283,7 +283,7 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 			}
 		} else {
 			var count int
-			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=?`), s.id(site)).Scan(&count); err != nil {
+			if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=? AND garden_id=?`), s.id(site), s.id(groupGarden)).Scan(&count); err != nil {
 				return err
 			}
 			if count >= MaxPageTreeNodes {
@@ -295,18 +295,18 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 		}
 		if placed {
 			// Close the gap the group leaves among its old siblings.
-			if err := s.shiftSiblings(ctx, tx, site, current.parent, group, current.ordinal+1, -1); err != nil {
+			if err := s.shiftSiblings(ctx, tx, site, current.garden, current.parent, group, current.ordinal+1, -1); err != nil {
 				return err
 			}
 		}
 		clause, args := s.parentClause(parent)
 		var siblings int
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=? AND `+clause+` AND translation_group_id<>?`),
-			append(append([]any{s.id(site)}, args...), s.id(group))...).Scan(&siblings); err != nil {
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM page_tree WHERE site_id=? AND garden_id=? AND `+clause+` AND translation_group_id<>?`),
+			append(append([]any{s.id(site), s.id(groupGarden)}, args...), s.id(group))...).Scan(&siblings); err != nil {
 			return err
 		}
 		position = min(position, siblings)
-		if err := s.shiftSiblings(ctx, tx, site, parent, group, position, 1); err != nil {
+		if err := s.shiftSiblings(ctx, tx, site, groupGarden, parent, group, position, 1); err != nil {
 			return err
 		}
 		if placed {
@@ -314,12 +314,12 @@ func (s *Store) PlacePageTreeNode(ctx context.Context, site, group, parent uuid.
 				s.nullableID(parent), position, ancestry, s.id(site), s.id(group)); err != nil {
 				return err
 			}
-			moved := pageTreeRow{group: group, parent: parent, ordinal: position, ancestry: ancestry}
+			moved := pageTreeRow{group: group, parent: parent, garden: groupGarden, ordinal: position, ancestry: ancestry}
 			if err := s.rewriteDescendants(ctx, tx, site, childAncestry(current), childAncestry(moved)); err != nil {
 				return err
 			}
-		} else if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO page_tree(site_id,translation_group_id,parent_group_id,ordinal,ancestry) VALUES (?,?,?,?,?)`),
-			s.id(site), s.id(group), s.nullableID(parent), position, ancestry); err != nil {
+		} else if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO page_tree(site_id,translation_group_id,parent_group_id,ordinal,ancestry,garden_id) VALUES (?,?,?,?,?,?)`),
+			s.id(site), s.id(group), s.nullableID(parent), position, ancestry, s.id(groupGarden)); err != nil {
 			return err
 		}
 		version, err = s.advancePageTree(ctx, tx, site)
@@ -373,7 +373,7 @@ func (s *Store) detachPageTreeNode(ctx context.Context, tx *sql.Tx, site, group 
 		return false, err
 	}
 	// The siblings after the node make room for its children.
-	if err := s.shiftSiblings(ctx, tx, site, row.parent, group, row.ordinal+1, len(children)-1); err != nil {
+	if err := s.shiftSiblings(ctx, tx, site, row.garden, row.parent, group, row.ordinal+1, len(children)-1); err != nil {
 		return false, err
 	}
 	for index, child := range children {
@@ -440,10 +440,19 @@ func (s *Store) PageTree(ctx context.Context, site uuid.UUID) (PageTree, error) 
 // An omitted outsideType selects core/page. Filter by type and language before
 // applying the limit so a grant never gets a hidden group's cursor.
 func (s *Store) PageTreeAfter(ctx context.Context, site, after, outsideType uuid.UUID, locale string) (PageTree, error) {
-	return s.readPageTree(ctx, site, after, outsideType, locale, MaxPageTreeOutside)
+	return s.readPageTreeForGarden(ctx, site, uuid.Nil, after, outsideType, locale, MaxPageTreeOutside)
+}
+
+// PageTreeForGarden reads the page tree scoped to one garden (uuid.Nil reads across the whole site).
+func (s *Store) PageTreeForGarden(ctx context.Context, site, gardenID, after, outsideType uuid.UUID, locale string) (PageTree, error) {
+	return s.readPageTreeForGarden(ctx, site, gardenID, after, outsideType, locale, MaxPageTreeOutside)
 }
 
 func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.UUID, locale string, limit int) (PageTree, error) {
+	return s.readPageTreeForGarden(ctx, site, uuid.Nil, after, outsideType, locale, limit)
+}
+
+func (s *Store) readPageTreeForGarden(ctx context.Context, site, gardenID, after, outsideType uuid.UUID, locale string, limit int) (PageTree, error) {
 	if site == uuid.Nil || limit < 1 || limit > MaxPageTreeOutside {
 		return PageTree{}, ErrInvalid
 	}
@@ -456,8 +465,14 @@ func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.
 	if tree.Version, err = s.readPageTreeVersion(ctx, tx, site); err != nil {
 		return PageTree{}, err
 	}
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT t.translation_group_id,t.parent_group_id,t.ordinal,g.type_id FROM page_tree t
-		JOIN translation_groups g ON g.translation_group_id=t.translation_group_id WHERE t.site_id=?`), s.id(site))
+	treeQuery := `SELECT t.translation_group_id,t.parent_group_id,t.ordinal,g.type_id FROM page_tree t
+		JOIN translation_groups g ON g.translation_group_id=t.translation_group_id WHERE t.site_id=?`
+	treeArgs := []any{s.id(site)}
+	if gardenID != uuid.Nil {
+		treeQuery += ` AND t.garden_id=?`
+		treeArgs = append(treeArgs, s.id(gardenID))
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(treeQuery), treeArgs...)
 	if err != nil {
 		return PageTree{}, err
 	}
@@ -479,7 +494,12 @@ func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.
 	args := []any{s.id(site)}
 	query := `SELECT g.translation_group_id,g.type_id FROM translation_groups g
 		JOIN content_types ct ON ct.type_id=g.type_id AND ct.site_id=g.site_id
-		WHERE g.site_id=? AND NOT EXISTS (SELECT 1 FROM page_tree t WHERE t.site_id=g.site_id AND t.translation_group_id=g.translation_group_id)
+		WHERE g.site_id=?`
+	if gardenID != uuid.Nil {
+		query += ` AND g.garden_id=?`
+		args = append(args, s.id(gardenID))
+	}
+	query += ` AND NOT EXISTS (SELECT 1 FROM page_tree t WHERE t.site_id=g.site_id AND t.translation_group_id=g.translation_group_id)
 			AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=g.site_id AND i.translation_group_id=g.translation_group_id AND i.trashed=FALSE`
 	if locale != "" {
 		query += " AND i.locale=?"
@@ -523,6 +543,19 @@ func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.
 	}
 	if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
 		return PageTree{}, err
+	}
+	if gardenID != uuid.Nil && len(tree.Sections) > 0 {
+		inGarden := make(map[uuid.UUID]bool, len(tree.Nodes))
+		for _, node := range tree.Nodes {
+			inGarden[node.GroupID] = true
+		}
+		filtered := make([]SiteSection, 0, len(tree.Sections))
+		for _, sec := range tree.Sections {
+			if inGarden[sec.RootGroupID] {
+				filtered = append(filtered, sec)
+			}
+		}
+		tree.Sections = filtered
 	}
 	return FilterPageTreeByLocale(tree, locale), tx.Commit()
 }

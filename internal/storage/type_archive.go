@@ -135,7 +135,7 @@ func ExpandPathTemplate(template string, v PathTemplateValues) (string, error) {
 }
 
 const typeArchiveColumns = `SELECT t.type_id,t.namespace,t.api_key,COALESCE(a.enabled,TRUE),COALESCE(a.slug,'') FROM content_types t
-	LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.type_id=t.type_id`
+	LEFT JOIN content_type_archives a ON a.site_id=t.site_id AND a.garden_id=? AND a.type_id=t.type_id`
 
 func scanTypeArchive(row *sql.Row) (TypeArchive, error) {
 	var archive TypeArchive
@@ -146,22 +146,40 @@ func scanTypeArchive(row *sql.Row) (TypeArchive, error) {
 	return archive, err
 }
 
-// TypeArchive reads the archive of an active type.
+// TypeArchive reads the archive of an active type (main garden slot).
 func (s *Store) TypeArchive(ctx context.Context, site, typeID uuid.UUID) (TypeArchive, error) {
+	return s.TypeArchiveForGarden(ctx, site, uuid.Nil, typeID)
+}
+
+// TypeArchiveForGarden reads the archive of an active type for one garden (falling back to the main slot when none is set).
+func (s *Store) TypeArchiveForGarden(ctx context.Context, site, gardenID, typeID uuid.UUID) (TypeArchive, error) {
 	if site == uuid.Nil || typeID == uuid.Nil {
 		return TypeArchive{}, ErrInvalid
 	}
+	slot, err := s.archiveGardenSlot(ctx, s.db, site, gardenID)
+	if err != nil {
+		return TypeArchive{}, err
+	}
 	return scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
-		` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(site), s.id(typeID)))
+		` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(slot), s.id(site), s.id(typeID)))
 }
 
-// TypeArchiveByKey reads the archive of the active type with this namespace and key.
+// TypeArchiveByKey reads the archive of the active type with this namespace and key (main garden slot).
 func (s *Store) TypeArchiveByKey(ctx context.Context, site uuid.UUID, namespace, key string) (TypeArchive, error) {
+	return s.TypeArchiveByKeyForGarden(ctx, site, uuid.Nil, namespace, key)
+}
+
+// TypeArchiveByKeyForGarden reads the archive of the active type with this namespace and key for one garden.
+func (s *Store) TypeArchiveByKeyForGarden(ctx context.Context, site, gardenID uuid.UUID, namespace, key string) (TypeArchive, error) {
 	if site == uuid.Nil || namespace == "" || key == "" || len(namespace) > 64 || len(key) > 64 {
 		return TypeArchive{}, ErrInvalid
 	}
+	slot, err := s.archiveGardenSlot(ctx, s.db, site, gardenID)
+	if err != nil {
+		return TypeArchive{}, err
+	}
 	archive, err := scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
-		` WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active'`), s.id(site), namespace, key))
+		` WHERE t.site_id=? AND t.namespace=? AND t.api_key=? AND t.provisioning_state='active'`), s.id(slot), s.id(site), namespace, key))
 	// Some registry collations ignore trailing spaces. Route identities are exact.
 	if err == nil && (archive.Namespace != namespace || archive.Key != key) {
 		return TypeArchive{}, ErrNotFound
@@ -170,13 +188,23 @@ func (s *Store) TypeArchiveByKey(ctx context.Context, site uuid.UUID, namespace,
 }
 
 // TypeArchiveBySlug finds the active type whose archive uses slug now, or used it before
-// (Redirect). ErrNotFound means no type claims the slug.
+// (Redirect) in the main garden slot. ErrNotFound means no type claims the slug.
 func (s *Store) TypeArchiveBySlug(ctx context.Context, site uuid.UUID, slug string) (TypeArchive, error) {
+	return s.TypeArchiveBySlugForGarden(ctx, site, uuid.Nil, slug)
+}
+
+// TypeArchiveBySlugForGarden finds the active type whose archive uses slug now, or used it before
+// (Redirect) inside gardenID.
+func (s *Store) TypeArchiveBySlugForGarden(ctx context.Context, site, gardenID uuid.UUID, slug string) (TypeArchive, error) {
 	if site == uuid.Nil || validateArchiveSlug(slug) != nil || slug == "" {
 		return TypeArchive{}, ErrNotFound
 	}
+	slot, err := s.archiveGardenSlot(ctx, s.db, site, gardenID)
+	if err != nil {
+		return TypeArchive{}, err
+	}
 	archive, err := scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
-		` WHERE t.site_id=? AND a.slug=? AND t.provisioning_state='active'`), s.id(site), slug))
+		` WHERE t.site_id=? AND a.slug=? AND t.provisioning_state='active'`), s.id(slot), s.id(site), slug))
 	if err == nil && archive.Slug == slug {
 		return archive, nil
 	}
@@ -184,29 +212,62 @@ func (s *Store) TypeArchiveBySlug(ctx context.Context, site uuid.UUID, slug stri
 		return TypeArchive{}, err
 	}
 	archive, err = scanTypeArchive(s.db.QueryRowContext(ctx, s.bind(typeArchiveColumns+
-		` JOIN content_type_archive_redirects r ON r.site_id=t.site_id AND r.type_id=t.type_id
-		WHERE t.site_id=? AND r.slug=? AND t.provisioning_state='active'`), s.id(site), slug))
+		` JOIN content_type_archive_redirects r ON r.site_id=t.site_id AND r.garden_id=? AND r.type_id=t.type_id
+		WHERE t.site_id=? AND r.slug=? AND t.provisioning_state='active'`), s.id(slot), s.id(slot), s.id(site), slug))
 	archive.Redirect = err == nil
 	return archive, err
 }
 
-// moveTypeArchive applies a changed archive state inside the settings save: it checks that
-// no article owns /{locale}/{slug}, records the old slug as a redirect and advances the
-// settings generation (detail pages link to the archive in their breadcrumbs) and every
-// locale's content generation (archives and listings).
+// SaveGardenTypeArchive sets a per-garden archive slug or disabled flag for one content type.
+func (s *Store) SaveGardenTypeArchive(ctx context.Context, site, gardenID, typeID uuid.UUID, enabled bool, slug string) (TypeArchive, error) {
+	if site == uuid.Nil || typeID == uuid.Nil || validateArchiveSlug(slug) != nil || (!enabled && slug != "") {
+		return TypeArchive{}, ErrInvalid
+	}
+	var out TypeArchive
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		slot, err := s.archiveGardenSlot(ctx, tx, site, gardenID)
+		if err != nil {
+			return err
+		}
+		var before TypeArchive
+		err = tx.QueryRowContext(ctx, s.bind(typeArchiveColumns+
+			` WHERE t.site_id=? AND t.type_id=? AND t.provisioning_state='active'`), s.id(slot), s.id(site), s.id(typeID)).
+			Scan(&before.TypeID, &before.Namespace, &before.Key, &before.Enabled, &before.Slug)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		beforeSettings := TypeSettings{ArchiveDisabled: !before.Enabled, ArchiveSlug: before.Slug}
+		afterSettings := TypeSettings{ArchiveDisabled: !enabled, ArchiveSlug: slug}
+		if err := s.moveTypeArchiveInSlot(ctx, tx, site, slot, typeID, beforeSettings, afterSettings); err != nil {
+			return err
+		}
+		out = TypeArchive{TypeID: before.TypeID, Namespace: before.Namespace, Key: before.Key, Enabled: enabled, Slug: slug}
+		return nil
+	})
+	return out, err
+}
+
+// moveTypeArchive applies a changed archive state inside the settings save (main garden slot).
 func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uuid.UUID, before, after TypeSettings) error {
+	return s.moveTypeArchiveInSlot(ctx, tx, site, uuid.Nil, typeID, before, after)
+}
+
+func (s *Store) moveTypeArchiveInSlot(ctx context.Context, tx *sql.Tx, site, slot, typeID uuid.UUID, before, after TypeSettings) error {
 	if before.ArchiveDisabled == after.ArchiveDisabled && before.ArchiveSlug == after.ArchiveSlug {
 		return nil
 	}
 	if slug := after.ArchiveSlug; slug != "" {
-		if owner, err := s.articleAtArchivePath(ctx, tx, site, slug); err != nil {
+		if owner, err := s.articleAtArchivePathInSlot(ctx, tx, site, slot, slug); err != nil {
 			return err
 		} else if owner != "" {
 			return fmt.Errorf("%w: the article published at %s already uses that address; move it or choose another slug", ErrInvalid, owner)
 		}
 	}
-	keys := []any{s.id(site), s.id(typeID)}
-	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archives WHERE site_id=? AND type_id=?`), keys...); err != nil {
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archives WHERE site_id=? AND garden_id=? AND type_id=?`),
+		s.id(site), s.id(slot), s.id(typeID)); err != nil {
 		return err
 	}
 	if after.ArchiveDisabled || after.ArchiveSlug != "" {
@@ -214,8 +275,8 @@ func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uu
 		if after.ArchiveSlug != "" {
 			slug = after.ArchiveSlug
 		}
-		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archives(site_id,type_id,enabled,slug) VALUES (?,?,?,?)`),
-			append(keys, !after.ArchiveDisabled, slug)...)
+		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archives(site_id,garden_id,type_id,enabled,slug) VALUES (?,?,?,?,?)`),
+			s.id(site), s.id(slot), s.id(typeID), !after.ArchiveDisabled, slug)
 		if uniqueViolation(err) {
 			return fmt.Errorf("%w: another content type's archive already uses the slug %s", ErrInvalid, after.ArchiveSlug)
 		}
@@ -225,17 +286,17 @@ func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uu
 	}
 	if after.ArchiveSlug != "" {
 		// Claiming a slug ends the redirect any type kept for it.
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND slug=?`),
-			s.id(site), after.ArchiveSlug); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND garden_id=? AND slug=?`),
+			s.id(site), s.id(slot), after.ArchiveSlug); err != nil {
 			return err
 		}
 	}
 	if old := before.ArchiveSlug; old != "" && old != after.ArchiveSlug {
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND slug=?`), s.id(site), old); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM content_type_archive_redirects WHERE site_id=? AND garden_id=? AND slug=?`), s.id(site), s.id(slot), old); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archive_redirects(site_id,slug,type_id) VALUES (?,?,?)`),
-			s.id(site), old, s.id(typeID)); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO content_type_archive_redirects(site_id,garden_id,slug,type_id) VALUES (?,?,?,?)`),
+			s.id(site), s.id(slot), old, s.id(typeID)); err != nil {
 			return err
 		}
 	}
@@ -288,8 +349,17 @@ func (s *Store) siteConfiguredLocales(ctx context.Context, q rowQueryer, site uu
 // /{slug} or /{locale}/{slug} for a configured non-default language of the site, or "":
 // the archive's address in a host's default language or in another configured language.
 func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.UUID, slug string) (string, error) {
+	return s.articleAtArchivePathInSlot(ctx, tx, site, uuid.Nil, slug)
+}
+
+func (s *Store) articleAtArchivePathInSlot(ctx context.Context, tx *sql.Tx, site, slot uuid.UUID, slug string) (string, error) {
 	var owner string
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path=?`), s.id(site), "/"+slug).Scan(&owner)
+	var err error
+	if slot != uuid.Nil {
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?`), s.id(site), s.id(slot), "/"+slug).Scan(&owner)
+	} else {
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path=?`), s.id(site), "/"+slug).Scan(&owner)
+	}
 	if err == nil {
 		return owner, nil
 	}
@@ -301,8 +371,14 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 		return "", err
 	}
 	pattern := "/%/" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(slug)
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path LIKE ? ESCAPE '!'`),
-		s.id(site), pattern)
+	var rows *sql.Rows
+	if slot != uuid.Nil {
+		rows, err = tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND host_id=? AND normalized_path LIKE ? ESCAPE '!'`),
+			s.id(site), s.id(slot), pattern)
+	} else {
+		rows, err = tx.QueryContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path LIKE ? ESCAPE '!'`),
+			s.id(site), pattern)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -324,6 +400,10 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 // language or /{locale}/{slug} in a configured non-default language, so a publication
 // cannot hide an archive behind an article while unrelated paths like /products/{slug} stay free.
 func (s *Store) archiveClaimsPath(ctx context.Context, q rowQueryer, site uuid.UUID, path string) (bool, error) {
+	return s.archiveClaimsPathForHost(ctx, q, site, uuid.Nil, path)
+}
+
+func (s *Store) archiveClaimsPathForHost(ctx context.Context, q rowQueryer, site, host uuid.UUID, path string) (bool, error) {
 	trimmed := strings.TrimPrefix(path, "/")
 	if trimmed == "" {
 		return false, nil
@@ -344,9 +424,14 @@ func (s *Store) archiveClaimsPath(ctx context.Context, q rowQueryer, site uuid.U
 	if len(slugs) == 0 {
 		return false, nil
 	}
+	slot, err := s.archiveGardenSlot(ctx, q, site, host)
+	if err != nil {
+		return false, err
+	}
 	var claimed int
-	err := q.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND enabled=TRUE AND slug IN (?`+
-		strings.Repeat(",?", len(slugs)-1)+")"), append([]any{s.id(site)}, slugs...)...).Scan(&claimed)
+	args := append([]any{s.id(site), s.id(slot)}, slugs...)
+	err = q.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND garden_id=? AND enabled=TRUE AND slug IN (?`+
+		strings.Repeat(",?", len(slugs)-1)+")"), args...).Scan(&claimed)
 	return claimed > 0, err
 }
 

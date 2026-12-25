@@ -243,7 +243,7 @@ func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id
 		if err != nil {
 			return err
 		}
-		if current.TypeID != status.TypeID || current.Locale != status.Locale {
+		if current.TypeID != status.TypeID || current.Locale != status.Locale || current.GardenID != status.GardenID || current.OwnerID != status.OwnerID {
 			return ErrNotFound
 		}
 		if oauth.grant.id != uuid.Nil && !oauth.grant.matchesDraft(current) {
