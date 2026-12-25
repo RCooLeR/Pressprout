@@ -514,7 +514,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return nil, errors.New("preview-origin requires admin-origin")
 		}
 		// Enforce persisted maintenance mode and panic/5xx recovery on public-only instances too.
-		publicOnly := httpserver.MaintenanceMiddleware(liveOpts, siteID, nil, publicSite)
+		publicOnly := httpserver.CompressMiddleware(httpserver.MaintenanceMiddleware(liveOpts, siteID, nil, publicSite))
 		return httpserver.RecoverAndLog(c.logs, publicOnly), nil
 	}
 	adminOrigin, err := httpserver.ParseOrigin(c.admin)
@@ -685,7 +685,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		mux.Handle("/.well-known/oauth-protected-resource/mcp", agents(remote.ResourceMetadataHandler()))
 		mux.Handle("/.well-known/oauth-authorization-server/oauth", agents(remote.AuthorizationMetadataHandler()))
 	}
-	mux.Handle("/admin/", admin.HandlerWithBundle(c.adminBundle))
+	mux.Handle("/admin/", httpserver.CompressMiddleware(admin.HandlerWithBundle(c.adminBundle)))
 	mux.Handle("/api/v1/", api)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/admin/", http.StatusSeeOther) })
 	editor := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -727,6 +727,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		Logs:        c.logs,
 		Environment: c.environment,
 	}, publicSite)
+	publicSite = httpserver.CompressMiddleware(publicSite)
 	return httpserver.RecoverAndLog(c.logs, siteRoutes(publicOrigin, adminOrigin, previewOrigin, publicSite, desk, draftHandler)), nil
 }
 
