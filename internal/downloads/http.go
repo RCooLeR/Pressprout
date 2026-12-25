@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,17 +48,29 @@ func GrantCredentials(key []byte, siteID, packageID uuid.UUID, idempotency strin
 	return grantEncoding.EncodeToString(raw), hex.EncodeToString(request[:]), hex.EncodeToString(digest[:]), nil
 }
 
+// HandlerOptions configures optional blob mirroring and signed-link redemption.
+type HandlerOptions struct {
+	Mirror  *S3Mirror
+	LinkKey []byte
+}
+
 // NewHandler authorizes downloads for one site and configured public authority.
 func NewHandler(siteID uuid.UUID, origin string, store *storage.Store, privateDir string) (http.Handler, error) {
-	return NewHandlerWithMirror(siteID, origin, store, privateDir, nil)
+	return NewHandlerWithOptions(siteID, origin, store, privateDir, HandlerOptions{})
 }
 
 // NewHandlerWithMirror enables recovery of absent local bytes after authorization.
 func NewHandlerWithMirror(siteID uuid.UUID, origin string, store *storage.Store, privateDir string, mirror *S3Mirror) (http.Handler, error) {
+	return NewHandlerWithOptions(siteID, origin, store, privateDir, HandlerOptions{Mirror: mirror})
+}
+
+// NewHandlerWithOptions constructs a download handler with optional S3 mirror
+// hydration and signed short-lived <a href> link verification.
+func NewHandlerWithOptions(siteID uuid.UUID, origin string, store *storage.Store, privateDir string, opts HandlerOptions) (http.Handler, error) {
 	if store == nil {
 		return nil, storage.ErrInvalid
 	}
-	return newHandlerWithMirror(siteID, origin, store, privateDir, mirror)
+	return newHandlerWithOptions(siteID, origin, store, privateDir, opts)
 }
 
 type entitlements interface {
@@ -73,11 +86,18 @@ type entitlements interface {
 }
 
 func newHandler(siteID uuid.UUID, origin string, store entitlements, privateDir string) (http.Handler, error) {
-	return newHandlerWithMirror(siteID, origin, store, privateDir, nil)
+	return newHandlerWithOptions(siteID, origin, store, privateDir, HandlerOptions{})
 }
 
 func newHandlerWithMirror(siteID uuid.UUID, origin string, store entitlements, privateDir string, mirror *S3Mirror) (http.Handler, error) {
+	return newHandlerWithOptions(siteID, origin, store, privateDir, HandlerOptions{Mirror: mirror})
+}
+
+func newHandlerWithOptions(siteID uuid.UUID, origin string, store entitlements, privateDir string, opts HandlerOptions) (http.Handler, error) {
 	if siteID == uuid.Nil || privateDir == "" {
+		return nil, storage.ErrInvalid
+	}
+	if len(opts.LinkKey) > 0 && (len(opts.LinkKey) < 32 || len(opts.LinkKey) > 256) {
 		return nil, storage.ErrInvalid
 	}
 	base, err := httpserver.ParseOrigin(origin)
@@ -91,7 +111,7 @@ func newHandlerWithMirror(siteID uuid.UUID, origin string, store entitlements, p
 	if err = root.Close(); err != nil {
 		return nil, err
 	}
-	handler := &downloadHandler{siteID: siteID, origin: base, store: store, dir: privateDir, mirror: mirror, passwordSlots: make(chan struct{}, 4)}
+	handler := &downloadHandler{siteID: siteID, origin: base, store: store, dir: privateDir, mirror: opts.Mirror, linkKey: slices.Clone(opts.LinkKey), passwordSlots: make(chan struct{}, 4)}
 	return httpserver.AtOrigin(base, handler, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		downloadError(w, r, http.StatusNotFound)
 	})), nil
@@ -103,6 +123,7 @@ type downloadHandler struct {
 	store         entitlements
 	dir           string
 	mirror        *S3Mirror
+	linkKey       []byte
 	passwordSlots chan struct{}
 }
 
@@ -112,9 +133,16 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	suffix, public := strings.CutPrefix(suffix, "public/")
 	rawID, terms := strings.CutSuffix(suffix, "/terms")
 	rawID, unlock := strings.CutSuffix(rawID, "/unlock")
+	rawID, link := strings.CutSuffix(rawID, "/link")
 	id, err := uuid.Parse(rawID)
+	suffixCount := 0
+	for _, set := range []bool{terms, unlock, link} {
+		if set {
+			suffixCount++
+		}
+	}
 	if !found || err != nil || id.String() != rawID || r.URL.EscapedPath() != r.URL.Path ||
-		r.URL.RawQuery != "" || r.URL.ForceQuery || (unlock && terms) || (public && (terms || unlock || id == uuid.Nil)) {
+		suffixCount > 1 || (!link && (r.URL.RawQuery != "" || r.URL.ForceQuery)) || (public && (suffixCount > 0 || id == uuid.Nil)) {
 		downloadError(w, r, http.StatusNotFound)
 		return
 	}
@@ -131,6 +159,10 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		downloadError(w, r, http.StatusMethodNotAllowed)
 		return
 	}
+	if link {
+		h.serveSignedLink(w, r, id)
+		return
+	}
 	if public {
 		h.servePublic(w, r, id)
 		return
@@ -140,16 +172,55 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		downloadError(w, r, http.StatusNotFound)
 		return
 	}
+	h.serveGrant(w, r, id, "", credential.digest, credential.bearer, time.Time{}, false)
+}
+
+func (h *downloadHandler) serveSignedLink(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	if len(h.linkKey) < 32 || r.URL.RawQuery == "" {
+		downloadError(w, r, http.StatusNotFound)
+		return
+	}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil || len(query) != 1 || len(query["t"]) != 1 || query.Get("t") == "" {
+		downloadError(w, r, http.StatusNotFound)
+		return
+	}
+	token, expires, ok := VerifyGrantLink(h.linkKey, h.siteID, id, query.Get("t"), time.Now())
+	if !ok {
+		downloadError(w, r, http.StatusNotFound)
+		return
+	}
+	digest := tokenDigest(token)
+	if digest == "" {
+		downloadError(w, r, http.StatusNotFound)
+		return
+	}
+	h.serveGrant(w, r, id, token, digest, false, expires, true)
+}
+
+func (h *downloadHandler) serveGrant(w http.ResponseWriter, r *http.Request, id uuid.UUID, rawToken, digest string, bearer bool, linkExpires time.Time, signedLink bool) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	proof := h.downloadPasswordProof(r, id)
-	asset, err := h.store.AuthorizeDownloadWithPassword(ctx, h.siteID, id, credential.digest, r.Method, r.Header.Get("Range") != "", proof)
+	asset, err := h.store.AuthorizeDownloadWithPassword(ctx, h.siteID, id, digest, r.Method, r.Header.Get("Range") != "", proof)
 	cancel()
 	if errors.Is(err, storage.ErrDownloadPasswordRequired) {
-		h.passwordRequired(w, r, id, credential.bearer)
+		if signedLink && rawToken != "" && h.secureTermsForm() {
+			h.setSignedLinkCookie(w, id, rawToken, linkExpires)
+			w.Header().Set("Location", PathPrefix+id.String()+"/unlock")
+			w.WriteHeader(http.StatusSeeOther)
+			return
+		}
+		h.passwordRequired(w, r, id, bearer)
 		return
 	}
 	if errors.Is(err, storage.ErrDownloadTermsRequired) {
-		h.termsRequired(w, r, id, credential.bearer)
+		if signedLink && rawToken != "" && h.secureTermsForm() {
+			h.setSignedLinkCookie(w, id, rawToken, linkExpires)
+			w.Header().Set("Location", PathPrefix+id.String()+"/terms")
+			w.WriteHeader(http.StatusSeeOther)
+			return
+		}
+		h.termsRequired(w, r, id, bearer)
 		return
 	}
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
@@ -165,7 +236,7 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		result.admit = func(status int) int {
 			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 			defer cancel()
-			err := h.store.AdmitDownloadTransferWithPassword(ctx, h.siteID, id, asset.AuditID, credential.digest, status, proof)
+			err := h.store.AdmitDownloadTransferWithPassword(ctx, h.siteID, id, asset.AuditID, digest, status, proof)
 			switch {
 			case err == nil:
 				return status
@@ -184,6 +255,18 @@ func (h *downloadHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.send(result, r, asset)
+}
+
+func (h *downloadHandler) setSignedLinkCookie(w http.ResponseWriter, id uuid.UUID, token string, expires time.Time) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     h.grantCookie(id),
+		Value:    token,
+		Path:     PathPrefix + id.String(),
+		Secure:   h.origin.Scheme == "https",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  expires.UTC(),
+	})
 }
 
 func (h *downloadHandler) servePublic(w http.ResponseWriter, r *http.Request, pack uuid.UUID) {

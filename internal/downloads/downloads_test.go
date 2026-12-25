@@ -159,6 +159,7 @@ type testEntitlements struct {
 	digest      string
 	asset       storage.DownloadAsset
 	terms       storage.DownloadGrantTerms
+	authErr     error
 	revoked     atomic.Bool
 	reads       atomic.Int64
 	audits      atomic.Int64
@@ -184,6 +185,9 @@ func (e *testEntitlements) AuthorizeDownloadWithPassword(_ context.Context, site
 	e.reads.Add(1)
 	if e.revoked.Load() || site != e.site || grant != e.grant || digest != e.digest {
 		return storage.DownloadAsset{}, storage.ErrNotFound
+	}
+	if e.authErr != nil {
+		return storage.DownloadAsset{}, e.authErr
 	}
 	if e.terms.Text != "" && !e.terms.Accepted {
 		return storage.DownloadAsset{}, storage.ErrDownloadTermsRequired
