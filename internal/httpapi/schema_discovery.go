@@ -48,11 +48,28 @@ func (a *API) authoritySchemaDiscovery(w http.ResponseWriter, r *http.Request, a
 			return
 		}
 		if op == "typeSchema" {
+			view := r.URL.Query().Get("view")
+			if view != "" && view != "full" && view != "summary" {
+				if _, err = a.store.PrepareSchemaRead(ctx, authority, op, id); err != nil {
+					editorialAuthorityFailure(w, err)
+					return
+				}
+				problem(w, 400, "view", "Choose full or summary.")
+				return
+			}
 			var result schemaservice.Result[schemaservice.Schema]
 			result, err = schemaservice.Read(ctx, a.store, authority, id)
 			if err == nil {
 				proof = result.Proof
-				body, err = schemaservice.EncodeAndFence(ctx, a.store, result)
+				if view == "summary" {
+					summary := schemaservice.Result[schemaservice.TypeSchemaSummary]{
+						Data:  schemaservice.Summarize(result.Data.TypeSchemaStatus),
+						Proof: result.Proof,
+					}
+					body, err = schemaservice.EncodeAndFence(ctx, a.store, summary)
+				} else {
+					body, err = schemaservice.EncodeAndFence(ctx, a.store, result)
+				}
 				if err == nil {
 					w.Header().Set("ETag", versionTag(result.Data.Version))
 				}

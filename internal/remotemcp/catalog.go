@@ -51,6 +51,7 @@ var operationHelp = map[string]string{
 	"setAnalyticsSettings":      "Update the 404 monitor and excluded IPs with the current settings etag as if_match.",
 	"exportAnalytics":           "Export a page of analytics rows. Pass the returned cursor unchanged for the next page.",
 	"listArticles":              "Find articles in keyset mode (after, limit, state) or numbered mode (page=1 with status, author, category, month, orderby, order, or per_page). Filters status, author, category, month, orderby, order, and per_page require page. Use content_id from a result to read a draft.",
+	"typeSchema":                "Read a content type's field definitions and etag. Use view=summary for a compact list of field IDs, parent_id hierarchy, kinds, choices and validation limits without Desk presentation metadata, or view=full for complete definitions. For nested values in save_article, prefer changes.add_values: [{\"field_id\":\"<layout-or-container-id>\",\"children\":[{\"field_id\":\"<child-id>\",\"text_value\":\"...\"}]}]; for flat values in createDraft, link children via parent_value_id to their container's value_id.",
 	"listNavigationMenus":       "Find menu keys in a locale. Pass the last cursor as after for the next page.",
 	"getNavigationMenu":         "Read one menu by locale and key, including entries and the etag needed for changes.",
 	"saveNavigationMenu":        "Replace the complete menu tree for a locale and key. Preserve unchanged entries. Pass the current menu etag as if_match, or quoted zero to create.",
