@@ -6713,6 +6713,7 @@
     "Required": "Cần",
     "Filterable": "FilterBộ",
     "Public in themes": "Công chúng trong chủ đề",
+    "Expose in public API and feeds": "Hiб»ѓn thб»‹ trong API cГґng khai vГ  nguб»“n cбєҐp dб»Ї liб»‡u",
     "Prepare public inline images for this gallery.": "Chuẩn bị hình ảnh inline công cộng cho bộ sưu tập này.",
     "Its parent fields must also be public in themes.": "Các trường mẹ của nó cũng phải công khai trong các chủ đề.",
     "Translation policy": "Chính sách dịch",

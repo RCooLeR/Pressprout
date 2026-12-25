@@ -36,6 +36,9 @@ type ArchiveQuery struct {
 	// the public renderer after resolving an explicit article layout binding.
 	ArchiveSlug  string
 	AttachedPage bool
+	// PublicAPIOnly restricts choice filters and returned choices to fields
+	// visible in the public headless API (excluding theme_only fields).
+	PublicAPIOnly bool
 	// RelatedTo identifies the source of a fixed related list. Limit includes
 	// one extra candidate in case the source appears among the results.
 	RelatedTo uuid.UUID

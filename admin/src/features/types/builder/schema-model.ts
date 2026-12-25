@@ -9,9 +9,11 @@ import {editorDefaultProblem} from "../../../field-default";
 export const nilID = "00000000-0000-0000-0000-000000000000";
 export const hasTextEditor = (field: Field) => field.kind === "text" && !field.choice_list && !field.choices?.length;
 export const parentOf = (field: Field) => field.parent_id && field.parent_id !== nilID ? field.parent_id : nilID;
+export const fieldThemeVisible = (field: Field) => field.visibility ? field.visibility !== "private" : !!field.public;
+export const fieldPublicAPIVisible = (field: Field) => field.visibility ? field.visibility === "public_api" : !!field.public;
 
 export function canSearchField(field: Field, fields: ReadonlyMap<string, Field>) {
-  if (!field.public || field.kind !== "text" || field.text_editor && field.text_editor !== "textarea") return false;
+  if (!fieldThemeVisible(field) || field.kind !== "text" || field.text_editor && field.text_editor !== "textarea") return false;
   const seen = new Set([field.id]);
   let child = field;
   while (child.parent_id && child.parent_id !== nilID) {
@@ -70,6 +72,7 @@ export function rebaseSchema(base: Definition, local: Definition, latest: Defini
         group: localField.group === old.group ? latestField.group : localField.group,
         filterable: localField.filterable === old.filterable ? latestField.filterable : localField.filterable,
         public: localField.public === old.public ? latestField.public : localField.public,
+        visibility: localField.visibility === old.visibility ? latestField.visibility : localField.visibility,
         searchable: localField.searchable === old.searchable ? latestField.searchable : localField.searchable,
         text_editor: hasTextEditor(latestField) && localField.text_editor !== old.text_editor ? localField.text_editor : latestField.text_editor,
         translation_policy: localField.translation_policy === old.translation_policy ? latestField.translation_policy : localField.translation_policy,

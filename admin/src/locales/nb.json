@@ -6652,6 +6652,7 @@
     "Required": "Krever",
     "Filterable": "Filtrert",
     "Public in themes": "Offentlig i temaer",
+    "Expose in public API and feeds": "Eksponer i offentlig API og strГёmmer",
     "Prepare public inline images for this gallery.": "Forbered offentlige innline bilder for dette galleriet.",
     "Its parent fields must also be public in themes.": "Dens foreldrefelter må også være offentlige i temaer.",
     "Translation policy": "Oversettelsespolitikk",

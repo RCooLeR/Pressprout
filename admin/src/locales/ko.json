@@ -6713,6 +6713,7 @@
     "Required": "필요성",
     "Filterable": "필터링",
     "Public in themes": "주제에 대한 공공",
+    "Expose in public API and feeds": "кіµк°њ API л°Џ н”јл“њм—ђ л…ём¶њ",
     "Prepare public inline images for this gallery.": "이 갤러리에 대한 공개 인라인 이미지를 준비하십시오.",
     "Its parent fields must also be public in themes.": "그 부모 필드는 테마에서도 공개되어야 합니다.",
     "Translation policy": "번역 정책",

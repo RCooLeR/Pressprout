@@ -6788,6 +6788,7 @@
     "Required": "المطلوب",
     "Filterable": "التلفزيون",
     "Public in themes": "الجمهور في الموضوعات",
+    "Expose in public API and feeds": "ШҐШёЩ‡Ш§Ш± ЩЃЩЉ Щ€Ш§Ш¬Щ‡Ш© ШЁШ±Щ…Ш¬Ш© Ш§Щ„ШЄШ·ШЁЩЉЩ‚Ш§ШЄ Ш§Щ„Ш№Ш§Щ…Ш© Щ€Ш§Щ„Ш®Щ„Ш§ШµШ§ШЄ",
     "Prepare public inline images for this gallery.": "إعداد صور فيديو للموقع الرسمي لهذا المهرجان.",
     "Its parent fields must also be public in themes.": "يجب أن تكون مجالاتها الأساسية أيضاً عامة في الموضوعات.",
     "Translation policy": "سياسة الترجمة",

@@ -5822,6 +5822,7 @@
     "Required": "Wymagane",
     "Filterable": "Filtrowalne",
     "Public in themes": "Publiczne w motywach",
+    "Expose in public API and feeds": "UdostД™pniaj w publicznym API i kanaЕ‚ach",
     "Prepare public inline images for this gallery.": "Przygotuj publiczne obrazy w treści dla tej galerii.",
     "Its parent fields must also be public in themes.": "Jego pola nadrzędne też muszą być publiczne w motywach.",
     "Translation policy": "Zasady tłumaczenia",

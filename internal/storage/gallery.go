@@ -37,18 +37,18 @@ func galleryMediaTargets(fields []FieldDefinition, values []FieldValue) map[uuid
 // publicGalleryFieldIDs only admits galleries whose full schema path is public.
 // A separate active policy check is required before serving a retained image.
 func publicGalleryFieldIDs(fields []FieldDefinition) map[uuid.UUID]bool {
-	if !slices.ContainsFunc(fields, func(f FieldDefinition) bool { return f.Public && f.isImageGallery() }) {
+	if !slices.ContainsFunc(fields, func(f FieldDefinition) bool { return f.VisibleInTheme() && f.isImageGallery() }) {
 		return nil
 	}
 	parents := make(map[uuid.UUID]uuid.UUID, len(fields))
 	for _, f := range fields {
-		if f.Public && f.Kind == "container" {
+		if f.VisibleInTheme() && f.Kind == "container" {
 			parents[f.ID] = f.ParentID
 		}
 	}
 	public := make(map[uuid.UUID]bool)
 	for _, f := range fields {
-		if !f.Public || !f.isImageGallery() {
+		if !f.VisibleInTheme() || !f.isImageGallery() {
 			continue
 		}
 		parent := f.ParentID

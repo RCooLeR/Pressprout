@@ -86,6 +86,7 @@ export const schemaMessages = defineMessages("schema-messages", [
   "Required",
   "Filterable",
   "Public in themes",
+  "Expose in public API and feeds",
   "Prepare public inline images for this gallery.",
   "Its parent fields must also be public in themes.",
   "Translation policy",

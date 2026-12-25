@@ -6652,6 +6652,7 @@
     "Required": "Необходими",
     "Filterable": "Филтриращият",
     "Public in themes": "Публикации по теми",
+    "Expose in public API and feeds": "РџРѕРєР°Р·РІР°РЅРµ РІ РїСѓР±Р»РёС‡РЅРёСЏ API Рё РµРјРёСЃРёРёС‚Рµ",
     "Prepare public inline images for this gallery.": "Подгответе публични инлайн изображения за тази галерия.",
     "Its parent fields must also be public in themes.": "Родителските му полета трябва да са публични и в теми.",
     "Translation policy": "Политика на превода",

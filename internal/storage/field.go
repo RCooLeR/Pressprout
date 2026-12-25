@@ -24,8 +24,19 @@ type TypeDefinition struct {
 	Groups []FieldGroup `json:"groups,omitempty"`
 }
 
-// Required means present and non-null when visible. Public opts in to theme
-// disclosure independently of editing conditions and filtering.
+const (
+	// FieldVisibilityPrivate keeps values out of both themes and public APIs/feeds.
+	FieldVisibilityPrivate = "private"
+	// FieldVisibilityThemeOnly exposes values to server-rendered themes and previews
+	// while omitting them from the public headless API and syndication feeds.
+	FieldVisibilityThemeOnly = "theme_only"
+	// FieldVisibilityPublicAPI exposes values to themes, public headless API, and feeds.
+	FieldVisibilityPublicAPI = "public_api"
+)
+
+// Required means present and non-null when visible. Public and Visibility
+// control disclosure to themes and the public API independently of editing
+// conditions and filtering.
 type FieldDefinition struct {
 	EditorTab FieldTab `json:"editor_tab,omitzero"`
 	// TextEditor selects an editing control. Every variant stores UTF-8 text.
@@ -59,6 +70,7 @@ type FieldDefinition struct {
 	MaxLength         int             `json:"max_length,omitempty"`
 	Filterable        bool            `json:"filterable,omitempty"`
 	Public            bool            `json:"public,omitempty"`
+	Visibility        string          `json:"visibility,omitempty"`
 	Searchable        bool            `json:"searchable,omitempty"`
 	TranslationPolicy string          `json:"translation_policy,omitempty"`
 	Choices           FieldChoices    `json:"choices,omitempty"`
@@ -70,6 +82,33 @@ type FieldDefinition struct {
 	Group string `json:"group,omitempty"`
 	// Presentation is how the desk draws the field; see FieldPresentation.
 	Presentation FieldPresentation `json:"presentation,omitzero"`
+}
+
+// EffectiveVisibility returns the normalized 3-state visibility ("private",
+// "theme_only", or "public_api"). Legacy schemas without Visibility treat
+// Public=true as "public_api" and Public=false as "private".
+func (f FieldDefinition) EffectiveVisibility() string {
+	switch f.Visibility {
+	case FieldVisibilityPrivate, FieldVisibilityThemeOnly, FieldVisibilityPublicAPI:
+		return f.Visibility
+	default:
+		if f.Public {
+			return FieldVisibilityPublicAPI
+		}
+		return FieldVisibilityPrivate
+	}
+}
+
+// VisibleInTheme reports whether the field is exposed to Go templates and previews.
+func (f FieldDefinition) VisibleInTheme() bool {
+	v := f.EffectiveVisibility()
+	return v == FieldVisibilityThemeOnly || v == FieldVisibilityPublicAPI
+}
+
+// VisibleInPublicAPI reports whether the field is exposed to the public
+// headless API (/_pressprout/api/v1/) and public feeds.
+func (f FieldDefinition) VisibleInPublicAPI() bool {
+	return f.EffectiveVisibility() == FieldVisibilityPublicAPI
 }
 
 // FieldValue is one occurrence in a revision's flat, parent-linked value tree.
@@ -201,6 +240,15 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		}
 		if !validFieldInstructions(f.Instructions) {
 			return fmt.Errorf("%w: invalid field instructions", ErrInvalid)
+		}
+		switch f.Visibility {
+		case "", FieldVisibilityThemeOnly, FieldVisibilityPublicAPI:
+		case FieldVisibilityPrivate:
+			if f.Public {
+				return fmt.Errorf("%w: private field visibility conflicts with public flag", ErrInvalid)
+			}
+		default:
+			return fmt.Errorf("%w: unknown field visibility", ErrInvalid)
 		}
 		if f.Group != "" && (f.ParentID != uuid.Nil || !fieldGroupKey.MatchString(f.Group)) {
 			return fmt.Errorf("%w: only top-level fields name a field group", ErrInvalid)

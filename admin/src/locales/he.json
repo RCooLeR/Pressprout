@@ -6743,6 +6743,7 @@
     "Required": "דרושה",
     "Filterable": "פילטר",
     "Public in themes": "ציבור בנושא",
+    "Expose in public API and feeds": "Ч—Ч©Ч™Ч¤Ч” Ч‘-API Ч”Ч¦Ч™Ч‘Ч•ЧЁЧ™ Ч•Ч‘ЧўЧ“Ч›Ч•Ч Ч™Чќ",
     "Prepare public inline images for this gallery.": "הכינו תמונות ציבוריות עבור גלריה זו.",
     "Its parent fields must also be public in themes.": "שדות הוריו חייבים להיות גם ציבוריים בנושא.",
     "Translation policy": "מדיניות תרגום",

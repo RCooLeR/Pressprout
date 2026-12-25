@@ -105,7 +105,7 @@ func (p FieldPresentation) validate(f FieldDefinition) error {
 			return invalid("ranges need a number field")
 		}
 	case "message":
-		if f.Kind != "text" || f.Required || f.Public || f.Filterable || f.Searchable || choices || f.EditorDefault != "" ||
+		if f.Kind != "text" || f.Required || f.VisibleInTheme() || f.Filterable || f.Searchable || choices || f.EditorDefault != "" ||
 			f.ConditionalDefaults != "" || f.TextEditor != "" || f.ParentID == uuid.Nil && f.TranslationPolicy != "" && f.TranslationPolicy != "translated" {
 			return invalid("message fields store no value")
 		}

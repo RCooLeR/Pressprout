@@ -17,7 +17,7 @@ import (
 const maxPlacedSearchBytes = 32 << 10
 
 func searchableFieldDefinition(field FieldDefinition, fields map[uuid.UUID]FieldDefinition) bool {
-	if !field.Public || field.Kind != "text" || (field.TextEditor != "" && field.TextEditor != "textarea") {
+	if !field.VisibleInTheme() || field.Kind != "text" || (field.TextEditor != "" && field.TextEditor != "textarea") {
 		return false
 	}
 	for depth := 0; field.ParentID != uuid.Nil && depth < MaxNestingDepth; depth++ {

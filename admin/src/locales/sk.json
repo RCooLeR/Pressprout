@@ -6758,6 +6758,7 @@
     "Required": "Potrebné",
     "Filterable": "filtračný",
     "Public in themes": "Verejnosť v témach",
+    "Expose in public API and feeds": "SprГ­stupniЕҐ vo verejnom API a kanГЎloch",
     "Prepare public inline images for this gallery.": "Pripravte verejné obrázky pre túto galériu.",
     "Its parent fields must also be public in themes.": "Jeho rodičovské polia musia byť tiež verejné v témach.",
     "Translation policy": "Prekladateľská politika",

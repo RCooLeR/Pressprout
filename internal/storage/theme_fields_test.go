@@ -148,4 +148,189 @@ func TestThemeFieldContract(t *testing.T) {
 	if err != nil || len(page.Fields) != 1 || page.Fields["detail"] == nil || page.Fields["detail"].Value != number {
 		t.Fatalf("public field did not retain exact typed integer: %v", err)
 	}
+	t.Run("VisibilityModes", func(t *testing.T) {
+		testFieldVisibilityPublicAPIContract(t, store)
+	})
+}
+
+func TestFieldVisibilityModes(t *testing.T) {
+	// Validate EffectiveVisibility, VisibleInTheme, VisibleInPublicAPI and validation rules.
+	cases := []struct {
+		def       FieldDefinition
+		effective string
+		theme     bool
+		api       bool
+		valid     bool
+	}{
+		{FieldDefinition{ID: uuid.New(), Key: "a", Kind: "text"}, FieldVisibilityPrivate, false, false, true},
+		{FieldDefinition{ID: uuid.New(), Key: "b", Kind: "text", Public: true}, FieldVisibilityPublicAPI, true, true, true},
+		{FieldDefinition{ID: uuid.New(), Key: "c", Kind: "text", Visibility: FieldVisibilityPrivate}, FieldVisibilityPrivate, false, false, true},
+		{FieldDefinition{ID: uuid.New(), Key: "d", Kind: "text", Visibility: FieldVisibilityThemeOnly}, FieldVisibilityThemeOnly, true, false, true},
+		{FieldDefinition{ID: uuid.New(), Key: "e", Kind: "text", Public: true, Visibility: FieldVisibilityThemeOnly}, FieldVisibilityThemeOnly, true, false, true},
+		{FieldDefinition{ID: uuid.New(), Key: "f", Kind: "text", Visibility: FieldVisibilityPublicAPI}, FieldVisibilityPublicAPI, true, true, true},
+		{FieldDefinition{ID: uuid.New(), Key: "g", Kind: "text", Public: true, Visibility: FieldVisibilityPublicAPI}, FieldVisibilityPublicAPI, true, true, true},
+		{FieldDefinition{ID: uuid.New(), Key: "h", Kind: "text", Public: true, Visibility: FieldVisibilityPrivate}, FieldVisibilityPrivate, false, false, false},
+		{FieldDefinition{ID: uuid.New(), Key: "i", Kind: "text", Visibility: "unknown"}, FieldVisibilityPrivate, false, false, false},
+	}
+	for _, tc := range cases {
+		err := validateFields([]FieldDefinition{tc.def})
+		if (err == nil) != tc.valid {
+			t.Fatalf("%s: validateFields err=%v want valid=%v", tc.def.Key, err, tc.valid)
+		}
+		if tc.valid {
+			if tc.def.EffectiveVisibility() != tc.effective || tc.def.VisibleInTheme() != tc.theme || tc.def.VisibleInPublicAPI() != tc.api {
+				t.Fatalf("%s: got (%q, %v, %v), want (%q, %v, %v)", tc.def.Key, tc.def.EffectiveVisibility(), tc.def.VisibleInTheme(), tc.def.VisibleInPublicAPI(), tc.effective, tc.theme, tc.api)
+			}
+		}
+	}
+
+	// Visibility transitions do not change the stored value contract.
+	fID := uuid.New()
+	base := []FieldDefinition{{ID: fID, Key: "note", Kind: "text", Public: true, Visibility: FieldVisibilityPublicAPI}}
+	next := []FieldDefinition{{ID: fID, Key: "note", Kind: "text", Public: true, Visibility: FieldVisibilityThemeOnly}}
+	if conflicts := fieldConflicts(base, next); len(conflicts) != 0 {
+		t.Fatalf("visibility change caused schema conflicts: %+v", conflicts)
+	}
+
+	// Event feed mapping refuses theme_only fields.
+	if eventFieldKind("start_date", FieldDefinition{Kind: "date", Public: true, Visibility: FieldVisibilityThemeOnly}) {
+		t.Fatal("event feed accepted theme_only field")
+	}
+	if !eventFieldKind("start_date", FieldDefinition{Kind: "date", Public: true, Visibility: FieldVisibilityPublicAPI}) {
+		t.Fatal("event feed rejected public_api field")
+	}
+
+	// Projection marks theme_only fields, children of theme_only containers,
+	// downgraded public_api->theme_only fields, and upgraded theme_only->public_api
+	// fields as ThemeOnly while keeping them available to Go templates.
+	pubID, themeID, contThemeID, childPubID, upgradedID, downgradedID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	layout := "group"
+	retained := []FieldDefinition{
+		{ID: pubID, Key: "pub", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+		{ID: themeID, Key: "theme_note", Kind: "text", Visibility: FieldVisibilityThemeOnly},
+		{ID: contThemeID, Key: "theme_box", Kind: "container", Layout: layout, Visibility: FieldVisibilityThemeOnly},
+		{ID: childPubID, ParentID: contThemeID, Key: "nested", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+		{ID: upgradedID, Key: "upgraded", Kind: "text", Visibility: FieldVisibilityThemeOnly},
+		{ID: downgradedID, Key: "downgraded", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+	}
+	active := []FieldDefinition{
+		{ID: pubID, Key: "pub", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+		{ID: themeID, Key: "theme_note", Kind: "text", Visibility: FieldVisibilityThemeOnly},
+		{ID: contThemeID, Key: "theme_box", Kind: "container", Layout: layout, Visibility: FieldVisibilityThemeOnly},
+		{ID: childPubID, ParentID: contThemeID, Key: "nested", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+		{ID: upgradedID, Key: "upgraded", Kind: "text", Visibility: FieldVisibilityPublicAPI},
+		{ID: downgradedID, Key: "downgraded", Kind: "text", Visibility: FieldVisibilityThemeOnly},
+	}
+	boxVal, boxRow := uuid.New(), uuid.New()
+	val := "hello"
+	values := []FieldValue{
+		{ID: uuid.New(), FieldID: pubID, Ordinal: 0, State: "scalar", Kind: "text", Text: &val},
+		{ID: uuid.New(), FieldID: themeID, Ordinal: 1, State: "scalar", Kind: "text", Text: &val},
+		{ID: boxVal, FieldID: contThemeID, RowID: &boxRow, Ordinal: 2, State: "container", Kind: "container", Layout: &layout},
+		{ID: uuid.New(), ParentID: &boxVal, FieldID: childPubID, Ordinal: 0, State: "scalar", Kind: "text", Text: &val},
+		{ID: uuid.New(), FieldID: upgradedID, Ordinal: 3, State: "scalar", Kind: "text", Text: &val},
+		{ID: uuid.New(), FieldID: downgradedID, Ordinal: 4, State: "scalar", Kind: "text", Text: &val},
+	}
+	visible := visibleThemeFields(retained, active)
+	publicAPI := visiblePublicAPIFields(visible, active)
+	projected := projectThemeFields(visible, values, themeReferences{publicAPI: publicAPI})
+	if projected["pub"] == nil || projected["pub"].ThemeOnly {
+		t.Fatalf("public_api field wrong: %+v", projected["pub"])
+	}
+	if projected["theme_note"] == nil || !projected["theme_note"].ThemeOnly {
+		t.Fatalf("theme_only field wrong: %+v", projected["theme_note"])
+	}
+	if projected["theme_box"] == nil || !projected["theme_box"].ThemeOnly {
+		t.Fatalf("theme_only container wrong: %+v", projected["theme_box"])
+	}
+	boxRows := projected["theme_box"].Value.([]content.ThemeRow)
+	if len(boxRows) != 1 || boxRows[0].Fields["nested"] == nil || !boxRows[0].Fields["nested"].ThemeOnly {
+		t.Fatalf("child of theme_only container escaped to public API: %+v", boxRows)
+	}
+	if projected["upgraded"] == nil || !projected["upgraded"].ThemeOnly {
+		t.Fatalf("upgraded theme_only->public_api field retroactively leaked to public API: %+v", projected["upgraded"])
+	}
+	if projected["downgraded"] == nil || !projected["downgraded"].ThemeOnly {
+		t.Fatalf("downgraded public_api->theme_only field was not immediately suppressed from public API: %+v", projected["downgraded"])
+	}
+}
+
+func testFieldVisibilityPublicAPIContract(t *testing.T, store *Store) {
+	ctx := t.Context()
+	visTypeID, visContentID := uuid.New(), uuid.New()
+	apiFieldID, themeFieldID := uuid.New(), uuid.New()
+	choices := FieldChoices(`[{"value":"alpha","label":"Alpha"},{"value":"beta","label":"Beta"}]`)
+	def := TypeDefinition{
+		SiteID: contractSite, TypeID: visTypeID, Namespace: "contract", Key: "visapi", Label: "VisAPI",
+		Fields: []FieldDefinition{
+			{ID: apiFieldID, Key: "api_tag", Kind: "text", Filterable: true, Public: true, Visibility: FieldVisibilityPublicAPI, Choices: choices},
+			{ID: themeFieldID, Key: "theme_tag", Kind: "text", Filterable: true, Public: true, Visibility: FieldVisibilityThemeOnly, Choices: choices},
+		},
+	}
+	if err := store.ProvisionType(ctx, def); err != nil {
+		t.Fatal(err)
+	}
+	alpha, beta := "alpha", "beta"
+	draft, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, TypeID: visTypeID, ContentID: visContentID,
+		OwnerID: contractActor, EditorID: contractActor, Locale: "en",
+		Title: "Vis Article", Slug: "vis-article", Body: json.RawMessage(`[]`),
+		Values: []FieldValue{
+			{ID: uuid.New(), FieldID: apiFieldID, Ordinal: 0, State: "scalar", Kind: "text", Text: &alpha},
+			{ID: uuid.New(), FieldID: themeFieldID, Ordinal: 1, State: "scalar", Kind: "text", Text: &beta},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Publish(ctx, PublishInput{
+		PublicationChange: PublicationChange{SiteID: contractSite, ContentID: visContentID, ActorID: contractActor, ExpectedVersion: draft.Version},
+		HostID:            contractHost, Revision: draft.Revision, Path: "/en/vis-article", Visibility: "public",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Render returns both fields, marking theme_tag as ThemeOnly.
+	_, page, err := store.ReadPublicRender(ctx, contractSite, contractHost, "/en/vis-article")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Fields["api_tag"] == nil || page.Fields["api_tag"].ThemeOnly {
+		t.Fatalf("api_tag wrong: %+v", page.Fields["api_tag"])
+	}
+	if page.Fields["theme_tag"] == nil || !page.Fields["theme_tag"].ThemeOnly {
+		t.Fatalf("theme_tag wrong: %+v", page.Fields["theme_tag"])
+	}
+
+	// Public API field filter accepts api_tag and refuses theme_tag.
+	baseQuery := PublicContentQuery{SiteID: contractSite, HostID: contractHost, Locale: "en", Namespace: "contract", TypeKey: "visapi", Limit: 10}
+	okPage, err := store.ListPublicFieldContent(ctx, PublicFieldQuery{Base: baseQuery, Filters: []PublicFieldFilter{{Key: "api_tag", Value: "alpha"}}})
+	if err != nil || len(okPage.Items) != 1 {
+		t.Fatalf("public_api filter failed: err=%v items=%d", err, len(okPage.Items))
+	}
+	if _, err := store.ListPublicFieldContent(ctx, PublicFieldQuery{Base: baseQuery, Filters: []PublicFieldFilter{{Key: "theme_tag", Value: "beta"}}}); err == nil {
+		t.Fatal("ListPublicFieldContent allowed filtering on a theme_only field")
+	}
+
+	// Theme collection exposes both choices and allows filtering by theme_tag;
+	// PublicAPIOnly collection omits theme_tag choices and refuses filtering by it.
+	themeCol, err := store.ReadPublishedTypeCollection(ctx, ArchiveQuery{
+		SiteID: contractSite, HostID: contractHost, Locale: "en", Limit: 10,
+		ChoiceFilters: map[string]string{"theme_tag": "beta"},
+	}, "contract", "visapi")
+	if err != nil || len(themeCol.Items) != 1 || len(themeCol.Choices) != 2 {
+		t.Fatalf("theme collection failed: err=%v items=%d choices=%d", err, len(themeCol.Items), len(themeCol.Choices))
+	}
+	apiCol, err := store.ReadPublishedTypeCollection(ctx, ArchiveQuery{
+		SiteID: contractSite, HostID: contractHost, Locale: "en", Limit: 10, PublicAPIOnly: true,
+	}, "contract", "visapi")
+	if err != nil || len(apiCol.Choices) != 1 || apiCol.Choices[0].Key != "api_tag" {
+		t.Fatalf("PublicAPIOnly collection leaked theme_only choice: err=%v choices=%+v", err, apiCol.Choices)
+	}
+	if _, err := store.ReadPublishedTypeCollection(ctx, ArchiveQuery{
+		SiteID: contractSite, HostID: contractHost, Locale: "en", Limit: 10, PublicAPIOnly: true,
+		ChoiceFilters: map[string]string{"theme_tag": "beta"},
+	}, "contract", "visapi"); err == nil {
+		t.Fatal("PublicAPIOnly collection allowed filtering by theme_only choice")
+	}
 }

@@ -317,9 +317,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const titleID = useId();
   const fieldRows = useMemo(() => {
     const fields = schemaFields;
+    const isThemePublic = (f: {public?: boolean; visibility?: string}) => f.visibility ? f.visibility !== "private" : !!f.public;
     const flexible = fields.some(field => (field.parent_id ?? fieldRoot) === fieldRoot &&
-      field.kind === "container" && field.one_layout && field.public &&
-      fields.some(layout => layout.parent_id === field.id && layout.kind === "container" && layout.public));
+      field.kind === "container" && field.one_layout && isThemePublic(field) &&
+      fields.some(layout => layout.parent_id === field.id && layout.kind === "container" && isThemePublic(layout)));
     if (!flexible) return;
     return flexibleRowChoices(fields,parseFieldValues(draft.values) ?? []);
   },[schemaFields,draft.values]);
