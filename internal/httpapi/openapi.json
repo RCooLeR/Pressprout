@@ -25,7 +25,7 @@
         "x-pressprout-operation": {
           "version": 1,
           "domain": "system",
-          "credential": "anonymous_metadata",
+          "credential": "cookie_session",
           "scope": "none",
           "interaction": "discovery",
           "effects": [
@@ -39,9 +39,9 @@
           "admin_mcp": "unsupported"
         },
         "summary": "Get the editorial API specification from the admin origin",
-        "security": [],
         "responses": {
-          "200": {"description":"Editorial API OpenAPI document.","content":{"application/json":{"schema":{"type":"object","required":["openapi","info","paths"],"properties":{"openapi":{"type":"string"},"info":{"type":"object"},"paths":{"type":"object"}}}}}}
+          "200": {"description":"Editorial API OpenAPI document.","content":{"application/json":{"schema":{"type":"object","required":["openapi","info","paths"],"properties":{"openapi":{"type":"string"},"info":{"type":"object"},"paths":{"type":"object"}}}}}},
+          "401": {"description":"A valid Desk session is required."}
         }
       }
     },

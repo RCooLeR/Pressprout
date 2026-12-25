@@ -73,6 +73,11 @@ func TestSecurityHTTPContract(t *testing.T) {
 	}
 
 	t.Run("capability checks", func(t *testing.T) {
+		request("GET", "/api/v1/openapi.json", "", "", nil, 401)
+		specReply := request("GET", "/api/v1/openapi.json", editor, "", nil, 200)
+		if !bytes.Equal(specReply.Body.Bytes(), openAPI) {
+			t.Fatalf("authenticated /api/v1/openapi.json returned %d bytes, want embedded OpenAPI spec (%d bytes)", specReply.Body.Len(), len(openAPI))
+		}
 		paths := []string{"/api/v1/security/sign-in-limits", "/api/v1/security/lockouts", "/api/v1/security/authenticators", "/api/v1/security/ip-rules"}
 		for _, path := range paths {
 			request("GET", path, "", "", nil, 401)

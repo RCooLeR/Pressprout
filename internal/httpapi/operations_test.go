@@ -29,7 +29,7 @@ func TestOperationCatalogCurrentContracts(t *testing.T) {
 		replay       operationcatalog.Replay
 		precondition operationcatalog.Precondition
 	}{
-		{"getOpenAPIDocument", operationcatalog.AnonymousMetadata, "none", "read_again", ""},
+		{"getOpenAPIDocument", operationcatalog.CookieSession, "none", "read_again", ""},
 		{"signIn", operationcatalog.AuthenticationFlow, "self", "no_general_guarantee", "human_secret"},
 		{"listArticles", operationcatalog.CookieOrPersonalKey, "editorial", "read_again", ""},
 		{"createDraft", operationcatalog.CookieOrPersonalKey, "editorial", "no_general_guarantee", "admin_origin"},

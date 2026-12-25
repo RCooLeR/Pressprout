@@ -182,7 +182,7 @@ func TestAPINoCacheHeaders(t *testing.T) {
 		method, target string
 		want           int
 	}{
-		{http.MethodGet, "https://desk.example/api/v1/openapi.json", http.StatusOK},
+		{http.MethodGet, "https://desk.example/api/v1/openapi.json", http.StatusUnauthorized},
 		{http.MethodGet, "https://desk.example/api/v1/content", http.StatusUnauthorized},
 		{http.MethodPost, "https://desk.example/api/v1/session", http.StatusForbidden},
 		{http.MethodGet, "https://wrong.example/api/v1/openapi.json", http.StatusNotFound},
