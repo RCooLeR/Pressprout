@@ -2819,7 +2819,8 @@
     "Add an item before assigning this menu to a display location.": "Dodaj pozycję, zanim przypiszesz to menu do położenia.",
     "The menu was saved, but its display locations could not be updated.": "Zapisano menu, ale nie udało się zaktualizować jego położeń.",
     "Retry display locations": "Ponów aktualizację położeń",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez przypisania to położenie nadal pokazuje menu o tym samym kluczu. Wybierz inne w sekcji „Zarządzaj położeniami”."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Bez przypisania to położenie nadal pokazuje menu o tym samym kluczu. Wybierz inne w sekcji „Zarządzaj położeniami”.",
+    "Fall back to default language when untranslated": "Użyj języka domyślnego, gdy brak tłumaczenia"
   },
   "features/overview/overview-messages": {
     "Overview": "Przegląd",
@@ -5595,7 +5596,9 @@
     "Searching articles…": "Wyszukiwanie artykułów…",
     "Searching file versions…": "Wyszukiwanie wersji plików…",
     "Select file version {label}": "Wybierz wersję pliku {label}",
-    "Select {label}": "Wybierz {label}"
+    "Select {label}": "Wybierz {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Powiązany artykuł jest w języku {target}; strony publiczne użyją tłumaczenia w języku {current} po publikacji lub języka domyślnego.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Powiązany artykuł jest w języku {target}, a nie {current}. Bez powrotu do języka domyślnego nie pojawi się na publicznych stronach {current}."
   },
   "rich-editor-messages": {
     "Paragraph text": "Treść akapitu",
@@ -5836,7 +5839,8 @@
     "Add field": "Dodaj pole",
     "Save schema": "Zapisz schemat",
     "The requested change conflicts with the current state.": "Żądana zmiana jest sprzeczna z bieżącym stanem.",
-    "This account cannot perform this action.": "To konto nie może wykonać tej czynności."
+    "This account cannot perform this action.": "To konto nie może wykonać tej czynności.",
+    "Fall back to default language when untranslated": "Użyj języka domyślnego, gdy brak tłumaczenia"
   },
   "seo-focus": {
     "Slug": "Slug",

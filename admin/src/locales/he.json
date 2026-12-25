@@ -3399,7 +3399,8 @@
     "Add an item before assigning this menu to a display location.": "יש להוסיף פריט לפני שיוך התפריט למיקום תצוגה.",
     "The menu was saved, but its display locations could not be updated.": "התפריט נשמר, אך לא ניתן היה לעדכן את מיקומי התצוגה שלו.",
     "Retry display locations": "ניסיון נוסף לעדכן מיקומי תצוגה",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "ללא שיוך, המיקום הזה עדיין מציג את התפריט עם אותו מפתח. יש לבחור תחליף בניהול המיקומים."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "ללא שיוך, המיקום הזה עדיין מציג את התפריט עם אותו מפתח. יש לבחור תחליף בניהול המיקומים.",
+    "Fall back to default language when untranslated": "חזרה לשפת ברירת המחדל כשאין תרגום"
   },
   "features/overview/overview-messages": {
     "Overview": "סקירה כללית",
@@ -6319,7 +6320,9 @@
     "Searching articles…": "חיפוש מאמרים...",
     "Searching file versions…": "חיפוש גרסאות של קבצים",
     "Select file version {label}": "בחר קובץ גרסה {label}",
-    "Select {label}": "מבחר {label}"
+    "Select {label}": "מבחר {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "המאמר המקושר הוא בשפה {target}; הדפים הציבוריים ישתמשו בתרגום ל-{current} כשיפורסם או יחזרו לשפת ברירת המחדל.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "המאמר המקושר הוא בשפה {target}, לא {current}. ללא חזרה לשפת ברירת המחדל, הוא לא יופיע בדפים הציבוריים ב-{current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6763,7 +6766,8 @@
     "The resource was not found.": "המשאבים לא נמצאו.",
     "The service is temporarily unavailable.": "השירות אינו זמין באופן זמני.",
     "This account cannot perform this action.": "חשבון זה אינו יכול לבצע פעולה זו.",
-    "The request could not be completed.": "לא ניתן היה להשלים את הבקשה."
+    "The request could not be completed.": "לא ניתן היה להשלים את הבקשה.",
+    "Fall back to default language when untranslated": "חזרה לשפת ברירת המחדל כשאין תרגום"
   },
   "sections#screen": {
     "Linked revision {revision}": "תגיות קשורות {revision}",

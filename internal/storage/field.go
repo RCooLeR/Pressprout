@@ -47,6 +47,10 @@ type FieldDefinition struct {
 	ReferenceEditor string `json:"reference_editor,omitempty"`
 	// ReferenceList allows ordered article or image-version selections within each parent.
 	ReferenceList bool `json:"reference_list,omitempty"`
+	// FallbackDefaultLocale allows a public article reference field to resolve
+	// a same-locale translation or fall back to the host's published default-locale
+	// edition when the referenced article is not published in the page's locale.
+	FallbackDefaultLocale bool `json:"fallback_default_locale,omitempty"`
 	// EditorDefault supplies the initial value when an editor adds this field.
 	EditorDefault FieldDefault `json:"editor_default,omitzero"`
 	// ConditionalDefaults are checked in order when adding a new occurrence.
@@ -324,6 +328,9 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 		}
 		if f.ReferenceList && (f.Kind != "reference" || (f.ReferenceEditor != "article" && f.ReferenceEditor != "image")) {
 			return fmt.Errorf("%w: reference lists require an article or image reference picker", ErrInvalid)
+		}
+		if f.FallbackDefaultLocale && (f.Kind != "reference" || f.ReferenceEditor != "article") {
+			return fmt.Errorf("%w: default-language fallback requires an article reference field", ErrInvalid)
 		}
 		if f.OneLayout && (f.Kind != "container" || !parents[f.ID]) {
 			return fmt.Errorf("%w: layout selection requires a container with at least one layout", ErrInvalid)

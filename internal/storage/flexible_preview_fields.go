@@ -48,7 +48,7 @@ func (s *Store) loadFlexiblePreviewRow(ctx context.Context, tx *sql.Tx, item Pub
 		}
 	}
 	def := selected.layouts[selected.layout.FieldID]
-	fields, order := projectOrderedThemeFields(selected.visible, values, themeReferences{articles: links, images: images, layouts: selected.layouts})
+	fields, order := projectOrderedThemeFields(selected.visible, values, themeReferences{articles: links.strict, fallbackArticles: links.fallback, images: images, layouts: selected.layouts})
 	return &content.FlexibleRow{
 		Key: def.Key, Label: def.Label,
 		Fields: fields, Order: order,

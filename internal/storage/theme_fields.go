@@ -52,7 +52,7 @@ func (s *Store) loadRevisionThemeFields(ctx context.Context, tx *sql.Tx, item Pu
 }
 
 func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item PublishedItem, schemaVersion, policyVersion int64,
-	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue, links map[uuid.UUID]content.ArticleLink) (content.ThemeFields, error) {
+	visible map[uuid.UUID]FieldDefinition, active []FieldDefinition, values []FieldValue, links articleTargets) (content.ThemeFields, error) {
 	var err error
 	var images map[uuid.UUID]content.BlockImage
 	if slices.ContainsFunc(values, func(v FieldValue) bool {
@@ -69,11 +69,12 @@ func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item
 		return nil, err
 	}
 	return projectThemeFields(visible, values, themeReferences{
-		articles:  links,
-		images:    images,
-		videos:    videos,
-		layouts:   visibleFlexibleLayouts(visible, active),
-		publicAPI: visiblePublicAPIFields(visible, active),
+		articles:         links.strict,
+		fallbackArticles: links.fallback,
+		images:           images,
+		videos:           videos,
+		layouts:          visibleFlexibleLayouts(visible, active),
+		publicAPI:        visiblePublicAPIFields(visible, active),
 	}), nil
 }
 
@@ -117,30 +118,46 @@ func hasPublicArticleLinks(fields []FieldDefinition, values []FieldValue) bool {
 	})
 }
 
-func (s *Store) themeArticleLinks(ctx context.Context, tx *sql.Tx, item PublishedItem, visible map[uuid.UUID]FieldDefinition, values []FieldValue) (map[uuid.UUID]content.ArticleLink, error) {
-	targets := make(articleTargets)
+func (s *Store) themeArticleLinks(ctx context.Context, tx *sql.Tx, item PublishedItem, visible map[uuid.UUID]FieldDefinition, values []FieldValue) (articleTargets, error) {
+	targets := newArticleTargets()
 	targets.collect(visible, values)
-	if err := s.resolveArticleTargets(ctx, tx, item, targets); err != nil {
-		return nil, err
+	if err := s.resolveArticleTargets(ctx, tx, item, &targets); err != nil {
+		return articleTargets{}, err
 	}
 	return targets, nil
 }
 
-type articleTargets map[uuid.UUID]content.ArticleLink
+type articleTargets struct {
+	strict      map[uuid.UUID]content.ArticleLink
+	fallbackIDs map[uuid.UUID]bool
+	fallback    map[uuid.UUID]content.ArticleLink
+}
 
-func (targets articleTargets) collect(visible map[uuid.UUID]FieldDefinition, values []FieldValue) {
+func newArticleTargets() articleTargets {
+	return articleTargets{strict: make(map[uuid.UUID]content.ArticleLink)}
+}
+
+func (targets *articleTargets) collect(visible map[uuid.UUID]FieldDefinition, values []FieldValue) {
 	for _, v := range values {
 		f := visible[v.FieldID]
 		if v.Reference != nil && f.ReferenceList && f.ReferenceEditor == "article" {
-			targets[*v.Reference] = content.ArticleLink{}
+			targets.strict[*v.Reference] = content.ArticleLink{}
+			if f.FallbackDefaultLocale {
+				if targets.fallbackIDs == nil {
+					targets.fallbackIDs = make(map[uuid.UUID]bool)
+				}
+				targets.fallbackIDs[*v.Reference] = true
+			}
 		}
 	}
 }
 
 // Resolve unique IDs within one render snapshot and public site, host and
 // language. The value tree supplies editorial order independently of SQL.
-func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item PublishedItem, links articleTargets) error {
-	ids := slices.Collect(maps.Keys(links))
+// Fields opting into FallbackDefaultLocale resolve missing targets to a
+// same-locale sibling translation or the host's default-locale edition.
+func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item PublishedItem, links *articleTargets) error {
+	ids := slices.Collect(maps.Keys(links.strict))
 	for batch := range slices.Chunk(ids, 200) {
 		query := `SELECT p.content_id,p.title,p.canonical_path FROM published_items p` + publicArticleTargetJoins +
 			publicArticleTargetPredicate + strings.Repeat("?,", len(batch)-1) + "?)"
@@ -161,7 +178,68 @@ func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item Publ
 				rows.Close()
 				return err
 			}
-			links[id] = content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
+			links.strict[id] = content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+	}
+	if len(links.fallbackIDs) == 0 {
+		return nil
+	}
+	missing := make([]uuid.UUID, 0, len(links.fallbackIDs))
+	for id := range links.fallbackIDs {
+		if links.strict[id].URL == "" {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	settings, err := s.readReadingSettings(ctx, tx, item.SiteID, item.HostID, false)
+	if err != nil {
+		return err
+	}
+	defaultLocale := settings.layout().Default
+	links.fallback = make(map[uuid.UUID]content.ArticleLink, len(missing))
+	for batch := range slices.Chunk(missing, 200) {
+		query := `SELECT src.content_id,p.locale,p.title,p.canonical_path
+			FROM content_items src
+			JOIN content_items sibling ON sibling.site_id=src.site_id
+				AND sibling.translation_group_id=src.translation_group_id
+				AND sibling.trashed=FALSE
+			JOIN published_items p ON p.site_id=sibling.site_id
+				AND p.content_id=sibling.content_id
+				AND p.host_id=? AND p.visibility='public' AND p.locale IN (?,?)` +
+			publicArticleTargetJoins +
+			` WHERE src.site_id=? AND src.trashed=FALSE AND src.content_id IN (` + strings.Repeat("?,", len(batch)-1) + "?)"
+		args := []any{s.id(item.HostID), item.Locale, defaultLocale, s.id(item.SiteID)}
+		for _, id := range batch {
+			args = append(args, s.id(id))
+		}
+		started := time.Now()
+		rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+		diagnostics.SQL(ctx, "public_article_field_fallback_targets", query, started)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var srcID uuid.UUID
+			var targetLocale, title, path string
+			if err := rows.Scan(&srcID, &targetLocale, &title, &path); err != nil {
+				rows.Close()
+				return err
+			}
+			resolved := content.ArticleLink{Title: title, URL: (&url.URL{Path: path}).EscapedPath()}
+			if targetLocale != item.Locale {
+				resolved.Locale = targetLocale
+			}
+			// Prefer a same-locale translation over the default-locale fallback.
+			if targetLocale == item.Locale || links.fallback[srcID].URL == "" {
+				links.fallback[srcID] = resolved
+			}
 		}
 		err = rows.Err()
 		rows.Close()
@@ -195,6 +273,7 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 			if field.TextEditor != current.TextEditor {
 				field.TextEditor = ""
 			}
+			field.FallbackDefaultLocale = current.FallbackDefaultLocale
 			candidates[field.ID] = field
 		}
 	}
@@ -247,11 +326,12 @@ func visiblePublicAPIFields(visible map[uuid.UUID]FieldDefinition, active []Fiel
 }
 
 type themeReferences struct {
-	articles  map[uuid.UUID]content.ArticleLink
-	images    map[uuid.UUID]content.BlockImage
-	videos    map[uuid.UUID]content.BlockVideo
-	layouts   map[uuid.UUID]FieldDefinition
-	publicAPI map[uuid.UUID]bool
+	articles         map[uuid.UUID]content.ArticleLink
+	fallbackArticles map[uuid.UUID]content.ArticleLink
+	images           map[uuid.UUID]content.BlockImage
+	videos           map[uuid.UUID]content.BlockVideo
+	layouts          map[uuid.UUID]FieldDefinition
+	publicAPI        map[uuid.UUID]bool
 }
 
 // Typed flexible rows also require the same container semantics along the
@@ -344,7 +424,11 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 		} else if definition.ReferenceList && value.Reference != nil {
 			switch definition.ReferenceEditor {
 			case "article":
-				if link, ok := refs.articles[*value.Reference]; ok && link.URL != "" {
+				link, ok := refs.articles[*value.Reference]
+				if (!ok || link.URL == "") && definition.FallbackDefaultLocale {
+					link, ok = refs.fallbackArticles[*value.Reference]
+				}
+				if ok && link.URL != "" {
 					appendThemeSelection(fields, definition.Key, value, link, themeOnly)
 				}
 			case "image":

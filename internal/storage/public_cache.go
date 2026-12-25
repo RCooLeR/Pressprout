@@ -67,7 +67,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	),0) ELSE 0 END,
 	CASE WHEN r.kind='redirect' THEN r.redirect_status ELSE 0 END,
 	CASE WHEN r.kind='canonical' AND a.has_public_article_links THEN COALESCE((
-		SELECT g.generation FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='content' AND g.scope_key=p.locale
+		SELECT SUM(g.generation) FROM dependency_generations g WHERE g.site_id=p.site_id AND g.scope='content'
+			AND g.scope_key IN (p.locale, COALESCE((SELECT rs.default_locale FROM reading_settings rs WHERE rs.site_id=p.site_id AND rs.host_id=p.host_id), 'en'))
 	),0) ELSE 0 END,
 	(r.kind='canonical' AND ` + publicDiscussionEligible + `),
 	CASE WHEN r.kind='canonical' AND EXISTS (

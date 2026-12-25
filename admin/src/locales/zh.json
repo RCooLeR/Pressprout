@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "请先添加菜单项，再为此菜单指定显示位置。",
     "The menu was saved, but its display locations could not be updated.": "菜单已保存，但无法更新显示位置。",
     "Retry display locations": "重试更新显示位置",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "未分配时，此位置仍会显示键名相同的菜单。请在“管理位置”中选择替代菜单。"
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "未分配时，此位置仍会显示键名相同的菜单。请在“管理位置”中选择替代菜单。",
+    "Fall back to default language when untranslated": "未翻译时回退到默认语言"
   },
   "features/overview/overview-messages": {
     "Overview": "概览",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "搜索文章...",
     "Searching file versions…": "搜索文件版本...",
     "Select file version {label}": "选择文件版本 {label}",
-    "Select {label}": "第{label}章 选择"
+    "Select {label}": "第{label}章 选择",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "关联文章的语言为 {target}；公开页面将在 {current} 译文发布后使用该译文，否则回退到默认语言。",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "关联文章的语言为 {target}，而非 {current}。未启用默认语言回退时，它不会显示在公开的 {current} 页面上。"
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "资源未找到。",
     "The service is temporarily unavailable.": "服务暂时不可用。",
     "This account cannot perform this action.": "此帐户无法执行此操作。",
-    "The request could not be completed.": "请求无法完成。"
+    "The request could not be completed.": "请求无法完成。",
+    "Fall back to default language when untranslated": "未翻译时回退到默认语言"
   },
   "sections#screen": {
     "Linked revision {revision}": "第{revision}章 连接",

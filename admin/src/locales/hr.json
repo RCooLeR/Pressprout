@@ -3323,7 +3323,8 @@
     "Add an item before assigning this menu to a display location.": "Dodajte stavku prije dodjele izbornika mjestu prikaza.",
     "The menu was saved, but its display locations could not be updated.": "Izbornik je spremljen, ali ažuriranje mjesta prikaza nije uspjelo.",
     "Retry display locations": "Ponovno ažuriraj mjesta prikaza",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Ako izbornik nije dodijeljen, na ovom se mjestu i dalje prikazuje izbornik s istim ključem. Zamjenu odaberite u odjeljku „Upravljanje lokacijama”."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Ako izbornik nije dodijeljen, na ovom se mjestu i dalje prikazuje izbornik s istim ključem. Zamjenu odaberite u odjeljku „Upravljanje lokacijama”.",
+    "Fall back to default language when untranslated": "Koristi zadani jezik ako prijevod ne postoji"
   },
   "features/overview/overview-messages": {
     "Overview": "Pregled",
@@ -6243,7 +6244,9 @@
     "Searching articles…": "Tražeći članke...",
     "Searching file versions…": "Pretraga datotečnih verzija...",
     "Select file version {label}": "Izaberite datoteku verzije {label}",
-    "Select {label}": "Izbornik {label}"
+    "Select {label}": "Izbornik {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Povezani članak je na jeziku {target}; javne stranice koristit će prijevod na {current} kada bude objavljen ili zadani jezik.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Povezani članak je na jeziku {target}, a ne {current}. Bez zamjene na zadani jezik neće se prikazati na javnim stranicama za {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6687,7 +6690,8 @@
     "The resource was not found.": "Sredstva nisu pronađena.",
     "The service is temporarily unavailable.": "Usluga je privremeno nedostupna.",
     "This account cannot perform this action.": "Ovaj račun ne može izvršiti ovu akciju.",
-    "The request could not be completed.": "Zahtjev nije mogao biti dovršen."
+    "The request could not be completed.": "Zahtjev nije mogao biti dovršen.",
+    "Fall back to default language when untranslated": "Koristi zadani jezik ako prijevod ne postoji"
   },
   "sections#screen": {
     "Linked revision {revision}": "Povezano izvješće {revision}",

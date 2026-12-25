@@ -11,12 +11,12 @@ export function referenceID(value: string) {
   return uuid.test(value) && value !== "00000000-0000-0000-0000-000000000000" ? value.toLowerCase() : "";
 }
 
-interface ReferenceOption {id: string; label: string; inlinePrepared?: boolean; media?: MediaVersion; article?: ArticleSummary;}
+interface ReferenceOption {id: string; label: string; locale?: string; inlinePrepared?: boolean; media?: MediaVersion; article?: ArticleSummary;}
 type SummaryEntry = ReferenceOption | "unavailable" | "failed";
 type ReferenceCatalog = "article" | "media";
 
 function articleOption(article: ArticleLinkSummary): ReferenceOption {
-  return {id: article.content_id, label: `${article.title.trim() ? article.title : "Untitled article"} (${article.locale})`};
+  return {id: article.content_id, locale: article.locale, label: `${article.title.trim() ? article.title : "Untitled article"} (${article.locale})`};
 }
 
 function mediaOption(version: MediaVersion): ReferenceOption {
@@ -142,7 +142,7 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
 }
 
 export function ReferencePicker({kind, label, value, summary, disabled, required, removable, autoOpen, loading, loadFailed, onChange, onCancel,
-  publishedOnly = false, articleFilter, selectedIDs, missingMessage, chooseLabel, imagePreview = false}: {
+  publishedOnly = false, articleFilter, articleLocale, fallbackDefaultLocale = false, selectedIDs, missingMessage, chooseLabel, imagePreview = false}: {
   kind: ReferenceEditor; label: string; value: string; summary?: ReferenceOption; disabled: boolean; required?: boolean; removable?: boolean; autoOpen: boolean;
   loading: boolean; loadFailed: boolean; onChange: (id?: string, article?: ArticleSummary) => void; publishedOnly?: boolean;
   onCancel?: () => void;
@@ -151,6 +151,8 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   chooseLabel?: string;
   imagePreview?: boolean;
   articleFilter?: ArticleFilter;
+  articleLocale?: string;
+  fallbackDefaultLocale?: boolean;
 }) {
   const {locale} = useDeskLanguage();
   const t = useMessages(imagePickerMessages);
@@ -245,10 +247,18 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
   const unavailable = loading ? byKind("Loading article…", "Loading image version…", "Loading file version…")
     : loadFailed ? byKind("Could not load article details", "Could not load image version details", "Could not load file version details")
     : byKind("Article unavailable", "Image version unavailable", "File version unavailable");
+  const crossLocale = kind === "article" && !!value && !!articleLocale && !!selection?.locale &&
+    selection.locale.toLowerCase() !== articleLocale.toLowerCase();
   return <div className="ps-reference-picker" role="group" lang={locale} aria-label={label}>
     <p className="ps-reference-selection">{value ? selection ? optionLabel(selection)
       : <>{unavailable} · <code>{value}</code></>
       : byKind("No article selected", "No image version selected", "No file version selected")}</p>
+    {crossLocale && selection?.locale && articleLocale && <p className={fallbackDefaultLocale ? "ps-muted" : "ps-warning"} role={fallbackDefaultLocale ? undefined : "status"}>
+      {t(fallbackDefaultLocale
+        ? "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language."
+        : "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.",
+      {target: selection.locale, current: articleLocale})}
+    </p>}
     <div className="ps-reference-actions">
     {imagePreview && imagePicker && selection?.media && <button type="button" aria-expanded={previewID===value} onClick={() => setPreviewID(previewID===value ? "" : value)}>{t(previewID===value ? "Hide preview" : "Preview image")}</button>}
     {!disabled && !choose && <button type="button" ref={toggle} onClick={() => {

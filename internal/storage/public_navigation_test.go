@@ -20,7 +20,7 @@ func TestPublicHeadlessNavigationFiltering(t *testing.T) {
 		{Label: "external", URL: "https://outside.example/a", NewTab: true}, {Label: "group", Group: true, Children: []NavigationEntry{{Label: "child", URL: "https://outside.example"}}},
 		{Label: "empty group", Group: true, Children: []NavigationEntry{{Label: "hidden", URL: "/private"}}},
 	}
-	got := publicHeadlessNavigation(entries, map[uuid.UUID]string{article: "/en/article"}, nil, "public.example")
+	got := publicHeadlessNavigation(entries, map[uuid.UUID]string{article: "/en/article"}, nil, nil, "public.example")
 	if len(got) != 3 || got[0].URL != "/en/article" || got[1].URL != "https://outside.example/a" || got[1].Rel != "noopener" || !got[2].Group || len(got[2].Children) != 1 {
 		t.Fatalf("unexpected public tree: %+v", got)
 	}

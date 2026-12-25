@@ -3323,7 +3323,8 @@
     "Add an item before assigning this menu to a display location.": "Añade un elemento antes de asignar este menú a una ubicación.",
     "The menu was saved, but its display locations could not be updated.": "Se ha guardado el menú, pero no se pudieron actualizar sus ubicaciones.",
     "Retry display locations": "Reintentar actualizar las ubicaciones",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Sin asignación, esta ubicación sigue mostrando el menú con la misma clave. Elija otro en Gestionar ubicaciones."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Sin asignación, esta ubicación sigue mostrando el menú con la misma clave. Elija otro en Gestionar ubicaciones.",
+    "Fall back to default language when untranslated": "Usar el idioma predeterminado cuando no esté traducido"
   },
   "features/overview/overview-messages": {
     "Overview": "Resumen",
@@ -6243,7 +6244,9 @@
     "Searching articles…": "Buscar artículos...",
     "Searching file versions…": "Buscar versiones de archivos...",
     "Select file version {label}": "Seleccione el archivo versión {label}",
-    "Select {label}": "Selección {label}"
+    "Select {label}": "Selección {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "El artículo vinculado está en {target}; las páginas públicas usarán la traducción a {current} cuando se publique o recurrirán al idioma predeterminado.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "El artículo vinculado está en {target}, no en {current}. Sin respaldo al idioma predeterminado, no aparecerá en las páginas públicas en {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6687,7 +6690,8 @@
     "The resource was not found.": "El recurso no se encontró.",
     "The service is temporarily unavailable.": "El servicio está temporalmente indisponible.",
     "This account cannot perform this action.": "Esta cuenta no puede realizar esta acción.",
-    "The request could not be completed.": "La solicitud no pudo ser completada."
+    "The request could not be completed.": "La solicitud no pudo ser completada.",
+    "Fall back to default language when untranslated": "Usar el idioma predeterminado cuando no esté traducido"
   },
   "sections#screen": {
     "Linked revision {revision}": "Revisión de la página {revision}",

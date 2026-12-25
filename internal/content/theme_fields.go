@@ -69,9 +69,11 @@ type ThemePrice struct {
 }
 
 // ArticleLink contains the current public title and canonical URL of a related article.
+// Locale is populated only when the link fell back to a different language (such as the site's default).
 type ArticleLink struct {
-	Title string
-	URL   string
+	Title  string
+	URL    string
+	Locale string
 }
 
 // ThemeRow is a schema-approved container occurrence in the saved row order.

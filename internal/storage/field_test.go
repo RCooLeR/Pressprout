@@ -83,6 +83,19 @@ func TestReferenceEditorSchema(t *testing.T) {
 	if err := validateFields([]FieldDefinition{field}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("unknown reference editor: %v", err)
 	}
+	fallback := FieldDefinition{ID: uuid.New(), Kind: "reference", Key: "related_fallback", ReferenceEditor: "article", ReferenceList: true, FallbackDefaultLocale: true}
+	if err := validateFields([]FieldDefinition{fallback}); err != nil {
+		t.Fatalf("valid article fallback field rejected: %v", err)
+	}
+	fallbackCopy := fallback
+	fallbackCopy.FallbackDefaultLocale = false
+	if err := compatibleSchema([]FieldDefinition{fallbackCopy}, []FieldDefinition{fallback}); err != nil {
+		t.Fatalf("enabling fallback_default_locale should be schema-compatible: %v", err)
+	}
+	fallback.ReferenceEditor = "image"
+	if err := validateFields([]FieldDefinition{fallback}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("fallback_default_locale on image reference should fail: %v", err)
+	}
 }
 
 func TestPrototypeValidationBounds(t *testing.T) {

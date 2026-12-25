@@ -34,6 +34,12 @@ func TestNavigationValidation(t *testing.T) {
 	if _, err := navigationTargets([]NavigationEntry{{Label: "Both", ContentID: &id, URL: "/"}}); !errors.Is(err, ErrInvalid) {
 		t.Fatal("navigation accepted both a content ID and a URL")
 	}
+	if _, err := navigationTargets([]NavigationEntry{{Label: "URL fallback", URL: "/", FallbackDefaultLocale: true}}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("navigation accepted fallback_default_locale on URL entry")
+	}
+	if _, err := navigationTargets([]NavigationEntry{{Label: "Article fallback", ContentID: &id, FallbackDefaultLocale: true}}); err != nil {
+		t.Fatalf("navigation rejected valid fallback_default_locale article entry: %v", err)
+	}
 	if _, err := navigationTargets(slices.Repeat([]NavigationEntry{{Label: "Link", URL: "/"}}, 101)); !errors.Is(err, ErrInvalid) {
 		t.Fatal("navigation accepted too many entries")
 	}
@@ -223,6 +229,54 @@ func TestNavigationContract(t *testing.T) {
 	}
 	t.Log("two concurrent publications incremented the linked menu once apiece")
 	testNavigationNamesLocationsAndDeletion(t, ctx, store, second, engine, dsn, draft("en"))
+
+	t.Run("FallbackDefaultLocale", func(t *testing.T) {
+		enArticle := draft("en")
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: contractSite, ContentID: enArticle.ContentID, ActorID: contractActor, ExpectedVersion: enArticle.Version},
+			HostID: contractHost, Revision: enArticle.Revision, Visibility: "public", Path: "/en/shared-doc",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		// Strict UK menu entry pointing to an EN article must still fail validation.
+		if _, err := save(store, contractSite, "uk", "fallback-menu", 0, []NavigationEntry{
+			{Label: "Strict EN", ContentID: &enArticle.ContentID},
+		}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("strict UK menu accepted EN article: %v", err)
+		}
+		// With FallbackDefaultLocale, UK menu accepts EN article and resolves to EN with Locale="en".
+		if _, err := save(store, contractSite, "uk", "fallback-menu", 0, []NavigationEntry{
+			{Label: "Docs", ContentID: &enArticle.ContentID, FallbackDefaultLocale: true},
+		}); err != nil {
+			t.Fatalf("fallback UK menu rejected EN article: %v", err)
+		}
+		genBefore := generation("uk", "fallback-menu")
+		links, err := second.PublicNavigation(ctx, contractSite, contractHost, "uk", "fallback-menu")
+		if err != nil || len(links) != 1 || links[0].URL != "/en/shared-doc" || links[0].Locale != "en" {
+			t.Fatalf("UK menu fallback = %+v, %v", links, err)
+		}
+		// Publishing a UK translation in the same translation group switches the link to UK (Locale="") and bumps the UK menu generation.
+		ukArticle, err := store.CreateDraft(ctx, CreateDraftInput{
+			SiteID: contractSite, TypeID: contractType, TranslationGroupID: enArticle.TranslationGroupID,
+			OwnerID: contractActor, EditorID: contractActor, Locale: "uk", Title: "Документація", Slug: "docs", Body: []byte(`[]`),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: contractSite, ContentID: ukArticle.ContentID, ActorID: contractActor, ExpectedVersion: ukArticle.Version},
+			HostID: contractHost, Revision: ukArticle.Revision, Visibility: "public", Path: "/uk/docs",
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if genAfter := generation("uk", "fallback-menu"); genAfter <= genBefore {
+			t.Fatalf("publishing UK sibling did not bump UK fallback menu generation: before=%d after=%d", genBefore, genAfter)
+		}
+		links, err = second.PublicNavigation(ctx, contractSite, contractHost, "uk", "fallback-menu")
+		if err != nil || len(links) != 1 || links[0].URL != "/uk/docs" || links[0].Locale != "" {
+			t.Fatalf("UK menu after UK translation = %+v, %v", links, err)
+		}
+	})
 }
 
 func testNavigationConcurrentWritersAndRollback(t *testing.T, ctx context.Context, store, second *Store) {

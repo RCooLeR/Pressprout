@@ -36,14 +36,15 @@ const (
 // article UUID follows the current route on each host. A term UUID follows
 // its localized archive. URL is a literal link.
 type NavigationEntry struct {
-	Label     string     `json:"label"`
-	ContentID *uuid.UUID `json:"content_id,omitempty"`
-	TermID    *uuid.UUID `json:"term_id,omitempty"`
-	URL       string     `json:"url,omitempty"`
-	Group     bool       `json:"group,omitempty"`
-	NewTab    bool       `json:"new_tab,omitempty"`
-	Rel       string     `json:"rel,omitempty"`
-	Title     string     `json:"title,omitempty"`
+	Label                 string     `json:"label"`
+	ContentID             *uuid.UUID `json:"content_id,omitempty"`
+	FallbackDefaultLocale bool       `json:"fallback_default_locale,omitempty"`
+	TermID                *uuid.UUID `json:"term_id,omitempty"`
+	URL                   string     `json:"url,omitempty"`
+	Group                 bool       `json:"group,omitempty"`
+	NewTab                bool       `json:"new_tab,omitempty"`
+	Rel                   string     `json:"rel,omitempty"`
+	Title                 string     `json:"title,omitempty"`
 	// Class is the item's CSS class tokens, as content.ValidNavigationClass accepts.
 	Class    string            `json:"class,omitempty"`
 	Children []NavigationEntry `json:"children,omitempty"`
@@ -176,8 +177,7 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 		// Publication holds its content lock while checking reverse links.
 		// Claim incoming targets first so a concurrent first link sees either
 		// the completed publication or a subsequent dependency invalidation.
-		if err := s.lockNavigationTargets(ctx, tx, site, locale, targets.articles, "content_id",
-			"FROM content_items WHERE site_id=? AND locale=?"); err != nil {
+		if err := s.lockNavigationArticleTargets(ctx, tx, site, locale, targets.articles, targets.strictArticles); err != nil {
 			return err
 		}
 		// Term registration takes the same logical term lock before changing
@@ -193,6 +193,43 @@ func (s *Store) saveNavigationMenu(ctx context.Context, site, actor uuid.UUID, l
 		return NavigationMenu{}, err
 	}
 	return result, nil
+}
+
+func (s *Store) lockNavigationArticleTargets(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, ids []uuid.UUID, strict map[uuid.UUID]bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	args := make([]any, 0, len(ids)+1)
+	args = append(args, s.id(site))
+	for _, id := range ids {
+		args = append(args, s.id(id))
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	query := "SELECT content_id,locale FROM content_items WHERE site_id=? AND content_id IN (" + placeholders + ") ORDER BY content_id FOR UPDATE"
+	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	count := 0
+	for rows.Next() {
+		var id uuid.UUID
+		var itemLocale string
+		if err := rows.Scan(&id, &itemLocale); err != nil {
+			return err
+		}
+		if strict[id] && itemLocale != locale {
+			return ErrInvalid
+		}
+		count++
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if count != len(ids) {
+		return ErrInvalid
+	}
+	return nil
 }
 
 func (s *Store) lockNavigationTargets(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, ids []uuid.UUID, column, from string) error {
@@ -320,12 +357,14 @@ func ValidateNavigationEntries(entries []NavigationEntry) error {
 }
 
 type navigationTargetIDs struct {
-	articles []uuid.UUID
-	terms    []uuid.UUID
+	articles       []uuid.UUID
+	strictArticles map[uuid.UUID]bool
+	terms          []uuid.UUID
 }
 
 func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 	articles := map[uuid.UUID]struct{}{}
+	strictArticles := map[uuid.UUID]bool{}
 	terms := map[uuid.UUID]struct{}{}
 	count := 0
 	var walk func([]NavigationEntry, int) error
@@ -340,6 +379,9 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 		for _, entry := range entries {
 			if !validNavigationText(entry.Label) || (entry.Title != "" && !validNavigationText(entry.Title)) ||
 				!content.ValidNavigationRel(entry.Rel, entry.NewTab) || !content.ValidNavigationClass(entry.Class) {
+				return ErrInvalid
+			}
+			if entry.FallbackDefaultLocale && entry.ContentID == nil {
 				return ErrInvalid
 			}
 			switch {
@@ -357,6 +399,9 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 					return ErrInvalid
 				}
 				articles[*entry.ContentID] = struct{}{}
+				if !entry.FallbackDefaultLocale {
+					strictArticles[*entry.ContentID] = true
+				}
 			default:
 				if *entry.TermID == uuid.Nil || entry.URL != "" {
 					return ErrInvalid
@@ -372,7 +417,7 @@ func navigationTargets(entries []NavigationEntry) (navigationTargetIDs, error) {
 	if err := walk(entries, 1); err != nil {
 		return navigationTargetIDs{}, err
 	}
-	return navigationTargetIDs{articles: sortedNavigationIDs(articles), terms: sortedNavigationIDs(terms)}, nil
+	return navigationTargetIDs{articles: sortedNavigationIDs(articles), strictArticles: strictArticles, terms: sortedNavigationIDs(terms)}, nil
 }
 
 func sortedNavigationIDs(targets map[uuid.UUID]struct{}) []uuid.UUID {

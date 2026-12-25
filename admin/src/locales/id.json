@@ -3387,7 +3387,8 @@
     "Add an item before assigning this menu to a display location.": "Tambahkan item sebelum menetapkan lokasi tampilan menu ini.",
     "The menu was saved, but its display locations could not be updated.": "Menu disimpan, tetapi lokasi tampilannya tidak dapat diperbarui.",
     "Retry display locations": "Coba perbarui lagi lokasi tampilan",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Tanpa penetapan, lokasi ini tetap menampilkan menu dengan kunci yang sama. Pilih pengganti di Kelola lokasi."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Tanpa penetapan, lokasi ini tetap menampilkan menu dengan kunci yang sama. Pilih pengganti di Kelola lokasi.",
+    "Fall back to default language when untranslated": "Gunakan bahasa bawaan saat belum diterjemahkan"
   },
   "features/overview/overview-messages": {
     "Overview": "Ringkasan",
@@ -6289,7 +6290,9 @@
     "Searching articles…": "Mencari artikel...",
     "Searching file versions…": "Mencari File Versi...",
     "Select file version {label}": "Pilih File Versi {label}",
-    "Select {label}": "Pilih {label}"
+    "Select {label}": "Pilih {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Artikel tertaut berbahasa {target}; halaman publik akan memakai terjemahan {current} saat diterbitkan atau kembali ke bahasa bawaan.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Artikel tertaut berbahasa {target}, bukan {current}. Tanpa cadangan bahasa bawaan, artikel ini tidak akan tampil di halaman publik {current}."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6733,7 +6736,8 @@
     "The resource was not found.": "Sumber daya tidak ditemukan.",
     "The service is temporarily unavailable.": "Layanan ini sementara tidak tersedia.",
     "This account cannot perform this action.": "Akun ini tidak dapat melakukan tindakan ini.",
-    "The request could not be completed.": "Permohonan tidak dapat diselesaikan."
+    "The request could not be completed.": "Permohonan tidak dapat diselesaikan.",
+    "Fall back to default language when untranslated": "Gunakan bahasa bawaan saat belum diterjemahkan"
   },
   "sections#screen": {
     "Linked revision {revision}": "Pengumuman Keterangan {revision}",

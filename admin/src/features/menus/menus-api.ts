@@ -7,6 +7,7 @@ import type {JSONInteger} from "../../api";
 export interface MenuEntry {
   label: string;
   content_id?: string;
+  fallback_default_locale?: boolean;
   term_id?: string;
   url?: string;
   group?: boolean;

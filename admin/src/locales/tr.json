@@ -3393,7 +3393,8 @@
     "Add an item before assigning this menu to a display location.": "Bu menüyü bir görüntüleme konumuna atamadan önce bir öğe ekleyin.",
     "The menu was saved, but its display locations could not be updated.": "Menü kaydedildi ancak görüntüleme konumları güncellenemedi.",
     "Retry display locations": "Görüntüleme konumlarını güncellemeyi yeniden dene",
-    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Atama yapılmazsa bu konumda aynı anahtara sahip menü gösterilmeye devam eder. Konumları yönet bölümünden başka bir menü seçin."
+    "Without an assignment this location still shows the menu with the same key. Choose a replacement in Manage locations.": "Atama yapılmazsa bu konumda aynı anahtara sahip menü gösterilmeye devam eder. Konumları yönet bölümünden başka bir menü seçin.",
+    "Fall back to default language when untranslated": "Çeviri yoksa varsayılan dile dön"
   },
   "features/overview/overview-messages": {
     "Overview": "Genel bakış",
@@ -6304,7 +6305,9 @@
     "Searching articles…": "Makaleler aramak için...",
     "Searching file versions…": "Dosya Versiyonları Arama...",
     "Select file version {label}": "Dosya Seçin Versiyon {label}",
-    "Select {label}": "Seçim {label}"
+    "Select {label}": "Seçim {label}",
+    "Linked article is in {target}; public pages will use the {current} translation when published or fall back to the default language.": "Bağlı makale {target} dilinde; herkese açık sayfalar yayımlandığında {current} çevirisini kullanır veya varsayılan dile döner.",
+    "Linked article is in {target}, not {current}. Without default-language fallback, it will not appear on public {current} pages.": "Bağlı makale {current} değil {target} dilinde. Varsayılan dil yedeği olmadan herkese açık {current} sayfalarında görünmez."
   },
   "instant-field": {
     "{label} (UTC)": "{label} (UTC)",
@@ -6748,7 +6751,8 @@
     "The resource was not found.": "Kaynak bulunamadı.",
     "The service is temporarily unavailable.": "Hizmet geçici olarak kullanılamaz.",
     "This account cannot perform this action.": "Bu hesap bu işlemleri yapamaz.",
-    "The request could not be completed.": "Talep tamamlanamadı."
+    "The request could not be completed.": "Talep tamamlanamadı.",
+    "Fall back to default language when untranslated": "Çeviri yoksa varsayılan dile dön"
   },
   "sections#screen": {
     "Linked revision {revision}": "{revision} İnceleme",
