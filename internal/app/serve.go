@@ -119,6 +119,7 @@ func serveCommand(output io.Writer) *cli.Command {
 			&cli.StringFlag{Name: "mail-from", Usage: "Sender mailbox for test messages from the desk (defaults to account-recovery-from)", Sources: cli.EnvVars("PRESSPROUT_MAIL_FROM")},
 			mailSecretsDirFlag(),
 			&cli.StringFlag{Name: "preview-origin", Usage: "Enable private /preview/ links on the given origin or 'public' for the public site (requires the desk)", Sources: cli.EnvVars("PRESSPROUT_PREVIEW_ORIGIN")},
+			&cli.StringFlag{Name: "public-content-security-policy", Usage: "Optional Content-Security-Policy header for ordinary public pages", Sources: cli.EnvVars("PRESSPROUT_PUBLIC_CONTENT_SECURITY_POLICY")},
 		}, searchFlags()...),
 		Action: func(ctx context.Context, c *cli.Command) error {
 			cache := publicCacheOptions(c)
@@ -386,14 +387,18 @@ func serveCommand(output io.Writer) *cli.Command {
 				}
 			}
 			envOpDefaults := storage.OperationalSettings{
-				TrustedProxies:        strings.Join(c.StringSlice("trusted-proxy"), "\n"),
-				ClientIPHeader:        strings.ToLower(strings.TrimSpace(c.String("client-ip-header"))),
-				NewsPublicationName:   c.String("news-publication-name"),
-				SearchFallbackLocale:  c.String("search-fallback-locale"),
-				ContentFallbackLocale: c.String("content-fallback-locale"),
-				TraceEvery:            int(c.Uint64("trace-every")),
-				TraceRetentionMinutes: int(retention / time.Minute),
-				BackupAllowDownload:   c.Bool("backup-allow-download"),
+				TrustedProxies:              strings.Join(c.StringSlice("trusted-proxy"), "\n"),
+				ClientIPHeader:              strings.ToLower(strings.TrimSpace(c.String("client-ip-header"))),
+				NewsPublicationName:         c.String("news-publication-name"),
+				SearchFallbackLocale:        c.String("search-fallback-locale"),
+				ContentFallbackLocale:       c.String("content-fallback-locale"),
+				TraceEvery:                  int(c.Uint64("trace-every")),
+				TraceRetentionMinutes:       int(retention / time.Minute),
+				BackupAllowDownload:         c.Bool("backup-allow-download"),
+				PublicContentSecurityPolicy: strings.TrimSpace(c.String("public-content-security-policy")),
+			}
+			if _, err := storage.ValidateOperationalSettings(envOpDefaults); err != nil {
+				return fmt.Errorf("operational settings flags: %w", err)
 			}
 			activeOp := envOpDefaults
 			if savedOp, opErr := store.ReadOperationalSettings(ctx, siteID); opErr != nil {
@@ -440,8 +445,9 @@ func serveCommand(output io.Writer) *cli.Command {
 				},
 				contentFallbackLocale: activeOp.ContentFallbackLocale,
 				newsPublicationName:   activeOp.NewsPublicationName,
-				maintenanceMode:       activeOp.MaintenanceMode,
-				maintenanceMessage:    activeOp.MaintenanceMessage,
+				maintenanceMode:             activeOp.MaintenanceMode,
+				maintenanceMessage:          activeOp.MaintenanceMessage,
+				publicContentSecurityPolicy: activeOp.PublicContentSecurityPolicy,
 				preview:               featureOrigin("preview-origin"), themeDir: c.String("theme-dir"), themeSource: c.String("theme-source"), watchTheme: c.Bool("watch-theme"), themesDir: c.String("themes-dir"), privateFiles: c.String("private-files-dir"),
 				downloadMirror: mirror, cacheEpoch: cacheTag, publicCache: cache, traceEvery: uint64(max(0, activeOp.TraceEvery)), traceCapacity: capacity, traceRetention: time.Duration(max(1, activeOp.TraceRetentionMinutes)) * time.Minute, notFoundRecorder: recorder, analytics: statistics, analyticsExclusions: analyticsExclusions, downloadGrantKey: grantKey, backupDir: c.String("backup-dir"), backupAllowDownload: activeOp.BackupAllowDownload, dbEngine: dbEngine, dbDSN: dbDSN, importDir: c.String("import-dir"),
 				aiModel:             c.String("ai-text-model"),

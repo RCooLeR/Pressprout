@@ -5,12 +5,13 @@ import "sync/atomic"
 // LiveOptionsSnapshot holds non-secret public runtime options that operators can
 // change from Settings › Operations without restarting the server.
 type LiveOptionsSnapshot struct {
-	SearchFallbackLocale  string
-	ContentFallbackLocale string
-	NewsPublicationName   string
-	TraceEvery            uint64
-	MaintenanceMode       bool
-	MaintenanceMessage    string
+	SearchFallbackLocale        string
+	ContentFallbackLocale       string
+	NewsPublicationName         string
+	TraceEvery                  uint64
+	MaintenanceMode             bool
+	MaintenanceMessage          string
+	PublicContentSecurityPolicy string
 }
 
 // LiveOptions provides lock-free reads and atomic updates of runtime site options.
@@ -64,4 +65,11 @@ func (h *publicHandler) activeTraceEvery() uint64 {
 		return h.liveOptions.Snapshot().TraceEvery
 	}
 	return h.traceEvery
+}
+
+func (h *publicHandler) activePublicCSP() string {
+	if h.liveOptions != nil {
+		return h.liveOptions.Snapshot().PublicContentSecurityPolicy
+	}
+	return ""
 }

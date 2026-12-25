@@ -59,8 +59,9 @@ func (a *API) saveOperationalSettings(w http.ResponseWriter, r *http.Request, p 
 		TraceEvery            int    `json:"trace_every"`
 		TraceRetentionMinutes int    `json:"trace_retention_minutes"`
 		BackupAllowDownload   bool   `json:"backup_allow_download"`
-		MaintenanceMode       bool   `json:"maintenance_mode"`
-		MaintenanceMessage    string `json:"maintenance_message"`
+		MaintenanceMode             bool   `json:"maintenance_mode"`
+		MaintenanceMessage          string `json:"maintenance_message"`
+		PublicContentSecurityPolicy string `json:"public_content_security_policy"`
 	}
 	if !decode(w, r, &in, 8<<10) {
 		return
@@ -97,8 +98,9 @@ func (a *API) saveOperationalSettings(w http.ResponseWriter, r *http.Request, p 
 		TraceEvery:            in.TraceEvery,
 		TraceRetentionMinutes: in.TraceRetentionMinutes,
 		BackupAllowDownload:   in.BackupAllowDownload,
-		MaintenanceMode:       in.MaintenanceMode,
-		MaintenanceMessage:    in.MaintenanceMessage,
+		MaintenanceMode:             in.MaintenanceMode,
+		MaintenanceMessage:          in.MaintenanceMessage,
+		PublicContentSecurityPolicy: in.PublicContentSecurityPolicy,
 	})
 	switch {
 	case errors.Is(err, storage.ErrInvalid):
