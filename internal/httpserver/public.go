@@ -640,6 +640,9 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	// The consent banner and its measurement tags exist only while the consent module is on.
 	consentOn := measurementEligible && page.Modules.On(builtinmodules.Consent)
 	entry := theme.ArticleTemplateName(page.ContentID, page.TypeKey, page.LayoutKey, page.Section.Layout)
+	if theme.UsesThemeQueries(entry) && requireDeclared {
+		return representation{}, errUnknownDependencies
+	}
 	collections, err := h.articleCollections(ctx, page, theme.CollectionsFor(entry), requireDeclared)
 	if err != nil {
 		return representation{}, err
@@ -790,8 +793,13 @@ func (h *publicHandler) renderPage(ctx context.Context, page storage.PublicPage,
 	if err != nil {
 		return representation{}, err
 	}
+	var queries *rendering.ThemeQueries
+	if theme.UsesThemeQueries(entry) {
+		queries = h.themeQueries(ctx, page.Locale)
+	}
 	err = theme.Render(&body, rendering.Page{
 		Collections:        collections,
+		Queries:            queries,
 		Dates:              dates,
 		Breadcrumbs:        breadcrumbs,
 		InlineImages:       images,

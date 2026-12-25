@@ -50,6 +50,7 @@ func (r *Renderer) ArchivePageBinding(layout string) (ArchivePageBinding, bool) 
 type ArchivePage struct {
 	// Modules are the built-in modules that are on (.Modules.<id>).
 	Modules                                                                                 builtinmodules.Set
+	Queries                                                                                 *ThemeQueries
 	Consent                                                                                 template.HTML
 	Locale, Title, CanonicalURL, RSS, Atom, Next, NextLabel, EmptyLabel, Taxonomy, TermSlug string
 	TermDescription                                                                         string
@@ -129,7 +130,7 @@ func (p ArchivePage) StickyLabel() string {
 func (p ArchivePage) presentation() presentation {
 	return presentation{
 		Consent: p.Consent, Locale: p.Locale, CanonicalURL: p.CanonicalURL, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Archive: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
+		Content: content{Title: p.Title}, Archive: &p, Query: p.Queries, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale),
 		Modules: p.Modules.Flags(),
 	}
 }

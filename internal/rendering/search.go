@@ -29,6 +29,7 @@ type SearchItem struct {
 type SearchPage struct {
 	// Modules are the built-in modules that are on (.Modules.<id>).
 	Modules builtinmodules.Set
+	Queries *ThemeQueries
 	Consent template.HTML
 	// HybridAvailable enables an opt-in form control named mode with value
 	// hybrid. Hybrid marks ranked mode, which has a keyword link instead of
@@ -54,7 +55,7 @@ type SearchPage struct {
 
 func (p SearchPage) presentation() presentation {
 	return presentation{Consent: p.Consent, Locale: p.Locale, SiteTitle: p.SiteTitle, Tagline: p.Tagline,
-		Content: content{Title: p.Title}, Search: &p, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale), Modules: p.Modules.Flags()}
+		Content: content{Title: p.Title}, Search: &p, Query: p.Queries, Navigation: p.Navigation, Dates: p.Dates.ForLocale(p.Locale), Modules: p.Modules.Flags()}
 }
 
 func (r *Renderer) searchEntry(consulted *[]string) *template.Template {

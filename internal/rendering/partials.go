@@ -144,6 +144,7 @@ func (p sharedPartials) reachable(t *template.Template) templateUsage {
 		if candidate := t.Lookup(name); candidate != nil && candidate.Tree != nil {
 			syntax := inspectTemplate(candidate.Tree.Root)
 			usage.breadcrumbs = usage.breadcrumbs || syntax.breadcrumbs
+			usage.queries = usage.queries || syntax.queries
 			for _, call := range syntax.calls {
 				walk(call)
 			}
@@ -156,11 +157,13 @@ func (p sharedPartials) reachable(t *template.Template) templateUsage {
 type templateUsage struct {
 	dependencies []string
 	breadcrumbs  bool
+	queries      bool
 }
 
 type templateSyntax struct {
 	calls       []string
 	breadcrumbs bool
+	queries     bool
 }
 
 func inspectTemplate(root parse.Node) templateSyntax {
@@ -202,6 +205,19 @@ func inspectTemplate(root parse.Node) templateSyntax {
 			}
 		case *parse.IdentifierNode:
 			syntax.breadcrumbs = syntax.breadcrumbs || node.Ident == breadcrumbHelper
+		case *parse.FieldNode:
+			if len(node.Ident) > 0 && node.Ident[0] == "Query" {
+				syntax.queries = true
+			}
+		case *parse.VariableNode:
+			if len(node.Ident) > 1 && node.Ident[1] == "Query" {
+				syntax.queries = true
+			}
+		case *parse.ChainNode:
+			if len(node.Field) > 0 && node.Field[0] == "Query" {
+				syntax.queries = true
+			}
+			visit(node.Node)
 		}
 	}
 	visit(root)
