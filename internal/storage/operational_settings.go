@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -23,10 +24,11 @@ type OperationalSettings struct {
 	TraceEvery            int       `json:"trace_every"`
 	TraceRetentionMinutes int       `json:"trace_retention_minutes"`
 	BackupAllowDownload   bool      `json:"backup_allow_download"`
-	MaintenanceMode       bool      `json:"maintenance_mode"`
-	MaintenanceMessage    string    `json:"maintenance_message"`
-	Version               int64     `json:"version"`
-	UpdatedAt             time.Time `json:"updated_at,omitzero"`
+	MaintenanceMode             bool      `json:"maintenance_mode"`
+	MaintenanceMessage          string    `json:"maintenance_message"`
+	PublicContentSecurityPolicy string    `json:"public_content_security_policy"`
+	Version                     int64     `json:"version"`
+	UpdatedAt                   time.Time `json:"updated_at,omitzero"`
 }
 
 const (
@@ -35,6 +37,7 @@ const (
 	DefaultTraceRetentionMinutes = 15
 	MinTraceRetentionMinutes     = 1
 	MaxTraceRetentionMinutes     = 1440
+	MaxPublicCSPBytes            = 4096
 )
 
 // DefaultOperationalSettings returns the unsaved defaults (version 0).
@@ -89,6 +92,11 @@ func ValidateOperationalSettings(in OperationalSettings) (OperationalSettings, e
 	if utf8.RuneCountInString(in.MaintenanceMessage) > 500 {
 		return OperationalSettings{}, fmt.Errorf("%w: maintenance_message exceeds 500 characters", ErrInvalid)
 	}
+	in.PublicContentSecurityPolicy = strings.TrimSpace(in.PublicContentSecurityPolicy)
+	if len(in.PublicContentSecurityPolicy) > MaxPublicCSPBytes || !utf8.ValidString(in.PublicContentSecurityPolicy) ||
+		strings.IndexFunc(in.PublicContentSecurityPolicy, unicode.IsControl) >= 0 {
+		return OperationalSettings{}, fmt.Errorf("%w: public_content_security_policy must be a single line up to %d bytes without control characters", ErrInvalid, MaxPublicCSPBytes)
+	}
 	return in, nil
 }
 
@@ -100,11 +108,12 @@ func (s *Store) ReadOperationalSettings(ctx context.Context, siteID uuid.UUID) (
 	var out OperationalSettings
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT trusted_proxies, client_ip_header, news_publication_name,
 		search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
-		backup_allow_download, maintenance_mode, maintenance_message, version, updated_at
+		backup_allow_download, maintenance_mode, maintenance_message, public_content_security_policy, version, updated_at
 		FROM site_operational_settings WHERE site_id = ?`), s.id(siteID)).Scan(
 		&out.TrustedProxies, &out.ClientIPHeader, &out.NewsPublicationName,
 		&out.SearchFallbackLocale, &out.ContentFallbackLocale, &out.TraceEvery,
-		&out.TraceRetentionMinutes, &out.BackupAllowDownload, &out.MaintenanceMode, &out.MaintenanceMessage, &out.Version, &out.UpdatedAt)
+		&out.TraceRetentionMinutes, &out.BackupAllowDownload, &out.MaintenanceMode, &out.MaintenanceMessage,
+		&out.PublicContentSecurityPolicy, &out.Version, &out.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DefaultOperationalSettings(), nil
 	}
@@ -150,11 +159,12 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, a EditorialAuthorit
 		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_operational_settings
 			(site_id, trusted_proxies, client_ip_header, news_publication_name,
 			 search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
-			 backup_allow_download, maintenance_mode, maintenance_message, version, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
+			 backup_allow_download, maintenance_mode, maintenance_message, public_content_security_policy, version, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
 			site, clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
 			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
-			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode, clean.MaintenanceMessage, now); err != nil {
+			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode, clean.MaintenanceMessage,
+			clean.PublicContentSecurityPolicy, now); err != nil {
 			if uniqueViolation(err) {
 				return OperationalSettings{}, ErrConflict
 			}
@@ -166,12 +176,12 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, a EditorialAuthorit
 			SET trusted_proxies = ?, client_ip_header = ?, news_publication_name = ?,
 			    search_fallback_locale = ?, content_fallback_locale = ?, trace_every = ?,
 			    trace_retention_minutes = ?, backup_allow_download = ?, maintenance_mode = ?,
-			    maintenance_message = ?, version = version + 1, updated_at = ?
+			    maintenance_message = ?, public_content_security_policy = ?, version = version + 1, updated_at = ?
 			WHERE site_id = ? AND version = ?`),
 			clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
 			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
 			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode,
-			clean.MaintenanceMessage, now, site, expectedVersion)
+			clean.MaintenanceMessage, clean.PublicContentSecurityPolicy, now, site, expectedVersion)
 		if err != nil {
 			return OperationalSettings{}, err
 		}

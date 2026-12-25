@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 387
+const coreSchemaVersion = 388
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -382,6 +382,8 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		return migrationTableApplied(ctx, db, "retained_article_routes", migration.sql)
 	case 387:
 		table, column, expected = "sign_in_limits", "account_digest", "binary(32)"
+	case 388:
+		table, column, expected = "site_operational_settings", "public_content_security_policy", "varchar(4096)"
 	default:
 		return false, nil
 	}
@@ -399,6 +401,12 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 	if version == 370 || version == 374 || version == 381 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
 			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT FALSE", table, column)
+		}
+		return true, nil
+	}
+	if version == 388 {
+		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || (def.String != "" && def.String != "''") {
+			return false, fmt.Errorf("unexpected definition of %s.%s; expected VARCHAR(4096) NOT NULL DEFAULT ''", table, column)
 		}
 		return true, nil
 	}

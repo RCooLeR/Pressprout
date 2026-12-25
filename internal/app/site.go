@@ -83,8 +83,9 @@ type siteConfig struct {
 	searchFallbackLocale                                                  string
 	contentFallbackLocale                                                 string
 	newsPublicationName                                                   string
-	maintenanceMode                                                       bool
-	maintenanceMessage                                                    string
+	maintenanceMode             bool
+	maintenanceMessage          string
+	publicContentSecurityPolicy string
 	remoteMCPFile                                                         string
 	remoteMCPLoopback                                                     bool
 	public, admin, preview, themeDir, themesDir, privateFiles, cacheEpoch string
@@ -214,8 +215,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		ContentFallbackLocale: c.contentFallbackLocale,
 		NewsPublicationName:   c.newsPublicationName,
 		TraceEvery:            c.traceEvery,
-		MaintenanceMode:       c.maintenanceMode,
-		MaintenanceMessage:    c.maintenanceMessage,
+		MaintenanceMode:             c.maintenanceMode,
+		MaintenanceMessage:          c.maintenanceMessage,
+		PublicContentSecurityPolicy: c.publicContentSecurityPolicy,
 	})
 	pageOptions := httpserver.PublicPageOptions{Measurement: true, TraceStore: traces, TraceEvery: c.traceEvery,
 		Metadata:              c.metadata,
@@ -449,7 +451,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 		pages.ServeHTTP(w, r)
 	})
 	pagesWithTraces := liveOpts.TraceArchives(siteID, traces, public)
-	qualityPublic := httpserver.AtOrigin(publicOrigin, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	qualityPublic := httpserver.AtOrigin(publicOrigin, httpserver.PublicSecurityHeadersMiddleware(liveOpts, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Every public request carries the module state its renderers read
 		// (.Modules.<id>, consent slots).
 		modules := store.Modules(r.Context())
@@ -467,7 +469,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			return
 		}
 		pagesWithTraces.ServeHTTP(w, r)
-	}), http.NotFoundHandler())
+	})), http.NotFoundHandler())
 	addresses := protectPublicAddresses(c.ipAccess, publicOrigin.Host, qualityPublic, c.clientAddress)
 	publicSite := gateWhileOn(store, c.gate, protectPublicGate(c.gate, siteID.String(), publicOrigin.Host, addresses, c.gatePeer), addresses)
 	var backupJobs *backupjob.Runner
@@ -490,8 +492,9 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 			ContentFallbackLocale: saved.ContentFallbackLocale,
 			NewsPublicationName:   saved.NewsPublicationName,
 			TraceEvery:            uint64(max(0, saved.TraceEvery)),
-			MaintenanceMode:       saved.MaintenanceMode,
-			MaintenanceMessage:    saved.MaintenanceMessage,
+			MaintenanceMode:             saved.MaintenanceMode,
+			MaintenanceMessage:          saved.MaintenanceMessage,
+			PublicContentSecurityPolicy: saved.PublicContentSecurityPolicy,
 		})
 		if traces != nil {
 			traces.SetRetention(time.Duration(max(1, saved.TraceRetentionMinutes)) * time.Minute)

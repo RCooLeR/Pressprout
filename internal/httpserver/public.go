@@ -287,6 +287,8 @@ func parsePublicOrigin(raw string) (url.URL, error) {
 }
 
 func (h *publicHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	sw := &securityHeadersWriter{ResponseWriter: w, policy: h.activePublicCSP()}
+	w = sw
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if !matchesAuthority(r.Host, h.origin.Host) ||

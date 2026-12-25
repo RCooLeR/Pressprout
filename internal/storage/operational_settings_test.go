@@ -41,22 +41,30 @@ func TestValidateOperationalSettings(t *testing.T) {
 	if _, err := ValidateOperationalSettings(OperationalSettings{TraceRetentionMinutes: 0}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("expected ErrInvalid for zero trace_retention_minutes, got %v", err)
 	}
+	if _, err := ValidateOperationalSettings(OperationalSettings{TraceRetentionMinutes: 15, PublicContentSecurityPolicy: "default-src 'self'\r\nX-Evil: 1"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for CRLF in public_content_security_policy, got %v", err)
+	}
+	if _, err := ValidateOperationalSettings(OperationalSettings{TraceRetentionMinutes: 15, PublicContentSecurityPolicy: strings.Repeat("a", MaxPublicCSPBytes+1)}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for oversized public_content_security_policy, got %v", err)
+	}
 
 	valid, err := ValidateOperationalSettings(OperationalSettings{
-		TrustedProxies:        " private, 10.0.0.1 ",
-		ClientIPHeader:        "CF-Connecting-IP",
-		NewsPublicationName:   " Daily Press ",
-		SearchFallbackLocale:  "en",
-		ContentFallbackLocale: "uk",
-		TraceEvery:            8,
-		TraceRetentionMinutes: 1440,
-		MaintenanceMessage:    "Back soon",
-		BackupAllowDownload:   true,
+		TrustedProxies:              " private, 10.0.0.1 ",
+		ClientIPHeader:              "CF-Connecting-IP",
+		NewsPublicationName:         " Daily Press ",
+		SearchFallbackLocale:        "en",
+		ContentFallbackLocale:       "uk",
+		TraceEvery:                  8,
+		TraceRetentionMinutes:       1440,
+		MaintenanceMessage:          "Back soon",
+		PublicContentSecurityPolicy: " default-src 'self'; img-src 'self' https: ",
+		BackupAllowDownload:         true,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error for valid operational settings: %v", err)
 	}
-	if valid.ClientIPHeader != "cf-connecting-ip" || valid.NewsPublicationName != "Daily Press" || !valid.BackupAllowDownload {
+	if valid.ClientIPHeader != "cf-connecting-ip" || valid.NewsPublicationName != "Daily Press" || !valid.BackupAllowDownload ||
+		valid.PublicContentSecurityPolicy != "default-src 'self'; img-src 'self' https:" {
 		t.Fatalf("unexpected normalized values: %+v", valid)
 	}
 }

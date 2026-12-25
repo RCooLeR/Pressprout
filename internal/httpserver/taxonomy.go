@@ -69,6 +69,7 @@ type taxonomyHandler struct {
 }
 
 func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w = &securityHeadersWriter{ResponseWriter: w}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
