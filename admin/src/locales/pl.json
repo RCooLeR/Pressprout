@@ -517,7 +517,8 @@
     "After publishing privately, set a publication password to give readers access.": "Po opublikowaniu prywatnym ustaw hasło publikacji, aby udostępnić ją czytelnikom.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Do przejrzenia w zewnętrznej propozycji pozostały: {parts}. Po zapisaniu te zmiany nie będą dostępne. Zapisz mimo to lub anuluj, aby wrócić do przeglądu.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Można przesłać tylko tłumaczone pola. Sprawdź wpis w danych JSON pól własnych",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tutaj widać tylko pola do tłumaczenia. Skopiowane pola można edytować po utworzeniu. Pola współdzielone pochodzą ze źródłowej wersji językowej. Wykluczone pola są pomijane."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tutaj widać tylko pola do tłumaczenia. Skopiowane pola można edytować po utworzeniu. Pola współdzielone pochodzą ze źródłowej wersji językowej. Wykluczone pola są pomijane.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Odwiedzający nie zobaczą tego tekstu. Zawiera formatowanie, które nie jest obsługiwane."
   },
   "article-seo": {
     "SEO": "SEO",

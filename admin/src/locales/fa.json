@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "پس از انتشار خصوصی، برای دسترسی خوانندگان گذرواژهٔ انتشار تعیین کنید.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "این بخش‌های پیشنهاد خارجی هنوز به بررسی نیاز دارند: {parts}. اگر اکنون ذخیره کنید، دیگر به این تغییرات دسترسی نخواهید داشت. در هر صورت ذخیره کنید یا برای بازگشت به بررسی، لغو کنید.",
     "Only translated fields can be submitted. Check custom field JSON entry": "فقط فیلدهای ترجمه‌شده را می‌توان ارسال کرد. ورودی JSON فیلد سفارشی را بررسی کنید",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "بازدیدکنندگان این متن را نخواهند دید. این متن شامل قالب‌بندی است که پشتیبانی نمی‌شود."
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",

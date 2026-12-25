@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Sau khi xuất bản ở chế độ riêng tư, hãy đặt mật khẩu cho bài để người đọc truy cập.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Các phần của đề xuất bên ngoài còn cần xem xét: {parts}. Nếu lưu ngay, bạn sẽ không thể sử dụng các thay đổi này nữa. Tiếp tục lưu hoặc hủy để quay lại xem xét.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Chỉ có thể gửi các trường được dịch. Hãy kiểm tra dữ liệu JSON của trường tùy chỉnh",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Chỉ các trường được dịch mới hiển thị ở đây. Bạn có thể sửa các trường sao chép sau khi tạo. Trường dùng chung sử dụng bản nguồn. Các trường bị loại trừ sẽ được bỏ qua."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Chỉ các trường được dịch mới hiển thị ở đây. Bạn có thể sửa các trường sao chép sau khi tạo. Trường dùng chung sử dụng bản nguồn. Các trường bị loại trừ sẽ được bỏ qua.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Khách truy cập sẽ không thấy văn bản này. Văn bản chứa định dạng không được hỗ trợ."
   },
   "article-module-actions": {
     "Module actions": "Module hành động",

@@ -20649,6 +20649,7 @@
           },
           "wordpress_attribution": {"$ref":"#/components/schemas/WordPressAttribution"},
           "dropped_term_ids": {"type":"array","items":{"type":"string","format":"uuid"},"readOnly":true,"description":"Only in a revision restore: terms the restored revision named that no longer have a localization in the article's language. The new draft leaves them out."},
+          "hidden_rich_text_fields": {"type":"array","readOnly":true,"description":"Public rich text fields whose non-empty HTML contains unsupported markup and is therefore hidden on public pages and in the public API.","items":{"type":"object","required":["value_id","field_id","field_key"],"properties":{"value_id":{"type":"string","format":"uuid"},"field_id":{"type":"string","format":"uuid"},"field_key":{"type":"string"},"label":{"type":"string"}}}},
           "trashed": {"type":"boolean","default":false},
           "content_id": {
             "type": "string",

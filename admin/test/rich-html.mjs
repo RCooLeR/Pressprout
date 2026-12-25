@@ -206,6 +206,23 @@ test("ACF rich HTML codec", async t => {
     assert.deepEqual(await read(html), doc);
   });
 
+  await t.test("heading anchor IDs on h2 through h6 round-trip while invalid ones stay source-only", async () => {
+    for (let level = 2; level <= 6; level++) {
+      const heading = `<h${level} id="section-${level}">Heading ${level}</h${level}>`;
+      assert.equal(await canonical(heading), heading);
+    }
+    assert.equal(await canonical('<H3 ID="details">Details</H3><p>Text</p>'), '<h3 id="details">Details</h3><p>Text</p>');
+    for (const bad of [
+      '<h1 id="top">Top</h1>',
+      '<p id="details">Text</p>',
+      '<h3 id="Two Words">Details</h3>',
+      '<h3 id="Details">Details</h3>',
+      '<h3 id="10000000-0000-4000-8000-000000000001">Details</h3>',
+      '<h3 id="details" class="lead">Details</h3>',
+      '<h3 id="a" id="b">Details</h3>',
+    ]) assert.equal(await read(bad), undefined, bad);
+  });
+
   await t.test("unsupported source falls back without loading resources", async () => {
     for (const source of [
       "<!--more-->", "[gallery ids='1']", "[gallery <b>x</b>]", "<p>one\n\ntwo</p>", "<p>one<p>two</p>",

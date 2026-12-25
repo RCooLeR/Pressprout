@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Μετά την ιδιωτική δημοσίευση, ορίστε κωδικό δημοσίευσης για να δώσετε πρόσβαση στους αναγνώστες.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Εκκρεμεί ο έλεγχος των εξής μερών της εξωτερικής πρότασης: {parts}. Αν αποθηκεύσετε τώρα, αυτές οι αλλαγές δεν θα είναι πλέον διαθέσιμες. Αποθηκεύστε ούτως ή άλλως ή ακυρώστε για να επιστρέψετε στον έλεγχο.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Μπορείτε να υποβάλετε μόνο μεταφραζόμενα πεδία. Ελέγξτε την καταχώριση JSON του προσαρμοσμένου πεδίου",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Εδώ εμφανίζονται μόνο τα μεταφραζόμενα πεδία. Τα αντιγραμμένα πεδία γίνονται επεξεργάσιμα μετά τη δημιουργία. Τα κοινά πεδία χρησιμοποιούν την αρχική έκδοση. Τα εξαιρούμενα πεδία παραλείπονται."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Εδώ εμφανίζονται μόνο τα μεταφραζόμενα πεδία. Τα αντιγραμμένα πεδία γίνονται επεξεργάσιμα μετά τη δημιουργία. Τα κοινά πεδία χρησιμοποιούν την αρχική έκδοση. Τα εξαιρούμενα πεδία παραλείπονται.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Οι επισκέπτες δεν θα βλέπουν αυτό το κείμενο. Περιέχει μορφοποίηση που δεν υποστηρίζεται."
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",

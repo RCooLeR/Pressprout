@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Tras publicar en privado, establezca una contraseña de publicación para dar acceso a los lectores.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Queda por revisar de la propuesta externa: {parts}. Si guarda ahora, perderá estos cambios. Guarde de todos modos o cancele para volver a la revisión.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Solo se pueden enviar campos traducidos. Revise la entrada JSON del campo personalizado",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aquí solo aparecen los campos traducidos. Los copiados se pueden editar tras la creación. Los compartidos usan la edición de origen. Los excluidos se omiten."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aquí solo aparecen los campos traducidos. Los copiados se pueden editar tras la creación. Los compartidos usan la edición de origen. Los excluidos se omiten.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Los visitantes no verán este texto. Contiene formato que no es compatible."
   },
   "article-module-actions": {
     "Module actions": "Modulado de Acciones",

@@ -100,15 +100,24 @@ func (s *Store) retainedSchema(ctx context.Context, q rowQueryer, typeID uuid.UU
 }
 
 func (s *Store) decodeRevisionFields(ctx context.Context, q rowQueryer, typeID uuid.UUID, version int64, raw []byte) ([]FieldValue, error) {
+	values, _, err := s.decodeRevisionFieldsWithSchema(ctx, q, typeID, version, raw)
+	return values, err
+}
+
+func (s *Store) decodeRevisionFieldsWithSchema(ctx context.Context, q rowQueryer, typeID uuid.UUID, version int64, raw []byte) ([]FieldValue, []FieldDefinition, error) {
 	fields, err := s.retainedSchema(ctx, q, typeID, version)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	values, err := decodeFieldValues(raw)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return validateValues(fields, values)
+	ordered, err := validateValues(fields, values)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ordered, fields, nil
 }
 
 // encodeFields validates the complete tree and preserves exact integer and

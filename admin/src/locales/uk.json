@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Після приватної публікації встановіть пароль, щоб надати читачам доступ.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "У зовнішній пропозиції залишилося переглянути: {parts}. Після збереження ці зміни стануть недоступними. Збережіть попри це або скасуйте дію, щоб повернутися до перегляду.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Можна надіслати лише перекладні поля. Перевірте запис JSON користувацьких полів",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля беруться з вихідної мовної версії. Виключені поля пропущено."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля беруться з вихідної мовної версії. Виключені поля пропущено.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Відвідувачі не побачать цей текст. Він містить форматування, яке не підтримується."
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",

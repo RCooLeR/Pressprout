@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "След частно публикуване задайте парола за публикацията, за да дадете достъп на читателите.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Остава да прегледате следното от външното предложение: {parts}. След запазване промените вече няма да са достъпни. Запазете въпреки това или откажете, за да се върнете към прегледа.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Може да изпратите само преводими полета. Проверете записа в JSON за потребителските полета",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тук се показват само преводимите полета. Копираните полета могат да се редактират след създаването. Споделените полета използват изходното издание. Изключените полета се пропускат."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тук се показват само преводимите полета. Копираните полета могат да се редактират след създаването. Споделените полета използват изходното издание. Изключените полета се пропускат.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Посетителите няма да виждат този текст. Той съдържа форматиране, което не се поддържа."
   },
   "article-module-actions": {
     "Module actions": "Модулни дейности",

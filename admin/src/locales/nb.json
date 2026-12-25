@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Etter privat publisering må du angi et passord for publikasjonen for å gi leserne tilgang.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Gjenstår å vurdere i det eksterne forslaget: {parts}. Hvis du lagrer nå, går endringene tapt. Lagre likevel eller avbryt for å fortsette gjennomgangen.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Bare oversatte felt kan sendes inn. Kontroller JSON-oppføringen for det egendefinerte feltet",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Her vises bare oversatte felt. Kopierte felt kan redigeres etter oppretting. Delte felt bruker kildeutgaven. Utelatte felt vises ikke."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Her vises bare oversatte felt. Kopierte felt kan redigeres etter oppretting. Delte felt bruker kildeutgaven. Utelatte felt vises ikke.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Besøkende vil ikke se denne teksten. Den inneholder formatering som ikke støttes."
   },
   "article-module-actions": {
     "Module actions": "Modulaktiviteter",

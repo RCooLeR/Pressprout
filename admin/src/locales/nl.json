@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Stel na privépublicatie een publicatiewachtwoord in om lezers toegang te geven.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Nog te beoordelen in het externe voorstel: {parts}. Als u nu opslaat, gaan deze wijzigingen verloren. Sla toch op of annuleer om verder te gaan met beoordelen.",
     "Only translated fields can be submitted. Check custom field JSON entry": "U kunt alleen vertaalde velden indienen. Controleer de JSON-invoer van het aangepaste veld",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hier staan alleen vertaalde velden. Gekopieerde velden kunt u na het aanmaken bewerken. Gedeelde velden gebruiken de broneditie. Uitgesloten velden worden weggelaten."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hier staan alleen vertaalde velden. Gekopieerde velden kunt u na het aanmaken bewerken. Gedeelde velden gebruiken de broneditie. Uitgesloten velden worden weggelaten.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Bezoekers zien deze tekst niet. Deze bevat opmaak die niet wordt ondersteund."
   },
   "article-module-actions": {
     "Module actions": "Module acties",

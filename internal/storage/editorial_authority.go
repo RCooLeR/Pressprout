@@ -87,10 +87,12 @@ type EditorialRelease struct {
 }
 
 type EditorialDraftResult struct {
-	CanEdit  bool
-	Status   ContentStatus
-	Snapshot Snapshot
-	Release  EditorialRelease
+	CanEdit        bool
+	Status         ContentStatus
+	Snapshot       Snapshot
+	RetainedFields []FieldDefinition
+	ActiveFields   []FieldDefinition
+	Release        EditorialRelease
 }
 
 func (s *Store) lockEditorialAuthority(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (UserGrant, time.Time, personalKeyProof, remoteMCPEditorialProof, error) {
@@ -242,11 +244,21 @@ func (s *Store) ReadEditorialDraft(ctx context.Context, a EditorialAuthority, id
 		if oauth.grant.id != uuid.Nil && !oauth.grant.matchesDraft(current) {
 			return ErrEditorialCredentials
 		}
-		snap, err := s.readRevision(ctx, tx, id, current.TypeID, current.DraftRevision)
+		snap, retained, err := s.readRevisionWithSchema(ctx, tx, id, current.TypeID, current.DraftRevision)
 		if err != nil {
 			return err
 		}
+		active := retained
+		if snap.SchemaVersion != schema {
+			active, err = s.retainedSchema(ctx, tx, current.TypeID, schema)
+			if err != nil {
+				return err
+			}
+		}
 		result, err = s.editorialResult(ctx, tx, a, grant, key, oauth, expiry, current, schema, snap, true)
+		if err == nil {
+			result.RetainedFields, result.ActiveFields = retained, active
+		}
 		return err
 	})
 	if err != nil {
@@ -340,7 +352,14 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 				return err
 			}
 		}
+		active, err := s.retainedSchema(ctx, tx, status.TypeID, schema)
+		if err != nil {
+			return err
+		}
 		result, err = s.editorialResult(ctx, tx, a, grant, key, oauth, expiry, status, schema, snap, false)
+		if err == nil {
+			result.RetainedFields, result.ActiveFields = active, active
+		}
 		return err
 	})
 	if err != nil {
