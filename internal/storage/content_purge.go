@@ -186,6 +186,12 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 		if record.Source != nil {
 			kind, sourceID, sourceContent, sourceRevision = record.Source.Kind, s.id(record.Source.ID), s.id(record.SourceContentID), record.SourceRevision
 		}
+		// Deterministic WordPress imports reuse the same content_id after a prior
+		// purge; replace any earlier tombstone for this item in the same transaction.
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM content_purges WHERE site_id=? AND content_id=?`),
+			s.id(in.SiteID), s.id(in.ContentID)); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_purges(site_id,content_id,type_id,locale,translation_group_id,owner_id,actor_id,
 			revisions,publication_generation,audit_entries,first_revision_at,wordpress_source_key,wordpress_external_id,purged_at,source_kind,source_id,source_content_id,source_revision)
 			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(t.typeID), t.locale, s.id(t.groupID),
