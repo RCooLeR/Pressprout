@@ -123,3 +123,7 @@ npm run build --prefix admin
 ```
 
 Then rebuild the Go binary to serve the updated embedded Desk.
+
+## License
+
+Pressprout is licensed under the [MIT License](LICENSE).
