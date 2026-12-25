@@ -123,15 +123,21 @@ func TestPublicRedirectsAndFailures(t *testing.T) {
 		}
 		return page, nil
 	}))
-	for _, path := range []string{"/old?tracking=1", "/en/a%20b/", "/en/%61%20b"} {
-		res := publicRequest(handler, http.MethodHead, path, http.Header{"If-None-Match": {"*"}, "X-Forwarded-Host": {"other.example"}})
-		if res.Code != 308 || res.Header().Get("Location") != "https://public.example:8443/en/a%20b" ||
+	for _, tc := range []struct {
+		path, want string
+	}{
+		{"/old?tracking=1", "https://public.example:8443/en/a%20b?tracking=1"},
+		{"/en/a%20b/", "https://public.example:8443/en/a%20b"},
+		{"/en/%61%20b", "https://public.example:8443/en/a%20b"},
+	} {
+		res := publicRequest(handler, http.MethodHead, tc.path, http.Header{"If-None-Match": {"*"}, "X-Forwarded-Host": {"other.example"}})
+		if res.Code != 308 || res.Header().Get("Location") != tc.want ||
 			res.Body.Len() != 0 || res.Header().Get("Cache-Control") != "private, no-store" {
-			t.Fatalf("redirect %q status %d, body length %d, headers %v", path, res.Code, res.Body.Len(), res.Header())
+			t.Fatalf("redirect %q status %d, body length %d, headers %v", tc.path, res.Code, res.Body.Len(), res.Header())
 		}
 	}
 	campaign := publicRequest(handler, http.MethodGet, "/campaign?ref=private", http.Header{"If-None-Match": {"*"}})
-	if campaign.Code != 307 || campaign.Header().Get("Location") != "https://public.example:8443/en/a%20b" ||
+	if campaign.Code != 307 || campaign.Header().Get("Location") != "https://public.example:8443/en/a%20b?ref=private" ||
 		campaign.Header().Get("ETag") != "" || campaign.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatalf("temporary redirect returned %d, headers %v", campaign.Code, campaign.Header())
 	}
