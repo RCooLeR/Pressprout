@@ -217,7 +217,7 @@ func (a *ContentAPI) video(video content.BlockVideo) *contentAPIVideo {
 func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIField {
 	out := make(map[string]contentAPIField, len(fields))
 	for key, f := range fields {
-		if f == nil {
+		if f == nil || f.ThemeOnly {
 			continue
 		}
 		field := contentAPIField{Kind: f.Kind, State: f.State}
@@ -339,7 +339,7 @@ func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Bl
 				continue
 			}
 			row := rows[*b.FieldRow]
-			if row == nil {
+			if row == nil || row.ThemeOnly {
 				continue
 			}
 			block.Row = &contentAPIRow{Layout: row.Key, Fields: a.fields(row.Fields), Order: row.Order}

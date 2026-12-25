@@ -6728,6 +6728,7 @@
     "Required": "Gerekli",
     "Filterable": "Filtreli",
     "Public in themes": "Topluluklar Temel",
+    "Expose in public API and feeds": "Herkese aГ§Д±k API ve akД±Еџlarda gГ¶ster",
     "Prepare public inline images for this gallery.": "Bu galeri için toplu içerikli görüntüler hazırlayın.",
     "Its parent fields must also be public in themes.": "Ana alanları da temalarda halka açık olmalıdır.",
     "Translation policy": "Çeviri Politikası",

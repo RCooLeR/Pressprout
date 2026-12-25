@@ -6652,6 +6652,7 @@
     "Required": "Pflichtfeld",
     "Filterable": "Filterbar",
     "Public in themes": "In Themes öffentlich",
+    "Expose in public API and feeds": "In der Г¶ffentlichen API und in Feeds bereitstellen",
     "Prepare public inline images for this gallery.": "Bereiten Sie öffentliche Inline-Bilder für diese Galerie vor.",
     "Its parent fields must also be public in themes.": "Die übergeordneten Felder müssen in Themes ebenfalls öffentlich sein.",
     "Translation policy": "Übersetzungsregel",

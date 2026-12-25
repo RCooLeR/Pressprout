@@ -22,6 +22,9 @@ type ThemeField struct {
 	// RichText permits the theme helper to interpret a public text field's
 	// supported HTML when both its retained and current schema request it.
 	RichText bool
+	// ThemeOnly marks fields exposed to Go templates and previews but omitted
+	// from the public headless API and feeds.
+	ThemeOnly bool
 }
 
 // BlockVideo is an MP4 the operator allowed public pages to play, with the
@@ -92,6 +95,9 @@ type FlexibleRow struct {
 	Order      []string
 	// Design is the design of the row that holds this layout.
 	Design DesignView
+	// ThemeOnly marks a root flexible row whose container or chosen layout is
+	// excluded from the public headless API.
+	ThemeOnly bool
 }
 
 // BindRow records the row's stable identity, which the article body's

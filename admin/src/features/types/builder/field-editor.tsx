@@ -15,7 +15,7 @@ import {ChoicesEditor, ConditionsEditor, EditorTabEditor, FieldTypeSelect, label
 import {FieldTypeIcon} from "./field-icons";
 import {childrenOf, FieldTable, LayoutsEditor, useBuilder} from "./field-table";
 import {decoratedInput, fieldTypeOf, holdsValue} from "./field-types";
-import {canSearchField, hasTextEditor, nilID} from "./schema-model";
+import {canSearchField, fieldPublicAPIVisible, fieldThemeVisible, hasTextEditor, nilID} from "./schema-model";
 import {TypePicker} from "./type-picker";
 
 const kinds = ["text", "integer", "decimal", "price", "boolean", "date", "instant", "reference", "json", "container"] as const;
@@ -154,7 +154,8 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             min_rows: undefined, max_rows: undefined, layout_min_rows: undefined, layout_max_rows: undefined, max_length: undefined, text_editor: undefined,
             editor_default: undefined, conditional_defaults: undefined, reference_editor: undefined, reference_list: undefined, choices: undefined,
             choice_list: undefined, one_layout: undefined, presentation: presentation.width ? {width: presentation.width} : undefined,
-            public: event.target.value === "reference" ? undefined : field.public})}>
+            public: event.target.value === "reference" ? undefined : field.public,
+            visibility: event.target.value === "reference" ? undefined : field.visibility})}>
             {fixed ? <option value={field.kind}>{knownMessage(field.kind) ?? field.kind}</option>
               : kinds.filter(kind => !privateFields || kind !== "reference").map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
           </select></label>
@@ -169,10 +170,10 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
             onChange={event => {
               const mode = event.target.value;
               if (mode === "article_list" || mode === "image_list") {
-                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined});
+                patch({reference_editor: mode === "image_list" ? "image" : "article", reference_list: true, public: undefined, visibility: undefined});
               } else {
                 patch({reference_editor: mode === "article" || mode === "image" || mode === "file" || mode === "video" ? mode : undefined,
-                  reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined});
+                  reference_list: undefined, min_rows: undefined, max_rows: undefined, public: undefined, visibility: undefined});
               }
             }}>
             <option value="">{t("UUID")}</option><option value="article">{t("Article picker")}</option>
@@ -301,15 +302,18 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
     {!privateFields && holdsValue(type) || field.kind === "container" && !privateFields ? <SettingRow label={tt("In themes")}>
       <div className="ps-fg-checks">
         <label className="ps-checkbox"><input type="checkbox" checked={!!field.filterable} disabled={locked} onChange={event => patch({filterable: event.target.checked})}/> {t("Filterable")}</label>
-        {(field.kind !== "reference" || field.reference_list || field.reference_editor === "video") && <label className="ps-checkbox"><input type="checkbox" checked={!!field.public} disabled={locked} onChange={event => patch({public: event.target.checked})}/> {t("Public in themes")}</label>}
+        {(field.kind !== "reference" || field.reference_list || field.reference_editor === "video") && <>
+          <label className="ps-checkbox"><input type="checkbox" checked={fieldThemeVisible(field)} disabled={locked} onChange={event => patch(event.target.checked ? {public: true, visibility: undefined} : {public: false, visibility: undefined})}/> {t("Public in themes")}</label>
+          {fieldThemeVisible(field) && <label className="ps-checkbox"><input type="checkbox" checked={fieldPublicAPIVisible(field)} disabled={locked} onChange={event => patch({public: true, visibility: event.target.checked ? "public_api" : "theme_only"})}/> {t("Expose in public API and feeds")}</label>}
+        </>}
         {canSearchField(field, byID) && <label className="ps-checkbox">
           <input type="checkbox" checked={!!field.searchable} disabled={locked} onChange={event => patch({searchable: event.target.checked || undefined})}/>
           {t("Include in reader search when placed in the article body")}
         </label>}
         {field.searchable && <p className="ps-muted">{t("Only published row blocks with public, unrestricted text are searchable.")}</p>}
-        {field.reference_editor === "video" && field.public &&
+        {field.reference_editor === "video" && fieldThemeVisible(field) &&
           <p className="ps-muted">{t("Public pages can play approved MP4 files from this field.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
-        {field.reference_list && field.reference_editor === "image" && field.public &&
+        {field.reference_list && field.reference_editor === "image" && fieldThemeVisible(field) &&
           <p className="ps-muted">{t("Prepare public inline images for this gallery.")}{parent && <> {t("Its parent fields must also be public in themes.")}</>}</p>}
       </div>
     </SettingRow> : null}

@@ -379,6 +379,7 @@ func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 		field.Instructions, field.Group = old.Instructions, old.Group
 		field.EditorTab = old.EditorTab   // Tabs affect presentation only.
 		field.Public = old.Public         // Theme visibility does not change the value contract.
+		field.Visibility = old.Visibility // Disclosure scope does not change the value contract.
 		field.Searchable = old.Searchable // Public search selection does not change the value contract.
 		if field.TextEditor != "color" || old.TextEditor == "color" {
 			field.TextEditor = old.TextEditor // The other controls accept the same retained string.

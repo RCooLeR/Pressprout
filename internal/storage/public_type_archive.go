@@ -106,7 +106,7 @@ func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery,
 		if err != nil {
 			return PublicTypeCollection{}, err
 		}
-		q.Filter, err = archiveChoiceFilter(active, q.ChoiceFilters)
+		q.Filter, err = archiveChoiceFilter(active, q.ChoiceFilters, q.PublicAPIOnly)
 		if err != nil {
 			return PublicTypeCollection{}, err
 		}
@@ -152,7 +152,11 @@ func (s *Store) listPublishedTypeCollection(ctx context.Context, q ArchiveQuery,
 	choices := []PublicArchiveChoice{}
 	if includeChoices {
 		for _, field := range active {
-			if field.ParentID != uuid.Nil || field.Kind != "text" || !field.Public || !field.Filterable || field.Choices == "" {
+			allowed := field.VisibleInTheme()
+			if q.PublicAPIOnly {
+				allowed = field.VisibleInPublicAPI()
+			}
+			if field.ParentID != uuid.Nil || field.Kind != "text" || !allowed || !field.Filterable || field.Choices == "" {
 				continue
 			}
 			options, err := field.Choices.Options()
@@ -179,14 +183,18 @@ func (s *Store) archiveFieldPolicy(ctx context.Context, tx *sql.Tx, q ArchiveQue
 	return version, active, err
 }
 
-func archiveChoiceFilter(fields []FieldDefinition, selected map[string]string) (*FilterExpr, error) {
+func archiveChoiceFilter(fields []FieldDefinition, selected map[string]string, publicAPIOnly bool) (*FilterExpr, error) {
 	// A conjunction uses one of the typed compiler's 64 nodes.
 	if len(selected) > 63 {
 		return nil, ErrInvalid
 	}
 	eligible := make(map[string]FieldDefinition)
 	for _, field := range fields {
-		if field.ParentID == uuid.Nil && field.Kind == "text" && field.Public && field.Filterable && field.Choices != "" {
+		allowed := field.VisibleInTheme()
+		if publicAPIOnly {
+			allowed = field.VisibleInPublicAPI()
+		}
+		if field.ParentID == uuid.Nil && field.Kind == "text" && allowed && field.Filterable && field.Choices != "" {
 			eligible[field.Key] = field
 		}
 	}
@@ -233,11 +241,15 @@ func (s *Store) archiveChoiceSchemas(ctx context.Context, tx *sql.Tx, q ArchiveQ
 			}
 		}
 		visible := visibleThemeFields(fields, q.choiceFields)
+		var publicAPI map[uuid.UUID]bool
+		if q.PublicAPIOnly {
+			publicAPI = visiblePublicAPIFields(visible, q.choiceFields)
+		}
 		compatible := true
 		for _, filter := range q.Filter.Children {
 			field, ok := visible[filter.FieldID]
 			selected, keyMatches := q.ChoiceFilters[field.Key]
-			if !ok || !keyMatches || selected != filter.Value {
+			if !ok || !keyMatches || selected != filter.Value || (q.PublicAPIOnly && !publicAPI[filter.FieldID]) {
 				compatible = false
 				break
 			}

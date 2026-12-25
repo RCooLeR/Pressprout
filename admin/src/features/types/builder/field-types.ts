@@ -155,9 +155,12 @@ export function withFieldType(field: Field, id: FieldTypeID): Field {
   else delete next.presentation;
   if (id === "select" || id === "checkbox" || id === "radio" || id === "button_group") next.choices = field.choices?.length ? field.choices : undefined;
   // Only videos, galleries and article lists can opt into public rendering. Messages store nothing.
-  if (next.kind === "reference" && !next.reference_list && next.reference_editor !== "video") delete next.public;
+  if (next.kind === "reference" && !next.reference_list && next.reference_editor !== "video") {
+    delete next.public;
+    delete next.visibility;
+  }
   if (id === "message") {
-    for (const property of ["required", "public", "filterable", "searchable", "translation_policy"] as const) delete next[property];
+    for (const property of ["required", "public", "visibility", "filterable", "searchable", "translation_policy"] as const) delete next[property];
   }
   return next;
 }

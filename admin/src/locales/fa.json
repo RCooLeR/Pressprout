@@ -6728,6 +6728,7 @@
     "Required": "لازم",
     "Filterable": "فیلتر کردن",
     "Public in themes": "عمومی در موضوعات",
+    "Expose in public API and feeds": "Щ†Щ…Ш§ЫЊШґ ШЇШ± API Ш№Щ…Щ€Щ…ЫЊ Щ€ ЩЃЫЊШЇЩ‡Ш§",
     "Prepare public inline images for this gallery.": "برای این گالری تصاویر عمومی در خط آماده کنید.",
     "Its parent fields must also be public in themes.": "زمینه های مادری آن نیز باید در موضوعات عمومی باشد.",
     "Translation policy": "سیاست ترجمه",

@@ -33,7 +33,7 @@ func (h *publicHandler) articleCollections(ctx context.Context, page storage.Pub
 func ArticleCollections(ctx context.Context, reader typedCollectionReader, site, host uuid.UUID, origin url.URL, omitImages bool, page storage.PublicPage, queries []rendering.NamedCollection) (map[string][]rendering.ArchiveItem, error) {
 	result := make(map[string][]rendering.ArchiveItem, len(queries))
 	for _, query := range queries {
-		_, rows, available, err := readArticleCollection(ctx, reader, site, host, page, query)
+		_, rows, available, err := readArticleCollection(ctx, reader, site, host, page, query, false)
 		if err != nil {
 			return nil, err
 		}
@@ -46,11 +46,11 @@ func ArticleCollections(ctx context.Context, reader typedCollectionReader, site,
 
 // readArticleCollection shares the renderer's exact related-card selection with
 // the public API. A declaration is a fixed window, not an arbitrary query.
-func readArticleCollection(ctx context.Context, reader typedCollectionReader, site, host uuid.UUID, page storage.PublicPage, query rendering.NamedCollection) (string, []storage.PublishedItem, bool, error) {
+func readArticleCollection(ctx context.Context, reader typedCollectionReader, site, host uuid.UUID, page storage.PublicPage, query rendering.NamedCollection, publicAPIOnly bool) (string, []storage.PublishedItem, bool, error) {
 	filters := maps.Clone(query.Filters)
 	if query.MatchField != "" {
 		field := page.Fields[query.MatchField]
-		if field == nil {
+		if field == nil || (publicAPIOnly && field.ThemeOnly) {
 			return "", nil, false, nil
 		}
 		value, ok := field.Value.(string)
@@ -62,7 +62,7 @@ func readArticleCollection(ctx context.Context, reader typedCollectionReader, si
 		}
 		filters[query.MatchField] = value
 	}
-	q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: page.Locale, Limit: query.Limit + 1, RelatedTo: page.ContentID, ChoiceFilters: filters}
+	q := storage.ArchiveQuery{SiteID: site, HostID: host, Locale: page.Locale, Limit: query.Limit + 1, RelatedTo: page.ContentID, ChoiceFilters: filters, PublicAPIOnly: publicAPIOnly}
 	label, rows, err := reader.ListPublishedType(ctx, q, query.Namespace, query.Type)
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrInvalid) {
 		return "", nil, false, nil

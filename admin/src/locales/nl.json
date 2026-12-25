@@ -6652,6 +6652,7 @@
     "Required": "vereist",
     "Filterable": "Filterbaar",
     "Public in themes": "Openbaar in thema's",
+    "Expose in public API and feeds": "Beschikbaar maken in openbare API en feeds",
     "Prepare public inline images for this gallery.": "Bereid openbare inline beelden voor voor deze galerie.",
     "Its parent fields must also be public in themes.": "De moedervelden moeten ook openbaar zijn in thema's.",
     "Translation policy": "Vertaling beleid",

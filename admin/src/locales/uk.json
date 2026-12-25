@@ -6092,6 +6092,7 @@
     "Required": "Обов’язкове",
     "Filterable": "Доступне для фільтрування",
     "Public in themes": "Доступне публічним темам",
+    "Expose in public API and feeds": "РџРѕРєР°Р·СѓРІР°С‚Рё РІ РїСѓР±Р»С–С‡РЅРѕРјСѓ API С‚Р° СЃС‚СЂС–С‡РєР°С…",
     "Prepare public inline images for this gallery.": "Підготуйте публічні вбудовані зображення для цієї галереї.",
     "Its parent fields must also be public in themes.": "Батьківські поля також мають бути доступні публічним темам.",
     "Translation policy": "Політика перекладу",

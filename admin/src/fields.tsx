@@ -138,7 +138,8 @@ export function flexibleRowChoices(fields: Field[], values: Value[]): FlexibleRo
   const choices:FlexibleRowChoice[] = [];
   for (const field of fields) {
     const fieldID = referenceID(field.id);
-    if (!fieldID || (field.parent_id ?? root) !== root || field.kind !== "container" || !field.one_layout || !field.public ||
+    const fieldPublic = (field?: Field) => !!field && (field.visibility ? field.visibility !== "private" : !!field.public);
+    if (!fieldID || (field.parent_id ?? root) !== root || field.kind !== "container" || !field.one_layout || !fieldPublic(field) ||
         !fieldVisible(field,rootScope,fieldsByID,children)) continue;
     const rows = (children.get(root) ?? []).filter(value => value.field_id === field.id);
     rows.forEach((row,index) => {
@@ -790,8 +791,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const siblings = children.get(scope.instance ?? root) ?? [];
     // Hiding controls never removes values from the draft document.
     if (!visible(f, scope)) return null;
+    const isPublic = (field?: Field) => !!field && (field.visibility ? field.visibility !== "private" : !!field.public);
     const label = f.label || f.key;
-    const publicField = scope.public !== false && !!f.public;
+    const publicField = scope.public !== false && isPublic(f);
     const rows = siblings.filter(v=>v.field_id===f.id);
     const fieldDisabled = disabled;
     // A message shows text to editors and holds no value.
@@ -863,7 +865,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       const subFields = definitions.get(f.id) ?? [];
       const inlineLayout = !f.one_layout && inlineRows(f, subFields);
       const rowTarget = (chosen?: Field) => !publicField || !rowDesign ? undefined
-        : f.one_layout ? chosen?.public ? designTarget(rowDesign.catalog, chosen.key) : undefined
+        : f.one_layout ? isPublic(chosen) ? designTarget(rowDesign.catalog, chosen!.key) : undefined
         : designTarget(rowDesign.catalog, f.key, "repeater");
       const designMedia = rowDesign?.media ?? (session ? {session, scope: referenceScope, locale} : undefined);
       const rowContent = (v: Value) => {
@@ -872,7 +874,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
         const body = <div className={`ps-row-body${f.one_layout ? " is-module" : ""}${chosen?.presentation?.row_layout === "row" || f.presentation?.row_layout === "row" ? " is-labels-left" : ""}`}>
           {renderFields({field:f.id, instance:v.value_id, outer:scope, public:publicField}, f.one_layout, inlineLayout)}
           {hideChoice && <p className="ps-muted">{fillFieldMessage(t("{label} layout is hidden by field conditions."), {label:chosen.label || chosen.key})}</p>}
-          {publicField && chosen?.public && v.row_id && renderRowPreview?.(v.row_id)}
+          {publicField && isPublic(chosen) && v.row_id && renderRowPreview?.(v.row_id)}
         </div>;
         // A public module whose layout the theme styles, or a public repeater's row whose repeater it styles,
         // has a Design tab beside its fields.

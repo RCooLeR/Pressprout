@@ -6713,6 +6713,7 @@
     "Required": "Diperlukan",
     "Filterable": "Filter yang",
     "Public in themes": "Publik dalam tema",
+    "Expose in public API and feeds": "Tampilkan di API publik dan feed",
     "Prepare public inline images for this gallery.": "Siapkan gambar publik untuk galeri ini.",
     "Its parent fields must also be public in themes.": "Bidang induknya juga harus publik dalam tema.",
     "Translation policy": "Kebijakan Terjemahan",

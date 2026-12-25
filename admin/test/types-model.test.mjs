@@ -270,3 +270,26 @@ test("Tab rows edit whole runs of neighbouring fields, as ACF's Tab field does",
   assert.deepEqual(leading.map(field => field.editor_tab?.label), ["Start", "Content", "Content", "SEO", undefined]);
   assert.equal(leading[0].editor_tab.group_id, id(90));
 });
+
+test("field visibility helpers support private, theme_only, and public_api", () => {
+  const priv = {id: id(1), key: "a", kind: "text"};
+  const legacyPub = {id: id(2), key: "b", kind: "text", public: true};
+  const themeOnly = {id: id(3), key: "c", kind: "text", public: true, visibility: "theme_only"};
+  const pubAPI = {id: id(4), key: "d", kind: "text", visibility: "public_api"};
+  assert.equal(m.fieldThemeVisible(priv), false);
+  assert.equal(m.fieldPublicAPIVisible(priv), false);
+  assert.equal(m.fieldThemeVisible(legacyPub), true);
+  assert.equal(m.fieldPublicAPIVisible(legacyPub), true);
+  assert.equal(m.fieldThemeVisible(themeOnly), true);
+  assert.equal(m.fieldPublicAPIVisible(themeOnly), false);
+  assert.equal(m.fieldThemeVisible(pubAPI), true);
+  assert.equal(m.fieldPublicAPIVisible(pubAPI), true);
+  assert.equal(m.withFieldType(themeOnly, "image").visibility, undefined);
+  assert.equal(m.withFieldType(themeOnly, "message").visibility, undefined);
+  const base = {site_id: id(1), type_id: id(2), namespace: "n", key: "k", label: "L", fields: [legacyPub]};
+  const local = {...base, fields: [{...legacyPub, visibility: "theme_only"}]};
+  const latest = {...base, fields: [{...legacyPub, label: "Renamed"}]};
+  const rebased = m.rebaseSchema(base, local, latest);
+  assert.equal(rebased.fields[0].visibility, "theme_only");
+  assert.equal(rebased.fields[0].label, "Renamed");
+});

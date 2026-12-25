@@ -6743,6 +6743,7 @@
     "Required": "Necesită",
     "Filterable": "Filtrare",
     "Public in themes": "Publicul pe teme",
+    "Expose in public API and feeds": "Expune Г®n API-ul public И™i fluxuri",
     "Prepare public inline images for this gallery.": "Pregătiți imagini publice inline pentru această galerie.",
     "Its parent fields must also be public in themes.": "Câmpurile sale părinte trebuie să fie publice și în teme.",
     "Translation policy": "Politica de traducere",

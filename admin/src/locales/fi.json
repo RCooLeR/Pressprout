@@ -6652,6 +6652,7 @@
     "Required": "Vaadittu",
     "Filterable": "Suodatin",
     "Public in themes": "Yleisö aiheista",
+    "Expose in public API and feeds": "Julkaise julkisessa API:ssa ja syГ¶tteissГ¤",
     "Prepare public inline images for this gallery.": "Valmista julkiset sisäiset kuvat tähän galleriaan.",
     "Its parent fields must also be public in themes.": "Sen vanhempien kenttien on myös oltava julkisia teemoissa.",
     "Translation policy": "Käännöspolitiikka",

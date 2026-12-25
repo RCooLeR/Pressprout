@@ -166,7 +166,7 @@ func (s *Store) resolvePublicFieldPolicy(ctx context.Context, tx *sql.Tx, q Publ
 	}
 	byKey := map[string]FieldDefinition{}
 	for _, f := range active {
-		if f.ParentID == uuid.Nil && f.Public && f.Filterable && (f.Kind == "text" || f.Kind == "integer") && !f.ReferenceList {
+		if f.ParentID == uuid.Nil && f.VisibleInPublicAPI() && f.Filterable && (f.Kind == "text" || f.Kind == "integer") && !f.ReferenceList {
 			byKey[f.Key] = f
 		}
 	}
@@ -217,7 +217,7 @@ func (s *Store) resolvePublicFieldPolicy(ctx context.Context, tx *sql.Tx, q Publ
 		ok := true
 		for id, current := range required {
 			old, found := have[id]
-			if !found || old.ParentID != uuid.Nil || !old.Public || !old.Filterable || old.Kind != current.Kind || old.ReferenceList {
+			if !found || old.ParentID != uuid.Nil || !old.VisibleInPublicAPI() || !old.Filterable || old.Kind != current.Kind || old.ReferenceList {
 				ok = false
 				break
 			}

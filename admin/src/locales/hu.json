@@ -6652,6 +6652,7 @@
     "Required": "Szükséges",
     "Filterable": "szűrő",
     "Public in themes": "Közönség a témákban",
+    "Expose in public API and feeds": "KГ¶zzГ©tГ©tel a nyilvГЎnos API-ban Г©s hГ­rcsatornГЎkban",
     "Prepare public inline images for this gallery.": "Készítsen nyilvános inline képeket erre a galériára.",
     "Its parent fields must also be public in themes.": "A szülői mezőknek is nyilvánosnak kell lenniük a témákban.",
     "Translation policy": "Fordítási politika",

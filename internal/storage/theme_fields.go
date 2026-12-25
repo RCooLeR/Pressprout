@@ -68,7 +68,13 @@ func (s *Store) projectRevisionThemeFields(ctx context.Context, tx *sql.Tx, item
 	if err != nil {
 		return nil, err
 	}
-	return projectThemeFields(visible, values, themeReferences{articles: links, images: images, videos: videos, layouts: visibleFlexibleLayouts(visible, active)}), nil
+	return projectThemeFields(visible, values, themeReferences{
+		articles:  links,
+		images:    images,
+		videos:    videos,
+		layouts:   visibleFlexibleLayouts(visible, active),
+		publicAPI: visiblePublicAPIFields(visible, active),
+	}), nil
 }
 
 func (s *Store) themeFieldSchemas(ctx context.Context, tx *sql.Tx, typeID uuid.UUID, schemaVersion, policyVersion int64) ([]FieldDefinition, []FieldDefinition, error) {
@@ -99,7 +105,9 @@ func (s *Store) revisionThemeValues(ctx context.Context, tx *sql.Tx, item Publis
 // generation, even while all its selected targets are private. Recording this
 // at write time keeps ordinary cache hits independent of the field document.
 func hasPublicArticleLinks(fields []FieldDefinition, values []FieldValue) bool {
-	if !slices.ContainsFunc(fields, func(f FieldDefinition) bool { return f.ReferenceList && f.ReferenceEditor == "article" && f.Public }) {
+	if !slices.ContainsFunc(fields, func(f FieldDefinition) bool {
+		return f.ReferenceList && f.ReferenceEditor == "article" && f.VisibleInTheme()
+	}) {
 		return false
 	}
 	visible := visibleThemeFields(fields, fields)
@@ -175,14 +183,14 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 	// A later opt-out suppresses previously public values immediately.
 	allowed := make(map[uuid.UUID]FieldDefinition, len(active))
 	for _, field := range active {
-		if field.Public && (field.Kind != "reference" || field.ReferenceList || field.ReferenceEditor == "video") {
+		if field.VisibleInTheme() && (field.Kind != "reference" || field.ReferenceList || field.ReferenceEditor == "video") {
 			allowed[field.ID] = field
 		}
 	}
 	candidates := make(map[uuid.UUID]FieldDefinition, len(retained))
 	for _, field := range retained {
 		current, ok := allowed[field.ID]
-		if field.Public && ok && current.Kind == field.Kind && current.ParentID == field.ParentID &&
+		if field.VisibleInTheme() && ok && current.Kind == field.Kind && current.ParentID == field.ParentID &&
 			(field.Kind != "reference" || field.ReferenceList == current.ReferenceList && current.ReferenceEditor == field.ReferenceEditor) {
 			if field.TextEditor != current.TextEditor {
 				field.TextEditor = ""
@@ -206,11 +214,44 @@ func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldD
 	return visible
 }
 
+// visiblePublicAPIFields narrows already-theme-visible fields to those whose
+// full ancestor path is approved for the public headless API in both the
+// retained revision schema and the active schema.
+func visiblePublicAPIFields(visible map[uuid.UUID]FieldDefinition, active []FieldDefinition) map[uuid.UUID]bool {
+	activeAPI := make(map[uuid.UUID]bool, len(active))
+	for _, field := range active {
+		if field.VisibleInPublicAPI() {
+			activeAPI[field.ID] = true
+		}
+	}
+	candidates := make(map[uuid.UUID]FieldDefinition, len(visible))
+	for id, field := range visible {
+		if field.VisibleInPublicAPI() && activeAPI[id] {
+			candidates[id] = field
+		}
+	}
+	allowed := make(map[uuid.UUID]bool, len(candidates))
+	for id, field := range candidates {
+		pathAPI := true
+		for parent := field.ParentID; parent != uuid.Nil; parent = candidates[parent].ParentID {
+			if _, exists := candidates[parent]; !exists {
+				pathAPI = false
+				break
+			}
+		}
+		if pathAPI {
+			allowed[id] = true
+		}
+	}
+	return allowed
+}
+
 type themeReferences struct {
-	articles map[uuid.UUID]content.ArticleLink
-	images   map[uuid.UUID]content.BlockImage
-	videos   map[uuid.UUID]content.BlockVideo
-	layouts  map[uuid.UUID]FieldDefinition
+	articles  map[uuid.UUID]content.ArticleLink
+	images    map[uuid.UUID]content.BlockImage
+	videos    map[uuid.UUID]content.BlockVideo
+	layouts   map[uuid.UUID]FieldDefinition
+	publicAPI map[uuid.UUID]bool
 }
 
 // Typed flexible rows also require the same container semantics along the
@@ -271,11 +312,12 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 	var order []string
 	for _, value := range children[parent] {
 		definition := visible[value.FieldID]
+		themeOnly := refs.publicAPI != nil && !refs.publicAPI[definition.ID]
 		first := fields[definition.Key] == nil
 		if value.State == "container" {
 			field, exists := fields[definition.Key]
 			if !exists {
-				field = &content.ThemeField{Kind: value.Kind, State: value.State, Value: []content.ThemeRow{}}
+				field = &content.ThemeField{Kind: value.Kind, State: value.State, Value: []content.ThemeRow{}, ThemeOnly: themeOnly}
 				fields[definition.Key] = field
 			}
 			rowFields, rowOrder := themeFieldsAt(visible, children, value.ID, refs)
@@ -287,7 +329,8 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 				layout := refs.layouts[selected[0].FieldID]
 				if layout.ID != uuid.Nil && selected[0].State == "container" {
 					layoutRows := row.Fields[layout.Key].Value.([]content.ThemeRow)
-					row.Flexible = &content.FlexibleRow{Key: layout.Key, Label: layout.Label, Fields: layoutRows[0].Fields, Order: layoutRows[0].Order}
+					flexThemeOnly := refs.publicAPI != nil && (!refs.publicAPI[value.FieldID] || !refs.publicAPI[selected[0].FieldID])
+					row.Flexible = &content.FlexibleRow{Key: layout.Key, Label: layout.Label, Fields: layoutRows[0].Fields, Order: layoutRows[0].Order, ThemeOnly: flexThemeOnly}
 					if definition.ParentID == uuid.Nil && parent == uuid.Nil {
 						row.BindRootFlexible(value.FieldID, *value.RowID)
 					}
@@ -296,22 +339,22 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 			field.Value = append(field.Value.([]content.ThemeRow), row)
 		} else if definition.ReferenceEditor == "video" && value.Reference != nil {
 			if video, ok := refs.videos[*value.Reference]; ok {
-				fields[definition.Key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: video}
+				fields[definition.Key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: video, ThemeOnly: themeOnly}
 			}
 		} else if definition.ReferenceList && value.Reference != nil {
 			switch definition.ReferenceEditor {
 			case "article":
 				if link, ok := refs.articles[*value.Reference]; ok && link.URL != "" {
-					appendThemeSelection(fields, definition.Key, value, link)
+					appendThemeSelection(fields, definition.Key, value, link, themeOnly)
 				}
 			case "image":
 				if image, ok := refs.images[*value.Reference]; ok {
-					appendThemeSelection(fields, definition.Key, value, image)
+					appendThemeSelection(fields, definition.Key, value, image, themeOnly)
 				}
 			}
 		} else {
 			fields[definition.Key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: themeScalar(value),
-				RichText: definition.TextEditor == "html_source"}
+				RichText: definition.TextEditor == "html_source", ThemeOnly: themeOnly}
 		}
 		if first && fields[definition.Key] != nil {
 			order = append(order, definition.Key)
@@ -320,11 +363,11 @@ func themeFieldsAt(visible map[uuid.UUID]FieldDefinition, children map[uuid.UUID
 	return fields, order
 }
 
-func appendThemeSelection[T content.ArticleLink | content.BlockImage](fields content.ThemeFields, key string, value FieldValue, item T) {
+func appendThemeSelection[T content.ArticleLink | content.BlockImage](fields content.ThemeFields, key string, value FieldValue, item T, themeOnly bool) {
 	if field := fields[key]; field != nil {
 		field.Value = append(field.Value.([]T), item)
 	} else {
-		fields[key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: []T{item}}
+		fields[key] = &content.ThemeField{Kind: value.Kind, State: value.State, Value: []T{item}, ThemeOnly: themeOnly}
 	}
 }
 

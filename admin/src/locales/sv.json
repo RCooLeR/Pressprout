@@ -6728,6 +6728,7 @@
     "Required": "Krävs",
     "Filterable": "Filtrera",
     "Public in themes": "Allmänheten i ämnen",
+    "Expose in public API and feeds": "Exponera i publikt API och flГ¶den",
     "Prepare public inline images for this gallery.": "Förbered offentliga inline-bilder för detta galleri.",
     "Its parent fields must also be public in themes.": "Dess föräldramål måste också vara offentliga i teman.",
     "Translation policy": "Översättningspolitik",

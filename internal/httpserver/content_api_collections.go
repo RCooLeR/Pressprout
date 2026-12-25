@@ -242,7 +242,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 				return collectionProjection{}, err
 			}
 			collection, err := reader.ReadPublishedTypeCollection(ctx, storage.ArchiveQuery{
-				SiteID: a.site, HostID: a.host, Locale: page.Locale, Limit: size + 1, After: after, ChoiceFilters: filters, AttachedPage: true,
+				SiteID: a.site, HostID: a.host, Locale: page.Locale, Limit: size + 1, After: after, ChoiceFilters: filters, AttachedPage: true, PublicAPIOnly: true,
 			}, binding.Namespace, binding.Type)
 			if err != nil {
 				return collectionProjection{}, err
@@ -306,7 +306,7 @@ func (a *ContentAPI) readCollections(ctx context.Context, values url.Values, epo
 		if name != "" && name != query.Name {
 			continue
 		}
-		label, rows, available, err := readArticleCollection(ctx, reader, a.site, a.host, page, query)
+		label, rows, available, err := readArticleCollection(ctx, reader, a.site, a.host, page, query, true)
 		if err != nil {
 			return collectionProjection{}, err
 		}

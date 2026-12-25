@@ -6667,6 +6667,7 @@
     "Required": "Potrebno",
     "Filterable": "Filtrira",
     "Public in themes": "Javnost na teme",
+    "Expose in public API and feeds": "IzloЕѕi u javnom API-ju i saЕѕecima",
     "Prepare public inline images for this gallery.": "Pripremite javne slike za ovu galeriju.",
     "Its parent fields must also be public in themes.": "Njegova matična polja također moraju biti javna u temama.",
     "Translation policy": "Politika prijevoda",
