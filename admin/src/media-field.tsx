@@ -42,8 +42,11 @@ const imagePath = "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1.5 1.5 0 1 0 0-.01
 const filePath = "M7 3h7l5 5v13H7zM14 3v5h5";
 
 /** One image, video or file field: the chosen version, and buttons that open the media picker. */
-export function MediaField({label, kind, value, summary, required, disabled, locale, session, loading, loadFailed, disabledIDs, compact, onChange}: {
-  label: string; kind: "image" | "file" | "video"; value: string; summary?: MediaFieldSummary; required: boolean; disabled: boolean;
+export function MediaField({label, kind, value, summary, required, removable, disabled, locale, session, loading, loadFailed, disabledIDs, compact, onChange}: {
+  label: string; kind: "image" | "file" | "video"; value: string; summary?: MediaFieldSummary; required: boolean;
+  /** True when clearing this required selection would also remove its enclosing optional group. */
+  removable?: boolean;
+  disabled: boolean;
   locale?: string; session: Session; loading: boolean; loadFailed: boolean;
   /** Versions the picker offers but cannot select, such as the other images of a gallery. */
   disabledIDs?: ReadonlySet<string>;
@@ -56,7 +59,7 @@ export function MediaField({label, kind, value, summary, required, disabled, loc
   const choose = useRef<HTMLButtonElement>(null);
   const image = kind === "image";
   const video = kind === "video";
-  const clear = value && !required && !disabled && !compact
+  const clear = value && (!required || removable) && !disabled && !compact
     ? <ClearButton label={t(video ? "Remove video" : image ? "Remove image" : "Remove file")} onClick={() => onChange()}/> : undefined;
   return <div className={`ps-media-field${value ? " has-value" : ""}${compact ? " is-compact" : ""}`} role="group" aria-label={label}>
     {compact ? <span className="visually-hidden">{label}</span> : <FieldHead label={label} required={required} clear={clear}/>}
