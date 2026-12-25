@@ -20,7 +20,7 @@ func navigationForbidden(w http.ResponseWriter) {
 }
 
 func (a *API) deleteNavigation(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "") {
+	if !p.Access.Place(access.Menus, storage.Place{}) {
 		navigationForbidden(w)
 		return
 	}
@@ -66,7 +66,7 @@ type navigationLocationView = navigationservice.LocationView
 type navigationLocationsView = navigationservice.LocationsView
 
 func (a *API) navigationLocations(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Menus, "") {
+	if !p.Access.Place(access.Menus, storage.Place{}) {
 		navigationForbidden(w)
 		return
 	}

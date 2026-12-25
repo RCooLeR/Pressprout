@@ -16,8 +16,7 @@ func TestSchemaTransferRejectsInvalidRequests(t *testing.T) {
 	site, typeID := uuid.New(), uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
 	operator := testPrincipal(site, uuid.New(), access.Admin, "")
-	editor := operator
-	editor.Role = access.Editor
+	editor := testPrincipal(site, operator.UserID, access.Editor, "")
 	definition := `{"type_id":"` + typeID.String() + `","namespace":"site","key":"post","label":"Post","fields":[]}`
 	badKind := strings.Replace(definition, `"fields":[]`, `"fields":[{"id":"`+uuid.NewString()+`","kind":"unsupported","key":"field"}]`, 1)
 	for _, test := range []struct {

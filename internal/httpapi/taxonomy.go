@@ -12,7 +12,7 @@ import (
 )
 
 func (a *API) taxonomyTranslations(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Taxonomy, "") {
+	if !p.Access.Site(access.Taxonomy) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing term translations requires a site-wide operator grant.")
 		return
 	}
@@ -51,7 +51,7 @@ func (a *API) taxonomyTranslations(w http.ResponseWriter, r *http.Request, p acc
 }
 
 func (a *API) taxonomyAliases(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Taxonomy, "") {
+	if !p.Access.Site(access.Taxonomy) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing term aliases requires a site-wide operator grant.")
 		return
 	}
@@ -98,7 +98,7 @@ func (a *API) taxonomyAliases(w http.ResponseWriter, r *http.Request, p access.P
 
 func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	if r.Method == http.MethodPost {
-		if !p.Allows(access.Taxonomy, "") {
+		if !p.Access.Site(access.Taxonomy) {
 			problem(w, 403, "forbidden", "Term registration requires an administrator.")
 			return
 		}
@@ -118,7 +118,7 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 		failure(w, err)
 		return
 	}
-	if !p.Allows(access.ReadDraft, locale) && !p.Allows(access.Taxonomy, "") {
+	if !p.Access.Item(access.ReadDraft, storage.Target{Locale: locale}) && !p.Access.Site(access.Taxonomy) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
@@ -157,7 +157,7 @@ func termLocale(w http.ResponseWriter, r *http.Request, action string) (string, 
 // taxonomyTermUsage counts what deleting one localization changes: articles
 // that get new revisions (and how many of them are live) and menu entries.
 func (a *API) taxonomyTermUsage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Taxonomy, "") {
+	if !p.Access.Site(access.Taxonomy) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting terms requires a site-wide operator grant.")
 		return
 	}
@@ -174,7 +174,7 @@ func (a *API) taxonomyTermUsage(w http.ResponseWriter, r *http.Request, p access
 // article cannot be rewritten, the term stays and the refusal counts what
 // still uses it and what already changed.
 func (a *API) deleteTaxonomyTerm(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Taxonomy, "") {
+	if !p.Access.Site(access.Taxonomy) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting terms requires a site-wide operator grant.")
 		return
 	}

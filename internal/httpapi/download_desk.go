@@ -22,7 +22,7 @@ import (
 // read or change them. None of them returns a token, a digest or an account.
 
 func downloadOperator(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Downloads, "") {
+	if !p.Access.Site(access.Downloads) {
 		problem(w, http.StatusForbidden, "forbidden", "Downloads require a site operator.")
 		return false
 	}

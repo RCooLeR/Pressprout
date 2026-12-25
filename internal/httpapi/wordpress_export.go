@@ -18,7 +18,7 @@ const wordpressExportRoute = "GET /api/v1/export/wordpress"
 // wordpressExport streams a WXR 1.2 export of the site's articles: ?types=post,page limits
 // the content types by key, ?type_id selects a single type and ?status=all|publish|draft the selection. Operators only.
 func (a *API) wordpressExport(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Exporting requires a site-wide operator grant.")
 		return
 	}

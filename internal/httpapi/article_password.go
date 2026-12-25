@@ -17,7 +17,7 @@ func (a *API) articlePassword(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Publish, status.Locale) {
+	if !p.Access.Item(access.Publish, storage.Target{Locale: status.Locale}) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot manage the publication password.")
 		return
 	}

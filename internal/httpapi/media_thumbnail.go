@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/RCooLeR/Pressprout/internal/access"
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/RCooLeR/Pressprout/internal/downloads"
 )
 
@@ -13,8 +14,8 @@ import (
 func (a *API) mediaThumbnail(w http.ResponseWriter, r *http.Request, p access.Principal) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	operator := p.Allows(access.Media, "")
-	if !operator && !p.Allows(access.ReadDraft, p.Locale) {
+	operator := p.Access.Place(access.Media, storage.Place{})
+	if !operator && !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}

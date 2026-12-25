@@ -87,7 +87,7 @@ func TestCrawlerReadinessScopeAndQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := &API{crawlerReadinessInfo: report}
-	principal := testPrincipal(uuid.New(), uuid.New(), access.Admin, "")
+	site, user := uuid.New(), uuid.New()
 	for _, test := range []struct {
 		locale string
 		role   access.Role
@@ -97,9 +97,7 @@ func TestCrawlerReadinessScopeAndQuery(t *testing.T) {
 		{role: access.Admin, want: 401}, {role: access.Admin, locale: "uk", want: 403},
 		{role: access.Editor, want: 403}, {role: access.Publisher, want: 403}, {role: access.Admin, query: "?probe=yes", want: 400}, {role: access.Admin, query: "?", want: 400},
 	} {
-		p := principal
-		p.Locale = test.locale
-		p.Role = test.role
+		p := testPrincipal(site, user, test.role, test.locale)
 		w := httptest.NewRecorder()
 		api.crawlerReadiness(w, httptest.NewRequest("GET", "https://desk.example/api/v1/site/crawler-readiness"+test.query, nil), p)
 		if w.Code != test.want {

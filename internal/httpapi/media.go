@@ -23,7 +23,7 @@ import (
 )
 
 func operatorMedia(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Media, "") {
+	if !p.Access.Place(access.Media, storage.Place{}) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing private media requires an administrator.")
 		return false
 	}

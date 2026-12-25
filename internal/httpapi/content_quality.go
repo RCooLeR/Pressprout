@@ -15,7 +15,7 @@ import (
 )
 
 func (a *API) qualityQueue(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}
@@ -71,7 +71,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, item.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: item.Locale}) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}
@@ -122,7 +122,7 @@ func (a *API) assignQuality(w http.ResponseWriter, r *http.Request, p access.Pri
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, item.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: item.Locale}) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}
@@ -169,7 +169,7 @@ func (a *API) qualityAssignees(w http.ResponseWriter, r *http.Request, p access.
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, item.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: item.Locale}) {
 		failure(w, storage.ErrQualityForbidden)
 		return
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 func canManageFieldGroups(w http.ResponseWriter, p access.Principal) bool {
-	if p.Allows(access.Settings, "") {
+	if p.Access.Site(access.Settings) {
 		return true
 	}
 	problem(w, http.StatusForbidden, "forbidden", "Managing these fields requires a site-wide operator grant.")

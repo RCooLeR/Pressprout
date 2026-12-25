@@ -923,7 +923,7 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		failure(w, err)
 		return
 	}
-	settings := p.Allows(access.Settings, "")
+	settings := p.Access.Site(access.Settings)
 	// The desk hides the screens, menu entries and article panels of modules
 	// that are off, and the role editor their capabilities.
 	modules := a.store.Modules(r.Context())
@@ -931,21 +931,21 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 	info := map[string]any{"username": p.Username, "site_id": a.siteID, "user_id": p.UserID, "role": p.Role, "locale": p.Locale, "public_origin": a.publicOrigin.String(),
 		"capabilities": sessionCapabilities(p),
 		"modules":      modules.IDs(),
-		"can_preview":  a.preview != nil && p.Allows(access.Preview, p.Locale),
-		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Allows(access.Users, ""), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
+		"can_preview":  a.preview != nil && p.Access.Anywhere(access.Preview),
+		"aegrail_gate": a.securityAdmin != nil && modules.On(builtinmodules.AegrailGate) && p.Access.Site(access.Users), "ai_writing_guides": assistant && (settings || a.canUseAssistant(p))}
 	info["site_dates"] = a.siteDatesInfo(r)
 	info["max_terms_per_revision"] = storage.MaxTermsPerRevision
 	info["max_library_offset"] = storage.MaxLibraryOffset
 	info["site_languages"] = a.siteLanguagesInfo(r)
 	info["max_schema_transfer_bytes"] = storage.MaxSchemaTransferBytes
 	info["max_field_group_transfer_bytes"] = storage.MaxFieldGroupTransferBytes
-	if p.Allows(access.ReadDraft, p.Locale) {
+	if p.Access.Anywhere(access.ReadDraft) {
 		if preview := a.seoPreviewInfo(r, p.Locale); preview != nil {
 			info["seo_preview"] = preview
 		}
 	}
 	if a.providerAnalytics != nil && (modules.On(builtinmodules.Consent) || modules.On(builtinmodules.Analytics)) &&
-		(settings || p.Allows(access.Analytics, "")) {
+		(settings || p.Access.Place(access.Analytics, storage.Place{})) {
 		if linked := a.providerAnalytics.LinkedProviders(r.Context(), a.siteID); len(linked) > 0 {
 			info["analytics_providers"] = linked
 		}
@@ -957,16 +957,16 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 		info["can_manage_network"] = true
 	}
 	if a.themes != nil {
-		info["can_list_theme_releases"] = p.Allows(access.Themes, "") || p.Allows(access.Preview, p.Locale)
+		info["can_list_theme_releases"] = p.Access.Site(access.Themes) || p.Access.Anywhere(access.Preview)
 	}
 	if a.remoteMCP != nil && modules.On(builtinmodules.Agents) {
 		info["remote_mcp"] = true
 	}
-	if modules.On(builtinmodules.Collaboration) && p.Allows(access.ReadDraft, p.Locale) {
+	if modules.On(builtinmodules.Collaboration) && p.Access.Anywhere(access.ReadDraft) {
 		// Article editors join presence and follow the live editing channel.
 		info["live_editing"] = true
 	}
-	if modules.On(builtinmodules.Agents) && p.Allows(access.Content, p.Locale) {
+	if modules.On(builtinmodules.Agents) && p.Access.Anywhere(access.Content) {
 		info["external_editorial"] = true
 	}
 	if assistant && a.canUseAssistant(p) {
@@ -978,10 +978,10 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 			info["ai_media_suggestions"] = true
 		}
 	}
-	if assistant && a.canCompose(p, p.Locale) {
+	if assistant && a.canComposeAnywhere(p) {
 		info["ai_composition"] = true
 	}
-	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Allows(access.Media, "") {
+	if a.imageGeneration != nil && modules.On(builtinmodules.ImageGeneration) && p.Access.Place(access.Media, storage.Place{}) {
 		info["ai_image_generation"] = true
 	}
 	writeJSON(w, 200, info)
@@ -992,13 +992,15 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 // site-wide areas only for a grant that is not narrowed.
 func sessionCapabilities(p access.Principal) []string {
 	editorial := map[access.Capability]bool{access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true}
+	place := map[access.Capability]bool{access.Menus: true, access.Media: true, access.Analytics: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {
 		capability := access.Capability(name)
 		switch {
-		case editorial[capability] && p.Allows(capability, p.Locale):
-		case (capability == access.Forms || capability == access.Agents || capability == access.AdminBar) && p.Allows(capability, p.Locale):
-		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && p.Allows(capability, ""):
+		case editorial[capability] && p.Access.Anywhere(capability):
+		case (capability == access.Forms || capability == access.Agents || capability == access.AdminBar) && p.Access.Anywhere(capability):
+		case place[capability] && p.Access.Place(capability, storage.Place{}):
+		case !editorial[capability] && capability != access.Forms && capability != access.Agents && capability != access.AdminBar && !place[capability] && p.Access.Site(capability):
 		default:
 			continue
 		}
@@ -1161,7 +1163,7 @@ func pageParams(w http.ResponseWriter, query url.Values) (uuid.UUID, int, bool) 
 }
 
 func (a *API) list(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, 403, "forbidden", "This account cannot read drafts.")
 		return
 	}

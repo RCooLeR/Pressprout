@@ -71,7 +71,7 @@ func (a *API) mailPatterns(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func mailOperator(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Mail management requires a site operator.")
 		return false
 	}

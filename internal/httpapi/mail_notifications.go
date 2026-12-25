@@ -98,7 +98,7 @@ func (a *API) reloadMailRoutes(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func canManageMail(w http.ResponseWriter, p access.Principal) bool {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Mail management requires a site operator.")
 		return false
 	}

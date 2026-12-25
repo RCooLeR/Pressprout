@@ -49,7 +49,7 @@ type backupStatus struct {
 // --backup-dir flag) from their manifest headers, plus live backup runner
 // readiness and active/recent job status when configured.
 func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
 		return
 	}
@@ -108,7 +108,7 @@ func (a *API) backups(w http.ResponseWriter, r *http.Request, p access.Principal
 }
 
 func (a *API) startBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Starting a backup requires a site-wide operator grant.")
 		return
 	}
@@ -143,7 +143,7 @@ func (a *API) startBackup(w http.ResponseWriter, r *http.Request, p access.Princ
 }
 
 func (a *API) backupJobStatus(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Backup status requires a site-wide operator grant.")
 		return
 	}
@@ -161,7 +161,7 @@ func (a *API) backupJobStatus(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) verifyBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Checking a backup requires a site-wide operator grant.")
 		return
 	}
@@ -177,7 +177,7 @@ func (a *API) verifyBackup(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting a backup requires a site-wide operator grant.")
 		return
 	}
@@ -206,7 +206,7 @@ func (a *API) deleteBackup(w http.ResponseWriter, r *http.Request, p access.Prin
 }
 
 func (a *API) downloadBackupArchive(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Downloading a backup requires a site-wide operator grant.")
 		return
 	}

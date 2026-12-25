@@ -23,7 +23,7 @@ type operationalSettingsView struct {
 }
 
 func (a *API) readOperationalSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot view operational settings.")
 		return
 	}
@@ -45,7 +45,7 @@ func (a *API) readOperationalSettings(w http.ResponseWriter, r *http.Request, p 
 }
 
 func (a *API) saveOperationalSettings(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot change operational settings.")
 		return
 	}

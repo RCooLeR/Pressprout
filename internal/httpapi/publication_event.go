@@ -35,7 +35,7 @@ func (a *API) sendPublication(w http.ResponseWriter, data article, capture *diag
 }
 
 func (a *API) publicationEvent(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Worker diagnostics require a site-wide operator grant.")
 		return
 	}

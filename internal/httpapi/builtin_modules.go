@@ -92,7 +92,7 @@ func (a *API) siteModules(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listSiteModules(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		failure(w, storage.ErrForbidden)
 		return
 	}
@@ -100,7 +100,7 @@ func (a *API) listSiteModules(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) setSiteModule(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		failure(w, storage.ErrForbidden)
 		return
 	}

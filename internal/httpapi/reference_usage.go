@@ -52,7 +52,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: status.Locale}) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot edit this source draft.")
 		return
 	}
@@ -69,13 +69,13 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p, access.ReadDraft), p.UserID,
-		p.Allows(access.Media, ""), change)
+		p.Access.Place(access.Media, storage.Place{}), change)
 	if err != nil {
 		a.transitionError(w, r, status, err)
 		return
 	}
 	owner := preview.OutputStatus
-	if !p.Allows(access.Content, owner.Locale) {
+	if !p.Access.Item(access.Content, storage.Target{Locale: owner.Locale}) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
@@ -93,7 +93,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 }
 
 func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read draft reference usage.")
 		return
 	}
@@ -101,7 +101,7 @@ func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p acce
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, p.Allows(access.Media, ""))
+	items, err := a.store.EditorialMediaSummaries(r.Context(), p.SiteID, []uuid.UUID{id}, p.Access.Place(access.Media, storage.Place{}))
 	if err != nil {
 		failure(w, err)
 		return
@@ -116,7 +116,7 @@ func (a *API) mediaReferenceUsage(w http.ResponseWriter, r *http.Request, p acce
 // A publisher may compare replacements for an immutable edition without
 // holding the content capability. Only the existing draft-change route can save.
 func (a *API) previewSelectedMedia(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) || !(p.Allows(access.Content, p.Locale) || p.Allows(access.Publish, p.Locale)) {
+	if !p.Access.Anywhere(access.ReadDraft) || !(p.Access.Anywhere(access.Content) || p.Access.Anywhere(access.Publish)) {
 		problem(w, http.StatusForbidden, "forbidden", "A replacement preview requires editorial or publication access.")
 		return
 	}

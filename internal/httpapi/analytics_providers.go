@@ -32,7 +32,7 @@ func (a *API) registerAnalyticsProviders() {
 }
 
 func (a *API) canViewProviderDashboard(p access.Principal) bool {
-	return p.Allows(access.Settings, "") || p.Allows(access.Analytics, "")
+	return p.Access.Site(access.Settings) || p.Access.Site(access.Analytics)
 }
 
 func (a *API) analyticsProvidersEnabled(w http.ResponseWriter, r *http.Request) bool {
@@ -71,7 +71,7 @@ func (a *API) listAnalyticsIntegrations(w http.ResponseWriter, r *http.Request, 
 }
 
 func (a *API) getAnalyticsIntegration(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Provider settings require a site-wide operator grant.")
 		return
 	}
@@ -94,7 +94,7 @@ func (a *API) getAnalyticsIntegration(w http.ResponseWriter, r *http.Request, p 
 }
 
 func (a *API) saveAnalyticsIntegration(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Provider settings require a site-wide operator grant.")
 		return
 	}
@@ -133,7 +133,7 @@ func (a *API) saveAnalyticsIntegration(w http.ResponseWriter, r *http.Request, p
 }
 
 func (a *API) deleteAnalyticsIntegration(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Disconnecting providers requires a site-wide operator grant.")
 		return
 	}
@@ -157,7 +157,7 @@ func (a *API) googleOAuthRedirectURI() string {
 }
 
 func (a *API) googleOAuthStart(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Connecting Google requires a site-wide operator grant.")
 		return
 	}
@@ -198,7 +198,7 @@ func (a *API) googleOAuthStart(w http.ResponseWriter, r *http.Request, p access.
 }
 
 func (a *API) googleOAuthCallback(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		http.Redirect(w, r, "/admin/analytics/google?oauth_error=forbidden#google-services", http.StatusSeeOther)
 		return
 	}
@@ -233,7 +233,7 @@ func (a *API) googleOAuthCallback(w http.ResponseWriter, r *http.Request, p acce
 }
 
 func (a *API) googleDiscover(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, 403, "forbidden", "Discovering Google properties requires a site-wide operator grant.")
 		return
 	}

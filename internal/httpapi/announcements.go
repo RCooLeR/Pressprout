@@ -14,7 +14,7 @@ import (
 )
 
 func (a *API) announcements(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		failure(w, storage.ErrForbidden)
 		return
 	}

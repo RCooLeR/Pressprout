@@ -99,7 +99,7 @@ func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {
 			t.Fatal("invalid diagnostics view was accepted")
 		}
 	}
-	actor.Role = access.Editor
+	actor = testPrincipal(actor.SiteID, actor.UserID, access.Editor, "")
 	reply = httptest.NewRecorder()
 	api.diagnostics(reply, request, actor)
 	if reply.Code != http.StatusForbidden || strings.Contains(reply.Body.String(), group.Fingerprint) {
@@ -139,10 +139,10 @@ func TestDiagnosticTraceLinkRequiresCurrentSiteGrant(t *testing.T) {
 	}
 	get("malformed", 400)
 	get(uuid.Nil.String(), 400)
-	actor.Role = access.Editor
+	actor = testPrincipal(actor.SiteID, actor.UserID, access.Editor, "")
 	get(local.String(), 403)
 	get("malformed", 403)
-	actor.Role = access.Admin
+	actor = testPrincipal(actor.SiteID, actor.UserID, access.Admin, "")
 	record(site) // Evict the first trace from the two-entry ring.
 	if get(local.String(), 404) != absent {
 		t.Fatal("evicted trace is distinguishable from missing trace")

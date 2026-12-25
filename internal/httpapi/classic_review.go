@@ -24,7 +24,7 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 	if !ok {
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, status.Target()) {
 		problem(w, 403, "forbidden", "Previewing WordPress conversion requires draft editing access.")
 		return
 	}
@@ -58,11 +58,11 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 		failure(w, err)
 		return
 	}
-	if !p.Allows(access.ReadDraft, status.Locale) {
+	if !p.Access.Item(access.ReadDraft, status.Target()) {
 		failure(w, storage.ErrNotFound)
 		return
 	}
-	if !p.Allows(access.Content, status.Locale) {
+	if !p.Access.Item(access.Content, status.Target()) {
 		problem(w, 403, "forbidden", "Previewing WordPress conversion requires draft editing access.")
 		return
 	}
@@ -88,5 +88,5 @@ func (a *API) previewClassicReview(w http.ResponseWriter, r *http.Request, p acc
 // classicReviewImagesAvailable reports whether the account can place every
 // mapped version as an inline image.
 func (a *API) classicReviewImagesAvailable(r *http.Request, p access.Principal, mappings map[uuid.UUID]uuid.UUID) (bool, error) {
-	return a.store.EditorialImagesAvailable(r.Context(), a.siteID, slices.Collect(maps.Values(mappings)), p.Allows(access.Content, ""))
+	return a.store.EditorialImagesAvailable(r.Context(), a.siteID, slices.Collect(maps.Values(mappings)), p.Access.Site(access.Content))
 }

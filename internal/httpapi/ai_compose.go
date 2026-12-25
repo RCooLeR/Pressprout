@@ -23,8 +23,12 @@ type draftComposer interface {
 	Compose(context.Context, editorialai.CompositionInput) (editorialai.Composition, error)
 }
 
+func (a *API) canComposeAnywhere(p access.Principal) bool {
+	return a.draftComposer != nil && p.Access.Anywhere(access.Content)
+}
+
 func (a *API) canCompose(p access.Principal, locale string) bool {
-	return a.draftComposer != nil && p.Allows(access.Content, locale)
+	return a.draftComposer != nil && p.Access.Item(access.Content, storage.Target{Locale: locale})
 }
 
 func (a *API) composeTarget(w http.ResponseWriter, r *http.Request, p access.Principal, typeID uuid.UUID, locale string) bool {
@@ -42,7 +46,7 @@ func (a *API) composeTarget(w http.ResponseWriter, r *http.Request, p access.Pri
 }
 
 func (a *API) aiCompose(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !a.canCompose(p, p.Locale) {
+	if !a.canComposeAnywhere(p) {
 		problem(w, http.StatusForbidden, "forbidden", "Draft composition is unavailable for this account.")
 		return
 	}

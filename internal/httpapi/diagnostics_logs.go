@@ -54,7 +54,7 @@ func (a *API) diagnosticLogs(w http.ResponseWriter, r *http.Request, p access.Pr
 }
 
 func (a *API) clearDiagnosticLogs(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Clearing warning and error logs requires the settings capability.")
 		return
 	}
@@ -77,7 +77,7 @@ func (a *API) cacheStats(w http.ResponseWriter, r *http.Request, p access.Princi
 }
 
 func (a *API) purgeCache(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.Settings, "") {
+	if !p.Access.Site(access.Settings) {
 		problem(w, http.StatusForbidden, "forbidden", "Purging the site cache requires the settings capability.")
 		return
 	}

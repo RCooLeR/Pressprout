@@ -33,7 +33,7 @@ func parseSummaryIDs(query string) ([]uuid.UUID, bool) {
 }
 
 func (a *API) articleSummaries(w http.ResponseWriter, r *http.Request, p access.Principal) {
-	if !p.Allows(access.ReadDraft, p.Locale) {
+	if !p.Access.Anywhere(access.ReadDraft) {
 		problem(w, http.StatusForbidden, "forbidden", "This account cannot read drafts.")
 		return
 	}
