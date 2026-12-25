@@ -94,8 +94,9 @@ export interface PathContext {types: readonly ContentType[]; timeZone?: string; 
  * The path a first publication uses when the article has none: the one the Publish box suggests from
  * the type's permalink template, or /locale/slug when the template cannot be filled.
  */
-export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "content_id" | "type_id">, context: PathContext): string {
+export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "last_path" | "content_id" | "type_id">, context: PathContext): string {
   if (item.path) return item.path;
+  if (item.last_path) return item.last_path;
   const slug = (item.slug ?? "").trim() || item.content_id;
   const type = context.types.find(type => type.type_id === item.type_id);
   return suggestedArticlePath(type, item.locale, slug, context.timeZone, undefined, context.defaultLocale) || `/${item.locale}/${slug}`;

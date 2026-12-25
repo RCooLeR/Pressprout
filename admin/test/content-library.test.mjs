@@ -10,7 +10,7 @@ async function load() {
       contents:`export {deskLocales, loadDeskLocale} from './desk-language-packs';
       export * from './features/content/library/library-query';
         export {libraryState, hasUnpublishedChanges, publicArticleURL, defaultArticlePath, loadLibraryFilters} from './features/content/library/library-api';
-        export {failureReason, conflictMessage, formatStatusOutcome, quickEditArticle, setArticleStatus, skippedMessage, retagDrafts, termLimitMessage} from './features/content/library/library-actions';
+        export {failureReason, conflictMessage, formatStatusOutcome, lastPathTakenMessage, quickEditArticle, setArticleStatus, skippedMessage, retagDrafts, termLimitMessage} from './features/content/library/library-actions';
         export {planTags} from './taxonomy-values';
         export {listPrivateGroups} from './features/types/types-api';
         export {loadAllReleases} from './features/themes/themes-api';
@@ -160,6 +160,7 @@ test("row states, live links and first publication paths follow the server's fie
   assert.equal(defaultArticlePath({type_id:"page", locale:"en", slug:"seed-packets", content_id:id}, paths), "/en/seed-packets");
   assert.equal(defaultArticlePath({type_id:"gone", locale:"en", slug:" ", content_id:id}, paths), `/en/${id}`);
   assert.equal(defaultArticlePath({type_id:"post", locale:"en", slug:"x", path:"/en/kept", content_id:id}, paths), "/en/kept");
+  assert.equal(defaultArticlePath({type_id:"post", locale:"en", slug:"x", last_path:"/blog/previous", content_id:id}, paths), "/blog/previous");
 });
 
 test("conflicts read as one message; other failures keep the server's words", async () => {
@@ -276,4 +277,23 @@ test("bulk status separates changed, unchanged and failed articles and optionall
     {path:"/api/v1/content/refused-1/publication", revision:1, visibility:"public"},
   ]);
   assert.equal(formatStatusOutcome(optedIn, translate), "2 articles updated. 1 article was already live.");
+});
+
+test("republishing an offline article with a taken previous path refuses before posting", async t => {
+  const {setArticleStatus, quickEditArticle, lastPathTakenMessage} = await load();
+  const offlineFree = {content_id:"free-1", title:"Free", locale:"en", slug:"x", version:2, draft_revision:1, last_path:"/blog/x"};
+  const offlineTaken = {content_id:"taken-1", title:"Taken", locale:"en", slug:"y", version:2, draft_revision:1, last_path:"/blog/y", last_path_taken:true};
+  const posted = [];
+  t.mock.method(globalThis, "fetch", async (path, {body}) => {
+    posted.push({path, body: JSON.parse(body)});
+    return Response.json({version:3});
+  });
+  const result = await setArticleStatus([offlineFree, offlineTaken], "published", {types:[]});
+  assert.deepEqual(result.done.map(item => item.content_id), ["free-1"]);
+  assert.deepEqual(result.failed.map(entry => [entry.item.content_id, entry.reason]), [["taken-1", lastPathTakenMessage]]);
+  assert.deepEqual(posted, [{path:"/api/v1/content/free-1/publication", body:{revision:1, path:"/blog/x", visibility:"public"}}]);
+  await assert.rejects(
+    quickEditArticle(offlineTaken, {title:"Taken", slug:"y", status:"published", timezone:"UTC", publishDraft:false}, {types:[]}),
+    error => error instanceof Error && error.message === lastPathTakenMessage,
+  );
 });

@@ -20491,6 +20491,14 @@
           },
           "path": {
             "type": "string"
+          },
+          "last_path": {
+            "type": "string",
+            "description": "Last published canonical path retained while the article is offline."
+          },
+          "last_path_taken": {
+            "type": "boolean",
+            "description": "True when another published page or archive currently uses last_path."
           }
         },
         "required": [
@@ -20706,6 +20714,14 @@
           },
           "path": {
             "type": "string"
+          },
+          "last_path": {
+            "type": "string",
+            "description": "Last published canonical path retained while the article is offline."
+          },
+          "last_path_taken": {
+            "type": "boolean",
+            "description": "True when another published page or archive currently uses last_path."
           },
           "slug": {
             "type": "string"
@@ -22516,7 +22532,8 @@
           "title":{"type":"string"},"locale":{"type":"string"},"trashed":{"type":"boolean"},
           "version":{"type":"integer","minimum":1},"draft_revision":{"type":"integer","minimum":1},
           "generation":{"type":"integer","minimum":0},"schedule_generation":{"type":"integer","minimum":0},
-          "published_revision":{"type":"integer","minimum":1},"visibility":{"type":"string","enum":["public","private"]},"path":{"type":"string"}
+          "published_revision":{"type":"integer","minimum":1},"visibility":{"type":"string","enum":["public","private"]},"path":{"type":"string"},
+          "last_path":{"type":"string"},"last_path_taken":{"type":"boolean"}
         }
       },
       "ScheduleInput": {

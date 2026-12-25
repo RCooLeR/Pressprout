@@ -201,6 +201,7 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 				return err
 			}
 			current.PublishedRevision, current.Path, current.Visibility = &item.Revision, &item.Path, &in.Visibility
+			current.LastPath, current.LastPathTaken = "", false
 			current.Generation = item.Generation
 			revision = item.Revision
 			current.Version++
@@ -236,9 +237,10 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 				if err != nil {
 					return err
 				}
-				current.PublishedRevision, current.Path, current.Visibility = nil, nil, nil
-				current.Generation++
-				current.Version++
+				current, err = s.contentStatus(ctx, tx, a.SiteID, in.ContentID)
+				if err != nil {
+					return err
+				}
 			}
 			outcome = "content.unpublished"
 		}

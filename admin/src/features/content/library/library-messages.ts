@@ -111,6 +111,7 @@ export const libraryMessages = defineMessages("features/content/library/library-
   "Could not update {count} articles:",
   "Could not update “{title}”.",
   "The article changed. Reload the list and try again.",
+  "Its previous address {path} is now used by another page. Open Edit to choose a new path.",
   "Could not load articles.",
   "Could not load Trash.",
   "Retry",

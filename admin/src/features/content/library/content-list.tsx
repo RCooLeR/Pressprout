@@ -15,7 +15,7 @@ import {useAnalyticsRowAction} from "../../analytics/row-action";
 import {EditableListTable} from "../ui/editable-list-table";
 import type {TableRowAction} from "../ui/editable-list-table";
 import {useStoredPreference} from "../ui/use-stored-preference";
-import {conflictMessage, formatStatusOutcome, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
+import {conflictMessage, formatStatusOutcome, lastPathTakenMessage, ownershipMessages, transferOwnership, pendingMessage, purgeArticles, skippedMessage, restoreArticles, retagDrafts, setArticleStatus, termLimitMessage, trashArticles} from "./library-actions";
 import type {ActionResult, StatusOptions, StatusTarget} from "./library-actions";
 import {libraryState, loadLibraryFilters, loadLibraryPage, noLibraryFilters, publicArticleURL} from "./library-api";
 import type {LibraryFilters, LibraryItem} from "./library-api";
@@ -368,8 +368,9 @@ export function ContentList(props: ContentListProps) {
       {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
     </div>
   </div>;
-  const failureText = (reason: string) => reason === termLimitMessage && session.max_terms_per_revision !== undefined ?
+  const failureText = (reason: string, item: LibraryItem) => reason === termLimitMessage && session.max_terms_per_revision !== undefined ?
     field("{label} allows at most {count}.", {label: workspace("Categories and tags"), count: session.max_terms_per_revision}) :
+    reason === lastPathTakenMessage ? t("Its previous address {path} is now used by another page. Open Edit to choose a new path.", {path: item.last_path ?? ""}) :
     [conflictMessage, pendingMessage, skippedMessage, ...ownershipMessages].includes(reason) ? t(reason as LibraryMessage) : <span lang="en">{reason}</span>;
   const successText = (current: Outcome) => {
     if (current.action === "status") return formatStatusOutcome(current, t);
@@ -425,7 +426,7 @@ export function ContentList(props: ContentListProps) {
           t("Could not update “{title}”.", {title: articleTitle(outcome.failed[0].item, t)}) :
           t("Could not update {count} articles:", {count: outcome.failed.length})}</p>
         <ul>{outcome.failed.map(failure => <li key={failure.item.content_id}>
-          <span lang={failure.item.title ? failure.item.locale : undefined}>{articleTitle(failure.item, t)}</span> — {failureText(failure.reason)}
+          <span lang={failure.item.title ? failure.item.locale : undefined}>{articleTitle(failure.item, t)}</span> — {failureText(failure.reason, failure.item)}
         </li>)}</ul>
       </Notice>}
     </ScreenHeader>

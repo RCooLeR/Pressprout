@@ -64,6 +64,8 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
             </button>
             <span lang={item.title ? item.locale : undefined}>{articleTitle(item, t)}</span>
             {target === "private" && item.scheduled_at && <small>{t(skippedMessage)}</small>}
+            {(target === "published" || target === "private") && !item.published_revision && item.last_path && item.last_path_taken &&
+              <small>{t("Its previous address {path} is now used by another page. Open Edit to choose a new path.", {path: item.last_path})}</small>}
           </li>)}
         </ul>
         <div className="ps-bulk-edit-fields">

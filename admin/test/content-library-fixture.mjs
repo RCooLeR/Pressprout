@@ -57,8 +57,13 @@ export function libraryRoutes(desk, state) {
     const scope = state.session;
     return (!scope.locale || item.locale === scope.locale) && (!scope.content_id || item.content_id === scope.content_id);
   };
+  const withTaken = item => {
+    if (item.published_revision || !item.last_path) return item;
+    const taken = state.articles.some(other => other !== item && !!other.published_revision && other.path === item.last_path);
+    return {...item, last_path_taken: taken || undefined};
+  };
   const row = item => {
-    const {group, body, values, term_ids, schema_version, ...summary} = item;
+    const {group, body, values, term_ids, schema_version, ...summary} = withTaken(item);
     return {...summary, translations:state.articles.filter(other => other.group === group && other !== item && !other.trashed && visible(other))
       .map(other => ({content_id:other.content_id, locale:other.locale, title:other.title, state:stateOf(other)}))};
   };
@@ -128,7 +133,7 @@ export function libraryRoutes(desk, state) {
       const version = request.headers()["if-match"];
       const write = method !== "GET" && action !== "/schedule";
       if (write && version !== `"${item.version}"`) return reply({title:"The article changed."}, 412);
-      if (action === "" && method === "GET") return reply(item);
+      if (action === "" && method === "GET") return reply(withTaken(item));
       if (action === "" && method === "DELETE") {
         if (!state.session.capabilities?.includes("settings")) return reply({title:"Deleting an article permanently requires the site-wide settings capability."}, 403);
         if (!item.trashed) return reply({type:"urn:pressprout:problem:content-not-trashed", title:"Move the article to Trash first."}, 409);
@@ -142,26 +147,27 @@ export function libraryRoutes(desk, state) {
         return reply(item);
       }
       if (action === "/trash") {
-        if (method === "PUT") Object.assign(item, {trashed:true, published_revision:undefined, visibility:undefined, path:undefined,
+        if (method === "PUT") Object.assign(item, {trashed:true, last_path:item.path ?? item.last_path, published_revision:undefined, visibility:undefined, path:undefined,
           published_at:undefined, scheduled_at:undefined});
         else item.trashed = false;
         item.version += 1;
-        return reply(item);
+        return reply(withTaken(item));
       }
       if (action === "/publication") {
         if (method === "POST") {
           const body = request.postDataJSON();
           (state.publications ??= []).push({id:item.content_id, ...body});
-          Object.assign(item, {published_revision:body.revision, visibility:body.visibility, path:body.path,
+          Object.assign(item, {published_revision:body.revision, visibility:body.visibility, path:body.path, last_path:undefined, last_path_taken:undefined,
             published_at:"2026-11-28T10:00:00Z", scheduled_at:undefined, generation:(item.generation ?? 0) + 1});
         } else {
-          if (request.postDataJSON()?.draft_schedule_generation !== (item.schedule_generation ?? 0)) return reply({title:"Schedule changed."}, 409);
+          const body = request.postDataJSON();
+          if (body?.draft_schedule_generation !== undefined && body.draft_schedule_generation !== (item.schedule_generation ?? 0)) return reply({title:"Schedule changed."}, 409);
           Object.assign(item, {scheduled_at:undefined, schedule_generation:undefined, schedule_action:undefined});
-          if (!item.published_revision) return reply(item);
-          Object.assign(item, {published_revision:undefined, visibility:undefined, path:undefined, published_at:undefined});
+          if (!item.published_revision) return reply(withTaken(item));
+          Object.assign(item, {last_path:item.path ?? item.last_path, published_revision:undefined, visibility:undefined, path:undefined, published_at:undefined});
         }
         item.version += 1;
-        return reply(item);
+        return reply(withTaken(item));
       }
       if (action === "/schedule") {
         if (method === "GET") {

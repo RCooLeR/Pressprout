@@ -13,6 +13,7 @@ import type {LibraryMessage} from "./library-messages";
 
 export const pendingMessage = "Manage the pending schedule in Edit.";
 export const termLimitMessage = "term-limit";
+export const lastPathTakenMessage = "previous-path-taken";
 export const skippedMessage = "Skipped. Manage the pending schedule in Edit before making this article private.";
 export const conflictMessage = "The article changed. Reload the list and try again.";
 
@@ -69,14 +70,17 @@ export function retagDrafts(items: readonly LibraryItem[], tag: string, add: boo
 export function trashArticles(items: readonly LibraryItem[]) {
   return each(items, async item => {
     const updated = await api<Article>(`/content/${item.content_id}/trash`, "PUT", undefined, item.version);
-    return {...item, version: updated.version, trashed: true, published_revision: undefined, visibility: undefined, scheduled_at: undefined, schedule_generation: undefined};
+    return {...item, version: updated.version, trashed: true, published_revision: undefined, visibility: undefined, path: undefined,
+      last_path: updated.last_path ?? item.path ?? item.last_path, last_path_taken: updated.last_path_taken,
+      scheduled_at: undefined, schedule_generation: undefined};
   });
 }
 
 export function restoreArticles(items: readonly LibraryItem[]) {
   return each(items, async item => {
     const updated = await api<Article>(`/content/${item.content_id}/trash`, "DELETE", undefined, item.version);
-    return {...item, content_id: updated.content_id || item.content_id, version: updated.version, trashed: false};
+    return {...item, content_id: updated.content_id || item.content_id, version: updated.version, trashed: false,
+      last_path: updated.last_path ?? item.last_path, last_path_taken: updated.last_path_taken};
   });
 }
 
@@ -103,6 +107,7 @@ async function applyStatus(item: LibraryItem, target: StatusTarget, paths: PathC
     throw new Error(skippedMessage);
   }
   const visibility = target === "published" ? "public" : "private";
+  if (!item.published_revision && item.last_path && item.last_path_taken) throw new Error(lastPathTakenMessage);
   const publishDraft = !!options.publishUnpublished && hasUnpublishedChanges(item);
   if (item.published_revision && item.visibility === visibility && !publishDraft) return {version, changed: false};
   const revision = !item.published_revision || publishDraft ? item.draft_revision : item.published_revision;
@@ -193,6 +198,7 @@ async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, p
   const state = libraryState(item);
   if (changes.status === "scheduled") {
     if (!changes.dueAt) throw new Error("Choose a valid future time in your local time zone.");
+    if (!item.published_revision && item.last_path && item.last_path_taken) throw new Error(lastPathTakenMessage);
     const schedule = await readSchedule(item.content_id);
     if (schedule?.state === "pending") throw new Error(pendingMessage);
     const live = item.published_revision && item.generation ?
@@ -207,6 +213,7 @@ async function changeQuickStatus(item: LibraryItem, changes: QuickEditChanges, p
     if (state !== "draft") await applyStatus(item, "draft", paths, version);
     return;
   }
+  if (!item.published_revision && item.last_path && item.last_path_taken) throw new Error(lastPathTakenMessage);
   if (changes.status === "private" && (await readSchedule(item.content_id))?.state === "pending") throw new Error(pendingMessage);
   const visibility = changes.status === "published" ? "public" : "private";
   const live = !!item.published_revision;

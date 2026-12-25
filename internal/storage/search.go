@@ -266,7 +266,7 @@ func (s *Store) SearchEditorial(ctx context.Context, scope EditorialScope, after
 		return nil, ErrInvalid
 	}
 	query, args := s.editorialSearchSQL(scope, after, limit, words)
-	return s.readEditorialItems(ctx, query, args, limit)
+	return s.readEditorialItems(ctx, scope.SiteID, query, args, limit)
 }
 
 func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit int, words []string) (string, []any) {

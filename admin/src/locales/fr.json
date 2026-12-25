@@ -1780,7 +1780,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} articles étaient déjà publiés ; leurs modifications non publiées sont toujours en attente.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} articles étaient déjà publiés ({waiting} avec des modifications non publiées encore en attente).",
     "Publish unpublished changes": "Publier les modifications non publiées",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publier également le dernier brouillon des articles publiés sélectionnés qui ont des modifications non publiées."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publier également le dernier brouillon des articles publiés sélectionnés qui ont des modifications non publiées.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Son adresse précédente {path} est déjà utilisée par une autre page. Ouvrez Modifier pour choisir un nouveau chemin."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Supprimer définitivement",
@@ -4289,7 +4290,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Chemin précédent",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Son adresse précédente {path} est déjà utilisée par une autre page. Choisissez un nouveau chemin.",
+    "The previous address will redirect (308) to the new path when you publish.": "L’adresse précédente redirigera (308) vers le nouveau chemin lors de la publication."
   },
   "features/settings/reading": {
     "Reading settings": "Les paramètres de lecture",

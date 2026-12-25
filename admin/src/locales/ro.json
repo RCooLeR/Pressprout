@@ -1856,7 +1856,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} articole erau deja publicate; modificările lor nepublicate încă așteaptă.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} articole erau deja publicate ({waiting} cu modificări nepublicate încă așteaptă).",
     "Publish unpublished changes": "Publică modificările nepublicate",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publică și cea mai recentă ciornă a articolelor publicate selectate care au modificări nepublicate."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publică și cea mai recentă ciornă a articolelor publicate selectate care au modificări nepublicate.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -4365,7 +4366,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Settings lectură",

@@ -212,6 +212,10 @@ function translationPath(type: ContentType | undefined, locale: string, slug: st
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
+function editorPath(article: Article | null | undefined): string {
+  return article?.path ?? (article?.last_path && !article.last_path_taken ? article.last_path : "");
+}
+
 export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeID, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
@@ -232,7 +236,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
   const defaultTypeID = (initialTypeID ? types.find(type => type.type_id === initialTypeID)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
-  const [path, setPath] = useState(initial?.path ?? "");
+  const [path, setPath] = useState(() => editorPath(initial));
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
   const [conflict, setConflict] = useState<Article | null>(null);
   const [overlaps, setOverlaps] = useState<RecoveryConflict[]>([]);
@@ -350,7 +354,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setPreview(null);
     setPreviewProblem("");
   }, [article?.content_id, article?.draft_revision, dirty]);
-  const unsaved = dirty || pendingBodySource || (article != null && (path !== (article.path ?? "") || visibility !== (article.visibility ?? "public")));
+  const unsaved = dirty || pendingBodySource || (article != null && (path !== editorPath(article) || visibility !== (article.visibility ?? "public")));
   const canRedirect = can(session, "seo") && article?.visibility === "public" && !!article.published_revision;
   useEffect(() => onDirty(unsaved || (canRedirect && !!redirectPath)), [unsaved, canRedirect, redirectPath, onDirty]);
   const group = useTranslationGroup(article ?? source);
@@ -423,7 +427,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setDraft(draftFromArticle(updated, preferredLocale));
       setOverrideEdits({});
     }
-    if (!preservePublication || path === (article?.path ?? "")) setPath(updated.path ?? "");
+    if (!preservePublication || path === editorPath(article)) setPath(editorPath(updated));
     if (!preservePublication || visibility === (article?.visibility ?? "public")) setVisibility(updated.visibility ?? "public");
     onSaved(updated);
   };
@@ -506,7 +510,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setOverlaps(merged.conflicts);
       return;
     }
-    if (path === (article?.path ?? "")) setPath(latest.path ?? "");
+    if (path === editorPath(article)) setPath(editorPath(latest));
     if (visibility === (article?.visibility ?? "public")) setVisibility(latest.visibility ?? "public");
     setDraft({...rebased, ...merged.edits}); setArticle(latest); onSaved(latest);
     setOverrideEdits(merged.overrides); setOverlaps([]);
@@ -599,7 +603,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setOverlaps(merged.conflicts);
       return;
     }
-    if (path === (article.path ?? "")) setPath(latest.path ?? "");
+    if (path === editorPath(article)) setPath(editorPath(latest));
     if (visibility === (article.visibility ?? "public")) setVisibility(latest.visibility ?? "public");
     setDraft({...rebased, ...merged.edits}); setArticle(latest); onSaved(latest);
     setOverrideEdits(merged.overrides);

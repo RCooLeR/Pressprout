@@ -1775,7 +1775,8 @@
     "{count} articles were already live; their unpublished changes are still waiting.": "{count} cikk már közzé volt téve; a közzé nem tett módosításaik továbbra is várakoznak.",
     "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} cikk már közzé volt téve ({waiting} közzé nem tett módosításokkal továbbra is várakozik).",
     "Publish unpublished changes": "Közzé nem tett módosítások közzététele",
-    "Also publish the latest draft of selected live articles that have unpublished changes.": "Tegye közzé a kiválasztott, közzé nem tett módosításokat tartalmazó közzétett cikkek legújabb piszkozatát is."
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Tegye közzé a kiválasztott, közzé nem tett módosításokat tartalmazó közzétett cikkek legújabb piszkozatát is.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -4279,7 +4280,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Olvasási beállítások",
