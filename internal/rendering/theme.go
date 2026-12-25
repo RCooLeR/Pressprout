@@ -198,6 +198,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 		themeBundle:       bundle,
 		entries:           make(map[string]*template.Template, len(entries)),
 		breadcrumbEntries: map[string]bool{fallback.Name(): fallbackUsage.breadcrumbs},
+		queryEntries:      map[string]bool{fallback.Name(): fallbackUsage.queries},
 		layoutEntries:     make(map[string]*template.Template, len(layouts)),
 		flexibleEntries:   flexibleEntries,
 		flexibleFallback:  flexibleFallback,
@@ -249,6 +250,7 @@ func LoadLocalizedTheme(entries, partialSources, assets map[string]string, defau
 		slices.Sort(dependencies)
 		r.entries[name] = t
 		r.breadcrumbEntries[name] = usage.breadcrumbs
+		r.queryEntries[name] = usage.queries
 		r.sources[name] = label
 		if len(dependencies) > 0 {
 			r.dependencies[name] = dependencies

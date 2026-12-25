@@ -151,6 +151,9 @@ func TestThemeFieldContract(t *testing.T) {
 	t.Run("VisibilityModes", func(t *testing.T) {
 		testFieldVisibilityPublicAPIContract(t, store)
 	})
+	t.Run("ThemeQueries", func(t *testing.T) {
+		testThemeQueriesContract(t, store)
+	})
 }
 
 func TestFieldVisibilityModes(t *testing.T) {
@@ -332,5 +335,111 @@ func testFieldVisibilityPublicAPIContract(t *testing.T, store *Store) {
 		ChoiceFilters: map[string]string{"theme_tag": "beta"},
 	}, "contract", "visapi"); err == nil {
 		t.Fatal("PublicAPIOnly collection allowed filtering by theme_only choice")
+	}
+}
+
+func testThemeQueriesContract(t *testing.T, store *Store) {
+	ctx := t.Context()
+	typeID := uuid.New()
+	catID, seatsID, flagID, secretID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	def := TypeDefinition{
+		SiteID: contractSite, TypeID: typeID, Namespace: "contract", Key: "workshop", Label: "Workshop",
+		Fields: []FieldDefinition{
+			{ID: catID, Key: "track", Kind: "text", Filterable: true, Public: true, Visibility: FieldVisibilityThemeOnly},
+			{ID: seatsID, Key: "seats", Kind: "integer", Filterable: true, Public: true, Visibility: FieldVisibilityPublicAPI},
+			{ID: flagID, Key: "featured", Kind: "boolean", Filterable: true, Public: true, Visibility: FieldVisibilityThemeOnly},
+			{ID: secretID, Key: "internal_code", Kind: "text", Filterable: true},
+		},
+	}
+	if err := store.ProvisionType(ctx, def); err != nil {
+		t.Fatal(err)
+	}
+	makeItem := func(slug, title, track, secret string, seats int64, featured bool, visibility string) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		draft, err := store.CreateDraft(ctx, CreateDraftInput{
+			SiteID: contractSite, TypeID: typeID, ContentID: id,
+			OwnerID: contractActor, EditorID: contractActor, Locale: "en",
+			Title: title, Slug: slug, Body: json.RawMessage(`[]`),
+			Values: []FieldValue{
+				{ID: uuid.New(), FieldID: catID, Ordinal: 0, State: "scalar", Kind: "text", Text: &track},
+				{ID: uuid.New(), FieldID: seatsID, Ordinal: 1, State: "scalar", Kind: "integer", Integer: &seats},
+				{ID: uuid.New(), FieldID: flagID, Ordinal: 2, State: "scalar", Kind: "boolean", Boolean: &featured},
+				{ID: uuid.New(), FieldID: secretID, Ordinal: 3, State: "scalar", Kind: "text", Text: &secret},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if visibility != "" {
+			if _, err := store.Publish(ctx, PublishInput{
+				PublicationChange: PublicationChange{SiteID: contractSite, ContentID: id, ActorID: contractActor, ExpectedVersion: draft.Version},
+				HostID:            contractHost, Revision: draft.Revision, Path: "/en/" + slug, Visibility: visibility,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return id
+	}
+
+	pubA := makeItem("ws-go", "Go Workshop", "backend", "sec-a", 20, true, "public")
+	_ = makeItem("ws-ui", "UI Workshop", "frontend", "sec-b", 12, false, "public")
+	privID := makeItem("ws-priv", "Private Workshop", "backend", "sec-c", 20, true, "private")
+	draftID := makeItem("ws-draft", "Draft Workshop", "backend", "sec-d", 20, true, "")
+
+	// Total count includes only the two public workshops.
+	total, err := store.CountThemePublishedType(ctx, ThemeTypeQuery{
+		SiteID: contractSite, HostID: contractHost, Namespace: "contract", TypeKey: "workshop", Locale: "en",
+	})
+	if err != nil || total != 2 {
+		t.Fatalf("CountThemePublishedType total=%d err=%v, want 2", total, err)
+	}
+
+	// Filtered list and count over theme_only + integer + boolean fields.
+	filteredCount, err := store.CountThemePublishedType(ctx, ThemeTypeQuery{
+		SiteID: contractSite, HostID: contractHost, Namespace: "contract", TypeKey: "workshop", Locale: "en",
+		Filters: map[string]string{"track": "backend", "seats": "20", "featured": "true"},
+	})
+	if err != nil || filteredCount != 1 {
+		t.Fatalf("filtered count=%d err=%v, want 1", filteredCount, err)
+	}
+	listed, err := store.ListThemePublishedType(ctx, ThemeTypeQuery{
+		SiteID: contractSite, HostID: contractHost, Namespace: "contract", TypeKey: "workshop", Locale: "en",
+		Filters: map[string]string{"track": "backend"},
+	})
+	if err != nil || len(listed) != 1 || listed[0].ContentID != pubA || listed[0].PublishedCard == nil {
+		t.Fatalf("ListThemePublishedType unexpected: len=%d err=%v", len(listed), err)
+	}
+	if listed[0].Fields["track"] == nil || listed[0].Fields["track"].Value != "backend" || !listed[0].Fields["track"].ThemeOnly {
+		t.Fatalf("theme_only field missing or mis-flagged on card: %+v", listed[0].Fields)
+	}
+	if listed[0].Fields["internal_code"] != nil {
+		t.Fatal("private field leaked into theme query card")
+	}
+
+	// Filtering by a private field is refused.
+	if _, err := store.CountThemePublishedType(ctx, ThemeTypeQuery{
+		SiteID: contractSite, HostID: contractHost, Namespace: "contract", TypeKey: "workshop", Locale: "en",
+		Filters: map[string]string{"internal_code": "sec-a"},
+	}); err == nil {
+		t.Fatal("CountThemePublishedType allowed filtering by a private field")
+	}
+
+	// LookupPublishedCardByPath & LookupPublishedCardByID resolve public items and hide private/draft ones.
+	byPath, err := store.LookupPublishedCardByPath(ctx, contractSite, contractHost, "/en/ws-go")
+	if err != nil || byPath.ContentID != pubA || byPath.Fields["track"].Value != "backend" {
+		t.Fatalf("LookupPublishedCardByPath failed: %+v err=%v", byPath, err)
+	}
+	byID, err := store.LookupPublishedCardByID(ctx, contractSite, contractHost, pubA)
+	if err != nil || byID.Path != "/en/ws-go" || byID.Fields["seats"].Value != int64(20) {
+		t.Fatalf("LookupPublishedCardByID failed: %+v err=%v", byID, err)
+	}
+	for _, hidden := range []uuid.UUID{privID, draftID} {
+		if _, err := store.LookupPublishedCardByID(ctx, contractSite, contractHost, hidden); err == nil {
+			t.Fatalf("LookupPublishedCardByID exposed non-public item %s", hidden)
+		}
+	}
+	if _, err := store.LookupPublishedCardByPath(ctx, contractSite, contractHost, "/en/ws-priv"); err == nil {
+		t.Fatal("LookupPublishedCardByPath exposed private item")
 	}
 }

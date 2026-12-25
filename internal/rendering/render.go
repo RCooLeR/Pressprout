@@ -70,6 +70,7 @@ type ArticleTranslation struct {
 // Page carries the presentation inputs for a single resolved public revision.
 type Page struct {
 	Collections                             map[string][]ArchiveItem
+	Queries                                 *ThemeQueries
 	PreparedBlocks                          []article.Block
 	InlineImages                            map[uuid.UUID]article.BlockImage
 	FeaturedImageWidth, FeaturedImageHeight int
@@ -127,6 +128,7 @@ type ModuleBlocks func(ctx context.Context, locale string, body json.RawMessage,
 
 type presentation struct {
 	Collections     map[string][]ArchiveItem
+	Query           *ThemeQueries
 	Locale          string
 	SiteTitle       string
 	Tagline         string
@@ -190,6 +192,7 @@ type Renderer struct {
 	packages           []string
 	dependencies       map[string][]string
 	breadcrumbEntries  map[string]bool
+	queryEntries       map[string]bool
 	layouts            []Layout
 	archivePages       map[string]ArchivePageBinding
 	layoutEntries      map[string]*template.Template
@@ -281,6 +284,7 @@ func (r *Renderer) Render(w io.Writer, page Page) error {
 	}
 	return execute(w, entry, presentation{
 		Collections:     page.Collections,
+		Query:           page.Queries,
 		Locale:          page.Locale,
 		SiteTitle:       page.SiteTitle,
 		Tagline:         page.Tagline,
@@ -383,7 +387,16 @@ func (r *Renderer) pageBlocks(page Page) ([]block, error) {
 }
 
 func execute(w io.Writer, entry *template.Template, data presentation) error {
+	if data.Query == nil {
+		data.Query = NewThemeQueries(context.Background(), data.Locale, nil)
+	}
 	return entry.Execute(&pageWriter{w: w, remaining: maxPageBytes}, data)
+}
+
+// UsesThemeQueries reports whether the named entry template (or any shared
+// partial it calls) invokes .Query, which adds dynamic cross-item dependencies.
+func (r *Renderer) UsesThemeQueries(entry string) bool {
+	return r != nil && r.queryEntries[entry]
 }
 
 type pageWriter struct {
