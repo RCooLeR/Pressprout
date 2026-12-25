@@ -9,7 +9,7 @@ import {fileSize} from "../media/media-api";
 import {FileDrop} from "../settings/ui/parts";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref} from "../../desk/router";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {TypeTools} from "../../type-tools";
 import {useFieldGroups, useLocationLabel} from "./field-groups-screen";
 import {exportGroup, parseExport} from "./field-group-transfer";
@@ -75,7 +75,7 @@ function FieldGroupImport({maxBytes}: {maxBytes?: number}) {
 export function TypeToolsScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(typesMessages);
   const locationLabel = useLocationLabel();
-  const types = context.types.filter(type => type.key !== reusableSectionType);
+  const types = context.types.filter(type => !isReusableSectionType(type));
   const [selected, setSelected] = useState(types[0]?.type_id ?? "");
   const {groups} = useFieldGroups(context.types);
   const others = groups.filter(group => group.location !== "type");

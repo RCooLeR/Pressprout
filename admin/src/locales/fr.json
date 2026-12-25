@@ -1771,7 +1771,8 @@
     "Show more users": "Afficher plus d’utilisateurs",
     "Complete the pending review before changing the owner.": "Terminez la relecture en attente avant de changer de propriétaire.",
     "This account already owns the article.": "Ce compte est déjà propriétaire de l’article.",
-    "Check that the new owner can edit content in this language.": "Vérifiez que le nouveau propriétaire peut modifier le contenu dans cette langue."
+    "Check that the new owner can edit content in this language.": "Vérifiez que le nouveau propriétaire peut modifier le contenu dans cette langue.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Plusieurs types de contenu utilisent « {key} ». Choisissez un type pour afficher ses articles."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Supprimer définitivement",
@@ -7045,7 +7046,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Plusieurs types de contenu utilisent « {key} ». Choisissez le type à créer."
   },
   "writing-guide-messages": {
     "Writing guides": "Écrire des guides",

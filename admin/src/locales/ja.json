@@ -1837,7 +1837,8 @@
     "Show more users": "さらにユーザーを表示",
     "Complete the pending review before changing the owner.": "保留中のレビューを完了してから所有者を変更してください。",
     "This account already owns the article.": "このアカウントはすでに記事の所有者です。",
-    "Check that the new owner can edit content in this language.": "新しい所有者がこの言語のコンテンツを編集できることを確認してください。"
+    "Check that the new owner can edit content in this language.": "新しい所有者がこの言語のコンテンツを編集できることを確認してください。",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "複数のコンテンツタイプが「{key}」を使用しています。記事を表示するタイプを選択してください。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -7089,7 +7090,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "複数のコンテンツタイプが「{key}」を使用しています。作成するタイプを選択してください。"
   },
   "writing-guide-messages": {
     "Writing guides": "ガイドの書き方",

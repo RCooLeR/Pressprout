@@ -1837,7 +1837,8 @@
     "Show more users": "Tampilkan lebih banyak pengguna",
     "Complete the pending review before changing the owner.": "Selesaikan tinjauan yang tertunda sebelum mengganti pemilik.",
     "This account already owns the article.": "Akun ini sudah memiliki artikel tersebut.",
-    "Check that the new owner can edit content in this language.": "Pastikan pemilik baru dapat mengedit konten dalam bahasa ini."
+    "Check that the new owner can edit content in this language.": "Pastikan pemilik baru dapat mengedit konten dalam bahasa ini.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Lebih dari satu jenis konten menggunakan “{key}”. Pilih jenis untuk melihat artikelnya."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Hapus permanen",
@@ -7089,7 +7090,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Lebih dari satu jenis konten menggunakan “{key}”. Pilih jenis yang ingin dibuat."
   },
   "writing-guide-messages": {
     "Writing guides": "Menulis panduan",

@@ -15,6 +15,7 @@ import {overviewMessages} from "../overview-messages";
 import type {OverviewMessage} from "../overview-messages";
 import {LoadProblem} from "../ui/load-problem";
 import {useTypeLabels} from "../../types/type-labels";
+import {typeQueryValue} from "../../types/type-ref";
 
 const mediaFiles: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} media file", other: "{count} media files"});
 const users: PluralCatalog = definePlural("features/overview/widgets/at-a-glance", {one: "{count} user", other: "{count} users"});
@@ -42,13 +43,14 @@ export function AtAGlance({session, types, paths}: {session: Session; types: Con
   const typeRow = (count: TypeCount) => {
     const type = types.find(item => item.type_id === count.type_id);
     const label = type ? typeLabels(type).plural : count.key;
+    const typeParam = type ? typeQueryValue(type, types) : count.key;
     const parts = views.filter(view => Number(count.counts[view.status] ?? 0) > 0).map(view =>
-      <a key={view.status} href={deskHref("articles", {type: count.key, status: view.status})}>
+      <a key={view.status} href={deskHref("articles", {type: typeParam, status: view.status})}>
         {t(view.label)} ({number.format(Number(count.counts[view.status]))})
       </a>);
-    if (count.counts.trash) parts.push(<a key="trash" href={deskHref("trash", {type: count.key})}>{t("Trash")} ({number.format(count.counts.trash)})</a>);
+    if (count.counts.trash) parts.push(<a key="trash" href={deskHref("trash", {type: typeParam})}>{t("Trash")} ({number.format(count.counts.trash)})</a>);
     return <li key={count.type_id} className="ps-glance-type">
-      <a className="ps-glance-count" href={deskHref("articles", {type: count.key})}>
+      <a className="ps-glance-count" href={deskHref("articles", {type: typeParam})}>
         <DeskIcon name="articles"/><span><strong>{number.format(count.counts.all)}</strong> <bdi>{label}</bdi></span>
       </a>
       {parts.length > 0 && <span className="ps-glance-views">{parts.flatMap((part, index) => index ? [" · ", part] : [part])}</span>}

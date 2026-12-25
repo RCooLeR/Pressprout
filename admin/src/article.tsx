@@ -47,7 +47,8 @@ import {RecoveryConflicts} from "./recovery-conflicts";
 import type {RecoveryConflict} from "./recovery-conflicts";
 import {mergeDraftEdits} from "./recovery-blocks";
 import {ReferenceUsage} from "./reference-usage";
-import {reusableSectionType, SectionApproval} from "./sections";
+import {typeDisambiguatedLabel} from "./features/types/type-ref";
+import {isReusableSectionType, SectionApproval} from "./sections";
 import {ClassicReviewPanel} from "./classic-review";
 import {ACFBodyReviewPanel} from "./acf-body-review";
 import {useSEOBox} from "./article-seo";
@@ -211,14 +212,14 @@ function translationPath(type: ContentType | undefined, locale: string, slug: st
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
-export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeKey, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
+export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeID, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
   translationSource: Article | null; onTranslate: (source: Article, locale?: string) => void; onOpen: (id: string) => void;
   /** The language a new translation starts in, when its tab named one. */
   translationLocale?: string;
-  /** A new draft starts with the type of this key (from /admin/articles/new?type=), else the first type. */
-  initialTypeKey?: string;
+  /** A new draft starts with this content type ID (resolved from /admin/articles/new?type=), else the first type. */
+  initialTypeID?: string;
   redirectPath: string; onFinishRedirect: () => void; openReview: boolean; openQuality: boolean;
   onBrowse?: () => void; onNew?: () => void;
 }) {
@@ -229,7 +230,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => startingDraft(initial, preferredLocale, translationSource));
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
-  const defaultTypeID = (initialTypeKey ? types.find(type => type.key === initialTypeKey)?.type_id : undefined) ?? types[0]?.type_id ?? "";
+  const defaultTypeID = (initialTypeID ? types.find(type => type.type_id === initialTypeID)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
   const [path, setPath] = useState(initial?.path ?? "");
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
@@ -665,7 +666,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     let body: unknown;
     let values: unknown;
     if (!sideFieldsValid()) return;
-    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && type.key !== reusableSectionType;
+    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && !isReusableSectionType(type);
     try { body = parseJSON(bodylessType ? emptyBody() : draft.body); values = parseJSON(draft.values); }
     catch (error) { reportProblem(errorText(error), "Check the article JSON."); return; }
     const bodyProblem = blockEditorProblem(body, savedOpaque);
@@ -831,7 +832,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setPreviewProblem("");
   };
   const type = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
-  const reusableSection = type?.key === reusableSectionType;
+  const reusableSection = isReusableSectionType(type);
   const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
   const compose = !article && !source && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
   const suggestText = article && bodyTools && can(session, "content") && session.ai_assistance;
@@ -887,7 +888,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         setTypeID(event.target.value);
         setOverrideEdits({});
       }} disabled={!can(session, "content") || locked || !!translationSource}>
-        <option value="" disabled>{t("Select a type")}</option>{types.map(type => <option value={type.type_id} key={type.type_id}>{type.label}</option>)}
+        <option value="" disabled>{t("Select a type")}</option>{types.map(type => <option value={type.type_id} key={type.type_id}>{typeDisambiguatedLabel(type.label, type, types)}</option>)}
       </select></label>
     </div>}
     {(article || !translationSource) && <>
@@ -1125,7 +1126,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && schemaFields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}
-          allowSections={types.some(item => item.key === reusableSectionType)}
+          allowSections={types.some(isReusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
           onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
           onShowSettings={() => setRevealBlock(count => count + 1)} designCatalog={designCatalog} publicURL={publicURL}/>}

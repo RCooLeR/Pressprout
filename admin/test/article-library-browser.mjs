@@ -85,7 +85,7 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     assert.equal(lists().length, 5, "choosing filters waits for Filter");
     await filters.getByRole("button", {name:"Filter", exact:true}).click();
     await waitTitles(["Garden Aster", "Garden Aster in English"]);
-    assert.equal(lists().at(-1), `GET /api/v1/content?page=1&per_page=20&type_key=post&category=${growing}`);
+    assert.equal(lists().at(-1), `GET /api/v1/content?page=1&per_page=20&type_id=${id(1)}&category=${growing}`);
     await filters.getByRole("combobox", {name:"Filter by date", exact:true}).selectOption({label:"November 2026"});
     await filters.getByRole("combobox", {name:"Filter by owner", exact:true}).selectOption({label:"marta"});
     await filters.getByRole("combobox", {name:"Filter by language", exact:true}).selectOption("en");
@@ -98,7 +98,7 @@ test("article list views, sorts, filters, pages and keeps readable rows at every
     await library.getByRole("searchbox", {name:"Search articles", exact:true}).fill("garden");
     await library.getByRole("button", {name:"Search", exact:true}).click();
     await waitTitles(["Garden Aster", "Garden Zinnia", "Garden Aster in English"]);
-    assert.equal(lists().at(-1), "GET /api/v1/content?page=1&per_page=20&type_key=post&q=garden");
+    assert.equal(lists().at(-1), `GET /api/v1/content?page=1&per_page=20&type_id=${id(1)}&q=garden`);
     await library.getByText("Search results for “garden”").waitFor();
     await library.getByRole("searchbox", {name:"Search articles", exact:true}).fill("no-such-title");
     await library.getByRole("button", {name:"Search", exact:true}).click();
@@ -226,4 +226,61 @@ test("ownership transfer previews the recipient and keeps skipped articles under
     assert.equal(await library.locator("tbody .ps-row-title").count(),2);
     assert.deepEqual(changes,articles.map(item=>["PUT",'"'+item.version+'"',andrii]));
   } finally {await browser.close();}
+});
+
+test("duplicate type keys disambiguate in list, menu and new drafts, and keys with dots stay selected", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://dup-types.localhost";
+  const corePage = {type_id:id(1), namespace:"core", key:"page", label:"Page"};
+  const cataloguePage = {type_id:id(2), namespace:"library", key:"page", label:"Catalogue page", settings:{plural_label:"Catalogue pages"}};
+  const dottedType = {type_id:id(3), namespace:"site", key:"custom.item", label:"Custom item"};
+  const state = {
+    requests:[],
+    types:[corePage, cataloguePage, dottedType],
+    session:librarySession({site_languages:{default:"en", locales:["en"]}}),
+    articles:[
+      {...article(10, "Built-in page", {day:4}), type_id:corePage.type_id, type_key:corePage.key},
+      {...article(11, "Catalogue entry", {day:5}), type_id:cataloguePage.type_id, type_key:cataloguePage.key},
+    ],
+  };
+  const errors = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US", viewport:{width:1440, height:1000}});
+    page.setDefaultTimeout(6000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+
+    // Opening an ambiguous short key in the list asks the reader to choose instead of mixing both types.
+    await page.goto(origin + "/admin/articles?type=page");
+    await page.getByText("More than one content type uses “page”. Choose a type to view its articles.").waitFor();
+    assert.equal(state.requests.some(line => line.startsWith("GET /api/v1/content?")), false);
+    await page.getByRole("link", {name:"Catalogue pages (library/page)", exact:true}).click();
+    await page.locator(".ps-article-library tbody .ps-row-title").filter({hasText:"Catalogue entry"}).waitFor();
+    assert.equal(await page.locator(".ps-article-library tbody .ps-row-title").count(), 1);
+    assert.ok(state.requests.some(line => line.includes(`GET /api/v1/content?page=1&per_page=20&type_id=${cataloguePage.type_id}`)));
+    assert.ok(state.requests.some(line => line.includes(`GET /api/v1/content/filters?type_id=${cataloguePage.type_id}`)));
+
+    // Opening Add new with an ambiguous short key asks the reader to choose; choosing library/page saves with its type_id.
+    await page.goto(origin + "/admin/articles/new?type=page");
+    await page.getByText("More than one content type uses “page”. Choose which type to create.").waitFor();
+    await page.getByRole("link", {name:"Catalogue page (library/page)", exact:true}).click();
+    await page.waitForFunction(expected => document.querySelector('select[aria-label="Content type"]')?.value === expected, cataloguePage.type_id);
+    await page.getByRole("textbox", {name:"Title", exact:true}).fill("Second catalogue entry");
+    await page.getByRole("button", {name:"Create draft", exact:true}).click();
+    await page.getByText("Draft created.").waitFor();
+    assert.equal(state.created.at(-1).type_id, cataloguePage.type_id);
+
+    // A type key containing a dot stays selected on direct navigation to /admin/articles/new?type=custom.item.
+    await page.goto(origin + "/admin/articles/new?type=custom.item");
+    await page.waitForFunction(expected => document.querySelector('select[aria-label="Content type"]')?.value === expected, dottedType.type_id);
+    await page.getByRole("textbox", {name:"Title", exact:true}).fill("Dotted item");
+    await page.getByRole("button", {name:"Create draft", exact:true}).click();
+    await page.getByText("Draft created.").waitFor();
+    assert.equal(state.created.at(-1).type_id, dottedType.type_id);
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
 });

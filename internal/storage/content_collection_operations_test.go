@@ -97,6 +97,45 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	if filters.Counts.All != 3 || filters.Counts.Mine != 2 || len(filters.Locales) != 1 || filters.Locales[0] != "en" {
 		t.Fatal("filter counts/choices ignored intersected scope")
 	}
+	// Duplicate keys across namespaces: type_key matches both while type_id selects only one type.
+	byKey := collection.Scope
+	byKey.TypeKey = "post"
+	if keyList, err := s.EditorialList(ctx, byKey, uuid.Nil, 101); err != nil || len(keyList) != 3 {
+		t.Fatalf("type_key list changed: %d %v", len(keyList), err)
+	}
+	for _, want := range []struct {
+		id    uuid.UUID
+		count int
+	}{{typeA, 2}, {typeB, 1}} {
+		byID := collection.Scope
+		byID.TypeID = want.id
+		listed, err := s.EditorialList(ctx, byID, uuid.Nil, 101)
+		if err != nil || len(listed) != want.count {
+			t.Fatalf("type_id EditorialList %s: %d %v", want.id, len(listed), err)
+		}
+		searched, err := s.SearchEditorial(ctx, byID, uuid.Nil, 101, "Garden")
+		if err != nil || len(searched) != want.count {
+			t.Fatalf("type_id SearchEditorial %s: %d %v", want.id, len(searched), err)
+		}
+		libPage, err := s.ContentLibrary(ctx, ContentLibraryQuery{Scope: byID, ActorID: collection.ActorID, Limit: 100})
+		if err != nil || libPage.Total != int64(want.count) || len(libPage.Items) != want.count {
+			t.Fatalf("type_id ContentLibrary %s: %d %v", want.id, libPage.Total, err)
+		}
+		libFilters, err := s.ContentLibraryFilters(ctx, byID, filtersProof.ActorID, filtersProof.CanPublish)
+		if err != nil || libFilters.Counts.All != int64(want.count) {
+			t.Fatalf("type_id ContentLibraryFilters %s: %+v %v", want.id, libFilters.Counts, err)
+		}
+		for _, item := range listed {
+			if item.TypeID != want.id {
+				t.Fatalf("type_id list returned wrong type %s", item.TypeID)
+			}
+		}
+		for _, item := range searched {
+			if item.TypeID != want.id {
+				t.Fatalf("type_id search returned wrong type %s", item.TypeID)
+			}
+		}
+	}
 	// A language-restricted owner remains restricted even with an unselected key policy.
 	reader := analyticsOperationSession(t, s, contractSite, "collection-reader", UserGrant{Role: agentRole(t, s, contractSite, "translator"), Locale: "uk"}, false)
 	scoped, err := s.PrepareContentCollection(ctx, OperationAuthority(reader), "listArticles")

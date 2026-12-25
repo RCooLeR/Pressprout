@@ -6,9 +6,9 @@ import {ContentList} from "./library/content-list";
 // unpublished drafts; site operators can also delete them permanently, after a confirmation that
 // names them (DELETE /api/v1/content/{id}, docs/publishing.md).
 export function Trash({context}: {context: DeskScreenContext}) {
-  const {session, types, location, articles} = context;
+  const {session, types, typesLoaded, location, articles} = context;
   return <main className="ps-main ps-trash" id="main">
-    <ContentList mode="trash" session={session} types={types} location={location} active revision={articles.trashRevision}
+    <ContentList mode="trash" session={session} types={types} typesLoaded={typesLoaded} location={location} active revision={articles.trashRevision}
       articleHref={articleHref} onChanged={articles.changed} onOpen={id => articles.open(id)}/>
   </main>;
 }

@@ -63,6 +63,7 @@ export function libraryRoutes(desk, state) {
       .map(other => ({content_id:other.content_id, locale:other.locale, title:other.title, state:stateOf(other)}))};
   };
   return async route => {
+    const activeTypes = state.types ?? types;
     const request = route.request(), url = new URL(request.url()), path = url.pathname, method = request.method();
     const reply = (json, status = 200) => route.fulfill({status, json});
     if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script></body></html>'});
@@ -71,17 +72,28 @@ export function libraryRoutes(desk, state) {
     state.requests.push(`${method} ${path}${url.search}`);
     const query = Object.fromEntries(url.searchParams);
     if (path === "/api/v1/session") return reply(state.session);
-    if (path === "/api/v1/types") return reply({items:types});
-    if (path.startsWith("/api/v1/types/")) return reply({version:1, definition:{...types.find(type => path.endsWith(type.type_id)), fields:[]}});
+    if (path === "/api/v1/types") return reply({items:activeTypes});
+    if (path.startsWith("/api/v1/types/")) return reply({version:1, definition:{...activeTypes.find(type => path.endsWith(type.type_id)), fields:[]}});
+    if (path === "/api/v1/content" && method === "POST") {
+      const body = request.postDataJSON();
+      const createdType = activeTypes.find(type => type.type_id === body.type_id);
+      const created = {content_id:id(500 + (state.created?.length ?? 0)), type_id:body.type_id, type_key:createdType?.key ?? "", locale:body.locale,
+        title:body.title, slug:body.slug, body:body.body, values:body.values ?? [], version:1, draft_revision:1, schema_version:1};
+      (state.created ??= []).push(body);
+      state.articles.push({...created, trashed:false, owner_id:state.session.user_id, author:state.session.username, modified_at:"2026-11-29T09:00:00Z", categories:[], term_ids:[], group:500});
+      return reply(created, 201);
+    }
     if (path === "/api/v1/content/filters") {
-      const active = state.articles.filter(item => !item.trashed && visible(item) && (!query.type_key || item.type_key === query.type_key) &&
+      const active = state.articles.filter(item => !item.trashed && visible(item) &&
+        (!query.type_id || item.type_id === query.type_id) && (!query.type_key || item.type_key === query.type_key) &&
         (!query.locale || item.locale === query.locale));
       const count = test => active.filter(test).length;
       return reply({
         counts:{all:active.length, mine:count(item => item.owner_id === state.session.user_id), published:count(item => stateOf(item) === "published"),
           drafts:count(item => stateOf(item) === "draft"), scheduled:count(item => stateOf(item) === "scheduled"),
           private:count(item => stateOf(item) === "private"),
-          ...(state.session.capabilities?.includes("publish") ? {trash:state.articles.filter(item => item.trashed && visible(item)).length} : {})},
+          ...(state.session.capabilities?.includes("publish") ? {trash:state.articles.filter(item => item.trashed && visible(item) &&
+            (!query.type_id || item.type_id === query.type_id) && (!query.type_key || item.type_key === query.type_key)).length} : {})},
         authors:[...new Map(active.map(item => [item.owner_id, {user_id:item.owner_id, username:item.author}])).values()]
           .sort((a, b) => a.username.localeCompare(b.username)),
         months:[...new Set(active.map(item => dateOf(item).slice(0, 7)))].sort().reverse(),
@@ -95,7 +107,8 @@ export function libraryRoutes(desk, state) {
       if (state.failNext) { state.failNext = false; return reply({title:"Temporarily unavailable."}, 503); }
       const trash = query.status === "trash";
       let rows = state.articles.filter(item => item.trashed === trash && visible(item) &&
-        (!query.type_key || item.type_key === query.type_key) && (!query.locale || item.locale === query.locale) &&
+        (!query.type_id || item.type_id === query.type_id) && (!query.type_key || item.type_key === query.type_key) &&
+        (!query.locale || item.locale === query.locale) &&
         (!query.author || item.owner_id === query.author) && (!query.category || item.term_ids.includes(query.category)) &&
         (!query.month || dateOf(item).startsWith(query.month)) && (!query.q || item.title.toLowerCase().includes(query.q.toLowerCase())) &&
         (trash || !query.status || (query.status === "mine" ? item.owner_id === state.session.user_id : query.status === "drafts" ?

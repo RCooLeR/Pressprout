@@ -25,6 +25,10 @@ func TestNativeContentLibraryQueryAndScope(t *testing.T) {
 		{"invalid author", "page=1&author=marta", false, 422}, {"invalid category", "page=1&category=" + uuid.Nil.String(), false, 422},
 		{"invalid month", "page=1&month=2026-13", false, 422}, {"unknown sort", "page=1&orderby=views", false, 422}, {"unknown direction", "page=1&order=up", false, 422},
 		{"bad type", "page=1&type_key=resource%00", false, 422},
+		{"type id", "page=1&locale=uk&type_id=" + uuid.NewString(), false, 200},
+		{"bad type id", "page=1&type_id=not-a-uuid", false, 422},
+		{"nil type id", "page=1&type_id=" + uuid.Nil.String(), false, 422},
+		{"repeated type id", "page=1&type_id=" + uuid.NewString() + "&type_id=" + uuid.NewString(), false, 422},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			q, err := ParseList(tc.query, tc.publish)
@@ -83,14 +87,19 @@ func TestNativeContentKeysetModesAndProblems(t *testing.T) {
 			t.Fatal("native keyset problem changed", tc.raw, err)
 		}
 	}
-	q, err := ParseList("limit=1000&q=&type_key=post&locale=EN", true)
-	if err != nil || q.Numbered || q.Limit != 100 || q.Locale != "en" || q.TypeKey != "post" {
+	typeID := uuid.New()
+	q, err := ParseList("limit=1000&q=&type_id="+typeID.String()+"&type_key=post&locale=EN", true)
+	if err != nil || q.Numbered || q.Limit != 100 || q.Locale != "en" || q.TypeKey != "post" || q.TypeID != typeID {
 		t.Fatal("native keyset normalization/clamp changed", q, err)
+	}
+	fq, err := ParseFilters("type_id=" + typeID.String() + "&locale=uk")
+	if err != nil || fq.TypeID != typeID || fq.Locale != "uk" {
+		t.Fatal("filter type_id changed", fq, err)
 	}
 	for _, tc := range []struct {
 		raw      string
 		category string
-	}{{"type_key=a&type_key=b", ""}, {"locale=%", "query"}} {
+	}{{"type_key=a&type_key=b", ""}, {"type_id=bad", ""}, {"type_id=" + uuid.Nil.String(), ""}, {"locale=%", "query"}} {
 		_, err := ParseFilters(tc.raw)
 		if tc.category != "" {
 			native, ok := errors.AsType[*QueryError](err)
@@ -109,7 +118,7 @@ func TestNativeContentListRejectsMalformedQueries(t *testing.T) {
 		raw      string
 		category string
 	}{{"q=%&locale=uk", "query"}, {"q=some;words&locale=uk", "query"}, {"q=field&q=notes", ""}, {"type_key=resource&type_key=article", ""},
-		{"type_key=", ""}, {"type_key=resource%00", ""}} {
+		{"type_key=", ""}, {"type_key=resource%00", ""}, {"type_id=", ""}, {"type_id=bad", ""}, {"type_id=" + uuid.Nil.String(), ""}, {"type_id=" + uuid.NewString() + "&type_id=" + uuid.NewString(), ""}} {
 		_, err := ParseList(tc.raw, false)
 		if tc.category == "" {
 			if !errors.Is(err, storage.ErrInvalid) {

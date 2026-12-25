@@ -1862,7 +1862,8 @@
     "Show more users": "عرض المزيد من المستخدمين",
     "Complete the pending review before changing the owner.": "أكمل المراجعة المعلقة قبل تغيير المالك.",
     "This account already owns the article.": "هذا الحساب يملك المقالة بالفعل.",
-    "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة."
+    "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر نوعاً لعرض مقالاته."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -7169,7 +7170,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر النوع الذي تريد إنشاءه."
   },
   "writing-guide-messages": {
     "Writing guides": "كتابة الإرشادات",

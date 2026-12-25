@@ -1766,7 +1766,8 @@
     "Show more users": "További felhasználók megjelenítése",
     "Complete the pending review before changing the owner.": "A tulajdonosváltás előtt fejezze be a függőben lévő ellenőrzést.",
     "This account already owns the article.": "Már ez a fiók a cikk tulajdonosa.",
-    "Check that the new owner can edit content in this language.": "Ellenőrizze, hogy az új tulajdonos szerkeszthet-e tartalmat ezen a nyelven."
+    "Check that the new owner can edit content in this language.": "Ellenőrizze, hogy az új tulajdonos szerkeszthet-e tartalmat ezen a nyelven.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válasszon egy típust a cikkei megtekintéséhez."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -7029,7 +7030,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válassza ki, melyik típust hozza létre."
   },
   "writing-guide-messages": {
     "Writing guides": "Írja útmutatók",

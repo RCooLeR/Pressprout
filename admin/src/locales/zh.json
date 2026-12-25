@@ -1837,7 +1837,8 @@
     "Show more users": "显示更多用户",
     "Complete the pending review before changing the owner.": "请先完成待处理的审核再更改所有者。",
     "This account already owns the article.": "此账号已是该文章的所有者。",
-    "Check that the new owner can edit content in this language.": "请确认新所有者可以编辑此语言的内容。"
+    "Check that the new owner can edit content in this language.": "请确认新所有者可以编辑此语言的内容。",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "有多个内容类型使用“{key}”。请选择一个类型以查看其文章。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
@@ -7089,7 +7090,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "有多个内容类型使用“{key}”。请选择要创建的类型。"
   },
   "writing-guide-messages": {
     "Writing guides": "写作指南",

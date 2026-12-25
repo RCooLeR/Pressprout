@@ -1842,7 +1842,8 @@
     "Show more users": "نمایش کاربران بیشتر",
     "Complete the pending review before changing the owner.": "پیش از تغییر مالک، بازبینی معلق را کامل کنید.",
     "This account already owns the article.": "این حساب از قبل مالک مقاله است.",
-    "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند."
+    "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. برای مشاهده مطالب آن، یک نوع انتخاب کنید."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -7105,7 +7106,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. انتخاب کنید کدام نوع ایجاد شود."
   },
   "writing-guide-messages": {
     "Writing guides": "نوشته های راهنما",

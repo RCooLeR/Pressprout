@@ -1847,7 +1847,8 @@
     "Show more users": "Arată mai mulți utilizatori",
     "Complete the pending review before changing the owner.": "Finalizează verificarea în așteptare înainte de a schimba proprietarul.",
     "This account already owns the article.": "Acest cont deține deja articolul.",
-    "Check that the new owner can edit content in this language.": "Verifică dacă noul proprietar poate edita conținut în această limbă."
+    "Check that the new owner can edit content in this language.": "Verifică dacă noul proprietar poate edita conținut în această limbă.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mai multe tipuri de conținut folosesc „{key}”. Alegeți un tip pentru a vedea articolele sale."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Șterge definitiv",
@@ -7121,7 +7122,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mai multe tipuri de conținut folosesc „{key}”. Alegeți ce tip să creați."
   },
   "writing-guide-messages": {
     "Writing guides": "Scrierea ghidurilor",

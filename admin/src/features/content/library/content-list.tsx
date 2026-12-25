@@ -30,6 +30,7 @@ import {QuickEdit} from "./quick-edit";
 import {PurgeDialog} from "../purge-dialog";
 import {trashMessages} from "../trash-messages";
 import {useTypeLabels} from "../../types/type-labels";
+import {resolveTypeQuery, typeDisambiguatedLabel, typeQueryValue} from "../../types/type-ref";
 
 // The article list in the WordPress list-table layout: status views with counts, search,
 // filters, sortable columns, row actions, quick edit, bulk actions and numbered pages, all kept
@@ -40,6 +41,7 @@ export interface ContentListProps {
   mode: "articles" | "trash";
   session: Session;
   types: ContentType[];
+  typesLoaded?: boolean;
   location: DeskLocation;
   /** False while another view covers the list (the editor); it then ignores address changes. */
   active: boolean;
@@ -50,7 +52,7 @@ export interface ContentListProps {
   currentID?: string;
   /** Called on returning to the list: true keeps the list as it was if nothing changed. */
   quietReturn?: () => boolean;
-  onNew?: (typeKey?: string) => void;
+  onNew?: (typeID?: string) => void;
   onReturn?: () => void;
   /** Articles moved to or from Trash. */
   onChanged: () => void;
@@ -79,7 +81,7 @@ const filterDraft = (query: LibraryQuery): FilterDraft =>
   ({type: query.type, lang: query.lang, category: query.category, author: query.author, month: query.month});
 
 export function ContentList(props: ContentListProps) {
-  const {mode, session, types, location, active, revision} = props;
+  const {mode, session, types, typesLoaded = true, location, active, revision} = props;
   const trash = mode === "trash";
   const t = useMessages(libraryMessages);
   const tv = useMessages(libraryViewMessages);
@@ -94,6 +96,11 @@ export function ContentList(props: ContentListProps) {
   const [shown, setShown] = useState(addressQuery);
   // While the editor covers the list, the address is the editor's: keep the list's own query.
   const query = active ? addressQuery : shown;
+  const resolvedType = useMemo(() => resolveTypeQuery(query.type, types), [query.type, types]);
+  const waitingForTypes = !!query.type && !typesLoaded;
+  const ambiguousType = !waitingForTypes && resolvedType.status === "ambiguous" ? resolvedType : undefined;
+  const matchedType = !waitingForTypes && resolvedType.status === "matched" ? resolvedType.type : undefined;
+  const resolvedTypeID = matchedType?.type_id;
   const [perPage, setPerPage] = useStoredPreference(perPageKey, parsePerPage, String);
   const lastPage = lastLibraryPage(perPage, session.max_library_offset);
   const [hidden, setHidden] = useStoredPreference(hiddenKey, parseHidden, serializeHidden);
@@ -129,7 +136,30 @@ export function ContentList(props: ContentListProps) {
       navigate(href({paged: lastPage}), {replace: true, force: true});
       return;
     }
-    const request = `${mode}?${libraryRequest(query, perPage)}`;
+    if (waitingForTypes) {
+      read.current?.abort();
+      setShown(query);
+      setSearchText(query.s);
+      setDraft(filterDraft(query));
+      setPending(true);
+      setProblem("");
+      return;
+    }
+    if (ambiguousType) {
+      read.current?.abort();
+      setShown(query);
+      setSearchText(query.s);
+      setDraft(filterDraft(query));
+      setEditing(undefined);
+      setBulkEditing(false);
+      setItems([]);
+      setTotal(0);
+      setProblem("");
+      setPending(false);
+      loaded.current = null;
+      return;
+    }
+    const request = `${mode}?${libraryRequest(query, perPage, resolvedTypeID)}`;
     const quiet = props.quietReturn?.() ?? false;
     const previous = loaded.current;
     if (quiet && previous && previous.request === request && previous.revision === revision && previous.reload === reload) return;
@@ -143,7 +173,7 @@ export function ContentList(props: ContentListProps) {
     setBulkEditing(false);
     setPending(true);
     setProblem("");
-    loadLibraryPage(query, perPage, controller.signal).then(page => {
+    loadLibraryPage(query, perPage, controller.signal, resolvedTypeID).then(page => {
       if (controller.signal.aborted) return;
       const last = Math.max(1, Math.ceil(page.total / perPage));
       if (!page.items.length && query.paged > last) {
@@ -162,11 +192,11 @@ export function ContentList(props: ContentListProps) {
       setProblem(errorText(error));
       setPending(false);
     });
-  }, [active, location.key, perPage, lastPage, revision, reload, mode]);
+  }, [active, location.key, perPage, lastPage, revision, reload, mode, waitingForTypes, resolvedTypeID, ambiguousType?.key]);
   useEffect(() => () => read.current?.abort(), []);
 
   // Counts and filter choices follow the type and language filters and every change.
-  const filterScope = `${filtersRequest(query)}|${revision}|${reload}`;
+  const filterScope = `${filtersRequest(query, resolvedTypeID)}|${revision}|${reload}|${waitingForTypes ? "wait" : ambiguousType ? "ambig" : "ok"}`;
   useEffect(() => {
     setLoadingMore(false);
     setFilterProblem("");
@@ -179,7 +209,7 @@ export function ContentList(props: ContentListProps) {
     setLoadingMore(true);
     setFilterProblem("");
     try {
-      const result = await loadLibraryFilters(query, controller.signal, filters);
+      const result = await loadLibraryFilters(query, controller.signal, filters, resolvedTypeID);
       if (!controller.signal.aborted) setFilters(result);
     } catch (error) {
       if (!controller.signal.aborted) setFilterProblem(errorText(error));
@@ -188,11 +218,16 @@ export function ContentList(props: ContentListProps) {
     }
   };
   useEffect(() => {
-    if (!active || filtersLoaded.current === filterScope) return;
+    if (!active || waitingForTypes || filtersLoaded.current === filterScope) return;
+    if (ambiguousType) {
+      filtersLoaded.current = null;
+      setFilters(noLibraryFilters);
+      return;
+    }
     filtersLoaded.current = null;
     setFilters(noLibraryFilters);
     const controller = new AbortController();
-    loadLibraryFilters(query, controller.signal).then(result => {
+    loadLibraryFilters(query, controller.signal, noLibraryFilters, resolvedTypeID).then(result => {
       if (controller.signal.aborted) return;
       setFilters(result);
       filtersLoaded.current = filterScope;
@@ -296,7 +331,8 @@ export function ContentList(props: ContentListProps) {
     new Intl.DateTimeFormat(locale, {month: "long", year: "numeric", timeZone: "UTC"}).format(new Date(`${month}-01T00:00:00Z`));
   // Owner, category and date choices come from active articles, so Trash offers type and language only.
   const filterControls = [
-    (types.length > 1 || draft.type) && select("type", t("Filter by type"), t("All types"), types.map(type => [type.key, typeLabels(type).plural])),
+    (types.length > 1 || draft.type) && select("type", t("Filter by type"), t("All types"),
+      types.map(type => [typeQueryValue(type, types), typeDisambiguatedLabel(typeLabels(type).plural, type, types)])),
     (filters.locales.length > 1 || draft.lang) && select("lang", t("Filter by language"), t("All languages"), filters.locales.map(value => [value, value])),
     !trash && (filters.categories.length > 0 || draft.category) && select("category", t("Filter by category"), t("All categories"),
       filters.categories.map(term => [term.term_id, categoryLabel(term.labels)])),
@@ -318,7 +354,7 @@ export function ContentList(props: ContentListProps) {
       ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
       ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
-  const activeType = !trash && query.type ? types.find(type => type.key === query.type) : undefined;
+  const activeType = !trash ? matchedType : undefined;
   const emptyMessage = trash ? t(filtered ? "No matching articles in Trash." : "Trash is empty.") :
     filtered ? t("No articles found.") : t("No articles yet.");
   const empty = <div className="ps-list-empty">
@@ -326,7 +362,7 @@ export function ContentList(props: ContentListProps) {
     <p>{emptyMessage}</p>
     {!trash && !filtered && <p className="ps-muted">{t(props.onNew ? "Use New article to write your first draft." : "No articles are available with your access.")}</p>}
     <div className="ps-actions">
-      {!trash && props.onNew && (!filtered || Boolean(activeType)) && <button type="button" className="ps-primary btn btn-primary" onClick={() => props.onNew?.(activeType?.key)}>
+      {!trash && props.onNew && (!filtered || Boolean(activeType)) && <button type="button" className="ps-primary btn btn-primary" onClick={() => props.onNew?.(activeType?.type_id)}>
         {activeType ? t("New {type}", {type: activeType.label}) : t("New article")}
       </button>}
       {filtered && libraryFiltered(query) && <a className="rc-button" href={libraryHref({...emptyLibraryQuery, status: query.status}, deskHref)}>{t("Clear filters")}</a>}
@@ -352,7 +388,7 @@ export function ContentList(props: ContentListProps) {
 
   return <section className={trash ? "ps-content-list ps-trash-list" : "ps-content-list ps-article-library"} aria-label={screenTitle}>
     <ScreenHeader title={screenTitle}
-      action={!trash && props.onNew ? {label: activeType ? typeLabels(activeType).addNew : t("New article"), onSelect: () => props.onNew?.(activeType?.key)} : undefined}
+      action={!trash && props.onNew && !ambiguousType ? {label: activeType ? typeLabels(activeType).addNew : t("New article"), onSelect: () => props.onNew?.(activeType?.type_id)} : undefined}
       actions={<>
         {props.onReturn && <button type="button" className="rc-button" onClick={props.onReturn}>{t("Return to editor")}</button>}
         {query.s && <span className="ps-list-subtitle">{t("Search results for “{query}”", {query: query.s})}{" "}
@@ -391,9 +427,17 @@ export function ContentList(props: ContentListProps) {
         </li>)}</ul>
       </Notice>}
     </ScreenHeader>
-    <p className="rc-visually-hidden" role="status">{pending || problem ? "" : items.length > 0 ? displayedArticleCount(locale, items.length) :
+    <p className="rc-visually-hidden" role="status">{pending || problem || ambiguousType ? "" : items.length > 0 ? displayedArticleCount(locale, items.length) :
       emptyMessage}</p>
-    <EditableListTable label={trash ? t("Trash") : t("Articles")} rows={items} rowKey={item => item.content_id}
+    {ambiguousType ? <Notice tone="warning">
+      <p>{t("More than one content type uses “{key}”. Choose a type to view its articles.", {key: ambiguousType.key})}</p>
+      <div className="ps-actions">
+        {ambiguousType.matches.map(match => <a key={match.type_id} className="rc-button"
+          href={href({type: typeQueryValue(match, types)})}>
+          {typeDisambiguatedLabel(typeLabels(match).plural, match, types)}
+        </a>)}
+      </div>
+    </Notice> : <EditableListTable label={trash ? t("Trash") : t("Articles")} rows={items} rowKey={item => item.content_id}
       rowLabel={item => articleTitle(item, t)} columns={columns} hiddenColumns={hidden} rowActions={rowActions}
       selection={bulkActions.length ? selection : undefined}
       sort={librarySort(query)} sortHref={sort => href({orderby: sort.key as LibraryQuery["orderby"], order: sort.direction})}
@@ -425,7 +469,7 @@ export function ContentList(props: ContentListProps) {
         bulkEditing && bulkEditing !== "transfer" && selectedItems.length > 0 ? <BulkEdit key={bulkEditing + selectedItems[0].locale} action={bulkEditing}
         onTag={tag => void run("tags", () => retagDrafts(selectedItems, tag, bulkEditing === "add-tag", session.max_terms_per_revision))} items={selectedItems} types={types} busy={busy}
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
-        onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>
+        onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>}
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}
   </section>;
 }

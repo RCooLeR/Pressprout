@@ -31,6 +31,8 @@ export interface DeskScreenContext {
   /** The path after the screen's own path for screens that match a prefix ("<id>" of articles/<id>). */
   rest: string;
   types: ContentType[];
+  /** False while the initial /types request is still in flight. */
+  typesLoaded?: boolean;
   reloadTypes: () => void;
   /** Unsaved changes on the screen: leaving asks first. */
   setDirty: (dirty: boolean) => void;

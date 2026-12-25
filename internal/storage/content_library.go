@@ -221,6 +221,10 @@ func (s *Store) siteLocation(ctx context.Context, site uuid.UUID) (*time.Locatio
 func (s *Store) libraryScope(scope EditorialScope, trashed bool) (string, []any) {
 	where := " WHERE i.site_id=? AND i.trashed=?"
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeID != uuid.Nil {
+		where += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		where += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)

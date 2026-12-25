@@ -1842,7 +1842,8 @@
     "Show more users": "Daha fazla kullanıcı göster",
     "Complete the pending review before changing the owner.": "Sahibi değiştirmeden önce bekleyen incelemeyi tamamlayın.",
     "This account already owns the article.": "Bu hesap zaten yazının sahibi.",
-    "Check that the new owner can edit content in this language.": "Yeni sahibin bu dilde içerik düzenleyebildiğinden emin olun."
+    "Check that the new owner can edit content in this language.": "Yeni sahibin bu dilde içerik düzenleyebildiğinden emin olun.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Makalelerini görmek için bir tür seçin."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -7105,7 +7106,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Hangi türü oluşturacağınızı seçin."
   },
   "writing-guide-messages": {
     "Writing guides": "yazan rehberler",

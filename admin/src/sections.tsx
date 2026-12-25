@@ -29,6 +29,11 @@ const screenMessages = defineMessages("sections#screen", [
 
 export const reusableSectionType = "reusable-section";
 
+/** True only for the built-in core/reusable-section type, not a custom type sharing the key. */
+export function isReusableSectionType(type: {key?: string; namespace?: string} | null | undefined): boolean {
+  return !!type && type.key === reusableSectionType && (type.namespace ?? "core") === "core";
+}
+
 export interface SectionPin {section_id: string; revision: number}
 interface SectionChoice {
   content_id: string; revision: number; title: string; approved: boolean;

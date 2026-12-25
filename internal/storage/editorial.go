@@ -10,10 +10,10 @@ import (
 
 // EditorialScope contains restrictions from the principal and collection filters.
 type EditorialScope struct {
-	SiteID, ContentID uuid.UUID
-	Locale            string
-	TypeKey           string
-	TypeNamespace     string // Optional qualifier for ArticleRedirectDestinations.
+	SiteID, ContentID, TypeID uuid.UUID
+	Locale                    string
+	TypeKey                   string
+	TypeNamespace             string // Optional qualifier for ArticleRedirectDestinations.
 }
 
 // ValidateEditorialTypeKey accepts the same key values as the type registry.
@@ -78,6 +78,10 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	page += ` AND (SELECT 1 FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		WHERE i.content_id=p.content_id AND i.site_id=p.site_id AND i.trashed=FALSE`
+	if scope.TypeID != uuid.Nil {
+		page += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		page += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
@@ -136,9 +140,14 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	}
 	// The site, lifecycle and ID index can stop as soon as it has the page.
 	// Verify the type and draft by their unique keys before taking that limit.
-	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?
-		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
+	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?`
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeID != uuid.Nil {
+		q += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
+	q += `
+		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
 	if scope.TypeKey != "" {
 		q += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)

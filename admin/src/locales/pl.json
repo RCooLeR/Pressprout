@@ -1267,7 +1267,8 @@
     "Show more users": "Pokaż więcej użytkowników",
     "Complete the pending review before changing the owner.": "Zakończ oczekującą recenzję przed zmianą właściciela.",
     "This account already owns the article.": "To konto jest już właścicielem artykułu.",
-    "Check that the new owner can edit content in this language.": "Sprawdź, czy nowy właściciel może edytować treści w tym języku."
+    "Check that the new owner can edit content in this language.": "Sprawdź, czy nowy właściciel może edytować treści w tym języku.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Więcej niż jeden typ treści używa „{key}”. Wybierz typ, aby zobaczyć jego artykuły."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Usuń trwale",
@@ -6049,7 +6050,8 @@
     "Aegrail Gate": "Aegrail Gate",
     "Webhooks": "Webhooki",
     "Audit log": "Dziennik audytu",
-    "Form builder": "Kreator formularzy"
+    "Form builder": "Kreator formularzy",
+    "More than one content type uses “{key}”. Choose which type to create.": "Więcej niż jeden typ treści używa „{key}”. Wybierz, który typ utworzyć."
   },
   "writing-guide-messages": {
     "Writing guides": "Wytyczne redakcyjne",

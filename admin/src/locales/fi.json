@@ -1766,7 +1766,8 @@
     "Show more users": "Näytä lisää käyttäjiä",
     "Complete the pending review before changing the owner.": "Viimeistele odottava tarkistus ennen omistajan vaihtamista.",
     "This account already owns the article.": "Tämä tili omistaa artikkelin jo.",
-    "Check that the new owner can edit content in this language.": "Tarkista, että uusi omistaja voi muokata sisältöä tällä kielellä."
+    "Check that the new owner can edit content in this language.": "Tarkista, että uusi omistaja voi muokata sisältöä tällä kielellä.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse tyyppi nähdäksesi sen artikkelit."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -7029,7 +7030,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse, minkä tyypin haluat luoda."
   },
   "writing-guide-messages": {
     "Writing guides": "Kirjoittaminen oppaita",

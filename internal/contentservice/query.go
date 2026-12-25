@@ -17,7 +17,10 @@ type QueryError struct {
 func (e *QueryError) Error() string                     { return e.Detail }
 func problem(status int, category, detail string) error { return &QueryError{status, category, detail} }
 
-type FiltersQuery struct{ TypeKey, Locale, FilterAfter string }
+type FiltersQuery struct {
+	TypeID                       uuid.UUID
+	TypeKey, Locale, FilterAfter string
+}
 type ListQuery struct {
 	FiltersQuery
 	Numbered      bool
@@ -64,6 +67,10 @@ func optionalID(values url.Values, name string) (uuid.UUID, bool) {
 func filters(values url.Values) (FiltersQuery, error) {
 	var q FiltersQuery
 	var ok bool
+	q.TypeID, ok = optionalID(values, "type_id")
+	if !ok {
+		return q, storage.ErrInvalid
+	}
 	q.TypeKey, ok = single(values, "type_key")
 	if !ok || (q.TypeKey != "" && storage.ValidateEditorialTypeKey(q.TypeKey) != nil) {
 		return q, storage.ErrInvalid
@@ -151,6 +158,16 @@ func ParseList(raw string, canPublish bool) (ListQuery, error) {
 		if storage.ValidateSearchQuery(result.Search) != nil {
 			return result, problem(422, "search-query", "Enter up to eight complete words within 256 UTF-8 bytes.")
 		}
+	}
+	if ids, present := values["type_id"]; present {
+		if len(ids) != 1 {
+			return result, storage.ErrInvalid
+		}
+		id, err := uuid.Parse(ids[0])
+		if err != nil || id == uuid.Nil {
+			return result, storage.ErrInvalid
+		}
+		result.TypeID = id
 	}
 	if keys, present := values["type_key"]; present {
 		if len(keys) != 1 || storage.ValidateEditorialTypeKey(keys[0]) != nil {

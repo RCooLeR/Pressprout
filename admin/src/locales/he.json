@@ -1847,7 +1847,8 @@
     "Show more users": "הצגת משתמשים נוספים",
     "Complete the pending review before changing the owner.": "יש להשלים את הבדיקה הממתינה לפני החלפת הבעלים.",
     "This account already owns the article.": "המאמר כבר בבעלות החשבון הזה.",
-    "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו."
+    "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו סוג כדי להציג את המאמרים שלו."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -7121,7 +7122,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו איזה סוג ליצור."
   },
   "writing-guide-messages": {
     "Writing guides": "כתיבת מדריכים",

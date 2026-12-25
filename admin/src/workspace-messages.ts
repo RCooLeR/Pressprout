@@ -68,6 +68,7 @@ export const workspaceMessages = defineMessages("workspace-messages", [
   "Could not load the article.",
   "Retry article",
   "Loading article…",
+  "More than one content type uses “{key}”. Choose which type to create.",
   "Leave without saving your changes?",
 ]);
 
