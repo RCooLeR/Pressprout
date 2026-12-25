@@ -357,25 +357,33 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
   };
   const remove = (id: string) => update(writeJSON(values.filter(v => !subtree(id).has(v.value_id)),true));
   /**
+   * Creates any pending enclosing groups, outermost first, so the first edit inside an empty group
+   * (typing, picking an image, clearing a list, or adding a row) creates its parent chain too.
+   */
+  const materializePending = (scope: FieldScope, base: Value[]): Value[] => {
+    const pending: Value[] = [];
+    for (let at: FieldScope | undefined = scope; at; at = at.outer) if (at.pending) pending.unshift(at.pending);
+    if (!pending.length) return base;
+    let next = base;
+    for (const entry of pending) {
+      const parent = entry.parent_value_id ?? root;
+      const siblings = next.filter(other => (other.parent_value_id ?? root) === parent);
+      const {ordered, ordinal} = appendPosition(next, siblings, siblings.filter(other => other.field_id === entry.field_id), siblings.at(-1));
+      next = [...ordered, {...entry, ordinal}];
+    }
+    return next;
+  };
+  /**
    * Adds a value to the document, after its siblings. Pending rows around it are created first,
    * outermost first, so typing into an empty group creates the group and the field together.
    */
   const insert = (scope: FieldScope, value: Value) => {
-    let next = values;
-    const created: Value[] = [];
-    const place = (entry: Value) => {
-      const parent = entry.parent_value_id ?? root;
-      const siblings = [...(children.get(parent) ?? []), ...created.filter(other => (other.parent_value_id ?? root) === parent)];
-      const {ordered, ordinal} = appendPosition(next, siblings, siblings.filter(other => other.field_id === entry.field_id), siblings.at(-1));
-      next = ordered;
-      created.push({...entry, ordinal});
-    };
-    const pending: Value[] = [];
-    for (let at: FieldScope | undefined = scope; at; at = at.outer) if (at.pending) pending.unshift(at.pending);
-    pending.forEach(place);
-    place(value);
-    if (next.length + created.length > maxFieldValues) return;
-    update(writeJSON([...next, ...created], true));
+    const base = materializePending(scope, values);
+    const parent = value.parent_value_id ?? root;
+    const siblings = base.filter(other => (other.parent_value_id ?? root) === parent);
+    const {ordered, ordinal} = appendPosition(base, siblings, siblings.filter(other => other.field_id === value.field_id), siblings.at(-1));
+    if (ordered.length + 1 > maxFieldValues) return;
+    update(writeJSON([...ordered, {...value, ordinal}], true));
   };
   /**
    * How a scalar control writes. An empty field gets its value with the first change; an optional
@@ -547,8 +555,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       else if (row.copyOf) created.push(...copyRow(row.copyOf, ordinal));
       else created.push(...newRow(f, scope, ordinal, row.layoutID ? fieldsByID.get(row.layoutID) : undefined));
     });
-    if (remaining.length + created.length > maxFieldValues) return;
-    update(writeJSON([...remaining.map(value => places.has(value.value_id) ? {...value, ordinal: places.get(value.value_id)} : value), ...created], true));
+    const base = created.length > 0 ? materializePending(scope, remaining) : remaining;
+    if (base.length + created.length > maxFieldValues) return;
+    update(writeJSON([...base.map(value => places.has(value.value_id) ? {...value, ordinal: places.get(value.value_id)} : value), ...created], true));
   };
   /**
    * The text that names a row: its summary sub-field, chosen per repeater or layout, or else the
@@ -592,6 +601,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const withPicks = (keep: Value[], picks: string[]) => {
       const removed = new Set(rows.filter(row => !keep.includes(row)).map(row => row.value_id));
       let next = values.filter(value => !removed.has(value.value_id));
+      if (picks.length > 0) next = materializePending(scope, next);
       let current = [...keep];
       const remainingSiblings = siblings.filter(sibling => !removed.has(sibling.value_id));
       for (const target of picks) {
@@ -638,7 +648,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const clearList = () => {
       const row = selected[0];
       if (!row) {
-        const {ordered, ordinal} = appendPosition(values, siblings, rows);
+        const base = materializePending(scope, values);
+        const {ordered, ordinal} = appendPosition(base, siblings, rows);
+        if (ordered.length + 1 > maxFieldValues) return;
         update(writeJSON([...ordered, {...startingValue(field, ordinal, scope.instance), state: "null", reference_value: undefined}], true));
         return;
       }
@@ -821,8 +833,10 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     }
     const canAdd = !rows.length || (f.kind === "container" && rows[0]?.state !== "null" && (!f.max_rows || populated < f.max_rows));
     const add = () => {
-      const {ordered,ordinal} = appendPosition(values,siblings,rows,siblings.at(-1));
+      const base = materializePending(scope, values);
+      const {ordered,ordinal} = appendPosition(base,siblings,rows,siblings.at(-1));
       const created = newRow(f, scope, ordinal);
+      if (ordered.length + created.length > maxFieldValues) return;
       if (f.kind === "reference" && f.reference_editor) {
         created[0].state = "null";
         delete created[0].reference_value;
