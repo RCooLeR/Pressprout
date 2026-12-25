@@ -141,9 +141,9 @@ async function searchReferences(kind: ReferenceEditor, term: string, cursor: str
   return {items: page.items.map(mediaOption), next: page.next};
 }
 
-export function ReferencePicker({kind, label, value, summary, disabled, required, autoOpen, loading, loadFailed, onChange, onCancel,
+export function ReferencePicker({kind, label, value, summary, disabled, required, removable, autoOpen, loading, loadFailed, onChange, onCancel,
   publishedOnly = false, articleFilter, selectedIDs, missingMessage, chooseLabel, imagePreview = false}: {
-  kind: ReferenceEditor; label: string; value: string; summary?: ReferenceOption; disabled: boolean; required?: boolean; autoOpen: boolean;
+  kind: ReferenceEditor; label: string; value: string; summary?: ReferenceOption; disabled: boolean; required?: boolean; removable?: boolean; autoOpen: boolean;
   loading: boolean; loadFailed: boolean; onChange: (id?: string, article?: ArticleSummary) => void; publishedOnly?: boolean;
   onCancel?: () => void;
   selectedIDs?: ReadonlySet<string>;
@@ -256,7 +256,7 @@ export function ReferencePicker({kind, label, value, summary, disabled, required
       requestAnimationFrame(() => input.current?.focus());
     }}>{chooseLabel ?? (value ? byKind("Replace article", "Replace image version", "Replace file version")
       : byKind("Choose article", "Choose image version", "Choose file version"))}</button>}
-    {!disabled && value && !required && <button type="button" onClick={() => {close(); setPicked(undefined); onChange();}}>
+    {!disabled && value && (!required || removable) && <button type="button" onClick={() => {close(); setPicked(undefined); onChange();}}>
       {byKind("Clear article", "Clear image version", "Clear file version")}
     </button>}
     </div>
