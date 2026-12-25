@@ -97,6 +97,10 @@ export function PublishBox(props: PublishBoxProps) {
         })}
       </>}
       {!article && <p className="ps-muted ps-publish-hint">{e("Save the draft to preview, schedule or publish it.")}</p>}
+      {!!article?.hidden_rich_text_fields?.length && <div className="ps-notice" role="alert">
+        <p>{t("Visitors will not see this text. It contains formatting that is not supported.")}</p>
+        <p className="ps-muted">{article.hidden_rich_text_fields.map(field => field.label || field.field_key).join(", ")}</p>
+      </div>}
       <div className="ps-publish-rows">
         <div className="ps-publish-row ps-publish-status">
           <span className="ps-publish-label">{t("Status")}</span>

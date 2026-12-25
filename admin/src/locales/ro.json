@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "După publicarea privată, setează o parolă pentru a le oferi cititorilor acces la articol.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Mai sunt de verificat din propunerea externă: {parts}. Dacă salvezi acum, aceste modificări nu vor mai fi disponibile. Salvează oricum sau anulează pentru a reveni la verificare.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Poți trimite doar câmpurile traduse. Verifică intrarea JSON a câmpului personalizat",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aici apar doar câmpurile traduse. Câmpurile copiate devin editabile după creare. Câmpurile partajate folosesc ediția sursă. Câmpurile excluse sunt omise."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aici apar doar câmpurile traduse. Câmpurile copiate devin editabile după creare. Câmpurile partajate folosesc ediția sursă. Câmpurile excluse sunt omise.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Vizitatorii nu vor vedea acest text. Conține formatare care nu este acceptată."
   },
   "article-module-actions": {
     "Module actions": "Modulul de acțiune",

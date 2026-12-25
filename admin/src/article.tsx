@@ -922,11 +922,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const termProps = {canCreate: can(session, "taxonomy"), locale: termLocale, value: draft.termIDs,
     disabled: !termLocale || !can(session, "content") || locked, limit: session.max_terms_per_revision, onBusy: setTermsBusy,
     change: (value: string) => set("termIDs", value)};
+  const hiddenRichFields = useMemo(() => new Set(article?.hidden_rich_text_fields?.map(field => field.value_id) ?? []), [article?.hidden_rich_text_fields]);
   const fieldBoxes: (ColumnBox & {position: FieldGroup["position"]})[] = groups.map((group, index) => ({id:fieldGroupBoxID(group),
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
     render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields} boxTitle={group.title} rowDesign={rowDesign}
+      fields={group.fields} boxTitle={group.title} rowDesign={rowDesign} hiddenRichFields={hiddenRichFields}
       document={draft.values} disabled={!can(session, "content") || locked} update={value=>set("values",value)}
       renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}

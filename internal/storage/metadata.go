@@ -47,6 +47,11 @@ type revisionReader interface {
 }
 
 func (s *Store) readRevision(ctx context.Context, q revisionReader, contentID, typeID uuid.UUID, revision int64) (Snapshot, error) {
+	snap, _, err := s.readRevisionWithSchema(ctx, q, contentID, typeID, revision)
+	return snap, err
+}
+
+func (s *Store) readRevisionWithSchema(ctx context.Context, q revisionReader, contentID, typeID uuid.UUID, revision int64) (Snapshot, []FieldDefinition, error) {
 	snap := Snapshot{ContentID: contentID, TypeID: typeID, Revision: revision}
 	var editor, group, edition, featuredImage uuid.NullUUID
 	var author uuid.NullUUID
@@ -63,10 +68,10 @@ func (s *Store) readRevision(ctx context.Context, q revisionReader, contentID, t
 		WHERE a.content_id=? AND a.revision=? AND a.type_id=?`), s.id(contentID), revision, s.id(typeID)).
 		Scan(&snap.SchemaVersion, &snap.Title, &snap.Slug, &snap.LayoutKey, &body, &fields, &editor, &snap.CreatedAt, &group, &edition, &hasTerms, &featuredImage, &author, &published, &overrides, &agent)
 	if err == sql.ErrNoRows {
-		return Snapshot{}, ErrNotFound
+		return Snapshot{}, nil, ErrNotFound
 	}
 	if err != nil {
-		return Snapshot{}, err
+		return Snapshot{}, nil, err
 	}
 	snap.EditorID = editor.UUID
 	snap.AgentName = agent.String
@@ -77,20 +82,21 @@ func (s *Store) readRevision(ctx context.Context, q revisionReader, contentID, t
 	snap.Attribution = storedWordPressAttribution(author, published)
 	snap.ModuleOverrides, err = decodeModuleOverrides(overrides)
 	if err != nil {
-		return Snapshot{}, err
+		return Snapshot{}, nil, err
 	}
-	snap.Values, err = s.decodeRevisionFields(ctx, q, typeID, snap.SchemaVersion, fields)
+	var defs []FieldDefinition
+	snap.Values, defs, err = s.decodeRevisionFieldsWithSchema(ctx, q, typeID, snap.SchemaVersion, fields)
 	if err != nil {
-		return Snapshot{}, err
+		return Snapshot{}, nil, err
 	}
 	snap.TermIDs = []uuid.UUID{}
 	if hasTerms {
 		snap.TermIDs, err = s.readRevisionTerms(ctx, q, contentID, revision)
 		if err != nil {
-			return Snapshot{}, err
+			return Snapshot{}, nil, err
 		}
 	}
-	return snap, nil
+	return snap, defs, nil
 }
 
 func uuidPointer(value uuid.NullUUID) *uuid.UUID {

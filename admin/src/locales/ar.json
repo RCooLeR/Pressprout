@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "بعد النشر الخاص، عيّن كلمة مرور للمنشور ليتمكن القراء من الوصول إليه.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ما زال عليك مراجعة هذه الأجزاء من المقترح الخارجي: {parts}. لن تتاح هذه التغييرات إذا حفظت الآن. احفظ على أي حال أو ألغِ للعودة إلى المراجعة.",
     "Only translated fields can be submitted. Check custom field JSON entry": "لا يمكن إرسال سوى الحقول المترجمة. تحقق من بيانات JSON للحقل المخصص",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "لن يرى الزوار هذا النص. يحتوي على تنسيق غير مدعوم."
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",

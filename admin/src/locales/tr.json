@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Özel olarak yayımladıktan sonra okurların erişebilmesi için bir yayın parolası belirleyin.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Dış öneride incelenmesi gereken bölümler: {parts}. Şimdi kaydederseniz bu değişikliklere artık erişemezsiniz. Yine de kaydedin veya incelemeye dönmek için iptal edin.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Yalnızca çevrilen alanlar gönderilebilir. Özel alanın JSON girdisini kontrol edin",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Burada yalnızca çevrilen alanlar görünür. Kopyalanan alanlar oluşturulduktan sonra düzenlenebilir. Paylaşılan alanlar kaynak sürümü kullanır. Hariç tutulan alanlar atlanır."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Burada yalnızca çevrilen alanlar görünür. Kopyalanan alanlar oluşturulduktan sonra düzenlenebilir. Paylaşılan alanlar kaynak sürümü kullanır. Hariç tutulan alanlar atlanır.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Ziyaretçiler bu metni görmeyecek. Desteklenmeyen biçimlendirme içeriyor."
   },
   "article-module-actions": {
     "Module actions": "Modül Etkinlikleri",

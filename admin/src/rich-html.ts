@@ -9,7 +9,7 @@ type HeadingTag = `h${HeadingLevel}`;
 type ListItem = {type: "listItem"; attrs: {wrapLabel: boolean}; content: [Paragraph, ...FlowBlock[]]};
 type FlowBlock =
   | Paragraph
-  | {type: "heading"; attrs: {level: HeadingLevel}; content?: RichTextRun[]}
+  | {type: "heading"; attrs: {level: HeadingLevel; id?: string}; content?: RichTextRun[]}
   | {type: "blockquote"; content: FlowBlock[]}
   | {type: "bulletList"; content: ListItem[]}
   | {type: "orderedList"; attrs: {start: number}; content: ListItem[]};
@@ -58,8 +58,15 @@ type FlowFrame = {
 };
 type Frame =
   | FlowFrame
-  | {kind: "text"; tag: "p" | HeadingTag}
+  | {kind: "text"; tag: "p" | HeadingTag; id?: string}
   | {kind: "list"; tag: "ul" | "ol"; start: number; items: ListItem[]};
+
+const headingAnchorPattern = /^[a-z][a-z0-9-]{0,63}$/;
+
+/** Matches Go's content.ValidDesignAnchor: lowercase letter + up to 63 letters/digits/hyphens, never a UUID. */
+export function validHeadingID(value: string): boolean {
+  return headingAnchorPattern.test(value) && !versionPattern.test(value);
+}
 
 export const richHTMLLimits = {maxSourceBytes: 256 * 1024, maxNodes: 8192, maxDepth: 32} as const;
 const {maxSourceBytes, maxNodes, maxDepth} = richHTMLLimits;
@@ -290,7 +297,8 @@ export function parseRichHTML(source: string, options: RichHTMLOptions = {}): Ri
             destination.blocks.push(paragraph());
           } else {
             const level = Number(parent.tag.slice(1)) as HeadingLevel;
-            destination.blocks.push(runs.length ? {type: "heading", attrs: {level}, content: runs} : {type: "heading", attrs: {level}});
+            const attrs: {level: HeadingLevel; id?: string} = parent.id ? {level, id: parent.id} : {level};
+            destination.blocks.push(runs.length ? {type: "heading", attrs, content: runs} : {type: "heading", attrs});
             runs = [];
             nodes++;
           }
@@ -323,8 +331,14 @@ export function parseRichHTML(source: string, options: RichHTMLOptions = {}): Ri
           }
           frames.push({kind: "list", tag, start: start || 0, items: []});
         } else {
-          if (hasAttrs) return;
-          if (tag === "blockquote") frames.push(flow(tag));
+          if (hasAttrs) {
+            if (!headingTag(tag) || tag === "h1") return;
+            const [[, attr, doubleQuoted, singleQuoted, unquoted], extra] = attrSource.matchAll(attributePattern);
+            if (attr.toLowerCase() !== "id" || extra) return;
+            const id = readAttribute(doubleQuoted ?? singleQuoted ?? unquoted);
+            if (!validHeadingID(id)) return;
+            frames.push({kind: "text", tag, id});
+          } else if (tag === "blockquote") frames.push(flow(tag));
           else if (tag === "p" || headingTag(tag)) frames.push({kind: "text", tag});
         }
       }
@@ -435,7 +449,8 @@ function formatBlocks(blocks: RichHTMLBlock[]): string {
         return "<p>" + formatRuns(node.content) + "</p>";
       case "heading": {
         const tag: HeadingTag = "h" + node.attrs.level as HeadingTag;
-        return "<" + tag + ">" + formatRuns(node.content) + "</" + tag + ">";
+        const id = node.attrs.level >= 2 && node.attrs.id && validHeadingID(node.attrs.id) ? ' id="' + node.attrs.id + '"' : "";
+        return "<" + tag + id + ">" + formatRuns(node.content) + "</" + tag + ">";
       }
       case "blockquote":
         return "<blockquote>" + formatBlocks(node.content) + "</blockquote>";

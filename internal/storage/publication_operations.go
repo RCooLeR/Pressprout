@@ -15,11 +15,13 @@ type PublicationAccess struct {
 	Schema  int64
 }
 type PublicationOperationResult struct {
-	Access   PublicationAccess
-	Snapshot Snapshot
-	EventID  uuid.UUID
-	Revision int64
-	Outcome  string
+	Access         PublicationAccess
+	Snapshot       Snapshot
+	RetainedFields []FieldDefinition
+	ActiveFields   []FieldDefinition
+	EventID        uuid.UUID
+	Revision       int64
+	Outcome        string
 }
 type WithdrawalSchedule struct {
 	DraftScheduleGeneration *int64 `json:"draft_schedule_generation"`
@@ -171,9 +173,16 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		if transition.typeID != access.Status.TypeID || transition.locale != access.Status.Locale || transition.schemaVersion != access.Schema {
 			return ErrConflict
 		}
-		snap, err := s.readRevision(ctx, tx, in.ContentID, transition.typeID, transition.draftRevision)
+		snap, retained, err := s.readRevisionWithSchema(ctx, tx, in.ContentID, transition.typeID, transition.draftRevision)
 		if err != nil {
 			return err
+		}
+		active := retained
+		if snap.SchemaVersion != transition.schemaVersion {
+			active, err = s.retainedSchema(ctx, tx, transition.typeID, transition.schemaVersion)
+			if err != nil {
+				return err
+			}
 		}
 		current, err := s.contentStatus(ctx, tx, a.SiteID, in.ContentID)
 		if err != nil {
@@ -244,7 +253,7 @@ func (s *Store) WritePublicationOperation(ctx context.Context, a OperationAuthor
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
-		result = PublicationOperationResult{Access: access, Snapshot: snap, EventID: event, Revision: revision, Outcome: outcome}
+		result = PublicationOperationResult{Access: access, Snapshot: snap, RetainedFields: retained, ActiveFields: active, EventID: event, Revision: revision, Outcome: outcome}
 		return nil
 	})
 	if err != nil {

@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Setelah menerbitkan secara privat, tetapkan kata sandi publikasi agar pembaca dapat mengaksesnya.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Bagian usulan eksternal yang masih perlu ditinjau: {parts}. Jika disimpan sekarang, perubahan ini tidak lagi tersedia. Tetap simpan atau batalkan untuk kembali meninjau.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Hanya bidang terjemahan yang dapat dikirim. Periksa entri JSON bidang kustom",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hanya bidang terjemahan yang muncul di sini. Bidang yang disalin dapat diedit setelah dibuat. Bidang bersama menggunakan edisi sumber. Bidang yang dikecualikan diabaikan."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hanya bidang terjemahan yang muncul di sini. Bidang yang disalin dapat diedit setelah dibuat. Bidang bersama menggunakan edisi sumber. Bidang yang dikecualikan diabaikan.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Pengunjung tidak akan melihat teks ini. Teks ini berisi pemformatan yang tidak didukung."
   },
   "article-module-actions": {
     "Module actions": "Modul kegiatan",

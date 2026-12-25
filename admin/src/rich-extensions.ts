@@ -3,6 +3,7 @@ import {Fragment, Slice, type Node as ProseMirrorNode} from "@tiptap/pm/model";
 import {liftListItem, sinkListItem, splitListItem} from "@tiptap/pm/schema-list";
 import {Plugin} from "@tiptap/pm/state";
 import {readRichTextLink, renderedRichTextLink} from "./rich-document";
+import {validHeadingID} from "./rich-html";
 
 const Paragraph = Node.create({
   name: "paragraph",
@@ -104,9 +105,20 @@ const Heading = Node.create({
   group: "block",
   content: "inline*",
   defining: true,
-  addAttributes: () => ({level: {default: 1, rendered: false}}),
+  addAttributes: () => ({
+    level: {default: 1, rendered: false},
+    id: {
+      default: undefined,
+      parseHTML: element => {
+        if (element.tagName === "H1") return undefined;
+        const value = element.getAttribute("id") ?? "";
+        return validHeadingID(value) ? value : undefined;
+      },
+      renderHTML: ({level, id}) => level >= 2 && typeof id === "string" && validHeadingID(id) ? {id} : {},
+    },
+  }),
   parseHTML: () => headingLevels.map(level => ({tag: `h${level}`, attrs: {level}})),
-  renderHTML: ({node}) => [`h${node.attrs.level}`, 0],
+  renderHTML: ({node, HTMLAttributes}) => [`h${node.attrs.level}`, HTMLAttributes, 0],
 });
 
 const BlockQuote = Node.create({

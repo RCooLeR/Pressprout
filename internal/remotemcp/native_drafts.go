@@ -26,6 +26,9 @@ func (s *Server) articleSummary(ctx context.Context, current storage.EditorialDr
 		"etag": strongDraftTag(current.Status.Version), "can_edit": current.CanEdit,
 		"summary": map[string]any{"content_id": current.Status.ContentID, "title": current.Snapshot.Title, "slug": current.Snapshot.Slug, "version": current.Status.Version, "draft_revision": current.Snapshot.Revision},
 	}
+	if hidden := editorialservice.HiddenRichTextFields(current.RetainedFields, current.ActiveFields, current.Snapshot.Values); len(hidden) > 0 {
+		data["hidden_rich_text_fields"] = hidden
+	}
 	out, err := jsonResult(data)
 	if err != nil || s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
 		if saved {

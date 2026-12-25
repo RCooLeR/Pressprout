@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Nakon privatne objave postavite lozinku objave kako biste čitateljima omogućili pristup.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Iz vanjskog prijedloga još treba pregledati: {parts}. Nakon spremanja te promjene više neće biti dostupne. Ipak spremite ili odustanite za povratak na pregled.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Možete poslati samo polja koja se prevode. Provjerite JSON zapis prilagođenih polja",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Ovdje se prikazuju samo polja koja se prevode. Kopirana polja možete uređivati nakon izrade. Dijeljena polja koriste izvorno izdanje. Izuzeta polja se preskaču."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Ovdje se prikazuju samo polja koja se prevode. Kopirana polja možete uređivati nakon izrade. Dijeljena polja koriste izvorno izdanje. Izuzeta polja se preskaču.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Posjetitelji neće vidjeti ovaj tekst. Sadrži oblikovanje koje nije podržano."
   },
   "article-module-actions": {
     "Module actions": "Modularne akcije",

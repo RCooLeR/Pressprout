@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "לאחר פרסום פרטי, יש להגדיר סיסמה לפרסום כדי לאפשר לקוראים גישה.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "חלקים שעדיין דורשים בדיקה בהצעה החיצונית: {parts}. שמירה כעת תהפוך את השינויים האלה ללא זמינים. אפשר לשמור בכל זאת או לבטל כדי לחזור לבדיקה.",
     "Only translated fields can be submitted. Check custom field JSON entry": "ניתן לשלוח רק שדות מתורגמים. יש לבדוק את קלט ה־JSON בשדה המותאם",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "המבקרים לא יראו את הטקסט הזה. הוא מכיל עיצוב שאינו נתמך."
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",

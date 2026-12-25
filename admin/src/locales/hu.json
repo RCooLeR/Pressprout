@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Privát közzététel után állítson be jelszót, hogy az olvasók hozzáférjenek a cikkhez.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "A külső javaslatból még ellenőrizendő: {parts}. Mentés után ezek a módosítások már nem érhetők el. Mentse így is, vagy szakítsa meg a mentést az ellenőrzés folytatásához.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Csak fordítandó mezők küldhetők be. Ellenőrizze az egyéni mezők JSON-bejegyzését",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Csak a fordítandó mezők láthatók. A másolt mezők létrehozás után szerkeszthetők. A megosztott mezők a forráskiadást használják. A kizárt mezők kimaradnak."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Csak a fordítandó mezők láthatók. A másolt mezők létrehozás után szerkeszthetők. A megosztott mezők a forráskiadást használják. A kizárt mezők kimaradnak.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "A látogatók nem fogják látni ezt a szöveget. Nem támogatott formázást tartalmaz."
   },
   "article-module-actions": {
     "Module actions": "Modulok tevékenységek",

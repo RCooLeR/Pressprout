@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "非公開で公開した後、読者が閲覧できるように公開用パスワードを設定してください。",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "外部提案の未確認部分は {parts} です。今保存すると、これらの変更は利用できなくなります。そのまま保存するか、キャンセルして確認に戻ってください。",
     "Only translated fields can be submitted. Check custom field JSON entry": "翻訳対象のフィールドのみ送信できます。カスタムフィールドの JSON 入力を確認してください",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ここには翻訳対象のフィールドのみ表示されます。コピーしたフィールドは作成後に編集できます。共有フィールドは元の版の値を使い、除外フィールドは省略されます。"
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ここには翻訳対象のフィールドのみ表示されます。コピーしたフィールドは作成後に編集できます。共有フィールドは元の版の値を使い、除外フィールドは省略されます。",
+    "Visitors will not see this text. It contains formatting that is not supported.": "訪問者にはこのテキストは表示されません。サポートされていない書式が含まれています。"
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",

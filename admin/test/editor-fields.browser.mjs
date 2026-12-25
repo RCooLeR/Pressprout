@@ -72,7 +72,14 @@ function serve(context, state, session) {
         const changes = request.postDataJSON();
         state.writes.push(changes);
         state.article = {...state.article, ...changes, version:state.article.version + 1, draft_revision:state.article.draft_revision + 1};
+        if (state.onSave) state.article = state.onSave(state.article, changes);
       }
+      return reply(state.article);
+    }
+    if (state.article && path === `/api/v1/content/${state.article.content_id}/publication` && method === "POST") {
+      const pub = request.postDataJSON();
+      state.publications = [...(state.publications ?? []), pub];
+      state.article = {...state.article, version:state.article.version + 1, published_revision:pub.revision, path:pub.path, visibility:pub.visibility};
       return reply(state.article);
     }
     if (path === "/api/v1/media/selections" || path === "/api/v1/media/selections/summaries") return reply({items:state.media});
@@ -289,5 +296,57 @@ test("the builder edits a content type's field groups and field instructions", {
     await button("Save schema").click();
     await waitUntil(page, () => state.schemaWrites.length === 2);
     assert.equal(Object.hasOwn(state.schemaWrites[1].fields[1], "group"), false);
+  } finally {await browser.close();}
+});
+
+test("hidden public rich text notice appears at the field and Publish box, allows publishing, and clears after fixing", {timeout:60_000}, async () => {
+  const contentID = id(4);
+  const introFieldID = id(41);
+  const introValID = id(401);
+  const notice = "Visitors will not see this text. It contains formatting that is not supported.";
+  const state = {
+    writes:[], schemaWrites:[], preferenceWrites:[], thumbnails:[], previews:[], media:[], publications:[],
+    preferences:{version:0, preferences:{}},
+    schema:{version:1, definition:{...book, site_id:id(9), fields:[
+      {id:introFieldID, key:"intro", label:"Introduction", kind:"text", text_editor:"html_source", public:true},
+    ]}},
+    article:{content_id:contentID, type_id:book.type_id, type_key:"book", locale:"en", title:"Atlas notes", slug:"atlas-notes",
+      version:1, draft_revision:1, generation:1, schema_version:1, term_ids:[], featured_image_version_id:null,
+      body:{format:"pressprout.blocks", version:1, blocks:[]},
+      values:[{value_id:introValID, field_id:introFieldID, state:"scalar", kind:"text", text_value:'<p class="hidden">Secret</p>'}],
+      hidden_rich_text_fields:[{value_id:introValID, field_id:introFieldID, field_key:"intro", label:"Introduction"}]},
+    onSave(article) {
+      const val = article.values.find(v => v.value_id === introValID);
+      const hidden = typeof val?.text_value === "string" && val.text_value.includes('class=');
+      return {...article, hidden_rich_text_fields: hidden ? [{value_id:introValID, field_id:introFieldID, field_key:"intro", label:"Introduction"}] : undefined};
+    },
+  };
+  await desk();
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
+    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8),
+      capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
+      public_origin:"https://books.example"});
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+    // Notice appears in both the Custom fields box and the Publish box.
+    const alerts = page.getByText(notice, {exact:true});
+    await alerts.first().waitFor();
+    assert.equal(await alerts.count(), 2, "notice should show at both the field and the Publish box");
+
+    // Publishing remains possible while the notice is shown.
+    const publishBox = page.locator("#publication-box");
+    await publishBox.getByLabel("Path", {exact:true}).fill("/en/atlas-notes");
+    await publishBox.getByRole("button", {name:"Publish", exact:true}).click();
+    await waitUntil(page, () => state.publications.length === 1);
+
+    // Fix the HTML source and save: both notices disappear.
+    await page.getByLabel("Introduction · HTML source", {exact:true}).fill('<h3 id="details">Details</h3><p>Visible</p>');
+    await publishBox.getByRole("button", {name:"Save draft", exact:true}).click();
+    await waitUntil(page, () => state.writes.length === 1);
+    await waitUntil(page, async () => await alerts.count() === 0);
+    assert.equal(await alerts.count(), 0);
   } finally {await browser.close();}
 });

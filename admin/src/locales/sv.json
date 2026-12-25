@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Ange ett lösenord för publikationen efter privat publicering för att ge läsarna åtkomst.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Kvar att granska i det externa förslaget: {parts}. Om du sparar nu går ändringarna förlorade. Spara ändå eller avbryt för att återgå till granskningen.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Endast översatta fält kan skickas in. Kontrollera JSON-posten för det anpassade fältet",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Här visas bara översatta fält. Kopierade fält kan redigeras efter att de skapats. Delade fält använder källutgåvan. Undantagna fält utelämnas."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Här visas bara översatta fält. Kopierade fält kan redigeras efter att de skapats. Delade fält använder källutgåvan. Undantagna fält utelämnas.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Besökare kommer inte att se den här texten. Den innehåller formatering som inte stöds."
   },
   "article-module-actions": {
     "Module actions": "Modulåtgärder",

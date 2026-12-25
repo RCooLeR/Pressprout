@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "私密发布后，请设置发布密码，以便读者访问。",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "外部提案中尚待审核的部分为 {parts}。现在保存将无法再使用这些更改。继续保存，或取消以返回审核。",
     "Only translated fields can be submitted. Check custom field JSON entry": "只能提交可翻译字段。请检查自定义字段的 JSON 输入",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "此处仅显示可翻译字段。复制的字段在创建后可编辑。共享字段使用源版本的值。已排除的字段将被省略。"
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "此处仅显示可翻译字段。复制的字段在创建后可编辑。共享字段使用源版本的值。已排除的字段将被省略。",
+    "Visitors will not see this text. It contains formatting that is not supported.": "访客将看不到这段文本。其中包含不受支持的格式。"
   },
   "article-module-actions": {
     "Module actions": "模块行动",

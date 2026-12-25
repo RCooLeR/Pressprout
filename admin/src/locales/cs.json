@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Po soukromém zveřejnění nastavte heslo publikace, aby k ní měli čtenáři přístup.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "V externím návrhu zbývá zkontrolovat: {parts}. Po uložení už tyto změny nebudou dostupné. Přesto uložte, nebo akci zrušte a vraťte se ke kontrole.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Lze odeslat pouze překládaná pole. Zkontrolujte položku JSON vlastních polí",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Zde se zobrazují pouze překládaná pole. Zkopírovaná pole lze upravit po vytvoření. Sdílená pole používají zdrojové vydání. Vyloučená pole se vynechají."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Zde se zobrazují pouze překládaná pole. Zkopírovaná pole lze upravit po vytvoření. Sdílená pole používají zdrojové vydání. Vyloučená pole se vynechají.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Návštěvníci tento text neuvidí. Obsahuje formátování, které není podporováno."
   },
   "article-module-actions": {
     "Module actions": "Modulární akce",

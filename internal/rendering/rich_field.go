@@ -51,8 +51,9 @@ var (
 	richBlockPrefix = regexp.MustCompile(`(?i)^</?(?:p|h[1-6]|ol|ul|li|blockquote)[\t\n\f\r />]`)
 	listPrefix      = regexp.MustCompile(`(?i)^<(?:ol|ul)[\t\n\f\r />]`)
 	richShortcode   = regexp.MustCompile(`(?i)\[/?[a-z0-9_][\w-]*(?:[\s/\]]|$)`)
-	blankSourceLine = regexp.MustCompile(`\n(?:[\t\f ]*\n)+`)
-	fieldLinkAttr   = regexp.MustCompile(`(?i)^[\t\n\f ]+(?:href|target|rel)[\t\n\f ]*=[\t\n\f ]*(?:"[^"]*"|'[^']*'|[^\t\n\f "'<>]+)`)
+	blankSourceLine   = regexp.MustCompile(`\n(?:[\t\f ]*\n)+`)
+	fieldLinkAttr     = regexp.MustCompile(`(?i)^[\t\n\f ]+(?:href|target|rel)[\t\n\f ]*=[\t\n\f ]*(?:"[^"]*"|'[^']*'|[^\t\n\f "'<>]+)`)
+	fieldHeadingIDTag = regexp.MustCompile(`(?i)^<h[2-6][\t\n\f ]+id[\t\n\f ]*=[\t\n\f ]*(?:"[^"]*"|'[^']*'|[^\t\n\f "'<>]+)[\t\n\f ]*>$`)
 )
 
 type fieldTag struct {
@@ -183,6 +184,9 @@ func renderRichHTML(source string) template.HTML {
 		if tag == atom.A && (!hasAttrs || !validFieldLinkSyntax(source[start:offset])) {
 			return ""
 		}
+		if hasAttrs && (tag == atom.H2 || tag == atom.H3 || tag == atom.H4 || tag == atom.H5 || tag == atom.H6) && !fieldHeadingIDTag.MatchString(source[start:offset]) {
+			return ""
+		}
 		name, attrs, ok := fieldElement(tag, parent.source, stack, z, hasAttrs)
 		if !ok || kind == nethtml.SelfClosingTagToken && tag != atom.Br {
 			return ""
@@ -253,21 +257,34 @@ func fieldElement(tag, parent atom.Atom, stack []fieldTag, z *nethtml.Tokenizer,
 		}
 	} else if hasAttrs {
 		key, value, more := z.TagAttr()
-		if more || tag != atom.Ol || string(key) != "start" {
+		if more {
 			return "", "", false
 		}
-		start, err := strconv.ParseInt(string(value), 10, 32)
-		if err != nil {
+		switch {
+		case tag == atom.Ol && string(key) == "start":
+			start, err := strconv.ParseInt(string(value), 10, 32)
+			if err != nil {
+				return "", "", false
+			}
+			attrs = ` start="` + strconv.FormatInt(start, 10) + `"`
+		case (tag == atom.H2 || tag == atom.H3 || tag == atom.H4 || tag == atom.H5 || tag == atom.H6) && string(key) == "id":
+			id := string(value)
+			if !article.ValidDesignAnchor(id) {
+				return "", "", false
+			}
+			attrs = ` id="` + id + `"`
+		default:
 			return "", "", false
 		}
-		attrs = ` start="` + strconv.FormatInt(start, 10) + `"`
 	}
 	switch tag {
 	case atom.Li:
 		return "li", "", parent == atom.Ul || parent == atom.Ol
 	case atom.Ol:
 		return "ol", attrs, blockParent
-	case atom.P, atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6, atom.Blockquote, atom.Ul:
+	case atom.H2, atom.H3, atom.H4, atom.H5, atom.H6:
+		return tag.String(), attrs, blockParent
+	case atom.P, atom.H1, atom.Blockquote, atom.Ul:
 		return tag.String(), "", blockParent
 	}
 	if !fieldAllowsText(parent) {

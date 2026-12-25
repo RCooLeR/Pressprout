@@ -13,6 +13,7 @@ import {CodeField} from "./code-field";
 import {ColorField} from "./color-field";
 import {InstantField} from "./instant-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {articleMessages} from "./article-messages";
 import {fieldCount, fieldMessages, fieldNoun, fillFieldMessage} from "./custom-field-messages";
 import {fieldRoot as root, parseFieldValues} from "./field-values";
 import {InputGroup, SegmentedControl, Switch} from "@rcooler/react-admin";
@@ -295,7 +296,7 @@ function Missing({message}: {message: string}) {
     ref={control => control?.setCustomValidity(message)}/>;
 }
 
-export function FieldsEditor({fields, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, rowDesign, boxTitle, session: givenSession}: {
+export function FieldsEditor({fields, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, rowDesign, boxTitle, hiddenRichFields, session: givenSession}: {
   fields: Field[];
   /** The title of the box around these fields, so a field with the same name does not repeat it. */
   boxTitle?: string;
@@ -304,6 +305,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
   focusAnchor?: string;
   /** Design settings of flexible content modules, when the active theme offers a design scale. */
   rowDesign?: DesignControl;
+  /** Value IDs of public rich text fields whose saved HTML is suppressed by PublicFieldHTML. */
+  hiddenRichFields?: ReadonlySet<string>;
   /** Image, file and gallery fields use the media picker with a session; the article desk supplies it. */
   session?: Session;
 }) {
@@ -311,6 +314,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
   const session = givenSession ?? deskSession;
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(fieldMessages);
+  const articleT = useMessages(articleMessages);
   const [newReferenceOccurrence, setNewReferenceOccurrence] = useState<{scope: string; id: string}>();
   const helpBase = useId();
   // An empty field keeps one identity while it is drawn, so its control keeps the focus when the
@@ -458,8 +462,12 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       locale={locale} disabled={disabled} update={change}/></>;
     if (f.kind === "text" && f.text_editor === "color") return <ColorField label={label} value={String(v.text_value ?? "")}
       required={!!f.required} disabled={disabled} update={change}/>;
-    if (f.kind === "text" && f.text_editor === "html_source") return own(<RichHTMLField key={referenceScope}
-      label={label} source={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change} />);
+    if (f.kind === "text" && f.text_editor === "html_source") return own(<>
+      <RichHTMLField key={referenceScope} label={label} source={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change} />
+      {hiddenRichFields?.has(v.value_id) && <p className="ps-notice" role="alert">
+        {articleT("Visitors will not see this text. It contains formatting that is not supported.")}
+      </p>}
+    </>);
     if (f.kind === "text" && f.text_editor === "code") return <>{head}
       <CodeField label={label} value={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change}/></>;
     if (f.kind === "text" && f.text_editor) return <>{head}
