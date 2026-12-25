@@ -31,12 +31,13 @@ interface Page<T> {items: T[]; next?: string}
 const endpoint = "/taxonomy/terms";
 const pageSize = "100";
 
-/** Every term of a taxonomy in a language, with counts. */
-export async function loadTerms(kind: string, locale: string, signal?: AbortSignal): Promise<Term[]> {
+/** Every term of a taxonomy in a language (optionally scoped to a garden), with counts. */
+export async function loadTerms(kind: string, locale: string, signal?: AbortSignal, gardenKey?: string): Promise<Term[]> {
   const items: Term[] = [];
   let after = "";
   do {
     const query = new URLSearchParams({locale, kind, limit: pageSize, counts: "1"});
+    if (gardenKey && gardenKey !== "all") query.set("garden", gardenKey);
     if (after) query.set("after", after);
     const page = await api<Page<Term>>(`${endpoint}?${query}`, "GET", undefined, undefined, signal);
     items.push(...page.items);
@@ -66,6 +67,7 @@ export function encodeSlug(slug: string, label: string) {
 
 export interface SaveTermInput {
   termID?: string;
+  gardenID?: string;
   kind: string;
   locale: string;
   label: string;
@@ -80,6 +82,7 @@ export interface SaveTermInput {
 export function saveTerm(input: SaveTermInput): Promise<Term> {
   const body: Record<string, unknown> = {kind: input.kind, locale: input.locale, label: input.label.trim(), slug: encodeSlug(input.slug, input.label)};
   if (input.termID) body.term_id = input.termID;
+  if (input.gardenID) body.garden_id = input.gardenID;
   if (input.description !== undefined) body.description = input.description;
   if (input.parentID !== undefined) body.parent_id = input.parentID;
   if (input.expected?.parent_id) body.expected_state = input.expected;
@@ -146,8 +149,9 @@ export interface SiteLanguages {
   locales: string[];
 }
 
-export async function loadSiteLanguages(signal?: AbortSignal): Promise<SiteLanguages> {
-  const reading = await api<{default_locale: string; locales: {locale: string}[]}>("/site/reading", "GET", undefined, undefined, signal);
+export async function loadSiteLanguages(signal?: AbortSignal, gardenKey?: string): Promise<SiteLanguages> {
+  const qs = gardenKey && gardenKey !== "all" ? `?garden=${encodeURIComponent(gardenKey)}` : "";
+  const reading = await api<{default_locale: string; locales: {locale: string}[]}>(`/site/reading${qs}`, "GET", undefined, undefined, signal);
   const locales = reading.locales.map(entry => entry.locale);
   return {defaultLocale: reading.default_locale, locales: [reading.default_locale, ...locales.filter(locale => locale !== reading.default_locale)]};
 }

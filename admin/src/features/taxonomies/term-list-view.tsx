@@ -16,6 +16,7 @@ import {TermQuickEdit} from "./term-quick-edit";
 import {archivePath, languageName, termArticlesHref, termEditHref, termListHref} from "./taxonomies";
 import type {TaxonomyDescriptor} from "./taxonomies";
 import {taxonomiesMessages, taxonomyTexts} from "./taxonomies-messages";
+import {gardensMessages} from "../settings/gardens-messages";
 import {LanguageTabs, ScreenNotices} from "./taxonomy-screen-parts";
 import type {ScreenNotice} from "./taxonomy-screen-parts";
 import type {TermLibrary} from "./use-term-library";
@@ -26,7 +27,7 @@ const optionalColumns = ["description", "slug", "languages", "count"] as const;
 // The taxonomy screen in the familiar two-pane layout: the add form on the left, the terms of
 // the shown language on the right with search, sorting, pages, bulk delete, quick edit and row
 // actions. Search, sorting and the page live in the address.
-export function TermListView({taxonomy, locale, siteLocales, library, location, notices, onNotices, onDirty, onBusy, publicOrigin}: {
+export function TermListView({taxonomy, locale, siteLocales, library, location, notices, onNotices, onDirty, onBusy, publicOrigin, gardenID, gardenName}: {
   taxonomy: TaxonomyDescriptor;
   locale: string;
   siteLocales: readonly string[];
@@ -37,8 +38,11 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   publicOrigin: string;
+  gardenID?: string;
+  gardenName?: string;
 }) {
   const t = useMessages(taxonomiesMessages);
+  const tg = useMessages(gardensMessages);
   const labels = useAdminPatternLabels();
   const texts = taxonomyTexts[taxonomy.key];
   const language = languageName(locale);
@@ -166,6 +170,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
       }}}/>}>
       <LanguageTabs label={t("Term language")} locales={siteLocales.includes(locale) ? siteLocales : [...siteLocales, locale]} current={locale}
         hrefFor={other => termListHref(taxonomy, {locale: other})}/>
+      {gardenName && <Notice tone="info"><p>{tg("Viewing categories and tags for garden: {name}", {name: gardenName})}</p></Notice>}
       <ScreenNotices notices={notices} location={location} dismissLabel={labels.dismiss} onDismiss={notice => onNotices(notices.filter(item => item !== notice))}/>
       {library.problem && <Notice tone="error">
         <p>{t("Could not load the terms.")} <span lang="en">{library.problem}</span></p>
@@ -173,7 +178,7 @@ export function TermListView({taxonomy, locale, siteLocales, library, location, 
       </Notice>}
     </ScreenHeader>
     <div className="ps-terms-layout">
-      <AddTermForm key={locale} taxonomy={taxonomy} locale={locale} otherLocales={others} terms={terms ?? []} onDirty={setAddDirty} onBusy={setChildBusy}
+      <AddTermForm key={`${gardenID ?? ""}:${locale}`} gardenID={gardenID} taxonomy={taxonomy} locale={locale} otherLocales={others} terms={terms ?? []} onDirty={setAddDirty} onBusy={setChildBusy}
         onAdded={(_term, failed) => {
           const next: ScreenNotice[] = [{tone: "success", text: t(texts.added), at: location.href}];
           if (failed.length) next.push({tone: "warning", text: t("Some translations were not added: {languages}.", {languages: failed.join(", ")}), at: location.href});

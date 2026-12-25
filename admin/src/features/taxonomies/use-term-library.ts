@@ -4,16 +4,16 @@ import {loadSiteLanguages, loadTerms, loadTranslations} from "./term-api";
 import type {SiteLanguages, Term} from "./term-api";
 
 /** The languages readers can choose, from the reading settings. */
-export function useSiteLanguages() {
+export function useSiteLanguages(gardenKey?: string) {
   const [languages, setLanguages] = useState<SiteLanguages>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
     setProblem("");
-    loadSiteLanguages(request.signal).then(setLanguages, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
+    loadSiteLanguages(request.signal, gardenKey).then(setLanguages, error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt, gardenKey]);
   const retry = useCallback(() => setAttempt(previous => previous + 1), []);
   return {languages, problem, retry};
 }
@@ -29,7 +29,7 @@ export interface TermLibrary {
 }
 
 /** One taxonomy's terms in each of the given languages, loaded together. */
-export function useTermLibrary(kind: string, locales: readonly string[]): TermLibrary {
+export function useTermLibrary(kind: string, locales: readonly string[], gardenKey?: string): TermLibrary {
   const key = locales.join(" ");
   const [byLocale, setByLocale] = useState<ReadonlyMap<string, Term[]>>(() => new Map());
   const [pending, setPending] = useState(true);
@@ -40,12 +40,12 @@ export function useTermLibrary(kind: string, locales: readonly string[]): TermLi
     const request = new AbortController();
     setPending(true);
     setProblem("");
-    Promise.all(key.split(" ").map(async locale => [locale, await loadTerms(kind, locale, request.signal)] as const))
+    Promise.all(key.split(" ").map(async locale => [locale, await loadTerms(kind, locale, request.signal, gardenKey)] as const))
       .then(entries => { if (!request.signal.aborted) setByLocale(new Map(entries)); },
         error => { if (!request.signal.aborted) setProblem(errorText(error)); })
       .finally(() => { if (!request.signal.aborted) setPending(false); });
     return () => request.abort();
-  }, [kind, key, revision]);
+  }, [kind, key, revision, gardenKey]);
   const reload = useCallback(() => setRevision(previous => previous + 1), []);
   const all = useMemo(() => {
     const seen = new Map<string, Term>();

@@ -93,6 +93,7 @@ type ContentLibraryItem struct {
 	ScheduleAction     string               `json:"schedule_action,omitempty"`
 	Categories         []LibraryTerm        `json:"categories"`
 	Translations       []LibraryTranslation `json:"translations"`
+	TranslationGroupID uuid.UUID            `json:"translation_group_id,omitzero"`
 
 	translationGroup uuid.UUID
 }
@@ -359,6 +360,7 @@ func (s *Store) ContentLibrary(ctx context.Context, q ContentLibraryQuery) (Cont
 			&item.ModifiedAt, &published, &due, &action, &item.ScheduleGeneration, &item.translationGroup); err != nil {
 			return page, err
 		}
+		item.TranslationGroupID = item.translationGroup
 		item.LastPath = lastPath.String
 		item.LastPathTaken = lastPathTaken != 0
 		item.ModifiedAt = item.ModifiedAt.UTC()

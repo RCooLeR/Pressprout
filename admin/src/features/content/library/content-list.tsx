@@ -10,6 +10,7 @@ import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
 import type {DeskLocation} from "../../../desk/router";
 import {resolveActiveGarden} from "../../../desk/garden-switcher";
+import {GardenMoveDialog} from "../../settings/garden-move-dialog";
 import {gardensMessages} from "../../settings/gardens-messages";
 import {siteLanguagesForGarden} from "../../settings/permalinks";
 import {displayedArticleCount, workspaceMessages} from "../../../workspace-messages";
@@ -122,6 +123,8 @@ export function ContentList(props: ContentListProps) {
   const [editing, setEditing] = useState<string>();
   const [bulkEditing, setBulkEditing] = useState<false | "transfer" | "edit" | "add-tag" | "remove-tag">(false);
   const [purging, setPurging] = useState<LibraryItem[]>();
+  const [movingItems, setMovingItems] = useState<LibraryItem[]>();
+  const [moveNotice, setMoveNotice] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
   const [reload, setReload] = useState(0);
@@ -276,6 +279,7 @@ export function ContentList(props: ContentListProps) {
     if (action === "restore") void run("restore", () => restoreArticles(selectedItems));
     else if (action === "purge") { if (selectedItems.length) setPurging(selectedItems); }
     else if (action === "trash") trashSome(selectedItems);
+    else if (action === "move-garden") { if (selectedItems.length) { setEditing(undefined); setBulkEditing(false); setMovingItems(selectedItems); } }
     else if (action === "transfer" || action === "edit" || action === "add-tag" || action === "remove-tag") { setEditing(undefined); setBulkEditing(action); }
   };
   const paths = {types, timeZone: session.site_dates?.time_zone, defaultLocale: session.site_languages?.default ?? "en"};
@@ -305,6 +309,10 @@ export function ContentList(props: ContentListProps) {
       ariaLabel: can(session, "content") ? t("Edit “{title}”", {title}) : undefined}];
     if (can(session, "content")) actions.push({key: "quick", label: t("Quick edit"), ariaLabel: t("Quick edit “{title}”", {title}), disabled: busy,
       onSelect: () => { setBulkEditing(false); setOutcome(undefined); setEditing(item.content_id); }});
+    if (gardenState.multiGarden && can(session, "content") && item.translation_group_id) actions.push({
+      key: "move-garden", label: tg("Move to garden"), disabled: busy,
+      onSelect: () => { setBulkEditing(false); setEditing(undefined); setMovingItems([item]); },
+    });
     if (can(session, "publish")) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
     const live = publicArticleURL(item, session.public_origin, siteLanguagesForGarden(session, item.garden_id));
@@ -360,6 +368,7 @@ export function ContentList(props: ContentListProps) {
       ...(can(session, "settings") ? [{value: "purge", label: tt("Delete permanently")}] : [])] :
     [...(can(session, "publish") ? [{value: "edit", label: t("Edit status")}, {value: "trash", label: t("Move to Trash")}] : []),
       ...(can(session, "users") ? [{value: "transfer", label: t("Transfer ownership")}] : []),
+      ...(gardenState.multiGarden && can(session, "content") ? [{value: "move-garden", label: tg("Move to garden")}] : []),
       ...(can(session, "content") ? [{value: "add-tag", label: t("Add tag to drafts")}, {value: "remove-tag", label: t("Remove tag from drafts")}] : [])];
   const filtered = libraryFiltered(query) || (!trash && query.status !== "");
   const activeType = !trash ? matchedType : undefined;
@@ -416,6 +425,7 @@ export function ContentList(props: ContentListProps) {
           if (query.paged > 1) navigate(href({paged: 1}), {replace: true});
         }}}/>}>
       {props.notice}
+      {moveNotice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setMoveNotice("")}><p>{moveNotice}</p></Notice>}
       {!pending && total > lastPage * perPage && <Notice tone="warning">
         <p>{displayedArticleCount(locale, lastPage * perPage)} / {new Intl.NumberFormat(locale).format(total)}</p>
         {filterBar && <button type="button" className="rc-button" onClick={() => filterBarRef.current?.querySelector("select")?.focus()}>{t("Filter articles")}</button>}
@@ -482,5 +492,23 @@ export function ContentList(props: ContentListProps) {
         onRemove={id => { const next = new Set(selection.selected); next.delete(id); selection.onChange(next); }}
         onCancel={() => setBulkEditing(false)} onApply={applyStatus}/> : undefined}/>}
     {purging && <PurgeDialog items={purging} busy={busy} onConfirm={confirmPurge} onCancel={() => setPurging(undefined)}/>}
+    {movingItems && movingItems.length > 0 && (
+      <GardenMoveDialog
+        session={session}
+        mode="articles"
+        groupIDs={movingItems.map(item => item.translation_group_id).filter((id): id is string => Boolean(id))}
+        sourceGardenID={new Set(movingItems.map(i => i.garden_id).filter(Boolean)).size === 1 ? movingItems[0].garden_id : undefined}
+        onCancel={() => setMovingItems(undefined)}
+        onMoved={({movedGroups, movedItems, targetGarden}) => {
+          setMovingItems(undefined);
+          selection.clear();
+          setMoveNotice(tg("Moved {groups} article group(s) ({items} edition(s)) to {garden}.", {
+            groups: movedGroups, items: movedItems, garden: targetGarden.name,
+          }));
+          setReload(value => value + 1);
+          props.onChanged();
+        }}
+      />
+    )}
   </section>;
 }

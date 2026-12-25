@@ -52,3 +52,82 @@ export const deleteGarden = (id: string, expectedVersion: number) =>
 
 export const deleteGardenFormerAddress = (id: string, fullAddress: string) =>
   api<null>(`/gardens/${encodeURIComponent(id)}/former-addresses?address=${encodeURIComponent(fullAddress)}`, "DELETE");
+
+export interface GardenMoveBlocker {
+  code: string;
+  message: string;
+  translation_group_id?: string;
+  content_id?: string;
+  locale?: string;
+  proposed_path?: string;
+}
+
+export interface GardenMoveItemPreview {
+  translation_group_id: string;
+  content_id: string;
+  type_id: string;
+  source_garden_id: string;
+  locale: string;
+  title: string;
+  version: number;
+  trashed?: boolean;
+  published: boolean;
+  current_path?: string;
+  current_public_url?: string;
+  target_path?: string;
+  target_public_url?: string;
+  has_schedule?: boolean;
+  has_password?: boolean;
+  path_conflict?: boolean;
+}
+
+export interface GardenMovePreview {
+  target_garden_id: string;
+  can_move: boolean;
+  tree_version: number;
+  moved_groups: number;
+  published_count: number;
+  detached_from_tree: number;
+  attached_to_tree: number;
+  blockers: GardenMoveBlocker[];
+  items: GardenMoveItemPreview[];
+}
+
+export interface GardenMoveRequest {
+  translation_group_ids?: string[];
+  branch_root_group_id?: string;
+  attach_to_tree?: boolean;
+  target_parent_group_id?: string;
+  path_overrides?: Record<string, string>;
+  expected_tree_version?: number;
+  expected_versions?: Record<string, number>;
+}
+
+export interface GardenMoveResult {
+  target_garden_id: string;
+  moved_groups: number;
+  moved_items: number;
+  republished_items: number;
+  updated_schedules: number;
+  updated_passwords: number;
+  tree_version: number;
+}
+
+export const GARDEN_MOVE_BATCH_SIZE = 50;
+
+export function chunkGroupIDs(ids: readonly string[], batchSize = GARDEN_MOVE_BATCH_SIZE): string[][] {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const size = Math.max(1, Math.min(200, batchSize));
+  const out: string[][] = [];
+  for (let i = 0; i < unique.length; i += size) {
+    out.push(unique.slice(i, i + size));
+  }
+  return out;
+}
+
+export const previewGardenMove = (targetGardenID: string, input: GardenMoveRequest, signal?: AbortSignal) =>
+  api<GardenMovePreview>(`/gardens/${encodeURIComponent(targetGardenID)}/move/preview`, "POST", input, undefined, signal);
+
+export const moveContentToGarden = (targetGardenID: string, input: GardenMoveRequest) =>
+  api<GardenMoveResult>(`/gardens/${encodeURIComponent(targetGardenID)}/move`, "POST", input);

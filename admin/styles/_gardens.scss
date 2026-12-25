@@ -62,3 +62,68 @@
 .ps-gardens-actions {
   white-space: nowrap;
 }
+
+.ps-garden-move-dialog {
+  margin-top: 1rem;
+}
+
+.ps-garden-move-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 14rem;
+  }
+}
+
+.ps-garden-move-items {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ps-garden-move-item {
+  border: 1px solid var(--rc-border, #dcdcde);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+
+  &.is-conflict {
+    border-color: var(--rc-warning, #dba617);
+  }
+}
+
+.ps-garden-move-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ps-garden-move-paths {
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.ps-garden-move-override {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  max-width: 28rem;
+}
+
+.ps-garden-badge {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  background: var(--rc-surface-subtle, #f0f0f1);
+}

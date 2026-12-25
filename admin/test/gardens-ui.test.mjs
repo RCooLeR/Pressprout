@@ -9,6 +9,24 @@ const {outputFiles} = await build({
 });
 const permalinks = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
+const {outputFiles: gardensApiOut} = await build({
+  entryPoints: [fileURLToPath(new URL("../src/features/settings/gardens-api.ts", import.meta.url))],
+  bundle: true, platform: "node", format: "esm", write: false,
+});
+const gardensApi = await import(`data:text/javascript;base64,${Buffer.from(gardensApiOut[0].text).toString("base64")}`);
+
+test("chunkGroupIDs deduplicates and splits large garden move batches", () => {
+  const {chunkGroupIDs} = gardensApi;
+  assert.deepEqual(chunkGroupIDs([]), []);
+  assert.deepEqual(chunkGroupIDs(["g1", "", "g1", "g2", "g3"], 2), [["g1", "g2"], ["g3"]]);
+  const many = Array.from({length: 120}, (_, i) => `g-${i}`);
+  const batches = chunkGroupIDs(many, 50);
+  assert.equal(batches.length, 3);
+  assert.equal(batches[0].length, 50);
+  assert.equal(batches[1].length, 50);
+  assert.equal(batches[2].length, 20);
+});
+
 test("publicPathDisplay formats multi-garden paths in all styles with language codes and trailing slash", () => {
   const {publicPathDisplay, siteLanguagesForGarden} = permalinks;
 
