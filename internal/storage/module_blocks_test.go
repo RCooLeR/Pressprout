@@ -83,9 +83,9 @@ func TestPublicModuleBlocksContract(t *testing.T) {
 			t.Fatalf("public module SQL = %+v (%d calls); want %+v", calls, trace.SQLCalls, wantCalls)
 		}
 	}
-	articles := map[uuid.UUID]ModuleBlockTarget{visible.ContentID: {Title: "article", Path: "/en/caf%C3%A9", TypeKey: "article"}}
+	articles := map[uuid.UUID]ModuleBlockTarget{visible.ContentID: {Title: "article", Path: "/en/caf%C3%A9/", TypeKey: "article"}}
 	packageCalls := map[string]int{"public_module_block_packages": 2}
-	bothCalls := map[string]int{"public_module_block_packages": 2, "public_module_block_targets": 2}
+	bothCalls := map[string]int{"public_module_block_packages": 2, "public_module_block_targets": 2, "language_layout": 1}
 	read(nil, nil, nil, nil)
 	read(owners, nil, nil, packageCalls)
 	must(store.SetModulePackageEnabled(ctx, first, true, nil, nil))
@@ -98,7 +98,7 @@ func TestPublicModuleBlocksContract(t *testing.T) {
 	must(err)
 	read(owners, packages, articles, bothCalls)
 	publish(contractSite, contractHost, draft, "/en/moved", "public")
-	articles[visible.ContentID] = ModuleBlockTarget{Title: "Changed title", Path: "/en/moved", TypeKey: "article"}
+	articles[visible.ContentID] = ModuleBlockTarget{Title: "Changed title", Path: "/en/moved/", TypeKey: "article"}
 	read(owners, packages, articles, bothCalls)
 	_, err = store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: draft.ContentID,
 		ActorID: contractActor, ExpectedVersion: draft.Version + 1})

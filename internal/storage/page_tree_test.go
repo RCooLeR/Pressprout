@@ -254,19 +254,19 @@ func TestPageTreeContract(t *testing.T) {
 	}
 	if page.PageTree == nil || len(page.PageTree.Ancestors) != 2 || page.PageTree.Ancestors[0].Title != "Home" || len(page.PageTree.Siblings) != 2 ||
 		page.PageTree.Siblings[1].Title != "Methodology" || !page.PageTree.Siblings[1].Current || page.PageTree.Siblings[0].Current ||
-		!page.PageTree.Ancestors[1].Active || page.PageTree.Ancestors[1].URL != "/hcr" {
+		!page.PageTree.Ancestors[1].Active || page.PageTree.Ancestors[1].URL != "/hcr/" {
 		t.Fatalf("tree neighbourhood = %+v", page.PageTree)
 	}
-	if page.SiteSection == nil || page.SiteSection.Title != "Methodology" || page.SiteSection.URL != "/hcr/method" || len(page.SiteSection.Pages) != 0 {
+	if page.SiteSection == nil || page.SiteSection.Title != "Methodology" || page.SiteSection.URL != "/hcr/method/" || len(page.SiteSection.Pages) != 0 {
 		t.Fatalf("nested section view = %+v", page.SiteSection)
 	}
 	faqGate, page := read("/hcr/faq")
 	if page.SiteSection == nil || page.SiteSection.Key != "hcr" || page.SiteSection.Title != "Highly Cited Researchers" || len(page.SiteSection.Pages) != 2 ||
-		len(page.SiteSection.Menu) != 2 || page.SiteSection.Menu[1].URL != "/hcr/method" || !page.SiteSection.Pages[0].Current {
+		len(page.SiteSection.Menu) != 2 || page.SiteSection.Menu[1].URL != "/hcr/method/" || !page.SiteSection.Pages[0].Current {
 		t.Fatalf("section pages and tree menu = %+v", page.SiteSection)
 	}
 	gate, page = read("/researchers/jane")
-	if gate.Section.Key != "hcr" || gate.Section.PageTree || page.PageTree != nil || page.SiteSection == nil || page.SiteSection.URL != "/hcr" {
+	if gate.Section.Key != "hcr" || gate.Section.PageTree || page.PageTree != nil || page.SiteSection == nil || page.SiteSection.URL != "/hcr/" {
 		t.Fatalf("claimed type placement = %+v, %+v", gate.Section, page.SiteSection)
 	}
 	gate, page = read("/uk/hcr")

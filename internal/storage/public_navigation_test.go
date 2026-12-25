@@ -71,7 +71,7 @@ func TestPublicHeadlessNavigationContract(t *testing.T) {
 	must(err)
 	published, err := read("en", "primary")
 	must(err)
-	if len(published.Links) != 2 || published.Links[1].URL != content.TaxonomyArchivePath("en", "category", "news") || published.Links[1].TermID != term.ID.String() || len(published.Links[1].Children) != 1 || published.Links[1].Children[0].URL != "/en/visible" {
+	if len(published.Links) != 2 || published.Links[1].URL != content.TaxonomyArchivePath("en", "category", "news") || published.Links[1].TermID != term.ID.String() || len(published.Links[1].Children) != 1 || published.Links[1].Children[0].URL != "/en/visible/" {
 		t.Fatal("published target missing")
 	}
 	must(store.Unpublish(ctx, PublicationChange{SiteID: contractSite, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: 2}))

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
@@ -65,9 +66,15 @@ func (s *Store) PublicModuleBlocks(ctx context.Context, site, host uuid.UUID, lo
 	if len(packages) == 0 {
 		return packages, articles, nil
 	}
-	for batch := range slices.Chunk(slices.Collect(maps.Keys(uniqueTargets)), moduleBlockBatchSize) {
-		if err := s.publicModuleBlockTargets(ctx, tx, site, host, locale, batch, articles); err != nil {
+	if len(uniqueTargets) > 0 {
+		policy, err := s.addressPolicy(ctx, tx, site, host)
+		if err != nil {
 			return nil, nil, err
+		}
+		for batch := range slices.Chunk(slices.Collect(maps.Keys(uniqueTargets)), moduleBlockBatchSize) {
+			if err := s.publicModuleBlockTargets(ctx, tx, site, host, locale, policy, batch, articles); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -101,11 +108,7 @@ func (s *Store) publicModuleBlockPackages(ctx context.Context, tx *sql.Tx, owner
 	return rows.Err()
 }
 
-func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, targets []uuid.UUID, articles map[uuid.UUID]ModuleBlockTarget) error {
-	policy, err := s.addressPolicy(ctx, tx, site, host)
-	if err != nil {
-		return err
-	}
+func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, policy address.Policy, targets []uuid.UUID, articles map[uuid.UUID]ModuleBlockTarget) error {
 	query := `SELECT p.content_id,p.title,p.canonical_path,t.api_key FROM published_items p` + publicArticleTargetJoins + `
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision` +
 		publicArticleTargetPredicate + strings.Repeat("?,", len(targets)-1) + "?)"
