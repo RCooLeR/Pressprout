@@ -9,6 +9,7 @@ import (
 
 type TaxonomyWriteInput struct {
 	ID            uuid.UUID                         `json:"term_id,omitempty"`
+	GardenID      uuid.UUID                         `json:"garden_id,omitempty"`
 	Kind          string                            `json:"kind"`
 	Locale        string                            `json:"locale"`
 	Label         string                            `json:"label"`
@@ -32,7 +33,7 @@ func (i TaxonomyWriteInput) Storage() (storage.TaxonomyTermInput, error) {
 		}
 		parent = &v
 	}
-	return storage.TaxonomyTermInput{TermID: i.ID, Kind: i.Kind, Locale: i.Locale, Label: i.Label, Slug: i.Slug, Description: i.Description, ParentID: parent, Expected: i.Expected}, nil
+	return storage.TaxonomyTermInput{TermID: i.ID, GardenID: i.GardenID, Kind: i.Kind, Locale: i.Locale, Label: i.Label, Slug: i.Slug, Description: i.Description, ParentID: parent, Expected: i.Expected}, nil
 }
 func (s Service) WriteTaxonomy(ctx context.Context, a storage.OperationAuthority, i TaxonomyWriteInput, strong bool) (storage.OperationTaxonomyResult, error) {
 	if strong && (i.ID == uuid.Nil || i.ExpectedState == nil || i.Expected != nil) {

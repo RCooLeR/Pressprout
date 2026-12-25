@@ -12,6 +12,7 @@ import (
 )
 
 type TaxonomyQuery struct {
+	GardenID     uuid.UUID
 	Locale, Kind string
 	After        uuid.UUID
 	Limit        int
@@ -36,7 +37,7 @@ func ParseTaxonomyQuery(raw string) (TaxonomyQuery, error) {
 		return TaxonomyQuery{}, storage.ErrInvalid
 	}
 	for name, entries := range values {
-		if len(entries) != 1 || entries[0] == "" || (name != "locale" && name != "kind" && name != "after" && name != "limit" && name != "counts") {
+		if len(entries) != 1 || entries[0] == "" || (name != "locale" && name != "kind" && name != "after" && name != "limit" && name != "counts" && name != "garden_id") {
 			return TaxonomyQuery{}, storage.ErrInvalid
 		}
 	}
@@ -45,6 +46,12 @@ func ParseTaxonomyQuery(raw string) (TaxonomyQuery, error) {
 		return TaxonomyQuery{}, storage.ErrInvalid
 	}
 	q := TaxonomyQuery{Locale: locale, Kind: values.Get("kind"), Limit: 50}
+	if values.Has("garden_id") {
+		q.GardenID, err = uuid.Parse(values.Get("garden_id"))
+		if err != nil || q.GardenID == uuid.Nil || q.GardenID.String() != values.Get("garden_id") {
+			return TaxonomyQuery{}, storage.ErrInvalid
+		}
+	}
 	if q.Kind != "" && q.Kind != "category" && q.Kind != "tag" {
 		return TaxonomyQuery{}, storage.ErrInvalid
 	}
@@ -75,11 +82,7 @@ func ReadTaxonomyTerms(ctx context.Context, store *storage.Store, site uuid.UUID
 	if store == nil || site == uuid.Nil || q.Limit < 1 || q.Limit > 100 {
 		return TaxonomyPage{}, storage.ErrInvalid
 	}
-	list := store.ListTaxonomyTerms
-	if q.Counts {
-		list = store.ListTaxonomyTermsWithCounts
-	}
-	items, err := list(ctx, site, q.Locale, q.Kind, q.After, q.Limit+1)
+	items, err := store.ListTaxonomyTermsForGarden(ctx, site, q.GardenID, q.Locale, q.Kind, q.After, q.Limit+1, q.Counts)
 	if err != nil {
 		return TaxonomyPage{}, err
 	}

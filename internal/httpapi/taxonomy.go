@@ -131,7 +131,11 @@ func (a *API) taxonomyTerms(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusBadRequest, "query", "Use counts=1 to include article counts.")
 		return
 	}
-	page, err := contentservice.ReadTaxonomyTerms(r.Context(), a.store, a.siteID, contentservice.TaxonomyQuery{Locale: locale, Kind: r.URL.Query().Get("kind"), After: after, Limit: limit, Counts: counts == "1"})
+	gardenID, ok := a.resolveGardenHost(w, r)
+	if !ok {
+		return
+	}
+	page, err := contentservice.ReadTaxonomyTerms(r.Context(), a.store, a.siteID, contentservice.TaxonomyQuery{GardenID: gardenID, Locale: locale, Kind: r.URL.Query().Get("kind"), After: after, Limit: limit, Counts: counts == "1"})
 	if err != nil {
 		failure(w, err)
 		return
