@@ -389,6 +389,66 @@ func TestPageTreeContract(t *testing.T) {
 			t.Fatal("a purged group stayed in the tree")
 		}
 	}
+
+	// Removing or purging a top-level page lifts its children to the root and
+	// rewrites deeper descendants' ancestry in the same transaction.
+	ancestryOf := func(group uuid.UUID) string {
+		t.Helper()
+		var got string
+		if err := store.db.QueryRowContext(ctx, store.bind(`SELECT ancestry FROM page_tree WHERE site_id=? AND translation_group_id=?`),
+			store.id(contractSite), store.id(group)).Scan(&got); err != nil {
+			t.Fatalf("read ancestry for %s: %v", group, err)
+		}
+		return got
+	}
+	version = tree.Version
+	for _, viaPurge := range []bool{false, true} {
+		top := draft(pageType, uuid.Nil, "en", "Top root")
+		childA := draft(pageType, uuid.Nil, "en", "Child A")
+		childB := draft(pageType, uuid.Nil, "en", "Child B")
+		grand := draft(pageType, uuid.Nil, "en", "Grandchild")
+		place(top, uuid.Nil, 0)
+		place(childA, top.TranslationGroupID, 0)
+		place(childB, top.TranslationGroupID, 1)
+		place(grand, childA.TranslationGroupID, 0)
+		if viaPurge {
+			trashed, err := store.Trash(ctx, PublicationChange{SiteID: contractSite, ContentID: top.ContentID, ActorID: contractActor, ExpectedVersion: top.Version})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := store.PurgeTrashedContent(ctx, PurgeContentInput{SiteID: contractSite, ContentID: top.ContentID, ActorID: contractActor, ExpectedVersion: trashed.Version}); err != nil {
+				t.Fatal(err)
+			}
+			tree, err = store.PageTree(ctx, contractSite)
+			if err != nil {
+				t.Fatal(err)
+			}
+			version = tree.Version
+		} else {
+			version, err = store.RemovePageTreeNode(ctx, contractSite, top.TranslationGroupID, version)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree, err = store.PageTree(ctx, contractSite)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		byGroup := map[uuid.UUID]PageTreeNode{}
+		for _, n := range tree.Nodes {
+			byGroup[n.GroupID] = n
+		}
+		if _, still := byGroup[top.TranslationGroupID]; still {
+			t.Fatalf("viaPurge=%t: removed top node stayed in tree", viaPurge)
+		}
+		a, b, g := byGroup[childA.TranslationGroupID], byGroup[childB.TranslationGroupID], byGroup[grand.TranslationGroupID]
+		if a.ParentID != uuid.Nil || a.Ordinal != 0 || b.ParentID != uuid.Nil || b.Ordinal != 1 || g.ParentID != childA.TranslationGroupID || g.Ordinal != 0 {
+			t.Fatalf("viaPurge=%t: lifted hierarchy = a:%+v b:%+v g:%+v", viaPurge, a, b, g)
+		}
+		if gotA, gotB, gotG := ancestryOf(childA.TranslationGroupID), ancestryOf(childB.TranslationGroupID), ancestryOf(grand.TranslationGroupID); gotA != "/" || gotB != "/" || gotG != "/"+childA.TranslationGroupID.String()+"/" {
+			t.Fatalf("viaPurge=%t: ancestries = %q, %q, %q", viaPurge, gotA, gotB, gotG)
+		}
+	}
 }
 
 // TestPageTreeMigrationContract checks that each downgrade of schemas 318–320
