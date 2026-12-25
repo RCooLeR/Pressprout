@@ -4,7 +4,10 @@ A site offers remote MCP at `/mcp` on its desk origin. Three kinds of credential
 
 - **Agent connections** (OAuth): a user adds the site to their own agent, such as Claude, Claude Code,
   Codex, GitHub Copilot in VS Code or Antigravity, and the agent acts with that user's own role,
-  limited to the capability scopes the user grants. [Connect your agent](site/locales/en/ai.connect-agent.json)
+  limited to the capability scopes the user grants. Every state-changing MCP tool proves its active
+  OAuth connection (or personal key), current effective access, and restore epoch inside the write
+  transaction before commit, stopping in-flight writes if the connection or role is revoked or
+  narrowed. [Connect your agent](site/locales/en/ai.connect-agent.json)
   has the setup steps for each agent.
 - **Personal keys** for clients that cannot do OAuth and only send a static header, such as the
   GitHub Copilot cloud agent: reading and draft-only changes, never publication. See

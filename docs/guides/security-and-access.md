@@ -21,7 +21,7 @@ Beyond a user's role, site administrators can scope an account to a **specific l
 
 The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts and Contributions. Site-wide screens such as **Redirects**, **404 report**, **SEO settings**, **Discussion settings** and **Form builder** need the capability without a language.
 
-Changing a user's role, grant, or recovery state **immediately revokes existing sessions and Remote MCP connections** so downgraded permissions take effect instantaneously.
+Changing a user's role, grant, or recovery state **immediately revokes existing sessions and Remote MCP connections** so downgraded permissions take effect instantaneously. Every state-changing Desk, personal-key, and Remote MCP write also proves its issuing credential, effective access, and restore epoch inside the database transaction before commit, stopping in-flight writes if access was revoked or narrowed after authentication.
 
 See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-and-capabilities.md).
 
@@ -34,7 +34,7 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 - Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and enforces strict `Origin` header checks on every state-changing Desk API request.
 - Brute-force sign-in throttling is enforced per `(account, client IP)` pair and per client IP (`sign_in_limits`), preventing single-IP lockout attacks against legitimate sessions while still blocking password spraying and preserving admin visibility and clearing in **Security › Lockouts**.
 - Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
-- Creating an account, inviting a user and changing a grant require the issuing Desk session and the site-wide Users capability inside the database transaction. Revoking that session before the write invalidates an in-flight request.
+- Every state-changing Desk API request proves its issuing session, current grant, and restore epoch inside the database transaction before commit. Revoking a session, changing a user's grant, or narrowing a custom role invalidates in-flight writes before they commit.
 
 ### Two-Factor Authentication (TOTP)
 Configure `--authenticator-key-file` (base64 AES-256 key) on `pressprout serve` to enable authenticator-app 2FA and single-use recovery codes for every staff account.
