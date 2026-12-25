@@ -156,6 +156,7 @@ func (r personalKeyRecord) proof() personalKeyProof {
 type PersonalKeyIdentity struct {
 	OwnerID uuid.UUID
 	Version int64
+	Access  Access
 }
 
 func (s *Store) LookupPersonalKey(ctx context.Context, site, key uuid.UUID) (PersonalKeyIdentity, error) {
@@ -163,7 +164,15 @@ func (s *Store) LookupPersonalKey(ctx context.Context, site, key uuid.UUID) (Per
 		return PersonalKeyIdentity{}, ErrEditorialCredentials
 	}
 	var result PersonalKeyIdentity
-	err := s.db.QueryRowContext(ctx, s.bind("SELECT owner_id,key_version FROM site_api_keys WHERE site_id=? AND key_id=?"), s.id(site), s.id(key)).Scan(&result.OwnerID, &result.Version)
+	var keyLocale, userRole, userLocale string
+	var keyCaps, roleCaps RoleCapabilities
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT k.owner_id,k.key_version,COALESCE(k.scope_locale,''),k.capabilities,
+		COALESCE(u.role,u.custom_role,''),COALESCE(u.locale,''),COALESCE(cr.capabilities,0)
+		FROM site_api_keys k
+		LEFT JOIN site_users u ON u.site_id=k.site_id AND u.user_id=k.owner_id AND u.username IS NOT NULL AND u.erased_at IS NULL
+		LEFT JOIN site_roles cr ON cr.site_id=u.site_id AND cr.role_id=u.custom_role
+		WHERE k.site_id=? AND k.key_id=?`), s.id(site), s.id(key)).
+		Scan(&result.OwnerID, &result.Version, &keyLocale, &keyCaps, &userRole, &userLocale, &roleCaps)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PersonalKeyIdentity{}, ErrEditorialCredentials
 	}
@@ -172,6 +181,9 @@ func (s *Store) LookupPersonalKey(ctx context.Context, site, key uuid.UUID) (Per
 	}
 	if result.OwnerID == uuid.Nil || result.Version < 1 || result.Version > PersonalKeyMaxVersion {
 		return PersonalKeyIdentity{}, ErrEditorialCredentials
+	}
+	if userRole != "" {
+		result.Access = narrowPersonalKeyAccess(UserGrant{Role: userRole, Locale: userLocale, Capabilities: roleCaps}, personalKeyPolicy{locale: keyLocale, capabilities: keyCaps})
 	}
 	return result, nil
 }
@@ -207,5 +219,6 @@ func (s *Store) lockPersonalKeyAuthority(ctx context.Context, tx *sql.Tx, a Edit
 	if record.metadata.OwnerID != a.ActorID || record.metadata.Version != a.KeyVersion || record.credentialVersion != version || record.epoch != a.ExpectedEpoch || record.metadata.RevokedAt != nil || now.Before(record.metadata.CreatedAt) || !now.Before(record.policy.expires) || !record.policy.allows(a.Operation) || !webauth.EqualHash(record.digest, a.KeyDigest[:]) {
 		return UserGrant{}, time.Time{}, personalKeyProof{}, ErrEditorialCredentials
 	}
+	s.noteIssuerPersonalKeyProof(ctx, tx, a, narrowPersonalKeyAccess(grant, record.policy), record.policy.expires)
 	return grant, record.policy.expires, record.proof(), nil
 }

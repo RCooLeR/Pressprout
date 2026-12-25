@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -51,6 +52,8 @@ type Store struct {
 	modules moduleCache
 	// themeModules reports the modules a theme release requires (see UseThemeModules).
 	themeModules atomic.Pointer[ThemeModules]
+	issuerMu     sync.Mutex
+	issuerProven map[*sql.Tx]*issuerTxProof
 }
 
 type Option func(*Store)
@@ -256,7 +259,13 @@ func (s *Store) writeOnce(ctx context.Context, apply func(*sql.Tx) error) error 
 		return err
 	}
 	defer tx.Rollback()
+	if hasIssuer(ctx) {
+		defer s.clearIssuerProof(tx)
+	}
 	if err = apply(tx); err != nil {
+		return err
+	}
+	if err = s.proveIssuer(ctx, tx); err != nil {
 		return err
 	}
 	return tx.Commit()

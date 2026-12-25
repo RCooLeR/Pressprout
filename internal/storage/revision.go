@@ -528,8 +528,14 @@ func (s *Store) writeDraft(ctx context.Context, write func(*sql.Tx) (Snapshot, e
 		return Snapshot{}, err
 	}
 	defer tx.Rollback()
+	if hasIssuer(ctx) {
+		defer s.clearIssuerProof(tx)
+	}
 	snap, err := write(tx)
 	if err != nil {
+		return Snapshot{}, err
+	}
+	if err = s.proveIssuer(ctx, tx); err != nil {
 		return Snapshot{}, err
 	}
 	if err = tx.Commit(); err != nil {

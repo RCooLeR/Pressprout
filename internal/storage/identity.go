@@ -289,5 +289,8 @@ func (s *Store) lockSessionGrant(ctx context.Context, tx *sql.Tx, siteID, actorI
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
+	if err == nil {
+		s.noteIssuerSessionProof(ctx, tx, siteID, actorID, digest, grant.Access(), expires)
+	}
 	return grant, expires, err
 }
