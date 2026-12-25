@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir.",
     "Suggested snippet from article text": "Makale metninden önerilen alıntı",
     "Canonical page": "Standart sayfa",
-    "Use this page": "Bu sayfayı kullan"
+    "Use this page": "Bu sayfayı kullan",
+    "Use at most {limit} characters.": "En fazla {limit} karakter kullanın."
   },
   "block-messages": {
     "Add media": "Ortam ekle",
@@ -4235,7 +4236,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "En fazla {limit} karakter kullanın.",
+    "{used} of {limit} characters": "{used} / {limit} karakter"
   },
   "features/settings/network": {
     "Network sites": "WEB WEB WEB WEB",

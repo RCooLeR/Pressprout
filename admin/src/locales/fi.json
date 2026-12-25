@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä.",
     "Suggested snippet from article text": "Ehdotettu katkelma artikkelin tekstistä",
     "Canonical page": "Ensisijainen sivu",
-    "Use this page": "Käytä tätä sivua"
+    "Use this page": "Käytä tätä sivua",
+    "Use at most {limit} characters.": "Käytä enintään {limit} merkkiä."
   },
   "block-messages": {
     "Add media": "Lisää mediaa",
@@ -4159,7 +4160,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Käytä enintään {limit} merkkiä.",
+    "{used} of {limit} characters": "{used} / {limit} merkkiä"
   },
   "features/settings/network": {
     "Network sites": "Verkkosivustoja",

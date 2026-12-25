@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Seuls les comptes disposant de la capacité SEO modifient ces champs.",
     "Suggested snippet from article text": "Extrait suggéré à partir du texte de l’article",
     "Canonical page": "Page canonique",
-    "Use this page": "Utiliser cette page"
+    "Use this page": "Utiliser cette page",
+    "Use at most {limit} characters.": "Utilisez au maximum {limit} caractères."
   },
   "block-messages": {
     "Add media": "Ajouter un média",
@@ -4169,7 +4170,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Utilisez au maximum {limit} caractères.",
+    "{used} of {limit} characters": "{used} sur {limit} caractères"
   },
   "features/settings/network": {
     "Network sites": "Réseau des sites",

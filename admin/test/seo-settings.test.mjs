@@ -57,7 +57,10 @@ test("checks values as the server does", () => {
   check({verification: {...blank.verification, google: "<script>"}}, "verification");
   check({robots_txt: "a".repeat(8193)}, "robots_txt");
   check({description: "line\nbreak"}, "description");
-  check({social_title: "é".repeat(129)}, "social_title");
+  check({social_title: "あ".repeat(257)}, "social_title");
+  check({description: "漢".repeat(513)}, "description");
+  assert.equal(seo.hasIssues(seo.draftIssues({...structuredClone(blank), social_title: "あ".repeat(256), description: "漢".repeat(512),
+    types: {guide: {title_pattern: `{title}${"あ".repeat(249)}`, description: "漢".repeat(512)}}})), false);
   check({organization_name: "Library"}, "organization_url");
   check({organization_url: "https://library.example/"}, "organization");
   check({organization_name: "Library", organization_url: "http://library.example/"}, "organization_url");
@@ -78,12 +81,12 @@ test("checks values as the server does", () => {
 });
 
 test("every reported problem has a catalog message", () => {
-  const draft = {...seo.toDraft({version: 0, settings: {}}), title_pattern: "x\n", description: "é".repeat(300), organization_name: "x\n",
+  const draft = {...seo.toDraft({version: 0, settings: {}}), title_pattern: "x\n", description: "漢".repeat(513), organization_name: "x\n",
     organization_url: "ftp://x", x_username: "!", same_as: "nope", organization_logo: logo, types: {a: {title_pattern: "{", description: "\u0007"}}};
   const issues = seo.draftIssues(draft);
   const keys = [...Object.entries(issues).filter(([key]) => key !== "types").map(([, value]) => value),
     ...Object.values(issues.types).flatMap(entry => Object.values(entry)),
-    "Use {title} exactly once; {site} and {sep} are the other placeholders.", "Use at most {limit} bytes.", "List at most 10 profiles.",
+    "Use {title} exactly once; {site} and {sep} are the other placeholders.", "Use at most {limit} bytes.", "Use at most {limit} characters.", "List at most 10 profiles.",
     "Use up to 8 characters without spaces at either end or braces.", "Paste the verification code or its meta tag.",
     "Remove control characters other than line breaks and tabs.",
     "Enter the organization's name with its address.", "List distinct https:// addresses, one per line.",

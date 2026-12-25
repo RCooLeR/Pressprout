@@ -616,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter.",
     "Suggested snippet from article text": "Foreslået uddrag af artikelteksten",
     "Canonical page": "Kanonisk side",
-    "Use this page": "Brug denne side"
+    "Use this page": "Brug denne side",
+    "Use at most {limit} characters.": "Brug højst {limit} tegn."
   },
   "block-messages": {
     "Add media": "Tilføj medier",
@@ -4159,7 +4160,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Brug højst {limit} tegn.",
+    "{used} of {limit} characters": "{used} af {limit} tegn"
   },
   "features/settings/network": {
     "Network sites": "Netværkssteder",

@@ -42,7 +42,7 @@ func seoWriteFields(op string) (map[string]any, []string) {
 			if name == "description" || name == "social_description" || name == "twitter_description" {
 				limit = 512
 			}
-			properties[name] = map[string]any{"type": "string", "maxLength": limit, "description": "Native limit is UTF-8 bytes; empty clears this override."}
+			properties[name] = map[string]any{"type": "string", "maxLength": limit, "description": "Native limit is characters; empty clears this override."}
 		}
 		properties["noindex"] = map[string]any{"type": "boolean"}
 		properties["nofollow"] = map[string]any{"type": "boolean"}
@@ -60,11 +60,11 @@ func seoWriteFields(op string) (map[string]any, []string) {
 	return fields, required
 }
 
-// The native SiteSEO validator remains authoritative for UTF-8 byte limits,
+// The native SiteSEO validator remains authoritative for character and byte limits,
 // title placeholders, paired organization values and public rendition checks.
 func siteSEOWriteSchema() map[string]any {
 	text := func(limit int) map[string]any {
-		return map[string]any{"type": "string", "maxLength": limit, "description": "Native text limit is measured in UTF-8 bytes; omission restores the default."}
+		return map[string]any{"type": "string", "maxLength": limit, "description": "Native text limit is measured in characters; omission restores the default."}
 	}
 	robots := map[string]any{}
 	for _, name := range []string{"noindex", "nofollow", "noarchive", "nosnippet", "noimageindex"} {

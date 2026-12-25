@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "只有拥有 SEO 能力的账户才能更改这些字段。",
     "Suggested snippet from article text": "根据文章正文推荐的摘要",
     "Canonical page": "规范页面",
-    "Use this page": "使用此页面"
+    "Use this page": "使用此页面",
+    "Use at most {limit} characters.": "最多使用 {limit} 个字符。"
   },
   "block-messages": {
     "Add media": "添加媒体",
@@ -4225,7 +4226,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "最多使用 {limit} 个字符。",
+    "{used} of {limit} characters": "{used} / {limit} 个字符"
   },
   "features/settings/network": {
     "Network sites": "网络网站",

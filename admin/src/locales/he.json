@@ -692,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה.",
     "Suggested snippet from article text": "קטע מוצע מתוך טקסט המאמר",
     "Canonical page": "דף קנוני",
-    "Use this page": "שימוש בדף הזה"
+    "Use this page": "שימוש בדף הזה",
+    "Use at most {limit} characters.": "השתמשו בעד {limit} תווים."
   },
   "block-messages": {
     "Add media": "הוספת מדיה",
@@ -4245,7 +4246,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "השתמשו בעד {limit} תווים.",
+    "{used} of {limit} characters": "{used} מתוך {limit} תווים"
   },
   "features/settings/network": {
     "Network sites": "רשתות אתרים",

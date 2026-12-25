@@ -535,7 +535,8 @@
     "Only accounts with the SEO capability change these fields.": "Te pola zmieniają tylko konta z uprawnieniem SEO.",
     "Suggested snippet from article text": "Proponowany fragment tekstu artykułu",
     "Canonical page": "Strona kanoniczna",
-    "Use this page": "Użyj tej strony"
+    "Use this page": "Użyj tej strony",
+    "Use at most {limit} characters.": "Użyj co najwyżej {limit} znaków."
   },
   "block-messages": {
     "Flexible row": "Wiersz elastyczny",
@@ -3606,7 +3607,9 @@
     "Back": "Wstecz",
     "Save SEO defaults": "Zapisz domyślne ustawienia SEO",
     "SEO defaults saved.": "Zapisano domyślne ustawienia SEO.",
-    "No default search description yet.": "Brak domyślnego opisu w wyszukiwarce."
+    "No default search description yet.": "Brak domyślnego opisu w wyszukiwarce.",
+    "Use at most {limit} characters.": "Użyj co najwyżej {limit} znaków.",
+    "{used} of {limit} characters": "{used} z {limit} znaków"
   },
   "features/settings/network": {
     "Retry": "Spróbuj ponownie",
