@@ -212,14 +212,23 @@ func (s *Service) verifyLocalPassword(ctx context.Context, siteID uuid.UUID, use
 
 // signInBuckets are the buckets a local password check reserves: the source
 // first, so one address cannot create unlimited account buckets by rotating
-// attempted usernames, then the account name.
+// attempted usernames, then the account paired with that source so failures
+// from one IP cannot lock out the account from another IP. Callers without a
+// client address fall back to the bare account bucket.
 func signInBuckets(siteID uuid.UUID, username string, clientKey ...string) []storage.SignInBucket {
 	policy := storage.SignInLimits
-	var buckets []storage.SignInBucket
+	account := strings.ToLower(username)
 	if len(clientKey) == 1 {
-		buckets = append(buckets, storage.NewSignInBucket(siteID, "source", clientAddress(clientKey[0]), policy.SourceAttempts))
+		source := clientAddress(clientKey[0])
+		buckets := []storage.SignInBucket{
+			storage.NewSignInBucket(siteID, "source", source, policy.SourceAttempts),
+		}
+		if source != "" {
+			return append(buckets, storage.NewSignInAccountSourceBucket(siteID, "account", account, source, policy.AccountAttempts))
+		}
+		return append(buckets, storage.NewSignInBucket(siteID, "account", account, policy.AccountAttempts))
 	}
-	return append(buckets, storage.NewSignInBucket(siteID, "account", strings.ToLower(username), policy.AccountAttempts))
+	return []storage.SignInBucket{storage.NewSignInBucket(siteID, "account", account, policy.AccountAttempts)}
 }
 
 // settleSignIn returns the attempt a sign-in reserved once it has issued a
