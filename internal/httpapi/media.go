@@ -224,6 +224,10 @@ func (a *API) uploadMedia(w http.ResponseWriter, r *http.Request, fileID, actorI
 		problem(w, http.StatusRequestEntityTooLarge, "media-too-large", "The private file exceeds the 128 MiB upload limit.")
 		return
 	}
+	if errors.Is(err, downloads.ErrEmptyFile) {
+		problem(w, http.StatusUnprocessableEntity, "empty-file", "The file is empty.")
+		return
+	}
 	if err != nil {
 		failure(w, err)
 		return

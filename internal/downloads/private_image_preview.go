@@ -8,11 +8,27 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-const privatePreviewMaxEdge = 480
+const (
+	privatePreviewMaxEdge = 480
+	// InspectionMaxEdge bounds derived JPEG previews returned to AI agents for
+	// visual inspection without exceeding typical multimodal token budgets.
+	InspectionMaxEdge = 1024
+)
 
 // ErrPrivatePreviewBusy indicates that the bounded image decoder is occupied.
 // Callers can retry later without reading or rendering the private original.
 var ErrPrivatePreviewBusy = errors.New("private image preview capacity is busy")
+
+// IsRasterImageType reports whether a stored detected content type can be
+// decoded by the bounded raster image pipeline.
+func IsRasterImageType(contentType string) bool {
+	switch contentType {
+	case "image/jpeg", "image/png", "image/gif", "image/webp":
+		return true
+	default:
+		return false
+	}
+}
 
 // PrivateImagePreview verifies an immutable private original and returns a
 // metadata-stripped JPEG with longest edge at most 480 pixels, without upscaling.
@@ -31,4 +47,28 @@ func PrivateImagePreview(ctx context.Context, dir string, source storage.Private
 	defer root.Close()
 	jpg, _, _, err := privateImageJPEG(ctx, root, source, privatePreviewMaxEdge)
 	return jpg, err
+}
+
+// RenderInspectionJPEG verifies an immutable private raster image and returns a
+// metadata-stripped, EXIF-oriented JPEG bounded by maxEdge (defaulting to
+// InspectionMaxEdge and capped at featuredMaxEdge), plus its rendered width and
+// height. Unlike PrivateImagePreview it waits on the caller's context for a
+// decode slot, and it never writes blobs or grants publication approval.
+func RenderInspectionJPEG(ctx context.Context, dir string, source storage.PrivateFileVersion, maxEdge int) ([]byte, int, int, error) {
+	if maxEdge <= 0 {
+		maxEdge = InspectionMaxEdge
+	}
+	if maxEdge > featuredMaxEdge {
+		maxEdge = featuredMaxEdge
+	}
+	if err := admitImageDecode(ctx, source, true); err != nil {
+		return nil, 0, 0, err
+	}
+	defer func() { <-featuredDecodes }()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	defer root.Close()
+	return privateImageJPEG(ctx, root, source, maxEdge)
 }

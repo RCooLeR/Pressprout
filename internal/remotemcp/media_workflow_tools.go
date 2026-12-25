@@ -27,20 +27,25 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		const maxChunk = 128 << 10
 		server.AddTool(&mcp.Tool{
 			Name:        "read_media_file",
-			Description: "Download original bytes for a media or package version_id. Decode each data_base64 chunk separately and continue at next_offset until eof. Check total bytes and sha256 against the assembled file.",
+			Description: "Inspect or download a media or package version_id. For raster images (JPEG, PNG, GIF, WebP) with omitted offset/limit and format=auto (default) or format=image, returns an MCP image preview (downscaled JPEG up to 1024px, EXIF stripped) alongside JSON metadata. For other files, format=bytes, or explicit offset/limit, returns chunked raw bytes (decode each data_base64 chunk separately and continue at next_offset until eof).",
 			InputSchema: objectSchema(map[string]any{
 				"version_id": map[string]any{"type": "string", "format": "uuid"},
+				"format":     map[string]any{"type": "string", "enum": []string{"auto", "image", "bytes"}, "default": "auto", "description": "auto returns an MCP image block for raster images when offset and limit are omitted; image requires an image preview; bytes always returns raw base64 chunks."},
 				"offset":     map[string]any{"type": "integer", "minimum": 0, "default": 0},
 				"limit":      map[string]any{"type": "integer", "minimum": 1, "maximum": maxChunk, "default": 32768},
 			}, "version_id"), Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
 				VersionID uuid.UUID `json:"version_id"`
-				Offset    int64     `json:"offset"`
+				Format    string    `json:"format"`
+				Offset    *int64    `json:"offset"`
 				Limit     *int      `json:"limit"`
 			}](req.Params.Arguments, 1024)
-			if !ok || in.VersionID == uuid.Nil || in.Offset < 0 || (in.Limit != nil && (*in.Limit < 1 || *in.Limit > maxChunk)) {
-				return toolFailure("Provide version_id, a non-negative offset and a limit of 1 to 131072 bytes."), nil
+			if !ok || in.VersionID == uuid.Nil || (in.Offset != nil && *in.Offset < 0) || (in.Limit != nil && (*in.Limit < 1 || *in.Limit > maxChunk)) || (in.Format != "" && in.Format != "auto" && in.Format != "image" && in.Format != "bytes") {
+				return toolFailure("Provide version_id, optional format (auto, image, bytes), a non-negative offset and a limit of 1 to 131072 bytes."), nil
+			}
+			if in.Format == "image" && (in.Offset != nil || in.Limit != nil) {
+				return toolFailure("format=image cannot be combined with offset or limit. Omit them to inspect the image, or use format=bytes for chunked downloads."), nil
 			}
 			if _, err := s.mediaActor(ctx, c); err != nil || c.personalKey() {
 				return toolFailure("Reading original files requires a site-wide media OAuth grant."), nil
@@ -49,19 +54,63 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 			if err != nil {
 				return toolFailure("Media version not found."), nil
 			}
-			if in.Offset >= version.Size {
+			wantImage := in.Format == "image" || (in.Format != "bytes" && in.Offset == nil && in.Limit == nil && downloads.IsRasterImageType(version.ContentType))
+			if wantImage {
+				if !downloads.IsRasterImageType(version.ContentType) {
+					return toolFailure("Image inspection requires a JPEG, PNG, GIF or WebP file. Use format=bytes to download raw bytes."), nil
+				}
+				preview, width, height, imgErr := downloads.RenderInspectionJPEG(ctx, s.PrivateFilesDir, version, downloads.InspectionMaxEdge)
+				if imgErr == nil {
+					if _, err := s.mediaActor(ctx, c); err != nil || c.personalKey() {
+						return toolFailure("Reading original files requires a site-wide media OAuth grant."), nil
+					}
+					meta, err := json.Marshal(map[string]any{
+						"version_id":     version.ID,
+						"sha256":         version.Checksum,
+						"bytes":          version.Size,
+						"detected_type":  version.ContentType,
+						"preview_type":   "image/jpeg",
+						"preview_width":  width,
+						"preview_height": height,
+						"preview_bytes":  len(preview),
+					})
+					if err != nil {
+						return toolFailure("The result could not be encoded."), nil
+					}
+					return &mcp.CallToolResult{
+						Content: []mcp.Content{
+							&mcp.ImageContent{Data: preview, MIMEType: "image/jpeg"},
+							&mcp.TextContent{Text: string(meta)},
+						},
+						StructuredContent: json.RawMessage(meta),
+					}, nil
+				}
+				if errors.Is(imgErr, downloads.ErrFeaturedImageFormat) {
+					if in.Format == "image" {
+						return toolFailure("This file could not be decoded as a JPEG, PNG, GIF or WebP image (max 24 megapixels). Use format=bytes to download raw bytes."), nil
+					}
+					// In auto mode, fall through to raw chunked bytes if a raster-typed blob exceeds decode limits.
+				} else {
+					return toolFailure("Could not read the original file from local storage."), nil
+				}
+			}
+			var offset int64
+			if in.Offset != nil {
+				offset = *in.Offset
+			}
+			if offset >= version.Size {
 				return toolFailure("The offset is past the last byte of this version."), nil
 			}
 			limit := 32768
 			if in.Limit != nil {
 				limit = *in.Limit
 			}
-			data := make([]byte, min(int64(limit), version.Size-in.Offset))
-			if err := downloads.ReadBlobAt(s.PrivateFilesDir, version, in.Offset, data); err != nil {
+			data := make([]byte, min(int64(limit), version.Size-offset))
+			if err := downloads.ReadBlobAt(s.PrivateFilesDir, version, offset, data); err != nil {
 				return toolFailure("Could not read the original file from local storage."), nil
 			}
-			next := in.Offset + int64(len(data))
-			return jsonResult(map[string]any{"version_id": version.ID, "sha256": version.Checksum, "bytes": version.Size, "detected_type": version.ContentType, "offset": in.Offset, "next_offset": next, "eof": next == version.Size, "data_base64": base64.StdEncoding.EncodeToString(data)})
+			next := offset + int64(len(data))
+			return jsonResult(map[string]any{"version_id": version.ID, "sha256": version.Checksum, "bytes": version.Size, "detected_type": version.ContentType, "offset": offset, "next_offset": next, "eof": next == version.Size, "data_base64": base64.StdEncoding.EncodeToString(data)})
 		})
 	}
 
