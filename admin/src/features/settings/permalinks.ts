@@ -54,18 +54,62 @@ function hasFileExtension(path: string) {
 /** Formats an inside path (decoded, no trailing slash, real BCP 47 tag first) into its public display path. */
 export function publicPathDisplay(insidePath: string, languages?: SiteLanguages): string {
   if (!insidePath || !insidePath.startsWith("/")) return insidePath;
-  if (insidePath === "/") return "/";
+  const trailing = languages?.trailing_slash !== false;
+  const gardenSegs = languages?.garden?.full_address
+    ? languages.garden.full_address.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean)
+    : [];
+  const segsBefore = Math.max(0, Math.min(languages?.garden?.segments_before_language ?? 0, gardenSegs.length));
+
+  if (insidePath === "/") {
+    if (gardenSegs.length === 0) return "/";
+    return "/" + gardenSegs.join("/") + (trailing ? "/" : "");
+  }
   const trimmed = insidePath.endsWith("/") ? insidePath.slice(0, -1) : insidePath;
   const parts = trimmed.slice(1).split("/");
   if (platformFirstSegments.has(parts[0].toLowerCase())) return trimmed;
-  if (languages?.codes && parts[0] && parts[0] !== languages.default) {
-    const code = languages.codes[parts[0]];
-    if (code) parts[0] = code;
+
+  // Detect non-default language prefix at parts[0].
+  let langSegment = "";
+  let tail = parts;
+  if (parts[0] && languages?.locales?.includes(parts[0]) && parts[0] !== languages.default) {
+    langSegment = languages.codes?.[parts[0]] || parts[0];
+    tail = parts.slice(1);
+  } else if (parts[0] && languages?.codes?.[parts[0]] && parts[0] !== languages.default) {
+    langSegment = languages.codes[parts[0]];
+    tail = parts.slice(1);
   }
-  const joined = "/" + parts.join("/");
-  const trailing = languages?.trailing_slash !== false;
+
+  const out: string[] = [];
+  if (gardenSegs.length > 0) {
+    if (langSegment) {
+      out.push(...gardenSegs.slice(0, segsBefore), langSegment, ...gardenSegs.slice(segsBefore), ...tail);
+    } else {
+      out.push(...gardenSegs, ...tail);
+    }
+  } else if (langSegment) {
+    out.push(langSegment, ...tail);
+  } else {
+    out.push(...tail);
+  }
+  const joined = "/" + out.join("/");
   if (trailing && !hasFileExtension(joined)) return joined + "/";
   return joined;
+}
+
+/** Builds a SiteLanguages view tailored to one garden of the session (falling back to session.site_languages). */
+export function siteLanguagesForGarden(session: {site_languages?: SiteLanguages; gardens?: readonly {garden_id: string; full_address: string; segments_before_language: number; languages: {default: string; locales: string[]; codes?: Record<string, string>}}[]}, gardenID?: string): SiteLanguages | undefined {
+  if (!gardenID || !session.gardens?.length) return session.site_languages;
+  const garden = session.gardens.find(g => g.garden_id === gardenID);
+  if (!garden) return session.site_languages;
+  return {
+    default: garden.languages.default,
+    locales: garden.languages.locales,
+    codes: garden.languages.codes,
+    trailing_slash: session.site_languages?.trailing_slash,
+    garden: garden.full_address && garden.full_address !== "/"
+      ? {full_address: garden.full_address, segments_before_language: garden.segments_before_language}
+      : undefined,
+  };
 }
 
 /** Safely joins origin and an inside path formatted with publicPathDisplay. */

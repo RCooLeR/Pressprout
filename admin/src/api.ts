@@ -142,13 +142,26 @@ export interface Session {
   max_library_offset?: number;
   /** The public host's languages (Reading settings): the default is served at /, the others below /<tag>/. */
   site_languages?: SiteLanguages;
+  /** Gardens configured on this site; empty or 1 entry hides the desk garden switcher. */
+  gardens?: GardenSummary[];
   seo_preview?: {
     title_pattern: string; title_separator: string; description: string; social_title: string; social_description: string;
     site_titles: Record<string, string>; types: Record<string, {title_pattern: string; description: string}>;
   };
 }
-/** Where the public host serves each language: the default at /, every other language below /<tag>/ or /<code>/. */
-export interface SiteLanguages {default: string; locales: string[]; codes?: Record<string, string>; trailing_slash?: boolean}
+/** Where a public host serves each language: the default at /, every other language below /<tag>/ or /<code>/. */
+export interface SiteLanguages {
+  default: string; locales: string[]; codes?: Record<string, string>; trailing_slash?: boolean;
+  garden?: {full_address: string; segments_before_language: number};
+}
+/** A publication garden within the site, as returned by GET /api/v1/session. */
+export interface GardenSummary {
+  garden_id: string; key: string; name: string; main: boolean;
+  parent_garden_id?: string; address: string; full_address: string;
+  segments_before_language: number; state: string; effective_state: string;
+  all_types: boolean; type_ids?: string[];
+  languages: {default: string; locales: string[]; codes?: Record<string, string>};
+}
 /** A registered type; settings appear once an operator saved them (desk menu, labels, editor boxes). */
 export interface ContentType {type_id: string; key: string; label: string; namespace?: string; settings?: TypeSettings;}
 export interface TypeSettings {
@@ -170,6 +183,7 @@ export interface MediaVersion {
 }
 export type ReferenceEditor = "article" | "image" | "file" | "video";
 export interface ArticleSummary extends ArticleLinkSummary {
+  garden_id?: string;
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
   last_path?: string; last_path_taken?: boolean;

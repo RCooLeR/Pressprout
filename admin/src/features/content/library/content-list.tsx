@@ -9,6 +9,9 @@ import {DeskIcon} from "../../../desk-icons";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref, navigate} from "../../../desk/router";
 import type {DeskLocation} from "../../../desk/router";
+import {resolveActiveGarden} from "../../../desk/garden-switcher";
+import {gardensMessages} from "../../settings/gardens-messages";
+import {siteLanguagesForGarden} from "../../settings/permalinks";
 import {displayedArticleCount, workspaceMessages} from "../../../workspace-messages";
 import {fieldMessages} from "../../../custom-field-messages";
 import {useAnalyticsRowAction} from "../../analytics/row-action";
@@ -84,6 +87,7 @@ export function ContentList(props: ContentListProps) {
   const {mode, session, types, typesLoaded = true, location, active, revision} = props;
   const trash = mode === "trash";
   const t = useMessages(libraryMessages);
+  const tg = useMessages(gardensMessages);
   const tv = useMessages(libraryViewMessages);
   const tt = useMessages(trashMessages);
   const workspace = useMessages(workspaceMessages);
@@ -283,8 +287,12 @@ export function ContentList(props: ContentListProps) {
       tt("A retained revision still embeds this section, or a worker is delivering its events."))).then(() => setPurging(undefined));
   };
 
-  const columns = libraryColumns({t, locale, types, typeName: type => typeLabels(type).singular, trash, currentID: props.currentID, locales: filters.locales,
-    articleHref: props.articleHref, filterHref: change => libraryHref({...emptyLibraryQuery, type: query.type, ...change}, deskHref)});
+  const gardenState = resolveActiveGarden(session, location.query);
+  const showGardenColumn = gardenState.multiGarden && !gardenState.activeGarden;
+  const columns = libraryColumns({t, locale, types, typeName: type => typeLabels(type).singular,
+    gardens: session.gardens, gardenHeader: tg("Garden"), showGardenColumn,
+    trash, currentID: props.currentID, locales: filters.locales,
+    articleHref: props.articleHref, filterHref: change => libraryHref({...emptyLibraryQuery, garden: query.garden, type: query.type, ...change}, deskHref)});
   const rowActions = (item: LibraryItem): TableRowAction[] => {
     const title = articleTitle(item, t);
     if (trash) {
@@ -299,7 +307,7 @@ export function ContentList(props: ContentListProps) {
       onSelect: () => { setBulkEditing(false); setOutcome(undefined); setEditing(item.content_id); }});
     if (can(session, "publish")) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
-    const live = publicArticleURL(item, session.public_origin, session.site_languages);
+    const live = publicArticleURL(item, session.public_origin, siteLanguagesForGarden(session, item.garden_id));
     if (live) actions.push({key: "view", label: t("View"), href: live, external: true, ariaLabel: t("View “{title}” on the site", {title})});
     const stats = statsAction(item.content_id, title);
     if (stats) actions.push(stats);
@@ -308,7 +316,7 @@ export function ContentList(props: ContentListProps) {
 
   const counts = filters.counts;
   const view = (status: LibraryStatus, label: string, count: number | undefined): ListView => ({key: status || "all", label, count,
-    current: query.status === status, href: libraryHref({...emptyLibraryQuery, type: query.type, lang: query.lang, status}, deskHref)});
+    current: query.status === status, href: libraryHref({...emptyLibraryQuery, garden: query.garden, type: query.type, lang: query.lang, status}, deskHref)});
   const shownView = (status: LibraryStatus, count: number | undefined) => query.status === status || (count ?? 0) > 0;
   const views: ListView[] = [view("", tv("All"), counts?.all)];
   if (counts && session.user_id && shownView("mine", counts.mine) && counts.mine !== counts.all) views.push(view("mine", tv("Mine"), counts.mine));

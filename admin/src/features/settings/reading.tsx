@@ -1,7 +1,9 @@
 import {useEffect, useId, useRef, useState} from "react";
 import {api, APIError} from "../../api";
+import type {GardenSummary} from "../../api";
 import type {ReadingReceipt as Receipt} from "./settings-api";
 import {profileFields} from "./settings-api";
+import {gardensMessages} from "./gardens-messages";
 import {validAddressCode} from "./permalinks";
 import {settingsMessages} from "./settings-messages";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
@@ -172,10 +174,13 @@ function canonicalTag(raw: string) {
   catch { return ""; }
 }
 
-export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void; refreshSession?: () => Promise<void>}) {
+export function Reading({garden,onDirty,onBusy,refreshSession}: {garden?: GardenSummary; onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void; refreshSession?: () => Promise<void>}) {
   const t = useMessages(messages);
+  const tg = useMessages(gardensMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
+  const gardenKey = garden && !garden.main ? garden.key : "";
+  const readingEndpoint = gardenKey ? `${endpoint}?garden=${encodeURIComponent(gardenKey)}` : endpoint;
   const radio = useId();
   const feedHelp = useId();
   const [saved, setSaved] = useState<Receipt>();
@@ -199,14 +204,18 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
   useEffect(() => onBusy(pending), [pending, onBusy]);
   useEffect(() => {
     const controller = new AbortController();
-    api<Receipt>(endpoint, "GET", undefined, undefined, controller.signal).then(value=>{
+    setSaved(undefined);
+    setDraft(undefined);
+    setConflict(false);
+    setLatest(undefined);
+    api<Receipt>(readingEndpoint, "GET", undefined, undefined, controller.signal).then(value=>{
       setSaved(value);
       setDraft(toDraft(value));
     }).catch(()=>{
       if (!controller.signal.aborted) setNotice("Could not load reading settings.");
     });
     return ()=>controller.abort();
-  }, [attempt]);
+  }, [attempt, readingEndpoint]);
 
   function add() {
     if (!draft || pending || draft.locales.length >= localeLimit) return;
@@ -236,7 +245,7 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
     try {
       const savedLocales = new Map(saved.locales.map(entry=>[entry.locale,entry]));
       const baseline = toDraft(saved);
-      const receipt = await api<Receipt>(endpoint,"PUT",{default_locale:draft.default_locale,
+      const receipt = await api<Receipt>(readingEndpoint,"PUT",{default_locale:draft.default_locale,
         posts_per_page:Number(draft.posts_per_page),
         feed_items:draft.feed_items === baseline.feed_items ? undefined : Number(draft.feed_items),
         feed_content:draft.feed_content === baseline.feed_content ? undefined : draft.feed_content,
@@ -264,7 +273,7 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
   async function review() {
     setPending(true);
     setNotice(undefined);
-    try {setLatest(await api<Receipt>(endpoint));}
+    try {setLatest(await api<Receipt>(readingEndpoint));}
     catch {setNotice("Could not load reading settings.");}
     finally {setPending(false);}
   }
@@ -283,6 +292,7 @@ export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean
       {notice && <Notice tone={saved_ ? "success" : "error"} dismissLabel={labels.dismiss}
         onDismiss={saved_ ? () => setNotice(undefined) : undefined}>{t(notice)}</Notice>}
     </ScreenHeader>
+    {garden && !garden.main && <Notice tone="info">{tg("Viewing Reading settings for garden: {name}", {name: garden.name})}</Notice>}
     {!draft && (!notice ? <p role="status">{t("Loading reading settings…")}</p> :
       <button type="button" className="rc-button" onClick={()=>{setNotice(undefined);setAttempt(value=>value+1);}}>{t("Retry")}</button>)}
     {draft && <form className="ps-reading-form" onSubmit={event=>{event.preventDefault();void save();}}>

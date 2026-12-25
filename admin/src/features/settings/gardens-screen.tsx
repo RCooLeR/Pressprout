@@ -1,0 +1,474 @@
+import {useEffect, useMemo, useState} from "react";
+import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
+import {errorText} from "../../api";
+import type {ContentType, SiteLanguages} from "../../api";
+import {useMessages} from "../../desk-language";
+import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
+import {isReusableSectionType} from "../../sections";
+import {createGarden, deleteGarden, deleteGardenFormerAddress, listGardens, updateGarden} from "./gardens-api";
+import type {GardenDetail} from "./gardens-api";
+import {gardensMessages} from "./gardens-messages";
+import {publicPathDisplay} from "./permalinks";
+
+function slugifyGarden(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+function examplePaths(fullAddress: string, segsBefore: number, trailingSlash: boolean, defaultLocale = "en", secondLocale = "ja") {
+  const langs: SiteLanguages = {
+    default: defaultLocale,
+    locales: [defaultLocale, secondLocale],
+    trailing_slash: trailingSlash,
+    garden: fullAddress && fullAddress !== "/" ? {full_address: fullAddress, segments_before_language: segsBefore} : undefined,
+  };
+  return {
+    primary: publicPathDisplay("/page", langs),
+    secondary: publicPathDisplay(`/${secondLocale}/page`, langs),
+  };
+}
+
+export function GardensScreen({types, languages, onBusy, refreshSession}: {
+  types: readonly ContentType[];
+  languages?: SiteLanguages;
+  onBusy: (busy: boolean) => void;
+  refreshSession: () => Promise<void>;
+}) {
+  const t = useMessages(gardensMessages);
+  const labels = useAdminPatternLabels();
+  const selectableTypes = useMemo(() => types.filter(type => !isReusableSectionType(type)), [types]);
+  const trailing = languages?.trailing_slash !== false;
+  const siteDefaultLocale = languages?.default || "en";
+  const sampleSecondLocale = useMemo(() => languages?.locales?.find(l => l !== siteDefaultLocale) || "ja", [languages, siteDefaultLocale]);
+
+  const [gardens, setGardens] = useState<GardenDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [problem, setProblem] = useState("");
+
+  // Create form state
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("");
+  const [keyTouched, setKeyTouched] = useState(false);
+  const [address, setAddress] = useState("");
+  const [addressTouched, setAddressTouched] = useState(false);
+  const [parentID, setParentID] = useState("");
+  const [segsBefore, setSegsBefore] = useState(1);
+  const [defaultLocale, setDefaultLocale] = useState(siteDefaultLocale);
+  const [extraLocales, setExtraLocales] = useState("");
+  const [allTypes, setAllTypes] = useState(true);
+  const [selectedTypeIDs, setSelectedTypeIDs] = useState<string[]>([]);
+
+  // Inline edit state
+  const [editingID, setEditingID] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editAddress, setEditAddress] = useState("");
+  const [editSegsBefore, setEditSegsBefore] = useState(1);
+  const [editAllTypes, setEditAllTypes] = useState(true);
+  const [editTypeIDs, setEditTypeIDs] = useState<string[]>([]);
+
+  useEffect(() => onBusy(busy), [busy, onBusy]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadFailed(false);
+    listGardens(controller.signal).then(items => {
+      if (controller.signal.aborted) return;
+      setGardens(items);
+      setLoading(false);
+    }, () => {
+      if (controller.signal.aborted) return;
+      setLoadFailed(true);
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const parentCandidates = useMemo(
+    () => gardens.filter(g => !g.main && !g.parent_garden_id && g.state !== "separate"),
+    [gardens],
+  );
+  const chosenParent = useMemo(() => parentCandidates.find(g => g.garden_id === parentID), [parentCandidates, parentID]);
+  const previewAddr = address.trim() || "patents";
+  const previewFullAddr = chosenParent ? `/${chosenParent.address}/${previewAddr}` : `/${previewAddr}`;
+  const isNested = !!chosenParent;
+  const gardenByID = useMemo(() => new Map(gardens.map(g => [g.garden_id, g])), [gardens]);
+
+  const reloadAll = async (msg: string) => {
+    setAttempt(a => a + 1);
+    await refreshSession();
+    setNotice(msg);
+  };
+
+  const handleNameChange = (value: string) => {
+    setName(value);
+    const derived = slugifyGarden(value);
+    if (!keyTouched) setKey(derived);
+    if (!addressTouched) setAddress(derived);
+  };
+
+  const handleParentChange = (nextParentID: string) => {
+    setParentID(nextParentID);
+    const nextParent = parentCandidates.find(g => g.garden_id === nextParentID);
+    if (nextParent) setSegsBefore(nextParent.segments_before_language);
+    else if (segsBefore > 1) setSegsBefore(1);
+  };
+
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const def = defaultLocale.trim() || siteDefaultLocale;
+      const extras = extraLocales.split(",").map(s => s.trim()).filter(Boolean);
+      await createGarden({
+        parent_garden_id: parentID || undefined,
+        key: key.trim(),
+        name: name.trim(),
+        address: address.trim(),
+        segments_before_language: segsBefore,
+        all_types: allTypes,
+        type_ids: allTypes ? undefined : selectedTypeIDs,
+        default_locale: def,
+        locales: [def, ...extras],
+      });
+      setName("");
+      setKey("");
+      setKeyTouched(false);
+      setAddress("");
+      setAddressTouched(false);
+      setParentID("");
+      setSegsBefore(1);
+      setExtraLocales("");
+      setAllTypes(true);
+      setSelectedTypeIDs([]);
+      await reloadAll(t("Garden created."));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEdit = (g: GardenDetail) => {
+    setEditingID(g.garden_id);
+    setEditName(g.name);
+    setEditAddress(g.address);
+    setEditSegsBefore(g.segments_before_language);
+    setEditAllTypes(g.all_types);
+    setEditTypeIDs(g.type_ids ?? []);
+    setProblem("");
+    setNotice("");
+  };
+
+  const saveEdit = async (g: GardenDetail) => {
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await updateGarden(g.garden_id, {
+        expected_version: g.version,
+        name: editName.trim(),
+        address: g.main || g.state === "separate" ? undefined : editAddress.trim(),
+        segments_before_language: g.main || g.state === "separate" ? undefined : editSegsBefore,
+        all_types: editAllTypes,
+        type_ids: editAllTypes ? [] : editTypeIDs,
+      });
+      setEditingID(null);
+      await reloadAll(t("Garden updated."));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleState = async (g: GardenDetail) => {
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await updateGarden(g.garden_id, {
+        expected_version: g.version,
+        state: g.state === "closed" ? "open" : "closed",
+      });
+      await reloadAll(t("Garden updated."));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async (g: GardenDetail) => {
+    if (!window.confirm(t("Delete garden \"{name}\"? This cannot be undone.", {name: g.name}))) return;
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await deleteGarden(g.garden_id, g.version);
+      if (editingID === g.garden_id) setEditingID(null);
+      await reloadAll(t("Garden deleted."));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveFormer = async (g: GardenDetail, fullAddress: string) => {
+    setProblem("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await deleteGardenFormerAddress(g.garden_id, fullAddress);
+      await reloadAll(t("Former address removed."));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stateLabel = (g: GardenDetail) => {
+    if (g.state === "separate") return t("Separate host");
+    if (g.state === "closed") return t("Closed");
+    if (g.effective_state === "closed") return t("Closed (parent closed)");
+    return t("Open");
+  };
+
+  const styleOptions = (fullAddr: string, nested: boolean, current: number, setCurrent: (n: number) => void, groupName: string) => {
+    const choices = nested
+      ? [
+        {value: 1, label: t("Language after parent"), ex: examplePaths(fullAddr, 1, trailing, siteDefaultLocale, sampleSecondLocale)},
+        {value: 2, label: t("Language inside"), ex: examplePaths(fullAddr, 2, trailing, siteDefaultLocale, sampleSecondLocale)},
+        {value: 0, label: t("Language first"), ex: examplePaths(fullAddr, 0, trailing, siteDefaultLocale, sampleSecondLocale)},
+      ]
+      : [
+        {value: 1, label: t("Language inside"), ex: examplePaths(fullAddr, 1, trailing, siteDefaultLocale, sampleSecondLocale)},
+        {value: 0, label: t("Language first"), ex: examplePaths(fullAddr, 0, trailing, siteDefaultLocale, sampleSecondLocale)},
+      ];
+    return (
+      <div className="ps-gardens-style-options">
+        {choices.map(choice => (
+          <label key={choice.value} className="ps-gardens-style-choice">
+            <input type="radio" name={groupName} checked={current === choice.value} onChange={() => setCurrent(choice.value)} />
+            <span>
+              <strong>{choice.label}</strong>{" "}
+              <code className="ps-gardens-preview">{choice.ex.primary}</code>{" · "}
+              <code className="ps-gardens-preview">{choice.ex.secondary}</code>
+            </span>
+          </label>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="ps-settings-screen">
+      <ScreenHeader title={t("Gardens")} />
+      <p className="ps-screen-intro">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}</p>
+      {notice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setNotice("")}>{notice}</Notice>}
+      {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
+
+      <PostBox title={t("Gardens")} labels={labels.postBox}>
+        {loading && <p>{t("Loading gardens…")}</p>}
+        {loadFailed && (
+          <Notice tone="error">
+            {t("Could not load gardens.")}{" "}
+            <button type="button" className="ps-link-button" onClick={() => setAttempt(a => a + 1)}>{t("Retry")}</button>
+          </Notice>
+        )}
+        {!loading && !loadFailed && (
+          <>
+            {gardens.length <= 1 && <p className="ps-muted">{t("No additional gardens yet. Everything lives in the Main garden at /.")}</p>}
+            <table className="ps-table">
+              <thead>
+                <tr>
+                  <th>{t("Name")}</th>
+                  <th>{t("Example addresses")}</th>
+                  <th>{t("Parent garden")}</th>
+                  <th>{t("State")}</th>
+                  <th>{t("Articles")}</th>
+                  <th>{t("Actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gardens.map(g => {
+                  const parent = g.parent_garden_id ? gardenByID.get(g.parent_garden_id) : undefined;
+                  const ex = examplePaths(g.full_address, g.segments_before_language, trailing, g.languages.default, g.languages.locales.find(l => l !== g.languages.default) || sampleSecondLocale);
+                  const isEditing = editingID === g.garden_id;
+                  const editParent = g.parent_garden_id ? gardenByID.get(g.parent_garden_id) : undefined;
+                  const editNested = !!editParent && !editParent.main;
+                  const editFullAddr = editNested ? `/${editParent.address}/${editAddress.trim() || g.address}` : `/${editAddress.trim() || g.address}`;
+                  return (
+                    <tr key={g.garden_id}>
+                      <td>
+                        <strong>{g.parent_garden_id && !g.main ? `↳ ${g.name}` : g.name}</strong>
+                        {g.main && <> <span className="ps-badge">{t("Main")}</span></>}
+                        <div className="ps-muted"><code>{g.key}</code></div>
+                        {g.former_addresses && g.former_addresses.length > 0 && (
+                          <div className="ps-gardens-former">
+                            <span className="ps-muted">{t("Former addresses")}: </span>
+                            {g.former_addresses.map(fa => (
+                              <span key={fa.full_address} className="ps-gardens-former-chip">
+                                <code>{fa.full_address}</code>
+                                <button type="button" className="ps-link-button" disabled={busy}
+                                  onClick={() => void handleRemoveFormer(g, fa.full_address)}>
+                                  {t("Remove")}
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {isEditing && (
+                          <div className="ps-gardens-edit-form">
+                            <FormTable>
+                              <FormTableRow label={t("Name")}>
+                                {control => <input {...control} type="text" value={editName} onChange={e => setEditName(e.target.value)} maxLength={120} />}
+                              </FormTableRow>
+                              {!g.main && g.state !== "separate" && (
+                                <>
+                                  <FormTableRow label={t("Address")} description={t("Renaming a garden keeps its previous address as a permanent redirect (308).")}>
+                                    {control => <input {...control} type="text" value={editAddress} onChange={e => setEditAddress(e.target.value)} maxLength={48} />}
+                                  </FormTableRow>
+                                  <FormTableRow group label={t("Address style")}>
+                                    {() => styleOptions(editFullAddr, editNested, editSegsBefore, setEditSegsBefore, `edit-style-${g.garden_id}`)}
+                                  </FormTableRow>
+                                </>
+                              )}
+                              <FormTableRow group label={t("Content types")}>
+                                {() => (
+                                  <div>
+                                    <label>
+                                      <input type="checkbox" checked={editAllTypes} onChange={e => setEditAllTypes(e.target.checked)} />{" "}
+                                      {t("All content types")}
+                                    </label>
+                                    {!editAllTypes && (
+                                      <div className="ps-gardens-types">
+                                        {selectableTypes.map(type => (
+                                          <label key={type.type_id}>
+                                            <input type="checkbox" checked={editTypeIDs.includes(type.type_id)}
+                                              onChange={e => setEditTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />{" "}
+                                            {type.label}
+                                          </label>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </FormTableRow>
+                            </FormTable>
+                            <FormActions>
+                              <button type="button" className="rc-btn rc-btn-primary" disabled={busy || !editName.trim()} onClick={() => void saveEdit(g)}>{t("Save changes")}</button>
+                              <button type="button" className="rc-btn" disabled={busy} onClick={() => setEditingID(null)}>{t("Cancel")}</button>
+                            </FormActions>
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <div><code>{ex.primary}</code></div>
+                        <div className="ps-muted"><code>{ex.secondary}</code></div>
+                      </td>
+                      <td>{parent && !parent.main ? parent.name : "—"}</td>
+                      <td>{stateLabel(g)}</td>
+                      <td>{g.article_count}</td>
+                      <td className="ps-gardens-actions">
+                        <button type="button" className="ps-link-button" disabled={busy} onClick={() => startEdit(g)}>{t("Edit")}</button>
+                        {!g.main && g.state !== "separate" && (
+                          <>
+                            {" · "}
+                            <button type="button" className="ps-link-button" disabled={busy} onClick={() => void toggleState(g)}>
+                              {g.state === "closed" ? t("Reopen") : t("Close")}
+                            </button>
+                            {" · "}
+                            <button type="button" className="ps-link-button ps-danger" disabled={busy}
+                              title={t("Empty the garden (including Trash) and delete any child gardens first.")}
+                              onClick={() => void handleDelete(g)}>
+                              {t("Delete")}
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
+      </PostBox>
+
+      <PostBox title={t("Add a garden")} labels={labels.postBox}>
+        <form onSubmit={event => void handleCreate(event)}>
+          <FormTable>
+            <FormTableRow label={t("Name")}>
+              {control => <input {...control} type="text" required maxLength={120} value={name} onChange={e => handleNameChange(e.target.value)} />}
+            </FormTableRow>
+            <FormTableRow label={t("Key")}>
+              {control => <input {...control} type="text" required maxLength={48} value={key}
+                onChange={e => { setKeyTouched(true); setKey(e.target.value); }} />}
+            </FormTableRow>
+            <FormTableRow label={t("Address")}>
+              {control => <input {...control} type="text" required maxLength={48} value={address}
+                onChange={e => { setAddressTouched(true); setAddress(e.target.value); }} />}
+            </FormTableRow>
+            <FormTableRow label={t("Parent garden")}>
+              {control => (
+                <select {...control} value={parentID} onChange={e => handleParentChange(e.target.value)}>
+                  <option value="">{t("None (top-level)")}</option>
+                  {parentCandidates.map(p => (
+                    <option key={p.garden_id} value={p.garden_id}>{p.name} ({p.full_address})</option>
+                  ))}
+                </select>
+              )}
+            </FormTableRow>
+            <FormTableRow group label={t("Address style")}>
+              {() => styleOptions(previewFullAddr, isNested, segsBefore, setSegsBefore, "create-garden-style")}
+            </FormTableRow>
+            <FormTableRow label={t("Default language")}>
+              {control => <input {...control} type="text" value={defaultLocale} onChange={e => setDefaultLocale(e.target.value)} maxLength={35} />}
+            </FormTableRow>
+            <FormTableRow label={t("Additional languages")} description={t("Comma-separated language tags, e.g. ja, de")}>
+              {control => <input {...control} type="text" value={extraLocales} onChange={e => setExtraLocales(e.target.value)} />}
+            </FormTableRow>
+            <FormTableRow group label={t("Content types")}>
+              {() => (
+                <div>
+                  <label>
+                    <input type="checkbox" checked={allTypes} onChange={e => setAllTypes(e.target.checked)} />{" "}
+                    {t("All content types")}
+                  </label>
+                  {!allTypes && (
+                    <div className="ps-gardens-types">
+                      {selectableTypes.map(type => (
+                        <label key={type.type_id}>
+                          <input type="checkbox" checked={selectedTypeIDs.includes(type.type_id)}
+                            onChange={e => setSelectedTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />{" "}
+                          {type.label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </FormTableRow>
+          </FormTable>
+          <FormActions>
+            <button type="submit" className="rc-btn rc-btn-primary" disabled={busy || !name.trim() || !key.trim() || !address.trim()}>
+              {t("Create garden")}
+            </button>
+          </FormActions>
+        </form>
+      </PostBox>
+    </div>
+  );
+}

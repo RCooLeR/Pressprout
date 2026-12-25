@@ -56,8 +56,9 @@ export function LanguageStates({data, locales}: {data: PageTreeNodeData; locales
 export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   const t = useMessages(pagesMessages);
   const labels = useAdminPatternLabels();
-  const {session, types, articles, setBusy} = context;
-  const languages = session.site_languages;
+  const {session, activeGarden, gardenKey, types, articles, setBusy} = context;
+  const activeGardenKey = activeGarden ? activeGarden.key : (gardenKey && gardenKey !== "all" ? gardenKey : "");
+  const languages = activeGarden ? activeGarden.languages : session.site_languages;
   const locales = useMemo(() => languages?.locales.length ? languages.locales : ["en"], [languages]);
   const defaultLocale = languages?.default ?? locales[0];
   const [titleLocale, setTitleLocale] = useState(defaultLocale);
@@ -95,9 +96,9 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    loadPageTree(controller.signal, cursors.at(-1), outsideType).then(data => { if (!controller.signal.aborted) apply(data); }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    loadPageTree(controller.signal, cursors.at(-1), outsideType, activeGardenKey).then(data => { if (!controller.signal.aborted) apply(data); }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [apply, attempt]);
+  }, [apply, attempt, activeGardenKey]);
   useEffect(() => setBusy(pending), [pending, setBusy]);
 
   const typeLabel = (typeID: string) => types.find((type: ContentType) => type.type_id === typeID);
@@ -115,7 +116,7 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
     setPending(true);
     setFailed(false);
     try {
-      const data = await loadPageTree(undefined, next.at(-1), type);
+      const data = await loadPageTree(undefined, next.at(-1), type, activeGardenKey);
       setOutsideType(type);
       setProblem(undefined);
       setCursors(next);
@@ -127,10 +128,10 @@ export function PageTreeScreen({context}: {context: DeskScreenContext}) {
   async function reload(message?: Message) {
     try {
       let next = cursors;
-      let data = await loadPageTree(undefined, next.at(-1), outsideType);
+      let data = await loadPageTree(undefined, next.at(-1), outsideType, activeGardenKey);
       while (!data.outside.length && next.length > 1) {
         next = next.slice(0, -1);
-        data = await loadPageTree(undefined, next.at(-1), outsideType);
+        data = await loadPageTree(undefined, next.at(-1), outsideType, activeGardenKey);
       }
       setCursors(next);
       apply(data);

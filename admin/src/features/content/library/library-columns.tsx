@@ -1,5 +1,5 @@
 import type {ListColumn} from "@rcooler/react-admin";
-import type {ContentType} from "../../../api";
+import type {ContentType, GardenSummary} from "../../../api";
 import type {DeskLocale} from "../../../desk-language-packs";
 import {formatDeskDateTime} from "../../../desk-time";
 import {hasUnpublishedChanges, libraryState} from "./library-api";
@@ -18,6 +18,10 @@ export interface LibraryColumnContext {
   types: ContentType[];
   /** A type's name in the desk language (built-in types are translated). */
   typeName: (type: ContentType) => string;
+  /** Optional gardens map + label for the Garden column shown when viewing All gardens. */
+  gardens?: readonly GardenSummary[];
+  gardenHeader?: string;
+  showGardenColumn?: boolean;
   trash: boolean;
   /** The article open in the editor, marked in the list. */
   currentID?: string;
@@ -90,19 +94,26 @@ function DateCell({item, context}: {item: LibraryItem; context: LibraryColumnCon
 export function libraryColumns(context: LibraryColumnContext): ListColumn<LibraryItem>[] {
   const {t, types, trash} = context;
   const typeLabels = new Map(types.map(type => [type.type_id, context.typeName(type)]));
-  return [
+  const gardenNames = new Map((context.gardens ?? []).map(g => [g.garden_id, g.name]));
+  const cols: ListColumn<LibraryItem>[] = [
     {key: "title", header: t("Title"), primary: true, sortable: true, render: item => <TitleCell item={item} context={context}/>},
     {key: "author", header: t("Owner"), sortable: true, render: item => item.author ?
       item.owner_id && !trash ? <a href={context.filterHref({author: item.owner_id})}>{item.author}</a> : item.author :
       <span className="ps-muted">{item.owner_id ? t("Unknown owner") : "—"}</span>},
     {key: "type", header: t("Type"), render: item => typeLabels.get(item.type_id) ?? item.type_key ?? "—"},
+  ];
+  if (context.showGardenColumn) {
+    cols.push({key: "garden", header: context.gardenHeader ?? "Garden", render: item => (item.garden_id && gardenNames.get(item.garden_id)) || "—"});
+  }
+  cols.push(
     {key: "categories", header: t("Categories"), render: item => item.categories?.length ?
       item.categories.map((term, index) => <span key={term.term_id}>{index > 0 && ", "}
         {trash ? term.label : <a href={context.filterHref({category: term.term_id})} lang={item.locale}>{term.label}</a>}</span>) :
       <span className="ps-muted">—</span>},
     {key: "languages", header: t("Languages"), render: item => <LanguagesCell item={item} context={context}/>},
     {key: "date", header: t("Date"), sortable: true, render: item => <DateCell item={item} context={context}/>},
-  ];
+  );
+  return cols;
 }
 
 /** Columns that Screen options can hide; the title always shows. */
