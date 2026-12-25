@@ -192,12 +192,15 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 	if err := s.normalizeSchedule(&input); err != nil {
 		return member, err
 	}
-	var version int64
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.locale,a.title,i.concurrency_version FROM content_items i
+	var typeID uuid.UUID
+	var activeSchemaVersion, schemaVersion, version int64
+	var rawValues []byte
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.type_id,t.active_schema_version,i.locale,a.title,a.schema_version,a.fields,i.concurrency_version FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=?
 		WHERE i.site_id=? AND i.content_id=? AND i.type_id<>? AND i.trashed=FALSE`+s.shareLock()),
-		input.Revision, s.id(site), s.id(action.ContentID), s.id(SectionTypeID(site))).Scan(&member.Locale, &member.Title, &version)
+		input.Revision, s.id(site), s.id(action.ContentID), s.id(SectionTypeID(site))).
+		Scan(&typeID, &activeSchemaVersion, &member.Locale, &member.Title, &schemaVersion, &rawValues, &version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return member, ErrNotFound
 	}
@@ -216,6 +219,29 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 		}
 		if err := s.checkLanguagePath(ctx, tx, site, host, action.ContentID, member.Locale, input.Path); err != nil {
 			return member, err
+		}
+		if strings.TrimSpace(member.Title) == "" {
+			return CampaignMember{}, fmt.Errorf("%w: title is required", ErrInvalid)
+		}
+		activeFields, err := s.retainedSchema(ctx, tx, typeID, activeSchemaVersion)
+		if err != nil {
+			return CampaignMember{}, err
+		}
+		if hasRequiredTextField(activeFields) {
+			fields := activeFields
+			if schemaVersion != activeSchemaVersion {
+				fields, err = s.retainedSchema(ctx, tx, typeID, schemaVersion)
+				if err != nil {
+					return CampaignMember{}, err
+				}
+			}
+			values, err := decodeFieldValues(rawValues)
+			if err != nil {
+				return CampaignMember{}, err
+			}
+			if err = validatePublicationValues(fields, values); err != nil {
+				return CampaignMember{}, err
+			}
 		}
 	}
 	member.DueAt, member.EndAt, member.Timezone = input.DueAt, input.EndAt, input.Timezone
