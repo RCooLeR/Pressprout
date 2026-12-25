@@ -424,8 +424,11 @@ func (s *Server) registerAgentTools(server toolRegistrar, c caller, operations m
 				return toolFailure("Invalid tool arguments."), nil
 			}
 			data, err := base64.StdEncoding.DecodeString(in.Data)
-			if err != nil || len(data) == 0 || len(data) > maxUploadBytes {
+			if err != nil || len(data) > maxUploadBytes {
 				return toolFailure("Send up to 2 MiB as standard base64, or use upload_media_chunk for larger files."), nil
+			}
+			if len(data) == 0 {
+				return toolFailure("The file is empty."), nil
 			}
 			return s.storeMedia(ctx, c, in.Name, bytes.NewReader(data))
 		})
@@ -576,8 +579,11 @@ func (s *Server) storeMedia(ctx context.Context, c caller, name string, data io.
 		return toolFailure("The media library is unavailable to this connection."), nil
 	}
 	version, err := downloads.Import(ctx, s.PrivateFilesDir, s.Store, s.Site, uuid.Nil, name, "", data)
+	if errors.Is(err, downloads.ErrEmptyFile) {
+		return toolFailure("The file is empty."), nil
+	}
 	if err != nil {
-		return toolFailure("The file could not be stored. It may be empty, larger than 128 MiB or too slow to arrive."), nil
+		return toolFailure("The file could not be stored. It may be larger than 128 MiB or too slow to arrive."), nil
 	}
 	return jsonResult(version)
 }

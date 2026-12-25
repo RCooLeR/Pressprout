@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -24,6 +25,10 @@ const MaxFileBytes = 128 << 20
 
 // ErrBlobCorrupt indicates that a private blob disagrees with its metadata.
 var ErrBlobCorrupt = errors.New("private blob failed integrity verification")
+
+// ErrEmptyFile indicates that an uploaded or staged file contained zero bytes.
+// It wraps storage.ErrInvalid so existing validation checks continue to match.
+var ErrEmptyFile = fmt.Errorf("%w: the file is empty", storage.ErrInvalid)
 
 // Import streams a blob into private staging, verifies its digest and installs
 // it before registering the immutable database version. An interrupted SQL
@@ -133,7 +138,10 @@ func writeStagedBlob(ctx context.Context, root *os.Root, expected string, write 
 	if err != nil {
 		return storage.PrivateFileVersion{}, err
 	}
-	if blob.Size < 1 || blob.Size > MaxFileBytes {
+	if blob.Size < 1 {
+		return storage.PrivateFileVersion{}, ErrEmptyFile
+	}
+	if blob.Size > MaxFileBytes {
 		return storage.PrivateFileVersion{}, storage.ErrInvalid
 	}
 	if expected != "" && !strings.EqualFold(expected, blob.Checksum) {

@@ -170,3 +170,43 @@ func TestPrivateImagePreviewAdmissionAndCancellation(t *testing.T) {
 		t.Fatalf("canceled approval renderer error=%v", err)
 	}
 }
+
+func TestRenderInspectionJPEGAndEmptyFile(t *testing.T) {
+	if !IsRasterImageType("image/png") || !IsRasterImageType("image/jpeg") || !IsRasterImageType("image/gif") || !IsRasterImageType("image/webp") {
+		t.Fatal("expected raster image types to be recognized")
+	}
+	if IsRasterImageType("image/svg+xml") || IsRasterImageType("application/pdf") {
+		t.Fatal("non-raster MIME types misclassified")
+	}
+
+	var large bytes.Buffer
+	if err := png.Encode(&large, image.NewNRGBA(image.Rect(0, 0, 1600, 800))); err != nil {
+		t.Fatal(err)
+	}
+	dir, source := previewSource(t, large.Bytes())
+	jpg, w, h, err := RenderInspectionJPEG(t.Context(), dir, source, InspectionMaxEdge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w != 1024 || h != 512 {
+		t.Fatalf("got %dx%d, want 1024x512", w, h)
+	}
+	decoded, err := jpeg.Decode(bytes.NewReader(jpg))
+	if err != nil || decoded.Bounds().Size() != image.Pt(1024, 512) {
+		t.Fatalf("invalid rendered JPEG: err=%v bounds=%v", err, decoded)
+	}
+	// Capped at featuredMaxEdge even when caller requests larger.
+	_, wCap, hCap, err := RenderInspectionJPEG(t.Context(), dir, source, 4000)
+	if err != nil || wCap != featuredMaxEdge || hCap != 640 {
+		t.Fatalf("cap failed: %dx%d err=%v", wCap, hCap, err)
+	}
+
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if _, err := stageBlob(t.Context(), root, "", bytes.NewReader(nil)); !errors.Is(err, ErrEmptyFile) || !errors.Is(err, storage.ErrInvalid) {
+		t.Fatalf("expected ErrEmptyFile wrapping ErrInvalid, got %v", err)
+	}
+}

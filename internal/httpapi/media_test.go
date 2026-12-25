@@ -73,6 +73,13 @@ func TestMediaUploadValidation(t *testing.T) {
 			t.Errorf("validation returned %d, want %d", record.Code, input.want)
 		}
 	}
+	emptyReq := httptest.NewRequest(http.MethodPost, "/api/v1/media/files?name=empty.txt", strings.NewReader(""))
+	emptyReq.Header.Set("Content-Type", "application/octet-stream")
+	emptyRec := httptest.NewRecorder()
+	a.uploadMedia(emptyRec, emptyReq, uuid.Nil, uuid.Nil)
+	if emptyRec.Code != http.StatusUnprocessableEntity || !strings.Contains(emptyRec.Body.String(), "empty-file") || !strings.Contains(emptyRec.Body.String(), "The file is empty.") {
+		t.Fatalf("empty upload returned %d: %s", emptyRec.Code, emptyRec.Body.String())
+	}
 }
 
 func TestFeaturedRenditionApprovalRequiresMedia(t *testing.T) {

@@ -42,6 +42,9 @@ func (s *Server) registerChunkUpload(server toolRegistrar, c caller) {
 		Annotations: &mcp.ToolAnnotations{OpenWorldHint: new(false)},
 	}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		in, ok := decodeTool[mediaChunk](req.Params.Arguments, base64.StdEncoding.EncodedLen(maxUploadBytes)+4096)
+		if ok && in.Total == 0 {
+			return toolFailure("The file is empty."), nil
+		}
 		digest, err := hex.DecodeString(in.Digest)
 		if !ok || err != nil || len(digest) != sha256.Size || in.UploadID == uuid.Nil || !validFileName(in.Name) || in.Total < 1 || in.Total > downloads.MaxFileBytes || in.Offset == nil || *in.Offset < 0 || *in.Offset >= in.Total {
 			return toolFailure("Provide upload_id, filename, total_bytes, full SHA-256 in hex and a valid byte offset."), nil
