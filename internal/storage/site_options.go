@@ -290,11 +290,11 @@ func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthor
 	}
 	edition := OptionPageEdition{Locale: locale, Version: expected + 1}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, deadline, _, err := s.lockAgentConnection(ctx, tx, a)
+		acc, deadline, _, err := s.lockAgentConnection(ctx, tx, a)
 		if err != nil {
 			return remoteMCPEditorialError(err)
 		}
-		if !grant.Access().Site(CapSettings) {
+		if !acc.Site(CapSettings) {
 			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(a.SiteID), key))

@@ -40,7 +40,7 @@ func (s *Store) CheckDraftCreationAuthority(ctx context.Context, a OperationAuth
 		if err != nil {
 			return err
 		}
-		if !AllowsOperation(grant, "createDraft") {
+		if !allowsOperationAccess(grant, "createDraft") {
 			return ErrForbidden
 		}
 		if !s.now().Before(expiry) {
@@ -55,7 +55,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	if !grant.Access().Item(CapContent, Target{Locale: locale}) || !grant.Access().Item(CapReadDraft, Target{Locale: locale}) {
+	if !grant.Item(CapContent, Target{Locale: locale}) || !grant.Item(CapReadDraft, Target{Locale: locale}) {
 		return DraftCreationRelease{}, time.Time{}, ErrForbidden
 	}
 	if key.id != uuid.Nil && key.policy.locale != "" && key.policy.locale != locale {
@@ -69,7 +69,7 @@ func (s *Store) lockDraftCreation(ctx context.Context, tx *sql.Tx, a OperationAu
 	if err != nil {
 		return DraftCreationRelease{}, time.Time{}, err
 	}
-	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", access: grant.Access(), key: key, oauth: oauth}, typ: typ, locale: locale, schema: schema}
+	release := DraftCreationRelease{operation: OperationRelease{store: s, authority: a, operation: "createDraft", access: grant, key: key, oauth: oauth}, typ: typ, locale: locale, schema: schema}
 	return release, expiry, nil
 }
 

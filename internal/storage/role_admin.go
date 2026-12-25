@@ -31,14 +31,14 @@ func validRoleWrite(id, label string, expected int64) bool {
 
 type roleWriteRunner func(func(*sql.Tx) error) error
 
-// roleWriteAuthority locks the actor's authority and returns its ID and grant.
-type roleWriteAuthority func(*sql.Tx) (uuid.UUID, UserGrant, error)
+// roleWriteAuthority locks the actor's authority and returns its ID and access.
+type roleWriteAuthority func(*sql.Tx) (uuid.UUID, Access, error)
 
 // managedRoleActor authorizes a desk role write by the actor's current grant.
 func (s *Store) managedRoleActor(ctx context.Context, siteID, actorID uuid.UUID) roleWriteAuthority {
-	return func(tx *sql.Tx) (uuid.UUID, UserGrant, error) {
+	return func(tx *sql.Tx) (uuid.UUID, Access, error) {
 		actor, err := s.lockManagedActor(ctx, tx, siteID, actorID)
-		return actorID, actor, err
+		return actorID, actor.Access(), err
 	}
 }
 

@@ -44,10 +44,10 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return LifecycleAccess{}, schedule, expiry, err
 	}
-	if !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return LifecycleAccess{}, schedule, expiry, ErrNotFound
 	}
-	if !grant.Access().Item(CapPublish, Target{Locale: status.Locale}) {
+	if !grant.Item(CapPublish, Target{Locale: status.Locale}) {
 		if status.Trashed {
 			return LifecycleAccess{}, schedule, expiry, ErrNotFound
 		}
@@ -83,7 +83,7 @@ func (s *Store) lockLifecycleAccess(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return LifecycleAccess{}, schedule, expiry, err
 	}
-	release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
+	release := OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
 	return LifecycleAccess{release, status, schema}, schedule, expiry, nil
 }
 func (s *Store) PrepareLifecycleOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID) (LifecycleAccess, error) {

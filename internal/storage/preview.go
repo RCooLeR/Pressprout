@@ -193,11 +193,11 @@ func (s *Store) CreateAgentPreview(ctx context.Context, a RemoteMCPAuthority, gr
 		return time.Time{}, ErrInvalid
 	}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		held, _, connection, err := s.lockAgentConnection(ctx, tx, a)
+		acc, _, connection, err := s.lockAgentConnection(ctx, tx, a)
 		if err != nil {
 			return err
 		}
-		if held.Held()&draftReaders == 0 {
+		if !acc.Anywhere(CapReadDraft) {
 			return ErrForbidden
 		}
 		var expires, approved time.Time

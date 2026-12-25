@@ -113,14 +113,13 @@ func (s *Store) CreateAgentRequest(ctx context.Context, a RemoteMCPAuthority, op
 	}
 	var out AgentRequest
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, deadline, g, err := s.lockAgentConnection(ctx, tx, a)
+		acc, deadline, g, err := s.lockAgentConnection(ctx, tx, a)
 		if err != nil {
 			return remoteMCPEditorialError(err)
 		}
 		if g.direct {
 			return ErrConflict
 		}
-		acc := grant.Access()
 		locale := ""
 		if siteOp {
 			if !allowsAgentRequest(acc, operation, "") {

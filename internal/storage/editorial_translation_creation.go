@@ -36,10 +36,10 @@ func (s *Store) lockTranslationCreation(ctx context.Context, tx *sql.Tx, a Opera
 	if err != nil {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, err
 	}
-	acc := grant.Access()
+	acc := grant
 	// A translation reads one language and writes another: it needs a grant and
 	// a key without a language.
-	if !AllowsOperation(grant, "createTranslation") || !acc.Place(CapContent, Place{}) || key.id != uuid.Nil && key.policy.locale != "" {
+	if !allowsOperationAccess(grant, "createTranslation") || !acc.Place(CapContent, Place{}) || key.id != uuid.Nil && key.policy.locale != "" {
 		return TranslationCreationRelease{}, ContentStatus{}, time.Time{}, ErrForbidden
 	}
 	status, err := s.contentStatus(ctx, tx, a.SiteID, source)

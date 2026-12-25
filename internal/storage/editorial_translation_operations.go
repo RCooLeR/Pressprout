@@ -23,14 +23,14 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if !AllowsOperation(grant, "listTranslations") {
+	if !allowsOperationAccess(grant, "listTranslations") {
 		return TranslationReadAccess{}, time.Time{}, ErrForbidden
 	}
 	initial, err := s.contentStatus(ctx, tx, a.SiteID, source)
 	if err != nil {
 		return TranslationReadAccess{}, time.Time{}, err
 	}
-	if initial.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
 	if err = s.lockEditorialItem(ctx, tx, a.SiteID, source); err != nil {
@@ -43,12 +43,12 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
-	reach := grant.Access().Reach(CapReadDraft)
+	reach := grant.Reach(CapReadDraft)
 	if key.id != uuid.Nil {
 		reach = reach.Narrow(key.policy.locale)
 	}
 	scope := EditorialScope{SiteID: a.SiteID, Reach: reach}
-	release := OperationRelease{store: s, authority: a, operation: "listTranslations", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: source, typ: current.TypeID, locale: current.Locale}
+	release := OperationRelease{store: s, authority: a, operation: "listTranslations", access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: source, typ: current.TypeID, locale: current.Locale}
 	return TranslationReadAccess{Scope: scope, Release: release}, expiry, nil
 }
 func (s *Store) PrepareTranslationRead(ctx context.Context, a OperationAuthority, source uuid.UUID) (TranslationReadAccess, error) {

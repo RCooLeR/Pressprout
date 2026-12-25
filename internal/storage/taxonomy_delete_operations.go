@@ -25,7 +25,7 @@ func (s *Store) lockTaxonomyDeleteStep(ctx context.Context, tx *sql.Tx, release 
 	if err != nil {
 		return uuid.Nil, time.Time{}, nil, err
 	}
-	if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth {
+	if !grant.Equal(release.access) || key != release.key || oauth != release.oauth {
 		return uuid.Nil, time.Time{}, nil, ErrEditorialCredentials
 	}
 	if _, err = s.lockTaxonomyTerm(ctx, tx, a.SiteID, termID); err != nil {

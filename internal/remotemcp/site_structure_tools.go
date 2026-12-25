@@ -26,7 +26,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
-	if grant.CanReadDraft() {
+	if grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_page_tree",
 			Description: "Read the page tree, site sections, version ETag and a page of unplaced groups.",
@@ -36,7 +36,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading the page tree requires editorial access."), nil
 			}
 			var after uuid.UUID
@@ -78,7 +78,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide locale."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading reusable sections requires draft access."), nil
 			}
 			limit := in.Limit
@@ -101,7 +101,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.SiteWide("content") && grant.CanMutatePublic() {
+	if grant.Access.Place(storage.CapContent, storage.Place{}) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "place_page_tree_node",
 			Description: "Place or move a page translation group (group_id) in the site's page tree under parent_group_id (omit for top level) at a zero-based position. Requires site-wide content OAuth grant and current page tree version.",
@@ -123,7 +123,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide group_id, nonnegative position, and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("content") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() {
 				return toolFailure("Changing the page tree requires a site-wide content OAuth grant."), nil
 			}
 			version, err := s.Store.PlacePageTreeNode(ctx, s.Site, in.GroupID, in.ParentGroupID, in.Position, in.ExpectedVersion)
@@ -157,7 +157,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide group_id and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("content") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() {
 				return toolFailure("Changing the page tree requires a site-wide content OAuth grant."), nil
 			}
 			version, err := s.Store.RemovePageTreeNode(ctx, s.Site, in.GroupID, in.ExpectedVersion)
@@ -173,7 +173,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if modules.On(builtinmodules.Sections) && grant.CanReadDraft() {
+	if modules.On(builtinmodules.Sections) && grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_site_sections",
 			Description: "List all site sections along with the active theme's section layouts and token sets.",
@@ -181,7 +181,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Site sections are unavailable."), nil
 			}
 			sections, err := s.Store.SiteSections(ctx, s.Site)
@@ -220,7 +220,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide key."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Site sections are unavailable."), nil
 			}
 			section, err := s.Store.SiteSection(ctx, s.Site, in.Key)
@@ -231,7 +231,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if modules.On(builtinmodules.Sections) && grant.SiteWide("content") && grant.CanMutatePublic() {
+	if modules.On(builtinmodules.Sections) && grant.Access.Place(storage.CapContent, storage.Place{}) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "save_site_section",
 			Description: "Create (expected_version=0 or omitted) or update (expected_version>=1) a site section. Binding a saved menu also requires the site-wide menus grant.",
@@ -263,7 +263,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Invalid site section arguments."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("content") || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Managing site sections requires a site-wide content OAuth grant."), nil
 			}
 			if in.Navigation == "" && in.MenuKey != "" {
@@ -276,7 +276,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				if in.RootGroupID == uuid.Nil {
 					return toolFailure("Provide root_group_id when creating a new site section."), nil
 				}
-				if menuBindingChangedMCP(storage.SiteSectionSettings{}, settings) && !live.SiteWide("menus") {
+				if menuBindingChangedMCP(storage.SiteSectionSettings{}, settings) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
 					return toolFailure("Binding a saved menu to a site section requires the menus capability."), nil
 				}
 				section, _, err := s.Store.CreateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.RootGroupID, in.ExpectedTreeVersion, settings)
@@ -290,7 +290,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Site section not found."), nil
 			}
 			before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-			if menuBindingChangedMCP(before, settings) && !live.SiteWide("menus") {
+			if menuBindingChangedMCP(before, settings) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
 				return toolFailure("Changing a site section's menu binding requires the menus capability."), nil
 			}
 			updated, _, err := s.Store.UpdateSiteSection(ctx, s.Site, live.ActorID, in.Key, in.ExpectedVersion, in.ExpectedTreeVersion, settings)
@@ -317,7 +317,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide key and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("content") || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
+			if err != nil || !live.Access.Place(storage.CapContent, storage.Place{}) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Deleting site sections requires a site-wide content OAuth grant."), nil
 			}
 			current, err := s.Store.SiteSection(ctx, s.Site, in.Key)
@@ -325,7 +325,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Site section not found."), nil
 			}
 			before := storage.SiteSectionSettings{Navigation: current.Navigation, MenuKey: current.MenuKey}
-			if menuBindingChangedMCP(before, storage.SiteSectionSettings{}) && !live.SiteWide("menus") {
+			if menuBindingChangedMCP(before, storage.SiteSectionSettings{}) && !live.Access.Place(storage.CapMenus, storage.Place{}) {
 				return toolFailure("Removing a site section bound to a saved menu requires the menus capability."), nil
 			}
 			if _, err := s.Store.DeleteSiteSection(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {
@@ -335,7 +335,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.Has("content") {
+	if grant.Access.Anywhere(storage.CapContent) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_block_patterns",
 			Description: "List saved reusable block patterns available in the block editor inserter.",
@@ -343,7 +343,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) {
 				return toolFailure("Saved block patterns require the content capability."), nil
 			}
 			patterns, err := s.Store.BlockPatterns(ctx, s.Site)
@@ -368,7 +368,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide pattern_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) {
 				return toolFailure("Saved block patterns require the content capability."), nil
 			}
 			pattern, err := s.Store.BlockPattern(ctx, s.Site, in.PatternID)
@@ -395,7 +395,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide title and document."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) {
 				return toolFailure("Saving block patterns requires the content capability."), nil
 			}
 			pattern, err := s.Store.CreateBlockPattern(ctx, s.Site, live.ActorID, in.Title, in.Document)
@@ -424,7 +424,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide pattern_id, title, and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) {
 				return toolFailure("Renaming block patterns requires the content capability."), nil
 			}
 			pattern, err := s.Store.RenameBlockPattern(ctx, s.Site, in.PatternID, live.ActorID, in.ExpectedVersion, in.Title)
@@ -451,7 +451,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide pattern_id and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) {
 				return toolFailure("Deleting block patterns requires the content capability."), nil
 			}
 			if err := s.Store.DeleteBlockPattern(ctx, s.Site, in.PatternID, live.ActorID, in.ExpectedVersion); err != nil {

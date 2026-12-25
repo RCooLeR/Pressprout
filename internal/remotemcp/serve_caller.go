@@ -89,7 +89,7 @@ func callerRequestBudget(operations machineops.Set, grant callerGrant, media boo
 	if media {
 		limit = max(limit, int64(3<<20))
 	}
-	settings := grant.SiteWide("settings") && grant.CanMutatePublic()
+	settings := grant.Access.Site(storage.CapSettings) && grant.CanMutatePublic()
 	if settings {
 		limit = max(limit, int64(max(storage.MaxSchemaTransferBytes, optionEditionInputBytes)+smallRequest))
 	}

@@ -86,16 +86,6 @@ type Principal struct {
 	Access         storage.Access
 }
 
-// Allows reports whether this principal's grant authorizes an operation in
-// the supplied locale. Callers must resolve it from the target within the
-// authenticated site before calling this method.
-func (p Principal) Allows(capability Capability, locale string) bool {
-	if p.UserID == uuid.Nil || p.SiteID == uuid.Nil {
-		return false
-	}
-	return (storage.UserGrant{Role: string(p.Role), Locale: p.Locale, Capabilities: p.Capabilities}).Allows(string(capability), locale)
-}
-
 // CanViewAdminBar reports whether the principal may see the public frontend admin bar.
 func (p Principal) CanViewAdminBar() bool {
 	return p.Access.Anywhere(AdminBar)

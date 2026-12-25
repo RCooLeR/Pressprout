@@ -30,11 +30,11 @@ func validRemoteGrantScope(format int, scope EditorialMCPScope) bool {
 	}
 	return scope.ShareFullRead && (format == remoteMCPNativeGrantFormat && !scope.ShareHistory || format == remoteMCPHistoryGrantFormat && scope.ShareHistory)
 }
-func remoteScopeAllowsArticle(scope EditorialMCPScope, grant UserGrant, item editorialMCPArticle, id uuid.UUID) bool {
-	if item.trashed || item.revision < 1 || !grant.Access().Item(CapReadDraft, Target{Locale: item.locale}) {
+func remoteScopeAllowsArticle(scope EditorialMCPScope, acc Access, item editorialMCPArticle, id uuid.UUID) bool {
+	if item.trashed || item.revision < 1 || !acc.Item(CapReadDraft, Target{Locale: item.locale}) {
 		return false
 	}
-	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || grant.Access().Item(CapContent, Target{Locale: item.locale})
+	return !(scope.ShareSave || scope.ShareText || scope.ShareSEO || scope.ShareMedia) || acc.Item(CapContent, Target{Locale: item.locale})
 }
 
 type RemoteMCPConsentPermissions struct {

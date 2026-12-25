@@ -40,9 +40,9 @@ func (s *Server) registerDownloadEdits(server toolRegistrar, c caller, grant cal
 	count := map[string]any{"type": "integer", "minimum": 0}
 	allowed := func(ctx context.Context, media bool) bool {
 		live, err := s.readCallerGrant(ctx, c)
-		return err == nil && live.SiteWide("downloads") && live.CanMutatePublic() && (!media || live.SiteWide("media")) && s.Store.ModuleOn(ctx, builtinmodules.Downloads)
+		return err == nil && live.Access.Site(storage.CapDownloads) && live.CanMutatePublic() && (!media || live.Access.Place(storage.CapMedia, storage.Place{})) && s.Store.ModuleOn(ctx, builtinmodules.Downloads)
 	}
-	if grant.SiteWide("media") && s.PrivateFilesDir != "" {
+	if grant.Access.Place(storage.CapMedia, storage.Place{}) && s.PrivateFilesDir != "" {
 		server.AddTool(&mcp.Tool{
 			Name: "create_download_bundle", Description: "Combine two or more uploaded version_ids with distinct filenames into a new private ZIP. Returns a version_id usable in a package or read_media_file.",
 			InputSchema: objectSchema(map[string]any{"name": map[string]any{"type": "string", "description": "A filename ending in .zip"}, "version_ids": ids(2)}, "name", "version_ids"), Annotations: write,

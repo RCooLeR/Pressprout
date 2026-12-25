@@ -48,7 +48,7 @@ func (s *Store) withRemoteMCP(ctx context.Context, a RemoteMCPAuthority, use fun
 		if err != nil {
 			return err
 		}
-		if !remoteScopeAllowsArticle(g.scope(), grant, item, g.content) || item.version != g.version || item.revision != g.revision {
+		if !remoteScopeAllowsArticle(g.scope(), grant.Access(), item, g.content) || item.version != g.version || item.revision != g.revision {
 			return ErrNotFound
 		}
 		if err := use(tx, g, item); err != nil {

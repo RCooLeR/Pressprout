@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/RCooLeR/Pressprout/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -24,7 +25,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 			}}}, nil
 		})
 	}
-	if grant.Has("content") && tools["createDraft"] {
+	if grant.Access.Anywhere(storage.CapContent) && tools["createDraft"] {
 		add("draft-article", "Create an unpublished article using the available writing guides and type information.", []*mcp.PromptArgument{
 			{Name: "locale", Description: "BCP 47 language tag.", Required: true},
 			{Name: "topic", Description: "Topic, angle or brief.", Required: true},
@@ -45,7 +46,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 				step("check_article_quality", "Review the saved draft")
 		})
 	}
-	if grant.Has("content") && tools["get_article"] && tools["listTranslations"] && tools["createTranslation"] && tools["save_article"] {
+	if grant.Access.Anywhere(storage.CapContent) && tools["get_article"] && tools["listTranslations"] && tools["createTranslation"] && tools["save_article"] {
 		add("translate-article", "Translate an existing article and preserve shared fields and media.", []*mcp.PromptArgument{
 			{Name: "content_id", Description: "Source article UUID.", Required: true},
 			{Name: "target_locale", Description: "Target BCP 47 language tag.", Required: true},
@@ -60,7 +61,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 				step("saveEditorialSEO", "Update localized SEO metadata")
 		})
 	}
-	if grant.Has("seo") && (tools["getSEOOverview"] || tools["listEditorialSEODrafts"] || tools["getSiteSEOSettings"]) {
+	if grant.Access.Anywhere(storage.CapSEO) && (tools["getSEOOverview"] || tools["listEditorialSEODrafts"] || tools["getSiteSEOSettings"]) {
 		add("seo-audit", "Review site and article SEO and prioritize improvements.", []*mcp.PromptArgument{
 			{Name: "locale", Description: "Optional BCP 47 language tag."},
 		}, func(args map[string]string) string {
@@ -77,7 +78,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 				"\nPrioritize missing metadata, duplicates and broken URLs, with a concrete fix for each."
 		})
 	}
-	if grant.SiteWide("seo") && tools["list_not_found_report"] {
+	if grant.Access.Place(storage.CapSEO, storage.Place{}) && tools["list_not_found_report"] {
 		add("triage-404s", "Identify broken links and suggest redirects.", nil, func(map[string]string) string {
 			return "Triage broken URLs, separating automated probes from human visits." +
 				step("list_not_found_report", "Inspect the top 404 paths") +
@@ -87,7 +88,7 @@ func (s *Server) registerPrompts(server *mcp.Server, grant callerGrant, tools ma
 				"\nPresent proposed redirects with reasons before applying any changes."
 		})
 	}
-	if grant.SiteWide("settings") && (tools["getSiteHealth"] || tools["get_queue_overview"] || tools["get_operational_settings"]) {
+	if grant.Access.Site(storage.CapSettings) && (tools["getSiteHealth"] || tools["get_queue_overview"] || tools["get_operational_settings"]) {
 		add("site-health-check", "Inspect operational health and summarize actionable problems.", nil, func(map[string]string) string {
 			return "Check site health." +
 				step("getSiteHealth", "Read the health report") +

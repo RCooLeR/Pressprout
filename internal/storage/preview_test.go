@@ -138,7 +138,7 @@ func TestPreviewContract(t *testing.T) {
 	}
 	asset, err := store.PreviewFeaturedRendition(ctx, contractSite, grant.TokenDigest, cover.ID, now)
 	if err != nil || asset.ContentID != contractContent || asset.Locale != "uk" ||
-		asset.User.UserID != user || !asset.User.Allows("content.preview", asset.Locale) || asset.Rendition != rendition {
+		asset.User.UserID != user || !asset.User.Access().Item(CapPreview, Target{Locale: asset.Locale}) || asset.Rendition != rendition {
 		t.Fatalf("featured image lookup did not return the pinned rendition and scoped user: %+v, %v", asset, err)
 	}
 	inline, err := store.PreviewInlineRendition(ctx, contractSite, grant.TokenDigest, cover.ID, now)

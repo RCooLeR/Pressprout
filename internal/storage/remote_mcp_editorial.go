@@ -133,34 +133,34 @@ func remoteMCPEditorialError(err error) error {
 	}
 	return err
 }
-func (s *Store) lockRemoteMCPEditorial(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (UserGrant, time.Time, remoteMCPEditorialProof, error) {
+func (s *Store) lockRemoteMCPEditorial(ctx context.Context, tx *sql.Tx, a EditorialAuthority) (Access, time.Time, remoteMCPEditorialProof, error) {
 	var agent bool
 	if err := tx.QueryRowContext(ctx, s.bind("SELECT EXISTS(SELECT 1 FROM agent_connections WHERE site_id=? AND access_digest=?)"), s.id(a.SiteID), a.OAuth.TokenDigest[:]).Scan(&agent); err != nil {
-		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, err
+		return Access{}, time.Time{}, remoteMCPEditorialProof{}, err
 	}
 	if agent {
-		grant, expiry, g, err := s.lockAgentConnection(ctx, tx, a.OAuth)
+		acc, expiry, g, err := s.lockAgentConnection(ctx, tx, a.OAuth)
 		if err != nil {
-			return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
+			return Access{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
 		}
 		definition, _ := machineops.Lookup(a.Operation)
-		if !holdsOperation(grant.Held(), definition) || g.epoch != a.ExpectedEpoch {
-			return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
+		if !holdsOperation(acc.held(), definition) || g.epoch != a.ExpectedEpoch {
+			return Access{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
 		}
-		return grant, expiry, remoteMCPEditorialProof{agent: g}, nil
+		return acc, expiry, remoteMCPEditorialProof{agent: g}, nil
 	}
 	grant, sessionExpiry, g, err := s.lockRemoteMCPState(ctx, tx, a.OAuth)
 	if err != nil {
-		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
+		return Access{}, time.Time{}, remoteMCPEditorialProof{}, remoteMCPEditorialError(err)
 	}
 	if !g.full || (g.format != remoteMCPNativeGrantFormat && g.format != remoteMCPHistoryGrantFormat) || a.Operation == PersonalKeySave && !g.save || a.Operation == PersonalKeyHistory && !g.history {
-		return UserGrant{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
+		return Access{}, time.Time{}, remoteMCPEditorialProof{}, ErrEditorialCredentials
 	}
 	expiry := g.expires
 	if sessionExpiry.Before(expiry) {
 		expiry = sessionExpiry
 	}
-	return grant, expiry, remoteMCPEditorialProof{grant: g}, nil
+	return grant.Access(), expiry, remoteMCPEditorialProof{grant: g}, nil
 }
 
 // Grant advancement occurs only after the native save has locked the complete

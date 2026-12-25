@@ -29,7 +29,7 @@ func TestPromptsNameListedTools(t *testing.T) {
 		Cache:  &stubCache{},
 	}
 	modules := builtinmodules.Everything()
-	grant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Direct: true}
+	grant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Access: storage.AccessFromCapabilities("", storage.AgentScopeNames()), Direct: true}
 
 	known := map[string]bool{}
 	var ids []string

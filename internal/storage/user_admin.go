@@ -68,11 +68,11 @@ func (s *Store) userAdministrator(ctx context.Context, tx *sql.Tx, siteID, actor
 // else only roles within their own capabilities, never the administrator role.
 // An agent acting for an administrator is held to its granted scopes, which
 // never include agents.
-func manages(actor UserGrant, role string, bits RoleCapabilities) bool {
-	if actor.Role == "admin" && actor.scope == 0 {
+func manages(actor Access, role string, bits RoleCapabilities) bool {
+	if actor.grant.Role == "admin" && actor.scope == 0 {
 		return true
 	}
-	return role != "admin" && bits&^actor.Held() == 0
+	return role != "admin" && bits&^actor.held() == 0
 }
 
 // requireManagedRole refuses a built-in or custom role the actor may not manage.
@@ -92,7 +92,7 @@ func (s *Store) requireManagedRole(ctx context.Context, tx *sql.Tx, siteID uuid.
 	} else if !ok {
 		return ErrInvalid
 	}
-	if !manages(actor, role, bits) {
+	if !manages(actor.Access(), role, bits) {
 		return ErrForbidden
 	}
 	return nil
@@ -116,7 +116,7 @@ func (s *Store) requireManagedAccount(ctx context.Context, tx *sql.Tx, siteID uu
 	if !IsCustomRole(role) {
 		bits = builtInRoles[role]
 	}
-	if !manages(actor, role, bits) {
+	if !manages(actor.Access(), role, bits) {
 		return ErrForbidden
 	}
 	return nil

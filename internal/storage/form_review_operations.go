@@ -27,18 +27,17 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if op != "listFormSubmissions" && op != "getFormSubmission" && op != "createDraftFromFormSubmission" {
 		return formReviewAccess{}, time.Time{}, ErrEditorialCredentials
 	}
-	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, op)
+	acc, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, op)
 	if err != nil {
 		return formReviewAccess{}, expiry, err
 	}
-	acc := grant.Access()
 	if !acc.Anywhere(CapForms) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
 	if op == "createDraftFromFormSubmission" && !acc.Anywhere(CapContent) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	result := formReviewAccess{locale: grant.Locale, release: OperationRelease{store: s, authority: a, operation: op, access: acc, key: key, oauth: oauth}}
+	result := formReviewAccess{locale: acc.locale(), release: OperationRelease{store: s, authority: a, operation: op, access: acc, key: key, oauth: oauth}}
 	if key.policy.locale != "" {
 		if result.locale != "" && result.locale != key.policy.locale {
 			result.empty = true

@@ -44,6 +44,7 @@ func TestM2ToolsStrictSchemasAndGating(t *testing.T) {
 		ActorID: uuid.New(),
 		Account: "admin",
 		Scopes:  storage.AgentScopeNames(),
+		Access:  storage.AccessFromCapabilities("", storage.AgentScopeNames()),
 		Direct:  true,
 	}
 

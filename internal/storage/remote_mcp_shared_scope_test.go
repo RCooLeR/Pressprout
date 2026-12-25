@@ -25,7 +25,7 @@ func TestRemoteMCPSharedScopeContract(t *testing.T) {
 	}
 	id := uuid.New()
 	item := editorialMCPArticle{locale: "en", version: 1, revision: 1}
-	reader := UserGrant{Role: "publisher"}
+	reader := (UserGrant{Role: "publisher"}).Access()
 	if !remoteScopeAllowsArticle(full, reader, item, id) || remoteScopeAllowsArticle(save, reader, item, id) || remoteScopeAllowsArticle(EditorialMCPScope{ShareText: true}, reader, item, id) {
 		t.Fatal("native read and legacy edit policies conflated")
 	}

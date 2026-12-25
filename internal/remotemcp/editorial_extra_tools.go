@@ -46,7 +46,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
-	if grant.Has("content") || grant.SiteWide("settings") {
+	if grant.Access.Anywhere(storage.CapContent) || grant.Access.Site(storage.CapSettings) {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_writing_guide",
 			Description: "Read the site's editorial writing guide (voice, tone, terminology, formatting rules) for a BCP 47 locale. Use this before drafting or translating content.",
@@ -66,7 +66,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Use a valid BCP 47 language tag."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("settings") && !live.AllowsLocale("content", locale)) {
+			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.Item(storage.CapContent, storage.Target{Locale: locale})) {
 				return toolFailure("Reading this writing guide requires content access for that locale or a site-wide settings grant."), nil
 			}
 			guide, err := s.Store.EditorialWritingGuide(ctx, s.Site, locale)
@@ -82,7 +82,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 		})
 	}
 
-	if grant.SiteWide("settings") && grant.CanMutatePublic() {
+	if grant.Access.Site(storage.CapSettings) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_writing_guide",
 			Description: "Save or update the site's editorial writing guide for a locale using its current strong ETag/version from get_writing_guide. Requires a site-wide settings OAuth grant.",
@@ -110,7 +110,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Supply a valid nonnegative if_match version."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 				return toolFailure("Updating writing guides requires a site-wide settings OAuth grant."), nil
 			}
 			guide, err := s.Store.SetEditorialWritingGuide(ctx, s.Site, live.ActorID, locale, *in.Instructions, expected)
@@ -133,7 +133,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 		})
 	}
 
-	if modules.On(builtinmodules.Quality) && grant.CanReadDraft() {
+	if modules.On(builtinmodules.Quality) && grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_quality_queue",
 			Description: "List content quality findings across readable articles (broken links, accessibility, staleness, etc.).",
@@ -159,7 +159,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Invalid tool arguments."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
 				return toolFailure("Content quality queue is unavailable."), nil
 			}
 			limit := in.Limit
@@ -208,7 +208,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Provide content_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
 				return toolFailure("Article quality findings are unavailable."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
@@ -257,11 +257,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Provide content_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
 				return toolFailure("Quality policy is unavailable."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || (live.Locale != "" && live.Locale != status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapReadDraft, status.Target()) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			policy, err := s.Store.ArticleQualityPolicy(ctx, s.Site, in.ContentID, live.ActorID)
@@ -272,7 +272,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 		})
 	}
 
-	if modules.On(builtinmodules.Quality) && grant.Has("content") {
+	if modules.On(builtinmodules.Quality) && grant.Access.Anywhere(storage.CapContent) {
 		server.AddTool(&mcp.Tool{
 			Name:        "check_article_quality",
 			Description: "Run the content quality analyzer on an article's current draft (checks headings, links, alt text, etc.) and reconcile stored findings.",
@@ -288,11 +288,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Provide content_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
 				return toolFailure("Checking article quality requires the content capability."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || !live.AllowsLocale("content", status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapContent, storage.Target{Locale: status.Locale}) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			draft, err := s.Store.QualityDraft(ctx, storage.EditorialScope{SiteID: s.Site, Reach: storage.LocaleReach(status.Locale), Locale: status.Locale}, status.ContentID, status.DraftRevision)
@@ -353,11 +353,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Supply a valid if_match version."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("content") || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
+			if err != nil || !live.Access.Anywhere(storage.CapContent) || !s.Store.ModuleOn(ctx, builtinmodules.Quality) {
 				return toolFailure("Updating quality policy requires the content capability."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || !live.AllowsLocale("content", status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapContent, storage.Target{Locale: status.Locale}) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			var due *time.Time
@@ -385,7 +385,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 		})
 	}
 
-	if grant.CanReadDraft() {
+	if grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_editorial_calendar",
 			Description: "List scheduled publications in the editorial calendar across a date range (at most 62 days).",
@@ -415,7 +415,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Invalid tool arguments."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading the editorial calendar requires draft access."), nil
 			}
 			tz := in.Timezone
@@ -443,7 +443,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				if err != nil {
 					return toolFailure("Invalid locale."), nil
 				}
-				if live.Locale != "" && live.Locale != loc {
+				if !live.Access.Item(storage.CapReadDraft, storage.Target{Locale: loc}) {
 					return toolFailure("This connection cannot read drafts in that locale."), nil
 				}
 				sc.Locale = loc
@@ -474,10 +474,10 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading content counts requires draft access."), nil
 			}
-			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), live.ActorID, live.Has("publish"))
+			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), live.ActorID, live.Access.Anywhere(storage.CapPublish))
 			if err != nil {
 				return toolFailure("Could not count articles."), nil
 			}
@@ -505,7 +505,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("limit must be between 1 and 20."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Listing recent edits requires draft access."), nil
 			}
 			items, err := s.Store.RecentEdits(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), in.Limit)
@@ -536,11 +536,11 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Provide content_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading article reference usage requires draft access."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || (live.Locale != "" && live.Locale != status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapReadDraft, status.Target()) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			stage := in.Scope

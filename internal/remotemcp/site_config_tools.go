@@ -26,7 +26,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
 
-	if grant.SiteWide("settings") {
+	if grant.Access.Site(storage.CapSettings) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_option_pages",
 			Description: "List configured site option pages (global structured site fields). Requires a site-wide settings grant.",
@@ -53,7 +53,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Invalid option page key cursor."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Listing option pages requires a site-wide settings grant."), nil
 			}
 			items, err := s.Store.ListOptionPages(ctx, s.Site, in.After, in.Limit+1)
@@ -84,7 +84,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Provide a valid option page key and locale."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading option pages requires a site-wide settings grant."), nil
 			}
 			edition, err := s.Store.OptionEdition(ctx, s.Site, in.Key, in.Locale)
@@ -118,7 +118,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 					return toolFailure("Provide location, key, title, a fields array and expected_version."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Defining a field group requires site-wide settings access over OAuth."), nil
 				}
 				if err := assignFieldIDs(in.Fields); err != nil {
@@ -157,7 +157,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 					return toolFailure("Provide key, locale, schema_version >= 1, expected_version >= 0, and values."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Saving option editions requires a site-wide settings OAuth grant."), nil
 				}
 				if err := fillNewFieldValues(req.Params.Arguments, in.Values); err != nil {
@@ -181,7 +181,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading permalink bases requires a site-wide settings grant."), nil
 			}
 			bases, err := s.Store.ReadPermalinkBases(ctx, s.Site)
@@ -215,7 +215,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 					return toolFailure("Provide expected_version >= 0 and permalink base strings."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Changing permalink bases requires a site-wide settings OAuth grant."), nil
 				}
 				saved, err := s.Store.SavePermalinkBases(ctx, s.Site, *in.ExpectedVersion, storage.PermalinkBases{
@@ -238,7 +238,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading operational settings requires a site-wide settings grant."), nil
 			}
 			settings, err := s.Store.ReadOperationalSettings(ctx, s.Site)
@@ -249,7 +249,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 		})
 	}
 
-	if modules.On(builtinmodules.Forms) && (grant.Has("forms") || grant.SiteWide("settings")) {
+	if modules.On(builtinmodules.Forms) && (grant.Access.Anywhere(storage.CapForms) || grant.Access.Site(storage.CapSettings)) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_public_forms",
 			Description: "List up to 200 configured public forms. Pass next_cursor as after to continue.",
@@ -268,7 +268,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				}
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Has("forms") && !live.SiteWide("settings")) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+			if err != nil || (!live.Access.Anywhere(storage.CapForms) && !live.Access.Site(storage.CapSettings)) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Listing public forms requires forms or settings capability."), nil
 			}
 			page, err := s.Store.ListSiteForms(ctx, live.EditorialScope(s.Site, storage.CapForms, storage.CapSettings), in.After)
@@ -279,7 +279,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 		})
 	}
 
-	if modules.On(builtinmodules.Forms) && (grant.SiteWide("forms") || grant.SiteWide("settings")) && grant.CanMutatePublic() {
+	if modules.On(builtinmodules.Forms) && (grant.Access.Place(storage.CapForms, storage.Place{}) || grant.Access.Site(storage.CapSettings)) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name: "submit_public_form", Description: "Submit real responses to an enabled form, including any configured notifications. Use version from list_public_forms and field IDs as keys. Reuse the same submission_id and exact input if delivery is uncertain.",
 			InputSchema: objectSchema(map[string]any{
@@ -299,7 +299,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Provide key, version, submission_id and fields keyed by field UUID."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Submitting forms requires site-wide forms or settings access over OAuth."), nil
 			}
 			receipt, err := s.Store.SubmitForm(ctx, s.Site, in.Key, in.Version, in.ID, in.Fields)
@@ -337,7 +337,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Invalid public form definition."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Saving public forms requires a site-wide forms or settings OAuth grant."), nil
 			}
 			saved, err := s.Store.SaveFormEdit(ctx, s.Site, in.Key, in.FormEdit)
@@ -364,7 +364,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				return toolFailure("Provide key and expected_version."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("forms") && !live.SiteWide("settings")) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+			if err != nil || (!live.Access.Place(storage.CapForms, storage.Place{}) && !live.Access.Site(storage.CapSettings)) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Deleting public forms requires a site-wide forms or settings OAuth grant."), nil
 			}
 			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {

@@ -17,9 +17,9 @@ func TestSettingsCallerBudget(t *testing.T) {
 		grant callerGrant
 		write bool
 	}{
-		{callerGrant{Scopes: []string{"settings"}}, true},
-		{callerGrant{Scopes: []string{"settings"}, PersonalKey: true}, false},
-		{callerGrant{Scopes: []string{"settings"}, Locale: "uk"}, false},
+		{callerGrant{Scopes: []string{"settings"}, Access: storage.AccessFromCapabilities("", []string{"settings"})}, true},
+		{callerGrant{Scopes: []string{"settings"}, Access: storage.AccessFromCapabilities("", []string{"settings"}), PersonalKey: true}, false},
+		{callerGrant{Scopes: []string{"settings"}, Locale: "uk", Access: storage.AccessFromCapabilities("uk", []string{"settings"})}, false},
 		{callerGrant{}, false},
 	} {
 		limit, slot := callerRequestBudget(operations, tc.grant, false)

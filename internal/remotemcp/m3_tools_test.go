@@ -43,6 +43,7 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 		ActorID: uuid.New(),
 		Account: "admin",
 		Scopes:  storage.AgentScopeNames(),
+		Access:  storage.AccessFromCapabilities("", storage.AgentScopeNames()),
 		Direct:  false,
 	}
 
@@ -141,7 +142,7 @@ func TestM3ToolsStrictSchemasAndGating(t *testing.T) {
 func TestListToolsRefuseUnreadableFilters(t *testing.T) {
 	srv := &Server{Site: uuid.New(), HostID: uuid.New(), PrivateFilesDir: "/tmp/private", Themes: &themes.Repository{},
 		Traces: diagnostics.NewStore(16, time.Minute), Logs: diagnostics.NewLogStore(32)}
-	grant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Direct: true}
+	grant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Access: storage.AccessFromCapabilities("", storage.AgentScopeNames()), Direct: true}
 	server := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{PageSize: 250})
 	modules := builtinmodules.Everything()
 	srv.registerEditorialExtraTools(server, caller{}, grant, modules)

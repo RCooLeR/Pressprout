@@ -54,7 +54,7 @@ func (s *Server) renderMailTest(ctx context.Context, c caller, raw []byte, send 
 		return toolFailure("Use a valid BCP 47 locale."), nil
 	}
 	live, err := s.readCallerGrant(ctx, c)
-	if err != nil || !live.SiteWide("settings") || (send && !live.CanMutatePublic()) {
+	if err != nil || !live.Access.Site(storage.CapSettings) || (send && !live.CanMutatePublic()) {
 		return toolFailure("Mail previews require site-wide settings access and test sends require OAuth."), nil
 	}
 	var text templates.Text

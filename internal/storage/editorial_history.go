@@ -26,7 +26,7 @@ type EditorialRevisionResult struct {
 }
 type editorialHistoryScope struct {
 	authority EditorialAuthority
-	grant     UserGrant
+	grant     Access
 	key       personalKeyProof
 	oauth     remoteMCPEditorialProof
 	expiry    time.Time

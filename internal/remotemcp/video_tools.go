@@ -20,7 +20,7 @@ func (s *Server) registerVideoTools(server toolRegistrar, c caller) {
 	id := map[string]any{"type": "string", "format": "uuid"}
 	allowed := func(ctx context.Context) bool {
 		live, err := s.readCallerGrant(ctx, c)
-		return err == nil && live.SiteWide("media") && live.CanMutatePublic()
+		return err == nil && live.Access.Place(storage.CapMedia, storage.Place{}) && live.CanMutatePublic()
 	}
 	const denied = "Managing public videos requires a site-wide media OAuth grant."
 

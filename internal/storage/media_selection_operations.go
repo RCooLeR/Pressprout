@@ -35,8 +35,8 @@ func (s *Store) ReadOperationMediaSelections(ctx context.Context, a OperationAut
 		if err != nil {
 			return err
 		}
-		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}}
-		includePrivate := grant.Access().Place(CapMedia, Place{})
+		release = MediaSelectionsRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: operation, access: grant, key: key, oauth: oauth, correlation: uuid.New()}}
+		includePrivate := grant.Place(CapMedia, Place{})
 		var items []EditorialMediaVersion
 		if operation == "listMediaSelections" {
 			items, err = s.editorialMediaVersions(ctx, tx, a.SiteID, before, limit+1, prefix, kind, includePrivate)
@@ -92,7 +92,7 @@ func (s *Store) fenceMediaSelections(ctx context.Context, release MediaSelection
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth {
+		if !grant.Equal(release.access) || key != release.key || oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		if audit {

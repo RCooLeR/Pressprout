@@ -35,7 +35,7 @@ func (s *Server) registerDiscussionSubmit(server toolRegistrar, c caller, r *htt
 			return toolFailure("Provide content_id, request_id, author_name and body."), nil
 		}
 		live, err := s.readCallerGrant(ctx, c)
-		if err != nil || !live.SiteWide("discussion") || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Discussion) {
+		if err != nil || !live.Access.Site(storage.CapDiscussion) || !live.CanMutatePublic() || !s.Store.ModuleOn(ctx, builtinmodules.Discussion) {
 			return toolFailure("Submitting a comment requires site-wide discussion access over OAuth."), nil
 		}
 		err = s.Store.SubmitDiscussion(ctx, storage.DiscussionSubmission{SiteID: s.Site, HostID: s.HostID, ContentID: in.ContentID, RequestID: in.RequestID, ParentID: in.ParentID, AuthorName: in.AuthorName, Body: in.Body, ClientIP: clientIP})

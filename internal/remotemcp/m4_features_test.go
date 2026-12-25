@@ -30,6 +30,7 @@ func TestM4ResourcesAndPrompts(t *testing.T) {
 		ActorID: uuid.New(),
 		Account: "admin",
 		Scopes:  storage.AgentScopeNames(),
+		Access:  storage.AccessFromCapabilities("", storage.AgentScopeNames()),
 		Direct:  true,
 	}
 
@@ -213,7 +214,7 @@ func TestM4ModuleMCPBridge(t *testing.T) {
 		t.Fatalf("Build: %v", err)
 	}
 	srv := &Server{Site: uuid.New(), Modules: reg}
-	adminGrant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Direct: true}
+	adminGrant := callerGrant{ActorID: uuid.New(), Account: "admin", Scopes: storage.AgentScopeNames(), Access: storage.AccessFromCapabilities("", storage.AgentScopeNames()), Direct: true}
 	mcpSrv := mcp.NewServer(&mcp.Implementation{Name: "pressprout", Version: "1"}, &mcp.ServerOptions{PageSize: 100})
 	srv.registerModuleMCPTools(context.Background(), mcpSrv, caller{}, adminGrant)
 

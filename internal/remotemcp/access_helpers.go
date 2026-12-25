@@ -66,25 +66,6 @@ func (s *Server) readCallerGrant(ctx context.Context, c caller) (callerGrant, er
 	return callerGrantFromSession(c, &session, nil), nil
 }
 
-func (g callerGrant) Has(capability string) bool {
-	return hasName(g.Scopes, capability)
-}
-
-func (g callerGrant) SiteWide(capability string) bool {
-	return g.Locale == "" && g.Has(capability)
-}
-
-func (g callerGrant) CanReadDraft() bool {
-	return g.Has("content") || g.Has("seo") || g.Has("publish")
-}
-
-func (g callerGrant) AllowsLocale(capability, locale string) bool {
-	if !g.Has(capability) {
-		return false
-	}
-	return g.Locale == "" || g.Locale == locale
-}
-
 // CanMutatePublic enforces rule D5: personal keys may read and make private
 // draft changes, never mutate public-facing site configuration or assets.
 func (g callerGrant) CanMutatePublic() bool {

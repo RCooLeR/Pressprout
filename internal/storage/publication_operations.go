@@ -50,10 +50,10 @@ func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return PublicationAccess{}, time.Time{}, err
 	}
-	if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return PublicationAccess{}, time.Time{}, ErrNotFound
 	}
-	if !grant.Access().Item(CapPublish, Target{Locale: status.Locale}) {
+	if !grant.Item(CapPublish, Target{Locale: status.Locale}) {
 		return PublicationAccess{}, time.Time{}, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -77,7 +77,7 @@ func (s *Store) lockPublicationAccess(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return PublicationAccess{}, time.Time{}, err
 	}
-	release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
+	release := OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
 	return PublicationAccess{Release: release, Status: status, Schema: schema}, expiry, nil
 }
 func (s *Store) PreparePublicationOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID) (PublicationAccess, error) {

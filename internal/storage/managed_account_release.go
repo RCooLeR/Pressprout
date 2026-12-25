@@ -36,7 +36,7 @@ func (s *Store) FenceManagedAccountRelease(ctx context.Context, release Operatio
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth {
+		if !grant.Equal(release.access) || key != release.key || oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		lock := " FOR SHARE"
