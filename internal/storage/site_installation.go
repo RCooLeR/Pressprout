@@ -122,7 +122,7 @@ func (s *Store) CheckSiteInstallTarget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	occupied, err := s.databaseHasObjects(ctx, tx)
+	occupied, err := s.installTargetHasObjects(ctx, tx)
 	if err != nil || !occupied {
 		return err
 	}
@@ -289,6 +289,26 @@ func (s *Store) siteInstallRestore(ctx context.Context, q siteInstallReader) (bo
 		return false, ErrRestoreMaintenance
 	}
 	return true, nil
+}
+
+func (s *Store) installTargetHasObjects(ctx context.Context, q siteInstallReader) (bool, error) {
+	if s.engine != PostgreSQL {
+		return s.databaseHasObjects(ctx, q)
+	}
+	// First-time installation targets current_schema(). Unrelated empty schemas
+	// beside public must not block installation, while any object in
+	// current_schema() still goes through Pressprout's schema and emptiness checks.
+	const query = `SELECT (SELECT datistemplate FROM pg_catalog.pg_database WHERE datname=current_database())
+		OR current_schema() IS NULL
+		OR EXISTS(
+			SELECT 1 FROM pg_catalog.pg_depend d
+			JOIN pg_catalog.pg_namespace n ON n.oid=d.refobjid
+			WHERE d.refclassid='pg_catalog.pg_namespace'::regclass
+			AND n.nspname=current_schema()
+		)`
+	var occupied bool
+	err := q.QueryRowContext(ctx, query).Scan(&occupied)
+	return occupied, err
 }
 
 func (s *Store) installSchema() string {
