@@ -229,7 +229,7 @@ For an article reference field, the desk searches active drafts within the same 
 
 ### Example site roles
 
-The prototype should exercise the following policy assignments. A person can hold several roles, scoped to a site. Templates, module registrations and public forms can request operations only with the caller's effective authority or an explicitly declared, restricted service identity.
+Each site account holds one role—built-in or custom—optionally narrowed to one language. Templates, module registrations and public forms can request operations only with the caller's effective authority or an explicitly declared, restricted service identity.
 
 | Principal | Example grant | Acceptance boundary |
 | --- | --- | --- |
