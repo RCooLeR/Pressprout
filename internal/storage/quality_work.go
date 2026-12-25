@@ -121,16 +121,20 @@ func (s *Store) ClaimContentQualityWork(ctx context.Context, site, actor uuid.UU
 		if err != nil {
 			return err
 		}
+		var lastPath sql.NullString
+		var lastPathTaken int
 		err = tx.QueryRowContext(ctx, s.bind(editorialSummarySQL+" WHERE i.site_id=? AND i.content_id=? AND i.trashed=FALSE"),
 			s.id(site), s.id(id)).Scan(&work.Item.ContentID, &work.Item.TypeID, &work.Item.Locale, &work.Item.Version,
 			&work.Item.DraftRevision, &work.Item.Generation, &work.Item.Trashed, &work.Item.PublishedRevision,
-			&work.Item.Visibility, &work.Item.Path, &work.Item.TypeKey, &work.Item.Title)
+			&work.Item.Visibility, &work.Item.Path, &lastPath, &lastPathTaken, &work.Item.TypeKey, &work.Item.Title)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
+		work.Item.LastPath = lastPath.String
+		work.Item.LastPathTaken = lastPathTaken != 0
 		if !canEditQuality(grant, work.Item.Locale) {
 			return ErrQualityForbidden
 		}

@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Efter privat udgivelse skal du angive en adgangskode til udgivelsen for at give læserne adgang.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Mangler stadig gennemgang i det eksterne forslag: {parts}. Hvis du gemmer nu, går ændringerne tabt. Gem alligevel, eller annuller for at fortsætte gennemgangen.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Kun oversatte felter kan indsendes. Kontrollér JSON-posten for det brugerdefinerede felt",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Her vises kun oversatte felter. Kopierede felter kan redigeres efter oprettelsen. Delte felter bruger kildeudgaven. Udelukkede felter udelades."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Her vises kun oversatte felter. Kopierede felter kan redigeres efter oprettelsen. Delte felter bruger kildeudgaven. Udelukkede felter udelades.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Besøgende vil ikke se denne tekst. Den indeholder formatering, som ikke understøttes."
   },
   "article-module-actions": {
     "Module actions": "Modulindsatser",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Kun konti med SEO-rettigheden ændrer disse felter.",
     "Suggested snippet from article text": "Foreslået uddrag af artikelteksten",
     "Canonical page": "Kanonisk side",
-    "Use this page": "Brug denne side"
+    "Use this page": "Brug denne side",
+    "Use at most {limit} characters.": "Brug højst {limit} tegn."
   },
   "block-messages": {
     "Add media": "Tilføj medier",
@@ -1765,7 +1767,16 @@
     "Show more users": "Vis flere brugere",
     "Complete the pending review before changing the owner.": "Afslut den ventende gennemgang, før du skifter ejer.",
     "This account already owns the article.": "Denne konto ejer allerede artiklen.",
-    "Check that the new owner can edit content in this language.": "Kontrollér, at den nye ejer kan redigere indhold på dette sprog."
+    "Check that the new owner can edit content in this language.": "Kontrollér, at den nye ejer kan redigere indhold på dette sprog.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mere end én indholdstype bruger “{key}”. Vælg en type for at se dens artikler.",
+    "1 article was already live.": "1 artikel var allerede udgivet.",
+    "{count} articles were already live.": "{count} artikler var allerede udgivet.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artikel var allerede udgivet; dens ikke-udgivne ændringer venter stadig.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artikler var allerede udgivet; deres ikke-udgivne ændringer venter stadig.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikler var allerede udgivet ({waiting} med ikke-udgivne ændringer venter stadig).",
+    "Publish unpublished changes": "Udgiv ikke-udgivne ændringer",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Udgiv også den seneste kladde for valgte udgivne artikler med ikke-udgivne ændringer.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Slet permanent",
@@ -4157,7 +4168,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Brug højst {limit} tegn.",
+    "{used} of {limit} characters": "{used} af {limit} tegn"
   },
   "features/settings/network": {
     "Network sites": "Netværkssteder",
@@ -4267,7 +4280,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Læsning af indstillinger",
@@ -7028,7 +7044,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mere end én indholdstype bruger “{key}”. Vælg, hvilken type der skal oprettes."
   },
   "writing-guide-messages": {
     "Writing guides": "Skrive guider",

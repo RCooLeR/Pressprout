@@ -121,11 +121,14 @@ func (s SiteSEO) Validate() error {
 	}{
 		{"title_pattern", s.TitlePattern, 256}, {"description", s.Description, 512},
 		{"social_title", s.SocialTitle, 256}, {"social_description", s.SocialDescription, 512},
-		{"organization_name", s.OrganizationName, 256}, {"organization_url", s.OrganizationURL, 2048},
+		{"organization_name", s.OrganizationName, 256},
 	} {
-		if err := validSEOText(field.name, field.value, field.limit); err != nil {
+		if err := validSEOChars(field.name, field.value, field.limit); err != nil {
 			return err
 		}
+	}
+	if err := validSEOText("organization_url", s.OrganizationURL, 2048); err != nil {
+		return err
 	}
 	if err := validTitlePattern("title_pattern", s.TitlePattern); err != nil {
 		return err
@@ -179,10 +182,10 @@ func (s SiteSEO) Validate() error {
 		if !validSEOTypeKey(key) {
 			return fmt.Errorf("types must be keyed by content type keys")
 		}
-		if err := validSEOText("types title_pattern", entry.TitlePattern, 256); err != nil {
+		if err := validSEOChars("types title_pattern", entry.TitlePattern, 256); err != nil {
 			return err
 		}
-		if err := validSEOText("types description", entry.Description, 512); err != nil {
+		if err := validSEOChars("types description", entry.Description, 512); err != nil {
 			return err
 		}
 		if err := validTitlePattern("types title_pattern", entry.TitlePattern); err != nil {
@@ -349,6 +352,13 @@ func (s SiteSEO) Images() []string {
 func validSEOText(name, value string, limit int) error {
 	if !utf8.ValidString(value) || len(value) > limit || strings.IndexFunc(value, unicode.IsControl) >= 0 {
 		return fmt.Errorf("%s must be valid text up to %d UTF-8 bytes", name, limit)
+	}
+	return nil
+}
+
+func validSEOChars(name, value string, limit int) error {
+	if !ValidSEOChars(value, limit) {
+		return fmt.Errorf("%s must be valid text up to %d characters", name, limit)
 	}
 	return nil
 }

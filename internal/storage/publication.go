@@ -195,7 +195,7 @@ func normalizedPublishPath(in PublishInput) (string, error) {
 }
 
 // checkLanguagePath accepts a path the host's language layout gives to locale, or the item's
-// current canonical path on the host, which stays usable after the layout changes.
+// current or retained canonical path on the host, which stays usable after the layout changes.
 func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, content uuid.UUID, locale, path string) error {
 	layout, err := s.languageLayout(ctx, tx, site, host)
 	if err != nil {
@@ -211,6 +211,15 @@ func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, c
 		return err
 	}
 	if current == path {
+		return nil
+	}
+	var retained string
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM retained_article_routes WHERE content_id=? AND site_id=? AND host_id=? AND kind='canonical'`),
+		s.id(content), s.id(site), s.id(host)).Scan(&retained)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if retained == path {
 		return nil
 	}
 	if locale == layout.Default {
@@ -317,6 +326,9 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 		return err
 	}
 	if err = s.claimRoute(ctx, tx, item); err != nil {
+		return err
+	}
+	if err = s.restoreRetainedRoutes(ctx, tx, item); err != nil {
 		return err
 	}
 	// Both sitemap policies follow the selected immutable revision, including
@@ -470,8 +482,92 @@ func (s *Store) unpublishLocked(ctx context.Context, tx *sql.Tx, t transition, r
 	return s.finishPublication(ctx, tx, t, revision, "content.unpublished", "", s.now().UTC().Truncate(time.Microsecond))
 }
 
+func (s *Store) retainArticleRoutes(ctx context.Context, tx *sql.Tx, site, contentID uuid.UUID) error {
+	var hasRoutes bool
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS(SELECT 1 FROM routes WHERE site_id=? AND content_id=?)`),
+		s.id(site), s.id(contentID)).Scan(&hasRoutes); err != nil {
+		return err
+	}
+	if !hasRoutes {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM retained_article_routes WHERE content_id=? AND site_id=?`),
+		s.id(contentID), s.id(site)); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO retained_article_routes
+		(content_id,site_id,host_id,normalized_path,kind,redirect_status)
+		SELECT content_id,site_id,host_id,normalized_path,kind,redirect_status
+		FROM routes WHERE site_id=? AND content_id=?`),
+		s.id(site), s.id(contentID))
+	return err
+}
+
+func (s *Store) restoreRetainedRoutes(ctx context.Context, tx *sql.Tx, item PublishedItem) error {
+	type retainedRoute struct {
+		path   string
+		kind   string
+		status int
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT normalized_path,kind,redirect_status
+		FROM retained_article_routes
+		WHERE content_id=? AND site_id=? AND host_id=?
+		ORDER BY normalized_path`),
+		s.id(item.ContentID), s.id(item.SiteID), s.id(item.HostID))
+	if err != nil {
+		return err
+	}
+	var retained []retainedRoute
+	for rows.Next() {
+		var r retainedRoute
+		if err := rows.Scan(&r.path, &r.kind, &r.status); err != nil {
+			rows.Close()
+			return err
+		}
+		retained = append(retained, r)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	for _, r := range retained {
+		if r.path == item.Path {
+			continue
+		}
+		claimed, err := s.archiveClaimsPath(ctx, tx, item.SiteID, r.path)
+		if err != nil {
+			return err
+		}
+		if claimed {
+			continue
+		}
+		status := r.status
+		if r.kind == "canonical" {
+			status = 308
+		}
+		insert := `INSERT INTO routes(site_id,host_id,normalized_path,content_id,kind,redirect_status) VALUES (?,?,?,?,'redirect',?)`
+		if s.engine == PostgreSQL {
+			insert += ` ON CONFLICT (site_id,host_id,normalized_path) DO NOTHING`
+		} else {
+			insert += ` ON DUPLICATE KEY UPDATE normalized_path=routes.normalized_path`
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(insert), s.id(item.SiteID), s.id(item.HostID), r.path, s.id(item.ContentID), status); err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`DELETE FROM retained_article_routes WHERE content_id=? AND site_id=?`),
+		s.id(item.ContentID), s.id(item.SiteID))
+	return err
+}
+
 func (s *Store) removePublication(ctx context.Context, tx *sql.Tx, change PublicationChange) error {
 	if err := s.retainPatternRedirectWithdrawals(ctx, tx, change.SiteID, change.ContentID); err != nil {
+		return err
+	}
+	if err := s.retainArticleRoutes(ctx, tx, change.SiteID, change.ContentID); err != nil {
 		return err
 	}
 	if err := s.clearPublicSearchDocument(ctx, tx, change.ContentID); err != nil {

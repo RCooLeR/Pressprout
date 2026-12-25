@@ -71,7 +71,10 @@ func TestEditorialSEORejectsAmbiguity(t *testing.T) {
 			t.Errorf("accepted ambiguous or unsupported envelope: %s", raw)
 		}
 	}
-	for _, p := range []EditorialSEOPatch{{}, {Title: new(strings.Repeat("ї", 129))}, {TwitterDescription: new("\x00")}, {Title: new("\xff")}} {
+	if _, changed, err := ApplyEditorialSEOPatch([]byte(native+"}"), EditorialSEOPatch{Title: new(strings.Repeat("ї", 256)), Description: new(strings.Repeat("漢", 512))}); err != nil || !changed {
+		t.Fatalf("rejected 256/512-character patch: changed=%t err=%v", changed, err)
+	}
+	for _, p := range []EditorialSEOPatch{{}, {Title: new(strings.Repeat("ї", 257))}, {Description: new(strings.Repeat("漢", 513))}, {TwitterDescription: new("\x00")}, {Title: new("\xff")}} {
 		if _, _, err := ApplyEditorialSEOPatch([]byte(native+"}"), p); err == nil {
 			t.Error("accepted invalid direct storage patch")
 		}

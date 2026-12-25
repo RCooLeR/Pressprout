@@ -9,7 +9,7 @@ import type {WritingError} from "./ai-writing-notice";
 import type {Session, TypeSchema} from "./api";
 import {newID} from "./blocks";
 import {recoveryAccount} from "./draft-recovery-store";
-import {reusableSectionType} from "./sections";
+import {isReusableSectionType} from "./sections";
 import {useWritingGuide} from "./writing-guides";
 import {usePhraseReview} from "./ai-phrase-review";
 import {applyComposition, compositionBodyProblem, readCompositionProposal} from "./ai-composition-values";
@@ -96,7 +96,7 @@ function CompositionReview({scope, session, draft, disabled, pendingBodySource, 
       }
       const type = await api<TypeSchema>(`/types/${scope.type_id}`, "GET", undefined, undefined,
         AbortSignal.any([operation.controller.signal, AbortSignal.timeout(10_000)]));
-      if (!fresh(operation) || type.definition?.type_id !== scope.type_id || type.definition.key === reusableSectionType) {
+      if (!fresh(operation) || type.definition?.type_id !== scope.type_id || isReusableSectionType(type.definition)) {
         throw new Error("The new article type or form changed. Request a new proposal.");
       }
       if (choice.blocks.length && live.current.pendingBodySource) return;

@@ -7,7 +7,7 @@ import {languageName} from "../../desk-language-packs";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {changesPageTree} from "./page-tree-screen";
 import {displayItem, effectiveSection, parentMap, sectionChain, suggestSectionKey, validSectionKey} from "./page-tree-model";
 import type {EffectiveValue, ValueSource} from "./page-tree-model";
@@ -207,7 +207,7 @@ function SiteSectionForm({context, sectionKey}: {context: DeskScreenContext; sec
     {value: "none", label: t("None"), disabled: menuLocked && menuBound},
   ];
   const claimed = new Map((data?.tree.sections ?? []).filter(item => item.key !== sectionKey).flatMap(item => item.type_ids.map(id => [id, item.key] as const)));
-  const memberTypes = types.filter((type: ContentType) => !(type.key === "page" && (type.namespace ?? "core") === "core") && type.key !== reusableSectionType);
+  const memberTypes = types.filter((type: ContentType) => !(type.key === "page" && (type.namespace ?? "core") === "core") && !isReusableSectionType(type));
   const roots = new Set((data?.tree.sections ?? []).map(item => item.root_group_id));
   const rootChoices = (data?.tree.nodes ?? []).filter(node => !roots.has(node.translation_group_id));
   const keyValid = !create || (!!draft && validSectionKey(draft.key));

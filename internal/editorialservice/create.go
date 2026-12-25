@@ -72,8 +72,10 @@ func (s Service) Create(ctx context.Context, authority storage.OperationAuthorit
 }
 
 func (s Service) EncodeCreatedAndFence(ctx context.Context, result storage.DraftCreationResult) ([]byte, error) {
+	article := View(result.Status, result.Snapshot)
+	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
 	var body bytes.Buffer
-	if err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot)); err != nil {
+	if err := json.NewEncoder(&body).Encode(article); err != nil {
 		return nil, err
 	}
 	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {

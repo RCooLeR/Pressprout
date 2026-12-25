@@ -43,15 +43,15 @@ export interface LibraryFilters {
 
 export const noLibraryFilters: LibraryFilters = {authors: [], months: [], locales: [], categories: []};
 
-export async function loadLibraryPage(query: LibraryQuery, perPage: number, signal: AbortSignal): Promise<LibraryPage> {
-  const result = await api<{items?: LibraryItem[]; total?: number}>(`/content?${libraryRequest(query, perPage)}`, "GET", undefined, undefined, signal);
+export async function loadLibraryPage(query: LibraryQuery, perPage: number, signal: AbortSignal, typeID?: string): Promise<LibraryPage> {
+  const result = await api<{items?: LibraryItem[]; total?: number}>(`/content?${libraryRequest(query, perPage, typeID)}`, "GET", undefined, undefined, signal);
   const items = result.items ?? [];
   return {items, total: typeof result.total === "number" ? result.total : items.length};
 }
 
 /** Counts and choices are a convenience: without them the list still works, unfiltered by them. */
-export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal, previous: LibraryFilters = noLibraryFilters): Promise<LibraryFilters> {
-  const params = new URLSearchParams(filtersRequest(query));
+export async function loadLibraryFilters(query: LibraryQuery, signal: AbortSignal, previous: LibraryFilters = noLibraryFilters, typeID?: string): Promise<LibraryFilters> {
+  const params = new URLSearchParams(filtersRequest(query, typeID));
   if (previous.next) params.set("after", previous.next);
   const search = params.toString();
   const result = await api<Partial<LibraryFilters>>(`/content/filters${search ? `?${search}` : ""}`, "GET", undefined, undefined, signal);
@@ -94,8 +94,9 @@ export interface PathContext {types: readonly ContentType[]; timeZone?: string; 
  * The path a first publication uses when the article has none: the one the Publish box suggests from
  * the type's permalink template, or /locale/slug when the template cannot be filled.
  */
-export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "content_id" | "type_id">, context: PathContext): string {
+export function defaultArticlePath(item: Pick<LibraryItem, "locale" | "slug" | "path" | "last_path" | "content_id" | "type_id">, context: PathContext): string {
   if (item.path) return item.path;
+  if (item.last_path) return item.last_path;
   const slug = (item.slug ?? "").trim() || item.content_id;
   const type = context.types.find(type => type.type_id === item.type_id);
   return suggestedArticlePath(type, item.locale, slug, context.timeZone, undefined, context.defaultLocale) || `/${item.locale}/${slug}`;

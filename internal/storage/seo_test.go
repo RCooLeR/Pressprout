@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/RCooLeR/Pressprout/internal/content"
@@ -105,6 +106,49 @@ func TestSEOContract(t *testing.T) {
 	}
 	if _, err := store.LookupPublicPage(ctx, contractSite, contractHost, "/uk/guide"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("withdrawn alias remained discoverable: %v", err)
+	}
+
+	// 512 Japanese characters save, publish and read back for article, site and type SEO; 513 are refused.
+	jpDesc := strings.Repeat("漢", 512)
+	jpBody, err := json.Marshal(map[string]any{
+		"format": "pressprout.blocks", "version": 1, "blocks": []any{},
+		"seo": map[string]any{"title": strings.Repeat("あ", 256), "description": jpDesc},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jpDraft, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, TypeID: contractType, OwnerID: contractActor, EditorID: contractActor,
+		Locale: "ja", Title: "日本語テスト", Slug: "jp-seo", Body: jpBody,
+	})
+	if err != nil {
+		t.Fatalf("512-char Japanese draft failed: %v", err)
+	}
+	publishSEOFixture(t, ctx, store, jpDraft.ContentID, contractHost, jpDraft.Version, jpDraft.Revision, "/ja/jp-seo", "public")
+	jpSettings := content.SiteSEO{
+		Description: jpDesc,
+		Types:       map[string]content.TypeSEO{"resource": {Description: jpDesc}},
+	}
+	savedSiteSEO, err := store.SetSiteSEOSettings(ctx, contractSite, 2, jpSettings)
+	if err != nil || savedSiteSEO.Settings.Description != jpDesc || savedSiteSEO.Settings.Types["resource"].Description != jpDesc {
+		t.Fatalf("512-char Japanese site/type SEO failed: %+v, %v", savedSiteSEO, err)
+	}
+	_, jpPage, err := store.ReadPublicRender(ctx, contractSite, contractHost, "/ja/jp-seo")
+	if err != nil || content.ReadSEO(jpPage.Body).Description != jpDesc || jpPage.SEOSettings.Description != jpDesc || jpPage.SEOSettings.Types["resource"].Description != jpDesc {
+		t.Fatalf("512-char Japanese public render did not round trip: %v", err)
+	}
+	if _, err := store.SetSiteSEOSettings(ctx, contractSite, savedSiteSEO.Version, content.SiteSEO{Description: strings.Repeat("漢", 513)}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("513-char site description accepted: %v", err)
+	}
+	tooLongBody, _ := json.Marshal(map[string]any{
+		"format": "pressprout.blocks", "version": 1, "blocks": []any{},
+		"seo": map[string]any{"description": strings.Repeat("漢", 513)},
+	})
+	if _, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, TypeID: contractType, OwnerID: contractActor, EditorID: contractActor,
+		Locale: "ja", Title: "長すぎ", Slug: "jp-seo-long", Body: tooLongBody,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("513-char article description accepted: %v", err)
 	}
 }
 

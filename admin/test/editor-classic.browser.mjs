@@ -46,7 +46,7 @@ test("classic editor boxes collapse, reorder and hide, and the sidebar, image an
       if (/^\/admin\/[^.]*$/.test(path)) return route.fulfill({contentType:"text/html", body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style><body class="ps-admin"><div id="pressprout-admin"></div><script type="module" src="/bundle.js"></script>'});
       if (path === "/bundle.js") return route.fulfill({contentType:"text/javascript", body:javascript});
       if (path === "/api/v1/session") return reply({username:"marta", role:"admin", site_id:id(9), user_id:id(8), capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"], 
-         public_origin:"https://garden.example"});
+         public_origin:"https://garden.example", site_languages:{default:"en", locales:["en","uk","pl"]}});
       if (path === "/api/v1/session/preferences/editor") {
         if (method === "PUT") {
           if (request.headers()["if-match"] !== `"${preferences.version}"`) return reply({title:"stale"}, 412);

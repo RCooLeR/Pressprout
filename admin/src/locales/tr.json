@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Özel olarak yayımladıktan sonra okurların erişebilmesi için bir yayın parolası belirleyin.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Dış öneride incelenmesi gereken bölümler: {parts}. Şimdi kaydederseniz bu değişikliklere artık erişemezsiniz. Yine de kaydedin veya incelemeye dönmek için iptal edin.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Yalnızca çevrilen alanlar gönderilebilir. Özel alanın JSON girdisini kontrol edin",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Burada yalnızca çevrilen alanlar görünür. Kopyalanan alanlar oluşturulduktan sonra düzenlenebilir. Paylaşılan alanlar kaynak sürümü kullanır. Hariç tutulan alanlar atlanır."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Burada yalnızca çevrilen alanlar görünür. Kopyalanan alanlar oluşturulduktan sonra düzenlenebilir. Paylaşılan alanlar kaynak sürümü kullanır. Hariç tutulan alanlar atlanır.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Ziyaretçiler bu metni görmeyecek. Desteklenmeyen biçimlendirme içeriyor."
   },
   "article-module-actions": {
     "Module actions": "Modül Etkinlikleri",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Bu alanları yalnızca SEO yetkisine sahip hesaplar değiştirir.",
     "Suggested snippet from article text": "Makale metninden önerilen alıntı",
     "Canonical page": "Standart sayfa",
-    "Use this page": "Bu sayfayı kullan"
+    "Use this page": "Bu sayfayı kullan",
+    "Use at most {limit} characters.": "En fazla {limit} karakter kullanın."
   },
   "block-messages": {
     "Add media": "Ortam ekle",
@@ -1841,7 +1843,16 @@
     "Show more users": "Daha fazla kullanıcı göster",
     "Complete the pending review before changing the owner.": "Sahibi değiştirmeden önce bekleyen incelemeyi tamamlayın.",
     "This account already owns the article.": "Bu hesap zaten yazının sahibi.",
-    "Check that the new owner can edit content in this language.": "Yeni sahibin bu dilde içerik düzenleyebildiğinden emin olun."
+    "Check that the new owner can edit content in this language.": "Yeni sahibin bu dilde içerik düzenleyebildiğinden emin olun.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Makalelerini görmek için bir tür seçin.",
+    "1 article was already live.": "1 makale zaten yayındaydı.",
+    "{count} articles were already live.": "{count} makale zaten yayındaydı.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 makale zaten yayındaydı; yayımlanmamış değişiklikleri hâlâ bekliyor.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} makale zaten yayındaydı; yayımlanmamış değişiklikleri hâlâ bekliyor.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} makale zaten yayındaydı ({waiting} tanesinin yayımlanmamış değişiklikleri hâlâ bekliyor).",
+    "Publish unpublished changes": "Yayımlanmamış değişiklikleri yayımla",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Yayımlanmamış değişiklikleri olan seçili yayındaki makalelerin en son taslağını da yayımla.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",
@@ -4233,7 +4244,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "En fazla {limit} karakter kullanın.",
+    "{used} of {limit} characters": "{used} / {limit} karakter"
   },
   "features/settings/network": {
     "Network sites": "WEB WEB WEB WEB",
@@ -4343,7 +4356,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Okuma ayarları",
@@ -7104,7 +7120,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Hangi türü oluşturacağınızı seçin."
   },
   "writing-guide-messages": {
     "Writing guides": "yazan rehberler",

@@ -47,7 +47,8 @@ import {RecoveryConflicts} from "./recovery-conflicts";
 import type {RecoveryConflict} from "./recovery-conflicts";
 import {mergeDraftEdits} from "./recovery-blocks";
 import {ReferenceUsage} from "./reference-usage";
-import {reusableSectionType, SectionApproval} from "./sections";
+import {typeDisambiguatedLabel} from "./features/types/type-ref";
+import {isReusableSectionType, SectionApproval} from "./sections";
 import {ClassicReviewPanel} from "./classic-review";
 import {ACFBodyReviewPanel} from "./acf-body-review";
 import {useSEOBox} from "./article-seo";
@@ -211,14 +212,18 @@ function translationPath(type: ContentType | undefined, locale: string, slug: st
   return suggestedArticlePath(type, locale, slug, session.site_dates?.time_zone, undefined, main) || (locale === main ? `/${slug}` : `/${locale}/${slug}`);
 }
 
-export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeKey, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
+function editorPath(article: Article | null | undefined): string {
+  return article?.path ?? (article?.last_path && !article.last_path_taken ? article.last_path : "");
+}
+
+export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDirty, translationSource, translationLocale, initialTypeID, onTranslate, onOpen, redirectPath, onFinishRedirect, openReview, openQuality, onBrowse, onNew}: {
   initial: Article | null; session: Session; types: ContentType[]; onSaved: (article: Article) => void; onDirty: (dirty: boolean) => void;
   onTrashed: (article: Article, message: ArticleRemovalNotice, eventID?: string) => void;
   translationSource: Article | null; onTranslate: (source: Article, locale?: string) => void; onOpen: (id: string) => void;
   /** The language a new translation starts in, when its tab named one. */
   translationLocale?: string;
-  /** A new draft starts with the type of this key (from /admin/articles/new?type=), else the first type. */
-  initialTypeKey?: string;
+  /** A new draft starts with this content type ID (resolved from /admin/articles/new?type=), else the first type. */
+  initialTypeID?: string;
   redirectPath: string; onFinishRedirect: () => void; openReview: boolean; openQuality: boolean;
   onBrowse?: () => void; onNew?: () => void;
 }) {
@@ -229,9 +234,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const [newFormID] = useState(newID);
   const [draft, setDraft] = useState(() => startingDraft(initial, preferredLocale, translationSource));
   const [overrideEdits, setOverrideEdits] = useState<Record<string, string>>({});
-  const defaultTypeID = (initialTypeKey ? types.find(type => type.key === initialTypeKey)?.type_id : undefined) ?? types[0]?.type_id ?? "";
+  const defaultTypeID = (initialTypeID ? types.find(type => type.type_id === initialTypeID)?.type_id : undefined) ?? types[0]?.type_id ?? "";
   const [typeID, setTypeID] = useState(initial?.type_id ?? translationSource?.type_id ?? defaultTypeID);
-  const [path, setPath] = useState(initial?.path ?? "");
+  const [path, setPath] = useState(() => editorPath(initial));
   const [visibility, setVisibility] = useState(initial?.visibility ?? "public");
   const [conflict, setConflict] = useState<Article | null>(null);
   const [overlaps, setOverlaps] = useState<RecoveryConflict[]>([]);
@@ -349,7 +354,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setPreview(null);
     setPreviewProblem("");
   }, [article?.content_id, article?.draft_revision, dirty]);
-  const unsaved = dirty || pendingBodySource || (article != null && (path !== (article.path ?? "") || visibility !== (article.visibility ?? "public")));
+  const unsaved = dirty || pendingBodySource || (article != null && (path !== editorPath(article) || visibility !== (article.visibility ?? "public")));
   const canRedirect = can(session, "seo") && article?.visibility === "public" && !!article.published_revision;
   useEffect(() => onDirty(unsaved || (canRedirect && !!redirectPath)), [unsaved, canRedirect, redirectPath, onDirty]);
   const group = useTranslationGroup(article ?? source);
@@ -422,7 +427,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setDraft(draftFromArticle(updated, preferredLocale));
       setOverrideEdits({});
     }
-    if (!preservePublication || path === (article?.path ?? "")) setPath(updated.path ?? "");
+    if (!preservePublication || path === editorPath(article)) setPath(editorPath(updated));
     if (!preservePublication || visibility === (article?.visibility ?? "public")) setVisibility(updated.visibility ?? "public");
     onSaved(updated);
   };
@@ -505,7 +510,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setOverlaps(merged.conflicts);
       return;
     }
-    if (path === (article?.path ?? "")) setPath(latest.path ?? "");
+    if (path === editorPath(article)) setPath(editorPath(latest));
     if (visibility === (article?.visibility ?? "public")) setVisibility(latest.visibility ?? "public");
     setDraft({...rebased, ...merged.edits}); setArticle(latest); onSaved(latest);
     setOverrideEdits(merged.overrides); setOverlaps([]);
@@ -598,7 +603,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       setOverlaps(merged.conflicts);
       return;
     }
-    if (path === (article.path ?? "")) setPath(latest.path ?? "");
+    if (path === editorPath(article)) setPath(editorPath(latest));
     if (visibility === (article.visibility ?? "public")) setVisibility(latest.visibility ?? "public");
     setDraft({...rebased, ...merged.edits}); setArticle(latest); onSaved(latest);
     setOverrideEdits(merged.overrides);
@@ -665,7 +670,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     let body: unknown;
     let values: unknown;
     if (!sideFieldsValid()) return;
-    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && type.key !== reusableSectionType;
+    const bodylessType = !!type?.settings?.supports && !type.settings.supports.includes("editor") && !isReusableSectionType(type);
     try { body = parseJSON(bodylessType ? emptyBody() : draft.body); values = parseJSON(draft.values); }
     catch (error) { reportProblem(errorText(error), "Check the article JSON."); return; }
     const bodyProblem = blockEditorProblem(body, savedOpaque);
@@ -831,7 +836,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     setPreviewProblem("");
   };
   const type = types.find(item => item.type_id === (article?.type_id ?? selectedTypeID));
-  const reusableSection = type?.key === reusableSectionType;
+  const reusableSection = isReusableSectionType(type);
   const bodyTools = !(type?.settings?.supports && !type.settings.supports.includes("editor"));
   const compose = !article && !source && !reusableSection && bodyTools && can(session, "content") && session.ai_composition && selectedTypeID;
   const suggestText = article && bodyTools && can(session, "content") && session.ai_assistance;
@@ -887,7 +892,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         setTypeID(event.target.value);
         setOverrideEdits({});
       }} disabled={!can(session, "content") || locked || !!translationSource}>
-        <option value="" disabled>{t("Select a type")}</option>{types.map(type => <option value={type.type_id} key={type.type_id}>{type.label}</option>)}
+        <option value="" disabled>{t("Select a type")}</option>{types.map(type => <option value={type.type_id} key={type.type_id}>{typeDisambiguatedLabel(type.label, type, types)}</option>)}
       </select></label>
     </div>}
     {(article || !translationSource) && <>
@@ -922,11 +927,12 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const termProps = {canCreate: can(session, "taxonomy"), locale: termLocale, value: draft.termIDs,
     disabled: !termLocale || !can(session, "content") || locked, limit: session.max_terms_per_revision, onBusy: setTermsBusy,
     change: (value: string) => set("termIDs", value)};
+  const hiddenRichFields = useMemo(() => new Set(article?.hidden_rich_text_fields?.map(field => field.value_id) ?? []), [article?.hidden_rich_text_fields]);
   const fieldBoxes: (ColumnBox & {position: FieldGroup["position"]})[] = groups.map((group, index) => ({id:fieldGroupBoxID(group),
     title:group.title ?? t("Custom fields"), position:group.position, anchor:`field-group-${group.key}`, seamless:group.seamless,
     className:`ps-fields-box${group.labelsLeft ? " ps-fields-labels-left" : ""}`,
     render:() => <FieldsEditor referenceScope={referenceScope} locale={draft.locale} focusAnchor={index === 0 ? fieldsAnchor : undefined}
-      fields={group.fields} boxTitle={group.title} rowDesign={rowDesign}
+      fields={group.fields} boxTitle={group.title} rowDesign={rowDesign} hiddenRichFields={hiddenRichFields}
       document={draft.values} disabled={!can(session, "content") || locked} update={value=>set("values",value)}
       renderRowPreview={session.can_preview ? rowID => <FlexibleRowPreview key={rowID} rowID={rowID}
         contentID={article?.content_id} revision={article?.draft_revision} dirty={dirty} locked={saveBlocked}
@@ -1124,7 +1130,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
           onSourceDirty={setPendingBodySource} sectionOnly={reusableSection}
           flexibleRows={reusableSection ? undefined : fieldRows} focusFields={schema && schemaFields.length ? focusFields : undefined}
           post={schema?.definition.namespace === "core" && schema.definition.key === "post"}
-          allowSections={types.some(item => item.key === reusableSectionType)}
+          allowSections={types.some(isReusableSectionType)}
           defaultEditor={editorMode(type?.settings?.editor)} rememberKey={article?.content_id ?? ""} inspectorHost={inspectorHost}
           onCanvasState={state => setCanvas(previous => previous.active === state.active && previous.selected === state.selected ? previous : state)}
           onShowSettings={() => setRevealBlock(count => count + 1)} designCatalog={designCatalog} publicURL={publicURL}/>}

@@ -13,6 +13,7 @@ import (
 func (s Service) EncodePublicationAndFence(ctx context.Context, result storage.PublicationOperationResult) ([]byte, error) {
 	article := View(result.Access.Status, result.Snapshot)
 	article.PublicationEventID = result.EventID
+	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
 	var body bytes.Buffer
 	encodeErr := json.NewEncoder(&body).Encode(article)
 	if err := s.Store.FencePublicationRelease(ctx, result.Access); err != nil {

@@ -10,10 +10,10 @@ import (
 
 // EditorialScope contains restrictions from the principal and collection filters.
 type EditorialScope struct {
-	SiteID, ContentID uuid.UUID
-	Locale            string
-	TypeKey           string
-	TypeNamespace     string // Optional qualifier for ArticleRedirectDestinations.
+	SiteID, ContentID, TypeID uuid.UUID
+	Locale                    string
+	TypeKey                   string
+	TypeNamespace             string // Optional qualifier for ArticleRedirectDestinations.
 }
 
 // ValidateEditorialTypeKey accepts the same key values as the type registry.
@@ -78,6 +78,10 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 	page += ` AND (SELECT 1 FROM content_items i
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'
 		WHERE i.content_id=p.content_id AND i.site_id=p.site_id AND i.trashed=FALSE`
+	if scope.TypeID != uuid.Nil {
+		page += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		page += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
@@ -110,19 +114,24 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 		args = append(args, terms...)
 	}
 	query := `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
-		p.revision,p.visibility,p.canonical_path,t.api_key,p.title FROM (` + page + ` ORDER BY p.content_id LIMIT ?) found
+		p.revision,p.visibility,p.canonical_path,NULL,0,t.api_key,p.title FROM (` + page + ` ORDER BY p.content_id LIMIT ?) found
 		JOIN published_items p ON p.content_id=found.content_id
 		JOIN content_items i ON i.content_id=found.content_id
 		JOIN content_types t ON t.site_id=i.site_id AND t.type_id=i.type_id
 		ORDER BY found.content_id`
-	return s.readEditorialItems(ctx, query, append(args, limit), limit)
+	return s.readEditorialItems(ctx, scope.SiteID, query, append(args, limit), limit)
 }
 
 const editorialSummarySQL = `SELECT i.content_id,i.type_id,i.locale,i.concurrency_version,i.draft_revision,i.publication_generation,i.trashed,
-	p.revision,p.visibility,p.canonical_path,t.api_key,a.title FROM content_items i
+	p.revision,p.visibility,p.canonical_path,rr.normalized_path,
+	CASE WHEN rr.normalized_path IS NOT NULL AND EXISTS (
+		SELECT 1 FROM routes r WHERE r.site_id=rr.site_id AND r.host_id=rr.host_id AND r.normalized_path=rr.normalized_path
+	) THEN 1 ELSE 0 END,
+	t.api_key,a.title FROM content_items i
 	JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
 	JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=i.draft_revision
-	LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id`
+	LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id
+	LEFT JOIN retained_article_routes rr ON p.content_id IS NULL AND rr.content_id=i.content_id AND rr.site_id=i.site_id AND rr.kind='canonical'`
 
 // An inner LIMIT keeps the summary joins to the size of the authorized page.
 // Both the selection and its hydration run in one statement snapshot.
@@ -136,9 +145,14 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	}
 	// The site, lifecycle and ID index can stop as soon as it has the page.
 	// Verify the type and draft by their unique keys before taking that limit.
-	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?
-		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
+	q := `SELECT i.content_id FROM content_items i WHERE i.site_id=? AND i.trashed=?`
 	args := []any{s.id(scope.SiteID), trashed}
+	if scope.TypeID != uuid.Nil {
+		q += " AND i.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
+	q += `
+		AND (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'`
 	if scope.TypeKey != "" {
 		q += " AND t.api_key=?"
 		args = append(args, scope.TypeKey)
@@ -157,10 +171,10 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 		q += " AND i.content_id>?"
 		args = append(args, s.id(after))
 	}
-	return s.readEditorialItems(ctx, editorialPageSQL(q+" ORDER BY i.content_id LIMIT ?"), append(args, limit), limit)
+	return s.readEditorialItems(ctx, scope.SiteID, editorialPageSQL(q+" ORDER BY i.content_id LIMIT ?"), append(args, limit), limit)
 }
 
-func (s *Store) readEditorialItems(ctx context.Context, query string, args []any, limit int) ([]EditorialItem, error) {
+func (s *Store) readEditorialItems(ctx context.Context, siteID uuid.UUID, query string, args []any, limit int) ([]EditorialItem, error) {
 	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
 	if err != nil {
 		return nil, err
@@ -169,14 +183,31 @@ func (s *Store) readEditorialItems(ctx context.Context, query string, args []any
 	items := make([]EditorialItem, 0, limit)
 	for rows.Next() {
 		var item EditorialItem
+		var lastPath sql.NullString
+		var lastPathTaken int
 		err := rows.Scan(&item.ContentID, &item.TypeID, &item.Locale, &item.Version, &item.DraftRevision, &item.Generation, &item.Trashed,
-			&item.PublishedRevision, &item.Visibility, &item.Path, &item.TypeKey, &item.Title)
+			&item.PublishedRevision, &item.Visibility, &item.Path, &lastPath, &lastPathTaken, &item.TypeKey, &item.Title)
 		if err != nil {
 			return nil, err
 		}
+		item.LastPath = lastPath.String
+		item.LastPathTaken = lastPathTaken != 0
 		items = append(items, item)
 	}
-	return items, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range items {
+		if items[i].LastPath != "" && !items[i].LastPathTaken {
+			claimed, err := s.archiveClaimsPath(ctx, s.db, siteID, items[i].LastPath)
+			if err != nil {
+				return nil, err
+			}
+			items[i].LastPathTaken = claimed
+		}
+	}
+	return items, nil
 }
 
 func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after uuid.UUID, limit int) ([]TypeSummary, error) {

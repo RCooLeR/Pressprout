@@ -7,6 +7,7 @@ import {newID} from "../../../blocks";
 import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {useAdminPatternLabels} from "../../../desk/admin-pattern-labels";
 import {deskHref} from "../../../desk/router";
+import {typeDisambiguatedLabel, typeQueryValue} from "../../types/type-ref";
 import {articleHref} from "../overview-api";
 import type {ContentCounts, LibraryPage, OverviewPaths} from "../overview-api";
 import {useSummaries, useSummary} from "../overview-data";
@@ -87,13 +88,13 @@ export function QuickDraft({session, types, paths, draft, onBusy}: {
     </Notice>}
     {result?.tone === "error" && <Notice tone="error" inline onDismiss={() => setResult(undefined)} dismissLabel={labels.dismiss}>
       <p>{t("The draft was not saved.")} <span lang="en">{result.detail}</span></p>
-      <p><a href={deskHref("articles/new", {type: type.key})}>{t("Open the full editor")}</a></p>
+      <p><a href={deskHref("articles/new", {type: typeQueryValue(type, types)})}>{t("Open the full editor")}</a></p>
     </Notice>}
     <form className="ps-quick-draft-form" onSubmit={event => void save(event)} aria-busy={busy || undefined}>
       <div className="ps-quick-draft-choices">
         {types.length > 1 && <div className="ps-quick-draft-field"><label htmlFor={`${id}-type`}>{t("Type")}</label>
           <select id={`${id}-type`} className="rc-input" value={type.type_id} onChange={event => setTypeID(event.target.value)} disabled={busy}>
-            {types.map(item => <option key={item.type_id} value={item.type_id}>{item.label}</option>)}
+            {types.map(item => <option key={item.type_id} value={item.type_id}>{typeDisambiguatedLabel(item.label, item, types)}</option>)}
           </select>
         </div>}
         {manual && <div className="ps-quick-draft-field"><label htmlFor={`${id}-locale`}>{t("Language")}</label>

@@ -11,7 +11,7 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-const PatchBodyLimit = 8 << 10
+const PatchBodyLimit = 16 << 10
 const FocusBodyLimit = 320 << 10
 const SettingsBodyLimit = 512 << 10
 

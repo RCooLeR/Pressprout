@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "비공개로 게시한 후 독자가 볼 수 있도록 게시물 비밀번호를 설정하세요.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "외부 제안에서 검토할 부분이 남았습니다. {parts}. 지금 저장하면 이 변경 사항을 사용할 수 없습니다. 그대로 저장하거나 취소하여 검토로 돌아가세요.",
     "Only translated fields can be submitted. Check custom field JSON entry": "번역 대상 필드만 제출할 수 있습니다. 사용자 정의 필드의 JSON 입력을 확인하세요",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "여기에는 번역 대상 필드만 표시됩니다. 복사된 필드는 생성 후 편집할 수 있습니다. 공유 필드는 원본 판의 값을 사용하며 제외된 필드는 생략됩니다."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "여기에는 번역 대상 필드만 표시됩니다. 복사된 필드는 생성 후 편집할 수 있습니다. 공유 필드는 원본 판의 값을 사용하며 제외된 필드는 생략됩니다.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "방문자에게는 이 텍스트가 표시되지 않습니다. 지원되지 않는 서식이 포함되어 있습니다."
   },
   "article-module-actions": {
     "Module actions": "모듈 활동",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "SEO 권한이 있는 계정만 이 필드를 변경할 수 있습니다.",
     "Suggested snippet from article text": "글 본문에서 추천한 발췌문",
     "Canonical page": "표준 페이지",
-    "Use this page": "이 페이지 사용"
+    "Use this page": "이 페이지 사용",
+    "Use at most {limit} characters.": "최대 {limit}자까지 사용할 수 있습니다."
   },
   "block-messages": {
     "Add media": "미디어 추가",
@@ -1836,7 +1838,16 @@
     "Show more users": "사용자 더 보기",
     "Complete the pending review before changing the owner.": "소유자를 변경하기 전에 대기 중인 검토를 완료하세요.",
     "This account already owns the article.": "이 계정이 이미 글을 소유하고 있습니다.",
-    "Check that the new owner can edit content in this language.": "새 소유자가 이 언어의 콘텐츠를 편집할 수 있는지 확인하세요."
+    "Check that the new owner can edit content in this language.": "새 소유자가 이 언어의 콘텐츠를 편집할 수 있는지 확인하세요.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 글을 보려면 유형을 선택하세요.",
+    "1 article was already live.": "1개의 글이 이미 공개되어 있었습니다.",
+    "{count} articles were already live.": "{count}개의 글이 이미 공개되어 있었습니다.",
+    "1 article was already live; its unpublished changes are still waiting.": "1개의 글이 이미 공개되어 있었습니다. 게시되지 않은 변경 사항은 계속 대기 중입니다.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count}개의 글이 이미 공개되어 있었습니다. 게시되지 않은 변경 사항은 계속 대기 중입니다.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count}개의 글이 이미 공개되어 있었습니다({waiting}개는 게시되지 않은 변경 사항이 대기 중).",
+    "Publish unpublished changes": "게시되지 않은 변경 사항 게시",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "게시되지 않은 변경 사항이 있는 선택한 공개 글의 최신 초안도 함께 게시합니다.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "영구 삭제",
@@ -4223,7 +4234,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "최대 {limit}자까지 사용할 수 있습니다.",
+    "{used} of {limit} characters": "{used} / {limit}자"
   },
   "features/settings/network": {
     "Network sites": "네트워크 사이트",
@@ -4333,7 +4346,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "읽기 설정",
@@ -7088,7 +7104,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "둘 이상의 콘텐츠 유형이 “{key}”을(를) 사용합니다. 만들 유형을 선택하세요."
   },
   "writing-guide-messages": {
     "Writing guides": "글쓰기 가이드",

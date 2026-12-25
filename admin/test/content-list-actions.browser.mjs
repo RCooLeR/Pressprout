@@ -295,6 +295,31 @@ test("bulk Draft checks the listed schedules and mixed restore keeps failures af
     await list.getByText("2 articles updated.").waitFor();
     assert.deepEqual([added.scheduled_at, replaced.scheduled_at], [undefined, undefined]);
 
+    // Already-live articles with unpublished changes are reported as untouched by default, and published when opted in.
+    const ahead1 = {...article(10, "Live draft one", {state:"published"}), draft_revision:2};
+    const ahead2 = {...article(11, "Live draft two", {state:"published"}), draft_revision:3};
+    state.articles.push(ahead1, ahead2);
+    await page.reload();
+    await select(ahead1.title);
+    await select(ahead2.title);
+    const pubBefore = (state.publications ?? []).length;
+    await apply("edit");
+    const bulk = page.getByRole("form", {name:"Bulk edit"});
+    await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("published");
+    assert.equal(await bulk.getByRole("checkbox", {name:"Publish unpublished changes", exact:true}).isChecked(), false);
+    await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    await list.getByText("2 articles were already live; their unpublished changes are still waiting.", {exact:true}).waitFor();
+    assert.equal((state.publications ?? []).length, pubBefore, "default bulk Published must not publish waiting drafts");
+
+    await select(ahead1.title);
+    await select(ahead2.title);
+    await apply("edit");
+    await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption("published");
+    await bulk.getByRole("checkbox", {name:"Publish unpublished changes", exact:true}).check();
+    await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    await list.getByText("2 articles updated.", {exact:true}).waitFor();
+    assert.deepEqual(state.publications.slice(pubBefore).map(entry => [entry.id, entry.revision]), [[ahead2.content_id, 3], [ahead1.content_id, 2]]);
+
     await page.goto(origin + "/admin/trash");
     await select(stale.title);
     await select("Old story");
@@ -304,5 +329,75 @@ test("bulk Draft checks the listed schedules and mixed restore keeps failures af
     await success.getByRole("button", {name:/Dismiss/}).click();
     await success.waitFor({state:"hidden"});
     await failures.filter({hasText:stale.title}).filter({hasText:"Reload the list and try again."}).waitFor();
+  } finally { await browser.close(); }
+});
+
+test("offline articles keep their custom address in the list and Publish box and warn when taken", {timeout:90_000}, async () => {
+  const desk = await buildDesk();
+  const origin = "http://retained.localhost";
+  const custom = article(40, "Custom route", {state:"published", path:"/blog/custom-x", day:12});
+  const claimant = article(41, "Claimant", {state:"draft", day:13});
+  const state = {requests:[], session:librarySession(), articles:[custom, claimant]};
+  const errors = [];
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US", viewport:{width:1440, height:1000}});
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(origin + "/**", libraryRoutes(desk, state));
+    const list = page.locator(".ps-content-list");
+    const select = title => list.getByRole("row").filter({hasText:title}).getByRole("checkbox").check();
+    const bulkStatus = async value => {
+      await list.getByRole("combobox", {name:"Bulk actions", exact:true}).selectOption("edit");
+      await list.getByRole("button", {name:"Apply", exact:true}).first().click();
+      const bulk = page.getByRole("form", {name:"Bulk edit"});
+      await bulk.getByRole("combobox", {name:"Status", exact:true}).selectOption(value);
+      await bulk.getByRole("button", {name:"Update", exact:true}).click();
+    };
+
+    // Going live -> Draft -> Published from the list preserves /blog/custom-x instead of resetting to /entry-40.
+    await page.goto(origin + "/admin/");
+    await select(custom.title);
+    await bulkStatus("draft");
+    await list.getByText("“Custom route” updated.").waitFor();
+    await select(custom.title);
+    await bulkStatus("published");
+    await list.getByText("“Custom route” updated.").waitFor();
+    assert.equal(state.publications.at(-1).path, "/blog/custom-x");
+
+    // In the Publish box, the redirect sentence appears only when the path actually changes.
+    await page.goto(`${origin}/admin/articles/${custom.content_id}`);
+    const pathInput = page.locator(".ps-publish-path input");
+    await pathInput.waitFor();
+    assert.equal(await pathInput.inputValue(), "/blog/custom-x");
+    assert.equal(await page.getByText("The current address will redirect (308) to the new path when you publish.").count(), 0);
+    await pathInput.fill("/blog/renamed-x");
+    await page.getByText("The current address will redirect (308) to the new path when you publish.").waitFor();
+    await pathInput.fill("/blog/custom-x");
+    assert.equal(await page.getByText("The current address will redirect (308) to the new path when you publish.").count(), 0);
+
+    // After withdrawing, the Publish box keeps the previous address and warns when edited away from it.
+    page.once("dialog", dialog => void dialog.accept());
+    await page.getByRole("button", {name:"Withdraw", exact:true}).click();
+    await page.getByText("Publication withdrawn.").waitFor();
+    assert.equal(await pathInput.inputValue(), "/blog/custom-x");
+    assert.equal(await page.getByText("The previous address will redirect (308) to the new path when you publish.").count(), 0);
+    await pathInput.fill("/blog/other-x");
+    await page.getByText("The previous address will redirect (308) to the new path when you publish.").waitFor();
+    await page.getByRole("button", {name:"Use /blog/custom-x", exact:true}).click();
+    assert.equal(await pathInput.inputValue(), "/blog/custom-x");
+
+    // When another page claims /blog/custom-x while this article is offline, both the list and the Publish box say so.
+    Object.assign(claimant, {published_revision:1, visibility:"public", path:"/blog/custom-x", published_at:"2026-11-28T10:00:00Z", generation:1});
+    await page.goto(origin + "/admin/");
+    await select(custom.title);
+    await bulkStatus("published");
+    await list.getByRole("alert").filter({hasText:"Its previous address /blog/custom-x is now used by another page. Open Edit to choose a new path."}).waitFor();
+
+    await page.goto(`${origin}/admin/articles/${custom.content_id}`);
+    await pathInput.waitFor();
+    assert.equal(await pathInput.inputValue(), "");
+    await page.getByText("Its previous address /blog/custom-x is now used by another page. Choose a new path.").waitFor();
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

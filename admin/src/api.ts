@@ -172,10 +172,12 @@ export type ReferenceEditor = "article" | "image" | "file" | "video";
 export interface ArticleSummary extends ArticleLinkSummary {
   type_key?: string;
   version: number; draft_revision: number; published_revision?: number; generation?: number; visibility?: string; path?: string;
+  last_path?: string; last_path_taken?: boolean;
   trashed?: boolean;
 }
 export interface WordPressAttribution {author_id?: string; published_at?: string;}
-export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string;}
+export interface HiddenRichField {value_id: string; field_id: string; field_key: string; label?: string;}
+export interface Article extends ArticleSummary {slug: string; body: unknown; values: unknown; schema_version: number; shared_edition_id?: string; term_ids?: string[]; dropped_term_ids?: string[]; layout_key?: string; featured_image_version_id?: string | null; wordpress_attribution?: WordPressAttribution; module_overrides?: Record<string, number>; publication_event_id?: string; hidden_rich_text_fields?: HiddenRichField[];}
 export interface ArticleLayout {key: string; label: string;}
 export interface ThemeRelease {id: string; version: string; digest: string;}
 export interface ThemeSelection {generation: JSONInteger; active: ThemeRelease | null; previous: ThemeRelease | null; actor_id?: string;}

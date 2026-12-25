@@ -179,8 +179,13 @@ func TestWordPressSEOTemplateAndDuplicateText(t *testing.T) {
 			t.Errorf("unresolved template was exposed: %+v", got)
 		}
 	}
+	jp512 := strings.Repeat("界", 512)
+	okJP := convertWordPressSEO("yoast", "en", sourceItem{Meta: seoSourceMeta(yoastSEOPrefix, "metadesc", jp512)})
+	if okJP.Metadata.Description != jp512 || okJP.Converted != 1 || len(okJP.Issues) != 0 {
+		t.Fatalf("512 Japanese characters were not imported: %+v", okJP)
+	}
 	got := convertWordPressSEO("yoast", "en", sourceItem{Meta: seoSourceMeta(yoastSEOPrefix,
-		"title", "first", "title", "last", "metadesc", strings.Repeat("界", 172), "opengraph-title", "bad\ntitle")})
+		"title", "first", "title", "last", "metadesc", strings.Repeat("界", 513), "opengraph-title", "bad\ntitle")})
 	if got.BlockPublication || got.Metadata != (content.SEO{}) || got.Issues["seo_duplicate_metadata"] != 1 ||
 		got.Issues["seo_invalid_text"] != 2 || got.Converted != 0 {
 		t.Fatalf("invalid, oversized or repeated text entered the native document: %+v", got)

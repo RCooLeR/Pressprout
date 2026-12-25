@@ -12,8 +12,9 @@ import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
 import {schemaMessages} from "../../schema-messages";
 import {typeArchivePath} from "../settings/permalinks";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {defaultTypeMenuOrder} from "./type-menu";
+import {typeQueryValue} from "./type-ref";
 import {groupPath, readTypeSchema, typeSupports} from "./types-api";
 import type {TypeSupport} from "./types-api";
 import {typesMessages} from "./types-messages";
@@ -30,7 +31,7 @@ export function archivePath(type: ContentType, locale = "{locale}") {
   return typeArchivePath(type, locale);
 }
 
-const sections = (type: ContentType) => type.key === reusableSectionType;
+const sections = (type: ContentType) => isReusableSectionType(type);
 
 /** Field counts for the listed types, read in small batches. */
 function useFieldCounts(types: readonly ContentType[]) {
@@ -135,7 +136,7 @@ export function TypeList({context}: {context: DeskScreenContext}) {
         {key: "edit", label: t("Edit"), href: deskHref(`types/${type.type_id}`), ariaLabel: `${t("Edit")} ${type.label}`},
         ...(sections(type) ? [] : [{key: "fields", label: t("Fields"), href: deskHref(groupPath({location: "type", key: type.type_id})), ariaLabel: `${t("Fields")} ${type.label}`}]),
         {key: "export", label: t("Export"), href: `/api/v1/types/${encodeURIComponent(type.type_id)}/export`, ariaLabel: `${t("Export")} ${type.label}`},
-        ...(sections(type) ? [] : [{key: "articles", label: t("View articles"), href: deskHref("articles", {type: type.key}), ariaLabel: `${t("View articles")} ${type.label}`}]),
+        ...(sections(type) ? [] : [{key: "articles", label: t("View articles"), href: deskHref("articles", {type: typeQueryValue(type, types)}), ariaLabel: `${t("View articles")} ${type.label}`}]),
       ]}
       labels={labels.listTable}
       empty={search ? t("No types match this search.") : t("No types are registered.")}/>

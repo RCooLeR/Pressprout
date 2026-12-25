@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Legen Sie nach der privaten Veröffentlichung ein Passwort für den Lesezugriff fest.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Vom externen Vorschlag noch zu prüfen: {parts}. Wenn Sie jetzt speichern, gehen diese Änderungen verloren. Speichern Sie trotzdem oder brechen Sie ab, um zur Prüfung zurückzukehren.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Nur übersetzte Felder können übermittelt werden. Prüfen Sie den JSON-Eintrag des benutzerdefinierten Feldes",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hier erscheinen nur übersetzte Felder. Kopierte Felder können Sie nach dem Erstellen bearbeiten. Gemeinsame Felder nutzen die Quellausgabe. Ausgeschlossene Felder entfallen."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hier erscheinen nur übersetzte Felder. Kopierte Felder können Sie nach dem Erstellen bearbeiten. Gemeinsame Felder nutzen die Quellausgabe. Ausgeschlossene Felder entfallen.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Besucher sehen diesen Text nicht. Er enthält Formatierungen, die nicht unterstützt werden."
   },
   "article-module-actions": {
     "Module actions": "Modulaktionen",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Nur Konten mit der SEO-Berechtigung können diese Felder ändern.",
     "Suggested snippet from article text": "Vorgeschlagener Auszug aus dem Artikeltext",
     "Canonical page": "Kanonische Seite",
-    "Use this page": "Diese Seite verwenden"
+    "Use this page": "Diese Seite verwenden",
+    "Use at most {limit} characters.": "Verwenden Sie höchstens {limit} Zeichen."
   },
   "block-messages": {
     "Add media": "Medien hinzufügen",
@@ -1765,7 +1767,16 @@
     "Show more users": "Weitere Benutzer anzeigen",
     "Complete the pending review before changing the owner.": "Schließen Sie die ausstehende Prüfung ab, bevor Sie den Eigentümer ändern.",
     "This account already owns the article.": "Dieses Konto ist bereits Eigentümer des Artikels.",
-    "Check that the new owner can edit content in this language.": "Prüfen Sie, ob der neue Eigentümer Inhalte in dieser Sprache bearbeiten kann."
+    "Check that the new owner can edit content in this language.": "Prüfen Sie, ob der neue Eigentümer Inhalte in dieser Sprache bearbeiten kann.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mehr als ein Inhaltstyp verwendet „{key}“. Wählen Sie einen Typ aus, um seine Artikel anzuzeigen.",
+    "1 article was already live.": "1 Artikel war bereits veröffentlicht.",
+    "{count} articles were already live.": "{count} Artikel waren bereits veröffentlicht.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 Artikel war bereits veröffentlicht; seine unveröffentlichten Änderungen warten weiterhin.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} Artikel waren bereits veröffentlicht; ihre unveröffentlichten Änderungen warten weiterhin.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} Artikel waren bereits veröffentlicht ({waiting} mit unveröffentlichten Änderungen warten weiterhin).",
+    "Publish unpublished changes": "Unveröffentlichte Änderungen veröffentlichen",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Auch den neuesten Entwurf ausgewählter veröffentlichter Artikel mit unveröffentlichten Änderungen veröffentlichen.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Die vorherige Adresse {path} wird bereits von einer anderen Seite verwendet. Öffnen Sie „Bearbeiten“, um einen neuen Pfad zu wählen."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Endgültig löschen",
@@ -4157,7 +4168,9 @@
     "Back": "Zurück",
     "Save SEO defaults": "SEO-Vorgaben speichern",
     "SEO defaults saved.": "SEO-Vorgaben gespeichert.",
-    "No default search description yet.": "Noch keine Standard-Suchbeschreibung."
+    "No default search description yet.": "Noch keine Standard-Suchbeschreibung.",
+    "Use at most {limit} characters.": "Verwenden Sie höchstens {limit} Zeichen.",
+    "{used} of {limit} characters": "{used} von {limit} Zeichen"
   },
   "features/settings/network": {
     "Network sites": "Websites im Netzwerk",
@@ -4267,7 +4280,10 @@
     "Feed base": "Basis für Feeds",
     "Active path:": "Aktiver Pfad:",
     "Active paths:": "Aktive Pfade:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Derzeit gilt die alte Adresse /_pressprout/…. Legen Sie einen Archiv-Slug wie {slug} fest, um lesbare öffentliche URLs zu erhalten (alte Links leiten mit 308 weiter)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Derzeit gilt die alte Adresse /_pressprout/…. Legen Sie einen Archiv-Slug wie {slug} fest, um lesbare öffentliche URLs zu erhalten (alte Links leiten mit 308 weiter).",
+    "Previous path": "Vorheriger Pfad",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Die vorherige Adresse {path} wird bereits von einer anderen Seite verwendet. Wählen Sie einen neuen Pfad.",
+    "The previous address will redirect (308) to the new path when you publish.": "Die vorherige Adresse leitet beim Veröffentlichen (308) auf den neuen Pfad weiter."
   },
   "features/settings/reading": {
     "Reading settings": "Leseeinstellungen",
@@ -7028,7 +7044,8 @@
     "Queue": "Warteschlange",
     "Webhooks": "Webhooks",
     "Audit log": "Audit-Protokoll",
-    "Form builder": "Formulareditor"
+    "Form builder": "Formulareditor",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mehr als ein Inhaltstyp verwendet „{key}“. Wählen Sie aus, welchen Typ Sie erstellen möchten."
   },
   "writing-guide-messages": {
     "Writing guides": "Schreibleitfäden",

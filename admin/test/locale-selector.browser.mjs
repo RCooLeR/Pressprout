@@ -231,7 +231,7 @@ test("translation discovery failure offers no additions",async()=>{
 });
 
 test("generic translation requires an available language and previews the current path",async()=>{
-  const {browser,page,articles,errors}=await fixture(["en","uk"]);
+  const {browser,page,articles,errors}=await fixture(["en","uk"],{...operatorSession,site_languages:{default:"en",locales:["fr","en","uk","de"]}});
   const source=articles[0],attempts=[];
   source.path="/original";
   try {
@@ -489,4 +489,26 @@ test("publication subscription follows only the open article and can be cleared"
     assert.deepEqual(values,[true,false]);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
+});
+
+test("language menu uses session languages for every role without requesting /site/reading",{timeout:60000},async()=>{
+  const cases=[
+    {name:"with settings right", session:{...operatorSession, site_languages:{default:"en", locales:["en","ko","uk"]}}, tag:"SELECT", disabled:false, value:"en"},
+    {name:"without settings right", session:{...operatorSession, role:"editor", capabilities:["content","publish"], site_languages:{default:"en", locales:["en","ko","uk"]}}, tag:"SELECT", disabled:false, value:"en"},
+    {name:"limited to one language", session:{...operatorSession, role:"translator", locale:"ko", capabilities:["content"], site_languages:{default:"en", locales:["en","ko","uk"]}}, tag:"SELECT", disabled:true, value:"ko"},
+    {name:"without configured languages", session:{...operatorSession, role:"editor", capabilities:["content"], site_languages:undefined}, tag:"INPUT", disabled:false, value:"en"},
+  ];
+  for (const tc of cases) {
+    const {browser,page,requests,errors}=await fixture(["en"],tc.session);
+    try {
+      await page.goto(origin+"/admin/articles/new");
+      const control=page.locator(".ps-language-box select, .ps-language-box input");
+      await control.waitFor();
+      assert.equal(await control.evaluate(el=>el.tagName),tc.tag,tc.name);
+      assert.equal(await control.isDisabled(),tc.disabled,tc.name);
+      assert.equal(await control.inputValue(),tc.value,tc.name);
+      assert.equal(requests.some(url=>url.includes("/site/reading")),false,`${tc.name}: editor must not request /site/reading`);
+      assert.deepEqual(errors,[],tc.name);
+    } finally {await browser.close();}
+  }
 });

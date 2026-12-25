@@ -12,8 +12,23 @@ func TestSiteSEOValidation(t *testing.T) {
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	jpPattern := "{title}" + strings.Repeat("あ", 256-len("{title}"))
+	jpDesc := strings.Repeat("漢", 512)
+	validJP := SiteSEO{
+		TitlePattern: jpPattern, Description: jpDesc, SocialTitle: strings.Repeat("あ", 256), SocialDescription: jpDesc,
+		OrganizationName: strings.Repeat("社", 256), OrganizationURL: "https://library.example/",
+		Types: map[string]TypeSEO{"guide": {TitlePattern: jpPattern, Description: jpDesc}},
+	}
+	if err := validJP.Validate(); err != nil {
+		t.Fatalf("512-character Japanese site/type SEO rejected: %v", err)
+	}
 	for _, value := range []SiteSEO{
 		{TitlePattern: "Library"}, {TitlePattern: "{title} {title}"}, {TitlePattern: "{title} {query}"},
+		{TitlePattern: "{title}" + strings.Repeat("あ", 257-len("{title}"))},
+		{Description: strings.Repeat("漢", 513)},
+		{Description: "bad\xffutf8"},
+		{Types: map[string]TypeSEO{"guide": {Description: strings.Repeat("漢", 513)}}},
+		{Types: map[string]TypeSEO{"guide": {TitlePattern: "{title}" + strings.Repeat("あ", 257-len("{title}"))}}},
 		{Description: "new\nline"}, {OrganizationName: "Missing URL"}, {OrganizationURL: "https://example.test/"},
 		{OrganizationName: "Unsafe", OrganizationURL: "javascript:alert(1)"},
 		{OrganizationName: "Unsafe", OrganizationURL: "https://user@example.test/"},

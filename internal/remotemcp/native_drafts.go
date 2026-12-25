@@ -157,6 +157,9 @@ func (s *Server) articleSummaryWithChanges(ctx context.Context, current storage.
 			data["removed_count"] = changes.RemovedCount
 		}
 	}
+	if hidden := editorialservice.HiddenRichTextFields(current.RetainedFields, current.ActiveFields, current.Snapshot.Values); len(hidden) > 0 {
+		data["hidden_rich_text_fields"] = hidden
+	}
 	out, err := jsonResult(data)
 	if err != nil || s.Store.FenceEditorialDraftRelease(ctx, current.Release) != nil {
 		if saved {

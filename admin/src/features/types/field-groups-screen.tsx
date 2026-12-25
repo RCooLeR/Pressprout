@@ -11,7 +11,7 @@ import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import type {DeskScreenContext} from "../../desk/registry";
 import {deskHref, navigate} from "../../desk/router";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {FieldGroupEditor} from "./builder/field-group-editor";
 import {exportGroup} from "./field-group-transfer";
 import {groupKey, groupPath, listPrivateGroups, parseGroupPath, privateLocations} from "./types-api";
@@ -33,7 +33,7 @@ export function useLocationLabel() {
 }
 
 function typeGroups(types: readonly ContentType[]): FieldGroupSummary[] {
-  return types.filter(type => type.key !== reusableSectionType).map(type => ({location: "type", key: type.type_id, title: type.label, type}));
+  return types.filter(type => !isReusableSectionType(type)).map(type => ({location: "type", key: type.type_id, title: type.label, type}));
 }
 
 /** Every field group: content types from the workspace, the other locations read here. */

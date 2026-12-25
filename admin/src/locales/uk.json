@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Після приватної публікації встановіть пароль, щоб надати читачам доступ.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "У зовнішній пропозиції залишилося переглянути: {parts}. Після збереження ці зміни стануть недоступними. Збережіть попри це або скасуйте дію, щоб повернутися до перегляду.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Можна надіслати лише перекладні поля. Перевірте запис JSON користувацьких полів",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля беруться з вихідної мовної версії. Виключені поля пропущено."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Тут показано лише перекладні поля. Скопійовані поля можна редагувати після створення. Спільні поля беруться з вихідної мовної версії. Виключені поля пропущено.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Відвідувачі не побачать цей текст. Він містить форматування, яке не підтримується."
   },
   "article-module-actions": {
     "Module actions": "Дії модулів",
@@ -675,7 +676,8 @@
     "Only accounts with the SEO capability change these fields.": "Ці поля змінюють лише облікові записи з можливістю SEO.",
     "Suggested snippet from article text": "Пропонований уривок із тексту статті",
     "Canonical page": "Канонічна сторінка",
-    "Use this page": "Використати цю сторінку"
+    "Use this page": "Використати цю сторінку",
+    "Use at most {limit} characters.": "Використовуйте не більше {limit} символів."
   },
   "block-messages": {
     "Add media": "Додати медіа",
@@ -1490,7 +1492,16 @@
     "Show more users": "Показати більше користувачів",
     "Complete the pending review before changing the owner.": "Завершіть поточну перевірку, перш ніж змінювати власника.",
     "This account already owns the article.": "Цей обліковий запис уже є власником статті.",
-    "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою."
+    "Check that the new owner can edit content in this language.": "Переконайтеся, що новий власник може редагувати вміст цією мовою.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Кілька типів вмісту використовують «{key}». Оберіть тип, щоб переглянути його статті.",
+    "1 article was already live.": "1 стаття вже була опублікована.",
+    "{count} articles were already live.": "{count} статей вже були опубліковані.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 стаття вже була опублікована; її неопубліковані зміни все ще чекають.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} статей вже були опубліковані; їхні неопубліковані зміни все ще чекають.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статей вже були опубліковані ({waiting} із неопублікованими змінами все ще чекають).",
+    "Publish unpublished changes": "Опублікувати неопубліковані зміни",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Також опублікувати останню чернетку обраних опублікованих статей із неопублікованими змінами.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Відкрийте редактор, щоб вибрати новий шлях."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Видалити назавжди",
@@ -3828,7 +3839,9 @@
     "Back": "Назад",
     "Save SEO defaults": "Зберегти типові налаштування SEO",
     "SEO defaults saved.": "Типові налаштування SEO збережено.",
-    "No default search description yet.": "Типовий пошуковий опис ще не задано."
+    "No default search description yet.": "Типовий пошуковий опис ще не задано.",
+    "Use at most {limit} characters.": "Використовуйте не більше {limit} символів.",
+    "{used} of {limit} characters": "{used} із {limit} символів"
   },
   "features/settings/network": {
     "Network sites": "Сайти мережі",
@@ -3938,7 +3951,10 @@
     "Feed base": "Базовий шлях стрічок",
     "Active path:": "Активний шлях:",
     "Active paths:": "Активні шляхи:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Зараз використовується стара адреса /_pressprout/…. Задайте слаг архіву, наприклад {slug}, для чистих публічних URL (старі посилання переспрямовуватимуться з кодом 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Зараз використовується стара адреса /_pressprout/…. Задайте слаг архіву, наприклад {slug}, для чистих публічних URL (старі посилання переспрямовуватимуться з кодом 308).",
+    "Previous path": "Попередній шлях",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Її попередню адресу {path} уже використовує інша сторінка. Виберіть новий шлях.",
+    "The previous address will redirect (308) to the new path when you publish.": "Під час публікації попередня адреса переспрямує (308) на новий шлях."
   },
   "features/settings/reading": {
     "Reading settings": "Налаштування читання",
@@ -6368,7 +6384,8 @@
     },
     "Webhooks": "Вебхуки",
     "Audit log": "Журнал аудиту",
-    "Form builder": "Конструктор форм"
+    "Form builder": "Конструктор форм",
+    "More than one content type uses “{key}”. Choose which type to create.": "Кілька типів вмісту використовують «{key}». Оберіть, який тип створити."
   },
   "writing-guide-messages": {
     "Writing guides": "Редакційні настанови",

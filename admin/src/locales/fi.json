@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Kun olet julkaissut artikkelin yksityisenä, anna lukijoille pääsy asettamalla julkaisulle salasana.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Ulkoisesta ehdotuksesta on vielä tarkistettava: {parts}. Jos tallennat nyt, nämä muutokset eivät enää ole käytettävissä. Tallenna silti tai palaa tarkistukseen peruuttamalla.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Voit lähettää vain käännettäviä kenttiä. Tarkista mukautettujen kenttien JSON-tietue",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tässä näkyvät vain käännettävät kentät. Kopioituja kenttiä voi muokata luonnin jälkeen. Jaetut kentät käyttävät lähdeversiota. Pois rajatut kentät ohitetaan."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tässä näkyvät vain käännettävät kentät. Kopioituja kenttiä voi muokata luonnin jälkeen. Jaetut kentät käyttävät lähdeversiota. Pois rajatut kentät ohitetaan.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Vierailijat eivät näe tätä tekstiä. Se sisältää muotoilua, jota ei tueta."
   },
   "article-module-actions": {
     "Module actions": "Moduuli toiminnot",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Vain tilit, joilla on SEO-oikeus, muuttavat näitä kenttiä.",
     "Suggested snippet from article text": "Ehdotettu katkelma artikkelin tekstistä",
     "Canonical page": "Ensisijainen sivu",
-    "Use this page": "Käytä tätä sivua"
+    "Use this page": "Käytä tätä sivua",
+    "Use at most {limit} characters.": "Käytä enintään {limit} merkkiä."
   },
   "block-messages": {
     "Add media": "Lisää mediaa",
@@ -1765,7 +1767,16 @@
     "Show more users": "Näytä lisää käyttäjiä",
     "Complete the pending review before changing the owner.": "Viimeistele odottava tarkistus ennen omistajan vaihtamista.",
     "This account already owns the article.": "Tämä tili omistaa artikkelin jo.",
-    "Check that the new owner can edit content in this language.": "Tarkista, että uusi omistaja voi muokata sisältöä tällä kielellä."
+    "Check that the new owner can edit content in this language.": "Tarkista, että uusi omistaja voi muokata sisältöä tällä kielellä.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse tyyppi nähdäksesi sen artikkelit.",
+    "1 article was already live.": "1 artikkeli oli jo julkaistu.",
+    "{count} articles were already live.": "{count} artikkelia oli jo julkaistu.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artikkeli oli jo julkaistu; sen julkaisemattomat muutokset odottavat yhä.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artikkelia oli jo julkaistu; niiden julkaisemattomat muutokset odottavat yhä.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikkelia oli jo julkaistu ({waiting} odottaa yhä julkaisemattomien muutosten julkaisua).",
+    "Publish unpublished changes": "Julkaise julkaisemattomat muutokset",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Julkaise myös valittujen julkaistujen artikkelien uusin luonnos, jos niissä on julkaisemattomia muutoksia.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",
@@ -4157,7 +4168,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Käytä enintään {limit} merkkiä.",
+    "{used} of {limit} characters": "{used} / {limit} merkkiä"
   },
   "features/settings/network": {
     "Network sites": "Verkkosivustoja",
@@ -4267,7 +4280,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Lukemisen asetukset",
@@ -7028,7 +7044,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse, minkä tyypin haluat luoda."
   },
   "writing-guide-messages": {
     "Writing guides": "Kirjoittaminen oppaita",

@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Sau khi xuất bản ở chế độ riêng tư, hãy đặt mật khẩu cho bài để người đọc truy cập.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Các phần của đề xuất bên ngoài còn cần xem xét: {parts}. Nếu lưu ngay, bạn sẽ không thể sử dụng các thay đổi này nữa. Tiếp tục lưu hoặc hủy để quay lại xem xét.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Chỉ có thể gửi các trường được dịch. Hãy kiểm tra dữ liệu JSON của trường tùy chỉnh",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Chỉ các trường được dịch mới hiển thị ở đây. Bạn có thể sửa các trường sao chép sau khi tạo. Trường dùng chung sử dụng bản nguồn. Các trường bị loại trừ sẽ được bỏ qua."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Chỉ các trường được dịch mới hiển thị ở đây. Bạn có thể sửa các trường sao chép sau khi tạo. Trường dùng chung sử dụng bản nguồn. Các trường bị loại trừ sẽ được bỏ qua.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Khách truy cập sẽ không thấy văn bản này. Văn bản chứa định dạng không được hỗ trợ."
   },
   "article-module-actions": {
     "Module actions": "Module hành động",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Chỉ các tài khoản có quyền SEO mới thay đổi được các trường này.",
     "Suggested snippet from article text": "Đoạn trích đề xuất từ nội dung bài viết",
     "Canonical page": "Trang chính tắc",
-    "Use this page": "Dùng trang này"
+    "Use this page": "Dùng trang này",
+    "Use at most {limit} characters.": "Dùng tối đa {limit} ký tự."
   },
   "block-messages": {
     "Add media": "Thêm nội dung đa phương tiện",
@@ -1836,7 +1838,16 @@
     "Show more users": "Hiện thêm người dùng",
     "Complete the pending review before changing the owner.": "Hoàn tất việc xét duyệt đang chờ trước khi thay đổi chủ sở hữu.",
     "This account already owns the article.": "Tài khoản này đã sở hữu bài viết.",
-    "Check that the new owner can edit content in this language.": "Kiểm tra xem chủ sở hữu mới có thể chỉnh sửa nội dung bằng ngôn ngữ này không."
+    "Check that the new owner can edit content in this language.": "Kiểm tra xem chủ sở hữu mới có thể chỉnh sửa nội dung bằng ngôn ngữ này không.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn một loại để xem các bài viết của loại đó.",
+    "1 article was already live.": "1 bài viết đã được xuất bản sẵn.",
+    "{count} articles were already live.": "{count} bài viết đã được xuất bản sẵn.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 bài viết đã được xuất bản sẵn; các thay đổi chưa xuất bản vẫn đang chờ.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} bài viết đã được xuất bản sẵn; các thay đổi chưa xuất bản vẫn đang chờ.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} bài viết đã được xuất bản sẵn ({waiting} bài có thay đổi chưa xuất bản vẫn đang chờ).",
+    "Publish unpublished changes": "Xuất bản các thay đổi chưa xuất bản",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Đồng thời xuất bản bản nháp mới nhất của các bài viết đã xuất bản được chọn có thay đổi chưa xuất bản.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",
@@ -4223,7 +4234,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Dùng tối đa {limit} ký tự.",
+    "{used} of {limit} characters": "{used} / {limit} ký tự"
   },
   "features/settings/network": {
     "Network sites": "Mạng web",
@@ -4333,7 +4346,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Settings Đọc",
@@ -7088,7 +7104,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn loại cần tạo."
   },
   "writing-guide-messages": {
     "Writing guides": "Viết hướng dẫn",

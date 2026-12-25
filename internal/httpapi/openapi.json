@@ -279,7 +279,7 @@
             "application/json":{"schema":{"$ref":"#/components/schemas/EditorialSEODraft"}},
             "application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}
           }},
-          "413":{"description":"The request body exceeds 8 KiB"},
+          "413":{"description":"The request body exceeds 16 KiB"},
           "415":{"description":"Send an application/json object"},
           "422":{"description":"The SEO or draft format cannot be edited"},
           "428":{"description":"If-Match is required"}
@@ -14929,6 +14929,15 @@
             "description": "Filter the collection to this locale within the caller's existing scope."
           },
           {
+            "name": "type_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Match this exact content type UUID within the caller's existing scope."
+          },
+          {
             "name": "type_key",
             "in": "query",
             "schema": {
@@ -15459,6 +15468,14 @@
             "name": "after",
             "in": "query",
             "schema": {"type":"string","maxLength":2048}
+          },
+          {
+            "name": "type_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           {
             "name": "type_key",
@@ -20237,7 +20254,7 @@
       "RevisionSEO": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Localized overrides for this revision. Text must contain valid UTF-8 and no control characters. Titles allow 256 UTF-8 bytes and descriptions allow 512. An omitted Twitter override follows Open Graph. Omit a preview limit to leave it unspecified.",
+        "description": "Localized overrides for this revision. Text must contain valid UTF-8 and no control characters. Titles allow 256 characters and descriptions allow 512. An omitted Twitter override follows Open Graph. Omit a preview limit to leave it unspecified.",
         "properties": {
           "title": { "type": "string", "maxLength": 256 },
           "description": { "type": "string", "maxLength": 512 },
@@ -20526,6 +20543,14 @@
           },
           "path": {
             "type": "string"
+          },
+          "last_path": {
+            "type": "string",
+            "description": "Last published canonical path retained while the article is offline."
+          },
+          "last_path_taken": {
+            "type": "boolean",
+            "description": "True when another published page or archive currently uses last_path."
           }
         },
         "required": [
@@ -20701,6 +20726,7 @@
           },
           "wordpress_attribution": {"$ref":"#/components/schemas/WordPressAttribution"},
           "dropped_term_ids": {"type":"array","items":{"type":"string","format":"uuid"},"readOnly":true,"description":"Only in a revision restore: terms the restored revision named that no longer have a localization in the article's language. The new draft leaves them out."},
+          "hidden_rich_text_fields": {"type":"array","readOnly":true,"description":"Public rich text fields whose non-empty HTML contains unsupported markup and is therefore hidden on public pages and in the public API.","items":{"type":"object","required":["value_id","field_id","field_key"],"properties":{"value_id":{"type":"string","format":"uuid"},"field_id":{"type":"string","format":"uuid"},"field_key":{"type":"string"},"label":{"type":"string"}}}},
           "trashed": {"type":"boolean","default":false},
           "content_id": {
             "type": "string",
@@ -20740,6 +20766,14 @@
           },
           "path": {
             "type": "string"
+          },
+          "last_path": {
+            "type": "string",
+            "description": "Last published canonical path retained while the article is offline."
+          },
+          "last_path_taken": {
+            "type": "boolean",
+            "description": "True when another published page or archive currently uses last_path."
           },
           "slug": {
             "type": "string"
@@ -20931,7 +20965,7 @@
       "SiteSEO": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Text values are plain text without control characters, limited in UTF-8 bytes. A title pattern contains {title} exactly once and may use {site} and {sep}; no other braces. Empty or omitted members use the built-in behaviour.",
+        "description": "Text values are plain text without control characters, limited in characters (addresses, keys, separators and robots.txt keep their own byte limits). A title pattern contains {title} exactly once and may use {site} and {sep}; no other braces. Empty or omitted members use the built-in behaviour.",
         "properties": {
           "title_pattern": {"type": "string", "maxLength": 256, "description": "Search title for articles without their own, such as \"{title} {sep} {site}\". {site} is the site title in the page's language; without one, {site} and the separators beside it drop out."},
           "title_separator": {"type": "string", "maxLength": 32, "description": "Replaces {sep}: up to 8 characters without surrounding spaces or braces. Empty means an en dash."},
@@ -22550,7 +22584,8 @@
           "title":{"type":"string"},"locale":{"type":"string"},"trashed":{"type":"boolean"},
           "version":{"type":"integer","minimum":1},"draft_revision":{"type":"integer","minimum":1},
           "generation":{"type":"integer","minimum":0},"schedule_generation":{"type":"integer","minimum":0},
-          "published_revision":{"type":"integer","minimum":1},"visibility":{"type":"string","enum":["public","private"]},"path":{"type":"string"}
+          "published_revision":{"type":"integer","minimum":1},"visibility":{"type":"string","enum":["public","private"]},"path":{"type":"string"},
+          "last_path":{"type":"string"},"last_path_taken":{"type":"boolean"}
         }
       },
       "ScheduleInput": {

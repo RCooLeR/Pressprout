@@ -164,6 +164,12 @@ func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item Publ
 	return nil
 }
 
+// VisibleThemeFields returns the fields public in both the retained revision
+// schema and the active schema, matching public page and API rendering.
+func VisibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldDefinition {
+	return visibleThemeFields(retained, active)
+}
+
 func visibleThemeFields(retained, active []FieldDefinition) map[uuid.UUID]FieldDefinition {
 	// A later opt-in cannot disclose values captured under a private policy.
 	// A later opt-out suppresses previously public values immediately.

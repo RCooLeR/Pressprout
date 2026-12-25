@@ -13,7 +13,7 @@ import {useDeskLanguage, useMessages} from "../../../desk-language";
 import {translateEditorDefaultProblem} from "../../../field-default";
 import {schemaMessages} from "../../../schema-messages";
 import type {SchemaMessage} from "../../../schema-messages";
-import {reusableSectionType} from "../../../sections";
+import {isReusableSectionType} from "../../../sections";
 import {readGroup, saveGroup} from "../types-api";
 import type {FieldGroupSummary, GroupRef, LoadedGroup} from "../types-api";
 import {isTypesMessage, typesMessages} from "../types-messages";
@@ -332,7 +332,7 @@ export function FieldGroupEditor({group: ref, sources, registration, onSaved, on
     setAllExpanded(next); setToggled(new Set());
     try { localStorage.setItem(expandedKey, next ? "1" : "0"); } catch { /* The choice lasts for this visit. */ }
   };
-  const sectionsType = current?.definition?.key === reusableSectionType;
+  const sectionsType = isReusableSectionType(current?.definition);
   const resume = async () => {
     if (!current?.update || busy) return;
     setBusy(true); setProblem(undefined);

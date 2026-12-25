@@ -14,6 +14,7 @@ export const articleMessages = defineMessages("article-messages", [
   "Publication details",
   "Article tools",
   "Add a title",
+  "Visitors will not see this text. It contains formatting that is not supported.",
   "Document settings",
   "Choose a flexible row block target or remove the block.",
   "Untitled article",
