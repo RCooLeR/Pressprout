@@ -55,6 +55,9 @@ func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, ve
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, userID, version); err != nil {
 			return err
 		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_user_totp(site_id,user_id,sealed_seed,last_counter)
 			VALUES (?,?,?,?)`), s.id(siteID), s.id(userID), sealed, counter)
 		if uniqueViolation(err) {
@@ -76,6 +79,9 @@ func (s *Store) EnableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, ve
 func (s *Store) DisableUserTOTP(ctx context.Context, siteID, userID uuid.UUID, version int64) error {
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, userID, version); err != nil {
+			return err
+		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_totp WHERE site_id=? AND user_id=?`),

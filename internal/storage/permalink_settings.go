@@ -93,51 +93,48 @@ func (s *Store) SavePermalinkBases(ctx context.Context, siteID uuid.UUID, expect
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	site := s.id(siteID)
-	tx, err := s.db.BeginTx(ctx, nil)
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if expectedVersion == 0 {
+			var existing int64
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_permalink_settings WHERE site_id = ? FOR UPDATE`), site).Scan(&existing)
+			if err == nil {
+				return ErrConflict
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_permalink_settings
+				(site_id, category_base, tag_base, search_base, feed_base, version, updated_at)
+				VALUES (?, ?, ?, ?, ?, 1, ?)`),
+				site, b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now); err != nil {
+				if uniqueViolation(err) {
+					return ErrConflict
+				}
+				return err
+			}
+			b.Version = 1
+		} else {
+			res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_permalink_settings
+				SET category_base = ?, tag_base = ?, search_base = ?, feed_base = ?, version = version + 1, updated_at = ?
+				WHERE site_id = ? AND version = ?`),
+				b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now, site, expectedVersion)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrConflict
+			}
+			b.Version = expectedVersion + 1
+		}
+		return nil
+	})
 	if err != nil {
 		return PermalinkBases{}, err
 	}
-	defer func() { _ = tx.Rollback() }()
-
-	if expectedVersion == 0 {
-		var existing int64
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_permalink_settings WHERE site_id = ?`), site).Scan(&existing)
-		if err == nil {
-			return PermalinkBases{}, ErrConflict
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return PermalinkBases{}, err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_permalink_settings
-			(site_id, category_base, tag_base, search_base, feed_base, version, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, ?)`),
-			site, b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now); err != nil {
-			if uniqueViolation(err) {
-				return PermalinkBases{}, ErrConflict
-			}
-			return PermalinkBases{}, err
-		}
-		b.Version = 1
-	} else {
-		res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_permalink_settings
-			SET category_base = ?, tag_base = ?, search_base = ?, feed_base = ?, version = version + 1, updated_at = ?
-			WHERE site_id = ? AND version = ?`),
-			b.CategoryBase, b.TagBase, b.SearchBase, b.FeedBase, now, site, expectedVersion)
-		if err != nil {
-			return PermalinkBases{}, err
-		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return PermalinkBases{}, err
-		}
-		if n == 0 {
-			return PermalinkBases{}, ErrConflict
-		}
-		b.Version = expectedVersion + 1
-	}
 	b.UpdatedAt = now
-	if err := tx.Commit(); err != nil {
-		return PermalinkBases{}, err
-	}
 	return b, nil
 }

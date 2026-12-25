@@ -132,73 +132,70 @@ func (s *Store) SaveOperationalSettings(ctx context.Context, a EditorialAuthorit
 	if err != nil {
 		return OperationalSettings{}, err
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return OperationalSettings{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	grant, expiry, err := s.lockDeskSession(ctx, tx, a)
-	if err != nil {
-		return OperationalSettings{}, err
-	}
-	if !grant.Access().Site(CapSettings) {
-		return OperationalSettings{}, ErrForbidden
-	}
-	now := s.now().UTC().Truncate(time.Microsecond)
-	site := s.id(a.SiteID)
-	if expectedVersion == 0 {
-		var existing int64
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_operational_settings WHERE site_id = ?`), site).Scan(&existing)
-		if err == nil {
-			return OperationalSettings{}, ErrConflict
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, expiry, err := s.lockDeskSession(ctx, tx, a)
+		if err != nil {
+			return err
 		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return OperationalSettings{}, err
+		if !grant.Access().Site(CapSettings) {
+			return ErrForbidden
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_operational_settings
-			(site_id, trusted_proxies, client_ip_header, news_publication_name,
-			 search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
-			 backup_allow_download, maintenance_mode, maintenance_message, public_content_security_policy, version, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
-			site, clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
-			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
-			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode, clean.MaintenanceMessage,
-			clean.PublicContentSecurityPolicy, now); err != nil {
-			if uniqueViolation(err) {
-				return OperationalSettings{}, ErrConflict
+		now := s.now().UTC().Truncate(time.Microsecond)
+		site := s.id(a.SiteID)
+		if expectedVersion == 0 {
+			var existing int64
+			err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_operational_settings WHERE site_id = ? FOR UPDATE`), site).Scan(&existing)
+			if err == nil {
+				return ErrConflict
 			}
-			return OperationalSettings{}, err
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_operational_settings
+				(site_id, trusted_proxies, client_ip_header, news_publication_name,
+				 search_fallback_locale, content_fallback_locale, trace_every, trace_retention_minutes,
+				 backup_allow_download, maintenance_mode, maintenance_message, public_content_security_policy, version, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`),
+				site, clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
+				clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
+				clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode, clean.MaintenanceMessage,
+				clean.PublicContentSecurityPolicy, now); err != nil {
+				if uniqueViolation(err) {
+					return ErrConflict
+				}
+				return err
+			}
+			clean.Version = 1
+		} else {
+			res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_operational_settings
+				SET trusted_proxies = ?, client_ip_header = ?, news_publication_name = ?,
+				    search_fallback_locale = ?, content_fallback_locale = ?, trace_every = ?,
+				    trace_retention_minutes = ?, backup_allow_download = ?, maintenance_mode = ?,
+				    maintenance_message = ?, public_content_security_policy = ?, version = version + 1, updated_at = ?
+				WHERE site_id = ? AND version = ?`),
+				clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
+				clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
+				clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode,
+				clean.MaintenanceMessage, clean.PublicContentSecurityPolicy, now, site, expectedVersion)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrConflict
+			}
+			clean.Version = expectedVersion + 1
 		}
-		clean.Version = 1
-	} else {
-		res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_operational_settings
-			SET trusted_proxies = ?, client_ip_header = ?, news_publication_name = ?,
-			    search_fallback_locale = ?, content_fallback_locale = ?, trace_every = ?,
-			    trace_retention_minutes = ?, backup_allow_download = ?, maintenance_mode = ?,
-			    maintenance_message = ?, public_content_security_policy = ?, version = version + 1, updated_at = ?
-			WHERE site_id = ? AND version = ?`),
-			clean.TrustedProxies, clean.ClientIPHeader, clean.NewsPublicationName,
-			clean.SearchFallbackLocale, clean.ContentFallbackLocale, clean.TraceEvery,
-			clean.TraceRetentionMinutes, clean.BackupAllowDownload, clean.MaintenanceMode,
-			clean.MaintenanceMessage, clean.PublicContentSecurityPolicy, now, site, expectedVersion)
-		if err != nil {
-			return OperationalSettings{}, err
+		clean.UpdatedAt = now
+		if !s.now().Before(expiry) {
+			return ErrEditorialCredentials
 		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return OperationalSettings{}, err
-		}
-		if n == 0 {
-			return OperationalSettings{}, ErrConflict
-		}
-		clean.Version = expectedVersion + 1
-	}
-	clean.UpdatedAt = now
-	if !s.now().Before(expiry) {
-		return OperationalSettings{}, ErrEditorialCredentials
-	}
-	if err := tx.Commit(); err != nil {
+		return nil
+	})
+	if err != nil {
 		return OperationalSettings{}, err
 	}
 	return clean, nil

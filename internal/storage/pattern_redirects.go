@@ -138,16 +138,18 @@ func (s *Store) RemovePatternRedirect(ctx context.Context, site, host uuid.UUID,
 	if err != nil {
 		return err
 	}
-	result, err := s.db.ExecContext(ctx, s.bind(`UPDATE pattern_redirects SET active=FALSE,version=version+1
-		WHERE site_id=? AND host_id=? AND source_prefix=? AND version=? AND active=TRUE`), s.id(site), s.id(host), source, expected)
-	if err != nil {
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, s.bind(`UPDATE pattern_redirects SET active=FALSE,version=version+1
+			WHERE site_id=? AND host_id=? AND source_prefix=? AND version=? AND active=TRUE`), s.id(site), s.id(host), source, expected)
+		if err != nil {
+			return err
+		}
+		count, err := result.RowsAffected()
+		if err == nil && count == 0 {
+			return ErrConflict
+		}
 		return err
-	}
-	count, err := result.RowsAffected()
-	if err == nil && count == 0 {
-		return ErrConflict
-	}
-	return err
+	})
 }
 
 // ListPatternRedirects returns active rules in source order. The cursor uses

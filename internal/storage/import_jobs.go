@@ -83,17 +83,26 @@ func (s *Store) CreateImportJob(ctx context.Context, site uuid.UUID, job ImportJ
 		return ImportJob{}, ErrInvalid
 	}
 	now := s.now().UTC().Truncate(time.Microsecond)
-	_, err := s.db.ExecContext(ctx, s.bind(`INSERT INTO import_jobs(site_id,job_id,kind,state,phase,actor_id,host_id,publish,path_templates,has_uploads,
-		source_name,items_total,items_done,attempts,problem,created_at,updated_at) VALUES (?,?,'wordpress','queued','waiting',?,?,?,?,?,?,?,0,0,'',?,?)`),
-		s.id(site), s.id(job.JobID), s.id(job.ActorID), s.id(job.HostID), job.Publish, job.PathTemplates, job.HasUploads,
-		job.SourceName, job.ItemsTotal, now, now)
-	if uniqueViolation(err) {
-		return ImportJob{}, ErrConflict
-	}
+	var created ImportJob
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO import_jobs(site_id,job_id,kind,state,phase,actor_id,host_id,publish,path_templates,has_uploads,
+			source_name,items_total,items_done,attempts,problem,created_at,updated_at) VALUES (?,?,'wordpress','queued','waiting',?,?,?,?,?,?,?,0,0,'',?,?)`),
+			s.id(site), s.id(job.JobID), s.id(job.ActorID), s.id(job.HostID), job.Publish, job.PathTemplates, job.HasUploads,
+			job.SourceName, job.ItemsTotal, now, now)
+		if uniqueViolation(err) {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		created, err = scanImportJob(tx.QueryRowContext(ctx, s.bind(`SELECT `+importJobColumns+importJobFrom+` WHERE j.site_id=? AND j.job_id=?`),
+			s.id(site), s.id(job.JobID)).Scan)
+		return err
+	})
 	if err != nil {
 		return ImportJob{}, err
 	}
-	return s.ImportJob(ctx, site, job.JobID)
+	return created, nil
 }
 
 func validImportText(value string, limit int) bool {

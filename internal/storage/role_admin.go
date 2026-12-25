@@ -111,6 +111,11 @@ func (s *Store) updateManagedSiteRole(ctx context.Context, siteID uuid.UUID, id,
 		if err != nil {
 			return err
 		}
+		// Prove the issuer before updating the role or ending holder sessions
+		// in case the caller holds the custom role being edited.
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		site := s.id(siteID)
 		var current int64
 		var oldLabel string

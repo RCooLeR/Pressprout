@@ -362,6 +362,11 @@ func (s *Store) setManagedSiteUserGrant(ctx context.Context, siteID, actorID, us
 		if err = s.advanceAccess(ctx, tx, siteID, false); err != nil {
 			return err
 		}
+		// Prove the issuer before updating site_users or deleting sessions in
+		// case an administrator is changing their own role.
+		if err = s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		if _, err = tx.ExecContext(ctx, s.bind(`UPDATE site_users SET role=?,custom_role=?,locale=?,
 			credential_version=credential_version+1 WHERE site_id=? AND user_id=?`), builtIn, custom, grant.Locale, site, user); err != nil {
 			return err

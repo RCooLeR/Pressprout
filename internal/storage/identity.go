@@ -263,7 +263,8 @@ func (s *Store) UserForSession(ctx context.Context, siteID uuid.UUID, digest [32
 }
 
 // RevokeUserSession deletes one site-local session, as when a new sign-in
-// replaces it. Repeated calls are safe.
+// replaces it or a user signs out. It runs directly outside runWrite so
+// sign-out succeeds even if the session already ended. Repeated calls are safe.
 func (s *Store) RevokeUserSession(ctx context.Context, siteID uuid.UUID, digest [32]byte) error {
 	_, err := s.db.ExecContext(ctx, s.bind("DELETE FROM user_sessions WHERE site_id=? AND token_digest=?"),
 		s.id(siteID), digest[:])
