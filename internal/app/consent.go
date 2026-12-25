@@ -17,7 +17,6 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/analytics"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
-	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -66,12 +65,20 @@ func consentHandler(site, host uuid.UUID, origin *url.URL, store *storage.Store,
 		}
 		// Global choices do not establish page eligibility. Keep the existing live
 		// public article check separate, including the canonical escaped path.
-		_, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, decoded)
+		addrPolicy, policyErr := store.AddressPolicy(ctx, site, host)
+		if policyErr != nil {
+			return config, nil
+		}
+		lookupPath := decoded
+		if resolved, ok := addrPolicy.ResolveRequest(path); ok && !resolved.Platform {
+			lookupPath = resolved.InsidePath
+		}
+		_, currentPolicy, gate, err := store.ConsentPublicArticle(ctx, site, host, lookupPath)
 		if err != nil {
 			return allowedPageServices(ctx, config, announcements && errors.Is(err, storage.ErrNotFound), false, false)
 		}
-		address, ok := seo.AbsoluteURL(*origin, gate.Item.Path)
-		if !ok || address.EscapedPath() != path {
+		addr, ok := addrPolicy.PublicURL(*origin, gate.Item.Path)
+		if !ok || addr.EscapedPath() != path {
 			return config, nil
 		}
 		config.Policy = currentPolicy

@@ -1,10 +1,12 @@
 package httpserver
 
 import (
+	"context"
 	"net/url"
 	"strconv"
 	"time"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/seo"
@@ -144,6 +146,39 @@ type contentAPILink struct {
 	Locale string `json:"locale,omitempty"`
 }
 
+func (a *ContentAPI) addressPolicy(ctx context.Context) (address.Policy, storage.PermalinkBases) {
+	bases := readPermalinkBases(ctx, a.reader, a.site)
+	layout, err := a.reader.PublicContentLocales(ctx, a.site, a.host)
+	if err != nil {
+		return address.Policy{TrailingSlash: bases.UseTrailingSlash()}, bases
+	}
+	return layout.AddressPolicy(bases.UseTrailingSlash()), bases
+}
+
+func (a *ContentAPI) resolveRequestTarget(policy address.Policy, target string) string {
+	decodedTarget, _, decErr := address.DecodePath(target)
+	if resolved, ok := policy.ResolveRequest(target); ok && resolved.InsidePath != "" && (decErr != nil || resolved.InsidePath != decodedTarget) {
+		return (&url.URL{Path: resolved.InsidePath}).EscapedPath()
+	}
+	return target
+}
+
+func (a *ContentAPI) publicEscapedPath(policy address.Policy, internalPath string) string {
+	pub, ok := policy.PublicPath(internalPath)
+	if !ok {
+		pub = internalPath
+	}
+	return (&url.URL{Path: pub}).EscapedPath()
+}
+
+func (a *ContentAPI) publicURL(policy address.Policy, internalPath string) string {
+	u, ok := seo.PublicURL(a.origin, policy, internalPath)
+	if !ok {
+		return ""
+	}
+	return u.String()
+}
+
 func (a *ContentAPI) absolute(path string) string {
 	u, ok := seo.AbsoluteURL(a.origin, path)
 	if !ok {
@@ -154,8 +189,14 @@ func (a *ContentAPI) absolute(path string) string {
 func (a *ContentAPI) detailURL(path string) string {
 	return a.representationURL(path, "")
 }
+func (a *ContentAPI) detailURLWithPolicy(policy address.Policy, path string) string {
+	return a.representationURLWithPolicy(policy, path, "")
+}
 func (a *ContentAPI) representationURL(path, format string) string {
-	query := url.Values{"path": {(&url.URL{Path: path}).EscapedPath()}}
+	return a.representationURLWithPolicy(address.Policy{}, path, format)
+}
+func (a *ContentAPI) representationURLWithPolicy(policy address.Policy, path, format string) string {
+	query := url.Values{"path": {a.publicEscapedPath(policy, path)}}
 	if format != "" {
 		query.Set("format", format)
 	}
@@ -165,8 +206,8 @@ func (a *ContentAPI) representationURL(path, format string) string {
 func apiType(namespace, key, label string) contentAPIType {
 	return contentAPIType{Namespace: namespace, Key: key, Label: label, Selector: url.PathEscape(namespace) + "/" + url.PathEscape(key)}
 }
-func (a *ContentAPI) summary(item storage.PublishedItem, kind contentAPIType) contentAPIItem {
-	return contentAPIItem{ID: item.ContentID, Locale: item.Locale, Type: kind, Title: item.Title, Excerpt: item.Excerpt, CanonicalURL: a.absolute(item.Path), DetailURL: a.detailURL(item.Path), MarkdownURL: a.representationURL(item.Path, "markdown"), PublishedAt: item.PublishedAt.UTC(), UpdatedAt: item.UpdatedAt.UTC()}
+func (a *ContentAPI) summary(policy address.Policy, item storage.PublishedItem, kind contentAPIType) contentAPIItem {
+	return contentAPIItem{ID: item.ContentID, Locale: item.Locale, Type: kind, Title: item.Title, Excerpt: item.Excerpt, CanonicalURL: a.publicURL(policy, item.Path), DetailURL: a.detailURLWithPolicy(policy, item.Path), MarkdownURL: a.representationURLWithPolicy(policy, item.Path, "markdown"), PublishedAt: item.PublishedAt.UTC(), UpdatedAt: item.UpdatedAt.UTC()}
 }
 func apiRuns(runs []content.Run) []contentAPIRun {
 	result := make([]contentAPIRun, 0, len(runs))
@@ -247,7 +288,11 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 		case []content.ArticleLink:
 			links := make([]contentAPILink, 0, len(value))
 			for _, link := range value {
-				if u := a.absolute(link.URL); u != "" {
+				path := link.URL
+				if parsed, err := url.ParseRequestURI(link.URL); err == nil && !parsed.IsAbs() {
+					path = parsed.Path
+				}
+				if u := a.absolute(path); u != "" {
 					links = append(links, contentAPILink{Title: link.Title, URL: u, Locale: link.Locale})
 				}
 			}
@@ -277,24 +322,28 @@ func (a *ContentAPI) fields(fields content.ThemeFields) map[string]contentAPIFie
 	return out
 }
 func (a *ContentAPI) detail(page storage.PublicPage) contentAPIDetail {
-	return a.detailBlocks(page, nil)
+	return a.detailBlocks(address.Policy{}, page, nil)
 }
 
-func (a *ContentAPI) detailBlocks(page storage.PublicPage, prepared []content.Block) contentAPIDetail {
+func (a *ContentAPI) detailWithPolicy(policy address.Policy, page storage.PublicPage) contentAPIDetail {
+	return a.detailBlocks(policy, page, nil)
+}
+
+func (a *ContentAPI) detailBlocks(policy address.Policy, page storage.PublicPage, prepared []content.Block) contentAPIDetail {
 	kind := apiType(page.TypeNamespace, page.TypeKey, page.TypeLabel)
-	item := a.summary(page.PublishedItem, kind)
+	item := a.summary(policy, page.PublishedItem, kind)
 	item.Documentation = apiDocumentation(page.Documentation)
 	item.Excerpt = content.ReadExcerpt(page.Body)
 	dto := contentAPIDetail{contentAPIItem: item, Fields: a.fields(page.Fields), Translations: make([]contentAPITranslation, 0, len(page.Alternates)), NoIndex: page.NoIndex || page.SEOSettings.ApplyTypeRobots(page.TypeKey, content.ReadSEO(page.Body)).NoIndex, PostsPage: page.IsPostsPage,
 		Body: contentAPIBody{Format: "pressprout.public-blocks", Version: 1, Blocks: []contentAPIBlock{}}}
 	if a.collectionTheme != nil || page.IsPostsPage {
-		dto.CollectionsURL = a.collectionsURL(page.Path, "")
+		dto.CollectionsURL = a.collectionsURLWithPolicy(policy, page.Path, "")
 	}
 	if a.images && page.FeaturedImageVersionID != nil {
 		dto.FeaturedImage = a.image(content.BlockImage{URL: content.FeaturedImagePath(page.ContentID, *page.FeaturedImageVersionID, page.FeaturedImageMediaType), Width: page.FeaturedImageWidth, Height: page.FeaturedImageHeight})
 	}
 	for _, translation := range page.Alternates {
-		if u := a.absolute(translation.Path); u != "" {
+		if u := a.publicURL(policy, translation.Path); u != "" {
 			dto.Translations = append(dto.Translations, contentAPITranslation{Locale: translation.Locale, URL: u})
 		}
 	}

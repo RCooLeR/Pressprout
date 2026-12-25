@@ -65,7 +65,7 @@ func TestTaxonomyArchiveDescriptions(t *testing.T) {
 			out := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodGet, origin+path, nil)
 			if clean {
-				h.serveCleanTerm(req.Context(), out, req, storage.LanguageLayout{}, storage.PermalinkBases{TagBase: "tags"}, term.Locale, term.Kind, term.Slug, path)
+				h.serveCleanTerm(req.Context(), out, req, (storage.LanguageLayout{}).AddressPolicy(false), storage.PermalinkBases{TagBase: "tags"}, term.Locale, term.Kind, term.Slug, path)
 			} else {
 				handler.ServeHTTP(out, req)
 			}

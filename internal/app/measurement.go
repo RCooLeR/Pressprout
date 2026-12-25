@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/i18n"
-	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
@@ -59,17 +58,26 @@ func measurementHandler(site, host uuid.UUID, origin *url.URL, store *storage.St
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 			defer cancel()
-			setting, item, err := store.MeasurementPublicSetting(ctx, site, host, decoded)
+			policy, err := store.AddressPolicy(ctx, site, host)
 			if err != nil {
 				http.NotFound(w, r)
 				return
 			}
-			address, ok := seo.AbsoluteURL(*origin, item.Path)
+			lookupPath := decoded
+			if resolved, ok := policy.ResolveRequest(path); ok && !resolved.Platform {
+				lookupPath = resolved.InsidePath
+			}
+			setting, item, err := store.MeasurementPublicSetting(ctx, site, host, lookupPath)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			addr, ok := policy.PublicURL(*origin, item.Path)
 			if !ok {
 				http.NotFound(w, r)
 				return
 			}
-			if address.EscapedPath() != path {
+			if addr.EscapedPath() != path {
 				http.NotFound(w, r)
 				return
 			}

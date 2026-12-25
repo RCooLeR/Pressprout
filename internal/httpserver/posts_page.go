@@ -51,7 +51,7 @@ type httpArticleReader interface {
 // The route gate has already resolved aliases and checked visibility. Recheck
 // the Page identity alongside the list so a concurrent route move cannot
 // expose another Page under a diagnostic probe for the original one.
-func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, path string, expected uuid.UUID) {
+func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string, expected uuid.UUID) {
 	pageQuery, _ := campaignQuery(r.URL.RawQuery)
 	after, ok := readArchiveCursorWithOrder(pageQuery, true, true)
 	if !ok || r.URL.ForceQuery {
@@ -65,7 +65,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
-	result, err := reader.ReadPostsPage(ctx, h.siteID, h.hostID, path, after)
+	result, err := reader.ReadPostsPage(ctx, h.siteID, h.hostID, lookupPath, after)
 	if errors.Is(err, storage.ErrNotFound) || (err == nil && result.Page.ContentID != expected) {
 		publicError(w, r, http.StatusNotFound)
 		return
@@ -74,8 +74,13 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		publicReadError(w, r, err)
 		return
 	}
-	canonical, ok := seo.AbsoluteURL(h.origin, result.Page.Path)
-	if !ok || canonical.EscapedPath() != path || result.PostsPerPage < 1 || result.PostsPerPage > content.MaxArchivePageSize {
+	policy, err := h.addressPolicy(ctx)
+	if err != nil {
+		publicReadError(w, r, err)
+		return
+	}
+	canonical, ok := policy.PublicURL(h.origin, result.Page.Path)
+	if !ok || canonical.EscapedPath() != requestPath || result.PostsPerPage < 1 || result.PostsPerPage > content.MaxArchivePageSize {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return
 	}
@@ -102,7 +107,7 @@ func (h *publicHandler) servePostsPage(w http.ResponseWriter, r *http.Request, p
 		rows = rows[:result.PostsPerPage]
 		page.Next = page.CanonicalURL + "?after=" + encodeArchiveCursorWithOrder(rows[len(rows)-1], true)
 	}
-	page.Items = h.publicArchiveItems(rows)
+	page.Items = h.publicArchiveItems(ctx, rows)
 	if h.search != nil {
 		archiveSearchLink(&page, h.origin)
 	}

@@ -90,9 +90,13 @@ func (a *ContentAPI) servePublicTerms(ctx context.Context, w http.ResponseWriter
 		page = page[:limit]
 		result.Next = a.cursor(cursorKind, scope, page[len(page)-1].ID, time.Time{})
 	}
+	policy, bases := a.addressPolicy(ctx)
 	for _, term := range page {
-		path := content.TaxonomyArchivePath(locale, kind, term.Slug)
-		canonical := a.origin.ResolveReference(&url.URL{Path: path}).String()
+		canonical := cleanTermURL(a.origin, policy, bases, locale, kind, term.Slug)
+		if canonical == "" {
+			path := content.TaxonomyArchivePath(locale, kind, term.Slug)
+			canonical = a.origin.ResolveReference(&url.URL{Path: path}).String()
+		}
 		result.Items = append(result.Items, publicTermItem{ID: term.ID, Kind: kind, Locale: locale, Label: term.Label, Slug: term.Slug, CanonicalURL: canonical, PublishedCount: term.PublishedCount})
 	}
 	var out contentAPIBuffer

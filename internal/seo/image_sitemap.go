@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -81,11 +82,20 @@ func (d Discovery) encodeImageSitemap(ctx context.Context, rows []storage.ImageS
 	if err := encoder.EncodeToken(root); err != nil {
 		return nil, err
 	}
+	var policy address.Policy
+	var policyLoaded bool
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		page := d.imageSitemapLocation(row.Path)
+		pageLink, ok, err := d.pageURL(ctx, &policy, &policyLoaded, row.Path)
+		if err != nil {
+			return nil, err
+		}
+		page := ""
+		if ok && len(pageLink.String()) <= maxURLLength {
+			page = pageLink.String()
+		}
 		if page == "" {
 			continue
 		}

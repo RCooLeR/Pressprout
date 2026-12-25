@@ -194,8 +194,9 @@ func (a *ContentAPI) servePublicSearch(ctx context.Context, w http.ResponseWrite
 	if ranked {
 		result.Mode = "hybrid"
 	}
+	policy, _ := a.addressPolicy(ctx)
 	for _, item := range current {
-		dto := a.summary(item.PublishedItem, apiType(item.Type.Namespace, item.Type.Key, item.Type.Label))
+		dto := a.summary(policy, item.PublishedItem, apiType(item.Type.Namespace, item.Type.Key, item.Type.Label))
 		dto.Documentation = apiDocumentation(item.Documentation)
 		result.Items = append(result.Items, dto)
 	}

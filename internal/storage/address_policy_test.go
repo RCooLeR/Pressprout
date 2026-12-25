@@ -98,3 +98,33 @@ func TestPermalinkBasesTrailingSlashDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeWordPressRouteAcceptsPublicAddressCodesAndSlash(t *testing.T) {
+	layout := LanguageLayout{
+		Default:     "en",
+		Locales:     []string{"en", "zh-Hant-TW"},
+		Codes:       map[string]string{"zh-Hant-TW": "zh"},
+		FormerCodes: map[string][]string{"zh-Hant-TW": {"zh-tw"}},
+	}
+	for _, tc := range []struct {
+		locale, raw, want string
+	}{
+		{"en", "/about/", "/about"},
+		{"en", "/about", "/about"},
+		{"zh-Hant-TW", "/zh/guide/", "/zh-Hant-TW/guide"},
+		{"zh-Hant-TW", "/zh-tw/guide/", "/zh-Hant-TW/guide"},
+		{"zh-Hant-TW", "/zh-Hant-TW/guide", "/zh-Hant-TW/guide"},
+		{"zh-Hant-TW", "/zh/", "/zh-Hant-TW"},
+	} {
+		got, err := NormalizeWordPressRoute(layout, tc.locale, tc.raw)
+		if err != nil || got != tc.want {
+			t.Errorf("NormalizeWordPressRoute(%q, %q) = (%q, %v), want (%q, nil)", tc.locale, tc.raw, got, err, tc.want)
+		}
+	}
+	if _, err := NormalizeWordPressRoute(layout, "en", "/mcp/tool"); err != ErrReservedPath {
+		t.Errorf("reserved /mcp/tool err = %v, want ErrReservedPath", err)
+	}
+	if _, err := NormalizeWordPressRoute(layout, "en", "/zh/guide/"); err != ErrInvalid {
+		t.Errorf("wrong-locale /zh/guide/ err = %v, want ErrInvalid", err)
+	}
+}

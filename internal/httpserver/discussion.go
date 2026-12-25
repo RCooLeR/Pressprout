@@ -150,7 +150,13 @@ func (h *discussionHandler) readDiscussion(w http.ResponseWriter, r *http.Reques
 		publicReadError(w, r, err)
 		return
 	}
-	article, ok := seo.AbsoluteURL(h.origin, thread.Path)
+	policy := englishOnly.AddressPolicy(false)
+	if lr, ok := h.reader.(languageLayoutReader); ok {
+		if layout, err := lr.LanguageLayout(ctx, h.site, h.host); err == nil {
+			policy = layout.AddressPolicy(readPermalinkBases(ctx, h.reader, h.site).UseTrailingSlash())
+		}
+	}
+	article, ok := policy.PublicURL(h.origin, thread.Path)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)
 		return

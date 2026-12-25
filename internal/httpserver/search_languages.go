@@ -10,15 +10,20 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/i18n"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func searchItems(origin url.URL, items []storage.PublishedItem, readerLocale string, showLanguage bool) []rendering.SearchItem {
+	return searchItemsWithPolicy(origin, englishOnly.AddressPolicy(false), items, readerLocale, showLanguage)
+}
+
+func searchItemsWithPolicy(origin url.URL, policy address.Policy, items []storage.PublishedItem, readerLocale string, showLanguage bool) []rendering.SearchItem {
 	results := make([]rendering.SearchItem, 0, len(items))
 	for _, item := range items {
-		cards := archiveItems(origin, []storage.PublishedItem{item})
+		cards := archiveItemsWithPolicy(origin, policy, []storage.PublishedItem{item})
 		if len(cards) == 0 {
 			continue
 		}
@@ -76,7 +81,7 @@ func (h *publicHandler) serveLanguageSearch(ctx context.Context, w http.Response
 	for n, item := range items {
 		publicItems[n] = item.PublishedItem
 	}
-	page.Items = searchItems(h.origin, publicItems, page.Locale, true)
+	page.Items = searchItemsWithPolicy(h.origin, h.addressPolicyOrDefault(ctx), publicItems, page.Locale, true)
 	// This link returns to the ordinary paginated keyword view of the reader's edition.
 	page.AlternateURL = searchResultsURL(page.Action, query.text, query.limit, "", false)
 	page.AlternateLocale = page.Locale

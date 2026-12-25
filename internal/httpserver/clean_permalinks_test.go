@@ -58,14 +58,14 @@ func TestLocalizedCleanPermalinks(t *testing.T) {
 		for kind, base := range map[string]string{"category": "новини", "tag": "теги"} {
 			res := publicRequest(legacy, http.MethodGet, TaxonomyPrefix+locale+"/"+kind+"/events", nil)
 			location := res.Header().Get("Location")
-			if res.Code != 308 || location != origin+prefix+url.PathEscape(base)+"/events" {
+			if res.Code != 308 || location != origin+prefix+url.PathEscape(base)+"/events/" {
 				t.Fatalf("%s %s: %d %q", locale, kind, res.Code, location)
 			}
 			if got := publicRequest(public, http.MethodGet, location, nil); got.Code != 200 {
 				t.Fatalf("%s: %d", location, got.Code)
 			}
 		}
-		for _, suffix := range []string{"пошук", "новини/стрічка.rss", "новини/стрічка.atom"} {
+		for _, suffix := range []string{"пошук/", "новини/стрічка.rss", "новини/стрічка.atom"} {
 			path := (&url.URL{Path: prefix + suffix}).EscapedPath()
 			if got := publicRequest(public, http.MethodGet, path, nil); got.Code != 200 {
 				t.Fatalf("%s: %d", path, got.Code)
@@ -86,14 +86,14 @@ func TestCleanTermNotFoundReport(t *testing.T) {
 	}))
 	public.(*publicHandler).notFound = recorder
 	for _, enabled := range []bool{true, false} {
-		req := httptest.NewRequest(http.MethodGet, "https://public.example:8443/topics/events", nil)
+		req := httptest.NewRequest(http.MethodGet, "https://public.example:8443/topics/events/", nil)
 		out := httptest.NewRecorder()
 		public.ServeHTTP(out, req.WithContext(builtinmodules.NewContext(req.Context(), builtinmodules.Everything().With(builtinmodules.Downloads, enabled))))
 		if out.Code != 200 {
 			t.Fatalf("downloads enabled=%v: %d", enabled, out.Code)
 		}
 	}
-	for path, want := range map[string]int{"/topics/retired": 404, "/tags/retired": 404, "/missing": 404, "/topics/alias": 308} {
+	for path, want := range map[string]int{"/topics/retired/": 404, "/tags/retired/": 404, "/missing": 404, "/topics/alias": 308, "/topics/events": 308} {
 		if got := publicRequest(public, http.MethodGet, path, nil); got.Code != want {
 			t.Fatalf("%s: %d", path, got.Code)
 		}

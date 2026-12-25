@@ -87,7 +87,8 @@ func (a *ContentAPI) readDiscussionProjection(ctx context.Context, id uuid.UUID,
 	if err != nil {
 		return contentAPIDiscussion{}, err
 	}
-	result := contentAPIDiscussion{ContentID: id, Title: thread.Title, Locale: thread.Locale, CanonicalURL: a.absolute(thread.Path),
+	policy, _ := a.addressPolicy(ctx)
+	result := contentAPIDiscussion{ContentID: id, Title: thread.Title, Locale: thread.Locale, CanonicalURL: a.publicURL(policy, thread.Path),
 		HostedURL: a.absolute(discussionPath(id)), FeedURL: a.absolute(discussionPath(id) + discussionFeedSuffix), Open: thread.Open,
 		Items: make([]contentAPIDiscussionItem, 0, len(thread.Comments)), NextCursor: encodePublicDiscussionCursor(thread.Next, scope)}
 	for _, comment := range thread.Comments {

@@ -19,12 +19,14 @@ type ReadingSettingsChange struct {
 	Locales       []ReadingLocaleChange
 }
 type ReadingLocaleChange struct {
-	Locale       string
-	ContentID    *uuid.UUID
-	PostsPageID  *uuid.UUID
-	SetPostsPage bool
-	SiteTitle    *string
-	Tagline      *string
+	Locale             string
+	AddressCode        *string
+	FormerAddressCodes *[]string
+	ContentID          *uuid.UUID
+	PostsPageID        *uuid.UUID
+	SetPostsPage       bool
+	SiteTitle          *string
+	Tagline            *string
 }
 
 func (change ReadingSettingsChange) resolve(current ReadingSettings) (ReadingSettings, error) {
@@ -44,7 +46,20 @@ func (change ReadingSettingsChange) resolve(current ReadingSettings) (ReadingSet
 	}
 	for i, entry := range change.Locales {
 		old := prior[entry.Locale]
-		next := HomepageLocale{Locale: entry.Locale, ContentID: entry.ContentID, PostsPageID: old.PostsPageID, SiteProfile: old.SiteProfile}
+		next := HomepageLocale{
+			Locale:             entry.Locale,
+			AddressCode:        old.AddressCode,
+			FormerAddressCodes: old.FormerAddressCodes,
+			ContentID:          entry.ContentID,
+			PostsPageID:        old.PostsPageID,
+			SiteProfile:        old.SiteProfile,
+		}
+		if entry.AddressCode != nil {
+			next.AddressCode = *entry.AddressCode
+		}
+		if entry.FormerAddressCodes != nil {
+			next.FormerAddressCodes = *entry.FormerAddressCodes
+		}
 		if entry.SetPostsPage {
 			next.PostsPageID = entry.PostsPageID
 		}
@@ -56,6 +71,7 @@ func (change ReadingSettingsChange) resolve(current ReadingSettings) (ReadingSet
 		}
 		result.Locales[i] = next
 	}
+	result = mergeFormerAddressCodes(current, result)
 	return result, result.validate()
 }
 

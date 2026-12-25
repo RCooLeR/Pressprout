@@ -6,14 +6,12 @@ import (
 	"html/template"
 	"maps"
 	"net/url"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/pkg/host/metadata"
 )
@@ -65,15 +63,18 @@ func SiteMetaTags(settings content.SiteSEO) []MetaTag {
 // CollectionLinks are same-origin navigation and feed discovery URLs.
 type CollectionLinks struct{ Archive, RSS, Atom string }
 
-// AbsoluteURL uses the configured origin and a decoded canonical path.
-// It never resolves user data as a URL reference or request host.
+// AbsoluteURL uses the configured origin and a decoded canonical path (with or
+// without a trailing slash). It never resolves user data as a URL reference or request host.
 func AbsoluteURL(origin url.URL, decodedPath string) (url.URL, bool) {
-	if (origin.Scheme != "http" && origin.Scheme != "https") || origin.Hostname() == "" || origin.User != nil ||
-		!strings.HasPrefix(decodedPath, "/") || path.Clean(decodedPath) != decodedPath || !utf8.ValidString(decodedPath) ||
-		strings.ContainsAny(decodedPath, "\\%?#") || strings.IndexFunc(decodedPath, unicode.IsControl) >= 0 {
+	if !address.ValidOrigin(origin) || !address.ValidPlainPath(decodedPath) {
 		return url.URL{}, false
 	}
 	return url.URL{Scheme: origin.Scheme, Host: origin.Host, Path: decodedPath}, true
+}
+
+// PublicURL builds the canonical public URL for a decoded inside path using policy.
+func PublicURL(origin url.URL, policy address.Policy, insidePath string) (url.URL, bool) {
+	return policy.PublicURL(origin, insidePath)
 }
 
 // socialImage drops an SVG cover from social cards, which need raster pixels;

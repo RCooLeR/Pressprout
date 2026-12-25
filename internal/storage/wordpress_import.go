@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -74,11 +75,20 @@ func (s *Store) WordPressImportItemTypes(ctx context.Context, site uuid.UUID, so
 }
 
 // NormalizeWordPressRoute supports checking planned route collisions before import. The
-// path must belong to locale in the host's language layout.
+// path may be a public address (with or without a trailing slash, and with a configured
+// language address code or former code) and is translated to the internal storage path
+// belonging to locale in the host's language layout.
 func NormalizeWordPressRoute(layout LanguageLayout, locale, rawPath string) (string, error) {
 	path, err := normalizePath(rawPath)
 	if err != nil {
 		return "", err
+	}
+	if IsReservedPath(path) {
+		return "", ErrReservedPath
+	}
+	policy := layout.AddressPolicy(false)
+	if resolved, ok := policy.ResolveRequest((&url.URL{Path: path}).EscapedPath()); ok && resolved.InsidePath != "" {
+		path = resolved.InsidePath
 	}
 	if IsReservedPath(path) {
 		return "", ErrReservedPath

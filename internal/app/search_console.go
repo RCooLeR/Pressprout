@@ -13,6 +13,7 @@ import (
 	"github.com/RCooLeR/kit/searchconsole"
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/origin"
 	"github.com/RCooLeR/Pressprout/internal/seo"
 	"github.com/RCooLeR/Pressprout/internal/storage"
@@ -66,11 +67,19 @@ func searchConsoleCommand(output io.Writer, transport http.RoundTripper) *cli.Co
 			}
 			// Resolve locally before contacting the provider. Former article
 			// paths use the article's current canonical URL; drafts stay private.
-			item, _, err := store.ResolvePublic(ctx, site, host, c.String("path"))
+			policy, err := store.AddressPolicy(ctx, site, host)
 			if err != nil {
 				return err
 			}
-			report, err := newSearchConsoleReport(public, item, start, end)
+			lookupPath := c.String("path")
+			if resolved, ok := policy.ResolveRequest(lookupPath); ok && resolved.InsidePath != "" {
+				lookupPath = (&url.URL{Path: resolved.InsidePath}).EscapedPath()
+			}
+			item, _, err := store.ResolvePublic(ctx, site, host, lookupPath)
+			if err != nil {
+				return err
+			}
+			report, err := newSearchConsoleReportWithPolicy(public, policy, item, start, end)
 			if err != nil {
 				return err
 			}
@@ -90,7 +99,11 @@ func searchConsoleCommand(output io.Writer, transport http.RoundTripper) *cli.Co
 }
 
 func newSearchConsoleReport(public url.URL, item storage.PublishedItem, start, end string) (searchConsoleReport, error) {
-	page, ok := seo.AbsoluteURL(public, item.Path)
+	return newSearchConsoleReportWithPolicy(public, address.Policy{}, item, start, end)
+}
+
+func newSearchConsoleReportWithPolicy(public url.URL, policy address.Policy, item storage.PublishedItem, start, end string) (searchConsoleReport, error) {
+	page, ok := seo.PublicURL(public, policy, item.Path)
 	if !ok {
 		return searchConsoleReport{}, errors.New("article has no valid canonical URL")
 	}

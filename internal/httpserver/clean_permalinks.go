@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/builtinmodules"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
@@ -23,16 +24,18 @@ type permalinkBasesReader interface {
 func readPermalinkBases(ctx context.Context, source any, siteID uuid.UUID) storage.PermalinkBases {
 	reader, ok := source.(permalinkBasesReader)
 	if !ok || reader == nil || siteID == uuid.Nil {
-		return storage.PermalinkBases{}
+		off := false
+		return storage.PermalinkBases{TrailingSlash: &off}
 	}
 	bases, err := reader.ReadPermalinkBases(ctx, siteID)
 	if err != nil {
-		return storage.PermalinkBases{}
+		off := false
+		return storage.PermalinkBases{TrailingSlash: &off}
 	}
 	return bases
 }
 
-func cleanTermURL(origin url.URL, layout storage.LanguageLayout, bases storage.PermalinkBases, locale, kind, slug string) string {
+func cleanTermURL(origin url.URL, policy address.Policy, bases storage.PermalinkBases, locale, kind, slug string) string {
 	base := ""
 	switch kind {
 	case "category":
@@ -46,17 +49,17 @@ func cleanTermURL(origin url.URL, layout storage.LanguageLayout, bases storage.P
 		}
 		return ""
 	}
-	return languageURL(origin, layout, locale, "/"+base+"/"+slug)
+	return languageURL(origin, policy, locale, "/"+base+"/"+slug)
 }
 
-func cleanSearchURL(origin url.URL, layout storage.LanguageLayout, bases storage.PermalinkBases, locale string) string {
+func cleanSearchURL(origin url.URL, policy address.Policy, bases storage.PermalinkBases, locale string) string {
 	if bases.SearchBase == "" {
 		return collectionURL(origin, locale, "search")
 	}
-	return languageURL(origin, layout, locale, "/"+bases.SearchBase)
+	return languageURL(origin, policy, locale, "/"+bases.SearchBase)
 }
 
-func cleanFeedURL(origin url.URL, layout storage.LanguageLayout, bases storage.PermalinkBases, locale, kind string) string {
+func cleanFeedURL(origin url.URL, policy address.Policy, bases storage.PermalinkBases, locale, kind string) string {
 	if bases.FeedBase == "" {
 		return collectionURL(origin, locale, kind)
 	}
@@ -64,7 +67,7 @@ func cleanFeedURL(origin url.URL, layout storage.LanguageLayout, bases storage.P
 	if ext == kind || (ext != "rss" && ext != "atom") {
 		return collectionURL(origin, locale, kind)
 	}
-	return languageURL(origin, layout, locale, "/"+bases.FeedBase+"."+ext)
+	return languageURL(origin, policy, locale, "/"+bases.FeedBase+"."+ext)
 }
 
 func escapedBase(base string) string {
@@ -74,7 +77,7 @@ func escapedBase(base string) string {
 // serveCleanPermalink resolves configurable clean public URLs for categories,
 // tags, site search, and RSS/Atom feeds after exact article lookup and typed
 // archive slugs. Any published article at the same path always takes priority.
-func (h *publicHandler) serveCleanPermalink(w http.ResponseWriter, r *http.Request, path string) bool {
+func (h *publicHandler) serveCleanPermalink(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
 	bases := readPermalinkBases(ctx, h.lookup, h.siteID)
@@ -86,41 +89,67 @@ func (h *publicHandler) serveCleanPermalink(w http.ResponseWriter, r *http.Reque
 		publicReadError(w, r, err)
 		return true
 	}
-	locale, rest := layout.LocaleOf(path)
-	trimmed := strings.TrimSuffix(strings.TrimPrefix(rest, "/"), "/")
+	policy := layout.AddressPolicy(bases.UseTrailingSlash())
+	resolved, valid := policy.ResolveRequest(requestPath)
+	if !valid || resolved.Platform {
+		return false
+	}
+	locale := resolved.Locale
+	inside := resolved.InsidePath
+	var trimmed string
+	if locale != "" && locale != policy.DefaultLocale {
+		trimmed = strings.TrimPrefix(strings.TrimPrefix(inside, "/"+locale), "/")
+	} else {
+		trimmed = strings.TrimPrefix(inside, "/")
+	}
 	if trimmed == "" {
 		return false
 	}
-	if bases.SearchBase != "" && trimmed == escapedBase(bases.SearchBase) {
+	if bases.SearchBase != "" && trimmed == bases.SearchBase {
 		if h.search == nil {
 			return false
 		}
-		return h.serveSearchWithAction(ctx, w, r, locale, cleanSearchURL(h.origin, layout, bases, locale))
+		targetStr := cleanSearchURL(h.origin, policy, bases, locale)
+		if targetURL, err := url.Parse(targetStr); err == nil && targetURL.EscapedPath() != requestPath {
+			redirectToArchive(w, r, targetStr)
+			return true
+		}
+		return h.serveSearchWithAction(ctx, w, r, locale, targetStr)
 	}
-	if feed := escapedBase(bases.FeedBase); feed != "" {
+	if feed := bases.FeedBase; feed != "" {
 		if trimmed == feed+".rss" || trimmed == feed {
+			targetStr := cleanFeedURL(h.origin, policy, bases, locale, "feed.rss")
+			if targetURL, err := url.Parse(targetStr); err == nil && trimmed == feed+".rss" && targetURL.EscapedPath() != requestPath {
+				redirectToArchive(w, r, targetStr)
+				return true
+			}
 			h.serveArticleFeed(w, r, locale, "feed.rss")
 			return true
 		}
 		if trimmed == feed+".atom" {
-			h.serveSyndication(w, r, locale, "feed.atom", cleanFeedURL(h.origin, layout, bases, locale, "feed.atom"), nil)
+			targetStr := cleanFeedURL(h.origin, policy, bases, locale, "feed.atom")
+			if targetURL, err := url.Parse(targetStr); err == nil && targetURL.EscapedPath() != requestPath {
+				redirectToArchive(w, r, targetStr)
+				return true
+			}
+			h.serveSyndication(w, r, locale, "feed.atom", targetStr, nil)
 			return true
 		}
 	}
 	if bases.CategoryBase != "" {
-		if slug, ok := strings.CutPrefix(trimmed, escapedBase(bases.CategoryBase)+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
-			return h.serveCleanTerm(ctx, w, r, layout, bases, locale, "category", slug, path)
+		if slug, ok := strings.CutPrefix(trimmed, bases.CategoryBase+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
+			return h.serveCleanTerm(ctx, w, r, policy, bases, locale, "category", slug, requestPath)
 		}
 	}
 	if bases.TagBase != "" {
-		if slug, ok := strings.CutPrefix(trimmed, escapedBase(bases.TagBase)+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
-			return h.serveCleanTerm(ctx, w, r, layout, bases, locale, "tag", slug, path)
+		if slug, ok := strings.CutPrefix(trimmed, bases.TagBase+"/"); ok && slug != "" && !strings.Contains(slug, "/") {
+			return h.serveCleanTerm(ctx, w, r, policy, bases, locale, "tag", slug, requestPath)
 		}
 	}
 	return false
 }
 
-func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWriter, r *http.Request, layout storage.LanguageLayout,
+func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWriter, r *http.Request, policy address.Policy,
 	bases storage.PermalinkBases, locale, kind, rawSlug, rawPath string) bool {
 	reader, ok := h.lookup.(taxonomyReader)
 	if !ok {
@@ -153,7 +182,7 @@ func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWrite
 		return true
 	}
 	term, items := archive.Term, archive.Items
-	canonicalStr := cleanTermURL(h.origin, layout, bases, term.Locale, term.Kind, term.Slug)
+	canonicalStr := cleanTermURL(h.origin, policy, bases, term.Locale, term.Kind, term.Slug)
 	canonical, err := url.Parse(canonicalStr)
 	if err != nil || canonicalStr == "" {
 		publicError(w, r, http.StatusServiceUnavailable)
@@ -174,7 +203,7 @@ func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWrite
 	if after == nil && len(archive.Translations) > 1 {
 		page.Translations = make([]rendering.ArchiveTranslation, 0, len(archive.Translations))
 		for _, localized := range archive.Translations {
-			u := cleanTermURL(h.origin, layout, bases, localized.Locale, localized.Kind, localized.Slug)
+			u := cleanTermURL(h.origin, policy, bases, localized.Locale, localized.Kind, localized.Slug)
 			if u == "" {
 				continue
 			}
@@ -187,9 +216,9 @@ func (h *publicHandler) serveCleanTerm(ctx context.Context, w http.ResponseWrite
 		items = items[:size]
 		page.Next = canonical.String() + "?after=" + encodeArchiveCursor(items[len(items)-1])
 	}
-	page.Items = archiveItems(h.origin, items)
+	page.Items = archiveItemsWithPolicy(h.origin, policy, items)
 	if h.search != nil {
-		page.SearchURL = cleanSearchURL(h.origin, layout, bases, page.Locale)
+		page.SearchURL = cleanSearchURL(h.origin, policy, bases, page.Locale)
 		page.SearchLabel = searchLabels(page.Locale).Title
 	}
 	if writeArchive(ctx, w, r, h.theme, h.navigation, page, pageQuery) {
