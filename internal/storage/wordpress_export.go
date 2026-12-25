@@ -95,7 +95,7 @@ const wordpressExportFrom = ` FROM content_items i
 	LEFT JOIN published_items p ON p.site_id=i.site_id AND p.content_id=i.content_id
 	JOIN article_revisions a ON a.content_id=i.content_id AND a.revision=COALESCE(p.revision,i.draft_revision)
 	LEFT JOIN site_users u ON u.site_id=i.site_id AND u.user_id=i.owner_id
-	LEFT JOIN public_featured_media cover ON p.content_id IS NOT NULL AND cover.site_id=i.site_id AND cover.version_id=a.featured_image_version_id`
+	LEFT JOIN public_featured_media cover ON p.content_id IS NOT NULL AND p.visibility='public' AND cover.site_id=i.site_id AND cover.version_id=a.featured_image_version_id`
 
 func (s *Store) wordpressExportWhere(q WordPressExportQuery) (string, []any, error) {
 	if q.SiteID == uuid.Nil || !ValidWordPressExportStatus(q.Status) || len(q.TypeKeys) > 100 {
