@@ -1269,7 +1269,14 @@
     "Complete the pending review before changing the owner.": "Zakończ oczekującą recenzję przed zmianą właściciela.",
     "This account already owns the article.": "To konto jest już właścicielem artykułu.",
     "Check that the new owner can edit content in this language.": "Sprawdź, czy nowy właściciel może edytować treści w tym języku.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Więcej niż jeden typ treści używa „{key}”. Wybierz typ, aby zobaczyć jego artykuły."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Więcej niż jeden typ treści używa „{key}”. Wybierz typ, aby zobaczyć jego artykuły.",
+    "1 article was already live.": "1 artykuł był już opublikowany.",
+    "{count} articles were already live.": "{count} artykułów było już opublikowanych.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artykuł był już opublikowany; jego nieopublikowane zmiany nadal czekają.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artykułów było już opublikowanych; ich nieopublikowane zmiany nadal czekają.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artykułów było już opublikowanych ({waiting} z nieopublikowanymi zmianami nadal czeka).",
+    "Publish unpublished changes": "Opublikuj nieopublikowane zmiany",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Opublikuj również najnowszy szkic zaznaczonych opublikowanych artykułów z nieopublikowanymi zmianami."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Usuń trwale",

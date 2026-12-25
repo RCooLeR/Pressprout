@@ -1768,7 +1768,14 @@
     "Complete the pending review before changing the owner.": "Viimeistele odottava tarkistus ennen omistajan vaihtamista.",
     "This account already owns the article.": "Tämä tili omistaa artikkelin jo.",
     "Check that the new owner can edit content in this language.": "Tarkista, että uusi omistaja voi muokata sisältöä tällä kielellä.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse tyyppi nähdäksesi sen artikkelit."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Useampi kuin yksi sisältötyyppi käyttää avainta “{key}”. Valitse tyyppi nähdäksesi sen artikkelit.",
+    "1 article was already live.": "1 artikkeli oli jo julkaistu.",
+    "{count} articles were already live.": "{count} artikkelia oli jo julkaistu.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artikkeli oli jo julkaistu; sen julkaisemattomat muutokset odottavat yhä.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artikkelia oli jo julkaistu; niiden julkaisemattomat muutokset odottavat yhä.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artikkelia oli jo julkaistu ({waiting} odottaa yhä julkaisemattomien muutosten julkaisua).",
+    "Publish unpublished changes": "Julkaise julkaisemattomat muutokset",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Julkaise myös valittujen julkaistujen artikkelien uusin luonnos, jos niissä on julkaisemattomia muutoksia."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Poista pysyvästi",

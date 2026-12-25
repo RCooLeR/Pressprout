@@ -1849,7 +1849,14 @@
     "Complete the pending review before changing the owner.": "יש להשלים את הבדיקה הממתינה לפני החלפת הבעלים.",
     "This account already owns the article.": "המאמר כבר בבעלות החשבון הזה.",
     "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו סוג כדי להציג את המאמרים שלו."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו סוג כדי להציג את המאמרים שלו.",
+    "1 article was already live.": "מאמר אחד כבר היה מפורסם.",
+    "{count} articles were already live.": "{count} מאמרים כבר היו מפורסמים.",
+    "1 article was already live; its unpublished changes are still waiting.": "מאמר אחד כבר היה מפורסם; השינויים שלא פורסמו בו עדיין ממתינים.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} מאמרים כבר היו מפורסמים; השינויים שלא פורסמו בהם עדיין ממתינים.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} מאמרים כבר היו מפורסמים ({waiting} עם שינויים שלא פורסמו שעדיין ממתינים).",
+    "Publish unpublished changes": "פרסם שינויים שלא פורסמו",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "פרסם גם את הטיוטה העדכנית ביותר של מאמרים מפורסמים נבחרים שיש בהם שינויים שלא פורסמו."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",

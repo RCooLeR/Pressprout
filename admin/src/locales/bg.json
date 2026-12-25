@@ -1768,7 +1768,14 @@
     "Complete the pending review before changing the owner.": "Завършете чакащия преглед, преди да смените собственика.",
     "This account already owns the article.": "Този профил вече е собственик на статията.",
     "Check that the new owner can edit content in this language.": "Проверете дали новият собственик може да редактира съдържание на този език.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Повече от един тип съдържание използва “{key}”. Изберете тип, за да видите статиите му."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Повече от един тип съдържание използва “{key}”. Изберете тип, за да видите статиите му.",
+    "1 article was already live.": "1 статия вече беше публикувана.",
+    "{count} articles were already live.": "{count} статии вече бяха публикувани.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 статия вече беше публикувана; непубликуваните ѝ промени все още чакат.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} статии вече бяха публикувани; непубликуваните им промени все още чакат.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} статии вече бяха публикувани ({waiting} с непубликувани промени, които все още чакат).",
+    "Publish unpublished changes": "Публикуване на непубликуваните промени",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Публикувайте и най-новата чернова на избраните публикувани статии с непубликувани промени."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Изтриване завинаги",

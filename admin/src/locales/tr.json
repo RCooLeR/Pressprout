@@ -1844,7 +1844,14 @@
     "Complete the pending review before changing the owner.": "Sahibi değiştirmeden önce bekleyen incelemeyi tamamlayın.",
     "This account already owns the article.": "Bu hesap zaten yazının sahibi.",
     "Check that the new owner can edit content in this language.": "Yeni sahibin bu dilde içerik düzenleyebildiğinden emin olun.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Makalelerini görmek için bir tür seçin."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Birden fazla içerik türü “{key}” anahtarını kullanıyor. Makalelerini görmek için bir tür seçin.",
+    "1 article was already live.": "1 makale zaten yayındaydı.",
+    "{count} articles were already live.": "{count} makale zaten yayındaydı.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 makale zaten yayındaydı; yayımlanmamış değişiklikleri hâlâ bekliyor.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} makale zaten yayındaydı; yayımlanmamış değişiklikleri hâlâ bekliyor.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} makale zaten yayındaydı ({waiting} tanesinin yayımlanmamış değişiklikleri hâlâ bekliyor).",
+    "Publish unpublished changes": "Yayımlanmamış değişiklikleri yayımla",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Yayımlanmamış değişiklikleri olan seçili yayındaki makalelerin en son taslağını da yayımla."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Kalıcı olarak sil",

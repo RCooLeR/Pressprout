@@ -1854,7 +1854,14 @@
     "Complete the pending review before changing the owner.": "Pred zmenou vlastníka dokončite čakajúcu kontrolu.",
     "This account already owns the article.": "Tento účet už článok vlastní.",
     "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Viac typov obsahu používa „{key}“. Vyberte typ na zobrazenie jeho článkov."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Viac typov obsahu používa „{key}“. Vyberte typ na zobrazenie jeho článkov.",
+    "1 article was already live.": "1 článok už bol zverejnený.",
+    "{count} articles were already live.": "{count} článkov už bolo zverejnených.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 článok už bol zverejnený; jeho nezverejnené zmeny stále čakajú.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} článkov už bolo zverejnených; ich nezverejnené zmeny stále čakajú.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} článkov už bolo zverejnených ({waiting} s nezverejnenými zmenami stále čaká).",
+    "Publish unpublished changes": "Zverejniť nezverejnené zmeny",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Zverejniť aj najnovší koncept vybraných zverejnených článkov s nezverejnenými zmenami."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",

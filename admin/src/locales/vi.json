@@ -1839,7 +1839,14 @@
     "Complete the pending review before changing the owner.": "Hoàn tất việc xét duyệt đang chờ trước khi thay đổi chủ sở hữu.",
     "This account already owns the article.": "Tài khoản này đã sở hữu bài viết.",
     "Check that the new owner can edit content in this language.": "Kiểm tra xem chủ sở hữu mới có thể chỉnh sửa nội dung bằng ngôn ngữ này không.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn một loại để xem các bài viết của loại đó."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Có nhiều hơn một loại nội dung dùng “{key}”. Hãy chọn một loại để xem các bài viết của loại đó.",
+    "1 article was already live.": "1 bài viết đã được xuất bản sẵn.",
+    "{count} articles were already live.": "{count} bài viết đã được xuất bản sẵn.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 bài viết đã được xuất bản sẵn; các thay đổi chưa xuất bản vẫn đang chờ.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} bài viết đã được xuất bản sẵn; các thay đổi chưa xuất bản vẫn đang chờ.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} bài viết đã được xuất bản sẵn ({waiting} bài có thay đổi chưa xuất bản vẫn đang chờ).",
+    "Publish unpublished changes": "Xuất bản các thay đổi chưa xuất bản",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Đồng thời xuất bản bản nháp mới nhất của các bài viết đã xuất bản được chọn có thay đổi chưa xuất bản."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Xóa vĩnh viễn",

@@ -1844,7 +1844,14 @@
     "Complete the pending review before changing the owner.": "Ολοκληρώστε τον εκκρεμή έλεγχο πριν αλλάξετε ιδιοκτήτη.",
     "This account already owns the article.": "Το άρθρο ανήκει ήδη σε αυτόν τον λογαριασμό.",
     "Check that the new owner can edit content in this language.": "Βεβαιωθείτε ότι ο νέος ιδιοκτήτης μπορεί να επεξεργάζεται περιεχόμενο σε αυτή τη γλώσσα.",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε έναν τύπο για να δείτε τα άρθρα του."
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε έναν τύπο για να δείτε τα άρθρα του.",
+    "1 article was already live.": "1 άρθρο ήταν ήδη δημοσιευμένο.",
+    "{count} articles were already live.": "{count} άρθρα ήταν ήδη δημοσιευμένα.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 άρθρο ήταν ήδη δημοσιευμένο· οι μη δημοσιευμένες αλλαγές του παραμένουν σε αναμονή.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} άρθρα ήταν ήδη δημοσιευμένα· οι μη δημοσιευμένες αλλαγές τους παραμένουν σε αναμονή.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} άρθρα ήταν ήδη δημοσιευμένα ({waiting} με μη δημοσιευμένες αλλαγές σε αναμονή).",
+    "Publish unpublished changes": "Δημοσίευση μη δημοσιευμένων αλλαγών",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Δημοσιεύστε επίσης το πιο πρόσφατο πρόχειρο των επιλεγμένων δημοσιευμένων άρθρων που έχουν μη δημοσιευμένες αλλαγές."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",

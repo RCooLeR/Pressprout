@@ -1839,7 +1839,14 @@
     "Complete the pending review before changing the owner.": "请先完成待处理的审核再更改所有者。",
     "This account already owns the article.": "此账号已是该文章的所有者。",
     "Check that the new owner can edit content in this language.": "请确认新所有者可以编辑此语言的内容。",
-    "More than one content type uses “{key}”. Choose a type to view its articles.": "有多个内容类型使用“{key}”。请选择一个类型以查看其文章。"
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "有多个内容类型使用“{key}”。请选择一个类型以查看其文章。",
+    "1 article was already live.": "已有 1 篇文章处于已发布状态。",
+    "{count} articles were already live.": "已有 {count} 篇文章处于已发布状态。",
+    "1 article was already live; its unpublished changes are still waiting.": "已有 1 篇文章处于已发布状态；其未发布的更改仍在等待发布。",
+    "{count} articles were already live; their unpublished changes are still waiting.": "已有 {count} 篇文章处于已发布状态；其未发布的更改仍在等待发布。",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "已有 {count} 篇文章处于已发布状态（其中 {waiting} 篇的未发布更改仍在等待）。",
+    "Publish unpublished changes": "发布未发布的更改",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "同时发布所选已发布文章中存在未发布更改的最新草稿。"
   },
   "features/content/trash-messages": {
     "Delete permanently": "永久删除",
