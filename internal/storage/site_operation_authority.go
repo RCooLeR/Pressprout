@@ -37,25 +37,29 @@ func (a OperationAuthority) validOperation(operation string) bool {
 	return credential.credentialShapeValid() && ok && definition.BindingKind == "per_call" && (a.Kind == EditorialSession || a.Operation == operation)
 }
 
-func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
+func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (Access, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
 	if !a.validOperation(operation) {
-		return UserGrant{}, time.Time{}, personalKeyProof{}, remoteMCPSiteProof{}, ErrEditorialCredentials
+		return Access{}, time.Time{}, personalKeyProof{}, remoteMCPSiteProof{}, ErrEditorialCredentials
 	}
-	var grant UserGrant
+	var acc Access
 	var expiry time.Time
 	var key personalKeyProof
 	var oauth remoteMCPSiteProof
 	var err error
 	switch a.Kind {
 	case EditorialSession:
+		var grant UserGrant
 		grant, expiry, err = s.lockSessionGrant(ctx, tx, a.SiteID, a.ActorID, a.SessionDigest)
+		acc = grant.Access()
 	case EditorialPersonalKey:
+		var grant UserGrant
 		grant, expiry, key, err = s.lockPersonalKeyAuthority(ctx, tx, EditorialAuthority(a))
+		acc = grant.Access()
 	case EditorialOAuth:
 		var g agentGrant
-		grant, expiry, g, err = s.lockAgentConnection(ctx, tx, a.OAuth)
+		acc, expiry, g, err = s.lockAgentConnection(ctx, tx, a.OAuth)
 		definition, _ := machineops.Lookup(operation)
-		if err == nil && (!holdsOperation(grant.Held(), definition) || g.epoch != a.ExpectedEpoch) {
+		if err == nil && (!holdsOperation(acc.held(), definition) || g.epoch != a.ExpectedEpoch) {
 			err = ErrEditorialCredentials
 		}
 		// Publication by an agent waits for a person unless an operator let
@@ -72,33 +76,33 @@ func (s *Store) lockOperationCredential(ctx context.Context, tx *sql.Tx, a Opera
 		err = s.requireOperationModule(ctx, tx, operation)
 	}
 	if err != nil {
-		return UserGrant{}, time.Time{}, key, oauth, err
+		return Access{}, time.Time{}, key, oauth, err
 	}
 	recovery, err := s.lockRuntimeRecovery(ctx, tx)
 	if err != nil {
-		return UserGrant{}, time.Time{}, key, oauth, err
+		return Access{}, time.Time{}, key, oauth, err
 	}
 	if recovery.epoch != a.ExpectedEpoch {
-		return UserGrant{}, time.Time{}, key, oauth, ErrRestoreMaintenance
+		return Access{}, time.Time{}, key, oauth, ErrRestoreMaintenance
 	}
 	if err := s.provisionPoint("site-operation:authority-locked"); err != nil {
-		return UserGrant{}, time.Time{}, key, oauth, err
+		return Access{}, time.Time{}, key, oauth, err
 	}
-	return grant, expiry, key, oauth, nil
+	return acc, expiry, key, oauth, nil
 }
 
-func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
-	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, operation)
+func (s *Store) lockSiteOperation(ctx context.Context, tx *sql.Tx, a OperationAuthority, operation string) (Access, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
+	acc, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, operation)
 	if err != nil {
-		return grant, expiry, key, oauth, err
+		return acc, expiry, key, oauth, err
 	}
-	if !AllowsOperation(grant, operation) {
-		return grant, expiry, key, oauth, ErrForbidden
+	if !allowsOperationAccess(acc, operation) {
+		return acc, expiry, key, oauth, ErrForbidden
 	}
 	if key.id != uuid.Nil && key.policy.locale != "" {
-		return grant, expiry, key, oauth, ErrEditorialCredentials
+		return acc, expiry, key, oauth, ErrEditorialCredentials
 	}
-	return grant, expiry, key, oauth, nil
+	return acc, expiry, key, oauth, nil
 }
 
 func (s *Store) siteOperationEvent(ctx context.Context, tx *sql.Tx, release OperationRelease, action, outcome string) error {
@@ -128,11 +132,11 @@ func (s *Store) CheckSiteOperation(ctx context.Context, a OperationAuthority, op
 func (s *Store) PrepareSiteOperation(ctx context.Context, a OperationAuthority, operation string) (OperationRelease, error) {
 	var release OperationRelease
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, operation)
+		acc, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, operation)
 		if err != nil {
 			return err
 		}
-		release = OperationRelease{store: s, authority: a, operation: operation, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: operation, access: acc, key: key, oauth: oauth, correlation: uuid.New()}
 		if err := s.siteOperationEvent(ctx, tx, release, "operation_prepared", "prepared"); err != nil {
 			return err
 		}
@@ -185,9 +189,7 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 				return ErrEditorialCredentials
 			}
 		} else if release.operation == htmlConversion {
-			var grant UserGrant
-			grant, expiry, key, oauth, err = s.lockHTMLConversion(ctx, tx, release.authority)
-			acc = grant.Access()
+			acc, expiry, key, oauth, err = s.lockHTMLConversion(ctx, tx, release.authority)
 		} else if release.content != uuid.Nil {
 			current, deadline, e := s.lockDiscussionOperation(ctx, tx, release.authority, release.operation, release.content, false)
 			err = e
@@ -199,13 +201,9 @@ func (s *Store) FenceOperationRelease(ctx context.Context, release OperationRele
 				return ErrEditorialCredentials
 			}
 		} else if definition, ok := machineops.Lookup(release.operation); ok && definition.Domain == "content" && definition.ScopeKind == "editorial" {
-			var grant UserGrant
-			grant, expiry, key, oauth, err = s.lockContentCollection(ctx, tx, release.authority, release.operation)
-			acc = grant.Access()
+			acc, expiry, key, oauth, err = s.lockContentCollection(ctx, tx, release.authority, release.operation)
 		} else {
-			var grant UserGrant
-			grant, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, release.authority, release.operation)
-			acc = grant.Access()
+			acc, expiry, key, oauth, err = s.lockSiteOperation(ctx, tx, release.authority, release.operation)
 		}
 		if err != nil {
 			return err
@@ -262,11 +260,11 @@ func (s *Store) WriteOperationAnalyticsSettings(ctx context.Context, a Operation
 	}
 	var result OperationAnalyticsSettingsResult
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, "setAnalyticsSettings")
+		acc, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, "setAnalyticsSettings")
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: "setAnalyticsSettings", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+		release := OperationRelease{store: s, authority: a, operation: "setAnalyticsSettings", access: acc, key: key, oauth: oauth, correlation: uuid.New()}
 		setting, err := s.setAnalyticsSettingTx(ctx, tx, a.SiteID, expected, input)
 		if errors.Is(err, ErrConflict) {
 			current, readErr := s.analyticsSetting(ctx, tx, a.SiteID)

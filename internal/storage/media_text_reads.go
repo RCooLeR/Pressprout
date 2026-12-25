@@ -20,14 +20,14 @@ func CanReadMediaTexts(grant UserGrant) bool {
 	return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
 }
 
-func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant UserGrant) error {
+func (s *Store) lockMediaTextsVisibility(ctx context.Context, tx *sql.Tx, site, version uuid.UUID, grant Access) error {
 	lock := " FOR SHARE"
 	if s.engine != PostgreSQL {
 		lock = " LOCK IN SHARE MODE"
 	}
 	var editorial bool
 	err := tx.QueryRowContext(ctx, s.bind("SELECT editorial FROM private_file_versions WHERE site_id=? AND version_id=?"+lock), s.id(site), s.id(version)).Scan(&editorial)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Access().Place(CapMedia, Place{}) {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !editorial && !grant.Place(CapMedia, Place{}) {
 		return ErrNotFound
 	}
 	return err
@@ -44,7 +44,7 @@ func (s *Store) ReadOperationMediaTexts(ctx context.Context, a OperationAuthorit
 		if err != nil {
 			return err
 		}
-		release = MediaTextsReadRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: "getMediaTexts", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}, version: version}
+		release = MediaTextsReadRelease{OperationRelease: OperationRelease{store: s, authority: a, operation: "getMediaTexts", access: grant, key: key, oauth: oauth, correlation: uuid.New()}, version: version}
 		if err = s.lockMediaTextsVisibility(ctx, tx, a.SiteID, version, grant); err != nil {
 			return err
 		}
@@ -84,7 +84,7 @@ func (s *Store) fenceMediaTextsRead(ctx context.Context, release MediaTextsReadR
 		if err != nil {
 			return err
 		}
-		if !grant.Access().Equal(release.access) || key != release.key || oauth != release.oauth {
+		if !grant.Equal(release.access) || key != release.key || oauth != release.oauth {
 			return ErrEditorialCredentials
 		}
 		if err = s.lockMediaTextsVisibility(ctx, tx, release.authority.SiteID, release.version, grant); err != nil {

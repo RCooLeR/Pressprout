@@ -47,7 +47,10 @@ type Place struct{}
 // Its zero value allows nothing. It is intentionally non-comparable with ==
 // or !=; use Equal.
 type Access struct {
-	grant        UserGrant
+	grant UserGrant
+	// scope, when nonzero, narrows held capabilities to an agent connection's
+	// granted scopes. Only agent authority sets it.
+	scope        RoleCapabilities
 	incomparable []struct{}
 }
 
@@ -77,12 +80,37 @@ func AccessFromCapabilities(locale string, capabilities []string) Access {
 // Access returns the explicit Access view of g.
 func (g UserGrant) Access() Access { return AccessFromGrant(g) }
 
+// held returns the effective capability bitmask, narrowed by scope when nonzero.
+func (a Access) held() RoleCapabilities {
+	held := a.grant.Held()
+	if a.scope != 0 {
+		held &= a.scope
+	}
+	return held
+}
+
+// narrowCapabilities restricts a to the capabilities in scope (for agent
+// connections). A zero scope leaves a unchanged.
+func (a Access) narrowCapabilities(scope RoleCapabilities) Access {
+	if scope == 0 {
+		return a
+	}
+	if a.scope == 0 {
+		a.scope = scope
+	} else {
+		a.scope &= scope
+	}
+	return a
+}
+
+func (a Access) locale() string { return a.grant.Locale }
+
 // Item reports whether a authorizes need on the specific article target.
 func (a Access) Item(need Capability, on Target) bool {
 	if a.grant.Locale != "" && a.grant.Locale != on.Locale {
 		return false
 	}
-	return a.grant.Held().holds(string(need))
+	return a.held().holds(string(need))
 }
 
 // Place reports whether a authorizes need in a part of the site without a
@@ -92,7 +120,7 @@ func (a Access) Place(need Capability, _ Place) bool {
 	if a.grant.Locale != "" {
 		return false
 	}
-	return a.grant.Held().holds(string(need))
+	return a.held().holds(string(need))
 }
 
 // Site reports whether a authorizes need for the whole site.
@@ -100,18 +128,18 @@ func (a Access) Site(need Capability) bool {
 	if a.grant.Locale != "" {
 		return false
 	}
-	return a.grant.Held().holds(string(need))
+	return a.held().holds(string(need))
 }
 
 // Anywhere reports whether a authorizes need in at least one scope (for screen
 // visibility and navigation affordances).
 func (a Access) Anywhere(need Capability) bool {
-	return a.grant.Held().holds(string(need))
+	return a.held().holds(string(need))
 }
 
 // Reach returns the content reach authorized for need, for SQL list filtering.
 func (a Access) Reach(need Capability) Reach {
-	if !a.grant.Held().holds(string(need)) {
+	if !a.held().holds(string(need)) {
 		return Reach{}
 	}
 	if a.grant.Locale == "" {
@@ -122,12 +150,12 @@ func (a Access) Reach(need Capability) Reach {
 
 // Equal reports whether a and b represent the exact same effective grant.
 func (a Access) Equal(b Access) bool {
-	return a.grant == b.grant
+	return a.grant == b.grant && a.scope == b.scope
 }
 
 // Capabilities lists the held capability names in stable order.
 func (a Access) Capabilities() []string {
-	return capabilityNames(a.grant.Held())
+	return capabilityNames(a.held())
 }
 
 // Reach is the part of the site's content an account may see. Its zero value

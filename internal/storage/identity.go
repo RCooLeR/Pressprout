@@ -14,42 +14,19 @@ type UserGrant struct {
 	Role         string
 	Locale       string
 	Capabilities RoleCapabilities
-	// scope, when nonzero, narrows the grant to an agent connection's
-	// granted scopes. Only agent authority sets it.
-	scope RoleCapabilities
-}
-
-// AllowsPublication reports whether the grant can publish in the locale.
-func (g UserGrant) AllowsPublication(locale string) bool {
-	return g.Allows("publish", locale)
 }
 
 // Held is the grant's capability set: a built-in role's fixed set, or a custom
 // role's own.
 func (g UserGrant) Held() RoleCapabilities {
-	held := builtInRoles[g.Role]
 	if IsCustomRole(g.Role) {
-		held = g.Capabilities
+		return g.Capabilities
 	}
-	if g.scope != 0 {
-		held &= g.scope
-	}
-	return held
+	return builtInRoles[g.Role]
 }
 
 // CapabilityNames names the capabilities the grant holds, in a stable order.
 func (g UserGrant) CapabilityNames() []string { return capabilityNames(g.Held()) }
-
-// Allows applies the grant's language, then whether the role holds the
-// capability. A check on a site-wide area passes no locale, so a grant narrowed
-// to a language never reaches one. "content.read_draft" and "content.preview"
-// come with content, SEO or publishing.
-func (g UserGrant) Allows(capability, locale string) bool {
-	if g.Locale != "" && g.Locale != locale {
-		return false
-	}
-	return g.Held().holds(capability)
-}
 
 // SiteUser identifies a user and their current site grant.
 type SiteUser struct {

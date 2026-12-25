@@ -602,40 +602,40 @@ func (s *Store) IsAgentToken(ctx context.Context, a RemoteMCPAuthority) (bool, e
 }
 
 // lockAgentConnection resolves an access token to its live connection and
-// returns the user's current grant narrowed to the granted scopes.
-func (s *Store) lockAgentConnection(ctx context.Context, tx *sql.Tx, a RemoteMCPAuthority) (UserGrant, time.Time, agentGrant, error) {
+// returns the user's current access narrowed to the granted scopes.
+func (s *Store) lockAgentConnection(ctx context.Context, tx *sql.Tx, a RemoteMCPAuthority) (Access, time.Time, agentGrant, error) {
 	if !a.valid() {
-		return UserGrant{}, time.Time{}, agentGrant{}, ErrNotFound
+		return Access{}, time.Time{}, agentGrant{}, ErrNotFound
 	}
 	var id, actor uuid.UUID
 	err := tx.QueryRowContext(ctx, s.bind("SELECT connection_id,actor_id FROM agent_connections WHERE site_id=? AND access_digest=?"), s.id(a.SiteID), a.TokenDigest[:]).Scan(&id, &actor)
 	if errors.Is(err, sql.ErrNoRows) {
-		return UserGrant{}, time.Time{}, agentGrant{}, ErrNotFound
+		return Access{}, time.Time{}, agentGrant{}, ErrNotFound
 	}
 	if err != nil {
-		return UserGrant{}, time.Time{}, agentGrant{}, err
+		return Access{}, time.Time{}, agentGrant{}, err
 	}
 	grant, err := s.lockSiteUserGrant(ctx, tx, a.SiteID, actor)
 	if err != nil {
-		return UserGrant{}, time.Time{}, agentGrant{}, err
+		return Access{}, time.Time{}, agentGrant{}, err
 	}
 	if err := s.requireRemoteMCPConfig(ctx, tx, a.SiteID, a.Generation, a.Configuration); err != nil {
-		return UserGrant{}, time.Time{}, agentGrant{}, err
+		return Access{}, time.Time{}, agentGrant{}, err
 	}
 	r, err := scanAgentRow(tx.QueryRowContext(ctx, s.bind("SELECT "+agentRowColumns+" FROM agent_connections WHERE site_id=? AND connection_id=? AND actor_id=? AND access_digest=?"+s.shareLock()), s.id(a.SiteID), s.id(id), s.id(actor), a.TokenDigest[:]))
 	if err != nil {
-		return UserGrant{}, time.Time{}, agentGrant{}, err
+		return Access{}, time.Time{}, agentGrant{}, err
 	}
 	now := s.now().UTC()
 	if !r.consumed || !r.accessExpires.Valid || !now.Before(r.accessExpires.Time) || r.resource != a.Resource {
-		return UserGrant{}, time.Time{}, agentGrant{}, ErrNotFound
+		return Access{}, time.Time{}, agentGrant{}, ErrNotFound
 	}
 	if err := s.checkAgentRow(ctx, tx, a.SiteID, r, grant, a.Generation, a.Configuration, now); err != nil {
-		return UserGrant{}, time.Time{}, agentGrant{}, err
+		return Access{}, time.Time{}, agentGrant{}, err
 	}
-	grant.scope = r.scopes
+	acc := grant.Access().narrowCapabilities(r.scopes)
 	deadline := minRemoteDeadline(r.accessExpires.Time.UTC(), r.expires)
-	return grant, deadline, agentGrant{id: r.id, actor: r.actor, epoch: r.epoch.UUID, client: r.name, scopes: r.scopes, direct: r.direct, expires: deadline}, nil
+	return acc, deadline, agentGrant{id: r.id, actor: r.actor, epoch: r.epoch.UUID, client: r.name, scopes: r.scopes, direct: r.direct, expires: deadline}, nil
 }
 
 // AgentSession is what one MCP request may do through an agent connection.
@@ -657,13 +657,13 @@ type AgentSession struct {
 func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (AgentSession, error) {
 	var out AgentSession
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, deadline, g, err := s.lockAgentConnection(ctx, tx, a)
+		acc, deadline, g, err := s.lockAgentConnection(ctx, tx, a)
 		if err != nil {
 			return err
 		}
 		entries := []machineops.Entry{}
 		for _, definition := range machineops.Definitions() {
-			if definition.BindingKind == "per_call" && AllowsOperation(grant, definition.ID) {
+			if definition.BindingKind == "per_call" && allowsOperationAccess(acc, definition.ID) {
 				entries = append(entries, machineops.Entry{ID: definition.ID, SemanticVersion: definition.SemanticVersion})
 			}
 		}
@@ -675,8 +675,8 @@ func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (Age
 		if err := tx.QueryRowContext(ctx, s.bind("SELECT username FROM site_users WHERE site_id=? AND user_id=?"), s.id(a.SiteID), s.id(g.actor)).Scan(&account); err != nil {
 			return err
 		}
-		out = AgentSession{ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Account: account, Locale: grant.Locale, DirectPublication: g.direct,
-			Scopes: capabilityNames(grant.Held() & areaCapabilities), Operations: set, ExpiresAt: deadline}
+		out = AgentSession{ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Account: account, Locale: acc.locale(), DirectPublication: g.direct,
+			Scopes: capabilityNames(acc.held() & areaCapabilities), Operations: set, ExpiresAt: deadline}
 		return nil
 	})
 	if err != nil {

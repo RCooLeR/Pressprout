@@ -35,10 +35,10 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if err != nil {
 		return SEOReadAccess{}, time.Time{}, err
 	}
-	if !AllowsOperation(grant, op) {
+	if !allowsOperationAccess(grant, op) {
 		return SEOReadAccess{}, time.Time{}, ErrForbidden
 	}
-	acc := grant.Access()
+	acc := grant
 	need := CapSEO
 	if op == "getArticleSEOFocus" {
 		need = CapReadDraft
@@ -51,7 +51,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if a.Kind == EditorialOAuth {
 		result.ActorID = oauth.grant.actor
 	}
-	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if op == "getArticleSEOFocus" {
 		if target == uuid.Nil {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
@@ -60,7 +60,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Access().Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+		if initial.Trashed || initial.DraftRevision == 0 || initial.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {
@@ -73,7 +73,7 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 		if e != nil {
 			return SEOReadAccess{}, time.Time{}, e
 		}
-		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Access().Item(CapReadDraft, Target{Locale: current.Locale}) || key.id != uuid.Nil && !key.policy.covers(current) {
+		if current.TypeID != initial.TypeID || current.Locale != initial.Locale || current.Trashed || current.DraftRevision == 0 || current.TypeID == SectionTypeID(a.SiteID) || !grant.Item(CapReadDraft, Target{Locale: current.Locale}) || key.id != uuid.Nil && !key.policy.covers(current) {
 			return SEOReadAccess{}, time.Time{}, ErrNotFound
 		}
 		result.Release.content, result.Release.typ, result.Release.locale = target, current.TypeID, current.Locale
@@ -132,7 +132,7 @@ func (s *Store) PrepareSEORead(ctx context.Context, a OperationAuthority, op str
 			if e != nil {
 				return e
 			}
-			if !AllowsOperation(grant, op) {
+			if !allowsOperationAccess(grant, op) {
 				return ErrForbidden
 			}
 			if !s.now().Before(expiry) {

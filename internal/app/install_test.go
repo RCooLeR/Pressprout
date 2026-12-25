@@ -209,7 +209,7 @@ func testSiteInitCLI(t *testing.T, manual bool) {
 	must(err)
 	principal, err := identity.Authenticate(ctx, receipt.SiteID, session.Token)
 	must(err)
-	if principal.Role != access.Admin || !principal.Allows(access.Settings, "") {
+	if principal.Role != access.Admin || !principal.Access.Site(access.Settings) {
 		t.Fatal("normalized first login lacks the site-wide administrator grant")
 	}
 	demote := func() error {

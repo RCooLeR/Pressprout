@@ -263,7 +263,7 @@ func (s *Store) ApproveRemoteMCP(ctx context.Context, a RemoteMCPApproval) (uuid
 		if err != nil {
 			return err
 		}
-		if !remoteScopeAllowsArticle(a.Scope, current, article, a.ContentID) || article.version != a.ContentVersion || article.revision != a.DraftRevision {
+		if !remoteScopeAllowsArticle(a.Scope, current.Access(), article, a.ContentID) || article.version != a.ContentVersion || article.revision != a.DraftRevision {
 			return ErrNotFound
 		}
 		p, err := scanRemotePending(tx.QueryRowContext(ctx, s.bind("SELECT "+remotePendingColumns+" FROM remote_mcp_pending WHERE site_id=? AND pending_id=? FOR UPDATE"), s.id(a.SiteID), s.id(a.PendingID)))
@@ -390,7 +390,7 @@ func (s *Store) ExchangeRemoteMCP(ctx context.Context, in RemoteMCPExchange) (Re
 			return err
 		}
 		now := s.now()
-		if used || revoked || len(config) != 32 || subtle.ConstantTimeCompare(config, in.Configuration[:]) != 1 || client != in.ClientID || redirect != in.RedirectURI || resource != in.Resource || subtle.ConstantTimeCompare([]byte(challenge), []byte(in.Challenge)) != 1 || !now.Before(codeExpiry) || !now.Add(time.Second).Before(expires) || !now.Before(sessionExpiry) || !validRemoteGrantScope(format, result.Scope) || !remoteScopeAllowsArticle(result.Scope, grant, article, articleID) || article.version != version || article.revision != revision {
+		if used || revoked || len(config) != 32 || subtle.ConstantTimeCompare(config, in.Configuration[:]) != 1 || client != in.ClientID || redirect != in.RedirectURI || resource != in.Resource || subtle.ConstantTimeCompare([]byte(challenge), []byte(in.Challenge)) != 1 || !now.Before(codeExpiry) || !now.Add(time.Second).Before(expires) || !now.Before(sessionExpiry) || !validRemoteGrantScope(format, result.Scope) || !remoteScopeAllowsArticle(result.Scope, grant.Access(), article, articleID) || article.version != version || article.revision != revision {
 			return ErrNotFound
 		}
 		result.ExpiresAt = expires

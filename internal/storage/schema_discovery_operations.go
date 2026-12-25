@@ -90,10 +90,10 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	if err != nil {
 		return SchemaReadAccess{}, time.Time{}, err
 	}
-	if !AllowsOperation(grant, op) {
+	if !allowsOperationAccess(grant, op) {
 		return SchemaReadAccess{}, time.Time{}, ErrForbidden
 	}
-	acc := grant.Access()
+	acc := grant
 	need := CapReadDraft
 	if op == "listEditorialModuleFields" {
 		need = CapContent
@@ -103,7 +103,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 		reach = reach.Narrow(key.policy.locale)
 	}
 	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, Operator: acc.Site(CapSettings), Empty: reach.Empty(), Target: target}
-	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+	result.Release = OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if target != uuid.Nil {
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, target); err != nil {
 			return SchemaReadAccess{}, time.Time{}, err

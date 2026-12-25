@@ -71,29 +71,37 @@ func TestAccessAnswerTable(t *testing.T) {
 	capabilities := append(CapabilityNames(), string(CapReadDraft), string(CapPreview), "unknown")
 
 	// Reference legacy evaluator matching pre-refactor UserGrant.Allows / AllowsPublication.
-	legacyAllows := func(g UserGrant, capName, locale string) bool {
+	legacyAllows := func(g UserGrant, scope RoleCapabilities, capName, locale string) bool {
 		if g.Locale != "" && g.Locale != locale {
 			return false
 		}
-		return g.Held().holds(capName)
+		held := g.Held()
+		if scope != 0 {
+			held &= scope
+		}
+		return held.holds(capName)
 	}
 
 	checks := 0
 	for _, rf := range roleFixtures {
 		for _, grantLocale := range []string{"", "uk"} {
 			for _, scope := range agentScopes {
-				grant := UserGrant{Role: rf.role, Locale: grantLocale, Capabilities: rf.caps, scope: scope}
-				acc := grant.Access()
+				grant := UserGrant{Role: rf.role, Locale: grantLocale, Capabilities: rf.caps}
+				acc := grant.Access().narrowCapabilities(scope)
 
-				if !slices.Equal(acc.Capabilities(), grant.CapabilityNames()) {
-					t.Fatalf("capabilities mismatch for %+v: got %v want %v", grant, acc.Capabilities(), grant.CapabilityNames())
+				wantHeld := grant.Held()
+				if scope != 0 {
+					wantHeld &= scope
+				}
+				if !slices.Equal(acc.Capabilities(), capabilityNames(wantHeld)) {
+					t.Fatalf("capabilities mismatch for %+v scope=%d: got %v want %v", grant, scope, acc.Capabilities(), capabilityNames(wantHeld))
 				}
 
 				for _, capName := range capabilities {
 					c := Capability(capName)
 					// 1. Item checks (own locale, foreign locale, empty locale).
 					for _, targetLocale := range []string{"uk", "en", ""} {
-						want := legacyAllows(grant, capName, targetLocale)
+						want := legacyAllows(grant, scope, capName, targetLocale)
 						got := acc.Item(c, Target{Locale: targetLocale, TypeID: uuid.New(), OwnerID: uuid.New()})
 						if got != want {
 							t.Fatalf("Item(%q, %q) for %s locale=%q scope=%d: got %t want %t", capName, targetLocale, rf.name, grantLocale, scope, got, want)
@@ -101,7 +109,7 @@ func TestAccessAnswerTable(t *testing.T) {
 						checks++
 					}
 					// 2. Site check (equivalent to legacy Allows(cap, "")).
-					wantSite := legacyAllows(grant, capName, "")
+					wantSite := legacyAllows(grant, scope, capName, "")
 					if got := acc.Site(c); got != wantSite {
 						t.Fatalf("Site(%q) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantSite)
 					}
@@ -110,7 +118,7 @@ func TestAccessAnswerTable(t *testing.T) {
 						t.Fatalf("Place(%q) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantSite)
 					}
 					// 4. Anywhere check (equivalent to legacy Allows(cap, grant.Locale)).
-					wantAny := legacyAllows(grant, capName, grant.Locale)
+					wantAny := legacyAllows(grant, scope, capName, grant.Locale)
 					if got := acc.Anywhere(c); got != wantAny {
 						t.Fatalf("Anywhere(%q) for %s locale=%q scope=%d: got %t want %t", capName, rf.name, grantLocale, scope, got, wantAny)
 					}
@@ -120,7 +128,7 @@ func TestAccessAnswerTable(t *testing.T) {
 						t.Fatalf("Reach(%q).Empty()=%t disagrees with Anywhere=%t for %s locale=%q", capName, reach.Empty(), wantAny, rf.name, grantLocale)
 					}
 					for _, loc := range []string{"uk", "en"} {
-						wantLoc := legacyAllows(grant, capName, loc)
+						wantLoc := legacyAllows(grant, scope, capName, loc)
 						if got := reach.covers(loc); got != wantLoc {
 							t.Fatalf("Reach(%q).covers(%q)=%t want %t for %s locale=%q", capName, loc, got, wantLoc, rf.name, grantLocale)
 						}

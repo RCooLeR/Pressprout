@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func TestPasswordVerifier(t *testing.T) {
@@ -32,27 +34,33 @@ func TestPasswordVerifier(t *testing.T) {
 
 func TestSiteGrant(t *testing.T) {
 	site, user := uuid.New(), uuid.New()
-	principal := Principal{SiteID: site, UserID: user, Role: Translator, Locale: "en"}
-	if !principal.Allows(Content, "en") || !principal.Allows(SEO, "en") || !principal.Allows(Preview, "en") ||
-		principal.Allows(Publish, "en") || principal.Allows(Discussion, "en") || principal.Allows(Content, "uk") {
+	makePrincipal := func(role Role, locale string) Principal {
+		return Principal{
+			SiteID: site, UserID: user, Role: role, Locale: locale,
+			Access: (storage.UserGrant{Role: string(role), Locale: locale}).Access(),
+		}
+	}
+	principal := makePrincipal(Translator, "en")
+	if !principal.Access.Item(Content, storage.Target{Locale: "en"}) || !principal.Access.Item(SEO, storage.Target{Locale: "en"}) || !principal.Access.Item(Preview, storage.Target{Locale: "en"}) ||
+		principal.Access.Item(Publish, storage.Target{Locale: "en"}) || principal.Access.Item(Discussion, storage.Target{Locale: "en"}) || principal.Access.Item(Content, storage.Target{Locale: "uk"}) {
 		t.Fatal("translator grant did not enforce capability and locale")
 	}
-	principal.Role = Editor
-	if !principal.Allows(Content, "en") || !principal.Allows(Forms, "en") || principal.Allows(Publish, "en") ||
-		principal.Allows(Settings, "en") || principal.Allows(Themes, "en") {
+	principal = makePrincipal(Editor, "en")
+	if !principal.Access.Item(Content, storage.Target{Locale: "en"}) || !principal.Access.Item(Forms, storage.Target{Locale: "en"}) || principal.Access.Item(Publish, storage.Target{Locale: "en"}) ||
+		principal.Access.Item(Settings, storage.Target{Locale: "en"}) || principal.Access.Item(Themes, storage.Target{Locale: "en"}) {
 		t.Fatal("editor grant allowed a capability outside its set")
 	}
-	if !principal.Allows(Discussion, "en") || principal.Allows(Discussion, "uk") {
+	if !principal.Access.Item(Discussion, storage.Target{Locale: "en"}) || principal.Access.Item(Discussion, storage.Target{Locale: "uk"}) {
 		t.Fatal("editor grant did not apply moderation scope")
 	}
-	principal.Role = Publisher
-	if !principal.Allows(Publish, "en") || !principal.Allows(ReadDraft, "en") || !principal.Allows(Preview, "en") ||
-		principal.Allows(Content, "en") || principal.Allows(Settings, "en") || principal.Allows(Discussion, "en") {
+	principal = makePrincipal(Publisher, "en")
+	if !principal.Access.Item(Publish, storage.Target{Locale: "en"}) || !principal.Access.Item(ReadDraft, storage.Target{Locale: "en"}) || !principal.Access.Item(Preview, storage.Target{Locale: "en"}) ||
+		principal.Access.Item(Content, storage.Target{Locale: "en"}) || principal.Access.Item(Settings, storage.Target{Locale: "en"}) || principal.Access.Item(Discussion, storage.Target{Locale: "en"}) {
 		t.Fatal("publisher grant allowed a capability outside its set")
 	}
-	principal.Role, principal.Locale = Admin, ""
-	if !principal.Allows(Settings, "") || !principal.Allows(Publish, "uk") ||
-		!principal.Allows(Discussion, "uk") || principal.Allows("unknown", "en") {
+	principal = makePrincipal(Admin, "")
+	if !principal.Access.Site(Settings) || !principal.Access.Item(Publish, storage.Target{Locale: "uk"}) ||
+		!principal.Access.Item(Discussion, storage.Target{Locale: "uk"}) || principal.Access.Item("unknown", storage.Target{Locale: "en"}) {
 		t.Fatal("administrator grant did not enforce the supported capabilities")
 	}
 	if _, err := userGrant(site, "test-user", Translator, ""); err == nil {

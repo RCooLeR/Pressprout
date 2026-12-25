@@ -571,7 +571,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 		s.registerAgentTools(catalog, remote, operations, mediaAllowed, modules)
 		s.registerMediaWorkflowTools(catalog, remote, grant)
 		s.registerEditorialExtraTools(catalog, remote, grant, modules)
-		if modules.On(builtinmodules.Discussion) && grant.SiteWide("discussion") && grant.CanMutatePublic() {
+		if modules.On(builtinmodules.Discussion) && grant.Access.Site(storage.CapDiscussion) && grant.CanMutatePublic() {
 			s.registerDiscussionSubmit(catalog, remote, r)
 		}
 		s.registerRedirectAnd404Tools(catalog, remote, grant, modules)

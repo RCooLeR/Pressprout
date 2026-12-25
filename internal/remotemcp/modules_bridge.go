@@ -19,7 +19,7 @@ func moduleJobToolName(jobID string) string {
 // (extension.JobSpec{MCPExpose: true}) into MCP tools for site-wide settings
 // operators whenever the owning compiled module is active on this site.
 func (s *Server) registerModuleMCPTools(ctx context.Context, server toolRegistrar, c caller, grant callerGrant) {
-	if s.Modules == nil || !grant.SiteWide("settings") || !grant.CanMutatePublic() {
+	if s.Modules == nil || !grant.Access.Site(storage.CapSettings) || !grant.CanMutatePublic() {
 		return
 	}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
@@ -66,7 +66,7 @@ func (s *Server) registerModuleMCPTools(ctx context.Context, server toolRegistra
 				}
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 				return toolFailure("Running compiled module jobs requires a site-wide settings OAuth grant."), nil
 			}
 			if enabled, err := s.Store.ModuleEnabled(ctx, jobOwner); err != nil || !enabled {

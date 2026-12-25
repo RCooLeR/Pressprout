@@ -14,12 +14,12 @@ import (
 // stores the result applies its own language, type and reference checks.
 const htmlConversion = "convertHTMLFragment"
 
-func (s *Store) lockHTMLConversion(ctx context.Context, tx *sql.Tx, a OperationAuthority) (UserGrant, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
-	grant, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, htmlConversion)
-	if err == nil && !AllowsOperation(grant, htmlConversion) {
+func (s *Store) lockHTMLConversion(ctx context.Context, tx *sql.Tx, a OperationAuthority) (Access, time.Time, personalKeyProof, remoteMCPSiteProof, error) {
+	acc, expiry, key, oauth, err := s.lockOperationCredential(ctx, tx, a, htmlConversion)
+	if err == nil && !allowsOperationAccess(acc, htmlConversion) {
 		err = ErrForbidden
 	}
-	return grant, expiry, key, oauth, err
+	return acc, expiry, key, oauth, err
 }
 
 // CheckHTMLConversion authorizes before a transport reads a request of several
@@ -42,11 +42,11 @@ func (s *Store) CheckHTMLConversion(ctx context.Context, a OperationAuthority) e
 func (s *Store) PrepareHTMLConversion(ctx context.Context, a OperationAuthority) (OperationRelease, error) {
 	var release OperationRelease
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
-		grant, expiry, key, oauth, err := s.lockHTMLConversion(ctx, tx, a)
+		acc, expiry, key, oauth, err := s.lockHTMLConversion(ctx, tx, a)
 		if err != nil {
 			return err
 		}
-		release = OperationRelease{store: s, authority: a, operation: htmlConversion, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+		release = OperationRelease{store: s, authority: a, operation: htmlConversion, access: acc, key: key, oauth: oauth, correlation: uuid.New()}
 		if err := s.siteOperationEvent(ctx, tx, release, "operation_prepared", "prepared"); err != nil {
 			return err
 		}

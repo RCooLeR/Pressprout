@@ -28,7 +28,7 @@ type SEOWriteResult struct {
 func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthority, op string, target uuid.UUID, write bool) (OperationRelease, time.Time, error) {
 	if op == "setSiteSEOSettings" {
 		grant, expiry, key, oauth, err := s.lockSiteOperation(ctx, tx, a, op)
-		return OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}, expiry, err
+		return OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New()}, expiry, err
 	}
 	if op != "saveEditorialSEO" && op != "setArticleSEOFocus" {
 		return OperationRelease{}, time.Time{}, ErrEditorialCredentials
@@ -37,7 +37,7 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if !AllowsOperation(grant, op) {
+	if !allowsOperationAccess(grant, op) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if target == uuid.Nil {
@@ -47,10 +47,10 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Access().Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
+	if initial.Trashed || initial.TypeID == SectionTypeID(a.SiteID) || initial.DraftRevision == 0 || !grant.Item(CapReadDraft, Target{Locale: initial.Locale}) || key.id != uuid.Nil && !key.policy.covers(initial) {
 		return OperationRelease{}, expiry, ErrNotFound
 	}
-	if !grant.Access().Item(CapSEO, Target{Locale: initial.Locale}) {
+	if !grant.Item(CapSEO, Target{Locale: initial.Locale}) {
 		return OperationRelease{}, expiry, ErrForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, initial.TypeID); err != nil {
@@ -85,7 +85,7 @@ func (s *Store) lockSEOWrite(ctx context.Context, tx *sql.Tx, a OperationAuthori
 	if err = tx.QueryRowContext(ctx, s.bind("SELECT active_schema_version FROM content_types WHERE site_id=? AND type_id=?"), s.id(a.SiteID), s.id(current.TypeID)).Scan(&schema); err != nil {
 		return OperationRelease{}, expiry, err
 	}
-	return OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: target, typ: current.TypeID, locale: current.Locale, seoWriteSchema: schema}, expiry, nil
+	return OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: target, typ: current.TypeID, locale: current.Locale, seoWriteSchema: schema}, expiry, nil
 }
 
 // FenceSEOWriteAuthority protects errors produced before a target proof exists.
@@ -95,7 +95,7 @@ func (s *Store) FenceSEOWriteAuthority(ctx context.Context, a OperationAuthority
 		if err != nil {
 			return err
 		}
-		if !AllowsOperation(grant, op) {
+		if !allowsOperationAccess(grant, op) {
 			return ErrForbidden
 		}
 		if !s.now().Before(expiry) {

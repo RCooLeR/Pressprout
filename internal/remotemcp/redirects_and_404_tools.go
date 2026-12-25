@@ -37,7 +37,7 @@ func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant ca
 		return
 	}
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
-	if grant.SiteWide("seo") && modules.On(builtinmodules.Analytics) {
+	if grant.Access.Place(storage.CapSEO, storage.Place{}) && modules.On(builtinmodules.Analytics) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_not_found_report",
 			Description: "Read the site's top 404 Not Found hits along with whether the 404 monitor is enabled. Use this to triage broken links and create redirects.",
@@ -59,7 +59,7 @@ func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant ca
 				return toolFailure("limit must be between 1 and 200."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("seo") || !s.Store.ModuleOn(ctx, builtinmodules.Analytics) {
+			if err != nil || !live.Access.Place(storage.CapSEO, storage.Place{}) || !s.Store.ModuleOn(ctx, builtinmodules.Analytics) {
 				return toolFailure("The 404 report requires a site-wide SEO grant and the analytics module."), nil
 			}
 			setting, err := s.Store.GetAnalyticsSetting(ctx, s.Site)
@@ -79,7 +79,7 @@ func (s *Server) registerNotFoundReport(server toolRegistrar, c caller, grant ca
 }
 
 func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant callerGrant, readonly, writePublic *mcp.ToolAnnotations) {
-	if grant.Has("seo") {
+	if grant.Access.Anywhere(storage.CapSEO) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_article_redirects",
 			Description: "List exact redirect paths pointing to a specific article, along with its version for optimistic updates.",
@@ -99,11 +99,11 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				return toolFailure("Provide content_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.Has("seo") {
+			if err != nil || !live.Access.Anywhere(storage.CapSEO) {
 				return toolFailure("Listing article redirects requires the SEO capability."), nil
 			}
 			status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-			if err != nil || !live.AllowsLocale("seo", status.Locale) {
+			if err != nil || !live.Access.Item(storage.CapSEO, storage.Target{Locale: status.Locale}) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
 			limit := in.Limit
@@ -114,7 +114,7 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
 			locale := ""
-			if !live.SiteWide("seo") {
+			if !live.Access.Place(storage.CapSEO, storage.Place{}) {
 				locale = status.Locale
 			}
 			after := ""
@@ -169,14 +169,14 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 					return toolFailure("Enter a usable local route path."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.Has("seo") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Anywhere(storage.CapSEO) || !live.CanMutatePublic() {
 					return toolFailure("Managing redirects requires an SEO OAuth grant."), nil
 				}
 				status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-				if err != nil || !live.AllowsLocale("seo", status.Locale) {
+				if err != nil || !live.Access.Item(storage.CapSEO, storage.Target{Locale: status.Locale}) {
 					return toolFailure("Article not found or unavailable."), nil
 				}
-				if !live.SiteWide("seo") {
+				if !live.Access.Place(storage.CapSEO, storage.Place{}) {
 					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
 					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
@@ -217,14 +217,14 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 					return toolFailure("Enter a usable local route path."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.Has("seo") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Anywhere(storage.CapSEO) || !live.CanMutatePublic() {
 					return toolFailure("Managing redirects requires an SEO OAuth grant."), nil
 				}
 				status, err := s.Store.ContentStatus(ctx, s.Site, in.ContentID)
-				if err != nil || !live.AllowsLocale("seo", status.Locale) {
+				if err != nil || !live.Access.Item(storage.CapSEO, storage.Target{Locale: status.Locale}) {
 					return toolFailure("Article not found or unavailable."), nil
 				}
-				if !live.SiteWide("seo") {
+				if !live.Access.Place(storage.CapSEO, storage.Place{}) {
 					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
 					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
@@ -241,7 +241,7 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 		}
 	}
 
-	if grant.SiteWide("seo") && grant.CanMutatePublic() {
+	if grant.Access.Place(storage.CapSEO, storage.Place{}) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_prefix_redirect",
 			Description: "Create (expected_version=0) or update a wildcard prefix redirect rule (e.g. /en/old/* -> /en/new/*) on this host. Requires a site-wide SEO OAuth grant.",
@@ -266,7 +266,7 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				return toolFailure("Choose status 301, 302, 307, or 308."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("seo") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Place(storage.CapSEO, storage.Place{}) || !live.CanMutatePublic() {
 				return toolFailure("Prefix redirects require a site-wide SEO OAuth grant."), nil
 			}
 			rule, err := s.Store.SetPatternRedirect(ctx, s.Site, s.HostID, in.ExpectedVersion, storage.PatternRedirect{
@@ -300,7 +300,7 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				return toolFailure("Provide source and expected_version >= 1."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("seo") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Place(storage.CapSEO, storage.Place{}) || !live.CanMutatePublic() {
 				return toolFailure("Prefix redirects require a site-wide SEO OAuth grant."), nil
 			}
 			if err := s.Store.RemovePatternRedirect(ctx, s.Site, s.HostID, in.Source, in.ExpectedVersion); err != nil {

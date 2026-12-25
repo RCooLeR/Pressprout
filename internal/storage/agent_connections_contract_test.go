@@ -391,15 +391,15 @@ func TestAgentRequestContract(t *testing.T) {
 // within its scopes when it manages roles: it can never hand out more, nor
 // the agents capability.
 func TestAgentRoleManagementBound(t *testing.T) {
-	admin := UserGrant{Role: "admin"}
+	admin := (UserGrant{Role: "admin"}).Access()
 	if !manages(admin, "custom:x", capPublish|capAgents) || !manages(admin, "admin", allCapabilities) {
 		t.Fatal("an administrator lost role management")
 	}
-	agent := UserGrant{Role: "admin", scope: capUsers}
+	agent := (UserGrant{Role: "admin"}).Access().narrowCapabilities(capUsers)
 	if manages(agent, "custom:x", capPublish) || manages(agent, "admin", 0) || manages(agent, "custom:x", capAgents) {
 		t.Fatal("an administrator's agent escaped its scopes")
 	}
-	wider := UserGrant{Role: "admin", scope: capUsers | capPublish}
+	wider := (UserGrant{Role: "admin"}).Access().narrowCapabilities(capUsers | capPublish)
 	if !manages(wider, "custom:x", capPublish) || manages(wider, "custom:x", capPublish|capAgents) {
 		t.Fatal("scope bound applied wrongly")
 	}

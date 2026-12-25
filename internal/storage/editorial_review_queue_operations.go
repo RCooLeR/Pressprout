@@ -36,8 +36,8 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	if err != nil {
 		return ReviewQueueAccess{}, expiry, err
 	}
-	acc := grant.Access()
-	if !AllowsOperation(grant, "listEditorialReviews") || in.Locale != "" && !acc.Reach(CapReadDraft).covers(in.Locale) {
+	acc := grant
+	if !allowsOperationAccess(grant, "listEditorialReviews") || in.Locale != "" && !acc.Reach(CapReadDraft).covers(in.Locale) {
 		return ReviewQueueAccess{}, expiry, ErrReviewForbidden
 	}
 	reach := acc.Reach(CapReadDraft)
@@ -52,7 +52,7 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	result.query.SiteID = a.SiteID
 	result.query.ActorID = result.actor
 	result.query.ContentID = uuid.Nil
-	result.Release = OperationRelease{store: s, authority: a, operation: "listEditorialReviews", access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New()}
+	result.Release = OperationRelease{store: s, authority: a, operation: "listEditorialReviews", access: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	return result, expiry, nil
 }
 func (s *Store) PrepareReviewQueue(ctx context.Context, a OperationAuthority) (ReviewQueueAccess, error) {

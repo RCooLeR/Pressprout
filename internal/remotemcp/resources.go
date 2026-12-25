@@ -77,7 +77,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		if theme, err := s.Store.ThemeStatus(ctx, s.Site); err == nil {
 			overview["theme"] = theme
 		}
-		if live.CanReadDraft() || live.SiteWide("settings") {
+		if live.Access.Anywhere(storage.CapReadDraft) || live.Access.Site(storage.CapSettings) {
 			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site, storage.CapReadDraft, storage.CapSettings), uuid.Nil, storage.InventoryPageSize+1); err == nil {
 				items, next := typeResourcePage(types)
 				overview["content_types"] = items
@@ -89,11 +89,11 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		return jsonResource(req.Params.URI, overview)
 	})
 
-	if grant.CanReadDraft() || grant.SiteWide("settings") {
+	if grant.Access.Anywhere(storage.CapReadDraft) || grant.Access.Site(storage.CapSettings) {
 		// 2. pressprout://types — content type list.
 		readTypes := func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.CanReadDraft() && !live.SiteWide("settings")) {
+			if err != nil || (!live.Access.Anywhere(storage.CapReadDraft) && !live.Access.Site(storage.CapSettings)) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			var after uuid.UUID
@@ -127,7 +127,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			MIMEType:    "application/json",
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.CanReadDraft() && !live.SiteWide("settings")) {
+			if err != nil || (!live.Access.Anywhere(storage.CapReadDraft) && !live.Access.Site(storage.CapSettings)) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			raw := strings.TrimPrefix(req.Params.URI, "pressprout://types/")
@@ -144,7 +144,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		})
 	}
 
-	if grant.Has("content") || grant.SiteWide("settings") {
+	if grant.Access.Anywhere(storage.CapContent) || grant.Access.Site(storage.CapSettings) {
 		// 4. pressprout://writing-guides/{locale}
 		server.AddResourceTemplate(&mcp.ResourceTemplate{
 			URITemplate: "pressprout://writing-guides/{locale}",
@@ -158,7 +158,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("settings") && !live.AllowsLocale("content", locale)) {
+			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.Item(storage.CapContent, storage.Target{Locale: locale})) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			guide, err := s.Store.EditorialWritingGuide(ctx, s.Site, locale)
@@ -174,7 +174,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		})
 	}
 
-	if grant.CanReadDraft() {
+	if grant.Access.Anywhere(storage.CapReadDraft) {
 		// 5. pressprout://page-tree
 		server.AddResource(&mcp.Resource{
 			URI:         "pressprout://page-tree",
@@ -183,7 +183,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			MIMEType:    "application/json",
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			tree, err := s.Store.PageTreeAfter(ctx, s.Site, uuid.Nil, uuid.Nil, live.Locale)
@@ -231,7 +231,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 		})
 	}
 
-	if grant.SiteWide("settings") {
+	if grant.Access.Site(storage.CapSettings) {
 		if s.Logs != nil {
 			// 7. pressprout://diagnostics/logs
 			server.AddResource(&mcp.Resource{
@@ -241,7 +241,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 				MIMEType:    "application/json",
 			}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") {
+				if err != nil || !live.Access.Site(storage.CapSettings) {
 					return nil, mcp.ResourceNotFoundError(req.Params.URI)
 				}
 				return jsonResource(req.Params.URI, map[string]any{
@@ -259,7 +259,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			MIMEType:    "application/json",
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return nil, mcp.ResourceNotFoundError(req.Params.URI)
 			}
 			overview, err := s.Store.QueueOverview(ctx, s.Site)

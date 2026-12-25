@@ -38,7 +38,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
 
-	if grant.SiteWide("settings") {
+	if grant.Access.Site(storage.CapSettings) {
 		if s.Logs != nil {
 			server.AddTool(&mcp.Tool{
 				Name:        "list_diagnostic_logs",
@@ -67,7 +67,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("limit must be between 1 and 500."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") {
+				if err != nil || !live.Access.Site(storage.CapSettings) {
 					return toolFailure("Reading diagnostic logs requires a site-wide settings grant."), nil
 				}
 				entries := s.Logs.List(diagnostics.LogFilter{Level: in.Level, Query: in.Query, TraceID: in.TraceID, Limit: in.Limit})
@@ -97,7 +97,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("limit must be between 1 and 200."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") {
+				if err != nil || !live.Access.Site(storage.CapSettings) {
 					return toolFailure("Reading diagnostic traces requires a site-wide settings grant."), nil
 				}
 				return jsonResult(map[string]any{"items": s.Traces.LatestSummaries(s.Site, in.Limit)})
@@ -118,7 +118,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Provide trace_id."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") {
+				if err != nil || !live.Access.Site(storage.CapSettings) {
 					return toolFailure("Reading diagnostic traces requires a site-wide settings grant."), nil
 				}
 				trace, ok := s.Traces.Get(s.Site, in.TraceID)
@@ -137,7 +137,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				Annotations: readonly,
 			}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") {
+				if err != nil || !live.Access.Site(storage.CapSettings) {
 					return toolFailure("Reading cache stats requires a site-wide settings grant."), nil
 				}
 				return jsonResult(s.Cache.CacheStats())
@@ -155,7 +155,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					Annotations: writePublic,
 				}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 					live, err := s.readCallerGrant(ctx, c)
-					if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+					if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 						return toolFailure("Purging cache requires a site-wide settings OAuth grant."), nil
 					}
 					if !live.Direct {
@@ -174,7 +174,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Queue inspection requires a site-wide settings grant."), nil
 			}
 			overview, err := s.Store.QueueOverview(ctx, s.Site)
@@ -213,7 +213,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("limit must be between 1 and 200."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Queue inspection requires a site-wide settings grant."), nil
 			}
 			page, err := s.Store.BackgroundJobsPage(ctx, s.Site, storage.BackgroundJobFilter{
@@ -240,7 +240,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Provide job_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Queue inspection requires a site-wide settings grant."), nil
 			}
 			detail, err := s.Store.GetBackgroundJobDetail(ctx, s.Site, in.JobID)
@@ -266,7 +266,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Provide job_id."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Retrying jobs requires a site-wide settings OAuth grant."), nil
 				}
 				if err := s.Store.RetryBackgroundJob(ctx, s.Site, in.JobID); err != nil {
@@ -295,7 +295,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Provide task_key."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Running scheduled tasks requires a site-wide settings OAuth grant."), nil
 				}
 				job, err := s.Store.TriggerScheduledTaskNow(ctx, s.Site, in.TaskKey)
@@ -321,7 +321,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid webhook page request."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Webhook management requires a site-wide settings grant."), nil
 			}
 			page, err := s.Store.ListWebhooks(ctx, s.Site, after)
@@ -358,7 +358,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Webhook management requires a site-wide settings grant."), nil
 			}
 			items, err := s.Store.ListWebhookDeliveries(ctx, s.Site, in.WebhookID, in.Limit)
@@ -392,7 +392,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Provide name, target_url, and events."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Creating webhooks requires a site-wide settings OAuth grant."), nil
 				}
 				enabled := true
@@ -423,7 +423,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Provide webhook_id."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Testing webhooks requires a site-wide settings OAuth grant."), nil
 				}
 				if _, _, err := s.Store.ReadWebhookWithSecret(ctx, s.Site, in.WebhookID); err != nil {
@@ -445,7 +445,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading mail health requires a site-wide settings grant."), nil
 			}
 			health, err := s.Store.MailHealth(ctx, s.Site)
@@ -484,7 +484,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading mail queue requires a site-wide settings grant."), nil
 			}
 			page, err := s.Store.ListMailLog(ctx, s.Site, storage.MailLogFilter{
@@ -507,7 +507,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid mail template page request."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Listing mail templates requires a site-wide settings grant."), nil
 			}
 			page, err := s.Store.MailTemplates(ctx, s.Site, after)
@@ -563,7 +563,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Use a valid BCP 47 locale."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Reading mail templates requires a site-wide settings grant."), nil
 			}
 			candidates := templates.Candidates(locale)
@@ -631,7 +631,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 					return toolFailure("Mail template validation failed (" + problems[0].Field + ": " + problems[0].Code + ")."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Saving mail templates requires a site-wide settings OAuth grant."), nil
 				}
 				saved, err := s.Store.SaveMailTemplate(ctx, s.Site, live.ActorID, n.Key, locale, *in.ExpectedVersion, text)
@@ -643,7 +643,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 		}
 	}
 
-	if grant.SiteWide("settings") || grant.SiteWide("users") {
+	if grant.Access.Site(storage.CapSettings) || grant.Access.Site(storage.CapUsers) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_audit_log",
 			Description: "Read recent publication and editorial audit log entries (optional action filter and limit up to 500 per page).",
@@ -673,7 +673,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("limit must be between 1 and 500."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("settings") && !live.SiteWide("users")) {
+			if err != nil || (!live.Access.Site(storage.CapSettings) && !live.Access.Site(storage.CapUsers)) {
 				return toolFailure("Audit log access requires a site-wide settings or users grant."), nil
 			}
 			filter, err := s.Store.AuditPeriod(ctx, s.Site, in.Action, in.Start, in.End)
@@ -688,7 +688,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 		})
 	}
 
-	if modules.On(builtinmodules.Downloads) && grant.SiteWide("downloads") {
+	if modules.On(builtinmodules.Downloads) && grant.Access.Site(storage.CapDownloads) {
 		s.registerDownloadEdits(server, c, grant)
 		server.AddTool(&mcp.Tool{
 			Name:        "list_download_packages",
@@ -722,7 +722,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid status filter."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("downloads") || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
 				return toolFailure("Download reports require a site-wide downloads grant."), nil
 			}
 			page, err := s.Store.QueryDownloadPackages(ctx, s.Site, storage.DownloadPackageQuery{
@@ -749,7 +749,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Provide package_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("downloads") || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
 				return toolFailure("Download package inspection requires a site-wide downloads grant."), nil
 			}
 			return s.downloadDetail(ctx, in.PackageID)
@@ -778,7 +778,7 @@ func (s *Server) registerOpsTools(server toolRegistrar, c caller, grant callerGr
 				return toolFailure("Invalid date window: " + err.Error()), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("downloads") || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
+			if err != nil || !live.Access.Site(storage.CapDownloads) || !s.Store.ModuleOn(ctx, builtinmodules.Downloads) {
 				return toolFailure("Download statistics require a site-wide downloads grant."), nil
 			}
 			report, err := s.Store.DownloadPackageStatistics(ctx, s.Site, in.PackageID, from, until)

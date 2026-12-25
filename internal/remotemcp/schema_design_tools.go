@@ -148,7 +148,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 	writePublic := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(true)}
 
-	if grant.SiteWide("settings") {
+	if grant.Access.Site(storage.CapSettings) {
 		server.AddTool(&mcp.Tool{
 			Name:        "export_schema",
 			Description: "Export a content type's complete Pressprout schema definition envelope and current strong ETag. Requires a site-wide settings grant.",
@@ -164,7 +164,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				return toolFailure("Provide type_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("settings") {
+			if err != nil || !live.Access.Site(storage.CapSettings) {
 				return toolFailure("Exporting schemas requires a site-wide settings grant."), nil
 			}
 			current, err := s.Store.TypeSchemaStatus(ctx, s.Site, in.TypeID)
@@ -192,7 +192,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				Annotations: writePublic,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Creating content types requires a site-wide settings OAuth grant."), nil
 				}
 				if !live.Direct {
@@ -216,7 +216,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				Annotations: writePublic,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Updating content type schemas requires a site-wide settings OAuth grant."), nil
 				}
 				if !live.Direct {
@@ -244,7 +244,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 					return toolFailure("Provide type_id, expected_version >= 0, and settings."), nil
 				}
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("settings") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapSettings) || !live.CanMutatePublic() {
 					return toolFailure("Updating content type settings requires a site-wide settings OAuth grant."), nil
 				}
 				if err := storage.ValidateTypeSettings(*in.Settings); err != nil {
@@ -264,7 +264,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 		}
 	}
 
-	if (grant.CanReadDraft() || grant.SiteWide("themes")) && s.Themes != nil {
+	if (grant.Access.Anywhere(storage.CapReadDraft) || grant.Access.Site(storage.CapThemes)) && s.Themes != nil {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_theme_releases",
 			Description: "List installed managed theme releases available to this site.",
@@ -288,7 +288,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.CanReadDraft() && !live.SiteWide("themes")) {
+			if err != nil || (!live.Access.Anywhere(storage.CapReadDraft) && !live.Access.Site(storage.CapThemes)) {
 				return toolFailure("Listing theme releases requires editorial or themes access."), nil
 			}
 			items, next, err := s.Themes.ListForSite(ctx, s.Site, in.After, in.Limit)
@@ -302,7 +302,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 		})
 	}
 
-	if grant.SiteWide("themes") || grant.SiteWide("settings") {
+	if grant.Access.Site(storage.CapThemes) || grant.Access.Site(storage.CapSettings) {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_theme_selection",
 			Description: "Read the site's active theme selection, previous release, and generation.",
@@ -310,7 +310,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 			Annotations: readonly,
 		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.SiteWide("themes") && !live.SiteWide("settings")) {
+			if err != nil || (!live.Access.Site(storage.CapThemes) && !live.Access.Site(storage.CapSettings)) {
 				return toolFailure("Reading theme selection requires a site-wide themes or settings grant."), nil
 			}
 			state, err := s.Store.ThemeStatus(ctx, s.Site)
@@ -321,7 +321,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 		})
 	}
 
-	if grant.SiteWide("themes") && s.Themes != nil {
+	if grant.Access.Site(storage.CapThemes) && s.Themes != nil {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_site_design",
 			Description: "Read the site's current Visual Site Design (colors, typography, header/footer parts, template block order, and active release reference).",
@@ -345,7 +345,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				}{}
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("themes") {
+			if err != nil || !live.Access.Site(storage.CapThemes) {
 				return toolFailure("Reading visual site design requires a site-wide themes grant."), nil
 			}
 			var ref *themes.Reference
@@ -385,7 +385,7 @@ func (s *Server) registerSchemaAndDesignTools(server toolRegistrar, c caller, gr
 				Annotations: writePublic,
 			}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				live, err := s.readCallerGrant(ctx, c)
-				if err != nil || !live.SiteWide("themes") || !live.CanMutatePublic() {
+				if err != nil || !live.Access.Site(storage.CapThemes) || !live.CanMutatePublic() {
 					return toolFailure("Saving visual site design requires a site-wide themes OAuth grant."), nil
 				}
 				if !live.Direct {

@@ -23,7 +23,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 	readonly := &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: new(false)}
 	write := &mcp.ToolAnnotations{ReadOnlyHint: false, OpenWorldHint: new(false)}
 
-	if grant.SiteWide("media") && s.PrivateFilesDir != "" && !grant.PersonalKey {
+	if grant.Access.Place(storage.CapMedia, storage.Place{}) && s.PrivateFilesDir != "" && !grant.PersonalKey {
 		const maxChunk = 128 << 10
 		server.AddTool(&mcp.Tool{
 			Name:        "read_media_file",
@@ -114,7 +114,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.SiteWide("media") && grant.CanMutatePublic() {
+	if grant.Access.Place(storage.CapMedia, storage.Place{}) && grant.CanMutatePublic() {
 		server.AddTool(&mcp.Tool{
 			Name:        "set_media_editorial",
 			Description: "Share a media version with editors (editorial=true) so it can be picked for drafts, or return it to private (editorial=false). Requires a site-wide media grant.",
@@ -132,7 +132,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide version_id and editorial (boolean)."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("media") || !live.CanMutatePublic() {
+			if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) || !live.CanMutatePublic() {
 				return toolFailure("Changing media sharing requires a site-wide media OAuth grant."), nil
 			}
 			if err := s.Store.SetMediaEditorial(ctx, s.Site, in.VersionID, *in.Editorial); err != nil {
@@ -165,7 +165,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 						return toolFailure("Provide version_id and enabled (boolean)."), nil
 					}
 					live, err := s.readCallerGrant(ctx, c)
-					if err != nil || !live.SiteWide("media") || !live.CanMutatePublic() {
+					if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) || !live.CanMutatePublic() {
 						return toolFailure("Managing public image renditions requires a site-wide media OAuth grant."), nil
 					}
 					if *in.Enabled {
@@ -206,7 +206,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		}
 	}
 
-	if grant.CanReadDraft() {
+	if grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_media_version_usage",
 			Description: "List articles referencing a media version in drafts, scheduled revisions, or published pages.",
@@ -228,7 +228,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Provide a valid version_id."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.CanReadDraft() {
+			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading media usage requires draft access."), nil
 			}
 			stage := in.Scope
@@ -249,7 +249,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 			if !valid {
 				return toolFailure("Invalid pagination cursor."), nil
 			}
-			summaries, err := s.Store.EditorialMediaSummaries(ctx, s.Site, []uuid.UUID{in.VersionID}, live.SiteWide("media"))
+			summaries, err := s.Store.EditorialMediaSummaries(ctx, s.Site, []uuid.UUID{in.VersionID}, live.Access.Place(storage.CapMedia, storage.Place{}))
 			if err != nil || len(summaries) != 1 {
 				return toolFailure("Media version not found or not accessible."), nil
 			}
@@ -268,7 +268,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 		})
 	}
 
-	if grant.SiteWide("media") {
+	if grant.Access.Place(storage.CapMedia, storage.Place{}) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_expiring_media_rights",
 			Description: "List media license rights expiring within a UTC [from, to) RFC 3339 interval. Requires a site-wide media grant.",
@@ -292,7 +292,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Invalid tool arguments."), nil
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || !live.SiteWide("media") {
+			if err != nil || !live.Access.Place(storage.CapMedia, storage.Place{}) {
 				return toolFailure("Listing expiring media rights requires a site-wide media grant."), nil
 			}
 			from, err1 := time.Parse(time.RFC3339Nano, in.From)

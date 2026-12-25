@@ -46,7 +46,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if !AllowsOperation(grant, op) {
+	if !allowsOperationAccess(grant, op) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	actor := a.ActorID
@@ -63,10 +63,10 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+	if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 		return ReviewAccess{}, expiry, ErrNotFound
 	}
-	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Access().Item(CapContent, Target{Locale: status.Locale}) || op == "decideEditorialReview" && !grant.Access().Item(CapPublish, Target{Locale: status.Locale}) {
+	if (op == "requestEditorialReview" || op == "listEligibleEditorialReviewers") && !grant.Item(CapContent, Target{Locale: status.Locale}) || op == "decideEditorialReview" && !grant.Item(CapPublish, Target{Locale: status.Locale}) {
 		return ReviewAccess{}, expiry, ErrReviewForbidden
 	}
 	if err = s.lockActiveDraftType(ctx, tx, a.SiteID, status.TypeID); err != nil {
@@ -101,7 +101,7 @@ func (s *Store) lockReviewAccessMode(ctx context.Context, tx *sql.Tx, a Operatio
 	if err != nil {
 		return ReviewAccess{}, expiry, err
 	}
-	release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
+	release := OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: status.TypeID, locale: status.Locale}
 	return ReviewAccess{Release: release, Status: status, owner: owner, actor: actor}, expiry, nil
 }
 func (s *Store) PrepareReviewOperation(ctx context.Context, a OperationAuthority, op string, id uuid.UUID) (ReviewAccess, error) {
@@ -209,7 +209,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if !AllowsOperation(grant, op) {
+		if !allowsOperationAccess(grant, op) {
 			return ErrReviewForbidden
 		}
 		actor := a.ActorID
@@ -220,7 +220,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		if status.Trashed || !grant.Access().Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
+		if status.Trashed || !grant.Item(CapReadDraft, Target{Locale: status.Locale}) || key.id != uuid.Nil && !key.policy.covers(status) {
 			return ErrNotFound
 		}
 		if op == "requestEditorialReview" {
@@ -242,7 +242,7 @@ func (s *Store) writeReviewOperation(ctx context.Context, a OperationAuthority, 
 		if err != nil {
 			return err
 		}
-		release := OperationRelease{store: s, authority: a, operation: op, access: grant.Access(), key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: current.TypeID, locale: current.Locale, committed: true}
+		release := OperationRelease{store: s, authority: a, operation: op, access: grant, key: key, oauth: oauth, correlation: uuid.New(), content: id, typ: current.TypeID, locale: current.Locale, committed: true}
 		result.Access = ReviewAccess{Release: release, Status: current, owner: owner, actor: actor, reviews: []EditorialReview{result.Review}}
 		if op == "requestEditorialReview" {
 			result.Access.requestedReviewer = reviewer
