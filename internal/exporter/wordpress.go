@@ -199,16 +199,30 @@ func lastSegment(slug string) string {
 	return slug
 }
 
+// stripIllegalXML removes code points forbidden by XML 1.0 (control characters
+// other than tab, LF and CR, plus noncharacters U+FFFE and U+FFFF).
+func stripIllegalXML(value string) string {
+	return strings.Map(func(r rune) rune {
+		if r == 0x09 || r == 0x0A || r == 0x0D ||
+			(r >= 0x20 && r <= 0xD7FF) ||
+			(r >= 0xE000 && r <= 0xFFFD) ||
+			(r >= 0x10000 && r <= 0x10FFFF) {
+			return r
+		}
+		return -1
+	}, value)
+}
+
 // text escapes character data and attribute values.
 func text(value string) string {
 	var b strings.Builder
-	_ = xml.EscapeText(&b, []byte(value))
+	_ = xml.EscapeText(&b, []byte(stripIllegalXML(value)))
 	return b.String()
 }
 
 // cdata wraps value in CDATA sections, splitting any "]]>" it contains.
 func cdata(value string) string {
-	return "<![CDATA[" + strings.ReplaceAll(value, "]]>", "]]]]><![CDATA[>") + "]]>"
+	return "<![CDATA[" + strings.ReplaceAll(stripIllegalXML(value), "]]>", "]]]]><![CDATA[>") + "]]>"
 }
 
 // WordPressPreview reports losses using the same revision and public rendition

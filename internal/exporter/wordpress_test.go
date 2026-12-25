@@ -112,3 +112,44 @@ func TestWordPressExportWritesWXRTheImporterReads(t *testing.T) {
 		t.Fatalf("invalid status: %v", err)
 	}
 }
+
+func TestWordPressExportStripsIllegalXMLControlChars(t *testing.T) {
+	published := time.Date(2026, time.November, 2, 10, 0, 0, 0, time.UTC)
+	body := `{"format":"pressprout.blocks","version":1,"excerpt":"Lead\u0007\u000b]]>end","blocks":[` +
+		`{"id":"019ab080-0000-7000-8000-000000000021","type":"core.paragraph","version":1,"attrs":{"text":"Bell\u0007Vertical\u000bForm\u000cUnit\u001fTab\tEnd ]]> ok."}}]}`
+	source := &fakeSource{items: []storage.WordPressExportItem{{
+		ContentID: uuid.New(), TranslationGroupID: uuid.New(), Namespace: "core", TypeKey: "post", Locale: "en", Author: "marta", Revision: 1,
+		Title: "Clean\x07Title\x0bHere", Slug: "clean-title", Body: []byte(body), CreatedAt: published,
+		Published: true, Path: "/clean-title", Visibility: "public", PublishedAt: published, ModifiedAt: published,
+		Terms: []storage.WordPressExportTerm{{Kind: "tag", Label: "Tag\x07Name]]>x", Slug: "tag-name"}},
+	}}}
+	origin, _ := url.Parse("https://garden.example")
+	var out bytes.Buffer
+	err := WordPress(t.Context(), source, &out, WordPressOptions{
+		Query:  storage.WordPressExportQuery{SiteID: uuid.New(), Status: "all"},
+		Origin: *origin, Title: "Garden\x07Site", Now: published,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	document := out.String()
+	for _, bad := range []string{"\x07", "\x0b", "\x0c", "\x1f"} {
+		if strings.Contains(document, bad) {
+			t.Fatalf("exported XML still contains illegal control char %q", bad)
+		}
+	}
+	decoder := xml.NewDecoder(strings.NewReader(document))
+	for {
+		if _, err := decoder.Token(); err == io.EOF {
+			break
+		} else if err != nil {
+			t.Fatalf("exported XML failed strict XML 1.0 decode: %v\n%s", err, document)
+		}
+	}
+	if _, err := importer.InspectWordPress(strings.NewReader(document), nil, nil, ""); err != nil {
+		t.Fatalf("importer rejected sanitized XML export: %v", err)
+	}
+	if !strings.Contains(document, "<title>CleanTitleHere</title>") || !strings.Contains(document, "<![CDATA[TagName]]]]><![CDATA[>x]]>") || !strings.Contains(document, "BellVerticalFormUnitTab\tEnd") {
+		t.Fatalf("expected sanitized text preserving legal whitespace and split CDATA, got:\n%s", document)
+	}
+}
