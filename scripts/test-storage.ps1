@@ -939,10 +939,14 @@ try {
                 continue
             }
             if ($EditorialAuthorityOnly) {
-                if ($EditorialAuthorityPart -ne 'http') { Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required }
+                if ($EditorialAuthorityPart -ne 'http') {
+                    Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestIssuerProofContract -Required
+                }
                 if ($EditorialAuthorityPart -ne 'storage') {
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAuthorityHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorFieldsHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestIssuerProofHTTPContract -Required
                 }
                 continue
             }
@@ -1180,7 +1184,9 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestPersonalKeyMCPToolsHTTPContract -Required
                     # Session-fenced saved-draft storage, private HTTP release and native restore.
                     Invoke-ManagedDatabaseContract storage.test TestEditorialAuthorityContract -RestoredTest TestEditorialAuthorityRestored -Required
+                    Invoke-ManagedDatabaseContract storage.test TestIssuerProofContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestEditorialAuthorityHTTPContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestIssuerProofHTTPContract -Required
                     # Cross-language reader search owns three independent fixtures.
                     Invoke-ManagedDatabaseContract storage.test TestSearchLanguagesContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestSearchLanguagesHTTPContract -Required

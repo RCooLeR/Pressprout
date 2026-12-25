@@ -448,8 +448,10 @@ func (s *Store) ListPreviews(ctx context.Context, siteID uuid.UUID, session [32]
 
 // RevokePreview deletes one grant owned by this session and content item.
 func (s *Store) RevokePreview(ctx context.Context, siteID uuid.UUID, session [32]byte, contentID, id uuid.UUID) error {
-	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM preview_grants
-		WHERE site_id=? AND session_digest=? AND content_id=? AND preview_id=?`),
-		s.id(siteID), session[:], s.id(contentID), s.id(id))
-	return err
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, s.bind(`DELETE FROM preview_grants
+			WHERE site_id=? AND session_digest=? AND content_id=? AND preview_id=?`),
+			s.id(siteID), session[:], s.id(contentID), s.id(id))
+		return err
+	})
 }

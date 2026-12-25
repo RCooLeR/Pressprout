@@ -140,7 +140,9 @@ func validPrivateFileVersion(siteID uuid.UUID, file PrivateFileVersion) bool {
 }
 
 func (s *Store) insertPrivateFileVersion(ctx context.Context, siteID uuid.UUID, file PrivateFileVersion) error {
-	return s.insertFileVersion(ctx, s.db, siteID, file)
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		return s.insertFileVersion(ctx, tx, siteID, file)
+	})
 }
 
 func (s *Store) insertFileVersion(ctx context.Context, db interface {
