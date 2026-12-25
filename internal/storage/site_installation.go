@@ -244,6 +244,9 @@ func (s *Store) createInstalledSite(ctx context.Context, tx *sql.Tx, username, v
 	if err := s.rejectExistingSiteRows(ctx, tx); err != nil {
 		return InstalledSite{}, err
 	}
+	if err := s.insertMainGardenTx(ctx, tx, site.SiteID, site.HostID, adminID, s.now().UTC().Truncate(time.Microsecond)); err != nil {
+		return InstalledSite{}, err
+	}
 	if err := s.createSiteUser(ctx, tx, site.SiteID, adminID, username, verifier, UserGrant{Role: "admin"}, true); err != nil {
 		return InstalledSite{}, err
 	}

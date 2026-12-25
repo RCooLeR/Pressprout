@@ -463,13 +463,17 @@ func (s *Store) applyWordPressSEOFocus(ctx context.Context, tx *sql.Tx, item tra
 }
 
 func (s *Store) ensureImportedGroup(ctx context.Context, tx *sql.Tx, draft CreateDraftInput) error {
-	query := "INSERT INTO translation_groups (translation_group_id,site_id,type_id) VALUES (?,?,?)"
+	gardenID, err := s.resolveWriteGardenTx(ctx, tx, draft.SiteID, draft.GardenID, draft.TypeID)
+	if err != nil {
+		return err
+	}
+	query := "INSERT INTO translation_groups (translation_group_id,site_id,type_id,garden_id) VALUES (?,?,?,?)"
 	if s.engine == PostgreSQL {
 		query += " ON CONFLICT (translation_group_id) DO NOTHING"
 	} else {
 		query += " ON DUPLICATE KEY UPDATE translation_group_id=translation_group_id"
 	}
-	_, err := tx.ExecContext(ctx, s.bind(query), s.id(draft.TranslationGroupID), s.id(draft.SiteID), s.id(draft.TypeID))
+	_, err = tx.ExecContext(ctx, s.bind(query), s.id(draft.TranslationGroupID), s.id(draft.SiteID), s.id(draft.TypeID), s.id(gardenID))
 	return err
 }
 

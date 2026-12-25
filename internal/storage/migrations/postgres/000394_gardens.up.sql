@@ -1,0 +1,21 @@
+CREATE TABLE gardens (
+    site_id UUID NOT NULL,
+    garden_id UUID NOT NULL,
+    garden_key VARCHAR(48) COLLATE pg_catalog."C" NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    main_slot SMALLINT CHECK (main_slot = 1),
+    parent_garden_id UUID,
+    address VARCHAR(48) COLLATE pg_catalog."C" NOT NULL,
+    segments_before_language SMALLINT NOT NULL CHECK (segments_before_language BETWEEN 0 AND 2),
+    state VARCHAR(8) COLLATE pg_catalog."C" NOT NULL CHECK (state IN ('open', 'closed', 'separate')),
+    all_types BOOLEAN NOT NULL DEFAULT TRUE,
+    version BIGINT NOT NULL CHECK (version > 0),
+    updated_by UUID,
+    updated_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (site_id, garden_id),
+    UNIQUE (site_id, garden_key),
+    UNIQUE (site_id, main_slot),
+    FOREIGN KEY (site_id, parent_garden_id) REFERENCES gardens(site_id, garden_id),
+    CHECK (parent_garden_id IS NULL OR parent_garden_id <> garden_id),
+    CHECK (main_slot IS NULL OR (parent_garden_id IS NULL AND address = '' AND state = 'open'))
+);

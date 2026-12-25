@@ -35,6 +35,7 @@ const (
 
 // Target is one article as far as permissions are concerned.
 type Target struct {
+	GardenID        uuid.UUID
 	Locale          string
 	TypeID, OwnerID uuid.UUID
 }
@@ -265,6 +266,7 @@ func (r Reach) Equal(other Reach) bool {
 // Equal reports whether two editorial scopes match identically.
 func (s EditorialScope) Equal(other EditorialScope) bool {
 	return s.SiteID == other.SiteID &&
+		s.GardenID == other.GardenID &&
 		s.ContentID == other.ContentID &&
 		s.TypeID == other.TypeID &&
 		s.Reach.Equal(other.Reach) &&

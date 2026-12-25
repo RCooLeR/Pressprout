@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 393
+const coreSchemaVersion = 418
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -410,6 +410,26 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 			return false, fmt.Errorf("unexpected definition of %s", name)
 		}
 		return true, nil
+	case 393:
+		table, column, expected = "site_permalink_settings", "trailing_slash", "tinyint(1)"
+	case 394:
+		return migrationTableApplied(ctx, db, "gardens", migration.sql)
+	case 395:
+		return migrationTableApplied(ctx, db, "garden_former_addresses", migration.sql)
+	case 396:
+		return migrationTableApplied(ctx, db, "garden_types", migration.sql)
+	case 399:
+		table, column, expected = "translation_groups", "garden_id", "binary(16)"
+	case 402:
+		table, column, expected = "content_items", "garden_id", "binary(16)"
+	case 406:
+		table, column, expected = "page_tree", "garden_id", "binary(16)"
+	case 410:
+		table, column, expected = "content_type_archives", "garden_id", "binary(16)"
+	case 413:
+		table, column, expected = "content_type_archive_redirects", "garden_id", "binary(16)"
+	case 416:
+		table, column, expected = "feed_changes", "garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -423,6 +443,12 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 	}
 	if err != nil {
 		return false, err
+	}
+	if version == 393 {
+		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "1" {
+			return false, fmt.Errorf("unexpected definition of %s.%s; expected BOOLEAN NOT NULL DEFAULT TRUE", table, column)
+		}
+		return true, nil
 	}
 	if version == 370 || version == 374 || version == 381 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || def.String != "0" {
@@ -531,6 +557,13 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_public_videos":                  {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
 	"-- require_no_video_companions":               {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
 	"-- require_no_trailing_slash_or_address_codes": {"site_permalink_settings WRITE, reading_settings READ", "(SELECT 1 FROM site_permalink_settings WHERE trailing_slash UNION ALL SELECT 1 FROM reading_settings WHERE CAST(locales AS CHAR) LIKE '%\"address_code\"%') AS t", "turn trailing slashes off and remove language address codes before downgrading"},
+	"-- require_no_nonmain_gardens":                 {"gardens WRITE", "gardens WHERE main_slot IS NULL OR address <> '' OR state <> 'open'", "remove additional gardens before downgrading"},
+	"-- require_no_garden_former_addresses":         {"garden_former_addresses WRITE", "garden_former_addresses", "remove garden former addresses before downgrading"},
+	"-- require_no_garden_types":                    {"garden_types WRITE", "garden_types", "remove per-garden type limits before downgrading"},
+	"-- require_single_garden_groups":               {"translation_groups WRITE, gardens READ", "translation_groups JOIN gardens ON gardens.site_id = translation_groups.site_id AND gardens.garden_id = translation_groups.garden_id WHERE gardens.main_slot IS NULL", "move or remove non-main garden articles before downgrading"},
+	"-- require_no_subgarden_type_archives":         {"content_type_archives WRITE", "content_type_archives WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive settings before downgrading"},
+	"-- require_no_subgarden_archive_redirects":     {"content_type_archive_redirects WRITE", "content_type_archive_redirects WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive redirects before downgrading"},
+	"-- require_no_subgarden_feed_changes":          {"feed_changes WRITE", "feed_changes WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden feed checkpoints before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

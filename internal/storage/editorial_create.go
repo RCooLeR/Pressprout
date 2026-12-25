@@ -11,8 +11,9 @@ import (
 // EditorialDraftCreation contains native editable data and target type/locale,
 // never a caller-chosen identity, owner, translation group or authority.
 type EditorialDraftCreation struct {
-	TypeID uuid.UUID
-	Locale string
+	GardenID uuid.UUID
+	TypeID   uuid.UUID
+	Locale   string
 	EditorialDraftChange
 }
 
@@ -127,7 +128,7 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		if proof.oauth.grant.id != uuid.Nil {
 			actor = proof.oauth.grant.actor
 		}
-		create := CreateDraftInput{SiteID: a.SiteID, TypeID: in.TypeID, OwnerID: actor, EditorID: actor, AgentName: proof.oauth.grant.client, Locale: locale,
+		create := CreateDraftInput{SiteID: a.SiteID, GardenID: in.GardenID, TypeID: in.TypeID, OwnerID: actor, EditorID: actor, AgentName: proof.oauth.grant.client, Locale: locale,
 			Title: in.Title, Slug: in.Slug, Body: body.json, Values: in.Values, TermIDs: in.TermIDs,
 			FeaturedImageVersionID: in.FeaturedImageVersionID, ModuleOverrides: in.ModuleOverrides,
 			ReferenceScope:        &references,

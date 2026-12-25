@@ -63,6 +63,7 @@ type PublishedCard struct {
 type transition struct {
 	PublicationChange
 	typeID, groupID       uuid.UUID
+	gardenID              uuid.UUID
 	locale, typeKey       string
 	typeNamespace         string
 	generation            int64
@@ -139,9 +140,9 @@ func (s *Store) lockPublicationVersion(ctx context.Context, tx *sql.Tx, change P
 		return t, err
 	}
 	var version int64
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,locale,concurrency_version,publication_generation,draft_revision,trashed,original_published_at
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT translation_group_id,garden_id,locale,concurrency_version,publication_generation,draft_revision,trashed,original_published_at
 		FROM content_items WHERE site_id=? AND content_id=? AND type_id=? FOR UPDATE`), s.id(change.SiteID), s.id(change.ContentID), s.id(t.typeID)).
-		Scan(&t.groupID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed, &t.originalPublishedAt)
+		Scan(&t.groupID, &t.gardenID, &t.locale, &version, &t.generation, &t.draftRevision, &t.trashed, &t.originalPublishedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -256,6 +257,20 @@ func (s *Store) publishLocked(ctx context.Context, tx *sql.Tx, in PublishInput, 
 	if !t.existingSchedule {
 		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, path); err != nil {
 			return err
+		}
+		if err := s.checkGardenAddressClaimTx(ctx, tx, in.SiteID, in.HostID, path); err != nil {
+			return err
+		}
+	}
+	// If in.HostID is registered as a garden on this site, the article must belong to it.
+	if t.gardenID != uuid.Nil && t.gardenID != in.HostID {
+		var hostIsGarden bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM gardens WHERE site_id=? AND garden_id=?)`),
+			s.id(in.SiteID), s.id(in.HostID)).Scan(&hostIsGarden); err != nil {
+			return err
+		}
+		if hostIsGarden {
+			return fmt.Errorf("%w: article belongs to another garden; move it before publishing here", ErrConflict)
 		}
 	}
 	if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, path); err != nil {
@@ -465,7 +480,7 @@ func (s *Store) claimRoute(ctx context.Context, tx *sql.Tx, item PublishedItem) 
 	case errors.Is(err, sql.ErrNoRows):
 		// A content type's archive at /{locale}/{slug} keeps its address.
 		var claimed bool
-		claimed, err = s.archiveClaimsPath(ctx, tx, item.SiteID, item.Path)
+		claimed, err = s.archiveClaimsPathForHost(ctx, tx, item.SiteID, item.HostID, item.Path)
 		if err != nil {
 			return err
 		}
@@ -578,7 +593,7 @@ func (s *Store) restoreRetainedRoutes(ctx context.Context, tx *sql.Tx, item Publ
 		if r.path == item.Path {
 			continue
 		}
-		claimed, err := s.archiveClaimsPath(ctx, tx, item.SiteID, r.path)
+		claimed, err := s.archiveClaimsPathForHost(ctx, tx, item.SiteID, item.HostID, r.path)
 		if err != nil {
 			return err
 		}

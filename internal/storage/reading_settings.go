@@ -133,6 +133,12 @@ func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host
 	if err := stripReactivatedFormerCodes(input).validate(); err != nil {
 		return ReadingSettings{}, err
 	}
+	if _, err := s.ensureMainGardenTx(ctx, tx, site, host); err != nil {
+		return ReadingSettings{}, err
+	}
+	if err := s.checkLanguageCollidesWithGardensTx(ctx, tx, site, input); err != nil {
+		return ReadingSettings{}, err
+	}
 	homepages := make([]HomepageLocale, len(input.Locales))
 	for i, entry := range input.Locales {
 		homepages[i] = HomepageLocale{
