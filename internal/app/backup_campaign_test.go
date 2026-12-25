@@ -23,7 +23,7 @@ func prepareCampaignBackup(t *testing.T, source *storage.Store, engine storage.E
 	}
 	publisher, err := access.New(source).CreateUser(ctx, site, "restored-campaign-publisher", uuid.NewString(), access.Publisher, "", false)
 	check(err)
-	scope := storage.EditorialScope{SiteID: site}
+	scope := storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}
 	create := func(locale, title, slug string) storage.Snapshot {
 		t.Helper()
 		draft, err := source.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: kind, OwnerID: editor, EditorID: editor,

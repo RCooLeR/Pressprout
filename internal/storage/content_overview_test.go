@@ -32,7 +32,7 @@ func TestContentOverviewContract(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	everything := EditorialScope{SiteID: contractSite}
+	everything := EditorialScope{SiteID: contractSite, Reach: EverythingReach()}
 	if counts, err := store.ContentCounts(ctx, everything, admin, true); err != nil || len(counts.Types) != 0 ||
 		len(counts.Locales) != 0 || counts.MissingTranslations != nil {
 		t.Fatalf("empty site: %+v, %v", counts, err)
@@ -116,7 +116,7 @@ func TestContentOverviewContract(t *testing.T) {
 	}
 
 	// A language grant counts its own locale and never reports translations.
-	ukrainian := EditorialScope{SiteID: contractSite, Locale: "uk"}
+	ukrainian := EditorialScope{SiteID: contractSite, Reach: LocaleReach("uk")}
 	scoped, err := store.ContentCounts(ctx, ukrainian, editor, true)
 	if err != nil {
 		t.Fatal(err)
@@ -126,11 +126,11 @@ func TestContentOverviewContract(t *testing.T) {
 		t.Fatalf("Ukrainian grant: %+v", scoped)
 	}
 	// A single-article grant sees that article only.
-	single, err := store.ContentCounts(ctx, EditorialScope{SiteID: contractSite, ContentID: about.ContentID}, admin, true)
+	single, err := store.ContentCounts(ctx, EditorialScope{SiteID: contractSite, Reach: EverythingReach(), ContentID: about.ContentID}, admin, true)
 	if err != nil || len(single.Types) != 1 || single.Types[0].Key != "page" || single.Types[0].Counts.All != 1 || single.MissingTranslations != nil {
 		t.Fatalf("article grant: %+v, %v", single, err)
 	}
-	if _, err = store.ContentCounts(ctx, EditorialScope{SiteID: contractSite, TypeKey: "post"}, admin, false); !errors.Is(err, ErrInvalid) {
+	if _, err = store.ContentCounts(ctx, EditorialScope{SiteID: contractSite, Reach: EverythingReach(), TypeKey: "post"}, admin, false); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("type-scoped counts: %v", err)
 	}
 

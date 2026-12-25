@@ -86,7 +86,7 @@ func (s *Store) expandSections(ctx context.Context, q rowQueryer, sel sectionRea
 
 func sectionPermission(scope *EditorialScope, site uuid.UUID, locale string) func(uuid.UUID) bool {
 	return func(id uuid.UUID) bool {
-		return scope == nil || (scope.SiteID == site && (scope.Locale == "" || scope.Locale == locale) &&
+		return scope == nil || (scope.SiteID == site && scope.effectiveReach().covers(locale) &&
 			(scope.ContentID == uuid.Nil || scope.ContentID == id))
 	}
 }
@@ -206,7 +206,7 @@ func (s *Store) EditorialSections(ctx context.Context, scope EditorialScope, loc
 		return nil, ErrInvalid
 	}
 	result := make([]SectionChoice, 0, limit)
-	if scope.Locale != "" && scope.Locale != locale {
+	if !scope.effectiveReach().covers(locale) {
 		return result, nil
 	}
 	query := `SELECT i.content_id,a.revision,a.title,i.locale,

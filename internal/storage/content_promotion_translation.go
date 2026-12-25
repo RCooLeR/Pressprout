@@ -441,8 +441,8 @@ func (s *Store) preparePromotionTranslationSeed(ctx context.Context, tx *sql.Tx,
 	if err != nil {
 		return nil, err
 	}
-	scope := EditorialScope{SiteID: in.SiteID, Locale: grant.Locale}
-	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Allows("media", ""), values: values, inlineImages: body.images}); err != nil {
+	scope := EditorialScope{SiteID: in.SiteID, Reach: grant.Access().Reach(CapContent)}
+	if err := s.prepareDraftReferences(ctx, tx, draftReferenceWrite{site: in.SiteID, typeID: work.target.TypeID, content: work.item.ContentID, locale: work.target.Locale, scope: &scope, allowPrivateMedia: grant.Access().Place(CapMedia, Place{}), values: values, inlineImages: body.images}); err != nil {
 		if errors.Is(err, ErrArticleReferenceUnavailable) || errors.Is(err, ErrMediaReferenceUnavailable) {
 			work.item.Conflicts = append(work.item.Conflicts, "translation_seed_reference_unavailable")
 			return nil, nil

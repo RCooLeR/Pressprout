@@ -16,7 +16,7 @@ func TestEditorialCampaignContract(t *testing.T) {
 	now := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
 	store.now = func() time.Time { return now }
 	site, host, kind := uuid.New(), uuid.New(), uuid.New()
-	scope := EditorialScope{SiteID: site}
+	scope := EditorialScope{SiteID: site, Reach: EverythingReach()}
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -112,7 +112,7 @@ func TestEditorialCampaignContract(t *testing.T) {
 		}
 	}
 	noSchedules()
-	for _, narrower := range []EditorialScope{{SiteID: site, Locale: "en"}, {SiteID: site, ContentID: launch.ContentID}, {SiteID: uuid.New()}} {
+	for _, narrower := range []EditorialScope{{SiteID: site, Reach: LocaleReach("en")}, {SiteID: site, Reach: EverythingReach(), ContentID: launch.ContentID}, {SiteID: uuid.New(), Reach: EverythingReach()}} {
 		items, err := store.EditorialCampaigns(ctx, narrower, uuid.Nil, 20)
 		check(err)
 		if len(items) != 0 {

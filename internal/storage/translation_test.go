@@ -192,7 +192,7 @@ func TestTranslationContract(t *testing.T) {
 		Body: stable.Body, Values: stable.Values}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("draft accepted an invalid layout key: %v", err)
 	}
-	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()},
 		ContentID: old.ContentID, EditorID: contractActor, Revision: old.Revision, ExpectedVersion: stable.Version})
 	if err != nil || restored.LayoutKey != old.LayoutKey || restored.Revision != stable.Revision+1 {
 		t.Fatalf("restore did not copy the retained layout: %+v, %v", restored, err)
@@ -201,7 +201,7 @@ func TestTranslationContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scope := EditorialScope{SiteID: contractSite}
+	scope := EditorialScope{SiteID: contractSite, Reach: EverythingReach()}
 	if _, err := store.SaveDraft(ctx, SaveDraftInput{ContentID: old.ContentID, TypeID: contractType, EditorID: contractActor,
 		ExpectedVersion: trashed.Version, Title: restored.Title, Slug: restored.Slug, Body: restored.Body,
 		Values: restored.Values}); !errors.Is(err, ErrNotFound) {

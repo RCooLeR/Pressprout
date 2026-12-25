@@ -42,7 +42,7 @@ func (a *API) articleSummaries(w http.ResponseWriter, r *http.Request, p access.
 		problem(w, http.StatusBadRequest, "article-summary-ids", "Provide between 1 and 100 comma-separated article IDs.")
 		return
 	}
-	items, err := a.store.EditorialArticleSummaries(r.Context(), scope(p), ids)
+	items, err := a.store.EditorialArticleSummaries(r.Context(), scope(p, access.ReadDraft), ids)
 	if err != nil {
 		failure(w, err)
 		return

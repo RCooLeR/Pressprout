@@ -47,7 +47,7 @@ func TestNativeContentLibraryQueryAndScope(t *testing.T) {
 				t.Fatal("native query status changed", status, tc.status)
 			}
 			if status == 200 {
-				scope := storage.ContentCollection{Scope: storage.EditorialScope{SiteID: uuid.New(), Locale: "en"}}
+				scope := storage.ContentCollection{Scope: storage.EditorialScope{SiteID: uuid.New(), Reach: storage.LocaleReach("en")}}
 				if _, visible := applyScope(scope, q.FiltersQuery); visible {
 					t.Fatal("locale filter widened owner scope")
 				}

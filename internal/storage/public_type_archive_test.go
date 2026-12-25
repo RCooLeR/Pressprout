@@ -60,7 +60,7 @@ func TestPublicArchiveChoiceContract(t *testing.T) {
 	check(store.SetFeaturedRendition(ctx, contractSite, cover, &FeaturedRendition{
 		Checksum: strings.Repeat("a", 64), Size: 32, Width: 64, Height: 48, MediaType: "image/jpeg",
 	}))
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	values := func(animal, state string) []FieldValue {
 		return []FieldValue{
 			{ID: uuid.New(), FieldID: species.ID, State: "scalar", Kind: "text", Text: &animal},

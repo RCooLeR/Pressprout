@@ -45,35 +45,35 @@ const (
 // Capability is an area of the site a role may work in. Each holds its whole
 // area: content (every field of every type), SEO, publishing, media, menus,
 // taxonomy, discussion, forms, themes, analytics, downloads, users and settings.
-type Capability string
+type Capability = storage.Capability
 
 const (
-	Content    Capability = "content"
-	SEO        Capability = "seo"
-	Publish    Capability = "publish"
-	Media      Capability = "media"
-	Menus      Capability = "menus"
-	Taxonomy   Capability = "taxonomy"
-	Discussion Capability = "discussion"
-	Forms      Capability = "forms"
-	Themes     Capability = "themes"
-	Analytics  Capability = "analytics"
-	Downloads  Capability = "downloads"
-	Users      Capability = "users"
-	Settings   Capability = "settings"
+	Content    Capability = storage.CapContent
+	SEO        Capability = storage.CapSEO
+	Publish    Capability = storage.CapPublish
+	Media      Capability = storage.CapMedia
+	Menus      Capability = storage.CapMenus
+	Taxonomy   Capability = storage.CapTaxonomy
+	Discussion Capability = storage.CapDiscussion
+	Forms      Capability = storage.CapForms
+	Themes     Capability = storage.CapThemes
+	Analytics  Capability = storage.CapAnalytics
+	Downloads  Capability = storage.CapDownloads
+	Users      Capability = storage.CapUsers
+	Settings   Capability = storage.CapSettings
 	// Agents lets the user connect an AI agent over remote MCP. It is not an
 	// area and works inside the grant's language like the editorial areas.
-	Agents Capability = "agents"
+	Agents Capability = storage.CapAgents
 	// AdminBar lets a signed-in user see the public frontend admin bar.
-	AdminBar Capability = "admin_bar"
+	AdminBar Capability = storage.CapAdminBar
 	// DebugBar lets a signed-in user enable the in-page debug bar and inspect
 	// request diagnostics and warning/error logs.
-	DebugBar Capability = "debug_bar"
+	DebugBar Capability = storage.CapDebugBar
 
 	// ReadDraft and Preview come with Content, SEO or Publish; no role holds
 	// them on their own.
-	ReadDraft Capability = "content.read_draft"
-	Preview   Capability = "content.preview"
+	ReadDraft Capability = storage.CapReadDraft
+	Preview   Capability = storage.CapPreview
 )
 
 // Principal identifies the account and its current grant on one site.
@@ -83,6 +83,7 @@ type Principal struct {
 	Role           Role
 	Locale         string
 	Capabilities   storage.RoleCapabilities
+	Access         storage.Access
 }
 
 // Allows reports whether this principal's grant authorizes an operation in
@@ -299,8 +300,12 @@ func (s *Service) Authenticate(ctx context.Context, siteID uuid.UUID, token stri
 	if err != nil {
 		return Principal{}, err
 	}
+	var acc storage.Access
+	if user.UserID != uuid.Nil && user.SiteID != uuid.Nil {
+		acc = (storage.UserGrant{Role: user.Role, Locale: user.Locale, Capabilities: user.Capabilities}).Access()
+	}
 	return Principal{UserID: user.UserID, SiteID: user.SiteID, Username: user.Username,
-		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities}, nil
+		Role: Role(user.Role), Locale: user.Locale, Capabilities: user.Capabilities, Access: acc}, nil
 }
 
 // Revoke invalidates a bearer session, also for a desk sign-out. Agent

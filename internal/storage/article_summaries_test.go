@@ -48,10 +48,10 @@ func TestArticleSummariesContract(t *testing.T) {
 		scope EditorialScope
 		want  []ArticleSummary
 	}{
-		{"site-wide", EditorialScope{SiteID: site}, []ArticleSummary{wantEn, wantUK}},
-		{"locale", EditorialScope{SiteID: site, Locale: "en"}, []ArticleSummary{wantEn}},
-		{"item", EditorialScope{SiteID: site, ContentID: uk.ContentID}, []ArticleSummary{wantUK}},
-		{"mismatched item and locale", EditorialScope{SiteID: site, ContentID: uk.ContentID, Locale: "en"}, []ArticleSummary{}},
+		{"site-wide", EditorialScope{SiteID: site, Reach: EverythingReach()}, []ArticleSummary{wantEn, wantUK}},
+		{"locale", EditorialScope{SiteID: site, Reach: LocaleReach("en")}, []ArticleSummary{wantEn}},
+		{"item", EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: uk.ContentID}, []ArticleSummary{wantUK}},
+		{"mismatched item and locale", EditorialScope{SiteID: site, ContentID: uk.ContentID, Reach: LocaleReach("en")}, []ArticleSummary{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := store.EditorialArticleSummaries(ctx, tc.scope, ids)
@@ -75,7 +75,7 @@ func TestArticleSummariesContract(t *testing.T) {
 		}
 		slices.SortFunc(request, func(a, b uuid.UUID) int { return bytes.Compare(b[:], a[:]) })
 		slices.SortFunc(want, func(a, b ArticleSummary) int { return bytes.Compare(a.ContentID[:], b.ContentID[:]) })
-		scope := EditorialScope{SiteID: site}
+		scope := EditorialScope{SiteID: site, Reach: EverythingReach()}
 		got, err := store.EditorialArticleSummaries(ctx, scope, request)
 		if err != nil || !slices.Equal(got, want) {
 			t.Fatalf("bulk lookup returned %d labels in unexpected order, want %d: %v", len(got), len(want), err)

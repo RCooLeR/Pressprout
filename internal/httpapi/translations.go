@@ -19,14 +19,14 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 		if !ok {
 			return
 		}
-		items, err := a.store.EditorialTranslations(ctx, scope(p), source.ContentID, after, limit+1)
+		items, err := a.store.EditorialTranslations(ctx, scope(p, access.ReadDraft), source.ContentID, after, limit+1)
 		if err != nil {
 			failure(w, err)
 			return
 		}
 		page := map[string]any{}
 		if after == uuid.Nil {
-			tags, err := a.store.TrashedTranslationLocales(ctx, scope(p), source.ContentID)
+			tags, err := a.store.TrashedTranslationLocales(ctx, scope(p, access.ReadDraft), source.ContentID)
 			if err != nil {
 				failure(w, err)
 				return
@@ -65,7 +65,7 @@ func (a *API) translations(w http.ResponseWriter, r *http.Request, p access.Prin
 	}
 	// An edition may copy fields from a draft. Both source read access and
 	// destination create access must be established before storage sees it.
-	referenceScope := scope(p)
+	referenceScope := scope(p, access.ReadDraft)
 	snap, err := a.store.CreateTranslationDraft(ctx, storage.TranslationDraftInput{
 		SiteID: a.siteID, SourceContentID: source.ContentID, SourceRevision: input.SourceRevision,
 		ExpectedSourceVersion: source.Version, OwnerID: p.UserID, EditorID: p.UserID, Locale: locale,

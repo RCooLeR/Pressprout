@@ -114,7 +114,7 @@ func TestTrashContract(t *testing.T) {
 	if p, err := other.PublicationSchedule(ctx, contractSite, draft.ContentID); err != nil || p.State != "canceled" || p.Generation != schedule.Generation+1 {
 		t.Fatalf("trash did not cancel its schedule: %+v %v", p, err)
 	}
-	scope := EditorialScope{SiteID: contractSite, Locale: "en", ContentID: draft.ContentID}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en"), ContentID: draft.ContentID}
 	if items, err := other.EditorialList(ctx, scope, uuid.Nil, 1); err != nil || len(items) != 0 {
 		t.Fatalf("active list disclosed trashed content: %+v %v", items, err)
 	}

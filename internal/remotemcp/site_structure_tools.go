@@ -88,7 +88,7 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if limit < 1 || limit > 100 {
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
-			items, err := s.Store.EditorialSections(ctx, live.EditorialScope(s.Site), in.Locale, in.After, limit+1)
+			items, err := s.Store.EditorialSections(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), in.Locale, in.After, limit+1)
 			if err != nil {
 				return toolFailure("Could not list reusable sections."), nil
 			}

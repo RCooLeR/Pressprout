@@ -132,7 +132,7 @@ func TestEditorialAIComposeHTTPContract(t *testing.T) {
 		t.Fatalf("unexpected compose provider input: %+v", captured)
 	}
 	request(http.MethodPost, path, authorCookie, input, 200)
-	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: site}, uuid.Nil, 100)
+	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, uuid.Nil, 100)
 	must(err)
 	if len(items) != 0 {
 		t.Fatal("composition requests created or published content")

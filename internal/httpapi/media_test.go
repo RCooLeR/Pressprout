@@ -14,8 +14,8 @@ import (
 
 func TestMediaSelectionRequests(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	editor := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Editor, Locale: "uk"}
-	admin := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Admin}
+	editor := testPrincipal(a.siteID, uuid.New(), access.Editor, "uk")
+	admin := testPrincipal(a.siteID, uuid.New(), access.Admin, "")
 	for _, tc := range []struct {
 		query string
 		call  authenticated
@@ -99,7 +99,7 @@ func TestFeaturedRenditionApprovalRequiresMedia(t *testing.T) {
 		req.SetPathValue("id", uuid.NewString())
 		req.Header.Set("Content-Type", "application/json")
 		res := httptest.NewRecorder()
-		a.setFeaturedRendition(res, req, access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: tc.role})
+		a.setFeaturedRendition(res, req, testPrincipal(a.siteID, uuid.New(), tc.role, ""))
 		if res.Code != tc.status {
 			t.Errorf("role %s body %s: got %d, want %d", tc.role, tc.body, res.Code, tc.status)
 		}

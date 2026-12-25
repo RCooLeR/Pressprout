@@ -14,7 +14,7 @@ import (
 
 func TestPageTreeOutsideFilters(t *testing.T) {
 	api := &API{siteID: uuid.New(), store: &storage.Store{}}
-	reader := access.Principal{SiteID: api.siteID, UserID: uuid.New(), Role: access.Translator, Locale: "uk"}
+	reader := testPrincipal(api.siteID, uuid.New(), access.Translator, "uk")
 	id := uuid.NewString()
 	for _, key := range []string{"outside_type_id", "outside_after"} {
 		for _, value := range []string{"", "bad", uuid.Nil.String(), id + "&" + key + "=" + id} {
@@ -42,13 +42,13 @@ func TestPageTreeRights(t *testing.T) {
 		body      string
 		want      int
 	}{
-		{"translator moves", access.Principal{SiteID: site, UserID: user, Role: access.Translator, Locale: "uk"}, http.MethodPut, api.placePageTreeNode, `{}`, http.StatusForbidden},
-		{"translator removes", access.Principal{SiteID: site, UserID: user, Role: access.Translator, Locale: "uk"}, http.MethodDelete, api.removePageTreeNode, ``, http.StatusForbidden},
-		{"publisher moves", access.Principal{SiteID: site, UserID: user, Role: access.Publisher}, http.MethodPut, api.placePageTreeNode, `{}`, http.StatusForbidden},
-		{"publisher creates", access.Principal{SiteID: site, UserID: user, Role: access.Publisher}, http.MethodPost, api.createSiteSection, `{}`, http.StatusForbidden},
-		{"editor binds a menu", access.Principal{SiteID: site, UserID: user, Role: access.Editor}, http.MethodPost, api.createSiteSection,
+		{"translator moves", testPrincipal(site, user, access.Translator, "uk"), http.MethodPut, api.placePageTreeNode, `{}`, http.StatusForbidden},
+		{"translator removes", testPrincipal(site, user, access.Translator, "uk"), http.MethodDelete, api.removePageTreeNode, ``, http.StatusForbidden},
+		{"publisher moves", testPrincipal(site, user, access.Publisher, ""), http.MethodPut, api.placePageTreeNode, `{}`, http.StatusForbidden},
+		{"publisher creates", testPrincipal(site, user, access.Publisher, ""), http.MethodPost, api.createSiteSection, `{}`, http.StatusForbidden},
+		{"editor binds a menu", testPrincipal(site, user, access.Editor, ""), http.MethodPost, api.createSiteSection,
 			`{"key":"hcr","root_group_id":"` + group + `","navigation":"menu","menu_key":"hcr-nav"}`, http.StatusForbidden},
-		{"no editorial access", access.Principal{SiteID: site, UserID: user, Role: "custom:menus-only", Capabilities: 1 << 4}, http.MethodGet, api.pageTree, ``, http.StatusForbidden},
+		{"no editorial access", testPrincipal(site, user, "custom:menus-only", "", 1 << 4), http.MethodGet, api.pageTree, ``, http.StatusForbidden},
 	}
 	for _, tc := range refused {
 		req := httptest.NewRequest(tc.method, "/api/v1/page-tree/"+group, strings.NewReader(tc.body))

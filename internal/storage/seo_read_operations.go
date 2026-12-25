@@ -38,17 +38,18 @@ func (s *Store) lockSEORead(ctx context.Context, tx *sql.Tx, a OperationAuthorit
 	if !AllowsOperation(grant, op) {
 		return SEOReadAccess{}, time.Time{}, ErrForbidden
 	}
-	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, ActorID: a.ActorID}
+	acc := grant.Access()
+	need := CapSEO
+	if op == "getArticleSEOFocus" {
+		need = CapReadDraft
+	}
+	reach := acc.Reach(need)
+	if key.id != uuid.Nil {
+		reach = reach.Narrow(key.policy.locale)
+	}
+	result := SEOReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, ActorID: a.ActorID, Empty: reach.Empty()}
 	if a.Kind == EditorialOAuth {
 		result.ActorID = oauth.grant.actor
-	}
-	if key.id != uuid.Nil {
-		if key.policy.locale != "" {
-			if result.Scope.Locale != "" && result.Scope.Locale != key.policy.locale {
-				result.Empty = true
-			}
-			result.Scope.Locale = key.policy.locale
-		}
 	}
 	result.Release = OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if op == "getArticleSEOFocus" {

@@ -49,7 +49,7 @@ func TestPasswordArticlePresentationContract(t *testing.T) {
 	foreignSite := uuid.New()
 	foreign := registerEditorialTestMedia(t, ctx, store, foreignSite, uuid.Nil, "foreign image fixture", "image/jpeg")
 	check(store.SetInlineRendition(ctx, foreignSite, foreign.ID, &rendition))
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	section := func(title string, image uuid.UUID, approve bool) Snapshot {
 		t.Helper()
 		created, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: SectionTypeID(contractSite),

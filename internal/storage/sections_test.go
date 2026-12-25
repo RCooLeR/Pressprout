@@ -93,12 +93,12 @@ func TestPinnedSectionsContract(t *testing.T) {
 	if _, err := s.Publish(ctx, publish); err != nil {
 		t.Fatal(err)
 	}
-	query := ReferenceUsageQuery{Scope: EditorialScope{SiteID: site, Locale: "en"}, Kind: "article", Stage: "public", TargetID: fragment.ContentID, Limit: 10}
+	query := ReferenceUsageQuery{Scope: EditorialScope{SiteID: site, Reach: LocaleReach("en")}, Kind: "article", Stage: "public", TargetID: fragment.ContentID, Limit: 10}
 	uses, err := s.ReferenceUsage(ctx, query)
 	if err != nil || len(uses) != 1 || uses[0].TargetRevision != 1 || uses[0].ContentID != first.ContentID {
 		t.Fatalf("usage did not identify a frozen section revision: %+v %v", uses, err)
 	}
-	copy, err := s.CopyReusableSection(ctx, EditorialScope{SiteID: site}, "en", content.SectionPin{SectionID: fragment.ContentID, Revision: 1})
+	copy, err := s.CopyReusableSection(ctx, EditorialScope{SiteID: site, Reach: EverythingReach()}, "en", content.SectionPin{SectionID: fragment.ContentID, Revision: 1})
 	if err != nil || bytes.Equal(copy, fragment.Body) || !bytes.Contains(copy, []byte("Previously approved fragment")) {
 		t.Fatalf("copied section did not rekey its editable blocks: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestPinnedSectionsContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	choices, err := s.EditorialSections(ctx, EditorialScope{SiteID: site, ContentID: fragment.ContentID}, "en", uuid.Nil, 1)
+	choices, err := s.EditorialSections(ctx, EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: fragment.ContentID}, "en", uuid.Nil, 1)
 	if err != nil || len(choices) != 1 || choices[0].Approved || choices[0].Revision != 2 || choices[0].LatestApproved == nil ||
 		choices[0].LatestApproved.Revision != 1 || choices[0].LatestApproved.Title != fragment.Title {
 		t.Fatalf("section choices after draft edit: %+v %v", choices, err)
@@ -244,7 +244,7 @@ func TestPinnedSectionsContract(t *testing.T) {
 				for _, snap := range []Snapshot{page, wrapper} {
 					status, err := s.ContentStatus(ctx, site, snap.ContentID)
 					check(err)
-					_, err = s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site}, ContentID: snap.ContentID, EditorID: actor, Revision: 1, ExpectedVersion: status.Version})
+					_, err = s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site, Reach: EverythingReach()}, ContentID: snap.ContentID, EditorID: actor, Revision: 1, ExpectedVersion: status.Version})
 					check(err)
 				}
 			}
@@ -363,7 +363,7 @@ func testPinnedSectionImages(t *testing.T, ctx context.Context, s *Store, engine
 		create(articleType, "Rebuild filler", imageBlock(uuid.New(), old.ID))
 	}
 	check(s.RestartReferenceUsageRebuild(ctx, site))
-	scope := EditorialScope{SiteID: site, Locale: "en"}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("en")}
 	query := ReferenceUsageQuery{Scope: scope, Kind: "media", Stage: "public", TargetID: old.ID, Limit: 10}
 	if _, err := s.ReferenceUsage(ctx, query); !errors.Is(err, ErrReferenceUsageRebuilding) {
 		t.Fatalf("restart did not queue an inherited image rebuild: %v", err)

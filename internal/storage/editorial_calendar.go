@@ -121,7 +121,8 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		}
 	}
 	items := make([]EditorialCalendarItem, 0, q.Limit)
-	if len(intervals) == 0 {
+	reach := q.Scope.effectiveReach()
+	if len(intervals) == 0 || reach.Empty() {
 		return items, nil
 	}
 	page := "SELECT s.schedule_id,s.due_at AS event_at,0 AS projected FROM publication_schedules s WHERE s.site_id=? AND s.state=? AND ("
@@ -132,9 +133,9 @@ func (s *Store) EditorialCalendar(ctx context.Context, q EditorialCalendarQuery)
 		args = append(args, span.from.UTC(), span.until.UTC())
 	}
 	page += strings.Join(ranges, " OR ") + ")"
-	if q.Scope.Locale != "" {
-		page += " AND s.locale=?"
-		args = append(args, q.Scope.Locale)
+	if clause, reachArgs := reach.where("s"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if q.Scope.ContentID != uuid.Nil {
 		page += " AND s.content_id=?"

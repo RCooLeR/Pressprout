@@ -19,7 +19,7 @@ func TestTaxonomyTranslationsRequireSiteWideOperator(t *testing.T) {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(method, "/", nil)
 			r.SetPathValue("id", uuid.NewString())
-			api.taxonomyTranslations(w, r, access.Principal{SiteID: site, UserID: uuid.New(), Role: role, Locale: "en"})
+			api.taxonomyTranslations(w, r, testPrincipal(site, uuid.New(), role, "en"))
 			if w.Code != http.StatusForbidden {
 				t.Fatalf("locale-scoped %s %s returned %d", role, method, w.Code)
 			}
@@ -30,7 +30,7 @@ func TestTaxonomyTranslationsRequireSiteWideOperator(t *testing.T) {
 func TestTaxonomyTranslationsRejectMalformedInput(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for _, query := range []string{"after=", "after=EN", "after=en-us", "after=bad_locale", "after=%zz",
 		"after=en&after=uk", "limit=", "limit=0", "limit=101", "limit=1&limit=1", "locale=en"} {
 		w := httptest.NewRecorder()
@@ -71,7 +71,7 @@ func TestTaxonomyAliasesRequireSiteWideTaxonomy(t *testing.T) {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(method, "/?locale=en&slug=historical", nil)
 			r.SetPathValue("id", uuid.NewString())
-			api.taxonomyAliases(w, r, access.Principal{SiteID: site, UserID: uuid.New(), Role: tc.role, Locale: tc.locale})
+			api.taxonomyAliases(w, r, testPrincipal(site, uuid.New(), tc.role, tc.locale))
 			if w.Code != http.StatusForbidden {
 				t.Fatalf("scoped %s %s returned %d", tc.role, method, w.Code)
 			}
@@ -82,7 +82,7 @@ func TestTaxonomyAliasesRequireSiteWideTaxonomy(t *testing.T) {
 func TestTaxonomyAliasesRejectMalformedQueries(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for method, queries := range map[string][]string{
 		http.MethodGet: {
 			"", "locale=bad_locale", "locale=en&locale=uk", "locale=en&after=", "locale=en&after=%2F",
@@ -108,8 +108,8 @@ func TestTaxonomyTermDeletionRequiresSiteWideTaxonomy(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
 	for _, principal := range []access.Principal{
-		{SiteID: site, UserID: uuid.New(), Role: access.Publisher},
-		{SiteID: site, UserID: uuid.New(), Role: access.Admin, Locale: "en"},
+		testPrincipal(site, uuid.New(), access.Publisher, ""),
+		testPrincipal(site, uuid.New(), access.Admin, "en"),
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodDelete, "/?locale=en", nil)
@@ -124,7 +124,7 @@ func TestTaxonomyTermDeletionRequiresSiteWideTaxonomy(t *testing.T) {
 func TestTaxonomyTermDeletionRejectsMalformedQueries(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for _, query := range []string{"", "locale=", "locale=bad_locale", "locale=en&locale=uk", "locale=en&slug=a", "locale=%zz"} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodDelete, "/?"+query, nil)
@@ -146,7 +146,7 @@ func TestTaxonomyTermDeletionRejectsMalformedQueries(t *testing.T) {
 func TestTaxonomyTermsRejectMalformedParentsAndCounts(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for _, parent := range []string{`"not-a-uuid"`, `"00000000-0000-0000-0000-000000000000"`} {
 		w := httptest.NewRecorder()
 		body := `{"kind":"category","locale":"en","label":"Label","slug":"label","parent_id":` + parent + `}`

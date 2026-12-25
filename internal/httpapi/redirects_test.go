@@ -96,7 +96,7 @@ func TestArticleRedirectScopeAndOrigin(t *testing.T) {
 		{access.Publisher, "", "en"},
 		{access.Publisher, "en", "en"},
 	} {
-		p := access.Principal{SiteID: site, UserID: user, Role: tc.role, Locale: tc.locale}
+		p := testPrincipal(site, user, tc.role, tc.locale)
 		if locale := articleRedirectLocale(p, "en"); locale != tc.want {
 			t.Errorf("grant %+v received locale restriction %q, want %q", p, locale, tc.want)
 		}

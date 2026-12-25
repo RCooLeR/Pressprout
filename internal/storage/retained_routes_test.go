@@ -60,7 +60,7 @@ func TestRetainedArticleRoutesContract(t *testing.T) {
 	if offline.Path != nil || offline.LastPath != "/blog/custom-story" || offline.LastPathTaken {
 		t.Fatalf("offline status = %+v, want last_path=/blog/custom-story taken=false", offline)
 	}
-	lib, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite}, Limit: 20})
+	lib, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, Limit: 20})
 	must(err)
 	if len(lib.Items) != 1 || lib.Items[0].LastPath != "/blog/custom-story" || lib.Items[0].LastPathTaken {
 		t.Fatalf("library offline item = %+v, want last_path=/blog/custom-story taken=false", lib.Items)
@@ -99,7 +99,7 @@ func TestRetainedArticleRoutesContract(t *testing.T) {
 	if taken.LastPath != "/blog/moved-story" || !taken.LastPathTaken {
 		t.Fatalf("taken status = %+v, want last_path=/blog/moved-story taken=true", taken)
 	}
-	lib, err = store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, ContentID: article.ContentID}, Limit: 5})
+	lib, err = store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach(), ContentID: article.ContentID}, Limit: 5})
 	must(err)
 	if len(lib.Items) != 1 || !lib.Items[0].LastPathTaken {
 		t.Fatalf("library taken status = %+v, want last_path_taken=true", lib.Items)

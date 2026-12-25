@@ -161,7 +161,7 @@ const (
 func scaleSearchTimings(t *testing.T, ctx context.Context, s *Store, site, host uuid.UUID, common int) {
 	t.Helper()
 	scaleMeasure(t, "production/EditorialList", func() (int, error) {
-		items, err := s.EditorialList(ctx, EditorialScope{SiteID: site, Locale: "en"}, uuid.Nil, 20)
+		items, err := s.EditorialList(ctx, EditorialScope{SiteID: site, Reach: LocaleReach("en")}, uuid.Nil, 20)
 		if err == nil && len(items) != common {
 			err = fmt.Errorf("editorial listing returned %d results, want %d", len(items), common)
 		}
@@ -199,7 +199,7 @@ func scaleSearchTimings(t *testing.T, ctx context.Context, s *Store, site, host 
 			return len(results), err
 		})
 		scaleMeasure(t, "production/SearchEditorial_"+probe.name, func() (int, error) {
-			results, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, Locale: probe.locale}, uuid.Nil, 20, probe.draftTerm)
+			results, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, Reach: LocaleReach(probe.locale)}, uuid.Nil, 20, probe.draftTerm)
 			if err == nil && len(results) != probe.want {
 				err = fmt.Errorf("editorial search returned %d results, want %d", len(results), probe.want)
 			}

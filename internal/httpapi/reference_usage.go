@@ -68,7 +68,7 @@ func (a *API) referenceChange(w http.ResponseWriter, r *http.Request, p access.P
 	if !decode(w, r, &change, 4<<10) {
 		return
 	}
-	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p), p.UserID,
+	input, preview, err := a.store.PlanReferenceChange(r.Context(), status, scope(p, access.ReadDraft), p.UserID,
 		p.Allows(access.Media, ""), change)
 	if err != nil {
 		a.transitionError(w, r, status, err)
@@ -138,7 +138,7 @@ func (a *API) previewSelectedMedia(w http.ResponseWriter, r *http.Request, p acc
 		failure(w, storage.ErrInvalid)
 		return
 	}
-	impact, err := a.store.PreviewSelectedMedia(r.Context(), scope(p), article, storage.SelectedMediaReplacement{
+	impact, err := a.store.PreviewSelectedMedia(r.Context(), scope(p, access.ReadDraft), article, storage.SelectedMediaReplacement{
 		Stage: in.Scope, TargetID: in.TargetID, Revision: in.SourceRevision, Ordinal: *in.Ordinal, ReplacementID: in.ReplacementID,
 	})
 	if err != nil {
@@ -190,7 +190,7 @@ func (a *API) referenceUsage(w http.ResponseWriter, r *http.Request, p access.Pr
 		return
 	}
 	items, err := a.store.ReferenceUsage(r.Context(), storage.ReferenceUsageQuery{
-		Scope: scope(p), Kind: kind, Stage: stage, TargetID: id, After: after, Limit: limit + 1,
+		Scope: scope(p, access.ReadDraft), Kind: kind, Stage: stage, TargetID: id, After: after, Limit: limit + 1,
 	})
 	if errors.Is(err, storage.ErrInvalid) {
 		invalid()

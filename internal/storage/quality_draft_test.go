@@ -74,7 +74,7 @@ func TestPinnedSectionQualityContract(t *testing.T) {
 	page, err := url.Parse("https://public.example/museum/visit")
 	must(err)
 	broken := map[string]bool{"/museum/hours": true}
-	scope := EditorialScope{SiteID: site, Locale: "en"}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("en"), Locale: "en"}
 	run := func(snap Snapshot) (quality.Report, QualityCheckResult) {
 		t.Helper()
 		draft, err := s.QualityDraft(ctx, scope, snap.ContentID, snap.Revision)
@@ -153,7 +153,7 @@ func TestPinnedSectionQualityContract(t *testing.T) {
 	if len(open) != 2 {
 		t.Fatalf("expected the unread section's two findings to stay open, got %+v", open)
 	}
-	if _, err := s.QualityDraft(ctx, EditorialScope{SiteID: site, Locale: "fr"}, article.ContentID, moved.Revision); !errors.Is(err, ErrNotFound) {
+	if _, err := s.QualityDraft(ctx, EditorialScope{SiteID: site, Reach: LocaleReach("fr"), Locale: "fr"}, article.ContentID, moved.Revision); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("another language's scope read the draft: %v", err)
 	}
 }

@@ -38,7 +38,7 @@ func TestMediaLibraryQuery(t *testing.T) {
 
 func TestMediaLibraryRequestsCheckAccessFirst(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	editor := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Editor, Locale: "uk"}
+	editor := testPrincipal(a.siteID, uuid.New(), access.Editor, "uk")
 	path := "/api/v1/media/versions/" + uuid.NewString() + "/texts"
 	for _, tc := range []struct {
 		name, method, target string

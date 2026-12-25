@@ -199,7 +199,7 @@ func TestDisabledWebhookStorageContract(t *testing.T) {
 	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil)
 	req.SetPathValue("id", hook.WebhookID.String())
 	res := httptest.NewRecorder()
-	api.testWebhook(res, req, access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin})
+	api.testWebhook(res, req, testPrincipal(site, uuid.New(), access.Admin, ""))
 	if res.Code != http.StatusConflict {
 		t.Fatalf("disabled test status %d", res.Code)
 	}

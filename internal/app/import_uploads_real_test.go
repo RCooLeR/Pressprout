@@ -205,7 +205,7 @@ func TestWordPressRealMediaRecoveryContract(t *testing.T) {
 				version uuid.UUID
 				count   int
 			}{{referenced.ID, 2}, {library.ID, 0}} {
-				uses, err := store.ReferenceUsage(ctx, storage.ReferenceUsageQuery{Scope: storage.EditorialScope{SiteID: site}, Kind: "media", Stage: "public", TargetID: check.version, Limit: 10})
+				uses, err := store.ReferenceUsage(ctx, storage.ReferenceUsageQuery{Scope: storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, Kind: "media", Stage: "public", TargetID: check.version, Limit: 10})
 				must(err)
 				if len(uses) != check.count || (check.count == 2 && uses[0].Location == uses[1].Location) {
 					t.Fatal("library and distinct occurrence references were conflated")

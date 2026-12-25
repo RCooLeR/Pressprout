@@ -194,7 +194,7 @@ func verifyRestoredScaleSearch(t *testing.T, ctx context.Context, s *Store, site
 	if err != nil || redirect || resolved.ContentID != item.ContentID || resolved.Revision != item.Revision || resolved.Generation != item.Generation {
 		t.Fatalf("restored search route mismatch: redirect=%t err=%v", redirect, err)
 	}
-	scope := EditorialScope{SiteID: site, Locale: "uk"}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("uk")}
 	drafts, err := s.SearchEditorial(ctx, scope, uuid.Nil, 2, scaleDraftSearchNeedle)
 	if err != nil || len(drafts) != 1 || drafts[0].ContentID != item.ContentID || drafts[0].DraftRevision != 2 {
 		t.Fatalf("restored search did not select the current draft: rows=%d err=%v", len(drafts), err)

@@ -250,7 +250,7 @@ func TestPublicVideoContract(t *testing.T) {
 	page(true, shown)
 
 	// The library knows where the video is used and what it uses.
-	uses, err := s.ReferenceUsage(ctx, ReferenceUsageQuery{Scope: EditorialScope{SiteID: contractSite}, Kind: "media", Stage: "public", TargetID: film.ID, Limit: 10})
+	uses, err := s.ReferenceUsage(ctx, ReferenceUsageQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, Kind: "media", Stage: "public", TargetID: film.ID, Limit: 10})
 	if err != nil || len(uses) != 1 || uses[0].ContentID != contractContent || uses[0].FieldKey != "film" {
 		t.Fatalf("video usage %+v %v", uses, err)
 	}

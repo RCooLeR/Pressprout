@@ -36,7 +36,7 @@ func TestOverviewEndpointGuards(t *testing.T) {
 		{"site health with a query", "/api/v1/site/health?verbose=1", access.Admin, api.siteHealth, http.StatusBadRequest},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			p := access.Principal{SiteID: site, UserID: user, Role: tc.role}
+			p := testPrincipal(site, user, tc.role, "")
 			r := httptest.NewRequest(http.MethodGet, "/", nil)
 			r.URL.Path, r.URL.RawQuery, _ = strings.Cut(tc.target, "?")
 			w := httptest.NewRecorder()

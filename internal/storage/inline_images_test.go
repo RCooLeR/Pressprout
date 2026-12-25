@@ -40,7 +40,7 @@ func TestInlineImageRevisionContract(t *testing.T) {
 	nextImage := register(contractSite, "image/jpeg")
 	foreign := register(uuid.New(), "image/png")
 	document := register(contractSite, "application/pdf")
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	input := CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: contractActor, EditorID: contractActor,
 		Locale: "en", Title: "Illustrated", Slug: "illustrated", ReferenceScope: &scope}
 	for _, version := range []uuid.UUID{firstImage.ID, foreign.ID, document.ID, firstImage.FileID, uuid.New()} {

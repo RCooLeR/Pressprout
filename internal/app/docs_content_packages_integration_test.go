@@ -121,7 +121,7 @@ func TestDocsContentPackagesNative(t *testing.T) {
 		t.Fatal("edition receipt incomplete")
 	}
 	anchorID := anchorReceipt.Entries[0].ContentID
-	related, err := store.EditorialTranslations(ctx, storage.EditorialScope{SiteID: site}, anchorID, uuid.Nil, 101)
+	related, err := store.EditorialTranslations(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, anchorID, uuid.Nil, 101)
 	must(err)
 	if len(related) != 29 {
 		t.Fatalf("expected 29 actual language siblings, got %d", len(related))

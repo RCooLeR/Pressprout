@@ -65,15 +65,26 @@ func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after s
 	if scope.SiteID == uuid.Nil || after != "" && !formKeyPattern.MatchString(after) {
 		return SiteFormsPage{}, ErrInvalid
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return SiteFormsPage{Items: []SiteFormSummary{}}, nil
+	}
 	query := "SELECT form_key,version,definition FROM public_forms WHERE site_id=? AND form_key>?"
 	args := []any{s.id(scope.SiteID), after}
-	if scope.Locale != "" {
+	if !reach.all {
+		expr := "JSON_UNQUOTE(JSON_EXTRACT(definition,'$.locale'))"
 		if s.engine == PostgreSQL {
-			query += " AND definition->>'locale'=?"
-		} else {
-			query += " AND JSON_UNQUOTE(JSON_EXTRACT(definition,'$.locale'))=?"
+			expr = "definition->>'locale'"
 		}
-		args = append(args, scope.Locale)
+		if len(reach.locales) == 1 {
+			query += " AND " + expr + "=?"
+			args = append(args, reach.locales[0])
+		} else {
+			query += " AND " + expr + " IN (" + placeholders(len(reach.locales)) + ")"
+			for _, loc := range reach.locales {
+				args = append(args, loc)
+			}
+		}
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(query+" ORDER BY form_key ASC LIMIT ?"), append(args, limit+1)...)
 	if err != nil {

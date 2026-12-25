@@ -96,7 +96,7 @@ func TestEditorialCalendarContract(t *testing.T) {
 	if _, err := store.CancelSchedule(ctx, site, canceled.ContentID, actor, canceled.Generation); err != nil {
 		t.Fatal(err)
 	}
-	q := EditorialCalendarQuery{Scope: EditorialScope{SiteID: site}, From: "2027-11-07", Through: "2027-11-07",
+	q := EditorialCalendarQuery{Scope: EditorialScope{SiteID: site, Reach: EverythingReach()}, From: "2027-11-07", Through: "2027-11-07",
 		Timezone: "America/New_York", State: "pending", Limit: 1}
 	read := func(query EditorialCalendarQuery, expected int) []EditorialCalendarItem {
 		t.Helper()
@@ -136,7 +136,7 @@ func TestEditorialCalendarContract(t *testing.T) {
 
 	end := time.Date(2027, 2, 7, 12, 0, 0, 0, time.UTC)
 	window := schedule(site, articleType, actor, owner, "en", "Weekend", "2027-02-06T12:00:00Z", end)
-	q = EditorialCalendarQuery{Scope: EditorialScope{SiteID: site}, From: "2027-02-06", Through: "2027-02-07",
+	q = EditorialCalendarQuery{Scope: EditorialScope{SiteID: site, Reach: EverythingReach()}, From: "2027-02-06", Through: "2027-02-07",
 		Timezone: "UTC", State: "pending", Limit: 1}
 	launch := read(q, 1)[0]
 	if launch.ScheduleID != window.ID || launch.Projected || launch.Action != "publish" {

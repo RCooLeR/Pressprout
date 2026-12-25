@@ -17,7 +17,7 @@ import (
 // request is refused before any storage work, so no store is configured here.
 func TestFieldGroupDefinitionNeedsFieldsArray(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	operator := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(a.siteID, uuid.New(), access.Admin, "")
 	for _, body := range []string{`{"title":"Site options"}`, `{"title":"Site options","fields":null}`} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("PUT", "/", strings.NewReader(body))

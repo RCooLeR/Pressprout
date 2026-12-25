@@ -83,7 +83,7 @@ func (s *Store) ReadEditorialRevisions(ctx context.Context, a EditorialAuthority
 		if err != nil {
 			return err
 		}
-		items, err := s.editorialRevisions(ctx, tx, EditorialScope{SiteID: a.SiteID}, id, before, limit+1)
+		items, err := s.editorialRevisions(ctx, tx, EditorialScope{SiteID: a.SiteID, Reach: EverythingReach()}, id, before, limit+1)
 		if err != nil {
 			return err
 		}

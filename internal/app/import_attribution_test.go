@@ -122,7 +122,7 @@ func TestWordPressAttributionCLIContract(t *testing.T) {
 		t.Helper()
 		status, err := store.ContentStatus(ctx, site, id)
 		must(err)
-		snapshot, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site}, id, status.DraftRevision)
+		snapshot, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, id, status.DraftRevision)
 		must(err)
 		var storedOwner uuid.UUID
 		must(database.QueryRowContext(ctx, bind("SELECT owner_id FROM content_items WHERE content_id=?"), idArg(id)).Scan(&storedOwner))
@@ -250,7 +250,7 @@ func TestWordPressAttributionCLIContract(t *testing.T) {
 		pending.DraftRevision == old.DraftRevision || strings.Contains(get(olderPath), "Older trail corrected") {
 		t.Fatal("corrected draft replaced the selected public revision before review")
 	}
-	previous, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site}, olderID, *old.PublishedRevision)
+	previous, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, olderID, *old.PublishedRevision)
 	must(err)
 	if previous.Attribution.AuthorID != oleksii || !previous.Attribution.PublishedAt.Equal(olderDate) {
 		t.Fatalf("prior revision attribution changed: %+v", previous.Attribution)

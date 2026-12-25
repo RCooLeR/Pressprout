@@ -142,7 +142,7 @@ func TestCustomRolesContract(t *testing.T) {
 	if err != nil || active.Role != role || !active.AllowsPublication("en") || active.Allows("site.operate", "en") {
 		t.Fatalf("unexpected effective custom grant: %+v, %v", active, err)
 	}
-	rows, err := second.EditorialList(ctx, EditorialScope{SiteID: contractSite, Locale: active.Locale}, uuid.Nil, 10)
+	rows, err := second.EditorialList(ctx, EditorialScope{SiteID: contractSite, Reach: LocaleReach(active.Locale)}, uuid.Nil, 10)
 	if err != nil || len(rows) != 2 || rows[0].Locale != "en" || rows[1].Locale != "en" {
 		t.Fatalf("custom language scope disclosed other languages: %+v, %v", rows, err)
 	}

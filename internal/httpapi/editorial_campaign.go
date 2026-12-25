@@ -35,7 +35,7 @@ func (a *API) editorialCampaigns(w http.ResponseWriter, r *http.Request, p acces
 		}
 	}
 	const pageSize = 20
-	items, err := a.store.EditorialCampaigns(r.Context(), scope(p), after, pageSize+1)
+	items, err := a.store.EditorialCampaigns(r.Context(), scope(p, access.ReadDraft), after, pageSize+1)
 	if err != nil {
 		failure(w, err)
 		return
@@ -79,7 +79,7 @@ func (a *API) editorialCampaign(w http.ResponseWriter, r *http.Request, p access
 	if !ok {
 		return
 	}
-	result, err := a.store.EditorialCampaign(r.Context(), scope(p), id)
+	result, err := a.store.EditorialCampaign(r.Context(), scope(p, access.ReadDraft), id)
 	if err != nil {
 		failure(w, err)
 		return
@@ -101,7 +101,7 @@ func (a *API) authorizeEditorialCampaign(w http.ResponseWriter, r *http.Request,
 	if r.ContentLength != 0 && !decode(w, r, &consent, 4096) {
 		return
 	}
-	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p), a.hostID, p.UserID, id, consent.Replace)
+	result, err := a.store.AuthorizeCampaignReplacing(r.Context(), scope(p, access.Publish), a.hostID, p.UserID, id, consent.Replace)
 	if err != nil {
 		failure(w, err)
 		return
@@ -123,7 +123,7 @@ func (a *API) campaignArticle(w http.ResponseWriter, r *http.Request, p access.P
 		failure(w, err)
 		return
 	}
-	items, err := a.store.EditorialArticleSummaries(r.Context(), scope(p), []uuid.UUID{status.ContentID})
+	items, err := a.store.EditorialArticleSummaries(r.Context(), scope(p, access.Content), []uuid.UUID{status.ContentID})
 	if err != nil {
 		failure(w, err)
 		return

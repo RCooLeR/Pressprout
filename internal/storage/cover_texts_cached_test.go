@@ -44,7 +44,7 @@ func TestCoverCaptionAfterPublicationHTTPContract(t *testing.T) {
 	must(store.SetMediaEditorial(ctx, site, cover.ID, true))
 	must(store.SetFeaturedRendition(ctx, site, cover.ID, &storage.FeaturedRendition{Checksum: strings.Repeat("b", 64), Size: 32, Width: 8, Height: 4, MediaType: "image/jpeg"}))
 	draft, err := store.CreateDraft(ctx, storage.CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: "en", Title: "Morning walk",
-		Body: []byte(`[]`), FeaturedImageVersionID: &cover.ID, ReferenceScope: &storage.EditorialScope{SiteID: site, Locale: "en"}})
+		Body: []byte(`[]`), FeaturedImageVersionID: &cover.ID, ReferenceScope: &storage.EditorialScope{SiteID: site, Reach: storage.LocaleReach("en")}})
 	must(err)
 	_, err = store.Publish(ctx, storage.PublishInput{PublicationChange: storage.PublicationChange{SiteID: site, ContentID: draft.ContentID, ActorID: actor, ExpectedVersion: draft.Version},
 		HostID: host, Revision: draft.Revision, Path: "/en/walk", Visibility: "public"})

@@ -153,6 +153,27 @@ func LocaleReach(locale string) Reach {
 // Empty reports whether the reach matches no content.
 func (r Reach) Empty() bool { return !r.all && len(r.locales) == 0 }
 
+// Union returns a reach covering everything in either r or other.
+func (r Reach) Union(other Reach) Reach {
+	if r.all || other.all {
+		return Reach{all: true}
+	}
+	if len(r.locales) == 0 {
+		return other
+	}
+	if len(other.locales) == 0 {
+		return r
+	}
+	merged := slices.Clone(r.locales)
+	for _, loc := range other.locales {
+		if !slices.Contains(merged, loc) {
+			merged = append(merged, loc)
+		}
+	}
+	slices.Sort(merged)
+	return Reach{locales: merged}
+}
+
 // Narrow restricts r to one language (for example, a language-scoped personal
 // key or a reader's locale filter). An empty locale leaves r unchanged.
 func (r Reach) Narrow(locale string) Reach {
@@ -222,6 +243,29 @@ func (s EditorialScope) Equal(other EditorialScope) bool {
 		s.Locale == other.Locale &&
 		s.TypeKey == other.TypeKey &&
 		s.TypeNamespace == other.TypeNamespace
+}
+
+// notWhere returns the negated SQL predicate matching rows outside r
+// (used for NOT EXISTS campaign visibility checks).
+func (r Reach) notWhere(alias string) (string, []any) {
+	if r.all {
+		return "", nil
+	}
+	if len(r.locales) == 0 {
+		return "1=1", nil
+	}
+	col := "locale"
+	if alias != "" {
+		col = alias + ".locale"
+	}
+	if len(r.locales) == 1 {
+		return col + "<>?", []any{r.locales[0]}
+	}
+	args := make([]any, len(r.locales))
+	for i, loc := range r.locales {
+		args[i] = loc
+	}
+	return col + " NOT IN (" + strings.TrimSuffix(strings.Repeat("?,", len(r.locales)), ",") + ")", args
 }
 
 // effectiveReach combines the account's reach limit with the reader's optional

@@ -30,7 +30,7 @@ func (s *Store) lockContentCollection(ctx context.Context, tx *sql.Tx, a Operati
 	if err != nil {
 		return grant, expiry, key, oauth, err
 	}
-	if !grant.Allows("content.read_draft", grant.Locale) {
+	if !grant.Access().Anywhere(CapReadDraft) {
 		return grant, expiry, key, oauth, ErrForbidden
 	}
 	return grant, expiry, key, oauth, nil
@@ -42,20 +42,21 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 		if err != nil {
 			return err
 		}
-		result = ContentCollection{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, ActorID: a.ActorID, CanPublish: grant.Allows("publish", grant.Locale)}
+		acc := grant.Access()
+		reach := acc.Reach(CapReadDraft)
+		if key.id != uuid.Nil {
+			reach = reach.Narrow(key.policy.locale)
+		}
+		result = ContentCollection{
+			Scope:      EditorialScope{SiteID: a.SiteID, Reach: reach},
+			ActorID:    a.ActorID,
+			CanPublish: acc.Anywhere(CapPublish),
+			Empty:      reach.Empty(),
+		}
 		if a.Kind == EditorialOAuth {
 			result.ActorID = oauth.grant.actor
 		}
-		if key.id != uuid.Nil {
-			if key.policy.locale != "" {
-				if result.Scope.Locale != "" && result.Scope.Locale != key.policy.locale {
-					result.Empty = true
-				} else {
-					result.Scope.Locale = key.policy.locale
-				}
-			}
-		}
-		result.CanOperate = grant.Allows("taxonomy", "") && result.Scope.Locale == "" && result.Scope.ContentID == uuid.Nil
+		result.CanOperate = acc.Site(CapTaxonomy) && reach.all && result.Scope.ContentID == uuid.Nil
 		if operation == "listTaxonomyTerms" && a.Kind != EditorialSession && result.Scope.ContentID != uuid.Nil {
 			return ErrEditorialCredentials
 		}

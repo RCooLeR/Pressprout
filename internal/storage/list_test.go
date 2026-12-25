@@ -78,7 +78,7 @@ func testNativeListSearchProjection(t *testing.T, ctx context.Context, s *Store,
 	if err != nil {
 		t.Fatal(err)
 	}
-	scope := EditorialScope{SiteID: site, Locale: "uk", ContentID: draft.ContentID}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("uk"), ContentID: draft.ContentID}
 	query := ArchiveQuery{SiteID: site, HostID: host, TypeID: typeID, Locale: "uk", Limit: 2}
 	for term, want := range map[string]int{"Глибина": 1, "listword1000": 1, "Neighbor": 1, "historical": 0} {
 		drafts, err := s.SearchEditorial(ctx, scope, uuid.Nil, 2, term)

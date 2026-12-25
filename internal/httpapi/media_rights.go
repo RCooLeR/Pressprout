@@ -80,7 +80,7 @@ func (a *API) editorialMediaExpiry(w http.ResponseWriter, r *http.Request, p acc
 	if !ok {
 		return
 	}
-	items, err := a.store.ExpiringEditorialMediaRights(r.Context(), window, scope(p), stage)
+	items, err := a.store.ExpiringEditorialMediaRights(r.Context(), window, scope(p, access.ReadDraft), stage)
 	if err != nil {
 		mediaRightsFailure(w, err)
 		return

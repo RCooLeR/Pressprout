@@ -44,7 +44,7 @@ func TestArticleRedirectDestinationsContract(t *testing.T) {
 		EditorID: contractActor, ExpectedVersion: first.Version + 1, Title: "Unpublished revision", Body: []byte("[]")})
 	must(err)
 
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	browse := func(grant EditorialScope, after uuid.UUID, search string, want uuid.UUID) {
 		t.Helper()
 		items, err := store.ArticleRedirectDestinations(ctx, grant, contractHost, after, 1, search)
@@ -63,9 +63,9 @@ func TestArticleRedirectDestinationsContract(t *testing.T) {
 		browse(scope, uuid.Nil, search, first.ContentID)
 		browse(scope, first.ContentID, search, second.ContentID)
 		browse(scope, second.ContentID, search, uuid.Nil)
-		browse(EditorialScope{SiteID: contractSite}, uuid.Nil, search, otherLocale.ContentID)
-		browse(EditorialScope{SiteID: contractSite, ContentID: second.ContentID}, uuid.Nil, search, second.ContentID)
-		browse(EditorialScope{SiteID: uuid.New()}, uuid.Nil, search, uuid.Nil)
+		browse(EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, uuid.Nil, search, otherLocale.ContentID)
+		browse(EditorialScope{SiteID: contractSite, Reach: EverythingReach(), ContentID: second.ContentID}, uuid.Nil, search, second.ContentID)
+		browse(EditorialScope{SiteID: uuid.New(), Reach: EverythingReach()}, uuid.Nil, search, uuid.Nil)
 	}
 	browse(scope, uuid.Nil, "unpublished", uuid.Nil)
 

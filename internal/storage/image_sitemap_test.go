@@ -41,7 +41,7 @@ func TestImageSitemapContract(t *testing.T) {
 	value := func(field, version uuid.UUID) FieldValue {
 		return FieldValue{ID: uuid.New(), FieldID: field, State: "scalar", Kind: "reference", Reference: &version}
 	}
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	create := func(slug string, body []byte, featured *uuid.UUID, values ...FieldValue) Snapshot {
 		t.Helper()
 		for i := range values {

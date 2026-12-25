@@ -303,9 +303,9 @@ func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit 
 		page += " AND kind.api_key=?"
 		args = append(args, scope.TypeKey)
 	}
-	if scope.Locale != "" {
-		page += " AND active.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := scope.effectiveReach().where("active"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	page += ") IS NOT NULL ORDER BY seed.content_id LIMIT ?"
 	return editorialPageSQL(page), append(args, limit)

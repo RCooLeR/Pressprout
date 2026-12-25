@@ -90,7 +90,7 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	if overview.Drafts != 3 || overview.Quality["missing_alt"] != 3 {
 		t.Fatalf("excluded language reached overview: %+v", overview)
 	}
-	native, err := s.SEOOverview(ctx, EditorialScope{SiteID: contractSite}, admin.ActorID)
+	native, err := s.SEOOverview(ctx, EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, admin.ActorID)
 	must(err)
 	if native.Drafts != 4 || native.Quality["missing_alt"] != 4 {
 		t.Fatalf("native owner counts changed: %+v", native)
@@ -136,7 +136,7 @@ func TestSEOReadSelectorsContract(t *testing.T) {
 	oauth.ActorID = uuid.Nil // The consenting actor must come from the locked OAuth grant.
 	oauthProof, err := s.PrepareSEORead(ctx, oauth, "getSEOOverview", uuid.Nil)
 	must(err)
-	if oauthProof.ActorID != reader.ActorID || oauthProof.Scope.ContentID != uuid.Nil || oauthProof.Scope.Locale != "en" {
+	if oauthProof.ActorID != reader.ActorID || oauthProof.Scope.ContentID != uuid.Nil || !oauthProof.Scope.Reach.Equal(LocaleReach("en")) {
 		t.Fatal("OAuth lost actual actor or owner scope")
 	}
 	must(s.FenceOperationRelease(ctx, oauthProof.Release))

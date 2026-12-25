@@ -171,7 +171,7 @@ func TestWordPressAttributionContract(t *testing.T) {
 	assertEvents(assertPublic(remapped.Revision, updated.PublishedAt, operation), operation)
 
 	operation = operation.Add(time.Hour)
-	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()},
 		ContentID: contentID, EditorID: actor, ExpectedVersion: lastImport.Version, Revision: repaired.Revision})
 	if err != nil || restored.Attribution != attribution {
 		t.Fatalf("historical restore: %+v, %v", restored.Attribution, err)
@@ -201,7 +201,7 @@ func TestWordPressAttributionContract(t *testing.T) {
 
 	// Restoring a pre-attribution snapshot must not copy later metadata into it.
 	currentVersion := saved.Version + 1
-	previous, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+	previous, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()},
 		ContentID: contentID, EditorID: actor, ExpectedVersion: currentVersion, Revision: legacy.Revision})
 	if err != nil || !previous.Attribution.IsZero() {
 		t.Fatalf("restore of unannotated snapshot inherited future data: %+v, %v", previous.Attribution, err)

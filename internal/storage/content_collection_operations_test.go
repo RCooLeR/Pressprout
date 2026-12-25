@@ -54,7 +54,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: admin.ActorID, ExpectedEpoch: admin.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "listArticles"}
 	collection, err := s.PrepareContentCollection(ctx, key, "listArticles")
 	must(err)
-	if collection.Scope.Locale != "en" || collection.ActorID != admin.ActorID || collection.Empty {
+	if !collection.Scope.Reach.Equal(LocaleReach("en")) || collection.ActorID != admin.ActorID || collection.Empty {
 		t.Fatal("key selectors or real actor lost")
 	}
 	for _, search := range []bool{false, true} {
@@ -153,7 +153,7 @@ func TestContentCollectionSelectorsContract(t *testing.T) {
 	must(err)
 	proof, err := s.PrepareContentCollection(ctx, oauth, oauth.Operation)
 	must(err)
-	if proof.ActorID != reader.ActorID || proof.Scope.ContentID != uuid.Nil || proof.Scope.Locale != "uk" {
+	if proof.ActorID != reader.ActorID || proof.Scope.ContentID != uuid.Nil || !proof.Scope.Reach.Equal(LocaleReach("uk")) {
 		t.Fatal("OAuth collection invented a selected article or actor")
 	}
 	must(s.FenceOperationRelease(ctx, proof.Release))

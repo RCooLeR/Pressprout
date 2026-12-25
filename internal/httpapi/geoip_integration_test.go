@@ -29,7 +29,7 @@ func TestGeoIPLicenseKeyRemovalContract(t *testing.T) {
 		t.Helper()
 		res := httptest.NewRecorder()
 		api.deleteGeoIPLicenseKey(res, httptest.NewRequestWithContext(ctx, http.MethodDelete, "/", nil),
-			access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin})
+			testPrincipal(site, uuid.New(), access.Admin, ""))
 		if res.Code != status {
 			t.Fatalf("removal answered %d, want %d: %s", res.Code, status, res.Body)
 		}

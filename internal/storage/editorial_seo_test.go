@@ -75,7 +75,7 @@ func TestEditorialSEODraftContract(t *testing.T) {
 	trashed := create(site, typ, "en", native)
 	_, err = store.Trash(ctx, PublicationChange{SiteID: site, ContentID: trashed.ContentID, ActorID: admin, ExpectedVersion: trashed.Version})
 	must(err)
-	scope := EditorialScope{SiteID: site, Locale: "en", TypeKey: "article"}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("en"), TypeKey: "article"}
 	first, err := store.EditorialSEODrafts(ctx, scope, uuid.Nil, 1)
 	must(err)
 	if len(first) != 1 {

@@ -165,5 +165,19 @@ func TestReachSQLParityAcrossEngines(t *testing.T) {
 		if unchanged := LocaleReach("uk").Narrow(""); unchanged.Empty() || !unchanged.covers("uk") {
 			t.Fatalf("[%s] uk.Narrow('') failed: %+v", engine, unchanged)
 		}
+		if union := LocaleReach("uk").Union(LocaleReach("en")); !union.Equal(LocaleReach("en").Union(LocaleReach("uk"))) {
+			t.Fatalf("[%s] Reach.Union should be order-independent", engine)
+		}
+	}
+	// EditorialScope with zero Reach fails closed even when Locale is set.
+	if !(EditorialScope{SiteID: uuid.New(), Locale: "en"}).effectiveReach().Empty() {
+		t.Fatal("zero Reach in EditorialScope must fail closed")
+	}
+	// Reader Locale narrows Reach and cannot widen a restricted Reach.
+	if r := (EditorialScope{SiteID: uuid.New(), Reach: EverythingReach(), Locale: "uk"}).effectiveReach(); !r.Equal(LocaleReach("uk")) {
+		t.Fatalf("EverythingReach + Locale=uk: got %+v", r)
+	}
+	if r := (EditorialScope{SiteID: uuid.New(), Reach: LocaleReach("en"), Locale: "uk"}).effectiveReach(); !r.Empty() {
+		t.Fatalf("LocaleReach(en) + Locale=uk must be empty, got %+v", r)
 	}
 }

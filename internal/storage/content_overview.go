@@ -140,7 +140,7 @@ func (s *Store) countTranslations(ctx context.Context, scope EditorialScope, whe
 	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
 		return err
 	}
-	if len(result.Locales) < 2 || scope.Locale != "" || scope.ContentID != uuid.Nil {
+	if len(result.Locales) < 2 || !scope.effectiveReach().all || scope.ContentID != uuid.Nil {
 		return nil
 	}
 	var groups int64

@@ -39,7 +39,7 @@ func TestMediaReferenceDraftContract(t *testing.T) {
 	replacement := register(contractSite, shared.FileID, "image/jpeg")
 	document := register(contractSite, uuid.Nil, "application/pdf")
 	foreign := register(uuid.New(), uuid.Nil, "image/png")
-	scope := &EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := &EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	ref := func(field, version uuid.UUID) FieldValue {
 		return FieldValue{ID: uuid.New(), FieldID: field, State: "scalar", Kind: "reference", Reference: &version}
 	}

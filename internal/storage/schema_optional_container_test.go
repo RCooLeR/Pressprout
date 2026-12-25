@@ -82,7 +82,7 @@ func TestSchemaNewOptionalContainerContract(t *testing.T) {
 	st, err := store.ContentStatus(ctx, contractSite, r1.ContentID)
 	must(err)
 	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{
-		Scope: EditorialScope{SiteID: contractSite}, ContentID: r1.ContentID, EditorID: contractActor, ExpectedVersion: st.Version, Revision: r1.Revision,
+		Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, ContentID: r1.ContentID, EditorID: contractActor, ExpectedVersion: st.Version, Revision: r1.Revision,
 	})
 	must(err)
 

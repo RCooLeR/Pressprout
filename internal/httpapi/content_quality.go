@@ -83,7 +83,7 @@ func (a *API) checkQuality(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	ctx := r.Context()
-	draft, err := a.store.QualityDraft(ctx, storage.EditorialScope{SiteID: a.siteID, Locale: item.Locale}, item.ContentID, item.DraftRevision)
+	draft, err := a.store.QualityDraft(ctx, storage.EditorialScope{SiteID: a.siteID, Reach: storage.EverythingReach(), Locale: item.Locale}, item.ContentID, item.DraftRevision)
 	if err != nil {
 		failure(w, err)
 		return

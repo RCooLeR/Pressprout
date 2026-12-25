@@ -582,8 +582,8 @@ func (s *Store) applyContentPromotionDraft(ctx context.Context, tx *sql.Tx, in C
 			terms = append(terms, term.ID)
 		}
 	}
-	scope := &EditorialScope{SiteID: in.SiteID, Locale: grant.Locale}
-	privateMedia := grant.Allows("media", "")
+	scope := &EditorialScope{SiteID: in.SiteID, Reach: grant.Access().Reach(CapContent)}
+	privateMedia := grant.Access().Place(CapMedia, Place{})
 	switch item.Action {
 	case "create":
 		body, err := prepareRevisionBody(doc.Body)

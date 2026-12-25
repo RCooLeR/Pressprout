@@ -31,11 +31,15 @@ func (s *Store) revisionScope(scope EditorialScope, id uuid.UUID) (string, []any
 	if scope.ContentID != uuid.Nil && scope.ContentID != id {
 		return "", nil, ErrNotFound
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return "", nil, ErrNotFound
+	}
 	predicate := "i.site_id=? AND i.content_id=? AND i.trashed=FALSE"
 	args := []any{s.id(scope.SiteID), s.id(id)}
-	if scope.Locale != "" {
-		predicate += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := reach.where("i"); clause != "" {
+		predicate += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	return predicate, args, nil
 }

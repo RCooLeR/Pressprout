@@ -384,18 +384,22 @@ func (s *Store) editorialReviewsTx(ctx context.Context, tx *sql.Tx, in Editorial
 }
 
 func (s *Store) editorialReviewPage(in EditorialReviewQuery, locale string, id uuid.UUID) (string, []any) {
-	return s.editorialReviewScopedPage(in, locale, id)
+	reach := EverythingReach()
+	if locale != "" {
+		reach = LocaleReach(locale)
+	}
+	return s.editorialReviewScopedPage(in, reach, id)
 }
 
-func (s *Store) editorialReviewScopedPage(in EditorialReviewQuery, locale string, id uuid.UUID) (string, []any) {
+func (s *Store) editorialReviewScopedPage(in EditorialReviewQuery, reach Reach, id uuid.UUID) (string, []any) {
 	page := `SELECT r.review_id FROM editorial_reviews r
 		JOIN content_items c ON c.site_id=r.site_id AND c.content_id=r.content_id
 		JOIN content_types t ON t.site_id=c.site_id AND t.type_id=c.type_id AND t.provisioning_state='active'
 		WHERE r.site_id=? AND c.trashed=FALSE`
 	args := []any{s.id(in.SiteID)}
-	if locale != "" {
-		page += " AND c.locale=?"
-		args = append(args, locale)
+	if clause, reachArgs := reach.where("c"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if id != uuid.Nil {
 		page += " AND r.content_id=?"

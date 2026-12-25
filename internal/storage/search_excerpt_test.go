@@ -48,7 +48,7 @@ func TestSearchExcerptContract(t *testing.T) {
 	}
 	check := func(text string, wantDraft, wantPublic bool) {
 		t.Helper()
-		desk, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, ContentID: draft.ContentID, Locale: "en"}, uuid.Nil, 1, text)
+		desk, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, ContentID: draft.ContentID, Reach: LocaleReach("en")}, uuid.Nil, 1, text)
 		must(err)
 		public, err := s.SearchPublished(ctx, ArchiveQuery{SiteID: site, HostID: host, Locale: "en", Limit: 1}, text)
 		must(err)

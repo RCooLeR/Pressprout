@@ -219,7 +219,7 @@ func TestEditorialMediaExpiryContract(t *testing.T) {
 			t.Fatalf("unexpected expiry row: %+v", row)
 		}
 	}
-	scope := EditorialScope{SiteID: site, TypeKey: "story", Locale: "en"}
+	scope := EditorialScope{SiteID: site, TypeKey: "story", Reach: LocaleReach("en")}
 	first := read(scope, "draft", 1)[0]
 	expect(first, visible, "GLOBAL", "Visible", now.Add(4*time.Minute))
 	report.After = &MediaRightsCursor{ExpiresAt: first.ExpiresAt, VersionID: first.VersionID, Territory: first.Territory}
@@ -231,18 +231,18 @@ func TestEditorialMediaExpiryContract(t *testing.T) {
 	report.After = &MediaRightsCursor{ExpiresAt: last.ExpiresAt, VersionID: last.VersionID, Territory: last.Territory}
 	read(scope, "draft", 0)
 	report.After = nil
-	objectScope := EditorialScope{SiteID: site, ContentID: source.ContentID, Locale: "en", TypeKey: "story"}
+	objectScope := EditorialScope{SiteID: site, ContentID: source.ContentID, Reach: LocaleReach("en"), TypeKey: "story"}
 	expect(read(objectScope, "draft", 1)[0], visible, "GLOBAL", "Visible", first.ExpiresAt)
 	report.After = &MediaRightsCursor{ExpiresAt: first.ExpiresAt, VersionID: first.VersionID, Territory: first.Territory}
 	expect(read(objectScope, "draft", 1)[0], visible, "UA", "Visible", first.ExpiresAt)
 	report.After.Territory = "UA"
 	read(objectScope, "draft", 0)
 	report.After, report.Limit = nil, 10
-	read(EditorialScope{SiteID: site, ContentID: parent.ContentID}, "draft", 0)
-	read(EditorialScope{SiteID: site, ContentID: source.ContentID}, "draft", 2)
-	read(EditorialScope{SiteID: site, ContentID: source.ContentID, Locale: "uk"}, "draft", 0)
-	expect(read(EditorialScope{SiteID: site, ContentID: uk.ContentID}, "draft", 1)[0], unused, "GLOBAL", "Unused", now.Add(2*time.Minute))
-	if _, err := store.ExpiringEditorialMediaRights(ctx, report, EditorialScope{SiteID: foreignSite}, "draft"); !errors.Is(err, ErrInvalid) {
+	read(EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: parent.ContentID}, "draft", 0)
+	read(EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: source.ContentID}, "draft", 2)
+	read(EditorialScope{SiteID: site, ContentID: source.ContentID, Reach: LocaleReach("uk")}, "draft", 0)
+	expect(read(EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: uk.ContentID}, "draft", 1)[0], unused, "GLOBAL", "Unused", now.Add(2*time.Minute))
+	if _, err := store.ExpiringEditorialMediaRights(ctx, report, EditorialScope{SiteID: foreignSite, Reach: EverythingReach()}, "draft"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("mismatched site scope returned %v", err)
 	}
 
@@ -280,5 +280,5 @@ func TestEditorialMediaExpiryContract(t *testing.T) {
 		t.Fatalf("operator expiry was affected by editorial scope or the rebuild: %+v", operator)
 	}
 	report.SiteID = foreignSite
-	read(EditorialScope{SiteID: foreignSite}, "draft", 0)
+	read(EditorialScope{SiteID: foreignSite, Reach: EverythingReach()}, "draft", 0)
 }

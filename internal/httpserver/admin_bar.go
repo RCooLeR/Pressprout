@@ -301,7 +301,7 @@ func buildAdminBarPayload(ctx context.Context, cfg AdminBarConfig, p access.Prin
 
 	var createTypes []adminBarTypeItem
 	if p.Allows(access.Content, p.Locale) {
-		if types, err := cfg.Store.EditorialTypes(ctx, storage.EditorialScope{SiteID: cfg.SiteID, Locale: p.Locale}, uuid.Nil, 50); err == nil {
+		if types, err := cfg.Store.EditorialTypes(ctx, storage.EditorialScope{SiteID: cfg.SiteID, Reach: p.Access.Reach(access.Content)}, uuid.Nil, 50); err == nil {
 			for _, ct := range types {
 				label := ct.Label
 				if label == "" {

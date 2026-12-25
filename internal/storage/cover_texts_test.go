@@ -36,7 +36,7 @@ func TestPublicCoverTextsContract(t *testing.T) {
 	publish := func(locale, path string, image *uuid.UUID) {
 		t.Helper()
 		item, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: typ, OwnerID: actor, EditorID: actor, Locale: locale, Title: "Covered " + locale,
-			Body: []byte(`[]`), FeaturedImageVersionID: image, ReferenceScope: &EditorialScope{SiteID: site, Locale: locale}})
+			Body: []byte(`[]`), FeaturedImageVersionID: image, ReferenceScope: &EditorialScope{SiteID: site, Reach: LocaleReach(locale)}})
 		must(err)
 		_, err = s.Publish(ctx, PublishInput{PublicationChange: PublicationChange{SiteID: site, ContentID: item.ContentID, ActorID: actor, ExpectedVersion: item.Version},
 			HostID: host, Revision: item.Revision, Path: path, Visibility: "public"})

@@ -113,9 +113,9 @@ func (s *Store) referenceUsageVisibility(scope EditorialScope, selected string) 
 func referenceUsageItemScope(scope EditorialScope) (string, []any) {
 	var filter string
 	var args []any
-	if scope.Locale != "" {
-		filter += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+		filter += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.TypeKey != "" {
 		filter += " AND t.api_key=?"

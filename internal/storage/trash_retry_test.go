@@ -56,7 +56,7 @@ func TestTrashRestartsWhenFirstScheduleAppears(t *testing.T) {
 			case strings.HasPrefix(query, "SELECT revision FROM published_items"):
 				return rows(1), nil
 			case strings.Contains(query, "FROM content_items i"):
-				return rows(12, item.String(), typ.String(), "en", int64(2), int64(1), int64(1), true, nil, nil, nil, nil, int64(0)), nil
+				return rows(13, item.String(), typ.String(), actor.String(), "en", int64(2), int64(1), int64(1), true, nil, nil, nil, nil, int64(0)), nil
 			case strings.Contains(query, "FROM routes"):
 				return rows(1, false), nil
 			default:

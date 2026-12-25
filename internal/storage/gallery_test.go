@@ -73,7 +73,7 @@ func TestImageGalleryStorageContract(t *testing.T) {
 	y := selectImage(a.ID, gallery.ID, second.ID, 1)
 	z := selectImage(b.ID, gallery.ID, first.ID, 0)
 	privateImage := selectImage(b.ID, private.ID, second.ID, 1)
-	scope := EditorialScope{SiteID: contractSite, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	input := CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: contractActor, EditorID: contractActor,
 		Locale: "en", Title: "Gallery", Slug: "gallery", Body: []byte(`[]`), ReferenceScope: &scope}
 	for _, target := range []uuid.UUID{first.FileID, foreign.ID, document.ID, newVersion.ID} {

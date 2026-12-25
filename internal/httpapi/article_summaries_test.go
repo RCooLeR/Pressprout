@@ -37,12 +37,12 @@ func TestArticleSummaryPermissionAndValidation(t *testing.T) {
 	api := &API{}
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/content/summaries?ids=broken", nil)
 	denied := httptest.NewRecorder()
-	api.articleSummaries(denied, req, access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: "unknown"})
+	api.articleSummaries(denied, req, testPrincipal(uuid.New(), uuid.New(), "unknown", ""))
 	if denied.Code != http.StatusForbidden {
 		t.Fatalf("unauthorized request received %d", denied.Code)
 	}
 	invalid := httptest.NewRecorder()
-	api.articleSummaries(invalid, req, access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: access.Editor})
+	api.articleSummaries(invalid, req, testPrincipal(uuid.New(), uuid.New(), access.Editor, ""))
 	if invalid.Code != http.StatusBadRequest || strings.Contains(invalid.Body.String(), "broken") {
 		t.Fatalf("malformed request returned %d or reflected an invalid ID", invalid.Code)
 	}

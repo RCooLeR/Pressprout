@@ -36,26 +36,18 @@ func (s *Store) lockReviewQueue(ctx context.Context, tx *sql.Tx, a OperationAuth
 	if err != nil {
 		return ReviewQueueAccess{}, expiry, err
 	}
-	if !AllowsOperation(grant, "listEditorialReviews") || in.Locale != "" && grant.Locale != "" && in.Locale != grant.Locale {
+	acc := grant.Access()
+	if !AllowsOperation(grant, "listEditorialReviews") || in.Locale != "" && !acc.Reach(CapReadDraft).covers(in.Locale) {
 		return ReviewQueueAccess{}, expiry, ErrReviewForbidden
 	}
-	result := ReviewQueueAccess{scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, actor: a.ActorID, query: in}
+	reach := acc.Reach(CapReadDraft)
+	if key.id != uuid.Nil {
+		reach = reach.Narrow(key.policy.locale)
+	}
+	effective := reach.Narrow(in.Locale)
+	result := ReviewQueueAccess{scope: EditorialScope{SiteID: a.SiteID, Reach: reach, Locale: in.Locale}, actor: a.ActorID, empty: effective.Empty(), query: in}
 	if a.Kind == EditorialOAuth {
 		result.actor = oauth.grant.actor
-	}
-	if key.id != uuid.Nil {
-		if key.policy.locale != "" {
-			if result.scope.Locale != "" && result.scope.Locale != key.policy.locale {
-				result.empty = true
-			}
-			result.scope.Locale = key.policy.locale
-		}
-	}
-	if in.Locale != "" {
-		if result.scope.Locale != "" && result.scope.Locale != in.Locale {
-			result.empty = true
-		}
-		result.scope.Locale = in.Locale
 	}
 	result.query.SiteID = a.SiteID
 	result.query.ActorID = result.actor
@@ -101,7 +93,7 @@ func (s *Store) ReadReviewQueue(ctx context.Context, a OperationAuthority, in Ed
 		}
 		result = ReviewQueueResult{Access: access, Items: []EditorialReview{}}
 		if !access.empty {
-			query, args := s.editorialReviewScopedPage(access.query, access.scope.Locale, access.scope.ContentID)
+			query, args := s.editorialReviewScopedPage(access.query, access.scope.effectiveReach(), access.scope.ContentID)
 			rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 			if err != nil {
 				return err

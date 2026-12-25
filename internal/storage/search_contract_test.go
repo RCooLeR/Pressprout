@@ -63,7 +63,7 @@ func TestEditorialTypeFilterContract(t *testing.T) {
 					t.Fatalf("scope %+v after %s: got %v, want %v, err %v", scope, after, got, want, err)
 				}
 			}
-			scope := EditorialScope{SiteID: contractSite, Locale: "en", TypeKey: "resource"}
+			scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en"), TypeKey: "resource"}
 			check(scope, uuid.Nil, first)
 			check(scope, first, second)
 			check(scope, second)
@@ -75,7 +75,7 @@ func TestEditorialTypeFilterContract(t *testing.T) {
 			check(scope, uuid.Nil, second)
 			scope.SiteID = uuid.New()
 			check(scope, uuid.Nil)
-			check(EditorialScope{SiteID: contractSite, Locale: "en"}, uuid.Nil, wrongType)
+			check(EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}, uuid.Nil, wrongType)
 		})
 	}
 }
@@ -141,10 +141,10 @@ func testSearchLifecycle(t *testing.T, ctx context.Context, writer, reader *Stor
 	second := draft("en", "Orchard pruning")
 	uk := draft("uk", "Orchard посібник")
 	otherHost := draft("en", "Orchard remote")
-	scope := EditorialScope{SiteID: contractSite, Locale: "en", ContentID: first.ContentID}
+	scope := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en"), ContentID: first.ContentID}
 	editorMatches(scope, "harvest ЄС", first.ContentID)
 	editorMatches(scope, "pruning")
-	editorMatches(EditorialScope{SiteID: contractSite, Locale: "uk", ContentID: first.ContentID}, "harvest")
+	editorMatches(EditorialScope{SiteID: contractSite, Reach: LocaleReach("uk"), ContentID: first.ContentID}, "harvest")
 	publicMatches(query, "harvest")
 	p := publish(first, contractHost, "/en/search-first", "public")
 	publish(second, contractHost, "/en/search-second", "public")
@@ -152,7 +152,7 @@ func testSearchLifecycle(t *testing.T, ctx context.Context, writer, reader *Stor
 	publish(otherHost, uuid.New(), "/en/search-elsewhere", "public")
 	publicMatches(query, "CAFE\u0301 ЄС orchard", first.ContentID, second.ContentID)
 	publicMatches(query, "п'ять harvest", first.ContentID)
-	desk := EditorialScope{SiteID: contractSite, Locale: "en"}
+	desk := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	const sharedWords = "orchard nursery"
 	editorMatches(desk, sharedWords, first.ContentID, second.ContentID, otherHost.ContentID)
 	deskPage, err := reader.SearchEditorial(ctx, desk, uuid.Nil, 1, sharedWords)

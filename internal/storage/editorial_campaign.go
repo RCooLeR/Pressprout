@@ -250,12 +250,12 @@ func (s *Store) campaignMember(ctx context.Context, tx *sql.Tx, site, host, acto
 }
 
 func (s *Store) campaignProposalReplay(ctx context.Context, tx *sql.Tx, site, actor, campaign uuid.UUID, fingerprint string, grant UserGrant) (EditorialCampaign, error) {
-	if !grant.Allows("content", grant.Locale) {
+	if !grant.Access().Anywhere(CapContent) {
 		return EditorialCampaign{}, ErrScheduleForbidden
 	}
 	var proposer uuid.UUID
 	var saved string
-	scope := EditorialScope{SiteID: site, Locale: grant.Locale}
+	scope := EditorialScope{SiteID: site, Reach: grant.Access().Reach(CapContent)}
 	where, args := s.campaignVisibility(scope)
 	err := tx.QueryRowContext(ctx, s.bind("SELECT c.proposer_id,c.fingerprint FROM editorial_campaigns c WHERE "+where+" AND c.campaign_id=?"),
 		append(args, s.id(campaign))...).Scan(&proposer, &saved)

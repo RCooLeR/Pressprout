@@ -48,13 +48,9 @@ func applyScope(authority storage.ContentCollection, q FiltersQuery) (storage.Ed
 	scope := authority.Scope
 	scope.TypeID = q.TypeID
 	scope.TypeKey = q.TypeKey
-	if q.Locale != "" {
-		if scope.Locale != "" && scope.Locale != q.Locale {
-			return scope, false
-		}
-		scope.Locale = q.Locale
-	}
-	return scope, !authority.Empty
+	scope.Locale = q.Locale
+	effective := scope.Reach.Narrow(q.Locale)
+	return scope, !authority.Empty && !effective.Empty()
 }
 func (s Service) List(ctx context.Context, a storage.OperationAuthority, raw string) (ListResult, error) {
 	authority, err := s.Prepare(ctx, a, "listArticles")

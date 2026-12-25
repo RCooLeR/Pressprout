@@ -27,7 +27,7 @@ func (a *API) sectionChoices(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialSections(r.Context(), scope(p), query.Get("locale"), after, limit+1)
+	items, err := a.store.EditorialSections(r.Context(), scope(p, access.ReadDraft), query.Get("locale"), after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return
@@ -68,7 +68,7 @@ func (a *API) copySection(w http.ResponseWriter, r *http.Request, p access.Princ
 		failure(w, storage.ErrInvalid)
 		return
 	}
-	body, err := a.store.CopyReusableSection(r.Context(), scope(p), r.URL.Query().Get("locale"), content.SectionPin{SectionID: id, Revision: revision})
+	body, err := a.store.CopyReusableSection(r.Context(), scope(p, access.ReadDraft), r.URL.Query().Get("locale"), content.SectionPin{SectionID: id, Revision: revision})
 	if err != nil {
 		failure(w, err)
 		return

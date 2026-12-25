@@ -254,7 +254,7 @@ func (s *Server) registerMediaWorkflowTools(server toolRegistrar, c caller, gran
 				return toolFailure("Media version not found or not accessible."), nil
 			}
 			items, err := s.Store.ReferenceUsage(ctx, storage.ReferenceUsageQuery{
-				Scope: live.EditorialScope(s.Site), Kind: "media", Stage: stage, TargetID: in.VersionID, After: after, Limit: limit + 1,
+				Scope: live.EditorialScope(s.Site, storage.CapReadDraft), Kind: "media", Stage: stage, TargetID: in.VersionID, After: after, Limit: limit + 1,
 			})
 			if err != nil {
 				return toolFailure("Could not load media usage."), nil

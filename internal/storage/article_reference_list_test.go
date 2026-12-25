@@ -149,7 +149,7 @@ func TestArticleReferenceListContract(t *testing.T) {
 	reordered := slices.Clone(source.Values)
 	reordered[0].Ordinal, reordered[1].Ordinal = reordered[1].Ordinal, reordered[0].Ordinal
 	in := SaveDraftInput{ContentID: source.ContentID, TypeID: contractType, EditorID: contractActor, ExpectedVersion: source.Version,
-		Title: source.Title, Slug: source.Slug, Body: source.Body, ReferenceScope: &EditorialScope{SiteID: contractSite, Locale: "en"}}
+		Title: source.Title, Slug: source.Slug, Body: source.Body, ReferenceScope: &EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}}
 	in.Values = append(slices.Clone(reordered), selection(otherLocale.ContentID, 2))
 	if _, err := store.SaveDraft(ctx, in); !errors.Is(err, ErrArticleReferenceUnavailable) {
 		t.Fatalf("new selection outside the editorial scope was accepted: %v", err)

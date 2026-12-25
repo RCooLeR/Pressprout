@@ -1078,8 +1078,12 @@ func (a *API) signOut(w http.ResponseWriter, r *http.Request, _ access.Principal
 	w.WriteHeader(204)
 }
 
-func scope(p access.Principal) storage.EditorialScope {
-	return storage.EditorialScope{SiteID: p.SiteID, Locale: p.Locale}
+func scope(p access.Principal, need access.Capability) storage.EditorialScope {
+	return storage.EditorialScope{SiteID: p.SiteID, Reach: p.Access.Reach(need)}
+}
+
+func scopeReach(p access.Principal, reach storage.Reach) storage.EditorialScope {
+	return storage.EditorialScope{SiteID: p.SiteID, Reach: reach}
 }
 
 func (a *API) activeTraceEvery() uint64 {
@@ -1173,7 +1177,8 @@ func (a *API) types(w http.ResponseWriter, r *http.Request, p access.Principal) 
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialTypes(r.Context(), scope(p), after, limit+1)
+	reach := p.Access.Reach(access.ReadDraft).Union(p.Access.Reach(access.Settings)).Union(p.Access.Reach(access.Forms))
+	items, err := a.store.EditorialTypes(r.Context(), scopeReach(p, reach), after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return

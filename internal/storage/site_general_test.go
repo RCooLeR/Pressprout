@@ -97,7 +97,7 @@ func TestSiteGeneralContract(t *testing.T) {
 		}
 	}
 	store.now = time.Now
-	scope := EditorialScope{SiteID: contractSite}
+	scope := EditorialScope{SiteID: contractSite, Reach: EverythingReach()}
 	months := func() []string {
 		t.Helper()
 		filters, err := store.ContentLibraryFilters(ctx, scope, owner, false)
