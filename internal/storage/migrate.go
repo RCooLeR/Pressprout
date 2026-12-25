@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 392
+const coreSchemaVersion = 393
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -528,8 +528,9 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_svg_inline_renditions":    {"public_inline_media WRITE", "public_inline_media WHERE media_type<>'image/jpeg'", "withdraw SVG inline renditions before downgrading"},
 	"-- require_no_webp_featured_renditions": {"public_featured_media WRITE", "public_featured_media WHERE media_type='image/webp'", "withdraw WebP cover renditions before downgrading"},
 	"-- require_no_webp_inline_renditions":   {"public_inline_media WRITE", "public_inline_media WHERE media_type='image/webp'", "withdraw WebP inline renditions before downgrading"},
-	"-- require_no_public_videos":           {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
-	"-- require_no_video_companions":        {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
+	"-- require_no_public_videos":                  {"public_video_media WRITE", "public_video_media", "withdraw public video playback before downgrading"},
+	"-- require_no_video_companions":               {"video_companions WRITE", "video_companions", "remove video posters and subtitles before downgrading"},
+	"-- require_no_trailing_slash_or_address_codes": {"site_permalink_settings WRITE, reading_settings READ", "(SELECT 1 FROM site_permalink_settings WHERE trailing_slash UNION ALL SELECT 1 FROM reading_settings WHERE CAST(locales AS CHAR) LIKE '%\"address_code\"%') AS t", "turn trailing slashes off and remove language address codes before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

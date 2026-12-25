@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -87,6 +86,10 @@ func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicR
 			AND r.normalized_path=p.canonical_path AND r.kind='canonical'
 		JOIN content_types ct ON ct.site_id=p.site_id AND ct.type_id=p.type_id AND ct.provisioning_state='active'
 		WHERE t.site_id=? AND (` + strings.Join(where, " OR ") + `)`
+	policy, err := s.addressPolicy(ctx, tx, p.SiteID, p.HostID)
+	if err != nil {
+		return nil, nil, err
+	}
 	started := time.Now()
 	rows, err := tx.QueryContext(ctx, s.bind(query), args...)
 	defer diagnostics.SQL(ctx, "public_page_tree", query, started)
@@ -103,7 +106,13 @@ func (s *Store) loadPublicPageTree(ctx context.Context, tx *sql.Tx, gate PublicR
 			return nil, nil, err
 		}
 		row.parent = parent.UUID
-		row.url = (&url.URL{Path: path}).EscapedPath()
+		// Keep decoded UTF-8 public path (never percent-escaped) so breadcrumbs,
+		// AbsoluteURL, and templates handle non-Latin paths cleanly (W4).
+		if pub, ok := policy.PublicPath(path); ok {
+			row.url = pub
+		} else {
+			row.url = path
+		}
 		byGroup[row.group] = row
 	}
 	if err := rows.Err(); err != nil {

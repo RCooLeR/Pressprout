@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -245,9 +246,47 @@ func (s *Store) moveTypeArchive(ctx context.Context, tx *sql.Tx, site, typeID uu
 	return err
 }
 
+// siteConfiguredLocales returns the set of configured non-default language tags
+// across hosts of site (defaulting to none when no reading_settings exist).
+func (s *Store) siteConfiguredLocales(ctx context.Context, q rowQueryer, site uuid.UUID) (map[string]bool, error) {
+	type multiQueryer interface {
+		QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	}
+	mq, ok := q.(multiQueryer)
+	if !ok {
+		mq = s.db
+	}
+	if mq == nil {
+		return nil, nil
+	}
+	rows, err := mq.QueryContext(ctx, s.bind(`SELECT default_locale,locales FROM reading_settings WHERE site_id=?`), s.id(site))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	locales := map[string]bool{}
+	for rows.Next() {
+		var def string
+		var raw []byte
+		if err := rows.Scan(&def, &raw); err != nil {
+			return nil, err
+		}
+		var list []HomepageLocale
+		if json.Unmarshal(raw, &list) != nil {
+			continue
+		}
+		for _, entry := range list {
+			if entry.Locale != "" && entry.Locale != def {
+				locales[entry.Locale] = true
+			}
+		}
+	}
+	return locales, rows.Err()
+}
+
 // articleAtArchivePath returns the path of an article route (canonical or redirect) at
-// /{slug} or /{locale}/{slug} for any locale, or "": the archive's address in a host's default
-// language or in another language.
+// /{slug} or /{locale}/{slug} for a configured non-default language of the site, or "":
+// the archive's address in a host's default language or in another configured language.
 func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.UUID, slug string) (string, error) {
 	var owner string
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT normalized_path FROM routes WHERE site_id=? AND normalized_path=?`), s.id(site), "/"+slug).Scan(&owner)
@@ -255,6 +294,10 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 		return owner, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+	configured, err := s.siteConfiguredLocales(ctx, tx, site)
+	if err != nil || len(configured) == 0 {
 		return "", err
 	}
 	pattern := "/%/" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(slug)
@@ -270,7 +313,7 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 			return "", err
 		}
 		locale, rest, found := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-		if found && rest == slug && locale != "" {
+		if found && rest == slug && configured[locale] {
 			return path, nil
 		}
 	}
@@ -278,11 +321,28 @@ func (s *Store) articleAtArchivePath(ctx context.Context, tx *sql.Tx, site uuid.
 }
 
 // archiveClaimsPath reports whether a type archive uses path, /{slug} in a host's default
-// language or /{locale}/{slug} in another, so a publication cannot hide it behind an article.
+// language or /{locale}/{slug} in a configured non-default language, so a publication
+// cannot hide an archive behind an article while unrelated paths like /products/{slug} stay free.
 func (s *Store) archiveClaimsPath(ctx context.Context, q rowQueryer, site uuid.UUID, path string) (bool, error) {
-	slugs := []any{strings.TrimPrefix(path, "/")}
-	if _, slug, found := strings.Cut(strings.TrimPrefix(path, "/"), "/"); found && slug != "" {
-		slugs = append(slugs, slug)
+	trimmed := strings.TrimPrefix(path, "/")
+	if trimmed == "" {
+		return false, nil
+	}
+	var slugs []any
+	first, rest, found := strings.Cut(trimmed, "/")
+	if !found {
+		slugs = append(slugs, trimmed)
+	} else if rest != "" && !strings.Contains(rest, "/") {
+		configured, err := s.siteConfiguredLocales(ctx, q, site)
+		if err != nil {
+			return false, err
+		}
+		if configured[first] {
+			slugs = append(slugs, rest)
+		}
+	}
+	if len(slugs) == 0 {
+		return false, nil
 	}
 	var claimed int
 	err := q.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM content_type_archives WHERE site_id=? AND enabled=TRUE AND slug IN (?`+

@@ -17,7 +17,9 @@ var ErrReservedPath = fmt.Errorf("%w: %s", ErrInvalid, ReservedPathMessage)
 func IsReservedFirstSegment(segment string) bool {
 	lower := strings.ToLower(segment)
 	switch lower {
-	case "_pressprout", "_media", "admin", "api", "login", "preview", "download", "theme-assets", "robots.txt", "sitemap.xml", "llms.txt", ".well-known":
+	case "_pressprout", "_media", "admin", "api", "login", "preview", "download", "theme-assets",
+		"robots.txt", "sitemap.xml", "llms.txt", ".well-known",
+		"hooks", "mcp", "oauth", "feed", "comments":
 		return true
 	}
 	return strings.HasPrefix(lower, "sitemap-")

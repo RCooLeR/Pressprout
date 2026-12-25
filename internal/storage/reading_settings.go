@@ -13,17 +13,21 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
-// HomepageLocale optionally pins an article identity as the locale homepage.
-// Without a target the locale serves its latest articles archive.
+// HomepageLocale optionally pins an article identity as the locale homepage,
+// and optionally assigns a short public AddressCode (e.g. "zh" for "zh-Hant-TW").
+// Without a ContentID target the locale serves its latest articles archive.
 type HomepageLocale struct {
 	SiteProfile
-	Locale      string     `json:"locale"`
-	ContentID   *uuid.UUID `json:"content_id,omitempty"`
-	PostsPageID *uuid.UUID `json:"posts_page_id,omitempty"`
+	Locale             string     `json:"locale"`
+	AddressCode        string     `json:"address_code,omitempty"`
+	FormerAddressCodes []string   `json:"former_address_codes,omitempty"`
+	ContentID          *uuid.UUID `json:"content_id,omitempty"`
+	PostsPageID        *uuid.UUID `json:"posts_page_id,omitempty"`
 }
 
 type ReadingSettings struct {
@@ -119,12 +123,18 @@ func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host
 	if current.Version != expected {
 		return ReadingSettings{}, ErrConflict
 	}
+	input = mergeFormerAddressCodes(current, input)
 	if err := input.validate(); err != nil {
 		return ReadingSettings{}, err
 	}
 	homepages := make([]HomepageLocale, len(input.Locales))
 	for i, entry := range input.Locales {
-		homepages[i] = HomepageLocale{Locale: entry.Locale, ContentID: entry.ContentID}
+		homepages[i] = HomepageLocale{
+			Locale:             entry.Locale,
+			AddressCode:        entry.AddressCode,
+			FormerAddressCodes: entry.FormerAddressCodes,
+			ContentID:          entry.ContentID,
+		}
 	}
 	raw, err := json.Marshal(homepages)
 	if err != nil {
@@ -174,7 +184,7 @@ func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host
 		return ReadingSettings{}, err
 	}
 	// Pages link to language homes, archives and alternates by the language layout.
-	if !slices.Equal(current.layout().Locales, input.layout().Locales) || current.DefaultLocale != input.DefaultLocale {
+	if !slices.Equal(current.layout().Locales, input.layout().Locales) || current.DefaultLocale != input.DefaultLocale || !sameAddressCodes(current, input) {
 		if err := s.advanceSettingsGeneration(ctx, tx, site); err != nil {
 			return ReadingSettings{}, err
 		}
@@ -247,7 +257,122 @@ func (settings ReadingSettings) validate() error {
 	if !seen[settings.DefaultLocale] {
 		return fmt.Errorf("%w: the default locale must occur in the reading locales", ErrInvalid)
 	}
+	// Validate optional language address codes and former codes: unique per host,
+	// absent on the default locale, and never colliding with a locale tag or reserved segment.
+	tagFold := make(map[string]string, len(settings.Locales))
+	for _, entry := range settings.Locales {
+		tagFold[strings.ToLower(entry.Locale)] = entry.Locale
+	}
+	usedCodes := make(map[string]string, len(settings.Locales))
+	for _, entry := range settings.Locales {
+		if entry.Locale == settings.DefaultLocale {
+			if entry.AddressCode != "" || len(entry.FormerAddressCodes) > 0 {
+				return fmt.Errorf("%w: the default language cannot have an address code", ErrInvalid)
+			}
+			continue
+		}
+		if entry.AddressCode != "" {
+			if !address.ValidAddressCode(entry.AddressCode) || IsReservedFirstSegment(entry.AddressCode) {
+				return fmt.Errorf("%w: invalid language address code %q", ErrInvalid, entry.AddressCode)
+			}
+			if other, clash := tagFold[strings.ToLower(entry.AddressCode)]; clash && other != entry.Locale {
+				return fmt.Errorf("%w: address code %q collides with language %q", ErrInvalid, entry.AddressCode, other)
+			}
+			if prev, dup := usedCodes[entry.AddressCode]; dup {
+				return fmt.Errorf("%w: address code %q is already used by %q", ErrInvalid, entry.AddressCode, prev)
+			}
+			usedCodes[entry.AddressCode] = entry.Locale
+		}
+		if len(entry.FormerAddressCodes) > maxFormerAddressCodes {
+			return fmt.Errorf("%w: at most %d former address codes per language", ErrInvalid, maxFormerAddressCodes)
+		}
+	}
+	for _, entry := range settings.Locales {
+		if entry.Locale == settings.DefaultLocale {
+			continue
+		}
+		seenFormer := make(map[string]bool, len(entry.FormerAddressCodes))
+		for _, fc := range entry.FormerAddressCodes {
+			if !address.ValidAddressCode(fc) || IsReservedFirstSegment(fc) || seenFormer[fc] {
+				return fmt.Errorf("%w: invalid or duplicate former address code %q", ErrInvalid, fc)
+			}
+			if fc == entry.AddressCode {
+				return fmt.Errorf("%w: former address code %q matches active code", ErrInvalid, fc)
+			}
+			if other, clash := tagFold[strings.ToLower(fc)]; clash && other != entry.Locale {
+				return fmt.Errorf("%w: former address code %q collides with language %q", ErrInvalid, fc, other)
+			}
+			if prev, dup := usedCodes[fc]; dup {
+				return fmt.Errorf("%w: former address code %q collides with code of %q", ErrInvalid, fc, prev)
+			}
+			seenFormer[fc] = true
+			usedCodes[fc] = entry.Locale
+		}
+	}
 	return nil
+}
+
+const maxFormerAddressCodes = 16
+
+func mergeFormerAddressCodes(current, input ReadingSettings) ReadingSettings {
+	priorByLocale := make(map[string]HomepageLocale, len(current.Locales))
+	for _, entry := range current.Locales {
+		priorByLocale[entry.Locale] = entry
+	}
+	out := input
+	out.Locales = make([]HomepageLocale, len(input.Locales))
+	for i, entry := range input.Locales {
+		if entry.Locale == input.DefaultLocale {
+			entry.AddressCode = ""
+			entry.FormerAddressCodes = nil
+			out.Locales[i] = entry
+			continue
+		}
+		prior, hadPrior := priorByLocale[entry.Locale]
+		// If caller did not pass FormerAddressCodes explicitly, keep prior former codes.
+		var formers []string
+		if entry.FormerAddressCodes != nil {
+			formers = append(formers, entry.FormerAddressCodes...)
+		} else if hadPrior && len(prior.FormerAddressCodes) > 0 {
+			formers = append(formers, prior.FormerAddressCodes...)
+		}
+		// Record the replaced AddressCode as a former code so old links 308-redirect.
+		if hadPrior && prior.AddressCode != "" && prior.AddressCode != entry.AddressCode && !slices.Contains(formers, prior.AddressCode) {
+			formers = append(formers, prior.AddressCode)
+		}
+		// Drop the newly active AddressCode from former codes (e.g. when reverting).
+		if entry.AddressCode != "" && len(formers) > 0 {
+			filtered := formers[:0]
+			for _, fc := range formers {
+				if fc != entry.AddressCode {
+					filtered = append(filtered, fc)
+				}
+			}
+			formers = filtered
+		}
+		if len(formers) > maxFormerAddressCodes {
+			formers = formers[len(formers)-maxFormerAddressCodes:]
+		}
+		if len(formers) == 0 {
+			formers = nil
+		}
+		entry.FormerAddressCodes = formers
+		out.Locales[i] = entry
+	}
+	return out
+}
+
+func sameAddressCodes(a, b ReadingSettings) bool {
+	if len(a.Locales) != len(b.Locales) {
+		return false
+	}
+	for i := range a.Locales {
+		if a.Locales[i].AddressCode != b.Locales[i].AddressCode ||
+			!slices.Equal(a.Locales[i].FormerAddressCodes, b.Locales[i].FormerAddressCodes) {
+			return false
+		}
+	}
+	return true
 }
 
 func (settings ReadingSettings) sameSelection(other ReadingSettings) bool {
@@ -259,7 +384,9 @@ func (settings ReadingSettings) sameSelection(other ReadingSettings) bool {
 	}
 	for index, entry := range settings.Locales {
 		candidate := other.Locales[index]
-		if entry.Locale != candidate.Locale || entry.target() != candidate.target() || entry.postsTarget() != candidate.postsTarget() ||
+		if entry.Locale != candidate.Locale || entry.AddressCode != candidate.AddressCode ||
+			!slices.Equal(entry.FormerAddressCodes, candidate.FormerAddressCodes) ||
+			entry.target() != candidate.target() || entry.postsTarget() != candidate.postsTarget() ||
 			entry.SiteProfile != candidate.SiteProfile {
 			return false
 		}

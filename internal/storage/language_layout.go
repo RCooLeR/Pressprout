@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
 
@@ -25,6 +26,10 @@ type LanguageLayout struct {
 	Default string
 	// Locales are the host's languages, the default included.
 	Locales []string
+	// Codes maps a non-default language tag to its optional public address code.
+	Codes map[string]string
+	// FormerCodes maps a non-default language tag to retired public address codes.
+	FormerCodes map[string][]string
 }
 
 // prefixedLayout prefixes every language. It describes paths where no host is known, such as
@@ -95,10 +100,71 @@ func (l LanguageLayout) Includes(locale string) bool {
 
 func (settings ReadingSettings) layout() LanguageLayout {
 	locales := make([]string, len(settings.Locales))
+	var codes map[string]string
+	var formers map[string][]string
 	for index, entry := range settings.Locales {
 		locales[index] = entry.Locale
+		if entry.AddressCode != "" && entry.Locale != settings.DefaultLocale {
+			if codes == nil {
+				codes = make(map[string]string)
+			}
+			codes[entry.Locale] = entry.AddressCode
+		}
+		if len(entry.FormerAddressCodes) > 0 && entry.Locale != settings.DefaultLocale {
+			if formers == nil {
+				formers = make(map[string][]string)
+			}
+			formers[entry.Locale] = slices.Clone(entry.FormerAddressCodes)
+		}
 	}
-	return LanguageLayout{Default: settings.DefaultLocale, Locales: locales}
+	return LanguageLayout{Default: settings.DefaultLocale, Locales: locales, Codes: codes, FormerCodes: formers}
+}
+
+// AddressPolicy builds the unified address.Policy for this host layout and the
+// site-wide trailing-slash switch.
+func (l LanguageLayout) AddressPolicy(trailingSlash bool) address.Policy {
+	locales := make([]address.Locale, len(l.Locales))
+	for i, tag := range l.Locales {
+		locales[i] = address.Locale{
+			Tag:         tag,
+			Code:        l.Codes[tag],
+			FormerCodes: slices.Clone(l.FormerCodes[tag]),
+		}
+	}
+	return address.Policy{
+		DefaultLocale: l.Default,
+		Locales:       locales,
+		TrailingSlash: trailingSlash,
+	}
+}
+
+// AddressPolicy reads the host's language layout and the site's trailing-slash
+// setting and returns the unified public address Policy.
+func (s *Store) AddressPolicy(ctx context.Context, site, host uuid.UUID) (address.Policy, error) {
+	if site == uuid.Nil || host == uuid.Nil {
+		return address.Policy{}, ErrInvalid
+	}
+	layout, err := s.languageLayout(ctx, s.db, site, host)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	bases, err := s.readPermalinkBases(ctx, s.db, site)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	return layout.AddressPolicy(bases.UseTrailingSlash()), nil
+}
+
+func (s *Store) addressPolicy(ctx context.Context, q rowQueryer, site, host uuid.UUID) (address.Policy, error) {
+	layout, err := s.languageLayout(ctx, q, site, host)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	bases, err := s.readPermalinkBases(ctx, q, site)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	return layout.AddressPolicy(bases.UseTrailingSlash()), nil
 }
 
 // LanguageLayout reads a host's languages and default language.
