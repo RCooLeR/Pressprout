@@ -308,13 +308,13 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	if origin.Scheme == "http" {
 		api.cookie = "pressprout_dev"
 	}
-	api.mux.HandleFunc("GET /api/v1/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+	api.mux.HandleFunc("GET /api/v1/openapi.json", api.auth(func(w http.ResponseWriter, r *http.Request, _ access.Principal) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Content-Length", strconv.Itoa(len(openAPI)))
 		if r.Method == http.MethodGet {
 			w.Write(openAPI)
 		}
-	})
+	}))
 	api.mux.HandleFunc("POST /api/v1/session", api.signIn)
 	api.mux.HandleFunc("GET /api/v1/session/authenticator", api.auth(api.authenticatorStatus))
 	api.mux.HandleFunc("POST /api/v1/session/authenticator/setup", api.auth(api.beginAuthenticator))
