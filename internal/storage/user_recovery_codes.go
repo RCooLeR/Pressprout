@@ -81,6 +81,9 @@ func (s *Store) ReplaceUserRecoveryCodes(ctx context.Context, siteID, userID uui
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, userID, version); err != nil {
 			return err
 		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		site, user := s.id(siteID), s.id(userID)
 		result, err := tx.ExecContext(ctx, s.bind(`UPDATE site_user_totp SET last_counter=?
 			WHERE site_id=? AND user_id=? AND last_counter<?`), counter, site, user, counter)
@@ -130,6 +133,8 @@ func (s *Store) CreateUserSessionWithRecoveryCode(ctx context.Context, siteID, u
 
 // RevokeOwnUserSession ends one of the account's sessions, named by its
 // digest. Ending a session that is not the account's is not found.
+// RevokeOwnUserSession deletes one live session of the account. Sign-out runs
+// directly outside runWrite so it still completes if the session already ended.
 func (s *Store) RevokeOwnUserSession(ctx context.Context, siteID, userID uuid.UUID, digest [sha256.Size]byte) error {
 	if siteID == uuid.Nil || userID == uuid.Nil || digest == ([sha256.Size]byte{}) {
 		return ErrInvalid

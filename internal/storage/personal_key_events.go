@@ -207,7 +207,8 @@ func (s *Store) RecordPersonalKeyRefusal(ctx context.Context, site uuid.UUID, ev
 	event.Pool = "request"
 	event.Action = "refused"
 	event.Outcome = "refused"
-	return s.runWrite(ctx, func(tx *sql.Tx) error {
+	// Recording a refusal of an invalid or revoked key must run without re-proving it.
+	return s.runWrite(WithoutIssuer(ctx), func(tx *sql.Tx) error {
 		var enabled bool
 		err := tx.QueryRowContext(ctx, s.bind("SELECT EXISTS(SELECT 1 FROM site_api_key_admission WHERE site_id=? AND kind='issuance')"), s.id(site)).Scan(&enabled)
 		if err != nil {
@@ -226,6 +227,8 @@ func personalKeyLifecycleEvent(actor uuid.UUID, record personalKeyRecord, action
 
 // RecordPersonalKeyUse is observational. A conditional monotonic update cannot
 // recreate a retired key, update a rotated revision, or extend its lifetime.
+// RecordPersonalKeyUse updates last_used_at for an already-authorized operation.
+// It runs directly outside runWrite so post-response bookkeeping is not re-proved.
 func (s *Store) RecordPersonalKeyUse(ctx context.Context, token EditorialRelease) error {
 	if token.store != s || token.key.id == uuid.Nil {
 		return ErrInvalid

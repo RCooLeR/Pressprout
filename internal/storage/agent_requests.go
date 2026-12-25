@@ -383,6 +383,8 @@ func (s *Store) FinishAgentRequest(ctx context.Context, a EditorialAuthority, id
 	if outcome == "" {
 		outcome = status
 	}
+	// Recording the outcome of an already-executed request runs directly
+	// outside runWrite so it completes even if the session has since ended.
 	result, err := s.db.ExecContext(ctx, s.bind("UPDATE agent_requests SET status=?,outcome=? WHERE site_id=? AND request_id=? AND status='approved' AND outcome IS NULL AND decided_by=?"), status, nullableText(outcome), s.id(a.SiteID), s.id(id), s.id(a.ActorID))
 	if err != nil {
 		return err

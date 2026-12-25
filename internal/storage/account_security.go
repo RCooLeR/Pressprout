@@ -30,6 +30,9 @@ func (s *Store) ReplaceSiteUserPassword(ctx context.Context, siteID, userID uuid
 		if err != nil {
 			return err
 		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		if current != version {
 			return ErrNotFound
 		}
@@ -103,6 +106,9 @@ func (s *Store) RevokeOtherUserSessions(ctx context.Context, siteID, userID uuid
 		if err != nil {
 			return err
 		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		site, user, now := s.id(siteID), s.id(userID), s.now().UTC()
 		var kept bool
 		if err = tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM user_sessions
@@ -154,6 +160,9 @@ func (s *Store) UnlinkUserFederatedIdentity(ctx context.Context, siteID, userID 
 		if err != nil {
 			return err
 		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
+			return err
+		}
 		if current != version {
 			return ErrNotFound
 		}
@@ -182,6 +191,9 @@ func (s *Store) DisableUserTOTPWithCode(ctx context.Context, siteID, userID uuid
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, userID, version); err != nil {
+			return err
+		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_user_totp WHERE site_id=? AND user_id=? AND last_counter<?`),
@@ -223,6 +235,9 @@ func (s *Store) ResetManagedUserTOTP(ctx context.Context, siteID, actorID uuid.U
 		if err := s.lockUserTOTPVersion(ctx, tx, siteID, actorID, actorVersion); errors.Is(err, ErrNotFound) {
 			return ErrStaleCredential
 		} else if err != nil {
+			return err
+		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, s.bind(`UPDATE site_user_totp SET last_counter=?
@@ -291,6 +306,9 @@ func (s *Store) LinkHolderFederatedIdentity(ctx context.Context, siteID, userID 
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
 		current, err := s.lockSessionAccount(ctx, tx, siteID, userID)
 		if err != nil {
+			return err
+		}
+		if err := s.proveIssuer(ctx, tx); err != nil {
 			return err
 		}
 		if current != version {

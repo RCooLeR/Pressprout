@@ -69,32 +69,38 @@ func (s *Store) SaveRecaptchaSettings(ctx context.Context, siteID uuid.UUID, exp
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	site := s.id(siteID)
-	if expectedVersion == 0 {
-		if _, err := s.db.ExecContext(ctx, s.bind(`INSERT INTO site_recaptcha_settings
-			(site_id, enabled, site_key, version, updated_at) VALUES (?, ?, ?, 1, ?)`),
-			site, clean.Enabled, clean.SiteKey, now); err != nil {
-			if uniqueViolation(err) {
-				return RecaptchaSettings{}, ErrConflict
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if expectedVersion == 0 {
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_recaptcha_settings
+				(site_id, enabled, site_key, version, updated_at) VALUES (?, ?, ?, 1, ?)`),
+				site, clean.Enabled, clean.SiteKey, now); err != nil {
+				if uniqueViolation(err) {
+					return ErrConflict
+				}
+				return err
 			}
-			return RecaptchaSettings{}, err
+			clean.Version = 1
+		} else {
+			res, err := tx.ExecContext(ctx, s.bind(`UPDATE site_recaptcha_settings
+				SET enabled = ?, site_key = ?, version = version + 1, updated_at = ?
+				WHERE site_id = ? AND version = ?`),
+				clean.Enabled, clean.SiteKey, now, site, expectedVersion)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrConflict
+			}
+			clean.Version = expectedVersion + 1
 		}
-		clean.Version = 1
-	} else {
-		res, err := s.db.ExecContext(ctx, s.bind(`UPDATE site_recaptcha_settings
-			SET enabled = ?, site_key = ?, version = version + 1, updated_at = ?
-			WHERE site_id = ? AND version = ?`),
-			clean.Enabled, clean.SiteKey, now, site, expectedVersion)
-		if err != nil {
-			return RecaptchaSettings{}, err
-		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return RecaptchaSettings{}, err
-		}
-		if n == 0 {
-			return RecaptchaSettings{}, ErrConflict
-		}
-		clean.Version = expectedVersion + 1
+		return nil
+	})
+	if err != nil {
+		return RecaptchaSettings{}, err
 	}
 	clean.UpdatedAt = now
 	return clean, nil

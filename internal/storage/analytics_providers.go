@@ -114,53 +114,50 @@ func (s *Store) SaveAnalyticsProviderConnection(ctx context.Context, siteID uuid
 	}
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	site := s.id(siteID)
-	tx, err := s.db.BeginTx(ctx, nil)
+	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		if expectedVersion == 0 {
+			var existing int64
+			err := tx.QueryRowContext(ctx, s.bind(`SELECT version FROM analytics_provider_connections WHERE site_id = ? AND provider = ? FOR UPDATE`), site, in.Provider).Scan(&existing)
+			if err == nil {
+				return ErrConflict
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO analytics_provider_connections
+				(site_id, provider, enabled, config_json, secrets_enc, version, updated_at)
+				VALUES (?, ?, ?, ?, ?, 1, ?)`),
+				site, in.Provider, in.Enabled, cfg, in.SecretsEnc, now); err != nil {
+				if uniqueViolation(err) {
+					return ErrConflict
+				}
+				return err
+			}
+			in.Version = 1
+		} else {
+			res, err := tx.ExecContext(ctx, s.bind(`UPDATE analytics_provider_connections
+				SET enabled = ?, config_json = ?, secrets_enc = ?, version = version + 1, updated_at = ?
+				WHERE site_id = ? AND provider = ? AND version = ?`),
+				in.Enabled, cfg, in.SecretsEnc, now, site, in.Provider, expectedVersion)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrConflict
+			}
+			in.Version = expectedVersion + 1
+		}
+		return nil
+	})
 	if err != nil {
 		return AnalyticsProviderConnection{}, err
 	}
-	defer func() { _ = tx.Rollback() }()
-
-	if expectedVersion == 0 {
-		var existing int64
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM analytics_provider_connections WHERE site_id = ? AND provider = ?`), site, in.Provider).Scan(&existing)
-		if err == nil {
-			return AnalyticsProviderConnection{}, ErrConflict
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return AnalyticsProviderConnection{}, err
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO analytics_provider_connections
-			(site_id, provider, enabled, config_json, secrets_enc, version, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, ?)`),
-			site, in.Provider, in.Enabled, cfg, in.SecretsEnc, now); err != nil {
-			if uniqueViolation(err) {
-				return AnalyticsProviderConnection{}, ErrConflict
-			}
-			return AnalyticsProviderConnection{}, err
-		}
-		in.Version = 1
-	} else {
-		res, err := tx.ExecContext(ctx, s.bind(`UPDATE analytics_provider_connections
-			SET enabled = ?, config_json = ?, secrets_enc = ?, version = version + 1, updated_at = ?
-			WHERE site_id = ? AND provider = ? AND version = ?`),
-			in.Enabled, cfg, in.SecretsEnc, now, site, in.Provider, expectedVersion)
-		if err != nil {
-			return AnalyticsProviderConnection{}, err
-		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return AnalyticsProviderConnection{}, err
-		}
-		if n == 0 {
-			return AnalyticsProviderConnection{}, ErrConflict
-		}
-		in.Version = expectedVersion + 1
-	}
 	in.ConfigJSON = []byte(cfg)
 	in.UpdatedAt = now
-	if err := tx.Commit(); err != nil {
-		return AnalyticsProviderConnection{}, err
-	}
 	return in, nil
 }
 
@@ -190,19 +187,16 @@ func (s *Store) DeleteAnalyticsProviderConnection(ctx context.Context, siteID uu
 	if siteID == uuid.Nil || !validAnalyticsProviderKey(provider) {
 		return ErrInvalid
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
 	site := s.id(siteID)
-	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ?`), site, provider); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_connections WHERE site_id = ? AND provider = ?`), site, provider); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_cache WHERE site_id = ? AND provider = ?`), site, provider); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM analytics_provider_connections WHERE site_id = ? AND provider = ?`), site, provider); err != nil {
+			return err
+		}
+		return nil
+	})
 }
 
 // ReadAnalyticsProviderCache loads one cached report snapshot, or ErrNotFound.
