@@ -27,6 +27,7 @@ import {deskHref, interceptDeskLinks, navigate, setLeaveGuard, useDeskLocation} 
 import type {DeskLocation} from "./desk/router";
 import {UnavailableScreen} from "./desk/unavailable-screen";
 import {ArticleDeskContext, articlesScreen, useArticleDesk} from "./features/content/article-desk";
+import {SiteLocalesProvider} from "./hooks/use-site-locales";
 
 // The desk shell: the admin layout with its top bar and menu, and the screen the address opens.
 // Screens and menu entries come from the feature modules listed in desk/features.ts.
@@ -268,11 +269,13 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
           try { localStorage.setItem(foldKey, String(value)); } catch { /* The choice holds for this page. */ }
         }}}>
       {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
-      <ArticleDeskContext.Provider value={articles}>
-        <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>
-          {screen ? screen.render(context) : <UnavailableScreen home={screenAt({path: "", query: new URLSearchParams()}).screen}/>}
-        </div>
-      </ArticleDeskContext.Provider>
+      <SiteLocalesProvider locales={session.site_languages?.locales}>
+        <ArticleDeskContext.Provider value={articles}>
+          <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>
+            {screen ? screen.render(context) : <UnavailableScreen home={screenAt({path: "", query: new URLSearchParams()}).screen}/>}
+          </div>
+        </ArticleDeskContext.Provider>
+      </SiteLocalesProvider>
     </AdminLayout>
   </>;
 }
