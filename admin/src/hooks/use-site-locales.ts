@@ -1,42 +1,21 @@
-// Shared hook for loading the site's configured public locales from /site/reading.
-// Caches the result for the browser session so language pickers stay instant.
-import {useEffect, useState} from "react";
-import {api} from "../api";
+// Shared context for the site's configured reader languages from the active session.
+// Every authenticated account receives site_languages in /api/v1/session without needing
+// the settings capability or an extra /site/reading request.
+import {createContext, createElement, useContext, useMemo, type ReactNode} from "react";
 
-interface ReadingLocales {
-  default_locale?: string;
-  locales?: {locale: string}[];
+const emptyLocales: readonly string[] = [];
+const SiteLocalesContext = createContext<readonly string[]>(emptyLocales);
+
+export function SiteLocalesProvider({locales, children}: {locales?: readonly string[]; children: ReactNode}) {
+  const value = useMemo<readonly string[]>(() => {
+    if (!Array.isArray(locales)) return emptyLocales;
+    const list = locales.filter((loc): loc is string => typeof loc === "string" && loc.length > 0);
+    return list.length > 0 ? list : emptyLocales;
+  }, [locales]);
+  return createElement(SiteLocalesContext.Provider, {value}, children);
 }
 
-let cachedLocales: string[] | undefined;
-let readable = true;
-
-/** Reading settings belong to the settings capability: other accounts type a language tag instead. */
-export function setSiteLocalesReadable(value: boolean) {
-  readable = value;
-}
-
-/** Returns the site's configured BCP-47 language codes, or an empty list while loading/unavailable. */
+/** Returns the site's configured BCP-47 language codes from the session, or an empty list when unconfigured. */
 export function useSiteLocales(): readonly string[] {
-  const [locales, setLocales] = useState<readonly string[]>(() => cachedLocales ?? []);
-
-  useEffect(() => {
-    if (cachedLocales || !readable) return;
-    const controller = new AbortController();
-    api<ReadingLocales>("/site/reading", "GET", undefined, undefined, controller.signal).then(res => {
-      if (controller.signal.aborted) return;
-      const list = Array.isArray(res?.locales)
-        ? res.locales.map(entry => entry.locale).filter((loc): loc is string => typeof loc === "string" && loc.length > 0)
-        : [];
-      if (list.length > 0) {
-        cachedLocales = list;
-        setLocales(list);
-      }
-    }, () => {
-      // Optional enhancement: callers gracefully fall back to manual input if reading settings are inaccessible.
-    });
-    return () => controller.abort();
-  }, []);
-
-  return locales;
+  return useContext(SiteLocalesContext);
 }
