@@ -227,6 +227,28 @@ func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition
 			return err
 		}
 	}
+	// Lock the article's outbox events in event_id order before checking leased
+	// deliveries or deleting them. Workers discovering new deliveries use
+	// FOR UPDATE SKIP LOCKED on outbox and will skip these locked rows,
+	// preventing a concurrent insert into outbox_deliveries before outbox rows
+	// are deleted.
+	outboxRows, err := tx.QueryContext(ctx, s.bind(`SELECT event_id FROM outbox
+		WHERE site_id=? AND content_id=? ORDER BY event_id FOR UPDATE`),
+		s.id(t.SiteID), s.id(t.ContentID))
+	if err != nil {
+		return err
+	}
+	for outboxRows.Next() {
+		var ignored uuid.UUID
+		if err := outboxRows.Scan(&ignored); err != nil {
+			outboxRows.Close()
+			return err
+		}
+	}
+	outboxRows.Close()
+	if err := outboxRows.Err(); err != nil {
+		return err
+	}
 	now, err := s.outboxNow(ctx, tx)
 	if err != nil {
 		return err
@@ -346,6 +368,9 @@ func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transitio
 			SELECT event_id FROM outbox WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {
 			return err
 		}
+	}
+	if err := s.provisionPoint("content-purge:outbox-deliveries-deleted"); err != nil {
+		return err
 	}
 	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM editorial_review_comments WHERE site_id=? AND review_id IN (
 		SELECT review_id FROM editorial_reviews WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {
