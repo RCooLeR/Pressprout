@@ -18,13 +18,23 @@ type schemaInput struct {
 	TypeID *string `json:"type_id"`
 	After  *string `json:"after"`
 	Limit  *int    `json:"limit"`
+	View   *string `json:"view"`
 }
 
 func schemaInputFields(op string) (map[string]any, []string) {
 	if op == "listTypes" {
 		return map[string]any{"after": map[string]any{"type": "string", "format": "uuid"}, "limit": map[string]any{"type": "integer", "minimum": 1}}, nil
 	}
-	return map[string]any{"type_id": map[string]any{"type": "string", "format": "uuid"}}, []string{"type_id"}
+	fields := map[string]any{"type_id": map[string]any{"type": "string", "format": "uuid"}}
+	if op == "typeSchema" {
+		fields["view"] = map[string]any{
+			"type":        "string",
+			"enum":        []string{"full", "summary"},
+			"default":     "full",
+			"description": "Use summary for compact field IDs, parent_id hierarchy, kinds, choices and validation limits without Desk presentation metadata, or full (default) for the complete schema.",
+		}
+	}
+	return fields, []string{"type_id"}
 }
 func parseSchemaInput(op string, raw []byte) (schemaInput, error) {
 	if len(raw) == 0 {
@@ -43,15 +53,23 @@ func parseSchemaInput(op string, raw []byte) (schemaInput, error) {
 			return schemaInput{}, storage.ErrInvalid
 		}
 	}
-	if op == "listTypes" {
-		if in.TypeID != nil {
+	switch op {
+	case "listTypes":
+		if in.TypeID != nil || in.View != nil {
 			return schemaInput{}, storage.ErrInvalid
 		}
-	} else if op == "typeSchema" || op == "listEditorialModuleFields" {
+	case "typeSchema":
 		if in.TypeID == nil || in.After != nil || in.Limit != nil {
 			return schemaInput{}, storage.ErrInvalid
 		}
-	} else {
+		if in.View != nil && *in.View != "full" && *in.View != "summary" {
+			return schemaInput{}, storage.ErrInvalid
+		}
+	case "listEditorialModuleFields":
+		if in.TypeID == nil || in.After != nil || in.Limit != nil || in.View != nil {
+			return schemaInput{}, storage.ErrInvalid
+		}
+	default:
 		return schemaInput{}, storage.ErrInvalid
 	}
 	return *in, nil
@@ -92,7 +110,11 @@ func (s *Server) schemaTool(ctx context.Context, remote caller, op string, req *
 			result, e := schemaservice.Read(ctx, s.Store, authority, id)
 			err = e
 			if err == nil {
-				wrapped := schemaservice.Result[any]{Data: map[string]any{"data": result.Data, "etag": strongDraftTag(result.Data.Version)}, Proof: result.Proof}
+				var payload any = result.Data
+				if input.View != nil && *input.View == "summary" {
+					payload = schemaservice.Summarize(result.Data.TypeSchemaStatus)
+				}
+				wrapped := schemaservice.Result[any]{Data: map[string]any{"data": payload, "etag": strongDraftTag(result.Data.Version)}, Proof: result.Proof}
 				body, err = schemaservice.EncodeAndFence(ctx, s.Store, wrapped)
 			}
 		} else {

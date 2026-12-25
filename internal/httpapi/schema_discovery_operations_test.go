@@ -171,6 +171,19 @@ func TestSchemaDiscoveryHTTPMCPContract(t *testing.T) {
 	if !reflect.DeepEqual(n, envelope.Data) || envelope.ETag != native.Header().Get("ETag") {
 		t.Fatal("MCP schema differs")
 	}
+	nativeSummary := desk("GET", detail+"?view=summary", session.Token, "", nil, 200)
+	var httpSummary any
+	must(json.Unmarshal(nativeSummary.Body.Bytes(), &httpSummary))
+	var mcpSummaryEnvelope struct {
+		Data any
+		ETag string
+	}
+	must(json.Unmarshal(call("typeSchema", map[string]any{"type_id": typeA.String(), "view": "summary"}, false), &mcpSummaryEnvelope))
+	if !reflect.DeepEqual(httpSummary, mcpSummaryEnvelope.Data) || mcpSummaryEnvelope.ETag != nativeSummary.Header().Get("ETag") {
+		t.Fatal("MCP summary schema differs from HTTP summary schema")
+	}
+	key("GET", detail+"?view=bad", "", nil, 400)
+	call("typeSchema", map[string]any{"type_id": typeA.String(), "view": "bad"}, true)
 	native = desk("GET", "/api/v1/types?limit=1", session.Token, "", nil, 200)
 	machine = key("GET", "/api/v1/types?limit=1", "", nil, 200)
 	must(json.Unmarshal(native.Body.Bytes(), &n))
