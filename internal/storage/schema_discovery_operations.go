@@ -191,7 +191,7 @@ func (s *Store) FenceSchemaRead(ctx context.Context, old SchemaReadAccess) error
 		if err != nil {
 			return err
 		}
-		if now.Release.grant != old.Release.grant || now.Release.key != old.Release.key || now.Release.oauth != old.Release.oauth || now.Scope != old.Scope || now.Empty != old.Empty || now.ObjectType != old.ObjectType || now.ObjectLocale != old.ObjectLocale || now.Version != old.Version || now.Pending != old.Pending || now.modulePlan != old.modulePlan || !slices.Equal(now.moduleStates, old.moduleStates) {
+		if now.Release.grant != old.Release.grant || now.Release.key != old.Release.key || now.Release.oauth != old.Release.oauth || !now.Scope.Equal(old.Scope) || now.Empty != old.Empty || now.ObjectType != old.ObjectType || now.ObjectLocale != old.ObjectLocale || now.Version != old.Version || now.Pending != old.Pending || now.modulePlan != old.modulePlan || !slices.Equal(now.moduleStates, old.moduleStates) {
 			return ErrEditorialCredentials
 		}
 		if err = s.siteOperationEvent(ctx, tx, old.Release, "release_authorized", "authorized"); err != nil {

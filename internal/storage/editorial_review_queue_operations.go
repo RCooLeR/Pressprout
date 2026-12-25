@@ -213,7 +213,7 @@ func (s *Store) FenceReviewQueueRelease(ctx context.Context, old ReviewQueueAcce
 		if err != nil {
 			return err
 		}
-		if current.Release.grant != old.Release.grant || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || current.scope != old.scope || current.actor != old.actor || current.empty != old.empty {
+		if current.Release.grant != old.Release.grant || current.Release.key != old.Release.key || current.Release.oauth != old.Release.oauth || !current.scope.Equal(old.scope) || current.actor != old.actor || current.empty != old.empty {
 			return ErrEditorialCredentials
 		}
 		if err = s.checkReviewQueueTargets(ctx, tx, old); err != nil {
