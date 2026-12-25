@@ -27,7 +27,7 @@ func TestNavigationRequiresSiteWideOperator(t *testing.T) {
 				req.SetPathValue("locale", "en")
 				req.SetPathValue("key", "primary")
 				w := httptest.NewRecorder()
-				api.navigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role, Locale: test.locale})
+				api.navigation(w, req, testPrincipal(site, user, test.role, test.locale))
 				if w.Code != http.StatusForbidden {
 					t.Fatalf("expected 403, got %d", w.Code)
 				}
@@ -37,7 +37,7 @@ func TestNavigationRequiresSiteWideOperator(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/navigation/en", nil)
 			req.SetPathValue("locale", "en")
 			w := httptest.NewRecorder()
-			api.listNavigation(w, req, access.Principal{SiteID: site, UserID: user, Role: test.role, Locale: test.locale})
+			api.listNavigation(w, req, testPrincipal(site, user, test.role, test.locale))
 			if w.Code != http.StatusForbidden {
 				t.Fatalf("expected 403, got %d", w.Code)
 			}
@@ -48,7 +48,7 @@ func TestNavigationRequiresSiteWideOperator(t *testing.T) {
 func TestNavigationCatalogRejectsInvalidPagination(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for _, query := range []string{"after=", "after=Not-A-Key", "after=first&after=second", "limit=", "limit=0", "limit=101", "limit=1&limit=2", "after=%zz"} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/navigation/en?"+query, nil)

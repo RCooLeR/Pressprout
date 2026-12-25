@@ -31,7 +31,7 @@ func TestScheduleCoverWarningContract(t *testing.T) {
 	schedule := func(slug string, image *uuid.UUID) PublicationSchedule {
 		t.Helper()
 		draft, err := s.CreateDraft(ctx, CreateDraftInput{SiteID: contractSite, TypeID: contractType, OwnerID: admin, EditorID: admin, Locale: "en", Title: slug, Slug: slug,
-			Body: json.RawMessage(`[]`), FeaturedImageVersionID: image, ReferenceScope: &EditorialScope{SiteID: contractSite, Locale: "en"}})
+			Body: json.RawMessage(`[]`), FeaturedImageVersionID: image, ReferenceScope: &EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}})
 		must(err)
 		scheduled, err := s.SchedulePublication(ctx, ScheduleInput{PublishInput: PublishInput{
 			PublicationChange: PublicationChange{SiteID: contractSite, ContentID: draft.ContentID, ActorID: admin, ExpectedVersion: draft.Version},

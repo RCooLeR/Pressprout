@@ -111,7 +111,7 @@ func TestTaxonomyContract(t *testing.T) {
 	if len(cleared.TermIDs) != 0 {
 		t.Fatal("explicit empty term list did not clear associations")
 	}
-	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite},
+	restored, err := store.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()},
 		ContentID: original.ContentID, EditorID: contractActor, Revision: omitted.Revision, ExpectedVersion: cleared.Version})
 	if err != nil || len(restored.TermIDs) != 1 || restored.TermIDs[0] != tag.ID {
 		t.Fatalf("history restore did not preserve exact term membership: %v", err)

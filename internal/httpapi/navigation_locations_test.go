@@ -15,8 +15,8 @@ func TestNavigationLocationsAndDeletionRequireSiteWideOperator(t *testing.T) {
 	site, user := uuid.New(), uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
 	for _, principal := range []access.Principal{
-		{SiteID: site, UserID: user, Role: access.Editor},
-		{SiteID: site, UserID: user, Role: access.Admin, Locale: "en"},
+		testPrincipal(site, user, access.Editor, ""),
+		testPrincipal(site, user, access.Admin, "en"),
 	} {
 		for _, call := range []struct {
 			method, path string
@@ -41,7 +41,7 @@ func TestNavigationLocationsAndDeletionRequireSiteWideOperator(t *testing.T) {
 func TestNavigationLocationsRejectInvalidRequests(t *testing.T) {
 	site := uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	for _, test := range []struct {
 		name, locale, body string
 		want               int

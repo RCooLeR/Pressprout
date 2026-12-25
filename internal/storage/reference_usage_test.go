@@ -32,7 +32,7 @@ func TestSelectiveMediaReplacementContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scope := EditorialScope{SiteID: site}
+	scope := EditorialScope{SiteID: site, Reach: EverythingReach()}
 	uses, err := s.ReferenceUsage(ctx, ReferenceUsageQuery{Scope: scope, Kind: "media", Stage: "draft", TargetID: old.ID, Limit: 10})
 	if err != nil || len(uses) != 2 || uses[0].Location != "featured" {
 		t.Fatalf("expected independent cover and inline references: %+v %v", uses, err)
@@ -109,7 +109,7 @@ func TestReferenceUsageContract(t *testing.T) {
 	body := fmt.Appendf(nil, `{"format":"pressprout.blocks","version":1,"blocks":[{"id":%q,"type":"core.image","version":1,"attrs":{"version_id":%q,"alt":"Alternate text","caption":""}}]}`, block, image.ID)
 	used := create("Frozen source", "en", body, values, &image.ID)
 	decoy := create("Ukrainian draft", "uk", body, nil, nil)
-	q := ReferenceUsageQuery{Scope: EditorialScope{SiteID: site, Locale: "en"}, Kind: "media", Stage: "draft", TargetID: image.ID, Limit: 1}
+	q := ReferenceUsageQuery{Scope: EditorialScope{SiteID: site, Reach: LocaleReach("en")}, Kind: "media", Stage: "draft", TargetID: image.ID, Limit: 1}
 	read := func(query ReferenceUsageQuery, n int) []ReferenceUse {
 		t.Helper()
 		rows, err := s.ReferenceUsage(ctx, query)
@@ -129,11 +129,11 @@ func TestReferenceUsageContract(t *testing.T) {
 	q.After, q.Limit = nil, 10
 	q.Scope.ContentID = decoy.ContentID
 	read(q, 0)
-	q.Scope.ContentID, q.Scope.Locale = uuid.Nil, "uk"
+	q.Scope.ContentID, q.Scope.Reach = uuid.Nil, LocaleReach("uk")
 	if use := read(q, 1)[0]; use.ContentID != decoy.ContentID {
 		t.Fatal("source locale did not scope media usage")
 	}
-	q.Scope.Locale, q.Kind, q.TargetID = "en", "article", target.ContentID
+	q.Scope.Reach, q.Kind, q.TargetID = LocaleReach("en"), "article", target.ContentID
 	if use := read(q, 1)[0]; use.FieldKey != "related" || use.Location != "fields/"+parent.String()+"/"+leaf.String() {
 		t.Fatalf("nested field occurrence is not stable: %+v", use)
 	}
@@ -159,9 +159,9 @@ func TestReferenceUsageContract(t *testing.T) {
 	if use := read(history, 2)[0]; use.Title != used.Title || use.Revision != 1 {
 		t.Fatalf("lost historical image blocker: %+v", use)
 	}
-	history.Scope.Locale = "uk"
+	history.Scope.Reach = LocaleReach("uk")
 	read(history, 0)
-	history.Scope.Locale, history.Scope.ContentID = "en", decoy.ContentID
+	history.Scope.Reach, history.Scope.ContentID = LocaleReach("en"), decoy.ContentID
 	read(history, 0)
 	q.Stage = "public"
 	if use := read(q, 1)[0]; use.Revision != 1 || use.Title != "Frozen source" || use.Route != "/en/frozen" {
@@ -171,7 +171,7 @@ func TestReferenceUsageContract(t *testing.T) {
 	if use := read(q, 1)[0]; use.Revision != 1 || use.Title != "Frozen source" || use.DueAt == nil || !use.DueAt.Equal(scheduled.DueAt) || use.Action != "replace" || use.Action != scheduled.Action {
 		t.Fatalf("schedule selection drifted to the current draft: %+v", use)
 	}
-	restored, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site}, ContentID: used.ContentID,
+	restored, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: site, Reach: EverythingReach()}, ContentID: used.ContentID,
 		Revision: used.Revision, ExpectedVersion: latest.Version, EditorID: actor})
 	if err != nil {
 		t.Fatal(err)

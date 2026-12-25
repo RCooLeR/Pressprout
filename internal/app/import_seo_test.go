@@ -114,7 +114,7 @@ func TestWordPressSEOImportContract(t *testing.T) {
 		t.Helper()
 		status, err := store.ContentStatus(ctx, site, contentID)
 		check(err)
-		snapshot, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site}, contentID, status.DraftRevision)
+		snapshot, err := store.EditorialRevision(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, contentID, status.DraftRevision)
 		check(err)
 		return status, snapshot
 	}

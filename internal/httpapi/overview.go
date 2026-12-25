@@ -33,7 +33,7 @@ func (a *API) contentCounts(w http.ResponseWriter, r *http.Request, p access.Pri
 		problem(w, http.StatusBadRequest, "query", "Content counts take no query parameters.")
 		return
 	}
-	counts, err := a.store.ContentCounts(r.Context(), scope(p), p.UserID, p.Allows(access.Publish, p.Locale))
+	counts, err := a.store.ContentCounts(r.Context(), scope(p, access.ReadDraft), p.UserID, p.Allows(access.Publish, p.Locale))
 	if err != nil {
 		failure(w, err)
 		return
@@ -64,7 +64,7 @@ func (a *API) recentEdits(w http.ResponseWriter, r *http.Request, p access.Princ
 		problem(w, http.StatusBadRequest, "query", "Ask for at most 20 recent edits with one limit parameter.")
 		return
 	}
-	items, err := a.store.RecentEdits(r.Context(), scope(p), limit)
+	items, err := a.store.RecentEdits(r.Context(), scope(p, access.ReadDraft), limit)
 	if err != nil {
 		failure(w, err)
 		return

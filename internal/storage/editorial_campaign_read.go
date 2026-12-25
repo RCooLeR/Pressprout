@@ -10,17 +10,21 @@ import (
 )
 
 func (s *Store) campaignVisibility(scope EditorialScope) (string, []any) {
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return "1=0", nil
+	}
 	query := "c.site_id=?"
 	args := []any{s.id(scope.SiteID)}
-	if scope.Locale == "" && scope.ContentID == uuid.Nil {
+	if reach.all && scope.ContentID == uuid.Nil {
 		return query, args
 	}
 	query += ` AND NOT EXISTS (SELECT 1 FROM editorial_campaign_members m
 		WHERE m.site_id=c.site_id AND m.campaign_id=c.campaign_id AND (`
 	var visibility string
-	if scope.Locale != "" {
-		visibility = "m.locale<>?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := reach.notWhere("m"); clause != "" {
+		visibility = clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		if visibility != "" {

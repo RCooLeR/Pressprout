@@ -93,7 +93,7 @@ func (s Service) Targets(ctx context.Context, a storage.OperationAuthority, q Ta
 	if err != nil || canonical != q.Locale || s.HostID == uuid.Nil || q.Limit < 1 || q.Limit > 100 || (q.Kind != "" && q.Kind != "posts-page") || (q.ContentID != uuid.Nil && (q.Text != "" || q.After != uuid.Nil)) {
 		return Result[TargetPage]{}, ErrTargetQuery
 	}
-	scope := storage.EditorialScope{SiteID: a.SiteID, Locale: q.Locale, ContentID: q.ContentID}
+	scope := storage.EditorialScope{SiteID: a.SiteID, Reach: storage.EverythingReach(), Locale: q.Locale, ContentID: q.ContentID}
 	if q.Kind == "posts-page" {
 		scope.TypeNamespace, scope.TypeKey = "core", "page"
 	}

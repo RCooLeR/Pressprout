@@ -158,7 +158,7 @@ func TestPostsPageContract(t *testing.T) {
 	}))
 	newestDraft, err := store.CreateDraft(ctx, CreateDraftInput{SiteID: site, TypeID: postType, OwnerID: author, EditorID: author,
 		Locale: "uk", Title: "newest", Slug: "newest", Body: []byte("[]"),
-		FeaturedImageVersionID: &cover, ReferenceScope: &EditorialScope{SiteID: site, Locale: "uk"}})
+		FeaturedImageVersionID: &cover, ReferenceScope: &EditorialScope{SiteID: site, Reach: LocaleReach("uk")}})
 	must(err)
 	newest := publish(newestDraft.ContentID, host, "/uk/newest", "public")
 	nonpublic := publish(makeDraft(postType, "uk", "nonpublic"), host, "/uk/nonpublic", "private")

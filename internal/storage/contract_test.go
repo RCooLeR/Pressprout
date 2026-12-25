@@ -484,7 +484,7 @@ func TestStorageRestored(t *testing.T) {
 		public[0].Generation != pub.Generation || public[0].Path != pub.Path {
 		t.Fatalf("restored search lost its public selection: %+v, %v", public, err)
 	}
-	scope := EditorialScope{SiteID: contractSite, ContentID: contractContent, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, ContentID: contractContent, Reach: LocaleReach("en")}
 	editorial, err := s.SearchEditorial(ctx, scope, uuid.Nil, 1, "new draft title")
 	if err != nil || len(editorial) != 1 || editorial[0].ContentID != contractContent {
 		t.Fatalf("restored search lost its newer draft: %+v, %v", editorial, err)

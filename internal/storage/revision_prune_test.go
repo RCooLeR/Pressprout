@@ -99,7 +99,7 @@ func TestRevisionPruneContract(t *testing.T) {
 	if again.EligibleCount != 0 || again.Removed != 0 {
 		t.Fatalf("repeat: %+v", again)
 	}
-	scope := EditorialScope{SiteID: contractSite, ContentID: draft.ContentID, Locale: "en"}
+	scope := EditorialScope{SiteID: contractSite, ContentID: draft.ContentID, Reach: LocaleReach("en")}
 	if _, err = s.EditorialRevision(ctx, scope, draft.ContentID, 2); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("removed revision: %v", err)
 	}

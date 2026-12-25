@@ -21,6 +21,7 @@ type callerGrant struct {
 	ClientName  string
 	Locale      string
 	Scopes      []string
+	Access      storage.Access
 	Direct      bool
 	PersonalKey bool
 }
@@ -33,6 +34,7 @@ func callerGrantFromSession(c caller, agent *storage.AgentSession, key *storage.
 			ClientName: agent.ClientName,
 			Locale:     agent.Locale,
 			Scopes:     agent.Scopes,
+			Access:     storage.AccessFromCapabilities(agent.Locale, agent.Scopes),
 			Direct:     agent.DirectPublication,
 		}
 	}
@@ -42,6 +44,7 @@ func callerGrantFromSession(c caller, agent *storage.AgentSession, key *storage.
 			Account:     key.Account,
 			Locale:      key.Locale,
 			Scopes:      key.Capabilities,
+			Access:      storage.AccessFromCapabilities(key.Locale, key.Capabilities),
 			PersonalKey: true,
 		}
 	}
@@ -88,8 +91,12 @@ func (g callerGrant) CanMutatePublic() bool {
 	return !g.PersonalKey
 }
 
-func (g callerGrant) EditorialScope(siteID uuid.UUID) storage.EditorialScope {
-	return storage.EditorialScope{SiteID: siteID, Locale: g.Locale}
+func (g callerGrant) EditorialScope(siteID uuid.UUID, needs ...storage.Capability) storage.EditorialScope {
+	var reach storage.Reach
+	for _, need := range needs {
+		reach = reach.Union(g.Access.Reach(need))
+	}
+	return storage.EditorialScope{SiteID: siteID, Reach: reach}
 }
 
 // objectSchema builds an Anthropic-strict JSON Schema object definition

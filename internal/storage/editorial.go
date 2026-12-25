@@ -97,10 +97,14 @@ func (s *Store) ArticleRedirectDestinations(ctx context.Context, scope Editorial
 		}
 	}
 	page += ") IS NOT NULL"
-	if scope.Locale != "" {
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return []EditorialItem{}, nil
+	}
+	if clause, reachArgs := reach.where("p"); clause != "" {
 		// The publication's locale is FK-bound to the editorial identity.
-		page += " AND p.locale=?"
-		args = append(args, scope.Locale)
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		page += " AND p.content_id=?"
@@ -161,9 +165,13 @@ func (s *Store) editorialList(ctx context.Context, scope EditorialScope, after u
 	}
 	q += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if scope.Locale != "" {
-		q += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return []EditorialItem{}, nil
+	}
+	if clause, reachArgs := reach.where("i"); clause != "" {
+		q += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		q += " AND i.content_id=?"
@@ -216,6 +224,10 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 	if scope.SiteID == uuid.Nil || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return []TypeSummary{}, nil
+	}
 	q := `SELECT t.type_id,t.namespace,t.api_key,t.label,s.settings FROM content_types t
 		LEFT JOIN content_type_settings s ON s.site_id=t.site_id AND s.type_id=t.type_id
 		WHERE t.site_id=? AND t.provisioning_state='active'`
@@ -223,9 +235,9 @@ func (s *Store) EditorialTypes(ctx context.Context, scope EditorialScope, after 
 	if scope.ContentID != uuid.Nil {
 		q += " AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=t.site_id AND i.type_id=t.type_id AND i.content_id=? AND i.trashed=FALSE"
 		args = append(args, s.id(scope.ContentID))
-		if scope.Locale != "" {
-			q += " AND i.locale=?"
-			args = append(args, scope.Locale)
+		if clause, reachArgs := reach.where("i"); clause != "" {
+			q += " AND " + clause
+			args = append(args, reachArgs...)
 		}
 		q += ")"
 	}

@@ -43,12 +43,11 @@ func (s *Store) lockTranslationRead(ctx context.Context, tx *sql.Tx, a Operation
 	if current.Trashed || current.TypeID != initial.TypeID || current.Locale != initial.Locale {
 		return TranslationReadAccess{}, time.Time{}, ErrNotFound
 	}
-	scope := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}
+	reach := grant.Access().Reach(CapReadDraft)
 	if key.id != uuid.Nil {
-		if key.policy.locale != "" {
-			scope.Locale = key.policy.locale
-		}
+		reach = reach.Narrow(key.policy.locale)
 	}
+	scope := EditorialScope{SiteID: a.SiteID, Reach: reach}
 	release := OperationRelease{store: s, authority: a, operation: "listTranslations", grant: grant, key: key, oauth: oauth, correlation: uuid.New(), content: source, typ: current.TypeID, locale: current.Locale}
 	return TranslationReadAccess{Scope: scope, Release: release}, expiry, nil
 }

@@ -33,7 +33,7 @@ func TestMailPatternRequestChecks(t *testing.T) {
 			r.Header.Set("If-Match", tc.version)
 		}
 		w := httptest.NewRecorder()
-		api.mailPatterns(w, r, access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: tc.role})
+		api.mailPatterns(w, r, testPrincipal(uuid.New(), uuid.New(), tc.role, ""))
 		if w.Code != tc.want {
 			t.Errorf("role %s version %q returned %d, want %d", tc.role, tc.version, w.Code, tc.want)
 		}
@@ -42,7 +42,7 @@ func TestMailPatternRequestChecks(t *testing.T) {
 
 func TestMailDesignPreview(t *testing.T) {
 	api := &API{}
-	operator := access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(uuid.New(), uuid.New(), access.Admin, "")
 	preview := func(blocks string) (string, string, []templates.Problem) {
 		t.Helper()
 		data, err := json.Marshal(templates.Text{Subject: "Reset", Body: templates.MJMLPrefix +

@@ -41,7 +41,7 @@ func TestPendingLaunchPublicationContract(t *testing.T) {
 					in.ExpectedVersion++
 				}
 				listed := func() int64 {
-					page, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite}, Status: LibraryAll, Limit: 10})
+					page, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach()}, Status: LibraryAll, Limit: 10})
 					check(err)
 					for _, row := range page.Items {
 						if row.ContentID == draft.ContentID {

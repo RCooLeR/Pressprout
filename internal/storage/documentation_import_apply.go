@@ -187,7 +187,7 @@ func (s *Store) applyDocumentationDraft(ctx context.Context, tx *sql.Tx, in Docu
 		result.TranslationGroupID = work.current.TranslationGroupID
 		return result, nil
 	}
-	scope := &EditorialScope{SiteID: in.SiteID}
+	scope := &EditorialScope{SiteID: in.SiteID, Reach: EverythingReach()}
 	var snapshot Snapshot
 	var err error
 	if work.entry.Action == "create" {

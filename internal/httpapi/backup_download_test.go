@@ -37,7 +37,7 @@ func TestBackupDownloadOutlivesWriteTimeout(t *testing.T) {
 	api := &API{backupJobs: backupjob.New(backupjob.Config{SiteID: site, BackupDir: folder, AllowDownload: true})}
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.SetPathValue("name", "nightly")
-		api.downloadBackupArchive(w, r, access.Principal{UserID: uuid.New(), SiteID: site, Role: access.Admin})
+		api.downloadBackupArchive(w, r, testPrincipal(site, uuid.New(), access.Admin, ""))
 	}))
 	server.Config.WriteTimeout = 300 * time.Millisecond
 	server.Start()
@@ -102,7 +102,7 @@ func TestBackupDownloadAbortsOnChangedPayload(t *testing.T) {
 	api := &API{backupJobs: backupjob.New(backupjob.Config{SiteID: site, BackupDir: folder, AllowDownload: true})}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.SetPathValue("name", "nightly")
-		api.downloadBackupArchive(w, r, access.Principal{UserID: uuid.New(), SiteID: site, Role: access.Admin})
+		api.downloadBackupArchive(w, r, testPrincipal(site, uuid.New(), access.Admin, ""))
 	}))
 	defer server.Close()
 	response, err := server.Client().Get(server.URL)

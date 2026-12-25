@@ -51,7 +51,7 @@ func testCaptionSearch(t *testing.T, ctx context.Context, s *Store, site, actor,
 	check := func(term string, desk, reader int) {
 		t.Helper()
 		q := ArchiveQuery{SiteID: site, HostID: host, Locale: "en", Limit: 2}
-		drafts, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, ContentID: draft.ContentID, Locale: "en"}, uuid.Nil, 2, term)
+		drafts, err := s.SearchEditorial(ctx, EditorialScope{SiteID: site, ContentID: draft.ContentID, Reach: LocaleReach("en")}, uuid.Nil, 2, term)
 		must(err)
 		public, err := s.SearchPublished(ctx, q, term)
 		must(err)
@@ -125,7 +125,7 @@ func testLongSearchProjection(t *testing.T, ctx context.Context, s *Store, site,
 		t.Fatal(err)
 	}
 	query := ArchiveQuery{SiteID: site, HostID: host, TypeID: typeID, Locale: "uk", Limit: 2}
-	scope := EditorialScope{SiteID: site, Locale: "uk", ContentID: edit.ContentID}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("uk"), ContentID: edit.ContentID}
 	assertPublic := func(term string, expected *PublishedItem) {
 		t.Helper()
 		rows, err := s.SearchPublished(ctx, query, term)

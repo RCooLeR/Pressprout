@@ -85,7 +85,7 @@ func TestEditorialMediaImpactContract(t *testing.T) {
 		ExpectedVersion: publish.ExpectedVersion, Title: "Different article draft", Body: current})
 	check(err)
 
-	scope := EditorialScope{SiteID: site, Locale: "en", TypeKey: "story"}
+	scope := EditorialScope{SiteID: site, Reach: LocaleReach("en"), TypeKey: "story"}
 	read := func(stage string) []ReferenceUse {
 		t.Helper()
 		uses, err := store.ReferenceUsage(ctx, ReferenceUsageQuery{Scope: scope, Kind: "media", TargetID: old.ID, Stage: stage, Limit: 10})
@@ -135,9 +135,9 @@ func TestEditorialMediaImpactContract(t *testing.T) {
 	pinned.Stage = "draft"
 	preview(scope, pinned, ErrNotFound)
 	pinned.Stage = "public"
-	preview(EditorialScope{SiteID: site, ContentID: story.ContentID}, pinned, ErrNotFound)
-	preview(EditorialScope{SiteID: site, Locale: "uk"}, pinned, ErrNotFound)
-	preview(EditorialScope{SiteID: uuid.New()}, pinned, ErrNotFound)
+	preview(EditorialScope{SiteID: site, Reach: EverythingReach(), ContentID: story.ContentID}, pinned, ErrNotFound)
+	preview(EditorialScope{SiteID: site, Reach: LocaleReach("uk")}, pinned, ErrNotFound)
+	preview(EditorialScope{SiteID: uuid.New(), Reach: EverythingReach()}, pinned, ErrNotFound)
 	preview(scope, input(galleryUse, "public", foreign.ID), ErrNotFound)
 	check(store.SetMediaEditorial(ctx, site, replacement.ID, false))
 	preview(scope, pinned, ErrNotFound)

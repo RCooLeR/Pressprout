@@ -43,7 +43,7 @@ func TestTransferOwnerContract(t *testing.T) {
 	check(store.TransferOwner(ctx, transfer), ErrConflict)
 	mine := func(actor uuid.UUID, count int) {
 		t.Helper()
-		page, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: site}, Status: LibraryMine, ActorID: actor, Limit: 10})
+		page, err := store.ContentLibrary(ctx, ContentLibraryQuery{Scope: EditorialScope{SiteID: site, Reach: EverythingReach()}, Status: LibraryMine, ActorID: actor, Limit: 10})
 		check(err, nil)
 		if len(page.Items) != count {
 			t.Fatalf("Mine: got %d, want %d", len(page.Items), count)

@@ -305,7 +305,7 @@ func (s *Store) preparePromotionReferences(ctx context.Context, tx *sql.Tx, in C
 		return cmp.Compare(a.Revision, b.Revision)
 	})
 	item.Dependencies = slices.Compact(item.Dependencies)
-	scope := EditorialScope{SiteID: in.SiteID, Locale: grant.Locale}
+	scope := EditorialScope{SiteID: in.SiteID, Reach: grant.Access().Reach(CapContent)}
 	if len(refs.sectionSources) != 0 && len(item.Conflicts) == 0 {
 		documents := []*ContentPromotionDocument{&work.entry.Document}
 		if !work.linked && source != uuid.Nil && work.entry.Base != nil {

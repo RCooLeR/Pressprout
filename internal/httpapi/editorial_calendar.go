@@ -61,7 +61,7 @@ func (a *API) editorialCalendar(w http.ResponseWriter, r *http.Request, p access
 		return
 	}
 	q := storage.EditorialCalendarQuery{
-		Scope: scope(p), From: values.Get("from"), Through: values.Get("through"), Timezone: values.Get("timezone"),
+		Scope: scope(p, access.ReadDraft), From: values.Get("from"), Through: values.Get("through"), Timezone: values.Get("timezone"),
 		State: values.Get("state"), Limit: 31,
 	}
 	if q.State == "" {

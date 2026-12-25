@@ -165,7 +165,7 @@ func prepareEditorialMediaBackup(t *testing.T, source *storage.Store, site, host
 	}
 	save(original.ID, end)
 	save(hidden.ID, earlier)
-	scope := storage.EditorialScope{SiteID: site, Locale: "en"}
+	scope := storage.EditorialScope{SiteID: site, Reach: storage.LocaleReach("en")}
 	report := storage.MediaRightsRange{SiteID: site, Territory: "GB", From: end.Add(-time.Hour), To: end.Add(time.Hour), Limit: 1}
 	verify := func(store *storage.Store) {
 		t.Helper()
@@ -175,7 +175,7 @@ func prepareEditorialMediaBackup(t *testing.T, source *storage.Store, site, host
 		if len(rows) != 1 || rows[0] != want {
 			t.Fatalf("scoped live expiry changed or exposed the earlier locale: %+v", rows)
 		}
-		unscoped, err := store.ExpiringEditorialMediaRights(ctx, report, storage.EditorialScope{SiteID: site}, "public")
+		unscoped, err := store.ExpiringEditorialMediaRights(ctx, report, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, "public")
 		check(err)
 		if len(unscoped) != 1 || unscoped[0].VersionID != hidden.ID {
 			t.Fatalf("earlier rights fixture missing from the unscoped report: %+v", unscoped)

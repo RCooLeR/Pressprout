@@ -120,11 +120,11 @@ func hostname(origin *url.URL) string {
 }
 
 func authorized(user storage.SiteUser, locale string) bool {
-	principal := access.Principal{
-		SiteID: user.SiteID, UserID: user.UserID, Role: access.Role(user.Role),
-		Locale: user.Locale, Capabilities: user.Capabilities,
+	if user.UserID == uuid.Nil || user.SiteID == uuid.Nil {
+		return false
 	}
-	return principal.Allows(access.Preview, locale)
+	return (storage.UserGrant{Role: user.Role, Locale: user.Locale, Capabilities: user.Capabilities}).
+		Access().Item(access.Preview, storage.Target{Locale: locale})
 }
 
 // Issue validates a live admin session and snapshots the requested presentation.

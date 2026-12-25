@@ -305,15 +305,14 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 				return err
 			}
 		}
-		references := EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}
+		reach := grant.Access().Reach(CapReadDraft)
 		if key.id != uuid.Nil {
-			if key.policy.locale != "" {
-				if references.Locale != "" && references.Locale != key.policy.locale {
-					return ErrForbidden
-				}
-				references.Locale = key.policy.locale
+			reach = reach.Narrow(key.policy.locale)
+			if reach.Empty() {
+				return ErrForbidden
 			}
 		}
+		references := EditorialScope{SiteID: a.SiteID, Reach: reach}
 		actor := a.ActorID
 		if oauth.grant.id != uuid.Nil {
 			actor = oauth.grant.actor

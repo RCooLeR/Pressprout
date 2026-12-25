@@ -93,16 +93,16 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 	if !AllowsOperation(grant, op) {
 		return SchemaReadAccess{}, time.Time{}, ErrForbidden
 	}
-	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Locale: grant.Locale}, Operator: grant.Allows("settings", ""), Target: target}
-	if key.id != uuid.Nil {
-		if key.policy.locale != "" {
-			if result.Scope.Locale != "" && result.Scope.Locale != key.policy.locale {
-				result.Empty = true
-			} else {
-				result.Scope.Locale = key.policy.locale
-			}
-		}
+	acc := grant.Access()
+	need := CapReadDraft
+	if op == "listEditorialModuleFields" {
+		need = CapContent
 	}
+	reach := acc.Reach(need)
+	if key.id != uuid.Nil {
+		reach = reach.Narrow(key.policy.locale)
+	}
+	result := SchemaReadAccess{Scope: EditorialScope{SiteID: a.SiteID, Reach: reach}, Operator: acc.Site(CapSettings), Empty: reach.Empty(), Target: target}
 	result.Release = OperationRelease{store: s, authority: a, operation: op, grant: grant, key: key, oauth: oauth, correlation: uuid.New()}
 	if target != uuid.Nil {
 		if err = s.lockActiveDraftType(ctx, tx, a.SiteID, target); err != nil {
@@ -124,7 +124,7 @@ func (s *Store) lockSchemaRead(ctx context.Context, tx *sql.Tx, a OperationAutho
 				return SchemaReadAccess{}, time.Time{}, e
 			}
 			result.ObjectType, result.ObjectLocale = status.TypeID, status.Locale
-			if status.Trashed || (result.Scope.Locale != "" && status.Locale != result.Scope.Locale) {
+			if status.Trashed || !result.Scope.effectiveReach().covers(status.Locale) {
 				result.Empty = true
 			}
 		}

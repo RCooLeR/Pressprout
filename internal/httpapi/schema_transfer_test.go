@@ -15,7 +15,7 @@ import (
 func TestSchemaTransferRejectsInvalidRequests(t *testing.T) {
 	site, typeID := uuid.New(), uuid.New()
 	api := &API{siteID: site, store: &storage.Store{}}
-	operator := access.Principal{SiteID: site, UserID: uuid.New(), Role: access.Admin}
+	operator := testPrincipal(site, uuid.New(), access.Admin, "")
 	editor := operator
 	editor.Role = access.Editor
 	definition := `{"type_id":"` + typeID.String() + `","namespace":"site","key":"post","label":"Post","fields":[]}`

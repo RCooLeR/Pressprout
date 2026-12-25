@@ -100,7 +100,7 @@ func TestTypeSettingsContract(t *testing.T) {
 		t.Fatalf("reset read: %+v %v", read, err)
 	}
 
-	items, err := s.EditorialTypes(ctx, EditorialScope{SiteID: site}, uuid.Nil, 10)
+	items, err := s.EditorialTypes(ctx, EditorialScope{SiteID: site, Reach: EverythingReach()}, uuid.Nil, 10)
 	if err != nil || len(items) != 2 {
 		t.Fatalf("listing: %+v %v", items, err)
 	}
@@ -114,7 +114,7 @@ func TestTypeSettingsContract(t *testing.T) {
 	if got := byKey["event"]; got.Namespace != "site" || got.Settings == nil || got.Settings.Supports != nil {
 		t.Fatalf("event summary: %+v", got)
 	}
-	if foreign, err := s.EditorialTypes(ctx, EditorialScope{SiteID: other}, uuid.Nil, 10); err != nil || len(foreign) != 0 {
+	if foreign, err := s.EditorialTypes(ctx, EditorialScope{SiteID: other, Reach: EverythingReach()}, uuid.Nil, 10); err != nil || len(foreign) != 0 {
 		t.Fatalf("other site: %+v %v", foreign, err)
 	}
 }

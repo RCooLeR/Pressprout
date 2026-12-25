@@ -160,7 +160,7 @@ func (s *Store) CreateEditorialTranslation(ctx context.Context, a OperationAutho
 		if err != nil {
 			return err
 		}
-		references := EditorialScope{SiteID: a.SiteID}
+		references := EditorialScope{SiteID: a.SiteID, Reach: EverythingReach()}
 		// A new identity has no retained selections: copied picker/media values are
 		// validated alongside supplied values. Source is EX initially, never upgraded.
 		if err = s.provisionPoint("translation-creation:seed-discovered"); err != nil {

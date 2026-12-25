@@ -75,7 +75,7 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	_, digest, err := ParsePersonalKeyCredential(issued.Credential)
 	must(err)
 	key := OperationAuthority{Kind: EditorialPersonalKey, SiteID: contractSite, ActorID: writer.ActorID, ExpectedEpoch: writer.ExpectedEpoch, KeyID: issued.Key.ID, KeyVersion: 1, KeyDigest: digest, Operation: "restoreRevision"}
-	native, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Locale: "en"}, ContentID: initial.ContentID, EditorID: writer.ActorID, Revision: initial.Revision, ExpectedVersion: latest.Version})
+	native, err := s.RestoreRevision(ctx, RestoreRevisionInput{Scope: EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Reach: LocaleReach("en")}, ContentID: initial.ContentID, EditorID: writer.ActorID, Revision: initial.Revision, ExpectedVersion: latest.Version})
 	must(err)
 	result, err := s.RestoreEditorialRevision(ctx, key, initial.ContentID, initial.Revision, native.Version)
 	must(err)
@@ -93,7 +93,7 @@ func TestRevisionRestorationAuthorityParityAndConcurrency(t *testing.T) {
 	}
 	// Returned immutable reference/media IDs do not broaden target metadata or
 	// delivery. The exact restore-only credential also acquires no draft read.
-	summaries, err := s.EditorialArticleSummaries(ctx, EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Locale: "en"}, []uuid.UUID{target.ContentID})
+	summaries, err := s.EditorialArticleSummaries(ctx, EditorialScope{SiteID: contractSite, ContentID: initial.ContentID, Reach: LocaleReach("en")}, []uuid.UUID{target.ContentID})
 	must(err)
 	images, err := s.EditorialMediaSummaries(ctx, contractSite, []uuid.UUID{media.ID}, false)
 	must(err)

@@ -271,7 +271,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 			if err != nil || (!live.Has("forms") && !live.SiteWide("settings")) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Listing public forms requires forms or settings capability."), nil
 			}
-			page, err := s.Store.ListSiteForms(ctx, live.EditorialScope(s.Site), in.After)
+			page, err := s.Store.ListSiteForms(ctx, live.EditorialScope(s.Site, storage.CapForms, storage.CapSettings), in.After)
 			if err != nil {
 				return toolFailure("Could not list public forms."), nil
 			}

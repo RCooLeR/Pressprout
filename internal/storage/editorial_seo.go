@@ -34,6 +34,10 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 		(scope.TypeKey != "" && ValidateEditorialTypeKey(scope.TypeKey) != nil) {
 		return nil, ErrInvalid
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return []EditorialSEODraft{}, nil
+	}
 	page := `SELECT i.content_id FROM content_items i
 		WHERE i.site_id=? AND i.trashed=FALSE AND i.type_id<>?
 		AND (SELECT 1 FROM content_types t WHERE t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'`
@@ -44,9 +48,9 @@ func (s *Store) EditorialSEODrafts(ctx context.Context, scope EditorialScope, af
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if scope.Locale != "" {
-		page += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := reach.where("i"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		page += " AND i.content_id=?"

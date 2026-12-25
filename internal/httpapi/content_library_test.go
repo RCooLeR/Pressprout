@@ -13,7 +13,7 @@ import (
 // Parser/scope tables live beside the shared service; SQL parity uses real sessions.
 func TestContentLibraryRequiresIssuingSession(t *testing.T) {
 	api := &API{siteID: uuid.New(), cookie: "desk-session"}
-	p := access.Principal{SiteID: api.siteID, UserID: uuid.New(), Role: access.Editor, Locale: "en"}
+	p := testPrincipal(api.siteID, uuid.New(), access.Editor, "en")
 	w := httptest.NewRecorder()
 	api.list(w, httptest.NewRequest("GET", "/api/v1/content?page=1&locale=uk", nil), p)
 	if w.Code != 401 {
@@ -22,7 +22,7 @@ func TestContentLibraryRequiresIssuingSession(t *testing.T) {
 }
 func TestContentLibraryFiltersRequireIssuingSession(t *testing.T) {
 	api := &API{siteID: uuid.New(), cookie: "desk-session"}
-	p := access.Principal{SiteID: api.siteID, UserID: uuid.New(), Role: access.Publisher, Locale: "en"}
+	p := testPrincipal(api.siteID, uuid.New(), access.Publisher, "en")
 	w := httptest.NewRecorder()
 	api.contentLibraryFilters(w, httptest.NewRequest("GET", "/api/v1/content/filters?locale=uk", nil), p)
 	if w.Code != 401 {

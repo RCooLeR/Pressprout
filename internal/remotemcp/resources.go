@@ -78,7 +78,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 			overview["theme"] = theme
 		}
 		if live.CanReadDraft() || live.SiteWide("settings") {
-			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), uuid.Nil, storage.InventoryPageSize+1); err == nil {
+			if types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site, storage.CapReadDraft, storage.CapSettings), uuid.Nil, storage.InventoryPageSize+1); err == nil {
 				items, next := typeResourcePage(types)
 				overview["content_types"] = items
 				if next != "" {
@@ -103,7 +103,7 @@ func (s *Server) registerResources(server *mcp.Server, c caller, grant callerGra
 					return nil, mcp.ResourceNotFoundError(req.Params.URI)
 				}
 			}
-			types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site), after, storage.InventoryPageSize+1)
+			types, err := s.Store.EditorialTypes(ctx, live.EditorialScope(s.Site, storage.CapReadDraft, storage.CapSettings), after, storage.InventoryPageSize+1)
 			if err != nil {
 				return nil, err
 			}

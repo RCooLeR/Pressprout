@@ -119,7 +119,7 @@ func TestContentLibraryContract(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	everything := EditorialScope{SiteID: contractSite}
+	everything := EditorialScope{SiteID: contractSite, Reach: EverythingReach()}
 	list := func(q ContentLibraryQuery) ContentLibraryPage {
 		t.Helper()
 		if q.Scope.SiteID == uuid.Nil {
@@ -194,8 +194,8 @@ func TestContentLibraryContract(t *testing.T) {
 		{ContentLibraryQuery{Status: LibraryScheduled}, []string{"Saving tomato seeds"}},
 		{ContentLibraryQuery{Status: LibraryDrafts, OrderBy: LibraryByTitle}, []string{"winter cover crops", "Як читати пакет насіння"}},
 		{ContentLibraryQuery{Status: LibraryTrash}, []string{"Old notice"}},
-		{ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, TypeKey: "page"}}, []string{"About the garden"}},
-		{ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Locale: "uk"}}, []string{"Як читати пакет насіння"}},
+		{ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach(), TypeKey: "page"}}, []string{"About the garden"}},
+		{ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: LocaleReach("uk")}}, []string{"Як читати пакет насіння"}},
 		{ContentLibraryQuery{OwnerID: editor, OrderBy: LibraryByTitle}, []string{"winter cover crops", "Як читати пакет насіння"}},
 		{ContentLibraryQuery{TermID: growing, OrderBy: LibraryByTitle}, []string{"How to read a seed packet", "Як читати пакет насіння"}},
 		{ContentLibraryQuery{Month: "2026-12"}, []string{"Saving tomato seeds"}},
@@ -210,11 +210,11 @@ func TestContentLibraryContract(t *testing.T) {
 
 	// A locale grant hides other locales from rows and translations; an
 	// article grant sees only its article.
-	ukOnly := list(ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Locale: "uk"}})
+	ukOnly := list(ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: LocaleReach("uk")}})
 	if len(ukOnly.Items) != 1 || len(ukOnly.Items[0].Translations) != 0 {
 		t.Fatalf("locale grant: %+v", ukOnly.Items)
 	}
-	one := list(ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, ContentID: seed.ContentID}})
+	one := list(ContentLibraryQuery{Scope: EditorialScope{SiteID: contractSite, Reach: EverythingReach(), ContentID: seed.ContentID}})
 	if one.Total != 1 || len(one.Items[0].Translations) != 0 {
 		t.Fatalf("article grant: %+v", one)
 	}
@@ -263,7 +263,7 @@ func TestContentLibraryContract(t *testing.T) {
 		!slices.Equal(next.Months, filters.Months[1:]) || len(next.Categories) != 1 || next.Categories[0].TermID != filters.Categories[1].TermID {
 		t.Fatalf("continued filters: %+v, %v", next, err)
 	}
-	pages, err := store.ContentLibraryFilters(ctx, EditorialScope{SiteID: contractSite, TypeKey: "page"}, editor, false)
+	pages, err := store.ContentLibraryFilters(ctx, EditorialScope{SiteID: contractSite, Reach: EverythingReach(), TypeKey: "page"}, editor, false)
 	if err != nil {
 		t.Fatal(err)
 	}

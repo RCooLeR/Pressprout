@@ -190,7 +190,7 @@ func testSiteInitCLI(t *testing.T, manual bool) {
 			t.Fatalf("default %s type resolved as %s", key, got)
 		}
 	}
-	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: receipt.SiteID}, uuid.Nil, 10)
+	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: receipt.SiteID, Reach: storage.EverythingReach()}, uuid.Nil, 10)
 	must(err)
 	if len(items) != 0 {
 		t.Fatal("site init inserted sample articles")

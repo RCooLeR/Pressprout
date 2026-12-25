@@ -14,8 +14,8 @@ import (
 
 func TestTypeFieldRequestsCheckAccessFirst(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	editor := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Editor}
-	operator := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Admin}
+	editor := testPrincipal(a.siteID, uuid.New(), access.Editor, "")
+	operator := testPrincipal(a.siteID, uuid.New(), access.Admin, "")
 	for _, tc := range []struct {
 		name, method string
 		call         authenticated

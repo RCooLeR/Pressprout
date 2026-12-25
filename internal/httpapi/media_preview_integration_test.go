@@ -187,7 +187,7 @@ func TestPrivateMediaPreviewHTTPContract(t *testing.T) {
 	if len(filesBefore) != len(filesAfter) {
 		t.Fatal("preview installed another private blob")
 	}
-	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: site}, uuid.Nil, 100)
+	items, err := store.EditorialList(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach()}, uuid.Nil, 100)
 	must(err)
 	if len(items) != 0 {
 		t.Fatal("preview created content or publication")

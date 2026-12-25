@@ -66,7 +66,7 @@ func prepareDraftSEOBackup(t *testing.T, source *storage.Store, site, kind, host
 		if recovered.Version != focus.Version || !slices.Equal(recovered.Phrases, phrases) || !slices.EqualFunc(recovered.Related, related, slices.Equal) {
 			t.Fatal("native recovery changed the private focus phrase version or display order")
 		}
-		page, err := restored.EditorialSEODrafts(ctx, storage.EditorialScope{SiteID: site, ContentID: draft.ContentID}, uuid.Nil, 1)
+		page, err := restored.EditorialSEODrafts(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach(), ContentID: draft.ContentID}, uuid.Nil, 1)
 		check(err)
 		if len(page) != 1 || !page[0].Editable || page[0].Version != saved.Version || page[0].DraftRevision != saved.DraftRevision ||
 			page[0].SEO.Title != "Draft head" || page[0].SEO.NoIndex || page[0].SEO.SocialDescription != "Shared summary" ||

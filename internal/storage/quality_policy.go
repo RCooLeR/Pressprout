@@ -47,13 +47,13 @@ func (s *Store) QualitySweepScope(ctx context.Context, site, actor uuid.UUID) (E
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale) || !grant.Allows("content", grant.Locale) {
+		if !grant.Access().Anywhere(CapReadDraft) || !grant.Access().Anywhere(CapContent) {
 			return ErrQualityForbidden
 		}
 		if err := s.requireBuiltinModule(ctx, tx, builtinmodules.Quality); err != nil {
 			return err
 		}
-		scope = EditorialScope{SiteID: site, Locale: grant.Locale}
+		scope = EditorialScope{SiteID: site, Reach: grant.Access().Reach(CapContent)}
 		return nil
 	})
 	return scope, err

@@ -41,6 +41,10 @@ func (s *Store) SEOOverview(ctx context.Context, scope EditorialScope, actor uui
 	if scope.SiteID == uuid.Nil || actor == uuid.Nil || (scope.TypeKey != "" && ValidateEditorialTypeKey(scope.TypeKey) != nil) {
 		return SEOOverview{}, ErrInvalid
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return SEOOverview{Complete: true, Quality: map[string]int{}}, nil
+	}
 	page := `SELECT i.content_id FROM content_items i
 		WHERE i.site_id=? AND i.trashed=FALSE AND i.type_id<>?
 		AND (SELECT 1 FROM content_types t WHERE t.site_id=i.site_id AND t.type_id=i.type_id AND t.provisioning_state='active'`
@@ -51,9 +55,9 @@ func (s *Store) SEOOverview(ctx context.Context, scope EditorialScope, actor uui
 	}
 	page += `) IS NOT NULL
 		AND (SELECT 1 FROM article_revisions a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision) IS NOT NULL`
-	if scope.Locale != "" {
-		page += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := reach.where("i"); clause != "" {
+		page += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		page += " AND i.content_id=?"
@@ -139,22 +143,22 @@ func (s *Store) seoQualityCounts(ctx context.Context, scope EditorialScope, acto
 		if err != nil {
 			return err
 		}
-		if !grant.Allows("content.read_draft", grant.Locale) {
+		if !grant.Access().Anywhere(CapReadDraft) {
 			return ErrQualityForbidden
 		}
 		query := "SELECT f.rule,COUNT(*)" + qualityFindingJoins + " WHERE f.site_id=? AND c.trashed=FALSE AND f.state='open'"
 		args := []any{s.id(scope.SiteID)}
-		if grant.Locale != "" {
-			query += " AND c.locale=?"
-			args = append(args, grant.Locale)
+		if clause, reachArgs := grant.Access().Reach(CapReadDraft).where("c"); clause != "" {
+			query += " AND " + clause
+			args = append(args, reachArgs...)
 		}
 		if scope.ContentID != uuid.Nil {
 			query += " AND f.content_id=?"
 			args = append(args, s.id(scope.ContentID))
 		}
-		if scope.Locale != "" {
-			query += " AND c.locale=?"
-			args = append(args, scope.Locale)
+		if clause, reachArgs := scope.effectiveReach().where("c"); clause != "" {
+			query += " AND " + clause
+			args = append(args, reachArgs...)
 		}
 		if scope.TypeKey != "" {
 			query += " AND EXISTS (SELECT 1 FROM content_types st WHERE st.site_id=c.site_id AND st.type_id=c.type_id AND st.api_key=?)"

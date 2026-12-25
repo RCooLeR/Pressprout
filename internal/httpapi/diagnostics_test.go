@@ -24,7 +24,7 @@ func TestDiagnosticsReturnsRepeatedSQLToSiteOperator(t *testing.T) {
 		traces.Finish(capture)
 	}
 	api := &API{siteID: site, traces: traces}
-	actor := access.Principal{UserID: uuid.New(), SiteID: site, Role: access.Admin}
+	actor := testPrincipal(site, uuid.New(), access.Admin, "")
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics", nil)
 	reply := httptest.NewRecorder()
 	api.diagnostics(reply, request, actor)
@@ -117,7 +117,7 @@ func TestDiagnosticTraceLinkRequiresCurrentSiteGrant(t *testing.T) {
 	}
 	local, foreign := record(site), record(other)
 	api := &API{siteID: site, traces: traces}
-	actor := access.Principal{UserID: uuid.New(), SiteID: site, Role: access.Admin}
+	actor := testPrincipal(site, uuid.New(), access.Admin, "")
 	get := func(id string, want int) string {
 		t.Helper()
 		r := httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics/"+id, nil)

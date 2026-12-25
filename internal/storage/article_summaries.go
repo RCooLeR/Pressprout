@@ -24,6 +24,10 @@ func (s *Store) EditorialArticleSummaries(ctx context.Context, scope EditorialSc
 	if scope.SiteID == uuid.Nil || len(ids) == 0 || len(ids) > MaxEditorialSummaryIDs {
 		return nil, ErrInvalid
 	}
+	reach := scope.effectiveReach()
+	if reach.Empty() {
+		return []ArticleSummary{}, nil
+	}
 	args := make([]any, 0, len(ids)+3)
 	args = append(args, s.id(scope.SiteID))
 	seen := make(map[uuid.UUID]bool, len(ids))
@@ -40,9 +44,9 @@ func (s *Store) EditorialArticleSummaries(ctx context.Context, scope EditorialSc
 		JOIN content_types t ON t.type_id=i.type_id AND t.site_id=i.site_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=i.content_id AND a.type_id=i.type_id AND a.revision=i.draft_revision
 		WHERE i.site_id=? AND i.trashed=FALSE AND i.content_id IN (` + strings.Repeat("?,", len(seen)-1) + "?)"
-	if scope.Locale != "" {
-		query += " AND i.locale=?"
-		args = append(args, scope.Locale)
+	if clause, reachArgs := reach.where("i"); clause != "" {
+		query += " AND " + clause
+		args = append(args, reachArgs...)
 	}
 	if scope.ContentID != uuid.Nil {
 		query += " AND i.content_id=?"

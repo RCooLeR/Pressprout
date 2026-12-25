@@ -193,7 +193,7 @@ func sweepQualityArticle(ctx context.Context, store *storage.Store, site, actor 
 
 func analyzeQualityArticle(ctx context.Context, store *storage.Store, site uuid.UUID, origin *url.URL,
 	check quality.LinkChecker, item storage.EditorialItem) (quality.Report, []storage.QualityCandidate, error) {
-	draft, err := store.QualityDraft(ctx, storage.EditorialScope{SiteID: site, Locale: item.Locale}, item.ContentID, item.DraftRevision)
+	draft, err := store.QualityDraft(ctx, storage.EditorialScope{SiteID: site, Reach: storage.EverythingReach(), Locale: item.Locale}, item.ContentID, item.DraftRevision)
 	if err != nil {
 		return quality.Report{}, nil, err
 	}

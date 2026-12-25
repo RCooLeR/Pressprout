@@ -78,7 +78,7 @@ func TestArticleReferenceDraftContract(t *testing.T) {
 		leaf.ParentID = &row
 		return []FieldValue{{ID: row, FieldID: rows, RowID: &rowID, State: "container", Kind: "container", Layout: &layout}, leaf}
 	}
-	en := EditorialScope{SiteID: contractSite, Locale: "en"}
+	en := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en")}
 	local := create(draft(contractSite, contractType, uuid.New(), "en", nil, nil))
 	uk := create(draft(contractSite, contractType, uuid.New(), "uk", nil, nil))
 	other := create(draft(foreign.SiteID, foreign.TypeID, uuid.New(), "en", nil, nil))
@@ -99,7 +99,7 @@ func TestArticleReferenceDraftContract(t *testing.T) {
 		return SaveDraftInput{ContentID: from.ContentID, TypeID: from.TypeID, EditorID: contractActor,
 			ExpectedVersion: from.Version, Title: from.Title, Slug: from.Slug, Body: from.Body, Values: values, ReferenceScope: scope}
 	}
-	item := EditorialScope{SiteID: contractSite, Locale: "en", ContentID: source.ContentID}
+	item := EditorialScope{SiteID: contractSite, Reach: LocaleReach("en"), ContentID: source.ContentID}
 	if _, err := store.SaveDraft(ctx, save(source, nested(local.ContentID), &item)); !errors.Is(err, ErrArticleReferenceUnavailable) {
 		t.Fatalf("object-scoped editor added a different object's reference: %v", err)
 	}

@@ -118,12 +118,11 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 				return err
 			}
 		}
-		references := EditorialScope{SiteID: a.SiteID, Locale: proof.grant.Locale}
+		reach := proof.grant.Access().Reach(CapContent)
 		if proof.key.id != uuid.Nil {
-			if proof.key.policy.locale != "" {
-				references.Locale = proof.key.policy.locale
-			}
+			reach = reach.Narrow(proof.key.policy.locale)
 		}
+		references := EditorialScope{SiteID: a.SiteID, Reach: reach}
 		actor := a.ActorID
 		if proof.oauth.grant.id != uuid.Nil {
 			actor = proof.oauth.grant.actor

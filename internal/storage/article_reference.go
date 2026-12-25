@@ -45,7 +45,7 @@ func (s *Store) prepareDraftReferences(ctx context.Context, tx *sql.Tx, in draft
 			return ErrConflict
 		}
 	}
-	scope := EditorialScope{SiteID: in.site}
+	scope := EditorialScope{SiteID: in.site, Reach: EverythingReach()}
 	if in.scope != nil {
 		scope = *in.scope
 		if scope.SiteID != in.site {
@@ -152,7 +152,7 @@ func (s *Store) validateNewArticleTargets(ctx context.Context, tx *sql.Tx, in dr
 		}
 	}
 	if in.source == uuid.Nil && changed[in.content] {
-		if scope.Locale != "" && scope.Locale != in.locale {
+		if !scope.effectiveReach().covers(in.locale) {
 			return ErrArticleReferenceUnavailable
 		}
 		delete(changed, in.content)
@@ -281,9 +281,9 @@ func (s *Store) checkArticleTargetBatches(ctx context.Context, tx *sql.Tx, scope
 		}
 		query += ` AND (EXISTS (SELECT 1 FROM content_types t WHERE t.type_id=i.type_id
 			AND t.site_id=i.site_id AND t.provisioning_state='active')`
-		if scope.Locale != "" {
-			query += " AND i.locale=?"
-			args = append(args, scope.Locale)
+		if clause, reachArgs := scope.effectiveReach().where("i"); clause != "" {
+			query += " AND " + clause
+			args = append(args, reachArgs...)
 		}
 		if source != uuid.Nil && !validateSource {
 			query += " OR i.content_id=?"

@@ -54,7 +54,7 @@ func (s *Store) PlanReferenceChange(ctx context.Context, status ContentStatus, s
 	var preview ReferenceChangePreview
 	if scope.SiteID == uuid.Nil || actor == uuid.Nil || change.TargetID == uuid.Nil || change.SourceRevision < 1 ||
 		change.Ordinal < 0 || (scope.ContentID != uuid.Nil && scope.ContentID != status.ContentID) ||
-		(scope.Locale != "" && scope.Locale != status.Locale) {
+		!scope.effectiveReach().covers(status.Locale) {
 		return in, preview, ErrInvalid
 	}
 	if status.DraftRevision != change.SourceRevision {

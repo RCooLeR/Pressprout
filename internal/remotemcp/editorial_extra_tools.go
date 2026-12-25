@@ -295,7 +295,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if err != nil || !live.AllowsLocale("content", status.Locale) {
 				return toolFailure("Article not found or unavailable."), nil
 			}
-			draft, err := s.Store.QualityDraft(ctx, storage.EditorialScope{SiteID: s.Site, Locale: status.Locale}, status.ContentID, status.DraftRevision)
+			draft, err := s.Store.QualityDraft(ctx, storage.EditorialScope{SiteID: s.Site, Reach: storage.LocaleReach(status.Locale), Locale: status.Locale}, status.ContentID, status.DraftRevision)
 			if err != nil {
 				return toolFailure("Could not load article draft."), nil
 			}
@@ -437,7 +437,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if !valid {
 				return toolFailure("Invalid calendar cursor."), nil
 			}
-			sc := live.EditorialScope(s.Site)
+			sc := live.EditorialScope(s.Site, storage.CapReadDraft)
 			if in.Locale != "" {
 				loc, err := storage.CanonicalLocale(in.Locale)
 				if err != nil {
@@ -477,7 +477,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if err != nil || !live.CanReadDraft() {
 				return toolFailure("Reading content counts requires draft access."), nil
 			}
-			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site), live.ActorID, live.Has("publish"))
+			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), live.ActorID, live.Has("publish"))
 			if err != nil {
 				return toolFailure("Could not count articles."), nil
 			}
@@ -508,7 +508,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if err != nil || !live.CanReadDraft() {
 				return toolFailure("Listing recent edits requires draft access."), nil
 			}
-			items, err := s.Store.RecentEdits(ctx, live.EditorialScope(s.Site), in.Limit)
+			items, err := s.Store.RecentEdits(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), in.Limit)
 			if err != nil {
 				return toolFailure("Could not list recent edits."), nil
 			}
@@ -562,7 +562,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 				return toolFailure("Invalid cursor."), nil
 			}
 			items, err := s.Store.ReferenceUsage(ctx, storage.ReferenceUsageQuery{
-				Scope: live.EditorialScope(s.Site), Kind: "article", Stage: stage, TargetID: status.ContentID, After: after, Limit: limit + 1,
+				Scope: live.EditorialScope(s.Site, storage.CapReadDraft), Kind: "article", Stage: stage, TargetID: status.ContentID, After: after, Limit: limit + 1,
 			})
 			if err != nil {
 				return toolFailure("Could not load article reference usage."), nil

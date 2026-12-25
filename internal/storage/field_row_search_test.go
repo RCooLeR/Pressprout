@@ -103,7 +103,7 @@ func TestFieldRowSearchContract(t *testing.T) {
 		}
 	}
 	hydrate(source(), "roworchid")
-	deskHits, err := reader.SearchEditorial(ctx, EditorialScope{SiteID: site}, uuid.Nil, 10, "roworchid")
+	deskHits, err := reader.SearchEditorial(ctx, EditorialScope{SiteID: site, Reach: EverythingReach()}, uuid.Nil, 10, "roworchid")
 	check(err)
 	if len(deskHits) != 0 {
 		t.Fatal("field-only text entered an ordinary draft posting")

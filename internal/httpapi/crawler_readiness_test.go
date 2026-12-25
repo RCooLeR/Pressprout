@@ -87,7 +87,7 @@ func TestCrawlerReadinessScopeAndQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := &API{crawlerReadinessInfo: report}
-	principal := access.Principal{SiteID: uuid.New(), UserID: uuid.New(), Role: access.Admin}
+	principal := testPrincipal(uuid.New(), uuid.New(), access.Admin, "")
 	for _, test := range []struct {
 		locale string
 		role   access.Role

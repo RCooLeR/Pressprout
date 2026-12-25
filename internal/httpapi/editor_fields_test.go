@@ -18,7 +18,7 @@ import (
 
 func TestEditorFieldsRequestsCheckAccessFirst(t *testing.T) {
 	a := &API{siteID: uuid.New()}
-	translator := access.Principal{SiteID: a.siteID, UserID: uuid.New(), Role: access.Translator, Locale: "uk"}
+	translator := testPrincipal(a.siteID, uuid.New(), access.Translator, "uk")
 	for _, tc := range []struct {
 		name, method string
 		call         authenticated
