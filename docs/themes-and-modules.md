@@ -310,7 +310,7 @@ Declare named article layouts in `theme.json` with `"layouts": {"brief": "Brief"
 
 The layout assignment belongs to the saved revision. Public rendering uses the published revision and the active theme, while managed preview uses its pinned revision and release. A preview without a managed release uses the built-in theme. When the renderer has no declaration for an assigned key, it proceeds to the content-ID override and the remaining candidates. Give a content-ID override a canonical lowercase UUID filename. It follows the article across slug changes and uses the exact item ID for that locale. [Editorial revision rules](publishing.md#identity-revisions-and-composable-state)
 
-The preview template receives the pinned draft's field values in `.Content.Fields`. A field and each of its container ancestors must permit theme access in both the revision's schema and the current schema. Removing theme access takes effect the next time a preview link is opened. Private references stay outside the template model.
+The preview template receives the pinned draft's field values in `.Content.Fields`. A field and each of its container ancestors must permit theme access in both the revision's schema and the current schema. Removing theme access takes effect the next time a preview link is opened. Private references stay outside the template model. Because each published revision renders against its retained schema version, renaming a field or Flexible Content layout key does not rewrite existing published pages: templates and readers must support both the historical and renamed keys (or re-save and republish affected pages under the new schema) to avoid silently skipping older fields or blocks.
 
 #### Flexible Content row partials
 
