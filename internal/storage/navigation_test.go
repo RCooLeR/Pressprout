@@ -171,7 +171,7 @@ func TestNavigationContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "main"); err != nil ||
-		len(links) != 2 || links[0].URL != "/en/first" || len(links[0].Children) != 1 {
+		len(links) != 2 || links[0].URL != "/en/first/" || len(links[0].Children) != 1 {
 		t.Fatalf("public target did not become visible: %+v %v", links, err)
 	}
 	if links, err := second.PublicNavigation(ctx, contractSite, uuid.New(), "en", "main"); err != nil || len(links) != 1 {
@@ -201,7 +201,7 @@ func TestNavigationContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "main"); err != nil ||
-		len(links) != 2 || links[0].URL != "/en/new" || generation("en", "main") != 3 {
+		len(links) != 2 || links[0].URL != "/en/new/" || generation("en", "main") != 3 {
 		t.Fatalf("route change kept old menu target: %+v %v", links, err)
 	}
 	publication.ExpectedVersion++
@@ -252,7 +252,7 @@ func TestNavigationContract(t *testing.T) {
 		}
 		genBefore := generation("uk", "fallback-menu")
 		links, err := second.PublicNavigation(ctx, contractSite, contractHost, "uk", "fallback-menu")
-		if err != nil || len(links) != 1 || links[0].URL != "/en/shared-doc" || links[0].Locale != "en" {
+		if err != nil || len(links) != 1 || links[0].URL != "/en/shared-doc/" || links[0].Locale != "en" {
 			t.Fatalf("UK menu fallback = %+v, %v", links, err)
 		}
 		// Publishing a UK translation in the same translation group switches the link to UK (Locale="") and bumps the UK menu generation.
@@ -273,7 +273,7 @@ func TestNavigationContract(t *testing.T) {
 			t.Fatalf("publishing UK sibling did not bump UK fallback menu generation: before=%d after=%d", genBefore, genAfter)
 		}
 		links, err = second.PublicNavigation(ctx, contractSite, contractHost, "uk", "fallback-menu")
-		if err != nil || len(links) != 1 || links[0].URL != "/uk/docs" || links[0].Locale != "" {
+		if err != nil || len(links) != 1 || links[0].URL != "/uk/docs/" || links[0].Locale != "" {
 			t.Fatalf("UK menu after UK translation = %+v, %v", links, err)
 		}
 	})
@@ -344,7 +344,7 @@ func testNavigationConcurrentFirstLink(t *testing.T, ctx context.Context, store,
 		t.Fatal(err)
 	}
 	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "linked"); err != nil ||
-		len(links) != 1 || links[0].URL != publication.Path {
+		len(links) != 1 || links[0].URL != publication.Path+"/" {
 		t.Fatalf("racing first reference did not resolve current publication: %+v %v", links, err)
 	}
 }

@@ -90,14 +90,14 @@ func TestThemeArticleLinksContract(t *testing.T) {
 		}
 		return gate
 	}
-	a, b := content.ArticleLink{Title: "first", URL: "/en/first"}, content.ArticleLink{Title: "second", URL: "/en/second"}
-	p := content.ArticleLink{Title: "private", URL: "/en/private"}
+	a, b := content.ArticleLink{Title: "first", URL: "/en/first/"}, content.ArticleLink{Title: "second", URL: "/en/second/"}
+	p := content.ArticleLink{Title: "private", URL: "/en/private/"}
 	before := read(b, a)
 	ordinary, err := store.PublicGate(ctx, contractSite, contractHost, "/en/first")
 	if err != nil || ordinary.ArticleLinksGeneration != 0 || before.ArticleLinksGeneration == 0 {
 		t.Fatalf("invalid link dependencies for ordinary/source pages: %v", err)
 	}
-	publish(private, contractHost, private.Version, p.URL, "public")
+	publish(private, contractHost, private.Version, "/en/private", "public")
 	after := read(b, p, a)
 	if before == after || after.Item != before.Item {
 		t.Fatal("newly visible target did not invalidate the source")
@@ -108,7 +108,7 @@ func TestThemeArticleLinksContract(t *testing.T) {
 	publish(second, contractHost, second.Version+1, "/en/moved", "private")
 	read(p, a)
 	publish(second, contractHost, second.Version+2, "/en/moved", "public")
-	b.URL = "/en/moved"
+	b.URL = "/en/moved/"
 	read(b, p, a)
 
 	// Every card has a shared target, a distinct target and two targets
@@ -120,7 +120,7 @@ func TestThemeArticleLinksContract(t *testing.T) {
 		card := create(slug, "en", first.ContentID, previous, foreign.ContentID, otherLang.ContentID)
 		publish(card, contractHost, card.Version, "/en/"+slug, "public")
 		want[card.ContentID] = []content.ArticleLink{a, link}
-		previous, link = card.ContentID, content.ArticleLink{Title: slug, URL: "/en/" + slug}
+		previous, link = card.ContentID, content.ArticleLink{Title: slug, URL: "/en/" + slug + "/"}
 	}
 	for _, limit := range []int{1, 8, 12, 100} {
 		q := ArchiveQuery{SiteID: contractSite, HostID: contractHost, Locale: "en", Limit: limit + 1, RelatedTo: previous}
@@ -147,8 +147,8 @@ func TestThemeArticleLinksContract(t *testing.T) {
 				}
 			}
 			traces.Finish(capture)
-			// One type, listing and retained schema, then cards and links per batch.
-			expected := lists * (3 + 2*((limit+7)/8))
+			// One type, listing, retained schema and address policy, then cards and links per batch.
+			expected := lists * (4 + 2*((limit+7)/8))
 			if got := traces.Latest(contractSite, 1)[0].SQLCalls; got != expected {
 				t.Fatalf("%d lists of %d cards: %d SQL calls, want %d", lists, limit, got, expected)
 			}
@@ -213,7 +213,7 @@ func TestThemeArticleLinksContract(t *testing.T) {
 			t.Fatalf("strict field should hide cross-locale target, got %+v", page.Fields["strict_links"])
 		}
 		gotFB, ok := page.Fields["fallback_links"].Value.([]content.ArticleLink)
-		wantEN := []content.ArticleLink{{Title: "Global Guide", URL: "/global-guide", Locale: "en"}}
+		wantEN := []content.ArticleLink{{Title: "Global Guide", URL: "/global-guide/", Locale: "en"}}
 		if !ok || !slices.Equal(gotFB, wantEN) {
 			t.Fatalf("fallback_links before UK translation = %+v, want %+v", gotFB, wantEN)
 		}
@@ -240,7 +240,7 @@ func TestThemeArticleLinksContract(t *testing.T) {
 			t.Fatal("publishing UK translation did not invalidate ArticleLinksGeneration")
 		}
 		gotFB, ok = page.Fields["fallback_links"].Value.([]content.ArticleLink)
-		wantUK := []content.ArticleLink{{Title: "Посібник", URL: "/uk/posibnyk"}}
+		wantUK := []content.ArticleLink{{Title: "Посібник", URL: "/uk/posibnyk/"}}
 		if !ok || !slices.Equal(gotFB, wantUK) {
 			t.Fatalf("fallback_links after UK translation = %+v, want %+v", gotFB, wantUK)
 		}

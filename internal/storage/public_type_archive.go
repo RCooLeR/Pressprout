@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
@@ -267,10 +268,12 @@ func (s *Store) loadArchiveCards(ctx context.Context, tx *sql.Tx, q ArchiveQuery
 	if len(visibleThemeFields(active, active)) != 0 {
 		fieldColumn = "a.fields"
 	}
+	var addrPolicy address.Policy
+	var addrLoaded bool
 	// Keep the number of potentially large revision field documents buffered
 	// at one time independent of the archive page size.
 	for batch := range slices.Chunk(items, 8) {
-		if err := s.loadArchiveCardBatch(ctx, tx, q, batch, policy, active, retained, fieldColumn); err != nil {
+		if err := s.loadArchiveCardBatch(ctx, tx, q, batch, policy, active, retained, fieldColumn, &addrPolicy, &addrLoaded); err != nil {
 			return err
 		}
 	}
@@ -278,7 +281,7 @@ func (s *Store) loadArchiveCards(ctx context.Context, tx *sql.Tx, q ArchiveQuery
 }
 
 func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQuery, items []PublishedItem, policy int64,
-	active []FieldDefinition, retained map[int64][]FieldDefinition, fieldColumn string) error {
+	active []FieldDefinition, retained map[int64][]FieldDefinition, fieldColumn string, addrPolicy *address.Policy, addrLoaded *bool) error {
 	query := `SELECT p.content_id,a.schema_version,` + fieldColumn + `,f.version_id,COALESCE(f.width,0),COALESCE(f.height,0),COALESCE(f.media_type,''),COALESCE(ft.alt,''),COALESCE(ft.caption,'')
 		FROM published_items p
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
@@ -365,8 +368,18 @@ func (s *Store) loadArchiveCardBatch(ctx context.Context, tx *sql.Tx, q ArchiveQ
 	}
 	// All cards share one archive snapshot, host and locale. Each card
 	// still applies its own retained field policy and reference order.
-	if err := s.resolveArticleTargets(ctx, tx, items[0], &targets); err != nil {
-		return err
+	if len(targets.strict) > 0 {
+		if !*addrLoaded {
+			var err error
+			*addrPolicy, err = s.addressPolicy(ctx, tx, q.SiteID, q.HostID)
+			if err != nil {
+				return err
+			}
+			*addrLoaded = true
+		}
+		if err := s.resolveArticleTargetsWithPolicy(ctx, tx, items[0], &targets, *addrPolicy); err != nil {
+			return err
+		}
 	}
 	for i := range items {
 		item := &items[i]

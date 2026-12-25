@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/diagnostics"
 )
@@ -156,9 +157,19 @@ func (targets *articleTargets) collect(visible map[uuid.UUID]FieldDefinition, va
 // Fields opting into FallbackDefaultLocale resolve missing targets to a
 // same-locale sibling translation or the host's default-locale edition.
 func (s *Store) resolveArticleTargets(ctx context.Context, tx *sql.Tx, item PublishedItem, links *articleTargets) error {
+	if len(links.strict) == 0 {
+		return nil
+	}
 	policy, err := s.addressPolicy(ctx, tx, item.SiteID, item.HostID)
 	if err != nil {
 		return err
+	}
+	return s.resolveArticleTargetsWithPolicy(ctx, tx, item, links, policy)
+}
+
+func (s *Store) resolveArticleTargetsWithPolicy(ctx context.Context, tx *sql.Tx, item PublishedItem, links *articleTargets, policy address.Policy) error {
+	if len(links.strict) == 0 {
+		return nil
 	}
 	ids := slices.Collect(maps.Keys(links.strict))
 	for batch := range slices.Chunk(ids, 200) {

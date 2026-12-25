@@ -94,16 +94,15 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.type_id=p.type_id
  AND i.trashed=FALSE AND i.publication_generation=p.publication_generation
  WHERE ta.site_id=l.site_id AND ta.term_id=l.term_id AND p.locale=l.locale AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + `)`
+	bases, err := s.readPermalinkBases(ctx, tx, site)
+	if err != nil {
+		return result, err
+	}
+	policy := settings.layout().AddressPolicy(bases.UseTrailingSlash())
 	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key, s.id(host))
 	if err != nil {
 		return result, err
 	}
-	bases, err := s.readPermalinkBases(ctx, tx, site)
-	if err != nil {
-		rows.Close()
-		return result, err
-	}
-	policy := settings.layout().AddressPolicy(bases.UseTrailingSlash())
 	terms := map[uuid.UUID]string{}
 	paths := map[uuid.UUID]string{}
 	for rows.Next() {

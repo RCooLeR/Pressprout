@@ -83,12 +83,6 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		SELECT l.term_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
 		JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
 		WHERE n.site_id=? AND n.locale=? AND n.menu_key=?`
-	defer diagnostics.SQL(ctx, "public_navigation_targets", query, time.Now())
-	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	policy, err := s.addressPolicy(ctx, tx, site, host)
 	if err != nil {
 		return nil, err
@@ -97,6 +91,12 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 	if err != nil {
 		return nil, err
 	}
+	defer diagnostics.SQL(ctx, "public_navigation_targets", query, time.Now())
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
 	for rows.Next() {
 		var id uuid.UUID
 		var path, kind string

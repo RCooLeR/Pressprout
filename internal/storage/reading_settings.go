@@ -88,7 +88,10 @@ func (s *Store) SetReadingSettings(ctx context.Context, site, host uuid.UUID, ex
 	if input.FeedContent == "" {
 		input.FeedContent = FeedContentLinks
 	}
-	if err := input.validate(); err != nil {
+	// Validate before starting a transaction, allowing a caller to revert AddressCode
+	// to a code that is still listed in its own FormerAddressCodes (mergeFormerAddressCodes
+	// drops the reactivated code from FormerAddressCodes inside the transaction).
+	if err := stripReactivatedFormerCodes(input).validate(); err != nil {
 		return ReadingSettings{}, err
 	}
 	var result ReadingSettings
@@ -124,7 +127,10 @@ func (s *Store) setReadingSettingsTx(ctx context.Context, tx *sql.Tx, site, host
 		return ReadingSettings{}, ErrConflict
 	}
 	input = mergeFormerAddressCodes(current, input)
-	if err := input.validate(); err != nil {
+	// Validate before starting a transaction, allowing a caller to revert AddressCode
+	// to a code that is still listed in its own FormerAddressCodes (mergeFormerAddressCodes
+	// drops the reactivated code from FormerAddressCodes inside the transaction).
+	if err := stripReactivatedFormerCodes(input).validate(); err != nil {
 		return ReadingSettings{}, err
 	}
 	homepages := make([]HomepageLocale, len(input.Locales))
@@ -313,6 +319,24 @@ func (settings ReadingSettings) validate() error {
 }
 
 const maxFormerAddressCodes = 16
+
+func stripReactivatedFormerCodes(input ReadingSettings) ReadingSettings {
+	out := input
+	out.Locales = make([]HomepageLocale, len(input.Locales))
+	for i, entry := range input.Locales {
+		if entry.AddressCode != "" && len(entry.FormerAddressCodes) > 0 && slices.Contains(entry.FormerAddressCodes, entry.AddressCode) {
+			filtered := make([]string, 0, len(entry.FormerAddressCodes))
+			for _, fc := range entry.FormerAddressCodes {
+				if fc != entry.AddressCode {
+					filtered = append(filtered, fc)
+				}
+			}
+			entry.FormerAddressCodes = filtered
+		}
+		out.Locales[i] = entry
+	}
+	return out
+}
 
 func mergeFormerAddressCodes(current, input ReadingSettings) ReadingSettings {
 	priorByLocale := make(map[string]HomepageLocale, len(current.Locales))

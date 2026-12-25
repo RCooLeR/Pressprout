@@ -120,7 +120,7 @@ func testNavigationNamesLocationsAndDeletion(t *testing.T, ctx context.Context, 
 	if got := generation("en", "header"); got != header+2 {
 		t.Fatalf("publishing a linked article did not invalidate the location: %d after %d", got, header+1)
 	}
-	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "header"); err != nil || len(links) != 2 || links[0].URL != "/en/located" {
+	if links, err := second.PublicNavigation(ctx, contractSite, contractHost, "en", "header"); err != nil || len(links) != 2 || links[0].URL != "/en/located/" {
 		t.Fatalf("location did not show the published target: %+v %v", links, err)
 	}
 

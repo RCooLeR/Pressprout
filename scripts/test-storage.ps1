@@ -1177,6 +1177,8 @@ try {
                     Invoke-ManagedDatabaseContract httpapi.test TestArticleSEOFocusHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSettingsHTTPContract -Required
                     Invoke-ManagedDatabaseContract httpapi.test TestReadingSiteProfileHTTPContract -Required
+                    Invoke-ManagedDatabaseContract storage.test TestUnifiedAddressLayerContract -Required
+                    Invoke-ManagedDatabaseContract httpapi.test TestUnifiedAddressLayerHTTPContract -Required
                     # Personal integration keys keep lifecycle, native authority and restore evidence isolated.
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyContract -RestoredTest TestPersonalKeyRestored -Required
                     Invoke-ManagedDatabaseContract storage.test TestPersonalKeyMaintenanceContract -Required
