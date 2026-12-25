@@ -80,16 +80,15 @@ func escapedBase(base string) string {
 func (h *publicHandler) serveCleanPermalink(w http.ResponseWriter, r *http.Request, requestPath, lookupPath string) bool {
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
 	defer cancel()
-	bases := readPermalinkBases(ctx, h.lookup, h.siteID)
+	bases := h.permalinkBases(ctx)
 	if bases.CategoryBase == "" && bases.TagBase == "" && bases.SearchBase == "" && bases.FeedBase == "" {
 		return false
 	}
-	layout, err := h.languages(ctx)
+	policy, err := h.addressPolicy(ctx)
 	if err != nil {
 		publicReadError(w, r, err)
 		return true
 	}
-	policy := layout.AddressPolicy(bases.UseTrailingSlash())
 	resolved, valid := policy.ResolveRequest(requestPath)
 	if !valid || resolved.Platform {
 		return false

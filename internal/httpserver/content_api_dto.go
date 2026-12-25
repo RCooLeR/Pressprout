@@ -148,6 +148,9 @@ type contentAPILink struct {
 
 func (a *ContentAPI) addressPolicy(ctx context.Context) (address.Policy, storage.PermalinkBases) {
 	bases := readPermalinkBases(ctx, a.reader, a.site)
+	if policy, ok, err := readAddressPolicy(ctx, []any{a.reader}, a.site, a.host); ok && err == nil {
+		return policy, bases
+	}
 	layout, err := a.reader.PublicContentLocales(ctx, a.site, a.host)
 	if err != nil {
 		return address.Policy{TrailingSlash: bases.UseTrailingSlash()}, bases

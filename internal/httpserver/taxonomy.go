@@ -118,13 +118,7 @@ func (h *taxonomyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	term, items := archive.Term, archive.Items
 	bases := readPermalinkBases(ctx, h.reader, h.site)
-	layout := englishOnly
-	if langReader, ok := h.reader.(languageLayoutReader); ok {
-		if l, err := langReader.LanguageLayout(ctx, h.site, h.host); err == nil {
-			layout = l
-		}
-	}
-	policy := layout.AddressPolicy(bases.UseTrailingSlash())
+	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
 	if (term.Kind == "category" && bases.CategoryBase != "") || (term.Kind == "tag" && bases.TagBase != "") {
 		if target := cleanTermURL(*h.base, policy, bases, term.Locale, term.Kind, term.Slug); target != "" {
 			redirectToArchive(w, r, target)

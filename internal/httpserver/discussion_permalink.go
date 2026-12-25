@@ -37,12 +37,7 @@ func (h *discussionHandler) serveDiscussionComment(w http.ResponseWriter, r *htt
 		publicReadError(w, r, err)
 		return
 	}
-	policy := englishOnly.AddressPolicy(false)
-	if lr, ok := h.reader.(languageLayoutReader); ok {
-		if layout, err := lr.LanguageLayout(ctx, h.site, h.host); err == nil {
-			policy = layout.AddressPolicy(readPermalinkBases(ctx, h.reader, h.site).UseTrailingSlash())
-		}
-	}
+	policy := readAddressPolicyOrFallback(ctx, h.reader, h.site, h.host)
 	article, ok := policy.PublicURL(h.origin, thread.Path)
 	if !ok {
 		publicError(w, r, http.StatusServiceUnavailable)

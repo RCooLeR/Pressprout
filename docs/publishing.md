@@ -398,3 +398,11 @@ On a tag's edit screen, choose **Merge into** and select a different tag in the 
 ## Subscriptions by content type
 
 A public type archive advertises feeds at `/_pressprout/{locale}/feed.atom/{namespace}/{key}` and `/_pressprout/{locale}/feed.rss/{namespace}/{key}`. Type and locale selection happen before the feed item limit. Each Atom subscription keeps its identity across entry URL changes. Publication and withdrawal times are recorded by type and locale so that a newly empty feed can still signal a change.
+
+## Gardens
+
+A site can organize independent publishing areas called **gardens** inside one Pressprout installation and one public domain. Every site starts with a **main garden** at `/`. Additional gardens live at a one- or two-segment public prefix (such as `/patents` or `/patents/awards`), either as a top-level garden or nested one level beneath a top-level garden.
+
+Each garden has its own languages, default language, allowed content types, page tree, published route namespace, type archive slugs, and sitemaps (`/patents/sitemap.xml`). A garden chooses how non-default language codes combine with its prefix (`segments_before_language`: `0` for `/ja/spring/...`, `1` for `/patents/ja/...` or `/patents/ja/awards/...`, `2` for `/patents/awards/ja/...`), and requests using another valid order permanently redirect (`308`) to the configured canonical form.
+
+Renaming a garden's address records its previous prefix as a former address so visitors receive a `308` redirect to the new location (cascading to child gardens) until an administrator clears former addresses. Closing a garden returns `404` on both its current and former addresses — and on any nested child garden — without deleting content; reopening restores public delivery immediately. Gardens are managed through **Settings → Gardens** and the `/api/v1/gardens` endpoints.
