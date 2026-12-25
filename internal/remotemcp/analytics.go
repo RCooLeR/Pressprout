@@ -251,7 +251,7 @@ func (s *Server) analyticsTool(ctx context.Context, remote caller, operation str
 // serveAnalytics serves the site tools of an agent connection or a personal
 // key. Tools follow the caller's current capabilities; an agent without
 // direct execution asks for approval instead of publishing.
-func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, grant callerGrant, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
+func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote caller, grant callerGrant, issuerAuth storage.EditorialAuthority, operations machineops.Set, direct bool, instructions string, mediaAllowed bool, limit int64) {
 	catalog := &toolCatalog{names: map[string]bool{}}
 	modules := s.Store.Modules(r.Context())
 	profile := parseMCPProfile(r)
@@ -597,6 +597,7 @@ func (s *Server) serveAnalytics(w http.ResponseWriter, r *http.Request, remote c
 	s.attachObservability(server, "agent")
 	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
+			ctx = storage.WithIssuer(ctx, issuerAuth, grant.Access)
 			result, err := next(ctx, method, request)
 			if method != "tools/list" || err != nil {
 				return result, err

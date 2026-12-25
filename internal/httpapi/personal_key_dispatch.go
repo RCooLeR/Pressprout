@@ -262,6 +262,7 @@ func (a *API) handlePersonalKeyRequest(w http.ResponseWriter, r *http.Request) b
 	}
 	authority := storage.EditorialAuthority{Kind: storage.EditorialPersonalKey, SiteID: a.siteID, ActorID: identity.OwnerID, ExpectedEpoch: epoch, KeyID: id, KeyDigest: digest, KeyVersion: identity.Version, Operation: operation}
 	tracked := &personalKeyResponse{ResponseWriter: w}
+	ctx = storage.WithIssuer(ctx, authority, identity.Access)
 	r = r.WithContext(context.WithValue(ctx, personalKeyRequestContext{}, true))
 	if isAccountAudit {
 		userID := uuid.Nil

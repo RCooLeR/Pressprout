@@ -28,23 +28,31 @@ type callerGrant struct {
 
 func callerGrantFromSession(c caller, agent *storage.AgentSession, key *storage.PersonalKeyMCPSession) callerGrant {
 	if agent != nil {
+		acc := agent.Access
+		if len(acc.Capabilities()) == 0 && len(agent.Scopes) > 0 {
+			acc = storage.AccessFromCapabilities(agent.Locale, agent.Scopes)
+		}
 		return callerGrant{
 			ActorID:    agent.ActorID,
 			Account:    agent.Account,
 			ClientName: agent.ClientName,
 			Locale:     agent.Locale,
 			Scopes:     agent.Scopes,
-			Access:     storage.AccessFromCapabilities(agent.Locale, agent.Scopes),
+			Access:     acc,
 			Direct:     agent.DirectPublication,
 		}
 	}
 	if key != nil {
+		acc := key.Access
+		if len(acc.Capabilities()) == 0 && len(key.Capabilities) > 0 {
+			acc = storage.AccessFromCapabilities(key.Locale, key.Capabilities)
+		}
 		return callerGrant{
 			ActorID:     c.Key.ActorID,
 			Account:     key.Account,
 			Locale:      key.Locale,
 			Scopes:      key.Capabilities,
-			Access:      storage.AccessFromCapabilities(key.Locale, key.Capabilities),
+			Access:      acc,
 			PersonalKey: true,
 		}
 	}
