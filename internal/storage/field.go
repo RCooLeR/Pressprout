@@ -264,9 +264,38 @@ func (schema *fieldSchema) prepare(fields []FieldDefinition) error {
 	return validateTranslationPolicies(fields, byID)
 }
 
+// FieldValidationError describes one field value failure while still matching
+// ErrInvalid. Callers can report the failing field and reason directly.
+type FieldValidationError struct {
+	ValueID  uuid.UUID
+	FieldID  uuid.UUID
+	FieldKey string
+	ParentID uuid.UUID
+	Reason   string
+}
+
+func (e *FieldValidationError) Error() string {
+	switch {
+	case e.FieldKey != "" && e.ValueID != uuid.Nil:
+		return fmt.Sprintf("%s: field %q (value %s): %s", ErrInvalid, e.FieldKey, e.ValueID, e.Reason)
+	case e.FieldKey != "":
+		return fmt.Sprintf("%s: field %q: %s", ErrInvalid, e.FieldKey, e.Reason)
+	case e.ValueID != uuid.Nil:
+		return fmt.Sprintf("%s: value %s: %s", ErrInvalid, e.ValueID, e.Reason)
+	default:
+		return fmt.Sprintf("%s: %s", ErrInvalid, e.Reason)
+	}
+}
+
+func (e *FieldValidationError) Unwrap() error { return ErrInvalid }
+
+func fieldValidationError(valueID, fieldID uuid.UUID, fieldKey string, parentID uuid.UUID, reason string) error {
+	return &FieldValidationError{ValueID: valueID, FieldID: fieldID, FieldKey: fieldKey, ParentID: parentID, Reason: reason}
+}
+
 func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue, error) {
 	if len(values) > MaxFieldValues {
-		return nil, fmt.Errorf("%w: too many field values", ErrInvalid)
+		return nil, fieldValidationError(uuid.Nil, uuid.Nil, "", uuid.Nil, fmt.Sprintf("exceeds maximum of %d field values", MaxFieldValues))
 	}
 	schema := fieldSchema{choices: make(map[uuid.UUID]map[string]bool)}
 	if err := schema.prepare(fields); err != nil {
@@ -282,42 +311,55 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 	var flexibleRows []uuid.UUID
 	totalBytes := 0
 	for _, v := range values {
-		f, ok := defs[v.FieldID]
-		if !ok || v.ID == uuid.Nil || v.Kind != f.Kind || v.Ordinal < 0 {
-			return nil, fmt.Errorf("%w: invalid value identity or kind", ErrInvalid)
-		}
-		if f.Presentation.Control == "message" {
-			return nil, fmt.Errorf("%w: message fields store no value", ErrInvalid)
-		}
-		if _, ok := byID[v.ID]; ok {
-			return nil, fmt.Errorf("%w: duplicate value", ErrInvalid)
-		}
 		parent := uuid.Nil
 		if v.ParentID != nil {
 			parent = *v.ParentID
-			if parent == uuid.Nil {
-				return nil, fmt.Errorf("%w: nil parent identity", ErrInvalid)
-			}
+		}
+		f, ok := defs[v.FieldID]
+		if !ok {
+			return nil, fieldValidationError(v.ID, v.FieldID, "", parent, "unknown field_id")
+		}
+		if v.ID == uuid.Nil {
+			return nil, fieldValidationError(uuid.Nil, f.ID, f.Key, parent, "missing value_id")
+		}
+		if v.Kind != f.Kind {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, fmt.Sprintf("kind %q does not match schema kind %q", v.Kind, f.Kind))
+		}
+		if v.Ordinal < 0 {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "ordinal must not be negative")
+		}
+		if f.Presentation.Control == "message" {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "message fields store no value")
+		}
+		if _, ok := byID[v.ID]; ok {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "duplicate value_id")
+		}
+		if v.ParentID != nil && parent == uuid.Nil {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, uuid.Nil, "parent_value_id must not be the nil UUID")
 		}
 		key := fieldOccurrence{parent, v.FieldID}
 		repeated := v.Kind == "container" || f.ReferenceList
 		if prior, exists := occurrences[key]; exists && (!repeated || byID[prior].State == "null" || v.State == "null") {
-			return nil, fmt.Errorf("%w: duplicate occurrence or null with rows", ErrInvalid)
+			reason := "duplicate value for single-value field"
+			if repeated {
+				reason = "null value cannot coexist with other rows for this field"
+			}
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, reason)
 		}
 		occurrences[key] = v.ID
 		totalBytes += len(v.JSON)
 		if v.Text != nil {
 			totalBytes += len(*v.Text)
 			if !portableText(*v.Text) {
-				return nil, fmt.Errorf("%w: invalid text encoding", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "text contains invalid UTF-8 or NUL bytes")
 			}
 		}
 		if totalBytes > MaxSnapshotBytes {
-			return nil, fmt.Errorf("%w: snapshot value bytes exceeded", ErrInvalid)
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "snapshot value bytes exceeded")
 		}
 		order := siblingPosition{parent, v.Ordinal}
 		if orders[order] {
-			return nil, fmt.Errorf("%w: duplicate sibling order", ErrInvalid)
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, fmt.Sprintf("duplicate sibling ordinal %d", v.Ordinal))
 		}
 		orders[order] = true
 		n := 0
@@ -329,14 +371,14 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 		switch v.State {
 		case "null":
 			if n != 0 || v.RowID != nil || v.Layout != nil || v.Currency != nil {
-				return nil, fmt.Errorf("%w: null payload", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "null value must not carry a scalar payload, row_id, layout, or currency")
 			}
 		case "container":
 			if v.Kind != "container" || n != 0 || v.RowID == nil || *v.RowID == uuid.Nil || v.Layout == nil || *v.Layout != f.Layout || v.Currency != nil {
-				return nil, fmt.Errorf("%w: invalid container", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "container must have kind container, non-nil row_id, matching layout, and no scalar payload")
 			}
 			if rowIDs[*v.RowID] {
-				return nil, fmt.Errorf("%w: duplicate row identity", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "duplicate row_id")
 			}
 			rowIDs[*v.RowID] = true
 			if f.OneLayout {
@@ -345,76 +387,118 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 			if f.MinRows > 0 || f.MaxRows > 0 || f.OneLayout {
 				rowCounts[key]++
 				if f.MaxRows > 0 && rowCounts[key] > f.MaxRows {
-					return nil, fmt.Errorf("%w: container exceeds its maximum row count", ErrInvalid)
+					return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, fmt.Sprintf("exceeds maximum of %d rows", f.MaxRows))
 				}
 			}
 		case "scalar":
 			if n != 1 || v.RowID != nil || v.Layout != nil {
-				return nil, fmt.Errorf("%w: invalid scalar payload", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "scalar value must supply exactly one typed value and no row_id or layout")
 			}
 			valid := false
+			reason := ""
 			switch v.Kind {
 			case "text":
-				allowed := schema.choices[f.ID]
-				valid = v.Text != nil && (f.MaxLength == 0 || utf8.RuneCountInString(*v.Text) <= f.MaxLength) &&
-					(allowed == nil || allowed[*v.Text])
-				if valid && f.TextEditor == "color" {
-					valid = ValidHexColor(*v.Text) || *v.Text == "" && !f.Required
+				if v.Text == nil {
+					reason = "expected text_value"
+				} else if f.MaxLength > 0 && utf8.RuneCountInString(*v.Text) > f.MaxLength {
+					reason = fmt.Sprintf("text exceeds maximum length of %d characters", f.MaxLength)
+				} else if allowed := schema.choices[f.ID]; allowed != nil && !allowed[*v.Text] {
+					reason = "text value is not one of the allowed choices"
+				} else if f.TextEditor == "color" && !(ValidHexColor(*v.Text) || *v.Text == "" && !f.Required) {
+					reason = "text value must be a valid hex color"
+				} else {
+					valid = true
 				}
 			case "integer":
-				valid = v.Integer != nil
+				if v.Integer == nil {
+					reason = "expected integer_value"
+				} else {
+					valid = true
+				}
 			case "decimal", "price":
-				valid = v.Decimal != nil && decimalPattern.MatchString(*v.Decimal)
+				if v.Decimal == nil {
+					reason = "expected decimal_value"
+				} else if !decimalPattern.MatchString(*v.Decimal) {
+					reason = "decimal_value must be a valid base-10 number"
+				} else {
+					valid = true
+				}
 			case "boolean":
-				valid = v.Boolean != nil
+				if v.Boolean == nil {
+					reason = "expected boolean_value"
+				} else {
+					valid = true
+				}
 			case "date":
-				if v.Date != nil {
-					date, e := time.Parse("2006-01-02", *v.Date)
-					valid = e == nil && date.Year() >= 1000
+				if v.Date == nil {
+					reason = "expected date_value"
+				} else if date, e := time.Parse("2006-01-02", *v.Date); e != nil || date.Year() < 1000 {
+					reason = "date_value must be YYYY-MM-DD with year >= 1000"
+				} else {
+					valid = true
 				}
 			case "instant":
-				valid = v.Instant != nil && v.Instant.UTC().Year() >= 1000 && v.Instant.UTC().Year() <= 9999
+				if v.Instant == nil {
+					reason = "expected instant_value"
+				} else if y := v.Instant.UTC().Year(); y < 1000 || y > 9999 {
+					reason = "instant_value must have year between 1000 and 9999"
+				} else {
+					valid = true
+				}
 			case "reference":
-				valid = v.Reference != nil && *v.Reference != uuid.Nil
+				if v.Reference == nil {
+					reason = "expected reference_value"
+				} else if *v.Reference == uuid.Nil {
+					reason = "reference_value must not be the nil UUID"
+				} else {
+					valid = true
+				}
 			case "json":
 				rawBytes := len(v.JSON)
 				var jsonErr error
 				v.JSON, jsonErr = validatedJSON(v.JSON)
-				valid = jsonErr == nil
-				if valid && f.ChoiceList {
-					valid = validChoiceList(v.JSON, schema.choices[f.ID], f.MaxLength)
+				if jsonErr != nil {
+					reason = "invalid json_value"
+				} else if f.ChoiceList && !validChoiceList(v.JSON, schema.choices[f.ID], f.MaxLength) {
+					reason = "json_value must be an array of allowed choices"
+				} else {
+					valid = true
 				}
 				totalBytes += len(v.JSON) - rawBytes
 			}
-			if valid {
-				valid = f.Presentation.acceptsScalar(v, f.Required)
+			if valid && !f.Presentation.acceptsScalar(v, f.Required) {
+				valid = false
+				reason = "value does not match field format or range"
 			}
 			if !valid {
-				return nil, fmt.Errorf("%w: incompatible scalar", ErrInvalid)
+				if reason == "" {
+					reason = "incompatible scalar"
+				}
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, reason)
 			}
 			if f.ReferenceList {
 				selection := referenceSelection{key, *v.Reference}
 				if selections[selection] {
-					return nil, fmt.Errorf("%w: duplicate reference selection", ErrInvalid)
+					return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "duplicate reference selection")
 				}
 				selections[selection] = true
 				rowCounts[key]++
 				if f.MaxRows > 0 && rowCounts[key] > f.MaxRows {
-					return nil, fmt.Errorf("%w: reference list exceeds its maximum selection count", ErrInvalid)
+					return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, fmt.Sprintf("exceeds maximum of %d selections", f.MaxRows))
 				}
 			}
 			if totalBytes > MaxSnapshotBytes {
-				return nil, fmt.Errorf("%w: canonical value bytes exceeded", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "canonical value bytes exceeded")
 			}
 			if v.Kind == "price" {
 				if v.Currency == nil || !currencyPattern.MatchString(*v.Currency) {
-					return nil, fmt.Errorf("%w: invalid currency", ErrInvalid)
+					return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "price requires a 3-letter uppercase ISO currency code")
 				}
 			} else if v.Currency != nil {
-				return nil, fmt.Errorf("%w: unexpected currency", ErrInvalid)
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "currency is only valid on price fields")
 			}
 		default:
-			return nil, fmt.Errorf("%w: invalid state", ErrInvalid)
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, fmt.Sprintf("invalid state %q", v.State))
 		}
 		byID[v.ID] = v
 	}
@@ -428,15 +512,16 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 	}
 	for _, original := range values {
 		v := byID[original.ID]
+		f := defs[v.FieldID]
 		parent := uuid.Nil
 		if v.ParentID != nil {
 			parent = *v.ParentID
 			p, ok := byID[parent]
-			if !ok || p.State != "container" || p.FieldID != defs[v.FieldID].ParentID {
-				return nil, fmt.Errorf("%w: incompatible parent", ErrInvalid)
+			if !ok || p.State != "container" || p.FieldID != f.ParentID {
+				return nil, fieldValidationError(v.ID, f.ID, f.Key, parent, "incompatible parent_value_id")
 			}
-		} else if defs[v.FieldID].ParentID != uuid.Nil {
-			return nil, fmt.Errorf("%w: missing parent", ErrInvalid)
+		} else if f.ParentID != uuid.Nil {
+			return nil, fieldValidationError(v.ID, f.ID, f.Key, uuid.Nil, "missing parent_value_id")
 		}
 		children[parent] = append(children[parent], v)
 	}
@@ -451,11 +536,11 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 		for _, f := range required[field] {
 			key := fieldOccurrence{parent, f.ID}
 			if rowCounts[key] < f.MinRows && schema.conditions.visible(f, parent, defs, byID, occurrences) {
-				return fmt.Errorf("%w: field has fewer than its minimum rows", ErrInvalid)
+				return fieldValidationError(uuid.Nil, f.ID, f.Key, parent, fmt.Sprintf("requires at least %d rows", f.MinRows))
 			}
 			value := byID[occurrences[key]]
 			if f.Required && (value.State == "" || value.State == "null") && schema.conditions.visible(f, parent, defs, byID, occurrences) {
-				return fmt.Errorf("%w: missing required field", ErrInvalid)
+				return fieldValidationError(value.ID, f.ID, f.Key, parent, "missing required field")
 			}
 		}
 		for _, quota := range schema.layoutMinima[field] {
@@ -474,7 +559,7 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 				// require a variant across the entire list.
 				layout.ParentID = quota.list.ParentID
 				if schema.conditions.visible(layout, parent, defs, byID, occurrences) {
-					return fmt.Errorf("%w: flexible layout has fewer than its minimum rows", ErrInvalid)
+					return fieldValidationError(uuid.Nil, layout.ID, layout.Key, parent, fmt.Sprintf("flexible layout requires at least %d rows", layout.LayoutMinRows))
 				}
 			}
 		}
@@ -487,7 +572,7 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 	var visit func(uuid.UUID, int, bool) error
 	visit = func(parent uuid.UUID, depth int, visible bool) error {
 		if depth > MaxNestingDepth {
-			return fmt.Errorf("%w: depth limit", ErrInvalid)
+			return fieldValidationError(parent, uuid.Nil, "", uuid.Nil, "nesting depth limit exceeded")
 		}
 		for _, v := range children[parent] {
 			ordered = append(ordered, v)
@@ -510,7 +595,7 @@ func validateValues(fields []FieldDefinition, values []FieldValue) ([]FieldValue
 		return nil, err
 	}
 	if len(ordered) != len(values) {
-		return nil, fmt.Errorf("%w: cyclic values", ErrInvalid)
+		return nil, fieldValidationError(uuid.Nil, uuid.Nil, "", uuid.Nil, "cyclic parent_value_id reference")
 	}
 	return ordered, nil
 }

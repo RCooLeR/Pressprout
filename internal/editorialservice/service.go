@@ -100,17 +100,36 @@ func (s Service) Save(ctx context.Context, a storage.EditorialAuthority, current
 		FeaturedImageVersionID: in.FeaturedImage.VersionID, ModuleOverrides: in.ModuleOverrides})
 }
 
+// PatchReceipt is the compact response returned for partial custom-field saves.
+type PatchReceipt struct {
+	ContentID     uuid.UUID          `json:"content_id"`
+	TypeID        uuid.UUID          `json:"type_id"`
+	Locale        string             `json:"locale"`
+	Version       int64              `json:"version"`
+	DraftRevision int64              `json:"draft_revision"`
+	ETag          string             `json:"etag"`
+	UpdatedValues []ValueChangeEntry `json:"updated_values,omitempty"`
+	AddedValues   []ValueChangeEntry `json:"added_values,omitempty"`
+	RemovedCount  *int               `json:"removed_count,omitempty"`
+}
+
 // EncodeAndFence prepares the native JSON representation before the final
 // authority check, so a revoked or changed credential releases no private data.
 func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDraftResult) ([]byte, error) {
+	return s.EncodePayloadAndFence(ctx, result.Release, View(result.Status, result.Snapshot))
+}
+
+// EncodePayloadAndFence marshals an arbitrary draft view before checking the
+// release fence, preserving the same revocation and schema-version guarantees.
+func (s Service) EncodePayloadAndFence(ctx context.Context, release storage.EditorialRelease, payload any) ([]byte, error) {
 	var body bytes.Buffer
-	if err := json.NewEncoder(&body).Encode(View(result.Status, result.Snapshot)); err != nil {
+	if err := json.NewEncoder(&body).Encode(payload); err != nil {
 		return nil, err
 	}
 	if body.Len() > storage.MaxFieldsDocumentBytes+6*storage.MaxJSONBytes+(1<<20) {
 		return nil, storage.ErrInvalid
 	}
-	if err := s.Store.FenceEditorialDraftRelease(ctx, result.Release); err != nil {
+	if err := s.Store.FenceEditorialDraftRelease(ctx, release); err != nil {
 		return nil, err
 	}
 	return body.Bytes(), nil

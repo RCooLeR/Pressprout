@@ -161,8 +161,14 @@ func countFlexibleLayouts(rows []uuid.UUID, values map[uuid.UUID]FieldValue, def
 	var counts map[fieldOccurrence]int
 	for _, id := range rows {
 		selected := children[id]
+		row := values[id]
+		rowDef := defs[row.FieldID]
+		parent := uuid.Nil
+		if row.ParentID != nil {
+			parent = *row.ParentID
+		}
 		if len(selected) != 1 || selected[0].State != "container" {
-			return nil, fmt.Errorf("%w: choose exactly one layout per flexible row", ErrInvalid)
+			return nil, fieldValidationError(id, rowDef.ID, rowDef.Key, parent, "choose exactly one layout per flexible row")
 		}
 		layout := defs[selected[0].FieldID]
 		if layout.LayoutMinRows == 0 && layout.LayoutMaxRows == 0 {
@@ -171,14 +177,10 @@ func countFlexibleLayouts(rows []uuid.UUID, values map[uuid.UUID]FieldValue, def
 		if counts == nil {
 			counts = make(map[fieldOccurrence]int)
 		}
-		parent := uuid.Nil
-		if enclosing := values[id].ParentID; enclosing != nil {
-			parent = *enclosing
-		}
 		key := fieldOccurrence{parent, layout.ID}
 		counts[key]++
 		if layout.LayoutMaxRows > 0 && counts[key] > layout.LayoutMaxRows {
-			return nil, fmt.Errorf("%w: flexible layout exceeds its maximum rows", ErrInvalid)
+			return nil, fieldValidationError(selected[0].ID, layout.ID, layout.Key, parent, fmt.Sprintf("flexible layout exceeds maximum of %d rows", layout.LayoutMaxRows))
 		}
 	}
 	return counts, nil

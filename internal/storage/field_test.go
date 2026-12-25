@@ -237,3 +237,44 @@ func BenchmarkValues500Rows(b *testing.B) {
 		}
 	}
 }
+
+func TestValidateValuesReturnsFieldValidationError(t *testing.T) {
+	fields, values := nestedFixture(1)
+	fields[0].MaxRows = 1
+	fields[1].MaxLength = 5
+
+	tooLong := "exceeds five chars"
+	longValues := append([]FieldValue(nil), values...)
+	longValues[0].Text = &tooLong
+	_, err := validateValues(fields, longValues)
+	fv, ok := errors.AsType[*FieldValidationError](err)
+	if !ok || !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected *FieldValidationError wrapping ErrInvalid, got %T %v", err, err)
+	}
+	if fv.ValueID != longValues[0].ID || fv.FieldID != fields[1].ID || fv.FieldKey != "text" || !strings.Contains(fv.Reason, "maximum length") {
+		t.Fatalf("unexpected max length detail: %+v", fv)
+	}
+
+	// Missing required child inside an existing container.
+	missingChild := []FieldValue{values[1]}
+	_, err = validateValues(fields, missingChild)
+	fv, ok = errors.AsType[*FieldValidationError](err)
+	if !ok || fv.FieldID != fields[1].ID || fv.FieldKey != "text" || fv.ParentID != values[1].ID || !strings.Contains(fv.Reason, "missing required") {
+		t.Fatalf("unexpected missing required detail: %+v", fv)
+	}
+
+	// Exceeding MaxRows on container.
+	row2, parent2 := uuid.New(), uuid.New()
+	layout := "repeater"
+	okText := "ok"
+	overMax := append(append([]FieldValue(nil), values...),
+		FieldValue{ID: parent2, FieldID: fields[0].ID, RowID: &row2, Ordinal: 1, State: "container", Kind: "container", Layout: &layout},
+		FieldValue{ID: uuid.New(), FieldID: fields[1].ID, ParentID: &parent2, Ordinal: 0, State: "scalar", Kind: "text", Text: &okText},
+	)
+	overMax[0].Text = &okText
+	_, err = validateValues(fields, overMax)
+	fv, ok = errors.AsType[*FieldValidationError](err)
+	if !ok || fv.ValueID != parent2 || fv.FieldKey != "rows" || !strings.Contains(fv.Reason, "maximum") {
+		t.Fatalf("unexpected max rows detail: %+v", fv)
+	}
+}
