@@ -1,0 +1,476 @@
+package storage
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"math"
+	"net/url"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/RCooLeR/Pressprout/internal/diagnostics"
+)
+
+const maxExternalRedirectTargetBytes = 2048
+
+// ExternalRedirect maps an exact path or /* prefix on one host to an external
+// https:// URL or a site-relative path (optionally with query, #fragment, or
+// trailing /* rest-of-path forwarding).
+type ExternalRedirect struct {
+	Source    string     `json:"source"`
+	Target    string     `json:"target"`
+	Status    int        `json:"status"`
+	Version   int64      `json:"version"`
+	IsPrefix  bool       `json:"is_prefix"`
+	UpdatedAt time.Time  `json:"updated_at,omitzero"`
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
+}
+
+// ExternalRedirectAudit records one immutable operator change to an external,
+// prefix-rest, or fragment redirect rule.
+type ExternalRedirectAudit struct {
+	Source     string     `json:"source"`
+	Version    int64      `json:"version"`
+	Action     string     `json:"action"`
+	Target     string     `json:"target"`
+	Status     int        `json:"status"`
+	ActorID    *uuid.UUID `json:"actor_id,omitempty"`
+	OccurredAt time.Time  `json:"occurred_at"`
+}
+
+// NormalizeExternalRedirectSource validates an exact redirect path or a prefix
+// rule ending in /*.
+func NormalizeExternalRedirectSource(raw string) (source string, isPrefix bool, err error) {
+	if strings.HasSuffix(raw, "/*") {
+		prefix, err := patternRedirectPrefix(raw)
+		if err != nil {
+			return "", false, err
+		}
+		full := prefix + "/*"
+		if len(full) > 512 {
+			return "", false, fmt.Errorf("%w: redirect source exceeds 512 bytes", ErrInvalid)
+		}
+		return full, true, nil
+	}
+	normalized, err := NormalizeArticleRedirectPath(raw)
+	if err != nil {
+		return "", false, err
+	}
+	if normalized == "/" || strings.ContainsRune(normalized, '*') || len(normalized) > 512 {
+		return "", false, fmt.Errorf("%w: invalid redirect source path", ErrInvalid)
+	}
+	return normalized, false, nil
+}
+
+// NormalizeExternalRedirectTarget validates an external https:// URL or a
+// site-relative /path target, supporting optional query strings, #fragments,
+// and (when isPrefix is true) a trailing /* rest-of-path placeholder.
+func NormalizeExternalRedirectTarget(raw string, isPrefix bool) (string, error) {
+	if raw == "" || len(raw) > maxExternalRedirectTargetBytes || !utf8.ValidString(raw) ||
+		strings.IndexFunc(raw, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
+		return "", fmt.Errorf("%w: invalid redirect target", ErrInvalid)
+	}
+	if strings.HasPrefix(raw, "https://") {
+		parsed, err := url.Parse(raw)
+		if err != nil || parsed.Scheme != "https" || parsed.User != nil || parsed.Opaque != "" || parsed.Hostname() == "" {
+			return "", fmt.Errorf("%w: external redirect target must be a valid https:// URL", ErrInvalid)
+		}
+		if len(parsed.Fragment) > 256 || strings.ContainsRune(parsed.Fragment, '#') {
+			return "", fmt.Errorf("%w: invalid redirect target fragment", ErrInvalid)
+		}
+		if strings.HasSuffix(parsed.Path, "/*") {
+			if !isPrefix {
+				return "", fmt.Errorf("%w: target /* requires a prefix source ending in /*", ErrInvalid)
+			}
+			prefixPath := strings.TrimSuffix(parsed.Path, "/*")
+			if strings.ContainsRune(prefixPath, '*') {
+				return "", fmt.Errorf("%w: target may contain at most one trailing /*", ErrInvalid)
+			}
+		} else if strings.ContainsRune(parsed.Path, '*') {
+			return "", fmt.Errorf("%w: target path must not contain wildcard characters except trailing /*", ErrInvalid)
+		}
+		return parsed.String(), nil
+	}
+	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return "", fmt.Errorf("%w: redirect target must start with https:// or /", ErrInvalid)
+	}
+	beforeFrag, fragment, hasFrag := strings.Cut(raw, "#")
+	if hasFrag && (len(fragment) > 256 || strings.ContainsRune(fragment, '#')) {
+		return "", fmt.Errorf("%w: invalid redirect target fragment", ErrInvalid)
+	}
+	pathPart, queryPart, hasQuery := strings.Cut(beforeFrag, "?")
+	var normalizedPath string
+	if strings.HasSuffix(pathPart, "/*") {
+		if !isPrefix {
+			return "", fmt.Errorf("%w: target /* requires a prefix source ending in /*", ErrInvalid)
+		}
+		prefix, err := patternRedirectPrefix(pathPart)
+		if err != nil {
+			return "", err
+		}
+		normalizedPath = prefix + "/*"
+	} else {
+		if strings.ContainsRune(pathPart, '*') {
+			return "", fmt.Errorf("%w: invalid wildcard in redirect target", ErrInvalid)
+		}
+		if pathPart == "/" {
+			normalizedPath = "/"
+		} else {
+			var err error
+			normalizedPath, err = NormalizeArticleRedirectPath(pathPart)
+			if err != nil {
+				return "", err
+			}
+		}
+	}
+	out := normalizedPath
+	if hasQuery {
+		out += "?" + queryPart
+	}
+	if hasFrag {
+		out += "#" + fragment
+	}
+	if len(out) > maxExternalRedirectTargetBytes {
+		return "", fmt.Errorf("%w: redirect target exceeds 2048 bytes", ErrInvalid)
+	}
+	return out, nil
+}
+
+// SetExternalRedirect creates, reactivates, or updates an external, prefix-rest,
+// or fragment redirect rule using optimistic concurrency (expected=0 creates
+// or reactivates a tombstoned rule) and records an immutable audit row.
+func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.UUID, expected int64, rule ExternalRedirect) (ExternalRedirect, error) {
+	if site == uuid.Nil || host == uuid.Nil || expected < 0 || expected == math.MaxInt64 || !ValidArticleRedirectStatus(rule.Status) {
+		return ExternalRedirect{}, ErrInvalid
+	}
+	source, isPrefix, err := NormalizeExternalRedirectSource(rule.Source)
+	if err != nil {
+		return ExternalRedirect{}, err
+	}
+	target, err := NormalizeExternalRedirectTarget(rule.Target, isPrefix)
+	if err != nil {
+		return ExternalRedirect{}, err
+	}
+	if target == source {
+		return ExternalRedirect{}, fmt.Errorf("%w: redirect target cannot match source", ErrInvalid)
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	var actorArg any
+	var actorPtr *uuid.UUID
+	if actor != uuid.Nil {
+		actorArg = s.id(actor)
+		a := actor
+		actorPtr = &a
+	}
+	saved := ExternalRedirect{
+		Source:    source,
+		Target:    target,
+		Status:    rule.Status,
+		IsPrefix:  isPrefix,
+		UpdatedAt: now,
+		UpdatedBy: actorPtr,
+	}
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		var oldTarget string
+		var oldStatus int
+		var oldVersion int64
+		var active bool
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,status,version,active FROM external_redirects
+			WHERE site_id=? AND host_id=? AND source_path=? FOR UPDATE`), s.id(site), s.id(host), source).
+			Scan(&oldTarget, &oldStatus, &oldVersion, &active)
+		if errors.Is(err, sql.ErrNoRows) {
+			if expected != 0 {
+				return ErrConflict
+			}
+			saved.Version = 1
+			_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirects
+				(site_id,host_id,source_path,is_prefix,target_url,status,version,active,updated_at,updated_by)
+				VALUES (?,?,?,?,?,?,1,TRUE,?,?)`),
+				s.id(site), s.id(host), source, isPrefix, target, saved.Status, now, actorArg)
+			if uniqueViolation(err) {
+				return ErrConflict
+			}
+			if err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		} else {
+			if (active && expected != oldVersion) || (!active && expected != 0) {
+				return ErrConflict
+			}
+			if active && oldTarget == target && oldStatus == saved.Status {
+				saved.Version = oldVersion
+				return nil
+			}
+			if oldVersion == math.MaxInt64 {
+				return ErrConflict
+			}
+			saved.Version = oldVersion + 1
+			_, err = tx.ExecContext(ctx, s.bind(`UPDATE external_redirects
+				SET is_prefix=?,target_url=?,status=?,version=?,active=TRUE,updated_at=?,updated_by=?
+				WHERE site_id=? AND host_id=? AND source_path=?`),
+				isPrefix, target, saved.Status, saved.Version, now, actorArg, s.id(site), s.id(host), source)
+			if err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirect_audit
+			(site_id,host_id,source_path,version,action,target_url,status,actor_id,occurred_at)
+			VALUES (?,?,?,?,'set',?,?,?,?)`),
+			s.id(site), s.id(host), source, saved.Version, target, saved.Status, actorArg, now)
+		return err
+	})
+	if err != nil {
+		return ExternalRedirect{}, err
+	}
+	return saved, nil
+}
+
+// RemoveExternalRedirect soft-deletes an active redirect rule under optimistic
+// concurrency and records a removal audit row so versions are never reused.
+func (s *Store) RemoveExternalRedirect(ctx context.Context, site, host, actor uuid.UUID, rawSource string, expected int64) error {
+	if site == uuid.Nil || host == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
+		return ErrInvalid
+	}
+	source, _, err := NormalizeExternalRedirectSource(rawSource)
+	if err != nil {
+		return err
+	}
+	now := s.now().UTC().Truncate(time.Microsecond)
+	var actorArg any
+	if actor != uuid.Nil {
+		actorArg = s.id(actor)
+	}
+	return s.runWrite(ctx, func(tx *sql.Tx) error {
+		var oldTarget string
+		var oldStatus int
+		var oldVersion int64
+		var active bool
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT target_url,status,version,active FROM external_redirects
+			WHERE site_id=? AND host_id=? AND source_path=? FOR UPDATE`), s.id(site), s.id(host), source).
+			Scan(&oldTarget, &oldStatus, &oldVersion, &active)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (!active || oldVersion != expected || oldVersion == math.MaxInt64)) {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		nextVersion := oldVersion + 1
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE external_redirects
+			SET active=FALSE,version=?,updated_at=?,updated_by=?
+			WHERE site_id=? AND host_id=? AND source_path=?`),
+			nextVersion, now, actorArg, s.id(site), s.id(host), source); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO external_redirect_audit
+			(site_id,host_id,source_path,version,action,target_url,status,actor_id,occurred_at)
+			VALUES (?,?,?,?,'remove',?,?,?,?)`),
+			s.id(site), s.id(host), source, nextVersion, oldTarget, oldStatus, actorArg, now)
+		return err
+	})
+}
+
+// ListExternalRedirects lists active external, prefix-rest, and fragment rules
+// in keyset order by source path.
+func (s *Store) ListExternalRedirects(ctx context.Context, site, host uuid.UUID, after string, limit int) ([]ExternalRedirect, error) {
+	if site == uuid.Nil || host == uuid.Nil || limit < 1 || limit > 101 {
+		return nil, ErrInvalid
+	}
+	if after != "" {
+		var err error
+		after, _, err = NormalizeExternalRedirectSource(after)
+		if err != nil {
+			return nil, err
+		}
+	}
+	const query = `SELECT source_path,is_prefix,target_url,status,version,updated_at,updated_by
+		FROM external_redirects
+		WHERE site_id=? AND host_id=? AND source_path>? AND active=TRUE
+		ORDER BY source_path LIMIT ?`
+	rows, err := s.db.QueryContext(ctx, s.bind(query), s.id(site), s.id(host), after, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]ExternalRedirect, 0, limit)
+	for rows.Next() {
+		var item ExternalRedirect
+		var actor uuid.NullUUID
+		if err := rows.Scan(&item.Source, &item.IsPrefix, &item.Target, &item.Status, &item.Version, &item.UpdatedAt, &actor); err != nil {
+			return nil, err
+		}
+		item.UpdatedAt = item.UpdatedAt.UTC()
+		if actor.Valid {
+			a := actor.UUID
+			item.UpdatedBy = &a
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+// ListExternalRedirectHistory lists immutable audit entries for one source (or
+// all sources on the host when rawSource is empty), newest first.
+func (s *Store) ListExternalRedirectHistory(ctx context.Context, site, host uuid.UUID, rawSource string, limit int) ([]ExternalRedirectAudit, error) {
+	if site == uuid.Nil || host == uuid.Nil || limit < 1 || limit > 100 {
+		return nil, ErrInvalid
+	}
+	var query string
+	var args []any
+	if rawSource != "" {
+		source, _, err := NormalizeExternalRedirectSource(rawSource)
+		if err != nil {
+			return nil, err
+		}
+		query = `SELECT source_path,version,action,target_url,status,actor_id,occurred_at
+			FROM external_redirect_audit
+			WHERE site_id=? AND host_id=? AND source_path=?
+			ORDER BY version DESC LIMIT ?`
+		args = []any{s.id(site), s.id(host), source, limit}
+	} else {
+		query = `SELECT source_path,version,action,target_url,status,actor_id,occurred_at
+			FROM external_redirect_audit
+			WHERE site_id=? AND host_id=?
+			ORDER BY occurred_at DESC, source_path ASC, version DESC LIMIT ?`
+		args = []any{s.id(site), s.id(host), limit}
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]ExternalRedirectAudit, 0, limit)
+	for rows.Next() {
+		var entry ExternalRedirectAudit
+		var actor uuid.NullUUID
+		if err := rows.Scan(&entry.Source, &entry.Version, &entry.Action, &entry.Target, &entry.Status, &actor, &entry.OccurredAt); err != nil {
+			return nil, err
+		}
+		entry.OccurredAt = entry.OccurredAt.UTC()
+		if actor.Valid {
+			a := actor.UUID
+			entry.ActorID = &a
+		}
+		out = append(out, entry)
+	}
+	return out, rows.Err()
+}
+
+// ResolveExternalRedirect resolves an exact rule or longest matching prefix
+// rule for escapedPath on (site, host), never shadowing a live route row.
+func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, escapedPath string) (string, int, error) {
+	if site == uuid.Nil || host == uuid.Nil {
+		return "", 0, ErrInvalid
+	}
+	path, err := NormalizeArticleRedirectPath(escapedPath)
+	if err != nil {
+		return "", 0, ErrNotFound
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return "", 0, err
+	}
+	defer tx.Rollback()
+
+	// Live canonical/article-redirect routes always take precedence.
+	var routeExists bool
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM routes WHERE site_id=? AND host_id=? AND normalized_path=?)`),
+		s.id(site), s.id(host), path).Scan(&routeExists); err != nil {
+		return "", 0, err
+	}
+	if routeExists {
+		return "", 0, ErrNotFound
+	}
+
+	// 1. Exact source path match takes precedence over any prefix rule.
+	var target string
+	var status int
+	started := time.Now()
+	const exactSQL = `SELECT target_url,status FROM external_redirects
+		WHERE site_id=? AND host_id=? AND source_path=? AND is_prefix=FALSE AND active=TRUE`
+	err = tx.QueryRowContext(ctx, s.bind(exactSQL), s.id(site), s.id(host), path).Scan(&target, &status)
+	diagnostics.SQL(ctx, "public_external_redirect_exact", exactSQL, started)
+	if err == nil {
+		if err := tx.Commit(); err != nil {
+			return "", 0, err
+		}
+		return target, status, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", 0, err
+	}
+
+	// 2. Longest matching prefix rule ending in /*.
+	prefixes := make([]any, 0, maxPatternPrefixSegments)
+	for i := 1; i < len(path) && len(prefixes) < maxPatternPrefixSegments; i++ {
+		if path[i] == '/' {
+			prefixes = append(prefixes, path[:i]+"/*")
+		}
+	}
+	if len(prefixes) == 0 {
+		return "", 0, ErrNotFound
+	}
+	prefixArgs := append([]any{s.id(site), s.id(host)}, prefixes...)
+	prefixSQL := `SELECT source_path,target_url,status FROM external_redirects
+		WHERE site_id=? AND host_id=? AND is_prefix=TRUE AND active=TRUE AND source_path IN (` +
+		strings.Repeat("?,", len(prefixes)-1) + `?) ORDER BY OCTET_LENGTH(source_path) DESC LIMIT 1`
+	var source string
+	started = time.Now()
+	err = tx.QueryRowContext(ctx, s.bind(prefixSQL), prefixArgs...).Scan(&source, &target, &status)
+	diagnostics.SQL(ctx, "public_external_redirect_prefix", prefixSQL, started)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, ErrNotFound
+	}
+	if err != nil {
+		return "", 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", 0, err
+	}
+	sourcePrefix := strings.TrimSuffix(source, "/*")
+	suffix, found := strings.CutPrefix(path, sourcePrefix+"/")
+	if !found || suffix == "" {
+		return "", 0, ErrNotFound
+	}
+	resolved, ok := expandExternalRedirectTarget(target, suffix)
+	if !ok {
+		return "", 0, ErrNotFound
+	}
+	return resolved, status, nil
+}
+
+func expandExternalRedirectTarget(target, suffix string) (string, bool) {
+	if strings.HasPrefix(target, "https://") {
+		parsed, err := url.Parse(target)
+		if err != nil {
+			return "", false
+		}
+		if strings.HasSuffix(parsed.Path, "/*") {
+			base := strings.TrimSuffix(parsed.Path, "/*")
+			parsed.Path = base + "/" + suffix
+			parsed.RawPath = ""
+		}
+		return parsed.String(), true
+	}
+	beforeFrag, frag, hasFrag := strings.Cut(target, "#")
+	pathPart, queryPart, hasQuery := strings.Cut(beforeFrag, "?")
+	if strings.HasSuffix(pathPart, "/*") {
+		base := strings.TrimSuffix(pathPart, "/*")
+		pathPart = base + "/" + suffix
+	}
+	out := pathPart
+	if hasQuery {
+		out += "?" + queryPart
+	}
+	if hasFrag {
+		out += "#" + frag
+	}
+	return out, true
+}

@@ -145,4 +145,7 @@ func TestPatternRedirectContract(t *testing.T) {
 	publish(host, "/en/old/stale", "private")
 	assert(site, host, "/en/old/stale", "", 0)
 	check(store.VerifyPatternRedirects(ctx))
+	t.Run("ExternalRedirects", func(t *testing.T) {
+		testExternalRedirectsContract(t, store, site, host)
+	})
 }

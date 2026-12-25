@@ -94,3 +94,52 @@ func TestPublicPatternRedirectFallback(t *testing.T) {
 		}
 	}
 }
+
+type testExternalRedirectReader struct {
+	*cachedReaderFixture
+	resolve func(context.Context, uuid.UUID, uuid.UUID, string) (string, int, error)
+}
+
+func (f testExternalRedirectReader) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUID, path string) (string, int, error) {
+	return f.resolve(ctx, site, host, path)
+}
+
+func TestPublicExternalRedirectFallback(t *testing.T) {
+	const origin = "https://public.example:8443"
+	site, host := uuid.New(), uuid.New()
+	theme, err := rendering.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := testExternalRedirectReader{
+		cachedReaderFixture: &cachedReaderFixture{lookupErr: storage.ErrNotFound},
+		resolve: func(_ context.Context, _, _ uuid.UUID, path string) (string, int, error) {
+			switch path {
+			case "/old-docs/a/b":
+				return "https://docs.other.example/v2/a/b#intro", 308, nil
+			case "/old-section":
+				return "/en/guide#pricing", 301, nil
+			case "/loop":
+				return "/loop", 301, nil
+			default:
+				return "", 0, storage.ErrNotFound
+			}
+		},
+	}
+	handler, err := NewPublic(site, host, origin, reader, theme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := publicRequest(handler, http.MethodGet, "/old-docs/a/b?utm=1", nil)
+	if res.Code != 308 || res.Header().Get("Location") != "https://docs.other.example/v2/a/b?utm=1#intro" {
+		t.Fatalf("external redirect failed: %d loc=%q", res.Code, res.Header().Get("Location"))
+	}
+	res = publicRequest(handler, http.MethodGet, "/old-section?ref=nav", nil)
+	if res.Code != 301 || res.Header().Get("Location") != origin+"/en/guide?ref=nav#pricing" {
+		t.Fatalf("fragment redirect failed: %d loc=%q", res.Code, res.Header().Get("Location"))
+	}
+	res = publicRequest(handler, http.MethodGet, "/loop", nil)
+	if res.Code != 503 {
+		t.Fatalf("self-redirect should refuse with 503, got %d", res.Code)
+	}
+}
