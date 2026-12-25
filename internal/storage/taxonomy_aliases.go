@@ -9,13 +9,19 @@ import (
 )
 
 func (s *Store) lockTaxonomyTerm(ctx context.Context, tx *sql.Tx, site, termID uuid.UUID) (string, error) {
-	var kind string
-	err := tx.QueryRowContext(ctx, s.bind("SELECT kind FROM taxonomy_terms WHERE site_id=? AND term_id=? FOR UPDATE"),
-		s.id(site), s.id(termID)).Scan(&kind)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
-	}
+	kind, _, err := s.lockTaxonomyTermWithGarden(ctx, tx, site, termID)
 	return kind, err
+}
+
+func (s *Store) lockTaxonomyTermWithGarden(ctx context.Context, tx *sql.Tx, site, termID uuid.UUID) (string, uuid.UUID, error) {
+	var kind string
+	var garden uuid.UUID
+	err := tx.QueryRowContext(ctx, s.bind("SELECT kind,garden_id FROM taxonomy_terms WHERE site_id=? AND term_id=? FOR UPDATE"),
+		s.id(site), s.id(termID)).Scan(&kind, &garden)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", uuid.Nil, ErrNotFound
+	}
+	return kind, garden, err
 }
 
 func (s *Store) taxonomyCanonicalSlug(ctx context.Context, tx *sql.Tx, site, termID uuid.UUID, locale string) (string, error) {
@@ -29,10 +35,10 @@ func (s *Store) taxonomyCanonicalSlug(ctx context.Context, tx *sql.Tx, site, ter
 }
 
 func (s *Store) claimTaxonomySlug(ctx context.Context, tx *sql.Tx, site uuid.UUID, term TaxonomyTerm) error {
-	scope := []any{s.id(site), term.Locale, term.Kind, term.Slug}
+	scope := []any{s.id(site), s.id(term.GardenID), term.Locale, term.Kind, term.Slug}
 	var owner uuid.UUID
 	err := tx.QueryRowContext(ctx, s.bind(`SELECT term_id FROM taxonomy_slug_claims
-		WHERE site_id=? AND locale=? AND kind=? AND normalized_slug=?`), scope...).Scan(&owner)
+		WHERE site_id=? AND garden_id=? AND locale=? AND kind=? AND normalized_slug=?`), scope...).Scan(&owner)
 	switch {
 	case err == nil:
 		if owner != term.ID {
@@ -42,10 +48,10 @@ func (s *Store) claimTaxonomySlug(ctx context.Context, tx *sql.Tx, site uuid.UUI
 	case !errors.Is(err, sql.ErrNoRows):
 		return err
 	}
-	// The namespace key resolves races between different logical terms. A
-	// revert to a retained slug owned by this term reuses the existing claim.
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_slug_claims(site_id,locale,kind,normalized_slug,term_id)
-		VALUES (?,?,?,?,?)`), append(scope, s.id(term.ID))...)
+	// The namespace key resolves races between different logical terms within the same garden.
+	// A revert to a retained slug owned by this term reuses the existing claim.
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_slug_claims(site_id,garden_id,locale,kind,normalized_slug,term_id)
+		VALUES (?,?,?,?,?,?)`), append(scope, s.id(term.ID))...)
 	if uniqueViolation(err) {
 		return ErrConflict
 	}
@@ -122,7 +128,7 @@ func (s *Store) ReleaseTaxonomyAlias(ctx context.Context, site, termID uuid.UUID
 		return err
 	}
 	return s.runWrite(ctx, func(tx *sql.Tx) error {
-		kind, err := s.lockTaxonomyTerm(ctx, tx, site, termID)
+		kind, gardenSlot, err := s.lockTaxonomyTermWithGarden(ctx, tx, site, termID)
 		if err != nil {
 			return err
 		}
@@ -134,8 +140,8 @@ func (s *Store) ReleaseTaxonomyAlias(ctx context.Context, site, termID uuid.UUID
 			return ErrConflict
 		}
 		result, err := tx.ExecContext(ctx, s.bind(`DELETE FROM taxonomy_slug_claims
-			WHERE site_id=? AND locale=? AND kind=? AND normalized_slug=? AND term_id=?`),
-			s.id(site), locale, kind, slug, s.id(termID))
+			WHERE site_id=? AND garden_id=? AND locale=? AND kind=? AND normalized_slug=? AND term_id=?`),
+			s.id(site), s.id(gardenSlot), locale, kind, slug, s.id(termID))
 		if err != nil {
 			return err
 		}

@@ -160,7 +160,7 @@ func (p *cachedPublic) serve(h *publicHandler, w http.ResponseWriter, r *http.Re
 			p.articleReadError(ctx, h, w, r, requestPath, lookupPath, err)
 			return
 		}
-		canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+		canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Item.HostID, gate.Redirect, gate.RedirectStatus)
 		if !serve {
 			traceDecision(capture, "redirect_or_invalid", "bypass_route", gate)
 			return
@@ -252,7 +252,7 @@ func (p *cachedPublic) uncached(ctx context.Context, h *publicHandler, w http.Re
 		publicError(w, r, http.StatusNotFound)
 		return
 	}
-	canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Redirect, gate.RedirectStatus)
+	canonical, serve := h.checkCanonical(w, r, requestPath, gate.Item.Path, gate.Item.HostID, gate.Redirect, gate.RedirectStatus)
 	if !serve {
 		p.cache.release()
 		traceDecision(capture, "redirect_or_invalid", decision, gate)

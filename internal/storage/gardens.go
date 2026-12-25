@@ -274,6 +274,46 @@ func (s *Store) archiveGardenSlot(ctx context.Context, q rowQueryer, siteID, hos
 	return hostID, nil
 }
 
+// taxonomyGardenSlot maps a garden UUID to its storage slot (uuid.Nil for main garden,
+// or the sub-garden UUID for non-main gardens). When requireExisting is true and gardenID
+// is non-nil, returns ErrNotFound if no such garden exists on the site.
+func (s *Store) taxonomyGardenSlot(ctx context.Context, q rowQueryer, siteID, gardenID uuid.UUID, requireExisting bool) (uuid.UUID, error) {
+	if gardenID == uuid.Nil {
+		return uuid.Nil, nil
+	}
+	var mainSlot sql.NullInt64
+	err := q.QueryRowContext(ctx, s.bind(`SELECT main_slot FROM gardens WHERE site_id=? AND garden_id=?`),
+		s.id(siteID), s.id(gardenID)).Scan(&mainSlot)
+	if errors.Is(err, sql.ErrNoRows) {
+		if requireExisting {
+			return uuid.Nil, ErrNotFound
+		}
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if mainSlot.Valid && mainSlot.Int64 == 1 {
+		return uuid.Nil, nil
+	}
+	return gardenID, nil
+}
+
+// isGardenOpenTx reports whether gardenID is an open garden (and its parent, if nested, is also open).
+func (s *Store) isGardenOpenTx(ctx context.Context, q rowQueryer, siteID, gardenID uuid.UUID) (bool, error) {
+	if gardenID == uuid.Nil {
+		return true, nil
+	}
+	var open bool
+	err := q.QueryRowContext(ctx, s.bind(`SELECT EXISTS (
+		SELECT 1 FROM gardens g
+		LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+		WHERE g.site_id=? AND g.garden_id=?
+			AND g.state='open' AND (gp.garden_id IS NULL OR gp.state='open')
+	)`), s.id(siteID), s.id(gardenID)).Scan(&open)
+	return open, err
+}
+
 // MainGarden returns the site's main garden, or ErrNotFound if not yet initialized.
 func (s *Store) MainGarden(ctx context.Context, siteID uuid.UUID) (Garden, error) {
 	if siteID == uuid.Nil {
@@ -841,6 +881,14 @@ func (s *Store) DeleteGarden(ctx context.Context, siteID, gardenID uuid.UUID, ex
 		}
 		if hasGroups {
 			return fmt.Errorf("%w: garden still contains translation groups", ErrConflict)
+		}
+		var hasTerms bool
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT EXISTS (SELECT 1 FROM taxonomy_terms WHERE site_id=? AND garden_id=?)`),
+			s.id(siteID), s.id(gardenID)).Scan(&hasTerms); err != nil {
+			return err
+		}
+		if hasTerms {
+			return fmt.Errorf("%w: garden still contains categories or tags", ErrConflict)
 		}
 		// Clean up garden-scoped settings & empty structures (statistics are retained as history).
 		for _, stmt := range []string{

@@ -100,11 +100,12 @@ func (s *Store) MergeTags(ctx context.Context, a OperationAuthority, source uuid
 			return ErrConflict
 		}
 		var tags int
-		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM taxonomy_terms WHERE site_id=? AND term_id IN (?,?) AND kind='tag'`),
-			s.id(a.SiteID), s.id(source), s.id(target.Destination)).Scan(&tags); err != nil {
+		var distinctGardens int
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*), COUNT(DISTINCT garden_id) FROM taxonomy_terms WHERE site_id=? AND term_id IN (?,?) AND kind='tag'`),
+			s.id(a.SiteID), s.id(source), s.id(target.Destination)).Scan(&tags, &distinctGardens); err != nil {
 			return err
 		}
-		if tags != 2 {
+		if tags != 2 || distinctGardens != 1 {
 			return ErrInvalid
 		}
 		articles, menus, revision, _, err := s.tagUse(ctx, tx, a.SiteID, source, locale)

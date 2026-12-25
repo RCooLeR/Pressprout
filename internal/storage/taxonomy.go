@@ -23,6 +23,7 @@ import (
 // ask for it.
 type TaxonomyTerm struct {
 	ID          uuid.UUID `json:"term_id"`
+	GardenID    uuid.UUID `json:"garden_id,omitzero"`
 	Kind        string    `json:"kind"`
 	Locale      string    `json:"locale"`
 	Label       string    `json:"label"`
@@ -36,7 +37,7 @@ type TaxonomyTerm struct {
 // and slug. A nil Description or ParentID keeps the stored value; a ParentID of
 // uuid.Nil moves the term to the top level.
 type TaxonomyTermInput struct {
-	SiteID, TermID            uuid.UUID
+	SiteID, TermID, GardenID  uuid.UUID
 	Kind, Locale, Label, Slug string
 	Description               *string
 	ParentID                  *uuid.UUID
@@ -166,17 +167,22 @@ func (s *Store) registerTaxonomyTermTx(ctx context.Context, tx *sql.Tx, in Taxon
 	id := term.ID
 
 	if in.TermID == uuid.Nil {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, in.SiteID, in.GardenID, in.GardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
+		term.GardenID = slot
 		parent := uuid.Nil
 		if in.ParentID != nil {
 			parent = *in.ParentID
 		}
 		if parent != uuid.Nil {
-			if err := s.checkTaxonomyParent(ctx, tx, in.SiteID, id, in.Kind, parent); err != nil {
+			if err := s.checkTaxonomyParent(ctx, tx, in.SiteID, slot, id, in.Kind, parent); err != nil {
 				return err
 			}
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_terms(site_id,term_id,kind,parent_id) VALUES (?,?,?,?)`),
-			s.id(in.SiteID), s.id(id), in.Kind, s.nullableID(parent)); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_terms(site_id,term_id,garden_id,kind,parent_id) VALUES (?,?,?,?,?)`),
+			s.id(in.SiteID), s.id(id), s.id(slot), in.Kind, s.nullableID(parent)); err != nil {
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
@@ -184,14 +190,24 @@ func (s *Store) registerTaxonomyTermTx(ctx context.Context, tx *sql.Tx, in Taxon
 		}
 		term.ParentID = parent
 	} else {
-		kind, err := s.lockTaxonomyTerm(ctx, tx, in.SiteID, id)
+		kind, slot, err := s.lockTaxonomyTermWithGarden(ctx, tx, in.SiteID, id)
 		if err != nil {
 			return err
 		}
 		if kind != in.Kind {
 			return ErrConflict
 		}
-		if term.ParentID, err = s.setTaxonomyParent(ctx, tx, in.SiteID, id, kind, in.ParentID); err != nil {
+		if in.GardenID != uuid.Nil {
+			reqSlot, err := s.taxonomyGardenSlot(ctx, tx, in.SiteID, in.GardenID, true)
+			if err != nil {
+				return err
+			}
+			if reqSlot != slot {
+				return ErrConflict
+			}
+		}
+		term.GardenID = slot
+		if term.ParentID, err = s.setTaxonomyParent(ctx, tx, in.SiteID, slot, id, kind, in.ParentID); err != nil {
 			return err
 		}
 	}
@@ -216,7 +232,7 @@ func (s *Store) RegisterTaxonomyTerm(ctx context.Context, in TaxonomyTermInput) 
 // taxonomy and that termID is not among its ancestors. Each ancestor is read
 // with a share lock, so a concurrent move that would close a cycle waits for
 // this transaction, or deadlocks and is retried.
-func (s *Store) checkTaxonomyParent(ctx context.Context, tx *sql.Tx, site, termID uuid.UUID, kind string, parent uuid.UUID) error {
+func (s *Store) checkTaxonomyParent(ctx context.Context, tx *sql.Tx, site, gardenSlot, termID uuid.UUID, kind string, parent uuid.UUID) error {
 	if !HierarchicalTaxonomy(kind) || parent == termID {
 		return ErrTaxonomyParent
 	}
@@ -229,16 +245,17 @@ func (s *Store) checkTaxonomyParent(ctx context.Context, tx *sql.Tx, site, termI
 			return ErrTaxonomyParent
 		}
 		var ancestorKind string
+		var ancestorGarden uuid.UUID
 		var next uuid.NullUUID
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT kind,parent_id FROM taxonomy_terms WHERE site_id=? AND term_id=?`+share),
-			s.id(site), s.id(current)).Scan(&ancestorKind, &next)
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT kind,garden_id,parent_id FROM taxonomy_terms WHERE site_id=? AND term_id=?`+share),
+			s.id(site), s.id(current)).Scan(&ancestorKind, &ancestorGarden, &next)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrTaxonomyParent
 		}
 		if err != nil {
 			return err
 		}
-		if ancestorKind != kind || (next.Valid && next.UUID == termID) {
+		if ancestorKind != kind || ancestorGarden != gardenSlot || (next.Valid && next.UUID == termID) {
 			return ErrTaxonomyParent
 		}
 		current = uuid.Nil
@@ -251,7 +268,7 @@ func (s *Store) checkTaxonomyParent(ctx context.Context, tx *sql.Tx, site, termI
 
 // setTaxonomyParent changes a locked term's parent when one is requested and
 // returns the parent that applies afterwards.
-func (s *Store) setTaxonomyParent(ctx context.Context, tx *sql.Tx, site, termID uuid.UUID, kind string, requested *uuid.UUID) (uuid.UUID, error) {
+func (s *Store) setTaxonomyParent(ctx context.Context, tx *sql.Tx, site, gardenSlot, termID uuid.UUID, kind string, requested *uuid.UUID) (uuid.UUID, error) {
 	var prior uuid.NullUUID
 	if err := tx.QueryRowContext(ctx, s.bind(`SELECT parent_id FROM taxonomy_terms WHERE site_id=? AND term_id=?`),
 		s.id(site), s.id(termID)).Scan(&prior); err != nil {
@@ -265,7 +282,7 @@ func (s *Store) setTaxonomyParent(ctx context.Context, tx *sql.Tx, site, termID 
 		return current, nil
 	}
 	if *requested != uuid.Nil {
-		if err := s.checkTaxonomyParent(ctx, tx, site, termID, kind, *requested); err != nil {
+		if err := s.checkTaxonomyParent(ctx, tx, site, gardenSlot, termID, kind, *requested); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -317,8 +334,8 @@ func (s *Store) writeTermLocalization(ctx context.Context, tx *sql.Tx, siteID uu
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO taxonomy_localizations
-			(site_id,term_id,kind,locale,label,normalized_slug,description) VALUES (?,?,?,?,?,?,?)`),
-			s.id(siteID), s.id(term.ID), term.Kind, term.Locale, term.Label, term.Slug, stored)
+			(site_id,term_id,garden_id,kind,locale,label,normalized_slug,description) VALUES (?,?,?,?,?,?,?,?)`),
+			s.id(siteID), s.id(term.ID), s.id(term.GardenID), term.Kind, term.Locale, term.Label, term.Slug, stored)
 	case err == nil:
 		_, err = tx.ExecContext(ctx, s.bind(`UPDATE taxonomy_localizations SET label=?,normalized_slug=?,description=?
 			WHERE site_id=? AND locale=? AND term_id=?`), term.Label, term.Slug, stored, s.id(siteID), term.Locale, s.id(term.ID))
@@ -336,18 +353,23 @@ func (s *Store) writeTermLocalization(ctx context.Context, tx *sql.Tx, siteID uu
 	return stored, err
 }
 
-// ListTaxonomyTerms pages localized terms for selectors and trusted operators.
+// ListTaxonomyTerms pages localized terms for selectors and trusted operators in the main garden.
 func (s *Store) ListTaxonomyTerms(ctx context.Context, siteID uuid.UUID, locale, kind string, after uuid.UUID, limit int) ([]TaxonomyTerm, error) {
-	return s.listTaxonomyTerms(ctx, siteID, locale, kind, after, limit, false)
+	return s.listTaxonomyTerms(ctx, siteID, uuid.Nil, locale, kind, after, limit, false)
 }
 
 // ListTaxonomyTermsWithCounts also counts, per term, the articles published in
-// the locale whose published revision has the term.
+// the locale whose published revision has the term (in the main garden).
 func (s *Store) ListTaxonomyTermsWithCounts(ctx context.Context, siteID uuid.UUID, locale, kind string, after uuid.UUID, limit int) ([]TaxonomyTerm, error) {
-	return s.listTaxonomyTerms(ctx, siteID, locale, kind, after, limit, true)
+	return s.listTaxonomyTerms(ctx, siteID, uuid.Nil, locale, kind, after, limit, true)
 }
 
-func (s *Store) listTaxonomyTerms(ctx context.Context, siteID uuid.UUID, locale, kind string, after uuid.UUID, limit int, counts bool) ([]TaxonomyTerm, error) {
+// ListTaxonomyTermsForGarden pages localized terms scoped to a specific garden (uuid.Nil = main garden).
+func (s *Store) ListTaxonomyTermsForGarden(ctx context.Context, siteID, gardenID uuid.UUID, locale, kind string, after uuid.UUID, limit int, counts bool) ([]TaxonomyTerm, error) {
+	return s.listTaxonomyTerms(ctx, siteID, gardenID, locale, kind, after, limit, counts)
+}
+
+func (s *Store) listTaxonomyTerms(ctx context.Context, siteID, gardenID uuid.UUID, locale, kind string, after uuid.UUID, limit int, counts bool) ([]TaxonomyTerm, error) {
 	if siteID == uuid.Nil || (kind != "" && !taxonomyKind(kind)) || limit < 1 || limit > 101 {
 		return nil, ErrInvalid
 	}
@@ -355,7 +377,11 @@ func (s *Store) listTaxonomyTerms(ctx context.Context, siteID uuid.UUID, locale,
 	if err != nil {
 		return nil, err
 	}
-	columns := `SELECT l.term_id,l.kind,l.locale,l.label,l.normalized_slug,l.description,t.parent_id`
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, siteID, gardenID, false)
+	if err != nil {
+		return nil, err
+	}
+	columns := `SELECT l.term_id,t.garden_id,l.kind,l.locale,l.label,l.normalized_slug,l.description,t.parent_id`
 	if counts {
 		// The reverse assignment index drives each count; published_items is
 		// read by its primary key.
@@ -364,8 +390,8 @@ func (s *Store) listTaxonomyTerms(ctx context.Context, siteID uuid.UUID, locale,
 			WHERE a.site_id=l.site_id AND a.term_id=l.term_id AND p.locale=l.locale)`
 	}
 	query := columns + ` FROM taxonomy_localizations l JOIN taxonomy_terms t ON t.site_id=l.site_id AND t.term_id=l.term_id
-		WHERE l.site_id=? AND l.locale=? AND l.term_id>?`
-	args := []any{s.id(siteID), canonical, s.id(after)}
+		WHERE l.site_id=? AND t.garden_id=? AND l.locale=? AND l.term_id>?`
+	args := []any{s.id(siteID), s.id(slot), canonical, s.id(after)}
 	if kind != "" {
 		query += " AND l.kind=?"
 		args = append(args, kind)
@@ -380,7 +406,7 @@ func (s *Store) listTaxonomyTerms(ctx context.Context, siteID uuid.UUID, locale,
 		var term TaxonomyTerm
 		var parent uuid.NullUUID
 		var count int64
-		targets := []any{&term.ID, &term.Kind, &term.Locale, &term.Label, &term.Slug, &term.Description, &parent}
+		targets := []any{&term.ID, &term.GardenID, &term.Kind, &term.Locale, &term.Label, &term.Slug, &term.Description, &parent}
 		if counts {
 			targets = append(targets, &count)
 		}
@@ -436,12 +462,16 @@ func (s *Store) readPublicTaxonomy(ctx context.Context, q ArchiveQuery, kind, ra
 		return TaxonomyArchivePage{}, err
 	}
 	defer tx.Rollback()
-	term := TaxonomyTerm{Kind: kind, Locale: locale}
+	slot, err := s.archiveGardenSlot(ctx, tx, q.SiteID, q.HostID)
+	if err != nil {
+		return TaxonomyArchivePage{}, err
+	}
+	term := TaxonomyTerm{GardenID: slot, Kind: kind, Locale: locale}
 	const query = `SELECT l.term_id,l.label,l.normalized_slug,l.description FROM taxonomy_slug_claims c
 		JOIN taxonomy_localizations l ON l.site_id=c.site_id AND l.locale=c.locale AND l.term_id=c.term_id
-		WHERE c.site_id=? AND c.locale=? AND c.kind=? AND c.normalized_slug=?`
+		WHERE c.site_id=? AND c.garden_id=? AND c.locale=? AND c.kind=? AND c.normalized_slug=?`
 	started := time.Now()
-	err = tx.QueryRowContext(ctx, s.bind(query), s.id(q.SiteID), locale, kind, slug).Scan(&term.ID, &term.Label, &term.Slug, &term.Description)
+	err = tx.QueryRowContext(ctx, s.bind(query), s.id(q.SiteID), s.id(slot), locale, kind, slug).Scan(&term.ID, &term.Label, &term.Slug, &term.Description)
 	diagnostics.SQL(ctx, "public_taxonomy_term", query, started)
 	if errors.Is(err, sql.ErrNoRows) {
 		return TaxonomyArchivePage{}, ErrNotFound
@@ -499,6 +529,28 @@ func (s *Store) readRevisionTerms(ctx context.Context, q interface {
 	return ids, rows.Err()
 }
 
+func (s *Store) readRevisionTermsForGarden(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, siteID, gardenSlot, contentID uuid.UUID, revision int64) ([]uuid.UUID, error) {
+	rows, err := q.QueryContext(ctx, s.bind(`SELECT ta.term_id FROM term_assignments ta
+		JOIN taxonomy_terms t ON t.site_id=ta.site_id AND t.term_id=ta.term_id
+		WHERE ta.site_id=? AND ta.content_id=? AND ta.revision=? AND t.garden_id=? ORDER BY ta.term_id`),
+		s.id(siteID), s.id(contentID), revision, s.id(gardenSlot))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snapshot, siteID uuid.UUID, locale string) error {
 	if len(snap.TermIDs) == 0 {
 		snap.TermIDs = []uuid.UUID{}
@@ -507,19 +559,23 @@ func (s *Store) insertRevisionTerms(ctx context.Context, tx *sql.Tx, snap *Snaps
 	if len(snap.TermIDs) > MaxTermsPerRevision {
 		return ErrInvalid
 	}
+	slot, err := s.archiveGardenSlot(ctx, tx, siteID, snap.GardenID)
+	if err != nil {
+		return err
+	}
 	ids := slices.Clone(snap.TermIDs)
 	slices.SortFunc(ids, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
-	args := []any{s.id(snap.ContentID), snap.Revision, s.id(siteID), locale}
+	args := []any{s.id(snap.ContentID), snap.Revision, s.id(siteID), s.id(slot), locale}
 	for i, id := range ids {
 		if id == uuid.Nil || (i > 0 && ids[i-1] == id) {
 			return ErrInvalid
 		}
 		args = append(args, s.id(id))
 	}
-	// Only terms with a localization in the revision's site and locale can
+	// Only terms with a localization in the revision's site, garden and locale can
 	// become assignments. Incomplete inserts roll back with the draft.
 	result, err := tx.ExecContext(ctx, s.bind(`INSERT INTO term_assignments(site_id,content_id,revision,term_id)
-		SELECT site_id,?,?,term_id FROM taxonomy_localizations WHERE site_id=? AND locale=? AND term_id IN (`+
+		SELECT site_id,?,?,term_id FROM taxonomy_localizations WHERE site_id=? AND garden_id=? AND locale=? AND term_id IN (`+
 		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+")"), args...)
 	if err != nil {
 		return err

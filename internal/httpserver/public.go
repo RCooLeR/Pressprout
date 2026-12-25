@@ -426,7 +426,7 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 		// article metadata supplied by this lookup.
 		defer func() { capture.Decision(outcome, "live_theme", page.Revision, page.Generation, 0, 0, 0) }()
 	}
-	canonical, serve := h.checkCanonical(w, r, escapedPath, page.Path, page.Redirect, page.RedirectStatus)
+	canonical, serve := h.checkCanonical(w, r, escapedPath, page.Path, page.HostID, page.Redirect, page.RedirectStatus)
 	if !serve {
 		outcome = "redirect_or_invalid"
 		return
@@ -477,9 +477,19 @@ func (h *publicHandler) servePage(w http.ResponseWriter, r *http.Request, page s
 // Resolve the current canonical on the configured origin before rendering or
 // revalidating HTML. An alias redirects directly to that canonical even after
 // further moves. URL spelling normalization always uses a permanent redirect.
-func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, requestPath, target string, redirect bool, status int) (string, bool) {
+func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, requestPath, target string, targetHostID uuid.UUID, redirect bool, status int) (string, bool) {
 	ctx, cancel := context.WithTimeout(r.Context(), publicLookupTimeout)
-	policy, err := h.addressPolicy(ctx)
+	var policy address.Policy
+	var err error
+	if redirect && targetHostID != uuid.Nil && targetHostID != h.hostID {
+		if p, ok, pErr := readAddressPolicy(ctx, []any{h.lookup, h.collections}, h.siteID, targetHostID); ok {
+			policy, err = p, pErr
+		} else {
+			policy, err = h.addressPolicy(ctx)
+		}
+	} else {
+		policy, err = h.addressPolicy(ctx)
+	}
 	cancel()
 	if err != nil {
 		publicReadError(w, r, err)

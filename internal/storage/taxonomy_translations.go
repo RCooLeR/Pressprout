@@ -33,11 +33,12 @@ func (s *Store) CreateTaxonomyTranslation(ctx context.Context, site, termID uuid
 	}
 	term.ID = termID
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
-		kind, err := s.lockTaxonomyTerm(ctx, tx, site, termID)
+		kind, gardenSlot, err := s.lockTaxonomyTermWithGarden(ctx, tx, site, termID)
 		if err != nil {
 			return err
 		}
 		term.Kind = kind
+		term.GardenID = gardenSlot
 		term.Description, err = s.writeTermLocalization(ctx, tx, site, term, nil, true, &text)
 		return err
 	})

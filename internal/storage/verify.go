@@ -75,10 +75,10 @@ func (s *Store) VerifyContentSelections(ctx context.Context) error {
 		// Explicit anti-joins allow MariaDB to probe the other table by key
 		// for each row instead of materializing every claim during recovery.
 		{`SELECT EXISTS(SELECT 1 FROM taxonomy_localizations l LEFT JOIN taxonomy_slug_claims c
-			ON c.site_id=l.site_id AND c.locale=l.locale AND c.kind=l.kind AND c.normalized_slug=l.normalized_slug
+			ON c.site_id=l.site_id AND c.garden_id=l.garden_id AND c.locale=l.locale AND c.kind=l.kind AND c.normalized_slug=l.normalized_slug
 			AND c.term_id=l.term_id WHERE c.term_id IS NULL)`, "missing canonical taxonomy claim"},
 		{`SELECT EXISTS(SELECT 1 FROM taxonomy_slug_claims c LEFT JOIN taxonomy_localizations l
-			ON l.site_id=c.site_id AND l.locale=c.locale AND l.term_id=c.term_id AND l.kind=c.kind
+			ON l.site_id=c.site_id AND l.garden_id=c.garden_id AND l.locale=c.locale AND l.term_id=c.term_id AND l.kind=c.kind
 			WHERE l.term_id IS NULL)`, "orphaned taxonomy claim"},
 		{`SELECT EXISTS(SELECT 1 FROM discussion_comments d LEFT JOIN wordpress_import_items w
 			ON w.site_id=d.site_id AND w.source_key=d.source_key AND w.external_id=d.source_post_id

@@ -109,7 +109,7 @@ func (s *Store) publicModuleBlockPackages(ctx context.Context, tx *sql.Tx, owner
 }
 
 func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, policy address.Policy, targets []uuid.UUID, articles map[uuid.UUID]ModuleBlockTarget) error {
-	query := `SELECT p.content_id,p.title,p.canonical_path,t.api_key FROM published_items p` + publicArticleTargetJoins + `
+	query := `SELECT p.content_id,p.host_id,p.title,p.canonical_path,t.api_key FROM published_items p` + publicArticleTargetJoins + `
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision` +
 		publicArticleTargetPredicate + strings.Repeat("?,", len(targets)-1) + "?)"
 	args := []any{s.id(site), s.id(host), locale}
@@ -121,17 +121,37 @@ func (s *Store) publicModuleBlockTargets(ctx context.Context, tx *sql.Tx, site, 
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	type blockRow struct {
+		id     uuid.UUID
+		hostID uuid.UUID
+		target ModuleBlockTarget
+	}
+	var fetched []blockRow
 	for rows.Next() {
-		var id uuid.UUID
-		var target ModuleBlockTarget
-		if err := rows.Scan(&id, &target.Title, &target.Path, &target.TypeKey); err != nil {
+		var r blockRow
+		if err := rows.Scan(&r.id, &r.hostID, &r.target.Title, &r.target.Path, &r.target.TypeKey); err != nil {
+			rows.Close()
 			return err
 		}
-		if href, ok := policy.PublicHref(target.Path); ok {
-			target.Path = href
-			articles[id] = target
+		fetched = append(fetched, r)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	policies := map[uuid.UUID]address.Policy{host: policy}
+	for _, r := range fetched {
+		targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+		if err != nil {
+			return err
+		}
+		if href, ok := targetPolicy.PublicHref(r.target.Path); ok {
+			r.target.Path = href
+			articles[r.id] = r.target
 		}
 	}
-	return rows.Err()
+	return nil
 }

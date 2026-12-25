@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 418
+const coreSchemaVersion = 427
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -430,6 +430,12 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "content_type_archive_redirects", "garden_id", "binary(16)"
 	case 416:
 		table, column, expected = "feed_changes", "garden_id", "binary(16)"
+	case 419:
+		table, column, expected = "taxonomy_terms", "garden_id", "binary(16)"
+	case 422:
+		table, column, expected = "taxonomy_localizations", "garden_id", "binary(16)"
+	case 425:
+		table, column, expected = "taxonomy_slug_claims", "garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -564,6 +570,9 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_subgarden_type_archives":         {"content_type_archives WRITE", "content_type_archives WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive settings before downgrading"},
 	"-- require_no_subgarden_archive_redirects":     {"content_type_archive_redirects WRITE", "content_type_archive_redirects WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden archive redirects before downgrading"},
 	"-- require_no_subgarden_feed_changes":          {"feed_changes WRITE", "feed_changes WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove per-garden feed checkpoints before downgrading"},
+	"-- require_no_subgarden_taxonomy_terms":         {"taxonomy_terms WRITE", "taxonomy_terms WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy terms before downgrading"},
+	"-- require_no_subgarden_taxonomy_localizations": {"taxonomy_localizations WRITE", "taxonomy_localizations WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy localizations before downgrading"},
+	"-- require_no_subgarden_taxonomy_slug_claims":   {"taxonomy_slug_claims WRITE", "taxonomy_slug_claims WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden taxonomy slug claims before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

@@ -88,7 +88,8 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 	),0) ELSE 0 END,
 	COALESCE(cover_text.alt,''),COALESCE(cover_text.caption,'')
 	FROM routes r
-	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id AND p.host_id=r.host_id
+	JOIN published_items p ON p.content_id=r.content_id AND p.site_id=r.site_id
+		AND (r.kind='redirect' OR p.host_id=r.host_id)
 	JOIN routes c ON c.site_id=p.site_id AND c.host_id=p.host_id AND c.normalized_path=p.canonical_path
 		AND c.content_id=p.content_id AND c.kind='canonical'
 	JOIN content_types t ON t.type_id=p.type_id AND t.site_id=p.site_id AND t.provisioning_state='active'
@@ -103,7 +104,13 @@ const publicGateSQL = `SELECT p.content_id,p.type_id,p.site_id,p.host_id,p.local
 		SELECT MAX(current_theme.generation) FROM theme_activations current_theme WHERE current_theme.site_id=p.site_id
 	)
 	WHERE r.site_id=? AND r.host_id=? AND r.normalized_path=? AND p.visibility='public'
-		AND (r.kind='redirect' OR (r.kind='canonical' AND r.normalized_path=c.normalized_path))`
+		AND (r.kind='redirect' OR (r.kind='canonical' AND r.normalized_path=c.normalized_path))
+		AND (p.host_id=r.host_id OR EXISTS (
+			SELECT 1 FROM gardens g
+			LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+			WHERE g.site_id=p.site_id AND g.garden_id=p.host_id
+				AND g.state='open' AND (gp.garden_id IS NULL OR gp.state='open')
+		))`
 
 const renderDependenciesSQL = `SELECT scope,generation FROM dependency_generations
 	WHERE site_id=? AND scope='alternates' AND scope_key=?
