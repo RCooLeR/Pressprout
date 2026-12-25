@@ -25,6 +25,7 @@ import {buildDeskMenu, landingScreen, resolveDeskScreen} from "./desk/registry";
 import type {DeskMessage, DeskScreenContext} from "./desk/registry";
 import {deskHref, interceptDeskLinks, navigate, setLeaveGuard, useDeskLocation} from "./desk/router";
 import type {DeskLocation} from "./desk/router";
+import {GardenSwitcher, resolveActiveGarden, withGardenParam} from "./desk/garden-switcher";
 import {UnavailableScreen} from "./desk/unavailable-screen";
 import {ArticleDeskContext, articlesScreen, useArticleDesk} from "./features/content/article-desk";
 import {SiteLocalesProvider} from "./hooks/use-site-locales";
@@ -194,6 +195,8 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   };
 
   useMenuFlyouts();
+  const gardenState = resolveActiveGarden(session, location.query);
+  const menuHref = (href: string) => withGardenParam(href, gardenState.gardenKey);
   const menu = buildDeskMenu(deskFeatures, deskMenuSections, session, {screen: screen?.id, href: location.href},
     {canCreate: !!articles.create, types});
   const paletteCommands: PaletteCommand[] = [];
@@ -202,14 +205,14 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
     // A section with one entry of the same name is a single link, like Users or Downloads.
     const single = section.items.length === 1 && section.items[0].label.key === section.label.key;
     if (single) {
-      paletteCommands.push({key: section.id, label: sectionLabel, section: sectionLabel, href: section.href, icon: section.icon});
+      paletteCommands.push({key: section.id, label: sectionLabel, section: sectionLabel, href: menuHref(section.href), icon: section.icon});
     } else {
       for (const item of section.items) {
         paletteCommands.push({
           key: `${section.id}:${item.key}`,
           label: translate(item.label),
           section: sectionLabel,
-          href: item.href,
+          href: menuHref(item.href),
           icon: submenuIcon(item.href, section.icon),
         });
       }
@@ -217,7 +220,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
     return {
       key: section.id,
       label: sectionLabel,
-      href: section.href,
+      href: menuHref(section.href),
       icon: <DeskIcon name={section.icon}/>,
       current: single ? section.items[0].current : undefined,
       items: single ? [] : section.items.map(item => {
@@ -226,7 +229,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
         return {
           key: item.key,
           label: <span className="ps-submenu-item"><DeskIcon name={itemIcon} size={14}/><span>{itemLabel}</span></span>,
-          href: item.href,
+          href: menuHref(item.href),
           current: item.current,
           count: item.count,
         };
@@ -235,16 +238,21 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   });
 
   const context: DeskScreenContext = {
-    session, location, rest, types, typesLoaded, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
+    session, location, activeGarden: gardenState.activeGarden, gardenKey: gardenState.gardenKey, rest, types, typesLoaded, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
     refreshSession: refreshSession ?? (async () => {}),
     openScreen: id => {
       const target = deskFeatures.flatMap(feature => feature.screens).find(candidate => candidate.id === id);
-      if (target?.visible(session)) navigate(deskHref(target.path));
+      if (target?.visible(session)) navigate(menuHref(deskHref(target.path)));
     },
   };
-  const publicSite = /^https?:\/\//i.test(session.public_origin) ? session.public_origin : "";
+  const publicOrigin = /^https?:\/\//i.test(session.public_origin) ? session.public_origin.replace(/\/+$/, "") : "";
+  const activeGardenPath = gardenState.activeGarden && !gardenState.activeGarden.main && gardenState.activeGarden.full_address && gardenState.activeGarden.full_address !== "/"
+    ? `${gardenState.activeGarden.full_address}${session.site_languages?.trailing_slash !== false ? "/" : ""}`
+    : "";
+  const publicSite = publicOrigin ? `${publicOrigin}${activeGardenPath}` : "";
   const bar = <div className="ps-topbar">
-    <a className="ps-bar-brand" href={deskHref("")}><Brand/></a>
+    <a className="ps-bar-brand" href={menuHref(deskHref(""))}><Brand/></a>
+    <GardenSwitcher session={session} location={location}/>
     <div className="ps-topbar-tools">
       {publicSite && <a className="ps-link-button ps-view-site" href={publicSite} target="_blank" rel="noopener noreferrer"
         aria-label={shell("View site")} title={shell("View site")}>

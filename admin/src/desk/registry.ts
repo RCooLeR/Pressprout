@@ -1,5 +1,5 @@
 import type {ReactNode} from "react";
-import type {Article, ContentType, Session} from "../api";
+import type {Article, ContentType, GardenSummary, Session} from "../api";
 import type {DeskIconName} from "../desk-icons";
 import {moduleOn} from "./modules";
 import type {ModuleID} from "./modules";
@@ -28,6 +28,10 @@ export function deskMessage<C extends Readonly<Record<string, string>>>(catalog:
 export interface DeskScreenContext {
   session: Session;
   location: DeskLocation;
+  /** The active garden selected in the top-left switcher (undefined when "All gardens" or single-garden). */
+  activeGarden?: GardenSummary;
+  /** The active garden key from ?garden= ("", "all", or "<key>"). */
+  gardenKey?: string;
   /** The path after the screen's own path for screens that match a prefix ("<id>" of articles/<id>). */
   rest: string;
   types: ContentType[];

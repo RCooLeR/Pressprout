@@ -9,6 +9,7 @@ export type LibraryOrder = "" | "asc" | "desc";
 
 export interface LibraryQuery {
   status: LibraryStatus;
+  garden?: string;
   type: string;
   lang: string;
   category: string;
@@ -47,8 +48,10 @@ export function readLibraryQuery(query: URLSearchParams, trash = false): Library
   const order = text("order");
   const paged = Number.parseInt(text("paged"), 10);
   const id = (name: string) => uuidPattern.test(text(name)) ? text(name).toLowerCase() : "";
+  const garden = text("garden").slice(0, 48);
   return {
     status: trash ? "trash" : activeStatuses.includes(status) ? status : "",
+    ...(garden && garden !== "all" ? {garden} : {}),
     type: text("type").slice(0, 129),
     lang: text("lang").slice(0, 35),
     category: id("category"),
@@ -67,6 +70,7 @@ export function libraryHref(query: LibraryQuery, deskHref: (path: string, query:
   const trash = query.status === "trash";
   return deskHref(trash ? trashPath : articlesPath, {
     status: trash ? "" : query.status,
+    ...(query.garden && query.garden !== "all" ? {garden: query.garden} : {}),
     type: query.type, lang: query.lang, category: query.category, author: query.author, month: query.month,
     s: trash ? "" : query.s, orderby: query.orderby, order: query.order, paged: query.paged > 1 ? query.paged : "",
   });
@@ -84,6 +88,7 @@ export function libraryRequest(query: LibraryQuery, perPage: number, typeID?: st
   const params = new URLSearchParams({page: String(query.paged), per_page: String(perPage)});
   const add = (name: string, value: string) => { if (value) params.set(name, value); };
   add("status", query.status);
+  if (query.garden && query.garden !== "all") add("garden", query.garden);
   if (typeID) add("type_id", typeID);
   else add("type_key", query.type);
   add("locale", query.lang);
@@ -99,6 +104,7 @@ export function libraryRequest(query: LibraryQuery, perPage: number, typeID?: st
 /** The query string of GET /api/v1/content/filters: counts follow the type and language filters. */
 export function filtersRequest(query: LibraryQuery, typeID?: string): string {
   const params = new URLSearchParams();
+  if (query.garden && query.garden !== "all") params.set("garden", query.garden);
   if (typeID) params.set("type_id", typeID);
   else if (query.type) params.set("type_key", query.type);
   if (query.lang) params.set("locale", query.lang);

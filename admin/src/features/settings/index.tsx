@@ -9,6 +9,8 @@ import {AuditLogScreen} from "./audit-log-screen";
 import {DiscussionSettings} from "./discussion";
 import {ExportScreen} from "./export";
 import {FormsBuilderScreen} from "./forms-builder-screen";
+import {gardensMessages} from "./gardens-messages";
+import {GardensScreen} from "./gardens-screen";
 import {GeneralSettings} from "./general";
 import {ImportScreen} from "./import";
 import {modulesMessages} from "./modules-messages";
@@ -41,8 +43,10 @@ export const settingsFeature = defineDeskFeature({
       render: ({setDirty, setBusy}) => <WritingSettings onDirty={setDirty} onBusy={setBusy}/>},
     {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
+    {id: "gardens", path: "settings/gardens", title: deskMessage(gardensMessages, "Gardens"), visible: session => can(session, "settings"),
+      render: ({types, session, setBusy, refreshSession}) => <GardensScreen types={types} languages={session.site_languages} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy, refreshSession}) => <Reading onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
+      render: ({activeGarden, setDirty, setBusy, refreshSession}) => <Reading garden={activeGarden} onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => canSiteWide(session, "discussion"),
@@ -88,6 +92,7 @@ export const settingsFeature = defineDeskFeature({
   menu: [
     {section: "settings", screen: "general", order: 5},
     {section: "settings", screen: "modules", order: 6},
+    {section: "settings", screen: "gardens", order: 7},
     {section: "settings", screen: "writing", order: 8},
     {section: "settings", screen: "reading", order: 10},
     {section: "settings", screen: "announcements", order: 12},

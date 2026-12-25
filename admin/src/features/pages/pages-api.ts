@@ -76,8 +76,9 @@ export interface SiteSectionInput {
   type_ids: string[];
 }
 
-export function loadPageTree(signal?: AbortSignal, after = "", outsideType = "") {
+export function loadPageTree(signal?: AbortSignal, after = "", outsideType = "", garden = "") {
   const query = new URLSearchParams();
+  if (garden && garden !== "all") query.set("garden", garden);
   if (outsideType) query.set("outside_type_id", outsideType);
   if (after) query.set("outside_after", after);
   return api<PageTreeData>("/page-tree" + (query.size ? "?" + query : ""), "GET", undefined, undefined, signal);

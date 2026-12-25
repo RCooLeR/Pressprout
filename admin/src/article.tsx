@@ -73,7 +73,9 @@ import {usePreviewLinks, revokePreview, previewChanges} from "./use-preview-link
 import {PublishBox, type PublishPreview} from "./features/editor/publish-box";
 import {PostBoxColumn} from "./features/editor/ui/postbox-column";
 import type {ColumnBox} from "./features/editor/ui/postbox-column";
-import {publicPathDisplay, publicURLDisplay, suggestedArticlePath} from "./features/settings/permalinks";
+import {publicPathDisplay, publicURLDisplay, siteLanguagesForGarden, suggestedArticlePath} from "./features/settings/permalinks";
+import {resolveActiveGarden} from "./desk/garden-switcher";
+import {useDeskLocation} from "./desk/router";
 import {presenceMessages} from "./features/editor/presence/presence-messages";
 import {PresenceAvatars, PresenceContext, PresenceScope, TakeOverButton} from "./features/editor/presence/presence-ui";
 import {articlePath, useEditingPresence} from "./features/editor/presence/use-editing-presence";
@@ -407,8 +409,11 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     onTaken: (path, by) => liveTakenRef.current(path, by)});
   const locked = busy || termsBusy || !!conflict || !!pendingRecovery || !!live.exclusiveHolder;
   const saveBlocked = translationBlocked || locked || stagingProposal || pendingBodySource;
+  const location = useDeskLocation();
+  const activeGarden = resolveActiveGarden(session, location.query).activeGarden;
+  const articleLanguages = siteLanguagesForGarden(session, article?.garden_id ?? activeGarden?.garden_id);
   const publishBlocked = saveBlocked || dirty;
-  const publicURL = publicURLDisplay(session.public_origin, article?.path, session.site_languages);
+  const publicURL = publicURLDisplay(session.public_origin, article?.path, articleLanguages);
   const rowDesign: DesignControl | undefined = designCatalog ? {
     catalog: designCatalog,
     of: id => readDesign(draft.body)[id.toLowerCase()],
@@ -709,7 +714,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         {...changes, locale:draft.locale, source_revision:source.draft_revision}, source.version),
         "Translation draft created.", true);
     } else {
-      void perform(() => api("/content", "POST", {...changes, type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
+      void perform(() => api("/content", "POST", {...changes, ...(activeGarden && !activeGarden.main ? {garden_id: activeGarden.garden_id} : {}), type_id: selectedTypeID, locale: draft.locale, layout_key: draft.layoutKey}), "Draft created.", true);
     }
   };
   /** Field groups in the sidebar sit outside the draft form: check their controls before saving. */
@@ -954,7 +959,7 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
       </>}
       path={path} setPath={setPath} visibility={visibility} setVisibility={setVisibility} onPublish={publish} onChangeVisibility={changeVisibility} onWithdraw={withdraw}
       suggestedPath={suggestedArticlePath(types.find(type => type.type_id === selectedTypeID), draft.locale, draft.slug, session.site_dates?.time_zone,
-        undefined, session.site_languages?.default ?? "en")}
+        undefined, articleLanguages?.default ?? "en")}
       onTrash={() => void moveToTrash()} onBrowseRevisions={() => revealInBox(boxes, "revisions", "article-revisions-box", true)}
       password={article && article.visibility === "private" && !!article.published_revision ? <ArticlePassword key={`${article.content_id}:${article.generation}`} article={article} publicOrigin={session.public_origin}
           disabled={locked} refresh={async () => applyLive.current(await api<Article>(`/content/${article.content_id}`), undefined, true)} change={changePublicationPassword}/> : undefined}
@@ -1120,8 +1125,8 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
         <div className="ps-article-permalink">
           <span className="ps-permalink-label">{t("Permalink")}</span>
           {article?.visibility === "public" && publicURL
-            ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{session.public_origin}{publicPathDisplay(article.path ?? "", session.site_languages)}</a>
-            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, session.site_languages)}</span>}
+            ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{session.public_origin}{publicPathDisplay(article.path ?? "", articleLanguages)}</a>
+            : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}

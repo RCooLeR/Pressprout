@@ -1,0 +1,64 @@
+.ps-garden-switcher-wrap {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.5rem;
+}
+
+.ps-garden-switcher {
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--rc-radius-sm, 0.25rem);
+  border: 1px solid var(--rc-border, #d0d7de);
+  background: var(--rc-surface, #ffffff);
+  color: inherit;
+  max-width: 14rem;
+}
+
+.ps-gardens-style-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ps-gardens-style-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.ps-gardens-preview {
+  font-size: 0.85em;
+}
+
+.ps-gardens-former {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.ps-gardens-former-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ps-gardens-edit-form {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rc-border, #d0d7de);
+}
+
+.ps-gardens-types {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ps-gardens-actions {
+  white-space: nowrap;
+}
