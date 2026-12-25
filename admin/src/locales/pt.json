@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Após publicar em privado, defina uma palavra-passe de publicação para dar acesso aos leitores.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Falta rever na proposta externa: {parts}. Se guardar agora, perderá estas alterações. Guarde mesmo assim ou cancele para voltar à revisão.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Só pode enviar campos traduzidos. Verifique a entrada JSON do campo personalizado",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aqui só aparecem os campos traduzidos. Pode editar os campos copiados após a criação. Os campos partilhados usam a edição de origem. Os campos excluídos são omitidos."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aqui só aparecem os campos traduzidos. Pode editar os campos copiados após a criação. Os campos partilhados usam a edição de origem. Os campos excluídos são omitidos.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Os visitantes não verão este texto. Ele contém formatação que não é suportada."
   },
   "article-module-actions": {
     "Module actions": "Modo de Ação",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Só as contas com a capacidade de SEO alteram estes campos.",
     "Suggested snippet from article text": "Trecho sugerido com base no texto do artigo",
     "Canonical page": "Página canónica",
-    "Use this page": "Usar esta página"
+    "Use this page": "Usar esta página",
+    "Use at most {limit} characters.": "Use no máximo {limit} caracteres."
   },
   "block-messages": {
     "Add media": "Adicionar mídia",
@@ -1770,7 +1772,16 @@
     "Show more users": "Mostrar mais utilizadores",
     "Complete the pending review before changing the owner.": "Conclua a revisão pendente antes de mudar de proprietário.",
     "This account already owns the article.": "Esta conta já é proprietária do artigo.",
-    "Check that the new owner can edit content in this language.": "Verifique se o novo proprietário pode editar conteúdo neste idioma."
+    "Check that the new owner can edit content in this language.": "Verifique se o novo proprietário pode editar conteúdo neste idioma.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Mais de um tipo de conteúdo usa “{key}”. Escolha um tipo para ver os respetivos artigos.",
+    "1 article was already live.": "1 artigo já estava publicado.",
+    "{count} articles were already live.": "{count} artigos já estavam publicados.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artigo já estava publicado; as alterações por publicar continuam à espera.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artigos já estavam publicados; as alterações por publicar continuam à espera.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artigos já estavam publicados ({waiting} com alterações por publicar ainda à espera).",
+    "Publish unpublished changes": "Publicar alterações por publicar",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publicar também o rascunho mais recente dos artigos publicados selecionados que têm alterações por publicar.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Excluir permanentemente",
@@ -4167,7 +4178,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Use no máximo {limit} caracteres.",
+    "{used} of {limit} characters": "{used} de {limit} caracteres"
   },
   "features/settings/network": {
     "Network sites": "Sítios da Rede",
@@ -4277,7 +4290,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Lendo configurações",
@@ -7044,7 +7060,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Mais de um tipo de conteúdo usa “{key}”. Escolha qual tipo criar."
   },
   "writing-guide-messages": {
     "Writing guides": "Escrever guias",

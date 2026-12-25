@@ -42,7 +42,7 @@ export const settingsFeature = defineDeskFeature({
     {id: "modules", path: "settings/modules", title: deskMessage(modulesMessages, "Modules"), visible: session => can(session, "settings"),
       render: ({refreshSession}) => <ModulesScreen refreshSession={refreshSession}/>},
     {id: "reading", path: "settings/reading", title: deskMessage(workspaceMessages, "Reading settings"), visible: session => can(session, "settings"),
-      render: ({setDirty, setBusy}) => <Reading onDirty={setDirty} onBusy={setBusy}/>},
+      render: ({setDirty, setBusy, refreshSession}) => <Reading onDirty={setDirty} onBusy={setBusy} refreshSession={refreshSession}/>},
     {id: "announcements", module: "announcements", path: "settings/announcements", title: deskMessage(modulesMessages, "Announcements"), visible: session => can(session, "settings"),
       render: ({session, setDirty, setBusy}) => <AnnouncementsScreen session={session} onDirty={setDirty} onBusy={setBusy}/>},
     {id: "discussion", module: "discussion", path: "settings/discussion", title: deskMessage(settingsMessages, "Discussion settings"), visible: session => canSiteWide(session, "discussion"),

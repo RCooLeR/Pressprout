@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "לאחר פרסום פרטי, יש להגדיר סיסמה לפרסום כדי לאפשר לקוראים גישה.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "חלקים שעדיין דורשים בדיקה בהצעה החיצונית: {parts}. שמירה כעת תהפוך את השינויים האלה ללא זמינים. אפשר לשמור בכל זאת או לבטל כדי לחזור לבדיקה.",
     "Only translated fields can be submitted. Check custom field JSON entry": "ניתן לשלוח רק שדות מתורגמים. יש לבדוק את קלט ה־JSON בשדה המותאם",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "כאן מוצגים רק שדות מתורגמים. אפשר לערוך שדות שהועתקו לאחר היצירה. שדות משותפים משתמשים במהדורת המקור. שדות שהוחרגו מושמטים.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "המבקרים לא יראו את הטקסט הזה. הוא מכיל עיצוב שאינו נתמך."
   },
   "article-module-actions": {
     "Module actions": "מודול פעילויות",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "רק חשבונות עם יכולת SEO משנים את השדות האלה.",
     "Suggested snippet from article text": "קטע מוצע מתוך טקסט המאמר",
     "Canonical page": "דף קנוני",
-    "Use this page": "שימוש בדף הזה"
+    "Use this page": "שימוש בדף הזה",
+    "Use at most {limit} characters.": "השתמשו בעד {limit} תווים."
   },
   "block-messages": {
     "Add media": "הוספת מדיה",
@@ -1846,7 +1848,16 @@
     "Show more users": "הצגת משתמשים נוספים",
     "Complete the pending review before changing the owner.": "יש להשלים את הבדיקה הממתינה לפני החלפת הבעלים.",
     "This account already owns the article.": "המאמר כבר בבעלות החשבון הזה.",
-    "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו."
+    "Check that the new owner can edit content in this language.": "יש לוודא שהבעלים החדש יכול לערוך תוכן בשפה הזו.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו סוג כדי להציג את המאמרים שלו.",
+    "1 article was already live.": "מאמר אחד כבר היה מפורסם.",
+    "{count} articles were already live.": "{count} מאמרים כבר היו מפורסמים.",
+    "1 article was already live; its unpublished changes are still waiting.": "מאמר אחד כבר היה מפורסם; השינויים שלא פורסמו בו עדיין ממתינים.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} מאמרים כבר היו מפורסמים; השינויים שלא פורסמו בהם עדיין ממתינים.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} מאמרים כבר היו מפורסמים ({waiting} עם שינויים שלא פורסמו שעדיין ממתינים).",
+    "Publish unpublished changes": "פרסם שינויים שלא פורסמו",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "פרסם גם את הטיוטה העדכנית ביותר של מאמרים מפורסמים נבחרים שיש בהם שינויים שלא פורסמו.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "מחיקה לצמיתות",
@@ -4243,7 +4254,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "השתמשו בעד {limit} תווים.",
+    "{used} of {limit} characters": "{used} מתוך {limit} תווים"
   },
   "features/settings/network": {
     "Network sites": "רשתות אתרים",
@@ -4353,7 +4366,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "קריאה סטיילינג",
@@ -7120,7 +7136,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "יותר מסוג תוכן אחד משתמש ב־“{key}”. בחרו איזה סוג ליצור."
   },
   "writing-guide-messages": {
     "Writing guides": "כתיבת מדריכים",

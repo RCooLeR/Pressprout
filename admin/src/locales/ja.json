@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "非公開で公開した後、読者が閲覧できるように公開用パスワードを設定してください。",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "外部提案の未確認部分は {parts} です。今保存すると、これらの変更は利用できなくなります。そのまま保存するか、キャンセルして確認に戻ってください。",
     "Only translated fields can be submitted. Check custom field JSON entry": "翻訳対象のフィールドのみ送信できます。カスタムフィールドの JSON 入力を確認してください",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ここには翻訳対象のフィールドのみ表示されます。コピーしたフィールドは作成後に編集できます。共有フィールドは元の版の値を使い、除外フィールドは省略されます。"
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ここには翻訳対象のフィールドのみ表示されます。コピーしたフィールドは作成後に編集できます。共有フィールドは元の版の値を使い、除外フィールドは省略されます。",
+    "Visitors will not see this text. It contains formatting that is not supported.": "訪問者にはこのテキストは表示されません。サポートされていない書式が含まれています。"
   },
   "article-module-actions": {
     "Module actions": "モジュールアクション",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "これらの項目を変更できるのは SEO 権限を持つアカウントだけです。",
     "Suggested snippet from article text": "記事本文からの抜粋候補",
     "Canonical page": "正規ページ",
-    "Use this page": "このページを使用"
+    "Use this page": "このページを使用",
+    "Use at most {limit} characters.": "{limit} 文字以内で入力してください。"
   },
   "block-messages": {
     "Add media": "メディアを追加",
@@ -1836,7 +1838,16 @@
     "Show more users": "さらにユーザーを表示",
     "Complete the pending review before changing the owner.": "保留中のレビューを完了してから所有者を変更してください。",
     "This account already owns the article.": "このアカウントはすでに記事の所有者です。",
-    "Check that the new owner can edit content in this language.": "新しい所有者がこの言語のコンテンツを編集できることを確認してください。"
+    "Check that the new owner can edit content in this language.": "新しい所有者がこの言語のコンテンツを編集できることを確認してください。",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "複数のコンテンツタイプが「{key}」を使用しています。記事を表示するタイプを選択してください。",
+    "1 article was already live.": "1件の記事はすでに公開済みでした。",
+    "{count} articles were already live.": "{count}件の記事はすでに公開済みでした。",
+    "1 article was already live; its unpublished changes are still waiting.": "1件の記事はすでに公開済みでした。未公開の変更はそのまま保留されています。",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count}件の記事はすでに公開済みでした。未公開の変更はそのまま保留されています。",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count}件の記事はすでに公開済みでした（うち{waiting}件は未公開の変更が保留中です）。",
+    "Publish unpublished changes": "未公開の変更も公開する",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "未公開の変更がある選択済みの公開記事についても、最新の下書きを公開します。",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "完全に削除",
@@ -4223,7 +4234,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "{limit} 文字以内で入力してください。",
+    "{used} of {limit} characters": "{used} / {limit} 文字"
   },
   "features/settings/network": {
     "Network sites": "ネットワークサイト",
@@ -4333,7 +4346,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "読書設定",
@@ -7088,7 +7104,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "複数のコンテンツタイプが「{key}」を使用しています。作成するタイプを選択してください。"
   },
   "writing-guide-messages": {
     "Writing guides": "ガイドの書き方",

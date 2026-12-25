@@ -27,6 +27,7 @@ import {deskHref, interceptDeskLinks, navigate, setLeaveGuard, useDeskLocation} 
 import type {DeskLocation} from "./desk/router";
 import {UnavailableScreen} from "./desk/unavailable-screen";
 import {ArticleDeskContext, articlesScreen, useArticleDesk} from "./features/content/article-desk";
+import {SiteLocalesProvider} from "./hooks/use-site-locales";
 
 // The desk shell: the admin layout with its top bar and menu, and the screen the address opens.
 // Screens and menu entries come from the feature modules listed in desk/features.ts.
@@ -94,6 +95,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   const shell = useMessages(deskShellMessages);
   const location = useDeskLocation();
   const [types, setTypes] = useState<ContentType[]>([]);
+  const [typesLoaded, setTypesLoaded] = useState(!readsTypes(session));
   const [problem, setProblem] = useState<{detail: string; action: "types" | "logout"}>();
   const [dirty, setDirty] = useState(false);
   const [managementBusy, setManagementBusy] = useState(false);
@@ -109,7 +111,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   const typeRead = useRef(0);
   const typesReadable = readsTypes(session);
   const loadTypes = async () => {
-    if (!typesReadable) return;
+    if (!typesReadable) { setTypesLoaded(true); return; }
     const request = ++typeRead.current;
     const loaded: ContentType[] = [];
     let after = "";
@@ -123,11 +125,17 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
         after = page.next ?? "";
       } while (after);
       setTypes(loaded);
-    } catch (error) { if (request === typeRead.current) setProblem({detail: errorText(error), action: "types"}); }
+      setTypesLoaded(true);
+    } catch (error) {
+      if (request === typeRead.current) {
+        setProblem({detail: errorText(error), action: "types"});
+        setTypesLoaded(true);
+      }
+    }
   };
   useEffect(() => { void loadTypes(); }, [typesReadable]);
 
-  const articles = useArticleDesk({session, types, reloadTypes: () => void loadTypes(), location,
+  const articles = useArticleDesk({session, types, typesLoaded, reloadTypes: () => void loadTypes(), location,
     screen: {id: screen?.id ?? "", keepsArticle: !!screen?.keepsArticle}, setDirty});
 
   const mayLeave = () => !managementBusy && (!dirty || window.confirm(t("Leave without saving your changes?")));
@@ -227,7 +235,7 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
   });
 
   const context: DeskScreenContext = {
-    session, location, rest, types, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
+    session, location, rest, types, typesLoaded, reloadTypes: () => void loadTypes(), setDirty, setBusy: setManagementBusy, articles, close,
     refreshSession: refreshSession ?? (async () => {}),
     openScreen: id => {
       const target = deskFeatures.flatMap(feature => feature.screens).find(candidate => candidate.id === id);
@@ -268,11 +276,13 @@ export function Workspace({session, close, refreshSession}: {session: Session; c
           try { localStorage.setItem(foldKey, String(value)); } catch { /* The choice holds for this page. */ }
         }}}>
       {problem && <p className="ps-notice ps-global-notice" role="alert">{t(problem.action === "types" ? "Could not load content types." : "Could not sign out.")} <span lang="en">{problem.detail}</span></p>}
-      <ArticleDeskContext.Provider value={articles}>
-        <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>
-          {screen ? screen.render(context) : <UnavailableScreen home={screenAt({path: "", query: new URLSearchParams()}).screen}/>}
-        </div>
-      </ArticleDeskContext.Provider>
+      <SiteLocalesProvider locales={session.site_languages?.locales}>
+        <ArticleDeskContext.Provider value={articles}>
+          <div className="ps-screen" data-screen={screen?.id ?? "unavailable"} lang={screen?.untranslated ? "en" : undefined}>
+            {screen ? screen.render(context) : <UnavailableScreen home={screenAt({path: "", query: new URLSearchParams()}).screen}/>}
+          </div>
+        </ArticleDeskContext.Provider>
+      </SiteLocalesProvider>
     </AdminLayout>
   </>;
 }

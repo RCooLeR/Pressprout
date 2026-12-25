@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Μετά την ιδιωτική δημοσίευση, ορίστε κωδικό δημοσίευσης για να δώσετε πρόσβαση στους αναγνώστες.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Εκκρεμεί ο έλεγχος των εξής μερών της εξωτερικής πρότασης: {parts}. Αν αποθηκεύσετε τώρα, αυτές οι αλλαγές δεν θα είναι πλέον διαθέσιμες. Αποθηκεύστε ούτως ή άλλως ή ακυρώστε για να επιστρέψετε στον έλεγχο.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Μπορείτε να υποβάλετε μόνο μεταφραζόμενα πεδία. Ελέγξτε την καταχώριση JSON του προσαρμοσμένου πεδίου",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Εδώ εμφανίζονται μόνο τα μεταφραζόμενα πεδία. Τα αντιγραμμένα πεδία γίνονται επεξεργάσιμα μετά τη δημιουργία. Τα κοινά πεδία χρησιμοποιούν την αρχική έκδοση. Τα εξαιρούμενα πεδία παραλείπονται."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Εδώ εμφανίζονται μόνο τα μεταφραζόμενα πεδία. Τα αντιγραμμένα πεδία γίνονται επεξεργάσιμα μετά τη δημιουργία. Τα κοινά πεδία χρησιμοποιούν την αρχική έκδοση. Τα εξαιρούμενα πεδία παραλείπονται.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Οι επισκέπτες δεν θα βλέπουν αυτό το κείμενο. Περιέχει μορφοποίηση που δεν υποστηρίζεται."
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Μόνο λογαριασμοί με τη δυνατότητα SEO αλλάζουν αυτά τα πεδία.",
     "Suggested snippet from article text": "Προτεινόμενο απόσπασμα από το κείμενο του άρθρου",
     "Canonical page": "Κανονική σελίδα",
-    "Use this page": "Χρήση αυτής της σελίδας"
+    "Use this page": "Χρήση αυτής της σελίδας",
+    "Use at most {limit} characters.": "Χρησιμοποιήστε το πολύ {limit} χαρακτήρες."
   },
   "block-messages": {
     "Add media": "Προσθήκη πολυμέσων",
@@ -1841,7 +1843,16 @@
     "Show more users": "Εμφάνιση περισσότερων χρηστών",
     "Complete the pending review before changing the owner.": "Ολοκληρώστε τον εκκρεμή έλεγχο πριν αλλάξετε ιδιοκτήτη.",
     "This account already owns the article.": "Το άρθρο ανήκει ήδη σε αυτόν τον λογαριασμό.",
-    "Check that the new owner can edit content in this language.": "Βεβαιωθείτε ότι ο νέος ιδιοκτήτης μπορεί να επεξεργάζεται περιεχόμενο σε αυτή τη γλώσσα."
+    "Check that the new owner can edit content in this language.": "Βεβαιωθείτε ότι ο νέος ιδιοκτήτης μπορεί να επεξεργάζεται περιεχόμενο σε αυτή τη γλώσσα.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε έναν τύπο για να δείτε τα άρθρα του.",
+    "1 article was already live.": "1 άρθρο ήταν ήδη δημοσιευμένο.",
+    "{count} articles were already live.": "{count} άρθρα ήταν ήδη δημοσιευμένα.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 άρθρο ήταν ήδη δημοσιευμένο· οι μη δημοσιευμένες αλλαγές του παραμένουν σε αναμονή.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} άρθρα ήταν ήδη δημοσιευμένα· οι μη δημοσιευμένες αλλαγές τους παραμένουν σε αναμονή.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} άρθρα ήταν ήδη δημοσιευμένα ({waiting} με μη δημοσιευμένες αλλαγές σε αναμονή).",
+    "Publish unpublished changes": "Δημοσίευση μη δημοσιευμένων αλλαγών",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Δημοσιεύστε επίσης το πιο πρόσφατο πρόχειρο των επιλεγμένων δημοσιευμένων άρθρων που έχουν μη δημοσιευμένες αλλαγές.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Οριστική διαγραφή",
@@ -4233,7 +4244,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Χρησιμοποιήστε το πολύ {limit} χαρακτήρες.",
+    "{used} of {limit} characters": "{used} από {limit} χαρακτήρες"
   },
   "features/settings/network": {
     "Network sites": "δικτύων ιστοσελίδων",
@@ -4343,7 +4356,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Διαβάστε ρυθμίσεις",
@@ -7104,7 +7120,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Περισσότεροι από ένας τύποι περιεχομένου χρησιμοποιούν το «{key}». Επιλέξτε ποιον τύπο θα δημιουργήσετε."
   },
   "writing-guide-messages": {
     "Writing guides": "Γράφοντας οδηγούς",

@@ -74,7 +74,7 @@ async function openDesk(browser, {viewport = {width:1280, height:900}, language,
     if (path === "/api/v1/types") return reply({items:types});
     if (path === "/api/v1/site/reading") return reply({version:1, default_locale:"en", locales:[{locale:"en"}, {locale:"uk"}], posts_per_page:20, feed_items:20, feed_content:"links"});
     if (path === "/api/v1/content" && url.searchParams.has("page")) {
-      const locale = url.searchParams.get("locale"), type = types.find(entry => entry.key === url.searchParams.get("type_key"));
+      const locale = url.searchParams.get("locale"), type = types.find(entry => entry.type_id === url.searchParams.get("type_id") || entry.key === url.searchParams.get("type_key"));
       const search = (url.searchParams.get("q") ?? "").toLowerCase();
       let items = articles.filter(article => article.locale === locale && article.type_id === type?.type_id && article.title.toLowerCase().includes(search));
       items = url.searchParams.get("orderby") === "title" ? items.sort((a, b) => a.title.localeCompare(b.title)) : items.sort((a, b) => b.date - a.date);

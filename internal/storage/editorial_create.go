@@ -25,9 +25,11 @@ type DraftCreationRelease struct {
 	schema       int64
 }
 type DraftCreationResult struct {
-	Status   ContentStatus
-	Snapshot Snapshot
-	Release  DraftCreationRelease
+	Status         ContentStatus
+	Snapshot       Snapshot
+	RetainedFields []FieldDefinition
+	ActiveFields   []FieldDefinition
+	Release        DraftCreationRelease
 }
 
 // CheckDraftCreationAuthority authenticates before a transport reads a native-size
@@ -159,8 +161,12 @@ func (s *Store) CreateEditorialDraft(ctx context.Context, a OperationAuthority, 
 		if !s.now().Before(expiry) {
 			return ErrEditorialCredentials
 		}
+		active, err := s.retainedSchema(ctx, tx, snap.TypeID, snap.SchemaVersion)
+		if err != nil {
+			return err
+		}
 		status := ContentStatus{ContentID: snap.ContentID, TypeID: snap.TypeID, Locale: locale, Version: snap.Version, DraftRevision: snap.Revision}
-		result = DraftCreationResult{Status: status, Snapshot: snap, Release: release}
+		result = DraftCreationResult{Status: status, Snapshot: snap, RetainedFields: active, ActiveFields: active, Release: release}
 		return nil
 	})
 	if err != nil {

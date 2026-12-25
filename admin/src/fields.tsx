@@ -13,6 +13,7 @@ import {CodeField} from "./code-field";
 import {ColorField} from "./color-field";
 import {InstantField} from "./instant-field";
 import {useDeskLanguage, useMessages} from "./desk-language";
+import {articleMessages} from "./article-messages";
 import {fieldCount, fieldMessages, fieldNoun, fillFieldMessage} from "./custom-field-messages";
 import {fieldRoot as root, parseFieldValues} from "./field-values";
 import {InputGroup, SegmentedControl, Switch} from "@rcooler/react-admin";
@@ -295,7 +296,7 @@ function Missing({message}: {message: string}) {
     ref={control => control?.setCustomValidity(message)}/>;
 }
 
-export function FieldsEditor({fields, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, rowDesign, boxTitle, session: givenSession}: {
+export function FieldsEditor({fields, referenceScope, document, locale, disabled, update, renderRowPreview, focusAnchor, rowDesign, boxTitle, hiddenRichFields, session: givenSession}: {
   fields: Field[];
   /** The title of the box around these fields, so a field with the same name does not repeat it. */
   boxTitle?: string;
@@ -304,6 +305,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
   focusAnchor?: string;
   /** Design settings of flexible content modules, when the active theme offers a design scale. */
   rowDesign?: DesignControl;
+  /** Value IDs of public rich text fields whose saved HTML is suppressed by PublicFieldHTML. */
+  hiddenRichFields?: ReadonlySet<string>;
   /** Image, file and gallery fields use the media picker with a session; the article desk supplies it. */
   session?: Session;
 }) {
@@ -311,6 +314,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
   const session = givenSession ?? deskSession;
   const {locale: deskLocale} = useDeskLanguage();
   const t = useMessages(fieldMessages);
+  const articleT = useMessages(articleMessages);
   const [newReferenceOccurrence, setNewReferenceOccurrence] = useState<{scope: string; id: string}>();
   const helpBase = useId();
   // An empty field keeps one identity while it is drawn, so its control keeps the focus when the
@@ -351,27 +355,92 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     }
     return into;
   };
-  const remove = (id: string) => update(writeJSON(values.filter(v => !subtree(id).has(v.value_id)),true));
+  /** True while any enclosing group has not been created yet and is optional. */
+  const inUnusedOptionalGroup = (scope: FieldScope): boolean => {
+    for (let at: FieldScope | undefined = scope; at; at = at.outer) {
+      if (!at.pending) continue;
+      const group = fieldsByID.get(at.pending.field_id);
+      if (group && !group.required && !(group.min_rows ?? 0)) return true;
+    }
+    return false;
+  };
+  /** Drops now-empty optional groups (and required groups inside an empty optional group), walking outwards. */
+  const pruneEmptyOptionalGroups = (base: Value[], parentID?: string): Value[] => {
+    let next = base;
+    let current = parentID;
+    while (current) {
+      const container = next.find(v => v.value_id === current);
+      if (!container || container.state !== "container") break;
+      const def = fieldsByID.get(container.field_id);
+      if (!def || def.layout !== "group") break;
+      if (next.some(v => v.parent_value_id === current)) break;
+      if (def.required || (def.min_rows ?? 0) > 0) {
+        const chain: string[] = [current];
+        let ancestor = container.parent_value_id;
+        let foundOptional = false;
+        while (ancestor) {
+          const outer = next.find(v => v.value_id === ancestor);
+          const outerDef = outer && fieldsByID.get(outer.field_id);
+          if (!outer || outer.state !== "container" || !outerDef || outerDef.layout !== "group") break;
+          if (next.some(v => v.parent_value_id === ancestor && !chain.includes(v.value_id))) break;
+          chain.push(ancestor);
+          if (!outerDef.required && !(outerDef.min_rows ?? 0)) {
+            foundOptional = true;
+            break;
+          }
+          ancestor = outer.parent_value_id;
+        }
+        if (!foundOptional) break;
+        const drop = new Set(chain);
+        const topParent = next.find(v => v.value_id === chain[chain.length - 1])?.parent_value_id;
+        next = next.filter(v => !drop.has(v.value_id));
+        current = topParent;
+        continue;
+      }
+      next = next.filter(v => v.value_id !== current);
+      current = container.parent_value_id;
+    }
+    return next;
+  };
+  /** True when removing this value leaves its enclosing optional group empty and removable. */
+  const prunesOptionalGroup = (valueID: string | undefined, parentID?: string): boolean => {
+    if (!valueID || !parentID) return false;
+    const after = values.filter(v => v.value_id !== valueID);
+    return pruneEmptyOptionalGroups(after, parentID).length < after.length;
+  };
+  const remove = (id: string) => {
+    const target = values.find(v => v.value_id === id);
+    const dropped = subtree(id);
+    update(writeJSON(pruneEmptyOptionalGroups(values.filter(v => !dropped.has(v.value_id)), target?.parent_value_id), true));
+  };
+  /**
+   * Creates any pending enclosing groups, outermost first, so the first edit inside an empty group
+   * (typing, picking an image, clearing a list, or adding a row) creates its parent chain too.
+   */
+  const materializePending = (scope: FieldScope, base: Value[]): Value[] => {
+    const pending: Value[] = [];
+    for (let at: FieldScope | undefined = scope; at; at = at.outer) if (at.pending) pending.unshift(at.pending);
+    if (!pending.length) return base;
+    let next = base;
+    for (const entry of pending) {
+      const parent = entry.parent_value_id ?? root;
+      const siblings = next.filter(other => (other.parent_value_id ?? root) === parent);
+      const {ordered, ordinal} = appendPosition(next, siblings, siblings.filter(other => other.field_id === entry.field_id), siblings.at(-1));
+      next = [...ordered, {...entry, ordinal}];
+    }
+    return next;
+  };
   /**
    * Adds a value to the document, after its siblings. Pending rows around it are created first,
    * outermost first, so typing into an empty group creates the group and the field together.
    */
   const insert = (scope: FieldScope, value: Value) => {
-    let next = values;
-    const created: Value[] = [];
-    const place = (entry: Value) => {
-      const parent = entry.parent_value_id ?? root;
-      const siblings = [...(children.get(parent) ?? []), ...created.filter(other => (other.parent_value_id ?? root) === parent)];
-      const {ordered, ordinal} = appendPosition(next, siblings, siblings.filter(other => other.field_id === entry.field_id), siblings.at(-1));
-      next = ordered;
-      created.push({...entry, ordinal});
-    };
-    const pending: Value[] = [];
-    for (let at: FieldScope | undefined = scope; at; at = at.outer) if (at.pending) pending.unshift(at.pending);
-    pending.forEach(place);
-    place(value);
-    if (next.length + created.length > maxFieldValues) return;
-    update(writeJSON([...next, ...created], true));
+    const base = materializePending(scope, values);
+    const parent = value.parent_value_id ?? root;
+    const siblings = base.filter(other => (other.parent_value_id ?? root) === parent);
+    const {ordered, ordinal} = appendPosition(base, siblings, siblings.filter(other => other.field_id === value.field_id), siblings.at(-1));
+    if (ordered.length + 1 > maxFieldValues) return;
+    update(writeJSON([...ordered, {...value, ordinal}], true));
   };
   /**
    * How a scalar control writes. An empty field gets its value with the first change; an optional
@@ -379,9 +448,22 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
    */
   const writer = (f: Field, scope: FieldScope, v: Value, exists: boolean) => (patch: Partial<Value>) => {
     const next = {...v, ...patch};
-    if (!f.required && saysNothing(f, next)) {
-      if (exists) remove(v.value_id);
-      return;
+    if (saysNothing(f, next)) {
+      if (!f.required) {
+        if (exists) remove(v.value_id);
+        return;
+      }
+      if (exists) {
+        const dropped = subtree(v.value_id);
+        const after = values.filter(entry => !dropped.has(entry.value_id));
+        const pruned = pruneEmptyOptionalGroups(after, v.parent_value_id);
+        if (pruned.length < after.length) {
+          update(writeJSON(pruned, true));
+          return;
+        }
+      } else if (inUnusedOptionalGroup(scope)) {
+        return;
+      }
     }
     if (exists) replace(v.value_id, patch);
     else insert(scope, next.state === "null" ? next : {...next, state: "scalar"});
@@ -401,12 +483,13 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       const pick = (next?: string) => write({state: next ? "scalar" : "null", reference_value: next});
       if (session && f.reference_editor !== "article") {
         return <MediaField key={`${referenceScope}:${f.reference_editor}`} label={label} kind={f.reference_editor} value={target}
-          summary={typeof entry === "object" ? entry : undefined} required={!!f.required} disabled={disabled} locale={locale} session={session}
+          summary={typeof entry === "object" ? entry : undefined} required={!!f.required} removable={prunesOptionalGroup(v.value_id, v.parent_value_id)}
+          disabled={disabled} locale={locale} session={session}
           loading={!!target && entry === undefined} loadFailed={entry === "failed"} onChange={pick}/>;
       }
       return own(<ReferencePicker key={`${referenceScope}:${f.reference_editor}`} kind={f.reference_editor}
         label={label} value={value} summary={typeof entry === "object" ? entry : undefined}
-        disabled={disabled} required={f.required}
+        disabled={disabled} required={f.required} removable={prunesOptionalGroup(v.value_id, v.parent_value_id)}
         autoOpen={newReferenceOccurrence?.scope === referenceScope && newReferenceOccurrence.id === v.value_id}
         loading={!!target && entry === undefined} loadFailed={entry === "failed"} onChange={pick}/>);
     }
@@ -458,8 +541,12 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       locale={locale} disabled={disabled} update={change}/></>;
     if (f.kind === "text" && f.text_editor === "color") return <ColorField label={label} value={String(v.text_value ?? "")}
       required={!!f.required} disabled={disabled} update={change}/>;
-    if (f.kind === "text" && f.text_editor === "html_source") return own(<RichHTMLField key={referenceScope}
-      label={label} source={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change} />);
+    if (f.kind === "text" && f.text_editor === "html_source") return own(<>
+      <RichHTMLField key={referenceScope} label={label} source={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change} />
+      {hiddenRichFields?.has(v.value_id) && <p className="ps-notice" role="alert">
+        {articleT("Visitors will not see this text. It contains formatting that is not supported.")}
+      </p>}
+    </>);
     if (f.kind === "text" && f.text_editor === "code") return <>{head}
       <CodeField label={label} value={String(v[key] ?? "")} locale={locale} disabled={disabled} onChange={change}/></>;
     if (f.kind === "text" && f.text_editor) return <>{head}
@@ -539,8 +626,10 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       else if (row.copyOf) created.push(...copyRow(row.copyOf, ordinal));
       else created.push(...newRow(f, scope, ordinal, row.layoutID ? fieldsByID.get(row.layoutID) : undefined));
     });
-    if (remaining.length + created.length > maxFieldValues) return;
-    update(writeJSON([...remaining.map(value => places.has(value.value_id) ? {...value, ordinal: places.get(value.value_id)} : value), ...created], true));
+    let base = created.length > 0 ? materializePending(scope, remaining) : remaining;
+    if (next.length === 0) base = pruneEmptyOptionalGroups(base, scope.instance);
+    if (base.length + created.length > maxFieldValues) return;
+    update(writeJSON([...base.map(value => places.has(value.value_id) ? {...value, ordinal: places.get(value.value_id)} : value), ...created], true));
   };
   /**
    * The text that names a row: its summary sub-field, chosen per repeater or layout, or else the
@@ -573,7 +662,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const targets = selected.map(row => referenceID(String(row.reference_value ?? "")));
     const selectedIDs = new Set(targets);
     const empty = rows.find(row => row.state === "null");
-    const minimum = Math.max(field.min_rows ?? 0, field.required ? 1 : 0);
+    const minimum = inUnusedOptionalGroup(scope) ? 0 : Math.max(field.min_rows ?? 0, field.required ? 1 : 0);
     const needsSelections = selected.length < minimum;
     const atMaximum = !!field.max_rows && selected.length >= field.max_rows;
     const canAdd = !atMaximum && (values.length < maxFieldValues || !!empty);
@@ -584,6 +673,8 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const withPicks = (keep: Value[], picks: string[]) => {
       const removed = new Set(rows.filter(row => !keep.includes(row)).map(row => row.value_id));
       let next = values.filter(value => !removed.has(value.value_id));
+      if (picks.length > 0) next = materializePending(scope, next);
+      else if (keep.length === 0) next = pruneEmptyOptionalGroups(next, scope.instance);
       let current = [...keep];
       const remainingSiblings = siblings.filter(sibling => !removed.has(sibling.value_id));
       for (const target of picks) {
@@ -607,13 +698,13 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
         else withPicks([], [target]);
       };
       if (session && kind === "image") return <div className="ps-cf-field is-tile" key={field.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
-        <MediaField key={referenceScope} label={label} kind="image" value={id} required={minimum > 0} disabled={disabled}
-          summary={typeof entry === "object" ? entry : undefined} loading={!!id && entry === undefined} loadFailed={entry === "failed"}
+        <MediaField key={referenceScope} label={label} kind="image" value={id} required={minimum > 0} removable={prunesOptionalGroup(row?.value_id, scope.instance)}
+          disabled={disabled} summary={typeof entry === "object" ? entry : undefined} loading={!!id && entry === undefined} loadFailed={entry === "failed"}
           locale={locale} session={session} onChange={choose}/>{help}
       </div>;
       return <div className="ps-cf-field" key={field.id} {...(helpID ? {role: "group", "aria-label": label, "aria-describedby": helpID} : {})}>
         <ReferencePicker key={referenceScope} kind={kind} label={label} value={String(row?.reference_value ?? "")}
-          summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required={minimum > 0} autoOpen={false}
+          summary={typeof entry === "object" ? entry : undefined} disabled={disabled} required={minimum > 0} removable={prunesOptionalGroup(row?.value_id, scope.instance)} autoOpen={false}
           loading={!!id && entry === undefined} loadFailed={entry === "failed"} missingMessage={missingMessage} onChange={choose}/>{help}
       </div>;
     }
@@ -630,7 +721,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     const clearList = () => {
       const row = selected[0];
       if (!row) {
-        const {ordered, ordinal} = appendPosition(values, siblings, rows);
+        const base = materializePending(scope, values);
+        const {ordered, ordinal} = appendPosition(base, siblings, rows);
+        if (ordered.length + 1 > maxFieldValues) return;
         update(writeJSON([...ordered, {...startingValue(field, ordinal, scope.instance), state: "null", reference_value: undefined}], true));
         return;
       }
@@ -707,8 +800,9 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     </div>;
     if (selectedLayoutOnly && rows.length === 0) return null;
     if (f.reference_list) return referenceList(f, rows, siblings, scope, fieldDisabled);
+    const optionalPending = inUnusedOptionalGroup(scope);
     const populated = rows.filter(v => v.state === "container").length;
-    const minimum = Math.max(f.min_rows ?? 0, f.required ? 1 : 0);
+    const minimum = optionalPending ? 0 : Math.max(f.min_rows ?? 0, f.required ? 1 : 0);
     // Instructions (ACF's help text) show under the field and describe the field's group of controls.
     const helpID = f.instructions ? `${helpBase}-${f.id}-${scope.instance ?? "root"}` : undefined;
     const help = helpID && <p className="ps-field-instructions" id={helpID}>{f.instructions}</p>;
@@ -716,6 +810,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     if (f.kind !== "container" && rows.length <= 1) {
       const v = rows[0] ?? emptyValue(f, placeholderID(scope, f), scope.instance);
       const exists = rows.length > 0;
+      const effectiveField = optionalPending ? {...f, required: false} : f;
       // A stored empty date or number is not a value the server accepts: it must be filled in or cleared.
       const stale = exists && v.state !== "null" && f.kind !== "text" && f.kind !== "boolean" && !f.choices?.length && saysNothing(f, v);
       const clearable = exists && !fieldDisabled && !f.required && (stale || !saysNothing(f, v)) && f.kind !== "boolean" && f.text_editor !== "color" &&
@@ -732,7 +827,7 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       // With help text the field is a group named by its label, which the help describes.
       return <PresenceFieldset key={v.value_id} path={`value:${v.value_id.toLowerCase()}`} className={`ps-cf-field${isTileField(f) ? " is-tile" : ""}`}
         {...(helpID ? {"aria-label": label, "aria-describedby": helpID} : {})}>
-        {scalar(stale ? {...f, required: true} : f, v, fieldDisabled, writer(f, scope, v, exists), clear ?? useDefault, hint)}
+        {scalar(stale ? {...effectiveField, required: true} : effectiveField, v, fieldDisabled, writer(f, scope, v, exists), clear ?? useDefault, hint)}
         {help}
       </PresenceFieldset>;
     }
@@ -741,10 +836,11 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
       const pending = rows[0] ? undefined : {...startingValue(f, 0, scope.instance), value_id: placeholderID(scope, f)};
       const instance = rows[0]?.value_id ?? pending!.value_id;
       const headID = `${helpBase}-${f.id}-${scope.instance ?? "root"}-group`;
+      const groupRequired = !optionalPending && !!f.required;
       return <div className="ps-cf-group" key={f.id} role="group" aria-labelledby={headID} {...(helpID ? {"aria-describedby": helpID} : {})}>
-        <div className="ps-cf-group-head" id={headID}>{label}{f.required && <span className="ps-cf-required" aria-hidden="true">*</span>}</div>
+        <div className="ps-cf-group-head" id={headID}>{label}{groupRequired && <span className="ps-cf-required" aria-hidden="true">*</span>}</div>
         {renderFields({field: f.id, instance, outer: scope, public: publicField, pending})}
-        {pending && f.required && !fieldDisabled && <Missing message={fillFieldMessage(t("Fill in {label}."), {label})}/>}
+        {pending && groupRequired && !fieldDisabled && <Missing message={fillFieldMessage(t("Fill in {label}."), {label})}/>}
         {help}
       </div>;
     }
@@ -813,8 +909,10 @@ export function FieldsEditor({fields, referenceScope, document, locale, disabled
     }
     const canAdd = !rows.length || (f.kind === "container" && rows[0]?.state !== "null" && (!f.max_rows || populated < f.max_rows));
     const add = () => {
-      const {ordered,ordinal} = appendPosition(values,siblings,rows,siblings.at(-1));
+      const base = materializePending(scope, values);
+      const {ordered,ordinal} = appendPosition(base,siblings,rows,siblings.at(-1));
       const created = newRow(f, scope, ordinal);
+      if (ordered.length + created.length > maxFieldValues) return;
       if (f.kind === "reference" && f.reference_editor) {
         created[0].state = "null";
         delete created[0].reference_value;

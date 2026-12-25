@@ -266,7 +266,7 @@ func (s *Store) SearchEditorial(ctx context.Context, scope EditorialScope, after
 		return nil, ErrInvalid
 	}
 	query, args := s.editorialSearchSQL(scope, after, limit, words)
-	return s.readEditorialItems(ctx, query, args, limit)
+	return s.readEditorialItems(ctx, scope.SiteID, query, args, limit)
 }
 
 func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit int, words []string) (string, []any) {
@@ -295,6 +295,10 @@ func (s *Store) editorialSearchSQL(scope EditorialScope, after uuid.UUID, limit 
 		JOIN content_types kind ON kind.type_id=active.type_id AND kind.site_id=active.site_id AND kind.provisioning_state='active'
 		WHERE active.content_id=seed.content_id AND active.site_id=? AND active.trashed=FALSE`
 	args = append(args, s.id(scope.SiteID))
+	if scope.TypeID != uuid.Nil {
+		page += " AND active.type_id=?"
+		args = append(args, s.id(scope.TypeID))
+	}
 	if scope.TypeKey != "" {
 		page += " AND kind.api_key=?"
 		args = append(args, scope.TypeKey)

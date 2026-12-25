@@ -49,7 +49,7 @@ export function readLibraryQuery(query: URLSearchParams, trash = false): Library
   const id = (name: string) => uuidPattern.test(text(name)) ? text(name).toLowerCase() : "";
   return {
     status: trash ? "trash" : activeStatuses.includes(status) ? status : "",
-    type: text("type").slice(0, 64),
+    type: text("type").slice(0, 129),
     lang: text("lang").slice(0, 35),
     category: id("category"),
     author: id("author"),
@@ -80,11 +80,12 @@ export function changeLibraryQuery(query: LibraryQuery, change: Partial<LibraryQ
 }
 
 /** The query string of GET /api/v1/content for one numbered page. */
-export function libraryRequest(query: LibraryQuery, perPage: number): string {
+export function libraryRequest(query: LibraryQuery, perPage: number, typeID?: string): string {
   const params = new URLSearchParams({page: String(query.paged), per_page: String(perPage)});
   const add = (name: string, value: string) => { if (value) params.set(name, value); };
   add("status", query.status);
-  add("type_key", query.type);
+  if (typeID) add("type_id", typeID);
+  else add("type_key", query.type);
   add("locale", query.lang);
   add("category", query.category);
   add("author", query.author);
@@ -96,9 +97,10 @@ export function libraryRequest(query: LibraryQuery, perPage: number): string {
 }
 
 /** The query string of GET /api/v1/content/filters: counts follow the type and language filters. */
-export function filtersRequest(query: LibraryQuery): string {
+export function filtersRequest(query: LibraryQuery, typeID?: string): string {
   const params = new URLSearchParams();
-  if (query.type) params.set("type_key", query.type);
+  if (typeID) params.set("type_id", typeID);
+  else if (query.type) params.set("type_key", query.type);
   if (query.lang) params.set("locale", query.lang);
   return params.toString();
 }

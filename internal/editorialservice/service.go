@@ -5,12 +5,63 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/RCooLeR/Pressprout/internal/rendering"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
+
+// HiddenRichField identifies one public rich text value whose non-empty HTML
+// is suppressed by PublicFieldHTML on public pages and in the public API.
+type HiddenRichField struct {
+	ValueID  uuid.UUID `json:"value_id"`
+	FieldID  uuid.UUID `json:"field_id"`
+	FieldKey string    `json:"field_key"`
+	Label    string    `json:"label,omitempty"`
+}
+
+// HiddenRichTextFields reports every public rich text field value (public in
+// both the retained revision schema and the active schema) that contains
+// non-empty text but renders empty through rendering.PublicFieldHTML.
+func HiddenRichTextFields(retained, active []storage.FieldDefinition, values []storage.FieldValue) []HiddenRichField {
+	if len(values) == 0 || len(retained) == 0 || len(active) == 0 {
+		return nil
+	}
+	visible := storage.VisibleThemeFields(retained, active)
+	if len(visible) == 0 {
+		return nil
+	}
+	var hidden []HiddenRichField
+	for _, v := range values {
+		if v.State != "scalar" || v.Text == nil {
+			continue
+		}
+		def, ok := visible[v.FieldID]
+		if !ok || def.Kind != "text" || def.TextEditor != "html_source" {
+			continue
+		}
+		if strings.Trim(*v.Text, " \t\f\n\r") == "" {
+			continue
+		}
+		rendered := rendering.PublicFieldHTML(&content.ThemeField{
+			Kind:     "text",
+			State:    "scalar",
+			Value:    *v.Text,
+			RichText: true,
+		})
+		if rendered == "" {
+			hidden = append(hidden, HiddenRichField{
+				ValueID:  v.ID,
+				FieldID:  def.ID,
+				FieldKey: def.Key,
+				Label:    def.Label,
+			})
+		}
+	}
+	return hidden
+}
 
 // Article and Draft preserve the native editorial API representation.
 type Article struct {
@@ -30,6 +81,7 @@ type Article struct {
 	FeaturedImageVersionID *uuid.UUID                   `json:"featured_image_version_id,omitempty"`
 	ModuleOverrides        map[string]int64             `json:"module_overrides,omitempty"`
 	DroppedTermIDs         []uuid.UUID                  `json:"dropped_term_ids,omitempty"`
+	HiddenRichTextFields   []HiddenRichField            `json:"hidden_rich_text_fields,omitempty"`
 }
 type DraftFields struct {
 	Title           string                     `json:"title"`
@@ -116,7 +168,9 @@ type PatchReceipt struct {
 // EncodeAndFence prepares the native JSON representation before the final
 // authority check, so a revoked or changed credential releases no private data.
 func (s Service) EncodeAndFence(ctx context.Context, result storage.EditorialDraftResult) ([]byte, error) {
-	return s.EncodePayloadAndFence(ctx, result.Release, View(result.Status, result.Snapshot))
+	article := View(result.Status, result.Snapshot)
+	article.HiddenRichTextFields = HiddenRichTextFields(result.RetainedFields, result.ActiveFields, result.Snapshot.Values)
+	return s.EncodePayloadAndFence(ctx, result.Release, article)
 }
 
 // EncodePayloadAndFence marshals an arbitrary draft view before checking the

@@ -20,8 +20,9 @@ type articleInput struct {
 	PublicationEventID json.RawMessage `json:"publication_event_id"`
 	Attribution        json.RawMessage `json:"wordpress_attribution"`
 	SchemaVersion      json.RawMessage `json:"schema_version"`
-	SharedEditionID    json.RawMessage `json:"shared_edition_id"`
-	DroppedTermIDs     json.RawMessage `json:"dropped_term_ids"`
+	SharedEditionID      json.RawMessage `json:"shared_edition_id"`
+	DroppedTermIDs       json.RawMessage `json:"dropped_term_ids"`
+	HiddenRichTextFields json.RawMessage `json:"hidden_rich_text_fields"`
 }
 
 // Changes uses pointers for fields where an explicit empty value clears the
@@ -190,7 +191,7 @@ func articleInputSchema() map[string]any {
 	fields, _ := draftCreationInputFields()
 	for _, key := range []string{"content_id", "type_id", "locale", "version", "draft_revision", "generation", "trashed",
 		"published_revision", "visibility", "path", "translation_group_id", "publication_event_id", "wordpress_attribution",
-		"schema_version", "shared_edition_id", "dropped_term_ids"} {
+		"schema_version", "shared_edition_id", "dropped_term_ids", "hidden_rich_text_fields"} {
 		fields[key] = map[string]any{"readOnly": true}
 	}
 	fields["body"] = map[string]any{"description": "Keep the complete native block document or array. Preserve unedited blocks and their IDs."}

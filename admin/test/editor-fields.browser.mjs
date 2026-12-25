@@ -72,7 +72,14 @@ function serve(context, state, session) {
         const changes = request.postDataJSON();
         state.writes.push(changes);
         state.article = {...state.article, ...changes, version:state.article.version + 1, draft_revision:state.article.draft_revision + 1};
+        if (state.onSave) state.article = state.onSave(state.article, changes);
       }
+      return reply(state.article);
+    }
+    if (state.article && path === `/api/v1/content/${state.article.content_id}/publication` && method === "POST") {
+      const pub = request.postDataJSON();
+      state.publications = [...(state.publications ?? []), pub];
+      state.article = {...state.article, version:state.article.version + 1, published_revision:pub.revision, path:pub.path, visibility:pub.visibility};
       return reply(state.article);
     }
     if (path === "/api/v1/media/selections" || path === "/api/v1/media/selections/summaries") return reply({items:state.media});
@@ -289,5 +296,163 @@ test("the builder edits a content type's field groups and field instructions", {
     await button("Save schema").click();
     await waitUntil(page, () => state.schemaWrites.length === 2);
     assert.equal(Object.hasOwn(state.schemaWrites[1].fields[1], "group"), false);
+  } finally {await browser.close();}
+});
+
+test("hidden public rich text notice appears at the field and Publish box, allows publishing, and clears after fixing", {timeout:60_000}, async () => {
+  const contentID = id(4);
+  const introFieldID = id(41);
+  const introValID = id(401);
+  const notice = "Visitors will not see this text. It contains formatting that is not supported.";
+  const state = {
+    writes:[], schemaWrites:[], preferenceWrites:[], thumbnails:[], previews:[], media:[], publications:[],
+    preferences:{version:0, preferences:{}},
+    schema:{version:1, definition:{...book, site_id:id(9), fields:[
+      {id:introFieldID, key:"intro", label:"Introduction", kind:"text", text_editor:"html_source", public:true},
+    ]}},
+    article:{content_id:contentID, type_id:book.type_id, type_key:"book", locale:"en", title:"Atlas notes", slug:"atlas-notes",
+      version:1, draft_revision:1, generation:1, schema_version:1, term_ids:[], featured_image_version_id:null,
+      body:{format:"pressprout.blocks", version:1, blocks:[]},
+      values:[{value_id:introValID, field_id:introFieldID, state:"scalar", kind:"text", text_value:'<p class="hidden">Secret</p>'}],
+      hidden_rich_text_fields:[{value_id:introValID, field_id:introFieldID, field_key:"intro", label:"Introduction"}]},
+    onSave(article) {
+      const val = article.values.find(v => v.value_id === introValID);
+      const hidden = typeof val?.text_value === "string" && val.text_value.includes('class=');
+      return {...article, hidden_rich_text_fields: hidden ? [{value_id:introValID, field_id:introFieldID, field_key:"intro", label:"Introduction"}] : undefined};
+    },
+  };
+  await desk();
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
+    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8),
+      capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
+      public_origin:"https://books.example"});
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+    // Notice appears in both the Custom fields box and the Publish box.
+    const alerts = page.getByText(notice, {exact:true});
+    await alerts.first().waitFor();
+    assert.equal(await alerts.count(), 2, "notice should show at both the field and the Publish box");
+
+    // Publishing remains possible while the notice is shown.
+    const publishBox = page.locator("#publication-box");
+    await publishBox.getByLabel("Path", {exact:true}).fill("/en/atlas-notes");
+    await publishBox.getByRole("button", {name:"Publish", exact:true}).click();
+    await waitUntil(page, () => state.publications.length === 1);
+
+    // Fix the HTML source and save: both notices disappear.
+    await page.getByLabel("Introduction · HTML source", {exact:true}).fill('<h3 id="details">Details</h3><p>Visible</p>');
+    await publishBox.getByRole("button", {name:"Save draft", exact:true}).click();
+    await waitUntil(page, () => state.writes.length === 1);
+    await waitUntil(page, async () => await alerts.count() === 0);
+    assert.equal(await alerts.count(), 0);
+  } finally {await browser.close();}
+});
+
+test("unused optional groups with required fields do not block saving and prune when emptied", {timeout:90_000}, async () => {
+  const contentID = id(5);
+  const srcGroup = {id:id(51), key:"source", label:"Source", kind:"container", layout:"group", max_rows:1, group:"main_grp"};
+  const srcAddr = {id:id(52), parent_id:srcGroup.id, key:"address", label:"Address", kind:"text", required:true};
+  const srcNote = {id:id(53), parent_id:srcGroup.id, key:"note", label:"Note", kind:"text"};
+  const closedGroup = {id:id(54), key:"closed_src", label:"Closed source", kind:"container", layout:"group", max_rows:1, group:"closed_box"};
+  const closedReq = {id:id(55), parent_id:closedGroup.id, key:"code", label:"Code", kind:"text", required:true};
+  const sideGroup = {id:id(56), key:"side_src", label:"Sidebar source", kind:"container", layout:"group", max_rows:1, group:"side_box"};
+  const sideInner = {id:id(57), parent_id:sideGroup.id, key:"nested", label:"Nested info", kind:"container", layout:"group", max_rows:1};
+  const sideReq = {id:id(58), parent_id:sideInner.id, key:"ref", label:"Ref", kind:"text", required:true};
+  const picGroup = {id:id(59), key:"pic_src", label:"Picture group", kind:"container", layout:"group", max_rows:1, group:"main_grp"};
+  const picReq = {id:id(60), parent_id:picGroup.id, key:"photo", label:"Photo", kind:"reference", reference_editor:"image", reference_list:true, required:true, max_rows:1};
+  const reqGroup = {id:id(61), key:"req_grp", label:"Required group", kind:"container", layout:"group", required:true, max_rows:1, group:"req_box"};
+  const reqField = {id:id(62), parent_id:reqGroup.id, key:"owner", label:"Owner", kind:"text", required:true};
+  const cover = {file_id:id(71), version_id:id(81), name:"source-photo.jpg", bytes:1024, detected_type:"image/jpeg", editorial:true, featured_rendition:true, inline_rendition:false};
+
+  const baseGroups = [
+    {key:"main_grp", title:"Sources"},
+    {key:"closed_box", title:"Collapsed sources", collapsed:true},
+    {key:"side_box", title:"Sidebar sources", position:"side"},
+  ];
+  const state = {
+    writes:[], schemaWrites:[], preferenceWrites:[], thumbnails:[], previews:[], media:[cover], publications:[],
+    preferences:{version:0, preferences:{}},
+    schema:{version:1, definition:{...book, site_id:id(9),
+      fields:[srcGroup, srcAddr, srcNote, closedGroup, closedReq, sideGroup, sideInner, sideReq, picGroup, picReq],
+      groups:baseGroups}},
+    article:{content_id:contentID, type_id:book.type_id, type_key:"book", locale:"en", title:"Optional groups", slug:"optional-groups",
+      version:1, draft_revision:1, generation:1, schema_version:1, term_ids:[], featured_image_version_id:null,
+      body:{format:"pressprout.blocks", version:1, blocks:[]}, values:[]},
+  };
+  await desk();
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const context = await browser.newContext({locale:"en-US", viewport:{width:1440, height:1000}});
+    await serve(context, state, {username:"marta", role:"admin", site_id:id(9), user_id:id(8),
+      capabilities:["content","publish","seo","media","menus","taxonomy","discussion","forms","themes","analytics","downloads","users","settings"],
+      public_origin:"https://books.example"});
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const saveDraft = () => page.locator("#publication-box").getByRole("button", {name:"Save draft", exact:true}).click();
+    await page.goto(`${origin}/admin/articles/${contentID}`);
+
+    const sourceBox = page.getByRole("group", {name:"Source", exact:true});
+    const addrInput = sourceBox.getByLabel("Address", {exact:true});
+    const noteInput = sourceBox.getByLabel("Note", {exact:true});
+
+    // 1. Optional group untouched: no required star, saves cleanly with zero values for it.
+    assert.equal(await sourceBox.locator(".ps-cf-required").count(), 0);
+    await page.locator(".ps-article-title textarea").fill("Optional groups v2");
+    await saveDraft();
+    await waitUntil(page, () => state.writes.length === 1);
+    assert.deepEqual(state.writes[0].values, []);
+
+    // 2. Address typed and deleted again: group disappears and saves cleanly.
+    await addrInput.fill("https://example.test");
+    assert.equal(await sourceBox.locator(".ps-cf-required").count(), 1, "star appears once optional group is used");
+    await addrInput.fill("");
+    assert.equal(await sourceBox.locator(".ps-cf-required").count(), 0, "star disappears once group is pruned");
+    await page.locator(".ps-article-title textarea").fill("Optional groups v3");
+    await saveDraft();
+    await waitUntil(page, () => state.writes.length === 2);
+    assert.deepEqual(state.writes[1].values, []);
+
+    // 3. Only optional Note filled: blocks saving and focuses Address.
+    await noteInput.fill("Just a note");
+    assert.equal(await sourceBox.locator(".ps-cf-required").count(), 1);
+    await saveDraft();
+    await page.waitForTimeout(150);
+    assert.equal(state.writes.length, 2, "must not save with required Address missing in used group");
+    assert.equal(await addrInput.evaluate(el => document.activeElement === el), true, "Address should be focused");
+
+    // 4. Fill Address -> saves with the group and both fields.
+    await addrInput.fill("https://example.test/doc");
+    await saveDraft();
+    await waitUntil(page, () => state.writes.length === 3);
+    assert.ok(state.writes[2].values.some(v => v.field_id === srcGroup.id && v.state === "container"));
+    assert.ok(state.writes[2].values.some(v => v.field_id === srcAddr.id && v.text_value === "https://example.test/doc"));
+
+    // 5. Required picture inside unused optional group: chosen -> saves with group; removed -> group gone & saves.
+    const picBox = page.getByRole("group", {name:"Picture group", exact:true});
+    await picBox.getByRole("button", {name:"Choose image", exact:true}).click();
+    const dlg = page.getByRole("dialog", {name:"Photo"});
+    await dlg.getByRole("button", {name:"source-photo.jpg", exact:true}).click();
+    await dlg.getByRole("button", {name:"Use this image", exact:true}).click();
+    await dlg.waitFor({state:"detached"});
+    await saveDraft();
+    await waitUntil(page, () => state.writes.length === 4);
+    assert.ok(state.writes[3].values.some(v => v.field_id === picGroup.id && v.state === "container"));
+    assert.ok(state.writes[3].values.some(v => v.field_id === picReq.id && v.reference_value === cover.version_id));
+    await picBox.getByRole("button", {name:"Remove image", exact:true}).click();
+    await saveDraft();
+    await waitUntil(page, () => state.writes.length === 5);
+    assert.equal(state.writes[4].values.some(v => v.field_id === picGroup.id), false, "emptied picture group must be pruned");
+
+    // 6. Required group untouched still blocks saving as before.
+    state.schema = {version:2, definition:{...book, site_id:id(9), fields:[reqGroup, reqField], groups:[{key:"req_box", title:"Required"}]}};
+    state.article = {...state.article, schema_version:2, values:[]};
+    await page.reload();
+    await page.locator(".ps-article-title textarea").fill("Must block");
+    await saveDraft();
+    await page.waitForTimeout(150);
+    assert.equal(state.writes.length, 5, "required group untouched must still refuse saving");
   } finally {await browser.close();}
 });

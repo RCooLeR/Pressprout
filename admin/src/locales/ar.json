@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "بعد النشر الخاص، عيّن كلمة مرور للمنشور ليتمكن القراء من الوصول إليه.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ما زال عليك مراجعة هذه الأجزاء من المقترح الخارجي: {parts}. لن تتاح هذه التغييرات إذا حفظت الآن. احفظ على أي حال أو ألغِ للعودة إلى المراجعة.",
     "Only translated fields can be submitted. Check custom field JSON entry": "لا يمكن إرسال سوى الحقول المترجمة. تحقق من بيانات JSON للحقل المخصص",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "لن يرى الزوار هذا النص. يحتوي على تنسيق غير مدعوم."
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "تغيّر هذه الحقول الحسابات التي تملك صلاحية SEO فقط.",
     "Suggested snippet from article text": "مقتطف مقترح من نص المقال",
     "Canonical page": "الصفحة الأساسية",
-    "Use this page": "استخدام هذه الصفحة"
+    "Use this page": "استخدام هذه الصفحة",
+    "Use at most {limit} characters.": "استخدم {limit} حرفاً على الأكثر."
   },
   "block-messages": {
     "Add media": "إضافة وسائط",
@@ -1861,7 +1863,16 @@
     "Show more users": "عرض المزيد من المستخدمين",
     "Complete the pending review before changing the owner.": "أكمل المراجعة المعلقة قبل تغيير المالك.",
     "This account already owns the article.": "هذا الحساب يملك المقالة بالفعل.",
-    "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة."
+    "Check that the new owner can edit content in this language.": "تحقق من أن المالك الجديد يمكنه تحرير المحتوى بهذه اللغة.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر نوعاً لعرض مقالاته.",
+    "1 article was already live.": "مقالة واحدة منشورة بالفعل.",
+    "{count} articles were already live.": "{count} مقالات منشورة بالفعل.",
+    "1 article was already live; its unpublished changes are still waiting.": "مقالة واحدة منشورة بالفعل؛ تغييراتها غير المنشورة لا تزال بانتظار النشر.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} مقالات منشورة بالفعل؛ تغييراتها غير المنشورة لا تزال بانتظار النشر.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مقالات منشورة بالفعل ({waiting} منها بتغييرات غير منشورة لا تزال بانتظار النشر).",
+    "Publish unpublished changes": "نشر التغييرات غير المنشورة",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "انشر أيضاً أحدث مسودة للمقالات المنشورة المحددة التي تحتوي على تغييرات غير منشورة.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف نهائي",
@@ -4273,7 +4284,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "استخدم {limit} حرفاً على الأكثر.",
+    "{used} of {limit} characters": "{used} من {limit} حرفاً"
   },
   "features/settings/network": {
     "Network sites": "شبكة مواقع",
@@ -4383,7 +4396,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "إعدادات القراءة",
@@ -7168,7 +7184,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "يستخدم أكثر من نوع محتوى المفتاح “{key}”. اختر النوع الذي تريد إنشاءه."
   },
   "writing-guide-messages": {
     "Writing guides": "كتابة الإرشادات",

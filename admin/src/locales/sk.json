@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "Po súkromnom publikovaní nastavte heslo publikácie, aby k nej mali čitatelia prístup.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "V externom návrhu zostáva skontrolovať: {parts}. Po uložení už tieto zmeny nebudú dostupné. Napriek tomu uložte alebo akciu zrušte a vráťte sa ku kontrole.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Odoslať možno iba prekladané polia. Skontrolujte položku JSON vlastných polí",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tu sa zobrazujú iba prekladané polia. Skopírované polia možno upraviť po vytvorení. Zdieľané polia používajú zdrojové vydanie. Vylúčené polia sa vynechajú."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tu sa zobrazujú iba prekladané polia. Skopírované polia možno upraviť po vytvorení. Zdieľané polia používajú zdrojové vydanie. Vylúčené polia sa vynechajú.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Návštevníci tento text neuvidia. Obsahuje formátovanie, ktoré nie je podporované."
   },
   "article-module-actions": {
     "Module actions": "Modulové akcie",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "Tieto polia menia len účty s oprávnením SEO.",
     "Suggested snippet from article text": "Navrhovaný úryvok z textu článku",
     "Canonical page": "Kanonická stránka",
-    "Use this page": "Použiť túto stránku"
+    "Use this page": "Použiť túto stránku",
+    "Use at most {limit} characters.": "Použite najviac {limit} znakov."
   },
   "block-messages": {
     "Add media": "Pridať médiá",
@@ -1851,7 +1853,16 @@
     "Show more users": "Zobraziť ďalších používateľov",
     "Complete the pending review before changing the owner.": "Pred zmenou vlastníka dokončite čakajúcu kontrolu.",
     "This account already owns the article.": "Tento účet už článok vlastní.",
-    "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku."
+    "Check that the new owner can edit content in this language.": "Overte, či nový vlastník môže upravovať obsah v tomto jazyku.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Viac typov obsahu používa „{key}“. Vyberte typ na zobrazenie jeho článkov.",
+    "1 article was already live.": "1 článok už bol zverejnený.",
+    "{count} articles were already live.": "{count} článkov už bolo zverejnených.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 článok už bol zverejnený; jeho nezverejnené zmeny stále čakajú.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} článkov už bolo zverejnených; ich nezverejnené zmeny stále čakajú.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} článkov už bolo zverejnených ({waiting} s nezverejnenými zmenami stále čaká).",
+    "Publish unpublished changes": "Zverejniť nezverejnené zmeny",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Zverejniť aj najnovší koncept vybraných zverejnených článkov s nezverejnenými zmenami.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Natrvalo odstrániť",
@@ -4253,7 +4264,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Použite najviac {limit} znakov.",
+    "{used} of {limit} characters": "{used} z {limit} znakov"
   },
   "features/settings/network": {
     "Network sites": "Sieťové stránky",
@@ -4363,7 +4376,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Čítanie nastavení",
@@ -7136,7 +7152,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Viac typov obsahu používa „{key}“. Vyberte, ktorý typ chcete vytvoriť."
   },
   "writing-guide-messages": {
     "Writing guides": "Písanie sprievodcov",

@@ -5,7 +5,7 @@ import type {ContentType, SiteLanguages, TypeSettings} from "../../api";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {deskHref} from "../../desk/router";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {readTypeSettings, saveTypeSettings} from "../types/types-api";
 import type {TypeSettingsStatus} from "../types/types-api";
 import {cleanPermalinkSettings, exampleLanguages, permalinkProblem, validArchiveSlug} from "./permalinks";
@@ -46,7 +46,7 @@ export function PermalinksScreen({types, reloadTypes, onDirty, onBusy, languages
   const t = useMessages(permalinksMessages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
-  const listed = types.filter(type => type.key !== reusableSectionType);
+  const listed = types.filter(type => !isReusableSectionType(type));
   const ids = listed.map(type => type.type_id).join(",");
   const [saved, setSaved] = useState<Record<string, TypeSettingsStatus>>({});
   const [drafts, setDrafts] = useState<Record<string, TypeSettings>>({});

@@ -139,3 +139,132 @@ test("image, file and gallery fields use the media picker", {timeout:60_000}, as
     await browser.close();
   }
 });
+
+test("first media pick, list clear, or repeater row inside an unused group creates its enclosing groups", {timeout:60_000}, async () => {
+  const reqGroup = {id:id(30), key:"req_img", label:"Required image group", kind:"container", layout:"group", required:true, max_rows:1};
+  const reqPic = {id:id(31), parent_id:reqGroup.id, key:"pic", label:"Hero photo", kind:"reference", reference_editor:"image", reference_list:true, max_rows:1};
+  const optGroup = {id:id(32), key:"opt_img", label:"Optional image group", kind:"container", layout:"group", max_rows:1};
+  const optPic = {id:id(33), parent_id:optGroup.id, key:"pic", label:"Side photo", kind:"reference", reference_editor:"image", reference_list:true, max_rows:1};
+  const galGroup = {id:id(34), key:"gal_group", label:"Gallery group", kind:"container", layout:"group", max_rows:1};
+  const galList = {id:id(35), parent_id:galGroup.id, key:"gallery", label:"Album", kind:"reference", reference_editor:"image", reference_list:true, max_rows:3};
+  const repGroup = {id:id(36), key:"rep_group", label:"Repeater group", kind:"container", layout:"group", max_rows:1};
+  const rep = {id:id(37), parent_id:repGroup.id, key:"items", label:"Items", kind:"container", layout:"repeater"};
+  const repText = {id:id(38), parent_id:rep.id, key:"caption", label:"Caption", kind:"text"};
+  const outerGroup = {id:id(39), key:"outer", label:"Outer group", kind:"container", layout:"group", max_rows:1};
+  const innerGroup = {id:id(40), parent_id:outerGroup.id, key:"inner", label:"Inner group", kind:"container", layout:"group", max_rows:1};
+  const nestedPic = {id:id(41), parent_id:innerGroup.id, key:"pic", label:"Nested photo", kind:"reference", reference_editor:"image", reference_list:true, max_rows:1};
+  const blocks = {id:id(42), key:"blocks", label:"Blocks", kind:"container", layout:"blocks", one_layout:true};
+  const cardLayout = {id:id(43), parent_id:blocks.id, key:"card", label:"Card", kind:"container", layout:"card"};
+  const cardGroup = {id:id(44), parent_id:cardLayout.id, key:"media", label:"Card media", kind:"container", layout:"group", max_rows:1};
+  const cardPic = {id:id(45), parent_id:cardGroup.id, key:"pic", label:"Card photo", kind:"reference", reference_editor:"image", reference_list:true, max_rows:1};
+
+  const fields = [reqGroup, reqPic, optGroup, optPic, galGroup, galList, repGroup, rep, repText, outerGroup, innerGroup, nestedPic, blocks, cardLayout, cardGroup, cardPic];
+  const {outputFiles} = await build({stdin:{contents:`import {useState} from "react";
+      import {createRoot} from "react-dom/client";
+      import {DeskLanguageProvider} from "./src/desk-language";
+      import {FieldsEditor} from "./src/fields";
+      const session = {username:"editor", role:"editor", public_origin:"https://public.example", capabilities:["content"]};
+      const fields = ${JSON.stringify(fields)};
+      function Fixture() {
+        const [values, setValues] = useState("[]");
+        return <form className="ps-admin" onSubmit={event => event.preventDefault()}>
+          <FieldsEditor fields={fields} referenceScope="fixture" document={values} locale="en" disabled={false} update={setValues} session={session}/>
+          <output data-testid="wire">{values}</output>
+        </form>;
+      }
+      createRoot(document.getElementById("fixture")).render(<DeskLanguageProvider><Fixture/></DeskLanguageProvider>);`,
+    loader:"tsx", resolveDir:fileURLToPath(new URL("..", import.meta.url))}, bundle:true, platform:"browser", format:"esm", write:false, jsx:"automatic"});
+
+  const origin = "http://fields.localhost";
+  const browser = await chromium.launch({channel:process.env.PRESSPROUT_BROWSER_CHANNEL ?? "chrome"});
+  try {
+    const page = await browser.newPage({locale:"en-US"});
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(origin + "/**", route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/") return route.fulfill({contentType:"text/html", body:'<!doctype html><div id="fixture"></div><script type="module" src="/bundle.js"></script>'});
+      if (url.pathname === "/bundle.js") return route.fulfill({contentType:"application/javascript", body:outputFiles[0].text});
+      if (url.pathname === "/api/v1/media/selections/summaries") {
+        const ids = url.searchParams.get("ids").split(",");
+        return route.fulfill({json:{items:library.filter(item => ids.includes(item.version_id))}});
+      }
+      if (url.pathname === "/api/v1/media/selections") {
+        return route.fulfill({json:{items:library.filter(item => item.detected_type.startsWith("image/"))}});
+      }
+      if (/\/texts$/.test(url.pathname)) return route.fulfill({json:{locale:"en", alt:"", caption:"", revision:1}});
+      return route.fulfill({status:404, json:{detail:"Not found"}});
+    });
+    await page.goto(origin);
+    const wire = async () => JSON.parse(await page.getByTestId("wire").textContent());
+    const button = (scope, name) => scope.getByRole("button", {name, exact:true});
+    const assertParentsValid = async label => {
+      const vals = await wire();
+      const ids = new Set(vals.map(v => v.value_id));
+      for (const v of vals) {
+        if (v.parent_value_id) assert.ok(ids.has(v.parent_value_id), `${label}: missing parent ${v.parent_value_id} for ${v.field_id}`);
+      }
+      return vals;
+    };
+
+    const pickSingleImage = async (groupName, fieldLabel, fileName) => {
+      const group = page.getByRole("group", {name:groupName, exact:true});
+      await button(group, "Choose image").click();
+      const dialog = page.getByRole("dialog", {name:fieldLabel});
+      await button(dialog, fileName).click();
+      await button(dialog, "Use this image").click();
+      await dialog.waitFor({state:"detached"});
+    };
+
+    // 1. Required group: single-image reference list creates group + image.
+    await pickSingleImage("Required image group", "Hero photo", "reading-room.png");
+    let vals = await assertParentsValid("required group");
+    assert.ok(vals.some(v => v.field_id === reqGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === reqPic.id && v.reference_value === id(1)));
+
+    // 2. Optional group: single-image reference list creates group + image.
+    await pickSingleImage("Optional image group", "Side photo", "east-wing.png");
+    vals = await assertParentsValid("optional group");
+    assert.ok(vals.some(v => v.field_id === optGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === optPic.id && v.reference_value === id(2)));
+
+    // 3. Gallery of three in unused group: creates group + image.
+    const galBox = page.getByRole("group", {name:"Gallery group", exact:true});
+    await button(galBox, "Add image to Album").click();
+    const galDialog = page.getByRole("dialog", {name:"Add image to Album"});
+    await button(galDialog, "garden.png").click();
+    await button(galDialog, "Add to gallery").click();
+    await galDialog.waitFor({state:"detached"});
+    vals = await assertParentsValid("gallery group");
+    assert.ok(vals.some(v => v.field_id === galGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === galList.id && v.reference_value === id(3)));
+
+    // 4. Repeater row inside unused group: creates group + repeater row.
+    const repBox = page.getByRole("group", {name:"Repeater group", exact:true});
+    await button(repBox, "Add Items row").click();
+    vals = await assertParentsValid("repeater group");
+    assert.ok(vals.some(v => v.field_id === repGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === rep.id && v.state === "container"));
+
+    // 5. Group inside a group: creates outer group + inner group + image.
+    await pickSingleImage("Inner group", "Nested photo", "trail.png");
+    vals = await assertParentsValid("nested group");
+    assert.ok(vals.some(v => v.field_id === outerGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === innerGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === nestedPic.id && v.reference_value === id(5)));
+
+    // 6. Group inside a flexible block: creates block row + layout + group + image.
+    const blocksBox = page.getByRole("group", {name:"Blocks", exact:true});
+    await button(blocksBox, "Add Blocks module").click();
+    await button(page.getByRole("dialog"), "Card").click();
+    await pickSingleImage("Card media", "Card photo", "reading-room.png");
+    vals = await assertParentsValid("group inside block");
+    assert.ok(vals.some(v => v.field_id === cardGroup.id && v.state === "container"));
+    assert.ok(vals.some(v => v.field_id === cardPic.id && v.reference_value === id(1)));
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

@@ -4,7 +4,7 @@ import {api, type ContentType} from "../../api";
 import {DeskIcon} from "../../desk-icons";
 import {useDeskLanguage, useMessages} from "../../desk-language";
 import {deskHref} from "../../desk/router";
-import {reusableSectionType} from "../../sections";
+import {isReusableSectionType} from "../../sections";
 import {toolsMessages} from "./tools-messages";
 
 // Tools › Export: the downloads the site already offers, in one place: the WordPress (WXR) export,
@@ -48,7 +48,7 @@ export function ExportScreen({types, canEdit}: {types: readonly ContentType[]; c
           </select>
           <select className="form-select" aria-label={t("Content types to export")} value={wxrType} onChange={event => setWXRType(event.target.value)}>
             <option value="">{t("All content types")}</option>
-            {sorted.filter(type => type.key !== reusableSectionType).map(type =>
+            {sorted.filter(type => !isReusableSectionType(type)).map(type =>
               <option key={type.type_id} value={type.type_id}>{typeLabel(type)}</option>)}
           </select>
           <p>{t("Only public inline images are included. Keep the source site available while importing attachments. Use content packages to transfer fields between Pressprout sites.")}</p>

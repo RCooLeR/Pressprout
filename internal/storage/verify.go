@@ -55,6 +55,8 @@ func (s *Store) VerifyContentSelections(ctx context.Context) error {
 		{`SELECT EXISTS(SELECT 1 FROM routes r WHERE r.kind='canonical' AND NOT EXISTS
 			(SELECT 1 FROM published_items p WHERE p.site_id=r.site_id AND p.host_id=r.host_id
 			AND p.canonical_path=r.normalized_path AND p.content_id=r.content_id))`, "orphaned canonical route"},
+		{`SELECT EXISTS(SELECT 1 FROM retained_article_routes r JOIN published_items p
+			ON p.site_id=r.site_id AND p.content_id=r.content_id)`, "retained routes left on published item"},
 		// An old submission has no recorded locale. Its explicitly chosen
 		// draft still belongs to the original site and type.
 		{`SELECT EXISTS(SELECT 1 FROM form_submissions f LEFT JOIN content_items c ON c.content_id=f.promoted_content_id

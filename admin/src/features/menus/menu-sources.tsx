@@ -111,10 +111,10 @@ function ArticleSource({type, locale, disabled, capacity, onAdd}: {type: Content
     const request = new AbortController();
     setProblem("");
     setResult(undefined);
-    loadArticles(type.key, locale, order, page, search, request.signal).then(setResult,
+    loadArticles(type.type_id, locale, order, page, search, request.signal).then(setResult,
       error => { if (!request.signal.aborted) setProblem(errorText(error)); });
     return () => request.abort();
-  }, [type.key, locale, order, page, search, attempt]);
+  }, [type.type_id, locale, order, page, search, attempt]);
   const pages = result?.maxPage ?? (result ? Math.max(1, Math.ceil(result.total / result.perPage)) : 1);
   const untitled = t("(no title)");
   const choices = (result?.items ?? []).map(article => ({id: article.content_id, label: article.title || untitled,

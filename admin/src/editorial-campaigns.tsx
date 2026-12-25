@@ -215,7 +215,7 @@ function CampaignProposal({cancel, saved}: {cancel: () => void; saved: (result: 
     try {
       const article = await api<CampaignArticle>(`${endpoint}/article/${id}`);
       setRows(previous => [...previous, {article, action:article.published_revision ? "replace" : "publish", revision:article.draft_revision,
-        path:article.path ?? `/${article.locale}/`, visibility:article.visibility ?? "public", due:"", occurrence:"", end:"", endOccurrence:""}]);
+        path:article.path ?? (article.last_path && !article.last_path_taken ? article.last_path : `/${article.locale}/`), visibility:article.visibility ?? "public", due:"", occurrence:"", end:"", endOccurrence:""}]);
     } catch (error) { setProblem(errorText(error)); }
     finally { setBusy(false); }
   };

@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Dopo la pubblicazione privata, imposta una password di pubblicazione per consentire l’accesso ai lettori.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Parti della proposta esterna ancora da esaminare: {parts}. Se salvi ora, perderai queste modifiche. Salva comunque o annulla per tornare alla revisione.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Puoi inviare solo campi tradotti. Controlla la voce JSON del campo personalizzato",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Qui compaiono solo i campi tradotti. Puoi modificare i campi copiati dopo la creazione. I campi condivisi usano l’edizione di origine. I campi esclusi vengono omessi."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Qui compaiono solo i campi tradotti. Puoi modificare i campi copiati dopo la creazione. I campi condivisi usano l’edizione di origine. I campi esclusi vengono omessi.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "I visitatori non vedranno questo testo. Contiene formattazione non supportata."
   },
   "article-module-actions": {
     "Module actions": "Modulo di azione",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Solo gli account con la capacità SEO modificano questi campi.",
     "Suggested snippet from article text": "Estratto suggerito dal testo dell’articolo",
     "Canonical page": "Pagina canonica",
-    "Use this page": "Usa questa pagina"
+    "Use this page": "Usa questa pagina",
+    "Use at most {limit} characters.": "Usa al massimo {limit} caratteri."
   },
   "block-messages": {
     "Add media": "Aggiungi media",
@@ -1770,7 +1772,16 @@
     "Show more users": "Mostra altri utenti",
     "Complete the pending review before changing the owner.": "Completa la revisione in sospeso prima di cambiare proprietario.",
     "This account already owns the article.": "Questo account è già proprietario dell’articolo.",
-    "Check that the new owner can edit content in this language.": "Verifica che il nuovo proprietario possa modificare i contenuti in questa lingua."
+    "Check that the new owner can edit content in this language.": "Verifica che il nuovo proprietario possa modificare i contenuti in questa lingua.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Più di un tipo di contenuto usa “{key}”. Scegli un tipo per visualizzare i suoi articoli.",
+    "1 article was already live.": "1 articolo era già pubblicato.",
+    "{count} articles were already live.": "{count} articoli erano già pubblicati.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 articolo era già pubblicato; le sue modifiche non pubblicate sono ancora in attesa.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} articoli erano già pubblicati; le loro modifiche non pubblicate sono ancora in attesa.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} articoli erano già pubblicati ({waiting} con modifiche non pubblicate ancora in attesa).",
+    "Publish unpublished changes": "Pubblica le modifiche non pubblicate",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Pubblica anche l'ultima bozza degli articoli pubblicati selezionati che hanno modifiche non pubblicate.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Elimina definitivamente",
@@ -4167,7 +4178,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Usa al massimo {limit} caratteri.",
+    "{used} of {limit} characters": "{used} di {limit} caratteri"
   },
   "features/settings/network": {
     "Network sites": "siti di rete",
@@ -4277,7 +4290,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Settings di lettura",
@@ -7044,7 +7060,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Più di un tipo di contenuto usa “{key}”. Scegli quale tipo creare."
   },
   "writing-guide-messages": {
     "Writing guides": "Scrivere guide",

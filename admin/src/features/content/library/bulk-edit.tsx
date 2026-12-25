@@ -5,7 +5,8 @@ import {TaxonomySelector} from "../../../taxonomy";
 import {useMessages} from "../../../desk-language";
 import {defaultPathTemplate} from "../../settings/permalinks";
 import {skippedMessage} from "./library-actions";
-import type {StatusTarget} from "./library-actions";
+import type {StatusOptions, StatusTarget} from "./library-actions";
+import {hasUnpublishedChanges} from "./library-api";
 import type {LibraryItem} from "./library-api";
 import {articleTitle} from "./library-columns";
 import {libraryMessages} from "./library-messages";
@@ -18,17 +19,19 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
   busy: boolean;
   onRemove: (id: string) => void;
   onCancel: () => void;
-  onApply: (target: StatusTarget) => void;
+  onApply: (target: StatusTarget, options?: StatusOptions) => void;
 }) {
   const t = useMessages(libraryMessages);
   const legend = useId();
   const statusField = useRef<HTMLSelectElement>(null);
   const [target, setTarget] = useState<StatusTarget | "">("");
+  const [publishUnpublished, setPublishUnpublished] = useState(false);
 
   const [tag, setTag] = useState("");
   const locale = items[0].locale;
   const sameLanguage = items.every(item => item.locale === locale);
   const ready = action === "edit" ? !!target : sameLanguage && !!tag;
+  const offerPublishUnpublished = (target === "published" || target === "private") && items.some(hasUnpublishedChanges);
 
   useEffect(() => { statusField.current?.focus(); }, []);
 
@@ -39,7 +42,7 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
     event.preventDefault();
     if (!ready || !items.length || busy) return;
     if (action !== "edit") onTag(tag);
-    else if (target) onApply(target);
+    else if (target) onApply(target, {publishUnpublished: offerPublishUnpublished && publishUnpublished});
   };
   const keyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape" && !busy) {
@@ -61,6 +64,8 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
             </button>
             <span lang={item.title ? item.locale : undefined}>{articleTitle(item, t)}</span>
             {target === "private" && item.scheduled_at && <small>{t(skippedMessage)}</small>}
+            {(target === "published" || target === "private") && !item.published_revision && item.last_path && item.last_path_taken &&
+              <small>{t("Its previous address {path} is now used by another page. Open Edit to choose a new path.", {path: item.last_path})}</small>}
           </li>)}
         </ul>
         <div className="ps-bulk-edit-fields">
@@ -75,6 +80,13 @@ export function BulkEdit({action, onTag, items, types, busy, onRemove, onCancel,
               <option value="draft">{t("Draft")}</option>
             </select>
           </label>
+          {offerPublishUnpublished && <div className="ps-quick-check">
+            <input id={`${legend}-publish-unpublished`} type="checkbox" checked={publishUnpublished}
+              aria-describedby={`${legend}-publish-unpublished-help`}
+              onChange={event => setPublishUnpublished(event.target.checked)}/>
+            <span><label htmlFor={`${legend}-publish-unpublished`}>{t("Publish unpublished changes")}</label>
+              <small id={`${legend}-publish-unpublished-help`} className="ps-muted">{t("Also publish the latest draft of selected live articles that have unpublished changes.")}</small></span>
+          </div>}
           <p className="ps-muted">{t("Published and Private publish the latest draft of articles that are not live, at {path} the first time; live articles change only their visibility. Draft withdraws each publication and cancels pending schedules.",
             {path: templates.join(", ")})}</p></>}
           <div className="ps-quick-actions">

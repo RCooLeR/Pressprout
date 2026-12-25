@@ -252,6 +252,31 @@ func TestContentCollectionsHTTPMCPContract(t *testing.T) {
 	if page.Total != 0 || len(page.Items) != 0 {
 		t.Fatal("request locale widened key scope")
 	}
+	// Two types sharing the "post" key: type_id disambiguates list, search, library and filters while type_key keeps matching both.
+	typeC := uuid.New()
+	must(s.ProvisionType(ctx, storage.TypeDefinition{SiteID: site, TypeID: typeC, Namespace: "gamma", Key: "post", Label: "Custom Post"}))
+	customPost := makeDraft(typeC, actor, "en", "Garden duplicate key")
+	rawByID := compare("/api/v1/content", "locale=en&type_id="+typeC.String()+"&q=Garden", "listArticles", map[string]any{"locale": "en", "type_id": typeC.String(), "q": "Garden"})
+	var idKeyset contentservice.KeysetPage
+	must(json.Unmarshal(rawByID, &idKeyset))
+	if len(idKeyset.Items) != 1 || idKeyset.Items[0].ContentID != customPost.ContentID {
+		t.Fatalf("type_id keyset search returned %+v", idKeyset.Items)
+	}
+	rawLibByID := compare("/api/v1/content", "page=1&per_page=10&locale=en&type_id="+typeA.String(), "listArticles", map[string]any{"page": 1, "per_page": 10, "locale": "en", "type_id": typeA.String()})
+	must(json.Unmarshal(rawLibByID, &page))
+	if page.Total != 3 {
+		t.Fatalf("type_id library page returned %d items, want 3", page.Total)
+	}
+	rawKeyAll := compare("/api/v1/content", "page=1&per_page=10&locale=en&type_key=post", "listArticles", map[string]any{"page": 1, "per_page": 10, "locale": "en", "type_key": "post"})
+	must(json.Unmarshal(rawKeyAll, &page))
+	if page.Total != 4 {
+		t.Fatalf("type_key library page stopped matching both namespaces: %d", page.Total)
+	}
+	rawFiltersByID := compare("/api/v1/content/filters", "locale=en&type_id="+typeC.String(), "listArticleFilters", map[string]any{"locale": "en", "type_id": typeC.String()})
+	must(json.Unmarshal(rawFiltersByID, &counts))
+	if counts.Counts.All != 1 || counts.Counts.Drafts != 1 || counts.Counts.Trash == nil || *counts.Counts.Trash != 0 {
+		t.Fatalf("type_id filter counts changed: %+v", counts.Counts)
+	}
 	for rawQuery, kind := range map[string]string{"page=0": "page", "page=1&limit=1": "query", "after=bad": "cursor", "limit=0": "limit", "q=%25": "search-query"} {
 		for _, reply := range []*httptest.ResponseRecorder{desk("GET", "/api/v1/content?"+rawQuery, session.Token, "", nil, map[string]int{"page": 400, "query": 400, "cursor": 400, "limit": 400, "search-query": 422}[kind]), key("GET", "/api/v1/content?"+rawQuery, "", nil, map[string]int{"page": 400, "query": 400, "cursor": 400, "limit": 400, "search-query": 422}[kind])} {
 			var body struct{ Type string }

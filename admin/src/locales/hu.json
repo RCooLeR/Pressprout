@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Privát közzététel után állítson be jelszót, hogy az olvasók hozzáférjenek a cikkhez.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "A külső javaslatból még ellenőrizendő: {parts}. Mentés után ezek a módosítások már nem érhetők el. Mentse így is, vagy szakítsa meg a mentést az ellenőrzés folytatásához.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Csak fordítandó mezők küldhetők be. Ellenőrizze az egyéni mezők JSON-bejegyzését",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Csak a fordítandó mezők láthatók. A másolt mezők létrehozás után szerkeszthetők. A megosztott mezők a forráskiadást használják. A kizárt mezők kimaradnak."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Csak a fordítandó mezők láthatók. A másolt mezők létrehozás után szerkeszthetők. A megosztott mezők a forráskiadást használják. A kizárt mezők kimaradnak.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "A látogatók nem fogják látni ezt a szöveget. Nem támogatott formázást tartalmaz."
   },
   "article-module-actions": {
     "Module actions": "Modulok tevékenységek",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Ezeket a mezőket csak SEO-jogosultsággal rendelkező fiókok módosítják.",
     "Suggested snippet from article text": "Javasolt részlet a cikk szövegéből",
     "Canonical page": "Kanonikus oldal",
-    "Use this page": "Ennek az oldalnak a használata"
+    "Use this page": "Ennek az oldalnak a használata",
+    "Use at most {limit} characters.": "Legfeljebb {limit} karaktert használjon."
   },
   "block-messages": {
     "Add media": "Média hozzáadása",
@@ -1765,7 +1767,16 @@
     "Show more users": "További felhasználók megjelenítése",
     "Complete the pending review before changing the owner.": "A tulajdonosváltás előtt fejezze be a függőben lévő ellenőrzést.",
     "This account already owns the article.": "Már ez a fiók a cikk tulajdonosa.",
-    "Check that the new owner can edit content in this language.": "Ellenőrizze, hogy az új tulajdonos szerkeszthet-e tartalmat ezen a nyelven."
+    "Check that the new owner can edit content in this language.": "Ellenőrizze, hogy az új tulajdonos szerkeszthet-e tartalmat ezen a nyelven.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válasszon egy típust a cikkei megtekintéséhez.",
+    "1 article was already live.": "1 cikk már közzé volt téve.",
+    "{count} articles were already live.": "{count} cikk már közzé volt téve.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 cikk már közzé volt téve; a közzé nem tett módosításai továbbra is várakoznak.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} cikk már közzé volt téve; a közzé nem tett módosításaik továbbra is várakoznak.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} cikk már közzé volt téve ({waiting} közzé nem tett módosításokkal továbbra is várakozik).",
+    "Publish unpublished changes": "Közzé nem tett módosítások közzététele",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Tegye közzé a kiválasztott, közzé nem tett módosításokat tartalmazó közzétett cikkek legújabb piszkozatát is.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Végleges törlés",
@@ -4157,7 +4168,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Legfeljebb {limit} karaktert használjon.",
+    "{used} of {limit} characters": "{used} / {limit} karakter"
   },
   "features/settings/network": {
     "Network sites": "Hálózati weboldalak",
@@ -4267,7 +4280,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "Olvasási beállítások",
@@ -7028,7 +7044,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Több tartalomtípus használja a(z) „{key}” kulcsot. Válassza ki, melyik típust hozza létre."
   },
   "writing-guide-messages": {
     "Writing guides": "Írja útmutatók",

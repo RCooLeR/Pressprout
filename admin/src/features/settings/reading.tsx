@@ -138,7 +138,7 @@ function canonicalTag(raw: string) {
   catch { return ""; }
 }
 
-export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void}) {
+export function Reading({onDirty,onBusy,refreshSession}: {onDirty:(value:boolean)=>void; onBusy:(value:boolean)=>void; refreshSession?: () => Promise<void>}) {
   const t = useMessages(messages);
   const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
@@ -212,6 +212,7 @@ export function Reading({onDirty,onBusy}: {onDirty:(value:boolean)=>void; onBusy
       setSaved(receipt);
       setDraft(toDraft(receipt));
       setNotice("Reading settings saved.");
+      await refreshSession?.().catch(() => {});
     } catch (error) {
       if (error instanceof APIError && (error.status === 409 || error.status === 412)) setConflict(true);
       else setNotice("Could not save reading settings. Check that each chosen page is still public.");

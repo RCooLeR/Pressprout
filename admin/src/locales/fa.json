@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "پس از انتشار خصوصی، برای دسترسی خوانندگان گذرواژهٔ انتشار تعیین کنید.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "این بخش‌های پیشنهاد خارجی هنوز به بررسی نیاز دارند: {parts}. اگر اکنون ذخیره کنید، دیگر به این تغییرات دسترسی نخواهید داشت. در هر صورت ذخیره کنید یا برای بازگشت به بررسی، لغو کنید.",
     "Only translated fields can be submitted. Check custom field JSON entry": "فقط فیلدهای ترجمه‌شده را می‌توان ارسال کرد. ورودی JSON فیلد سفارشی را بررسی کنید",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "بازدیدکنندگان این متن را نخواهند دید. این متن شامل قالب‌بندی است که پشتیبانی نمی‌شود."
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "فقط حساب‌هایی که توانایی SEO دارند این فیلدها را تغییر می‌دهند.",
     "Suggested snippet from article text": "گزیدهٔ پیشنهادی از متن مقاله",
     "Canonical page": "صفحهٔ اصلی مرجع",
-    "Use this page": "استفاده از این صفحه"
+    "Use this page": "استفاده از این صفحه",
+    "Use at most {limit} characters.": "حداکثر از {limit} نویسه استفاده کنید."
   },
   "block-messages": {
     "Add media": "افزودن رسانه",
@@ -1841,7 +1843,16 @@
     "Show more users": "نمایش کاربران بیشتر",
     "Complete the pending review before changing the owner.": "پیش از تغییر مالک، بازبینی معلق را کامل کنید.",
     "This account already owns the article.": "این حساب از قبل مالک مقاله است.",
-    "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند."
+    "Check that the new owner can edit content in this language.": "بررسی کنید که مالک جدید بتواند محتوا را به این زبان ویرایش کند.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. برای مشاهده مطالب آن، یک نوع انتخاب کنید.",
+    "1 article was already live.": "۱ مطلب از قبل منتشر شده بود.",
+    "{count} articles were already live.": "{count} مطلب از قبل منتشر شده بودند.",
+    "1 article was already live; its unpublished changes are still waiting.": "۱ مطلب از قبل منتشر شده بود؛ تغییرات منتشرنشده آن همچنان در انتظار است.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} مطلب از قبل منتشر شده بودند؛ تغییرات منتشرنشده آن‌ها همچنان در انتظار است.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} مطلب از قبل منتشر شده بودند ({waiting} مورد با تغییرات منتشرنشده همچنان در انتظار است).",
+    "Publish unpublished changes": "انتشار تغییرات منتشرنشده",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "جدیدترین پیش‌نویس مطالب منتشرشده انتخاب‌شده را که تغییرات منتشرنشده دارند نیز منتشر کنید.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "حذف دائمی",
@@ -4233,7 +4244,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "حداکثر از {limit} نویسه استفاده کنید.",
+    "{used} of {limit} characters": "{used} از {limit} نویسه"
   },
   "features/settings/network": {
     "Network sites": "شبکه های سایت",
@@ -4343,7 +4356,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "تنظیمات خواندن",
@@ -7104,7 +7120,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "بیش از یک نوع محتوا از «{key}» استفاده می‌کند. انتخاب کنید کدام نوع ایجاد شود."
   },
   "writing-guide-messages": {
     "Writing guides": "نوشته های راهنما",

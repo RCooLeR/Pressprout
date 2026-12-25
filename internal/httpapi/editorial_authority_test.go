@@ -319,4 +319,60 @@ func TestEditorialAuthorityHTTPContract(t *testing.T) {
 			t.Fatalf("unexpected remove receipt: %+v", remReceipt)
 		}
 	})
+
+	t.Run("HiddenRichTextFieldNotice", func(t *testing.T) {
+		richAdmin, richCookie, _ := login("authority-http-rich-admin", access.Admin, "")
+		richType := uuid.New()
+		fPublic, fPrivate, fEmpty := uuid.New(), uuid.New(), uuid.New()
+		must(store.ProvisionType(ctx, storage.TypeDefinition{
+			SiteID: site, TypeID: richType, Namespace: "authority", Key: "richnotice", Label: "Rich Notice",
+			Fields: []storage.FieldDefinition{
+				{ID: fPublic, Key: "intro", Label: "Introduction", Kind: "text", TextEditor: "html_source", Public: true},
+				{ID: fPrivate, Key: "secret_html", Label: "Secret HTML", Kind: "text", TextEditor: "html_source", Public: false},
+				{ID: fEmpty, Key: "empty_html", Label: "Empty HTML", Kind: "text", TextEditor: "html_source", Public: true},
+			},
+		}))
+		pubValID, privValID, emptyValID := uuid.New(), uuid.New(), uuid.New()
+		hiddenHTML, privHTML, emptyHTML := `<p class="unsupported">Hidden</p>`, `<p class="unsupported">Private</p>`, "   "
+		doc, err := store.CreateDraft(ctx, storage.CreateDraftInput{
+			SiteID: site, TypeID: richType, OwnerID: richAdmin, EditorID: richAdmin,
+			Locale: "en", Title: "Rich notice", Slug: "rich-notice", Body: []byte(`[]`),
+			Values: []storage.FieldValue{
+				{ID: pubValID, FieldID: fPublic, Ordinal: 0, State: "scalar", Kind: "text", Text: &hiddenHTML},
+				{ID: privValID, FieldID: fPrivate, Ordinal: 1, State: "scalar", Kind: "text", Text: &privHTML},
+				{ID: emptyValID, FieldID: fEmpty, Ordinal: 2, State: "scalar", Kind: "text", Text: &emptyHTML},
+			},
+		})
+		must(err)
+		docPath := "/api/v1/content/" + doc.ContentID.String()
+
+		// Reading reports only the hidden public rich field (not private, not empty).
+		readResp := request("GET", docPath, richCookie, "", nil, 200)
+		var loaded struct {
+			HiddenRichTextFields []struct {
+				ValueID  uuid.UUID `json:"value_id"`
+				FieldKey string    `json:"field_key"`
+			} `json:"hidden_rich_text_fields"`
+		}
+		must(json.Unmarshal(readResp.Body.Bytes(), &loaded))
+		if len(loaded.HiddenRichTextFields) != 1 || loaded.HiddenRichTextFields[0].ValueID != pubValID || loaded.HiddenRichTextFields[0].FieldKey != "intro" {
+			t.Fatalf("unexpected hidden_rich_text_fields on GET: %+v", loaded.HiddenRichTextFields)
+		}
+
+		// Saving with a valid heading id clears hidden_rich_text_fields.
+		fixedHTML := `<h3 id="details">Details</h3><p>Visible</p>`
+		saveResp := request("PUT", docPath, richCookie, versionTag(1), map[string]any{
+			"title": "Rich notice", "slug": "rich-notice", "body": json.RawMessage(`[]`),
+			"values": []storage.FieldValue{
+				{ID: pubValID, FieldID: fPublic, Ordinal: 0, State: "scalar", Kind: "text", Text: &fixedHTML},
+				{ID: privValID, FieldID: fPrivate, Ordinal: 1, State: "scalar", Kind: "text", Text: &privHTML},
+				{ID: emptyValID, FieldID: fEmpty, Ordinal: 2, State: "scalar", Kind: "text", Text: &emptyHTML},
+			},
+		}, 200)
+		loaded.HiddenRichTextFields = nil
+		must(json.Unmarshal(saveResp.Body.Bytes(), &loaded))
+		if len(loaded.HiddenRichTextFields) != 0 {
+			t.Fatalf("expected no hidden_rich_text_fields after valid heading id, got %+v", loaded.HiddenRichTextFields)
+		}
+	})
 }

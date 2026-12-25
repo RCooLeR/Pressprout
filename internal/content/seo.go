@@ -107,7 +107,7 @@ func parseSEO(raw json.RawMessage) (SEO, error) {
 	} {
 		if value, found := fields[field.key]; found {
 			if !seoText(value, field.value, field.limit) {
-				invalid(field.key, fmt.Sprintf("plain text up to %d UTF-8 bytes", field.limit))
+				invalid(field.key, fmt.Sprintf("plain text up to %d characters", field.limit))
 			}
 			delete(fields, field.key)
 		}
@@ -165,10 +165,15 @@ func parseSEO(raw json.RawMessage) (SEO, error) {
 func seoText(raw json.RawMessage, dst *string, limit int) bool {
 	raw = bytes.TrimSpace(raw)
 	return len(raw) > 0 && raw[0] == '"' && jsonv2.Unmarshal(raw, dst) == nil &&
-		ValidSEOText(*dst, limit)
+		ValidSEOChars(*dst, limit)
 }
 
-// ValidSEOText reports whether a value meets the native metadata text contract.
+// ValidSEOText reports whether a value meets the native metadata byte-bounded text contract.
 func ValidSEOText(value string, maxBytes int) bool {
 	return len(value) <= maxBytes && utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) == -1
+}
+
+// ValidSEOChars reports whether a value is valid plain UTF-8 text of at most maxChars characters.
+func ValidSEOChars(value string, maxChars int) bool {
+	return utf8.ValidString(value) && utf8.RuneCountInString(value) <= maxChars && strings.IndexFunc(value, unicode.IsControl) == -1
 }

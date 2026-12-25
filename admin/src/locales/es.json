@@ -563,7 +563,8 @@
     "After publishing privately, set a publication password to give readers access.": "Tras publicar en privado, establezca una contraseña de publicación para dar acceso a los lectores.",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Queda por revisar de la propuesta externa: {parts}. Si guarda ahora, perderá estos cambios. Guarde de todos modos o cancele para volver a la revisión.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Solo se pueden enviar campos traducidos. Revise la entrada JSON del campo personalizado",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aquí solo aparecen los campos traducidos. Los copiados se pueden editar tras la creación. Los compartidos usan la edición de origen. Los excluidos se omiten."
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aquí solo aparecen los campos traducidos. Los copiados se pueden editar tras la creación. Los compartidos usan la edición de origen. Los excluidos se omiten.",
+    "Visitors will not see this text. It contains formatting that is not supported.": "Los visitantes no verán este texto. Contiene formato que no es compatible."
   },
   "article-module-actions": {
     "Module actions": "Modulado de Acciones",
@@ -615,7 +616,8 @@
     "Only accounts with the SEO capability change these fields.": "Solo las cuentas con la capacidad de SEO cambian estos campos.",
     "Suggested snippet from article text": "Fragmento sugerido a partir del texto del artículo",
     "Canonical page": "Página canónica",
-    "Use this page": "Usar esta página"
+    "Use this page": "Usar esta página",
+    "Use at most {limit} characters.": "Usa como máximo {limit} caracteres."
   },
   "block-messages": {
     "Add media": "Añadir medios",
@@ -1770,7 +1772,16 @@
     "Show more users": "Mostrar más usuarios",
     "Complete the pending review before changing the owner.": "Complete la revisión pendiente antes de cambiar de propietario.",
     "This account already owns the article.": "Esta cuenta ya es propietaria del artículo.",
-    "Check that the new owner can edit content in this language.": "Compruebe que el nuevo propietario pueda editar contenido en este idioma."
+    "Check that the new owner can edit content in this language.": "Compruebe que el nuevo propietario pueda editar contenido en este idioma.",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "Más de un tipo de contenido usa “{key}”. Elige un tipo para ver sus artículos.",
+    "1 article was already live.": "1 artículo ya estaba publicado.",
+    "{count} articles were already live.": "{count} artículos ya estaban publicados.",
+    "1 article was already live; its unpublished changes are still waiting.": "1 artículo ya estaba publicado; sus cambios sin publicar siguen esperando.",
+    "{count} articles were already live; their unpublished changes are still waiting.": "{count} artículos ya estaban publicados; sus cambios sin publicar siguen esperando.",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "{count} artículos ya estaban publicados ({waiting} con cambios sin publicar siguen esperando).",
+    "Publish unpublished changes": "Publicar los cambios sin publicar",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "Publicar también el borrador más reciente de los artículos publicados seleccionados con cambios sin publicar.",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Su dirección anterior {path} ya la usa otra página. Abra Editar para elegir una nueva ruta."
   },
   "features/content/trash-messages": {
     "Delete permanently": "Eliminar permanentemente",
@@ -4167,7 +4178,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "Usa como máximo {limit} caracteres.",
+    "{used} of {limit} characters": "{used} de {limit} caracteres"
   },
   "features/settings/network": {
     "Network sites": "Sitio de Red",
@@ -4277,7 +4290,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Ruta anterior",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Su dirección anterior {path} ya la usa otra página. Elija una nueva ruta.",
+    "The previous address will redirect (308) to the new path when you publish.": "La dirección anterior redirigirá (308) a la nueva ruta al publicar."
   },
   "features/settings/reading": {
     "Reading settings": "Lectura de configuraciones",
@@ -7044,7 +7060,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "Más de un tipo de contenido usa “{key}”. Elige qué tipo crear."
   },
   "writing-guide-messages": {
     "Writing guides": "Escritura de guías",

@@ -639,7 +639,8 @@
     "After publishing privately, set a publication password to give readers access.": "หลังจากเผยแพร่แบบส่วนตัว ให้ตั้งรหัสผ่านสำหรับบทความเพื่อให้ผู้อ่านเข้าถึงได้",
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ส่วนที่ยังต้องตรวจสอบในข้อเสนอจากภายนอกคือ {parts} หากบันทึกตอนนี้จะใช้การเปลี่ยนแปลงเหล่านี้ไม่ได้อีก เลือกบันทึกต่อไปหรือยกเลิกเพื่อกลับไปตรวจสอบ",
     "Only translated fields can be submitted. Check custom field JSON entry": "ส่งได้เฉพาะฟิลด์ที่แปลเท่านั้น โปรดตรวจสอบข้อมูล JSON ของฟิลด์กำหนดเอง",
-    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ที่นี่จะแสดงเฉพาะฟิลด์ที่แปล ฟิลด์ที่คัดลอกจะแก้ไขได้หลังสร้าง ฟิลด์ที่ใช้ร่วมกันจะใช้ฉบับต้นทาง และจะข้ามฟิลด์ที่ยกเว้น"
+    "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "ที่นี่จะแสดงเฉพาะฟิลด์ที่แปล ฟิลด์ที่คัดลอกจะแก้ไขได้หลังสร้าง ฟิลด์ที่ใช้ร่วมกันจะใช้ฉบับต้นทาง และจะข้ามฟิลด์ที่ยกเว้น",
+    "Visitors will not see this text. It contains formatting that is not supported.": "ผู้เยี่ยมชมจะไม่เห็นข้อความนี้ เนื่องจากมีรูปแบบการจัดหน้าที่ไม่รองรับ"
   },
   "article-module-actions": {
     "Module actions": "โมดูลการกระทํา",
@@ -691,7 +692,8 @@
     "Only accounts with the SEO capability change these fields.": "เฉพาะบัญชีที่มีสิทธิ์ SEO เท่านั้นที่เปลี่ยนฟิลด์เหล่านี้ได้",
     "Suggested snippet from article text": "ข้อความตัวอย่างที่แนะนำจากบทความ",
     "Canonical page": "หน้ามาตรฐาน",
-    "Use this page": "ใช้หน้านี้"
+    "Use this page": "ใช้หน้านี้",
+    "Use at most {limit} characters.": "ใช้ได้ไม่เกิน {limit} ตัวอักษร"
   },
   "block-messages": {
     "Add media": "เพิ่มสื่อ",
@@ -1836,7 +1838,16 @@
     "Show more users": "แสดงผู้ใช้เพิ่มเติม",
     "Complete the pending review before changing the owner.": "ตรวจสอบรายการที่ค้างอยู่ให้เสร็จก่อนเปลี่ยนเจ้าของ",
     "This account already owns the article.": "บัญชีนี้เป็นเจ้าของบทความอยู่แล้ว",
-    "Check that the new owner can edit content in this language.": "ตรวจสอบว่าเจ้าของใหม่แก้ไขเนื้อหาในภาษานี้ได้"
+    "Check that the new owner can edit content in this language.": "ตรวจสอบว่าเจ้าของใหม่แก้ไขเนื้อหาในภาษานี้ได้",
+    "More than one content type uses “{key}”. Choose a type to view its articles.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทเพื่อดูบทความ",
+    "1 article was already live.": "มี 1 บทความที่เผยแพร่อยู่แล้ว",
+    "{count} articles were already live.": "มี {count} บทความที่เผยแพร่อยู่แล้ว",
+    "1 article was already live; its unpublished changes are still waiting.": "มี 1 บทความที่เผยแพร่อยู่แล้ว การเปลี่ยนแปลงที่ยังไม่เผยแพร่ยังคงรออยู่",
+    "{count} articles were already live; their unpublished changes are still waiting.": "มี {count} บทความที่เผยแพร่อยู่แล้ว การเปลี่ยนแปลงที่ยังไม่เผยแพร่ยังคงรออยู่",
+    "{count} articles were already live ({waiting} with unpublished changes still waiting).": "มี {count} บทความที่เผยแพร่อยู่แล้ว ({waiting} รายการมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่รออยู่)",
+    "Publish unpublished changes": "เผยแพร่การเปลี่ยนแปลงที่ยังไม่เผยแพร่",
+    "Also publish the latest draft of selected live articles that have unpublished changes.": "เผยแพร่ฉบับร่างล่าสุดของบทความที่เผยแพร่อยู่แล้วซึ่งเลือกไว้และมีการเปลี่ยนแปลงที่ยังไม่เผยแพร่ด้วย",
+    "Its previous address {path} is now used by another page. Open Edit to choose a new path.": "Its previous address {path} is now used by another page. Open Edit to choose a new path."
   },
   "features/content/trash-messages": {
     "Delete permanently": "ลบอย่างถาวร",
@@ -4223,7 +4234,9 @@
     "Back": "Back",
     "Save SEO defaults": "Save SEO defaults",
     "SEO defaults saved.": "SEO defaults saved.",
-    "No default search description yet.": "No default search description yet."
+    "No default search description yet.": "No default search description yet.",
+    "Use at most {limit} characters.": "ใช้ได้ไม่เกิน {limit} ตัวอักษร",
+    "{used} of {limit} characters": "{used} จาก {limit} ตัวอักษร"
   },
   "features/settings/network": {
     "Network sites": "เว็บไซต์เครือข่าย",
@@ -4333,7 +4346,10 @@
     "Feed base": "Feed base",
     "Active path:": "Active path:",
     "Active paths:": "Active paths:",
-    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308)."
+    "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
+    "Previous path": "Previous path",
+    "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
   },
   "features/settings/reading": {
     "Reading settings": "การอ่านการตั้งค่า",
@@ -7088,7 +7104,8 @@
     "Queue": "Queue",
     "Webhooks": "Webhooks",
     "Audit log": "Audit log",
-    "Form builder": "Form builder"
+    "Form builder": "Form builder",
+    "More than one content type uses “{key}”. Choose which type to create.": "มีประเภทเนื้อหามากกว่าหนึ่งรายการที่ใช้ “{key}” โปรดเลือกประเภทที่ต้องการสร้าง"
   },
   "writing-guide-messages": {
     "Writing guides": "เขียนคู่มือ",
