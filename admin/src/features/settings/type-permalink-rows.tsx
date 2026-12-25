@@ -1,7 +1,7 @@
 import {FormTableRow} from "@rcooler/react-admin";
 import type {ContentType, SiteLanguages, TypeSettings} from "../../api";
 import {useMessages} from "../../desk-language";
-import {defaultPathTemplate, exampleLanguages, expandPathTemplate, pathTemplatePresets, pathTemplateTokens, typeArchivePath, validArchiveSlug, validPathTemplate} from "./permalinks";
+import {defaultPathTemplate, exampleLanguages, expandPathTemplate, pathTemplatePresets, pathTemplateTokens, publicPathDisplay, typeArchivePath, validArchiveSlug, validPathTemplate} from "./permalinks";
 import {permalinksMessages} from "./permalinks-messages";
 
 // The archive and permalink rows of a content type's settings (Content types › Edit type and
@@ -22,9 +22,12 @@ export function TypePermalinkRows({type, draft, onChange, disabled, languages}: 
   // The default language has no prefix; each other language adds its code.
   const {main, other} = exampleLanguages(languages);
   const both = (address: (locale: string) => string) => [main, ...(other ? [other] : [])].map(address).filter(Boolean).join(" · ");
-  const current = both(locale => typeArchivePath({...type, settings: draft}, locale, main));
-  const example = templateValid ? both(locale => expandPathTemplate(template, {locale, defaultLocale: main, slug: "sample", typeKey: type.key,
-    base: slug, date: new Date(Date.UTC(2026, 10, 28))})) : "";
+  const current = both(locale => typeArchivePath({...type, settings: draft}, locale, main, languages));
+  const example = templateValid ? both(locale => {
+    const inside = expandPathTemplate(template, {locale, defaultLocale: main, slug: "sample", typeKey: type.key,
+      base: slug, date: new Date(Date.UTC(2026, 10, 28))});
+    return inside && languages ? publicPathDisplay(inside, languages) : inside;
+  }) : "";
   const listID = `type-path-templates-${type.type_id}`;
   return <>
     <FormTableRow label={t("Archive")} group disabled={disabled}

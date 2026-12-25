@@ -33,7 +33,7 @@ export function AnalyticsArticle({id, session, location}: {id: string; session: 
   // Languages past the fourth share the last colour; the table names every one.
   const series = (data?.items ?? []).map((item, index) => ({label: item.locale, tone: tones[Math.min(index, tones.length - 1)]}));
   const change = data?.comparison_available ? percentChange(total, data.previous_views) : undefined;
-  const live = main?.status === "published" ? publicURL(session.public_origin, main.path) : undefined;
+  const live = main?.status === "published" ? publicURL(session.public_origin, main.path, session.site_languages) : undefined;
 
   return <main id="main" className="ps-main ps-analytics" lang={format.locale}>
     <p className="ps-an-crumbs"><a href={deskHref("analytics/articles", rangeQuery(range))}>{t("Article views")}</a>
@@ -58,7 +58,7 @@ export function AnalyticsArticle({id, session, location}: {id: string; session: 
             <thead><tr><th scope="col">{t("Language")}</th><th scope="col">{t("Address")}</th>
               <th scope="col" className="ps-an-number">{t("Views")}</th><th scope="col" className="ps-an-number">{t("Share")}</th></tr></thead>
             <tbody>{data.items.map(item => {
-              const address = item.status === "published" ? publicURL(session.public_origin, item.path) : undefined;
+              const address = item.status === "published" ? publicURL(session.public_origin, item.path, session.site_languages) : undefined;
               return <tr key={item.content_id}>
                 <td><span className="ps-an-lang">{item.locale}</span> <StatusChip status={item.status}/></td>
                 <td>{address ? <a href={address} target="_blank" rel="noopener noreferrer"><bdi>{item.path}</bdi></a>

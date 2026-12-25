@@ -4380,7 +4380,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Formát verejných URL",
+    "Trailing slash": "Koncové lomítko",
+    "Add a trailing slash to public URLs": "Pridávať koncové lomítko k verejným URL",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Platí pre stránky, úvodné stránky, archívy, taxonómie a vyhľadávanie. Súbory, kanály, médiá a cesty /_pressprout/ nikdy nedostávajú koncové lomítko.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Zmena tohto nastavenia okamžite aktualizuje všetky verejné URL webu. Staré adresy naďalej fungujú cez trvalé presmerovania 308."
   },
   "features/settings/reading": {
     "Reading settings": "Čítanie nastavení",
@@ -4440,7 +4445,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Predvolený jazyk je podávaný na /. Všetky ostatné jazyky sú obsluhované na /<code>/.",
     "Served at {path}": "Zľavy na {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Vyberte rôzne stránky pre domovskú stránku a stránku príspevkov alebo zrušte výber stránky príspevkov.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tento jazyk sa zmenil inde. Ak ponecháte svoje úpravy, jazyk sa zachová. Odstránenie potvrďte opätovným odstránením jazyka."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tento jazyk sa zmenil inde. Ak ponecháte svoje úpravy, jazyk sa zachová. Odstránenie potvrďte opätovným odstránením jazyka.",
+    "URL address code": "Kód adresy URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Voliteľná krátka predpona namiesto /{locale}/. Úplný kód a predchádzajúce kódy presmerujú (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Použite malé písmená, číslice a jednoduché pomlčky (1 až 32 znakov).",
+    "This address code is already used by another language.": "Tento kód adresy už používa iný jazyk.",
+    "Former codes redirecting here: {codes}": "Predchádzajúce kódy presmerované sem: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Nastavenia vyhľadávania",

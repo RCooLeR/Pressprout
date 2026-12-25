@@ -4360,7 +4360,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Genel URL biçimi",
+    "Trailing slash": "Sondaki eğik çizgi",
+    "Add a trailing slash to public URLs": "Genel URL'lerin sonuna eğik çizgi ekle",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Sayfalar, ana sayfalar, arşivler, taksonomiler ve arama için geçerlidir. Dosyalar, akışlar, medya ve /_pressprout/ yolları asla sonda eğik çizgi almaz.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Bu ayarı değiştirmek sitedeki tüm genel URL'leri hemen günceller. Eski adresler kalıcı 308 yönlendirmeleriyle çalışmaya devam eder."
   },
   "features/settings/reading": {
     "Reading settings": "Okuma ayarları",
@@ -4420,7 +4425,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Default dil / adresinde sunulmaktadır. Diğer tüm diller /<code> adresinde sunulmaktadır.",
     "Served at {path}": "{path} izlenme",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Ana sayfa ve Yazılar sayfası için farklı sayfalar seçin veya Yazılar sayfası seçimini temizleyin.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Bu dil başka bir yerde değiştirildi. Düzenlemelerinizi korursanız dil de korunur. Silme işlemini onaylamak için dili yeniden kaldırın."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Bu dil başka bir yerde değiştirildi. Düzenlemelerinizi korursanız dil de korunur. Silme işlemini onaylamak için dili yeniden kaldırın.",
+    "URL address code": "URL adres kodu",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "/{locale}/ yerine isteğe bağlı kısa URL ön eki. Tam etiket ve önceki kodlar yönlendirilir (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Küçük harfler, rakamlar ve tek tire kullanın (1 ila 32 karakter).",
+    "This address code is already used by another language.": "Bu adres kodu zaten başka bir dil tarafından kullanılıyor.",
+    "Former codes redirecting here: {codes}": "Buraya yönlendiren eski kodlar: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Arama ayarları",

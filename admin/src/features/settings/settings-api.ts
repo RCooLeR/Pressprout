@@ -6,7 +6,7 @@ import type {JSONInteger} from "../../api";
 import type {VersionTag} from "./ui/use-versioned-form";
 
 export type FeedMode = "links" | "excerpt" | "full";
-export interface LocaleSettings {locale: string; site_title?: string; tagline?: string; content_id?: string; posts_page_id?: string}
+export interface LocaleSettings {locale: string; address_code?: string; former_address_codes?: string[]; site_title?: string; tagline?: string; content_id?: string; posts_page_id?: string}
 export interface ReadingReceipt {
   version: JSONInteger; default_locale: string; posts_per_page: number; feed_items?: number; feed_content?: FeedMode;
   locales: LocaleSettings[];

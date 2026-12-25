@@ -4284,7 +4284,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Формат на публичните адреси",
+    "Trailing slash": "Завършваща наклонена черта",
+    "Add a trailing slash to public URLs": "Добавяне на наклонена черта в края на публичните адреси",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Важи за страници, начални страници, архиви, таксономии и търсене. Файлове, емисии, медии и пътища /_pressprout/ никога не получават завършваща черта.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Промяната на тази настройка обновява всички публични адреси в сайта веднага. Старите адреси продължават да работят чрез постоянни 308 пренасочвания."
   },
   "features/settings/reading": {
     "Reading settings": "Четене на настройки",
@@ -4344,7 +4349,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Езикът по подразбиране се обслужва на /. Всички останали езици се обслужват на /<code>/.",
     "Served at {path}": "Почивка на {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Изберете различни страници за началната страница и страницата с публикации или изчистете избора за страницата с публикации.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Езикът е променен другаде. Ако запазите промените си, езикът ще остане. Премахнете го отново, за да потвърдите изтриването."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Езикът е променен другаде. Ако запазите промените си, езикът ще остане. Премахнете го отново, за да потвърдите изтриването.",
+    "URL address code": "Код за URL адрес",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Незадължителен кратък префикс вместо /{locale}/. Пълният етикет и предишните кодове пренасочват (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Използвайте малки латински букви, цифри и единични тирета (от 1 до 32 знака).",
+    "This address code is already used by another language.": "Този адресен код вече се използва от друг език.",
+    "Former codes redirecting here: {codes}": "Предишни кодове, пренасочващи тук: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Настройки на търсенето",

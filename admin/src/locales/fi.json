@@ -4284,7 +4284,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Julkisten osoitteiden muoto",
+    "Trailing slash": "Päättävä vinoviiva",
+    "Add a trailing slash to public URLs": "Lisää päättävä vinoviiva julkisiin osoitteisiin",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Koskee sivuja, etusivuja, arkistoja, taksonomioita ja hakua. Tiedostot, syötteet, media ja /_pressprout/-polut eivät koskaan saa päättävää vinoviivaa.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Tämän asetuksen muuttaminen päivittää kaikki sivuston julkiset osoitteet heti. Vanhat osoitteet toimivat edelleen pysyvillä 308-uudelleenohjauksilla."
   },
   "features/settings/reading": {
     "Reading settings": "Lukemisen asetukset",
@@ -4344,7 +4349,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Oletuskieli on käytössä osoitteessa /. Kaikki muut kielet tarjotaan osoitteessa /<code>/.",
     "Served at {path}": "Käytetty {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Valitse etusivuksi ja artikkelisivuksi eri sivut tai poista artikkelisivun valinta.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tätä kieltä on muutettu muualla. Jos säilytät muutoksesi, myös kieli säilyy. Vahvista poisto poistamalla kieli uudelleen."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Tätä kieltä on muutettu muualla. Jos säilytät muutoksesi, myös kieli säilyy. Vahvista poisto poistamalla kieli uudelleen.",
+    "URL address code": "URL-osoitekoodi",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Valinnainen lyhyt URL-etuliite /{locale}/-tunnisteen sijaan. Täysi tunniste ja aiemmat koodit ohjataan edelleen (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Käytä pieniä kirjaimia, numeroita ja yksittäisiä yhdysmerkkejä (1–32 merkkiä).",
+    "This address code is already used by another language.": "Tämä osoitekoodi on jo toisen kielen käytössä.",
+    "Former codes redirecting here: {codes}": "Tänne ohjaavat aiemmat koodit: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Hakuasetukset",

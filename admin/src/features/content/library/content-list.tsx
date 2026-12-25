@@ -299,7 +299,7 @@ export function ContentList(props: ContentListProps) {
       onSelect: () => { setBulkEditing(false); setOutcome(undefined); setEditing(item.content_id); }});
     if (can(session, "publish")) actions.push({key: "trash", label: t("Move to Trash"), ariaLabel: t("Move “{title}” to Trash", {title}),
       tone: "danger", disabled: busy, onSelect: () => trashSome([item])});
-    const live = publicArticleURL(item, session.public_origin);
+    const live = publicArticleURL(item, session.public_origin, session.site_languages);
     if (live) actions.push({key: "view", label: t("View"), href: live, external: true, ariaLabel: t("View “{title}” on the site", {title})});
     const stats = statsAction(item.content_id, title);
     if (stats) actions.push(stats);

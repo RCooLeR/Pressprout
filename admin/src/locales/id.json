@@ -4350,7 +4350,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Format URL publik",
+    "Trailing slash": "Garis miring akhir",
+    "Add a trailing slash to public URLs": "Tambahkan garis miring akhir ke URL publik",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Berlaku untuk halaman, beranda, arsip, taksonomi, dan pencarian. Berkas, umpan, media, dan jalur /_pressprout/ tidak pernah diberi garis miring akhir.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Mengubah pengaturan ini langsung memperbarui semua URL publik di situs. Alamat lama tetap berfungsi melalui pengalihan permanen 308."
   },
   "features/settings/reading": {
     "Reading settings": "Pembaca setup",
@@ -4410,7 +4415,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Bahasa default disediakan di /. Semua bahasa lain dilayani di /<code>/.",
     "Served at {path}": "Berdiri di {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Pilih halaman berbeda untuk beranda dan halaman Pos, atau kosongkan pilihan halaman Pos.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Bahasa ini diubah di tempat lain. Jika Anda mempertahankan suntingan, bahasa ini akan tetap ada. Hapus lagi untuk mengonfirmasi penghapusan."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Bahasa ini diubah di tempat lain. Jika Anda mempertahankan suntingan, bahasa ini akan tetap ada. Hapus lagi untuk mengonfirmasi penghapusan.",
+    "URL address code": "Kode alamat URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Awalan URL pendek opsional sebagai pengganti /{locale}/. Tag lengkap dan kode sebelumnya otomatis dialihkan (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Gunakan huruf kecil, angka, dan tanda hubung tunggal (1 hingga 32 karakter).",
+    "This address code is already used by another language.": "Kode alamat ini sudah digunakan oleh bahasa lain.",
+    "Former codes redirecting here: {codes}": "Kode sebelumnya yang dialihkan ke sini: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Pengaturan pencarian",

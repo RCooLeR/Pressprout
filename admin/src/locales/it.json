@@ -4294,7 +4294,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Formato degli URL pubblici",
+    "Trailing slash": "Barra finale",
+    "Add a trailing slash to public URLs": "Aggiungi una barra finale agli URL pubblici",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Si applica a pagine, homepage, archivi, tassonomie e ricerca. File, feed, media e percorsi /_pressprout/ non ricevono mai la barra finale.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Modificare questa impostazione aggiorna subito tutti gli URL pubblici del sito. I vecchi indirizzi continuano a funzionare tramite reindirizzamenti permanenti 308."
   },
   "features/settings/reading": {
     "Reading settings": "Settings di lettura",
@@ -4354,7 +4359,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "Il linguaggio predefinito è servito a /. Tutte le altre lingue sono servite a /<code>/.",
     "Served at {path}": "Il servizio {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Scegli pagine diverse per la pagina iniziale e quella degli articoli oppure annulla la selezione della pagina degli articoli.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Questa lingua è stata modificata in un’altra sessione. Se mantieni le modifiche, la lingua verrà conservata. Rimuovila di nuovo per confermarne l’eliminazione."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Questa lingua è stata modificata in un’altra sessione. Se mantieni le modifiche, la lingua verrà conservata. Rimuovila di nuovo per confermarne l’eliminazione.",
+    "URL address code": "Codice indirizzo URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Prefisso URL breve facoltativo al posto di /{locale}/. Il tag completo e i codici precedenti reindirizzano (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Usa lettere minuscole, cifre e trattini singoli (da 1 a 32 caratteri).",
+    "This address code is already used by another language.": "Questo codice indirizzo è già usato da un’altra lingua.",
+    "Former codes redirecting here: {codes}": "Codici precedenti reindirizzati qui: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Impostazioni di ricerca",

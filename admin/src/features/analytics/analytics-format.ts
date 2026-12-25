@@ -1,3 +1,6 @@
+import type {SiteLanguages} from "../../api";
+import {publicURLDisplay} from "../settings/permalinks";
+
 // Number and day formats for the reports, in the desk language. Days are calendar days in the site time zone.
 
 const numbers = new Map<string, Intl.NumberFormat>();
@@ -35,8 +38,9 @@ export function share(part: number, total: number): number {
 }
 
 /** The site's own address for a public path. */
-export function publicURL(origin: string, path?: string): string | undefined {
+export function publicURL(origin: string, path?: string, languages?: SiteLanguages): string | undefined {
   if (!path || !origin) return undefined;
+  if (languages) return publicURLDisplay(origin, path, languages);
   try {
     return new URL(path, origin).toString();
   } catch {

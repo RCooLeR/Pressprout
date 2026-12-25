@@ -4350,7 +4350,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "รูปแบบ URL สาธารณะ",
+    "Trailing slash": "เครื่องหมายทับท้าย URL",
+    "Add a trailing slash to public URLs": "เพิ่มเครื่องหมายทับ (/) ท้าย URL สาธารณะ",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "ใช้กับหน้า หน้าแรก คลังบทความ หมวดหมู่/แท็ก และการค้นหา ไฟล์ ฟีด สื่อ และเส้นทาง /_pressprout/ จะไม่เติมเครื่องหมายทับท้าย",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "การเปลี่ยนการตั้งค่านี้จะอัปเดต URL สาธารณะทั้งหมดของไซต์ทันที ที่อยู่เดิมจะยังคงใช้งานได้ผ่านการเปลี่ยนเส้นทางถาวร 308"
   },
   "features/settings/reading": {
     "Reading settings": "การอ่านการตั้งค่า",
@@ -4410,7 +4415,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "ภาษาเริ่มต้นจะถูกให้บริการที่ / ภาษาอื่น ๆ ทั้งหมดจะให้บริการที่ /<code>/.",
     "Served at {path}": "บริการที่ {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "เลือกหน้าแรกและหน้าบทความให้ต่างกัน หรือยกเลิกการเลือกหน้าบทความ",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "มีการแก้ไขภาษานี้จากที่อื่น หากเก็บการแก้ไขของคุณไว้ ระบบจะเก็บภาษานี้ไว้ด้วย ลบอีกครั้งเพื่อยืนยันการลบ"
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "มีการแก้ไขภาษานี้จากที่อื่น หากเก็บการแก้ไขของคุณไว้ ระบบจะเก็บภาษานี้ไว้ด้วย ลบอีกครั้งเพื่อยืนยันการลบ",
+    "URL address code": "รหัสที่อยู่ URL",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "คำนำหน้า URL แบบสั้นเพิ่มเติมแทน /{locale}/ แท็กเต็มและรหัสเดิมจะเปลี่ยนเส้นทางอัตโนมัติ (308)",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "ใช้ตัวอักษรภาษาอังกฤษพิมพ์เล็ก ตัวเลข และขีดกลางเดี่ยว (1 ถึง 32 อักขระ)",
+    "This address code is already used by another language.": "รหัสที่อยู่นี้ถูกใช้งานโดยภาษาอื่นแล้ว",
+    "Former codes redirecting here: {codes}": "รหัสเดิมที่เปลี่ยนเส้นทางมาที่นี่: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "การตั้งค่าการค้นหา",

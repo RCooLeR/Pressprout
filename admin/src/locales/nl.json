@@ -4284,7 +4284,12 @@
     "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).": "Currently using legacy /_pressprout/… address. Set an archive slug such as {slug} for clean public URLs (old links redirect with 308).",
     "Previous path": "Previous path",
     "Its previous address {path} is now used by another page. Choose a new path.": "Its previous address {path} is now used by another page. Choose a new path.",
-    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish."
+    "The previous address will redirect (308) to the new path when you publish.": "The previous address will redirect (308) to the new path when you publish.",
+    "Public URL format": "Indeling van openbare URL’s",
+    "Trailing slash": "Afsluitende slash",
+    "Add a trailing slash to public URLs": "Een afsluitende slash toevoegen aan openbare URL’s",
+    "Applies to pages, homepages, archives, taxonomies, and search. Files, feeds, media, and /_pressprout/ paths never get a trailing slash.": "Geldt voor pagina’s, startpagina’s, archieven, taxonomieën en zoeken. Bestanden, feeds, media en /_pressprout/-paden krijgen nooit een afsluitende slash.",
+    "Changing the trailing slash setting updates every public URL on the site immediately. Old addresses keep working through permanent 308 redirects.": "Het wijzigen van deze instelling werkt direct alle openbare URL’s bij. Oude adressen blijven werken via permanente 308-omleidingen."
   },
   "features/settings/reading": {
     "Reading settings": "Leesinstellingen",
@@ -4344,7 +4349,12 @@
     "The default language is served at /. Every other language is served at /<code>/.": "De standaardtaal wordt geserveerd op /. Alle andere talen worden geserveerd op /<code>/.",
     "Served at {path}": "Op de {path}",
     "Choose different pages for the homepage and the Posts page, or clear the Posts page.": "Kies verschillende pagina’s voor de homepage en de berichtenpagina of wis de selectie voor de berichtenpagina.",
-    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Deze taal is elders gewijzigd. Als je je wijzigingen behoudt, blijft de taal behouden. Verwijder de taal opnieuw om de verwijdering te bevestigen."
+    "This language changed elsewhere. Keeping your edits will retain it. Remove it again to confirm deletion.": "Deze taal is elders gewijzigd. Als je je wijzigingen behoudt, blijft de taal behouden. Verwijder de taal opnieuw om de verwijdering te bevestigen.",
+    "URL address code": "URL-adrescode",
+    "Optional short URL prefix instead of /{locale}/. The full tag and former codes redirect (308).": "Optioneel kort URL-voorvoegsel in plaats van /{locale}/. De volledige tag en eerdere codes worden omgeleid (308).",
+    "Use lowercase letters, digits, and single hyphens (1 to 32 characters).": "Gebruik kleine letters, cijfers en enkele koppeltekens (1 tot 32 tekens).",
+    "This address code is already used by another language.": "Deze adrescode wordt al gebruikt door een andere taal.",
+    "Former codes redirecting here: {codes}": "Eerdere codes die hierheen omleiden: {codes}"
   },
   "features/settings/search-messages": {
     "Search settings": "Zoekinstellingen",
