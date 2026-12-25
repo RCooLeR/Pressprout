@@ -246,6 +246,9 @@ func (s *Store) schedulePublication(ctx context.Context, tx *sql.Tx, in Schedule
 		return scheduled, ErrConflict
 	}
 	if in.Action != "withdraw" {
+		if err := s.checkReservedPath(ctx, tx, in.SiteID, in.HostID, in.ContentID, in.Path); err != nil {
+			return scheduled, err
+		}
 		if err := s.checkLanguagePath(ctx, tx, in.SiteID, in.HostID, in.ContentID, t.locale, in.Path); err != nil {
 			return scheduled, err
 		}
@@ -459,6 +462,7 @@ func (s *Store) executeSchedule(ctx context.Context, tx *sql.Tx, p *PublicationS
 		return err
 	}
 	in := PublishInput{PublicationChange: change, HostID: p.HostID, Revision: p.Revision, Visibility: p.Visibility}
+	t.existingSchedule = true
 	var result PublishedItem
 	var eventID uuid.UUID
 	err = s.publishLocked(ctx, tx, in, p.Path, t, &result, &eventID)

@@ -727,6 +727,8 @@ func failure(w http.ResponseWriter, err error) {
 		problem(w, 422, "article-reference-unavailable", "A selected article is unavailable. Choose an article you can access and save again.")
 	case errors.Is(err, storage.ErrSEOFieldsForbidden):
 		problem(w, 403, "seo-fields", "Changing SEO fields needs the SEO capability.")
+	case errors.Is(err, storage.ErrReservedPath):
+		problem(w, 422, "reserved-path", storage.ReservedPathMessage)
 	case errors.Is(err, storage.ErrInvalid):
 		problem(w, 422, "invalid", "The submitted content is invalid.")
 	case errors.Is(err, storage.ErrNotFound):

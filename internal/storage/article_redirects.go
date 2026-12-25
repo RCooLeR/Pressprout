@@ -177,7 +177,13 @@ func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChang
 	if host == uuid.Nil || (status != 0 && !ValidArticleRedirectStatus(status)) {
 		return 0, ErrInvalid
 	}
-	path, err := NormalizeArticleRedirectPath(rawPath)
+	var path string
+	var err error
+	if status == 0 {
+		path, err = normalizePath(rawPath)
+	} else {
+		path, err = NormalizeArticleRedirectPath(rawPath)
+	}
 	if err != nil {
 		return 0, err
 	}
