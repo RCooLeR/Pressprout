@@ -635,6 +635,7 @@ func (s *Store) lockAgentConnection(ctx context.Context, tx *sql.Tx, a RemoteMCP
 	}
 	acc := grant.Access().narrowCapabilities(r.scopes)
 	deadline := minRemoteDeadline(r.accessExpires.Time.UTC(), r.expires)
+	s.noteIssuerAgentProof(ctx, tx, a, acc, deadline, r.epoch.UUID)
 	return acc, deadline, agentGrant{id: r.id, actor: r.actor, epoch: r.epoch.UUID, client: r.name, scopes: r.scopes, direct: r.direct, expires: deadline}, nil
 }
 
@@ -646,6 +647,8 @@ type AgentSession struct {
 	Locale                string
 	DirectPublication     bool
 	Scopes                []string
+	Access                Access
+	Epoch                 uuid.UUID
 	Operations            machineops.Set
 	ExpiresAt             time.Time
 }
@@ -676,7 +679,7 @@ func (s *Store) ReadAgentSession(ctx context.Context, a RemoteMCPAuthority) (Age
 			return err
 		}
 		out = AgentSession{ConnectionID: g.id, ActorID: g.actor, ClientName: g.client, Account: account, Locale: acc.locale(), DirectPublication: g.direct,
-			Scopes: capabilityNames(acc.held() & areaCapabilities), Operations: set, ExpiresAt: deadline}
+			Scopes: capabilityNames(acc.held() & areaCapabilities), Access: acc, Epoch: g.epoch, Operations: set, ExpiresAt: deadline}
 		return nil
 	})
 	if err != nil {

@@ -20,6 +20,7 @@ type PersonalKeyMCPSession struct {
 	Account      string
 	Locale       string
 	Capabilities []string
+	Access       Access
 	Operations   machineops.Set
 	ExpiresAt    time.Time
 }
@@ -83,7 +84,8 @@ func (s *Store) ReadPersonalKeyMCPSession(ctx context.Context, a EditorialAuthor
 		if err := tx.QueryRowContext(ctx, s.bind("SELECT username FROM site_users WHERE site_id=? AND user_id=?"), s.id(a.SiteID), s.id(a.ActorID)).Scan(&out.Account); err != nil {
 			return err
 		}
-		out.Locale, out.Capabilities, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&grant.Held()), set, record.policy.expires
+		out.Locale, out.Capabilities, out.Access, out.Operations, out.ExpiresAt = locale, capabilityNames(record.policy.capabilities&grant.Held()), narrowPersonalKeyAccess(grant, record.policy), set, record.policy.expires
+		s.noteIssuerPersonalKeyProof(ctx, tx, a, out.Access, record.policy.expires)
 		return nil
 	})
 	if err != nil {

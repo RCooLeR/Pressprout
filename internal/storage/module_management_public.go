@@ -109,6 +109,7 @@ func (s *Store) lockRuntimeRecovery(ctx context.Context, tx *sql.Tx) (recoverySt
 	}
 	err := tx.QueryRowContext(ctx, "SELECT site_id,cache_epoch,phase,runtime_digest FROM "+s.restoreTable()+" WHERE singleton=1"+lock).Scan(&state.site, &state.epoch, &state.phase, &state.runtimeDigest)
 	if errors.Is(err, sql.ErrNoRows) {
+		s.noteIssuerEpochProof(ctx, tx, state.epoch)
 		return state, nil
 	}
 	if err != nil {
@@ -117,6 +118,7 @@ func (s *Store) lockRuntimeRecovery(ctx context.Context, tx *sql.Tx) (recoverySt
 	if state.phase != "ready" || state.site == uuid.Nil || state.epoch == uuid.Nil {
 		return state, ErrRestoreMaintenance
 	}
+	s.noteIssuerEpochProof(ctx, tx, state.epoch)
 	return state, nil
 }
 

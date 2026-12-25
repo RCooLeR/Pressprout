@@ -22,12 +22,22 @@ func (s *Store) runWriteWithoutCommitRetry(ctx context.Context, apply func(*sql.
 		}
 		err = func() error {
 			defer tx.Rollback()
+			if hasIssuer(ctx) {
+				defer s.clearIssuerProof(tx)
+			}
 			if applyErr := apply(tx); applyErr != nil {
 				rollbackErr := tx.Rollback()
 				if rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
 					return fmt.Errorf("%w: %w", ErrWriteOutcomeUnknown, errors.Join(applyErr, rollbackErr))
 				}
 				return applyErr
+			}
+			if proofErr := s.proveIssuer(ctx, tx); proofErr != nil {
+				rollbackErr := tx.Rollback()
+				if rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
+					return fmt.Errorf("%w: %w", ErrWriteOutcomeUnknown, errors.Join(proofErr, rollbackErr))
+				}
+				return proofErr
 			}
 			if commitErr := tx.Commit(); commitErr != nil {
 				return fmt.Errorf("%w: %w", ErrWriteOutcomeUnknown, commitErr)
