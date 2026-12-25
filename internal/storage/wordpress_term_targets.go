@@ -31,11 +31,15 @@ func (s *Store) EnsureWordPressTerm(ctx context.Context, in TaxonomyTermInput) (
 	if err != nil {
 		return TaxonomyTerm{}, false, err
 	}
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, in.SiteID, in.GardenID, false)
+	if err != nil {
+		return TaxonomyTerm{}, false, err
+	}
 	find := func() (TaxonomyTerm, error) {
-		term := TaxonomyTerm{Locale: locale, Kind: in.Kind, Slug: slug}
+		term := TaxonomyTerm{GardenID: slot, Locale: locale, Kind: in.Kind, Slug: slug}
 		err := s.db.QueryRowContext(ctx, s.bind(`SELECT term_id,label FROM taxonomy_localizations
-			WHERE site_id=? AND locale=? AND kind=? AND normalized_slug=?`),
-			s.id(in.SiteID), locale, in.Kind, slug).Scan(&term.ID, &term.Label)
+			WHERE site_id=? AND garden_id=? AND locale=? AND kind=? AND normalized_slug=?`),
+			s.id(in.SiteID), s.id(slot), locale, in.Kind, slug).Scan(&term.ID, &term.Label)
 		if err != nil {
 			return TaxonomyTerm{}, err
 		}
@@ -66,12 +70,21 @@ type WordPressTermMatches struct {
 	HistoricalAliases map[string]bool
 }
 
-// LookupWordPressTerms checks destination occupancy by normalized slug.
+// LookupWordPressTerms checks destination occupancy by normalized slug in the main garden.
 func (s *Store) LookupWordPressTerms(ctx context.Context, siteID uuid.UUID, locale, kind string, slugs []string) (WordPressTermMatches, error) {
+	return s.LookupWordPressTermsForGarden(ctx, siteID, uuid.Nil, locale, kind, slugs)
+}
+
+// LookupWordPressTermsForGarden checks destination occupancy by normalized slug in a specific garden.
+func (s *Store) LookupWordPressTermsForGarden(ctx context.Context, siteID, gardenID uuid.UUID, locale, kind string, slugs []string) (WordPressTermMatches, error) {
 	if siteID == uuid.Nil || !taxonomyKind(kind) {
 		return WordPressTermMatches{}, ErrInvalid
 	}
 	canonical, err := normalizeLocale(locale)
+	if err != nil {
+		return WordPressTermMatches{}, err
+	}
+	slot, err := s.taxonomyGardenSlot(ctx, s.db, siteID, gardenID, false)
 	if err != nil {
 		return WordPressTermMatches{}, err
 	}
@@ -89,15 +102,15 @@ func (s *Store) LookupWordPressTerms(ctx context.Context, siteID uuid.UUID, loca
 	}
 	found := WordPressTermMatches{Canonical: make(map[string]TaxonomyTerm), HistoricalAliases: make(map[string]bool)}
 	for batch := range slices.Chunk(distinct, 200) {
-		if err := s.lookupWordPressTermBatch(ctx, siteID, canonical, kind, batch, found); err != nil {
+		if err := s.lookupWordPressTermBatch(ctx, siteID, slot, canonical, kind, batch, found); err != nil {
 			return WordPressTermMatches{}, err
 		}
 	}
 	return found, nil
 }
 
-func (s *Store) lookupWordPressTermBatch(ctx context.Context, siteID uuid.UUID, locale, kind string, slugs []string, found WordPressTermMatches) error {
-	args := []any{s.id(siteID), locale, kind}
+func (s *Store) lookupWordPressTermBatch(ctx context.Context, siteID, gardenSlot uuid.UUID, locale, kind string, slugs []string, found WordPressTermMatches) error {
+	args := []any{s.id(siteID), s.id(gardenSlot), locale, kind}
 	for _, slug := range slugs {
 		args = append(args, slug)
 	}
@@ -106,7 +119,7 @@ func (s *Store) lookupWordPressTermBatch(ctx context.Context, siteID uuid.UUID, 
 		FROM taxonomy_slug_claims c
 		LEFT JOIN taxonomy_localizations l ON l.site_id=c.site_id AND l.locale=c.locale AND l.term_id=c.term_id
 			AND l.kind=c.kind AND l.normalized_slug=c.normalized_slug
-		WHERE c.site_id=? AND c.locale=? AND c.kind=? AND c.normalized_slug IN (`+placeholders+")"), args...)
+		WHERE c.site_id=? AND c.garden_id=? AND c.locale=? AND c.kind=? AND c.normalized_slug IN (`+placeholders+")"), args...)
 	if err != nil {
 		return err
 	}

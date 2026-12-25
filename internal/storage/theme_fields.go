@@ -24,8 +24,30 @@ const publicArticleTargetJoins = `
 			JOIN content_items i ON i.content_id=p.content_id AND i.site_id=p.site_id AND i.trashed=FALSE
 			JOIN content_types t ON t.type_id=p.type_id AND t.site_id=p.site_id AND t.provisioning_state='active'`
 
+// openCrossGardenHostSQL allows public article links to resolve across gardens of the
+// same site when the target garden (and its parent, if nested) is open. Closed or separate
+// gardens disappear from links on other gardens immediately.
+const openCrossGardenHostSQL = `(p.host_id=? OR EXISTS (
+				SELECT 1 FROM gardens g
+				LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+				WHERE g.site_id=p.site_id AND g.garden_id=p.host_id
+					AND g.state='open' AND (gp.garden_id IS NULL OR gp.state='open')
+			))`
+
 const publicArticleTargetPredicate = `
-			WHERE p.site_id=? AND p.host_id=? AND p.locale=? AND p.visibility='public' AND p.content_id IN (`
+			WHERE p.site_id=? AND ` + openCrossGardenHostSQL + ` AND p.locale=? AND p.visibility='public' AND p.content_id IN (`
+
+func (s *Store) cachedHostAddressPolicy(ctx context.Context, tx *sql.Tx, site, targetHost uuid.UUID, policies map[uuid.UUID]address.Policy) (address.Policy, error) {
+	if p, ok := policies[targetHost]; ok {
+		return p, nil
+	}
+	p, err := s.addressPolicy(ctx, tx, site, targetHost)
+	if err != nil {
+		return address.Policy{}, err
+	}
+	policies[targetHost] = p
+	return p, nil
+}
 
 func (s *Store) loadThemeFields(ctx context.Context, tx *sql.Tx, gate PublicRenderGate) (content.ThemeFields, error) {
 	return s.loadRevisionThemeFields(ctx, tx, gate.Item, gate.SchemaVersion, gate.FieldPolicyVersion, "public_revision_fields")
@@ -171,9 +193,10 @@ func (s *Store) resolveArticleTargetsWithPolicy(ctx context.Context, tx *sql.Tx,
 	if len(links.strict) == 0 {
 		return nil
 	}
+	policies := map[uuid.UUID]address.Policy{item.HostID: policy}
 	ids := slices.Collect(maps.Keys(links.strict))
 	for batch := range slices.Chunk(ids, 200) {
-		query := `SELECT p.content_id,p.title,p.canonical_path FROM published_items p` + publicArticleTargetJoins +
+		query := `SELECT p.content_id,p.host_id,p.title,p.canonical_path FROM published_items p` + publicArticleTargetJoins +
 			publicArticleTargetPredicate + strings.Repeat("?,", len(batch)-1) + "?)"
 		args := []any{s.id(item.SiteID), s.id(item.HostID), item.Locale}
 		for _, id := range batch {
@@ -185,21 +208,34 @@ func (s *Store) resolveArticleTargetsWithPolicy(ctx context.Context, tx *sql.Tx,
 		if err != nil {
 			return err
 		}
+		type targetRow struct {
+			id     uuid.UUID
+			hostID uuid.UUID
+			title  string
+			path   string
+		}
+		var fetched []targetRow
 		for rows.Next() {
-			var id uuid.UUID
-			var title, path string
-			if err := rows.Scan(&id, &title, &path); err != nil {
+			var r targetRow
+			if err := rows.Scan(&r.id, &r.hostID, &r.title, &r.path); err != nil {
 				rows.Close()
 				return err
 			}
-			if href, ok := policy.PublicHref(path); ok {
-				links.strict[id] = content.ArticleLink{Title: title, URL: href}
-			}
+			fetched = append(fetched, r)
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
 			return err
+		}
+		for _, r := range fetched {
+			targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, item.SiteID, r.hostID, policies)
+			if err != nil {
+				return err
+			}
+			if href, ok := targetPolicy.PublicHref(r.path); ok {
+				links.strict[r.id] = content.ArticleLink{Title: r.title, URL: href}
+			}
 		}
 	}
 	if len(links.fallbackIDs) == 0 {
@@ -217,14 +253,14 @@ func (s *Store) resolveArticleTargetsWithPolicy(ctx context.Context, tx *sql.Tx,
 	defaultLocale := policy.DefaultLocale
 	links.fallback = make(map[uuid.UUID]content.ArticleLink, len(missing))
 	for batch := range slices.Chunk(missing, 200) {
-		query := `SELECT src.content_id,p.locale,p.title,p.canonical_path
+		query := `SELECT src.content_id,p.host_id,p.locale,p.title,p.canonical_path
 			FROM content_items src
 			JOIN content_items sibling ON sibling.site_id=src.site_id
 				AND sibling.translation_group_id=src.translation_group_id
 				AND sibling.trashed=FALSE
 			JOIN published_items p ON p.site_id=sibling.site_id
 				AND p.content_id=sibling.content_id
-				AND p.host_id=? AND p.visibility='public' AND p.locale IN (?,?)` +
+				AND ` + openCrossGardenHostSQL + ` AND p.visibility='public' AND p.locale IN (?,?)` +
 			publicArticleTargetJoins +
 			` WHERE src.site_id=? AND src.trashed=FALSE AND src.content_id IN (` + strings.Repeat("?,", len(batch)-1) + "?)"
 		args := []any{s.id(item.HostID), item.Locale, defaultLocale, s.id(item.SiteID)}
@@ -237,30 +273,44 @@ func (s *Store) resolveArticleTargetsWithPolicy(ctx context.Context, tx *sql.Tx,
 		if err != nil {
 			return err
 		}
+		type fallbackRow struct {
+			srcID        uuid.UUID
+			hostID       uuid.UUID
+			targetLocale string
+			title        string
+			path         string
+		}
+		var fetched []fallbackRow
 		for rows.Next() {
-			var srcID uuid.UUID
-			var targetLocale, title, path string
-			if err := rows.Scan(&srcID, &targetLocale, &title, &path); err != nil {
+			var r fallbackRow
+			if err := rows.Scan(&r.srcID, &r.hostID, &r.targetLocale, &r.title, &r.path); err != nil {
 				rows.Close()
 				return err
 			}
-			href, ok := policy.PublicHref(path)
-			if !ok {
-				continue
-			}
-			resolved := content.ArticleLink{Title: title, URL: href}
-			if targetLocale != item.Locale {
-				resolved.Locale = targetLocale
-			}
-			// Prefer a same-locale translation over the default-locale fallback.
-			if targetLocale == item.Locale || links.fallback[srcID].URL == "" {
-				links.fallback[srcID] = resolved
-			}
+			fetched = append(fetched, r)
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
 			return err
+		}
+		for _, r := range fetched {
+			targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, item.SiteID, r.hostID, policies)
+			if err != nil {
+				return err
+			}
+			href, ok := targetPolicy.PublicHref(r.path)
+			if !ok {
+				continue
+			}
+			resolved := content.ArticleLink{Title: r.title, URL: href}
+			if r.targetLocale != item.Locale {
+				resolved.Locale = r.targetLocale
+			}
+			// Prefer a same-locale translation over the default-locale fallback.
+			if r.targetLocale == item.Locale || links.fallback[r.srcID].URL == "" {
+				links.fallback[r.srcID] = resolved
+			}
 		}
 	}
 	return nil

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/RCooLeR/Pressprout/internal/address"
 	"github.com/RCooLeR/Pressprout/internal/content"
 	"github.com/google/uuid"
 )
@@ -78,54 +79,85 @@ func (s *Store) ReadPublicNavigation(ctx context.Context, site, host uuid.UUID, 
 	if err != nil {
 		return result, err
 	}
-	const query = `SELECT p.content_id,p.canonical_path,'' FROM navigation_menu_targets n
- JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id AND p.locale=n.locale AND p.host_id=? AND p.visibility='public'
+	const query = `SELECT p.content_id,p.host_id,p.canonical_path,'' FROM navigation_menu_targets n
+ JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id AND p.locale=n.locale AND ` + openCrossGardenHostSQL + ` AND p.visibility='public'
  JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id AND r.normalized_path=p.canonical_path AND r.kind='canonical'
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
  JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
  JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
  WHERE n.site_id=? AND n.locale=? AND n.menu_key=?
  UNION ALL
- SELECT l.term_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
+ SELECT l.term_id,l.garden_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
  JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
  WHERE n.site_id=? AND n.locale=? AND n.menu_key=? AND EXISTS (
  SELECT 1 FROM term_assignments ta
  JOIN published_items p ON p.site_id=ta.site_id AND p.content_id=ta.content_id AND p.revision=ta.revision
  JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.type_id=p.type_id
  AND i.trashed=FALSE AND i.publication_generation=p.publication_generation
- WHERE ta.site_id=l.site_id AND ta.term_id=l.term_id AND p.locale=l.locale AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + `)`
+ WHERE ta.site_id=l.site_id AND ta.term_id=l.term_id AND p.locale=l.locale AND p.visibility='public'` + archiveActiveTypeSQL + ` AND ` + openCrossGardenHostSQL + `)`
 	bases, err := s.readPermalinkBases(ctx, tx, site)
 	if err != nil {
 		return result, err
 	}
+	gardenSpec, err := s.gardenAddressSpec(ctx, tx, site, host)
+	if err != nil {
+		return result, err
+	}
 	policy := settings.layout().AddressPolicy(bases.UseTrailingSlash())
+	policy.Garden = gardenSpec
 	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key, s.id(host))
 	if err != nil {
 		return result, err
 	}
-	terms := map[uuid.UUID]string{}
-	paths := map[uuid.UUID]string{}
+	type navRow struct {
+		id     uuid.UUID
+		hostID uuid.UUID
+		path   string
+		kind   string
+	}
+	var fetched []navRow
 	for rows.Next() {
-		var id uuid.UUID
-		var path, kind string
-		if err = rows.Scan(&id, &path, &kind); err != nil {
+		var r navRow
+		if err = rows.Scan(&r.id, &r.hostID, &r.path, &r.kind); err != nil {
 			rows.Close()
 			return result, err
 		}
-		if kind != "" {
-			if href, ok := termPublicHref(policy, bases, locale, kind, path); ok {
-				terms[id] = href
-			}
-			continue
-		}
-		if href, ok := policy.PublicHref(path); ok {
-			paths[id] = href
-		}
+		fetched = append(fetched, r)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return result, err
+	}
+	terms := map[uuid.UUID]string{}
+	paths := map[uuid.UUID]string{}
+	policies := map[uuid.UUID]address.Policy{host: policy}
+	for _, r := range fetched {
+		if r.kind != "" {
+			termPolicy := policy
+			if r.hostID != uuid.Nil && r.hostID != host {
+				if open, oErr := s.isGardenOpenTx(ctx, tx, site, r.hostID); oErr != nil {
+					return result, oErr
+				} else if !open {
+					continue
+				}
+				termPolicy, err = s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+				if err != nil {
+					return result, err
+				}
+			}
+			if href, ok := termPublicHref(termPolicy, bases, locale, r.kind, r.path); ok {
+				terms[r.id] = href
+			}
+			continue
+		}
+		targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+		if err != nil {
+			return result, err
+		}
+		if href, ok := targetPolicy.PublicHref(r.path); ok {
+			paths[r.id] = href
+		}
 	}
 	var fallbackArticles map[uuid.UUID]resolvedNavArticle
 	if missing := missingNavigationFallbackIDs(menu.Entries, paths); len(missing) > 0 {

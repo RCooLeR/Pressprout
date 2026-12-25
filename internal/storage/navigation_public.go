@@ -70,9 +70,9 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		return nil, err
 	}
 	articlePaths, termPaths := make(map[uuid.UUID]string), make(map[uuid.UUID]string)
-	const query = `SELECT p.content_id,p.canonical_path,'' FROM navigation_menu_targets n
+	const query = `SELECT p.content_id,p.host_id,p.canonical_path,'' FROM navigation_menu_targets n
 		JOIN published_items p ON p.site_id=n.site_id AND p.content_id=n.content_id
-			AND p.locale=n.locale AND p.host_id=? AND p.visibility='public'
+			AND p.locale=n.locale AND ` + openCrossGardenHostSQL + ` AND p.visibility='public'
 		JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id
 			AND r.normalized_path=p.canonical_path AND r.kind='canonical'
 		JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
@@ -80,7 +80,7 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
 		WHERE n.site_id=? AND n.locale=? AND n.menu_key=?
 		UNION ALL
-		SELECT l.term_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
+		SELECT l.term_id,l.garden_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
 		JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
 		WHERE n.site_id=? AND n.locale=? AND n.menu_key=?`
 	policy, err := s.addressPolicy(ctx, tx, site, host)
@@ -96,25 +96,55 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	type navTargetRow struct {
+		id     uuid.UUID
+		hostID uuid.UUID
+		path   string
+		kind   string
+	}
+	var fetched []navTargetRow
 	for rows.Next() {
-		var id uuid.UUID
-		var path, kind string
-		if err := rows.Scan(&id, &path, &kind); err != nil {
+		var r navTargetRow
+		if err := rows.Scan(&r.id, &r.hostID, &r.path, &r.kind); err != nil {
+			rows.Close()
 			return nil, err
 		}
-		if kind == "" {
-			if href, ok := policy.PublicHref(path); ok {
-				articlePaths[id] = href
-			}
-		} else {
-			if href, ok := termPublicHref(policy, bases, locale, kind, path); ok {
-				termPaths[id] = href
-			}
-		}
+		fetched = append(fetched, r)
 	}
 	if err := rows.Err(); err != nil {
+		rows.Close()
 		return nil, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	policies := map[uuid.UUID]address.Policy{host: policy}
+	for _, r := range fetched {
+		if r.kind == "" {
+			targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+			if err != nil {
+				return nil, err
+			}
+			if href, ok := targetPolicy.PublicHref(r.path); ok {
+				articlePaths[r.id] = href
+			}
+		} else {
+			termPolicy := policy
+			if r.hostID != uuid.Nil && r.hostID != host {
+				if open, oErr := s.isGardenOpenTx(ctx, tx, site, r.hostID); oErr != nil {
+					return nil, oErr
+				} else if !open {
+					continue
+				}
+				termPolicy, err = s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+				if err != nil {
+					return nil, err
+				}
+			}
+			if href, ok := termPublicHref(termPolicy, bases, locale, r.kind, r.path); ok {
+				termPaths[r.id] = href
+			}
+		}
 	}
 	var fallbackArticles map[uuid.UUID]resolvedNavArticle
 	if missing := missingNavigationFallbackIDs(menu.Entries, articlePaths); len(missing) > 0 {
@@ -168,15 +198,16 @@ func missingNavigationFallbackIDs(entries []NavigationEntry, strict map[uuid.UUI
 func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale string, policy address.Policy, missing []uuid.UUID) (map[uuid.UUID]resolvedNavArticle, error) {
 	defaultLocale := policy.DefaultLocale
 	resolved := make(map[uuid.UUID]resolvedNavArticle, len(missing))
+	policies := map[uuid.UUID]address.Policy{host: policy}
 	for batch := range slices.Chunk(missing, 200) {
-		query := `SELECT src.content_id,p.locale,p.canonical_path
+		query := `SELECT src.content_id,p.host_id,p.locale,p.canonical_path
 			FROM content_items src
 			JOIN content_items sibling ON sibling.site_id=src.site_id
 				AND sibling.translation_group_id=src.translation_group_id
 				AND sibling.trashed=FALSE
 			JOIN published_items p ON p.site_id=sibling.site_id
 				AND p.content_id=sibling.content_id
-				AND p.host_id=? AND p.visibility='public' AND p.locale IN (?,?)
+				AND ` + openCrossGardenHostSQL + ` AND p.visibility='public' AND p.locale IN (?,?)
 			JOIN routes r ON r.site_id=p.site_id AND r.host_id=p.host_id AND r.content_id=p.content_id
 				AND r.normalized_path=p.canonical_path AND r.kind='canonical'
 			JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
@@ -192,29 +223,42 @@ func (s *Store) resolveNavigationFallbackArticles(ctx context.Context, tx *sql.T
 		if err != nil {
 			return nil, err
 		}
+		type fbRow struct {
+			srcID        uuid.UUID
+			hostID       uuid.UUID
+			targetLocale string
+			path         string
+		}
+		var fetched []fbRow
 		for rows.Next() {
-			var srcID uuid.UUID
-			var targetLocale, path string
-			if err := rows.Scan(&srcID, &targetLocale, &path); err != nil {
+			var r fbRow
+			if err := rows.Scan(&r.srcID, &r.hostID, &r.targetLocale, &r.path); err != nil {
 				rows.Close()
 				return nil, err
 			}
-			href, ok := policy.PublicHref(path)
-			if !ok {
-				continue
-			}
-			item := resolvedNavArticle{url: href}
-			if targetLocale != locale {
-				item.locale = targetLocale
-			}
-			if targetLocale == locale || resolved[srcID].url == "" {
-				resolved[srcID] = item
-			}
+			fetched = append(fetched, r)
 		}
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
 			return nil, err
+		}
+		for _, r := range fetched {
+			targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
+			if err != nil {
+				return nil, err
+			}
+			href, ok := targetPolicy.PublicHref(r.path)
+			if !ok {
+				continue
+			}
+			item := resolvedNavArticle{url: href}
+			if r.targetLocale != locale {
+				item.locale = r.targetLocale
+			}
+			if r.targetLocale == locale || resolved[r.srcID].url == "" {
+				resolved[r.srcID] = item
+			}
 		}
 	}
 	return resolved, nil

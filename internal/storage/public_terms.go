@@ -30,6 +30,10 @@ func (s *Store) ListPublicTerms(ctx context.Context, q PublicContentQuery, kind 
 	if _, err = s.publicContentLayout(ctx, tx, q); err != nil {
 		return nil, err
 	}
+	slot, err := s.archiveGardenSlot(ctx, tx, q.SiteID, q.HostID)
+	if err != nil {
+		return nil, err
+	}
 	query := `SELECT l.term_id,l.label,l.normalized_slug,COUNT(DISTINCT p.content_id)
       FROM taxonomy_localizations l
       JOIN taxonomy_terms t ON t.site_id=l.site_id AND t.term_id=l.term_id
@@ -37,9 +41,9 @@ func (s *Store) ListPublicTerms(ctx context.Context, q PublicContentQuery, kind 
       JOIN published_items p ON p.site_id=ta.site_id AND p.content_id=ta.content_id AND p.revision=ta.revision
       JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.type_id=p.type_id
         AND i.trashed=FALSE AND i.publication_generation=p.publication_generation
-      WHERE l.site_id=? AND l.locale=? AND t.kind=? AND l.term_id>? AND p.locale=? AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + `
+      WHERE l.site_id=? AND t.garden_id=? AND l.locale=? AND t.kind=? AND l.term_id>? AND p.locale=? AND p.visibility='public'` + archiveActiveTypeSQL + archiveHostSQL + `
       GROUP BY l.term_id,l.label,l.normalized_slug ORDER BY l.term_id LIMIT ?`
-	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(q.SiteID), q.Locale, kind, s.id(after), q.Locale, s.id(q.HostID), q.Limit)
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(q.SiteID), s.id(slot), q.Locale, kind, s.id(after), q.Locale, s.id(q.HostID), q.Limit)
 	if err != nil {
 		return nil, err
 	}

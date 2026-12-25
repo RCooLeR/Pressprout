@@ -514,7 +514,11 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	}
 	snap.TermIDs = in.TermIDs
 	if snap.TermIDs == nil && hasTerms {
-		snap.TermIDs, err = s.readRevisionTerms(ctx, tx, in.ContentID, revision)
+		slot, err := s.archiveGardenSlot(ctx, tx, target.siteID, gardenID)
+		if err != nil {
+			return Snapshot{}, err
+		}
+		snap.TermIDs, err = s.readRevisionTermsForGarden(ctx, tx, target.siteID, slot, in.ContentID, revision)
 		if err != nil {
 			return Snapshot{}, err
 		}
