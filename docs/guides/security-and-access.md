@@ -17,9 +17,7 @@ Open **Users › Roles** (`/admin/users/roles`) to inspect built-in roles or cre
 - **Translator (`translator`)**: `content`, `seo`, `admin_bar` (typically paired with a single-locale grant such as `uk` or `de`).
 
 ### Scoped User Grants
-Beyond a user's role, site administrators can scope an account to:
-- **Specific languages** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
-- **Specific content types** (e.g. allow editing `Documentation` without touching marketing `Page`s).
+Beyond a user's role, site administrators can scope an account to a **specific language** (e.g. a Ukrainian translator can only edit and save `uk` content/SEO/comments/forms, while site-wide capabilities like `settings` or `themes` remain unaffected).
 
 The Desk opens on the first screen the account can use and shows only the screens its grant allows. An account narrowed to a language keeps its articles, SEO drafts and Contributions. Site-wide screens such as **Redirects**, **404 report**, **SEO settings**, **Discussion settings** and **Form builder** need the capability without a language.
 
@@ -34,7 +32,7 @@ See the complete [Built-in Modules & Capabilities Matrix](../reference/modules-a
 ### Passwords & Sessions
 - Local passwords require at least 15 characters and are hashed with **PBKDF2-SHA256** with 600,000 iterations.
 - Over HTTPS, Pressprout issues a hardened `__Host-pressprout` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and enforces strict `Origin` header checks on every state-changing Desk API request.
-- Brute-force sign-in throttling is enforced per account/IP (`sign_in_limits`).
+- Brute-force sign-in throttling is enforced per `(account, client IP)` pair and per client IP (`sign_in_limits`), preventing single-IP lockout attacks against legitimate sessions while still blocking password spraying and preserving admin visibility and clearing in **Security › Lockouts**.
 - Users can inspect remembered devices, sign out everywhere, and click **Export my account** to download `pressprout-account.json`.
 - Creating an account, inviting a user and changing a grant require the issuing Desk session and the site-wide Users capability inside the database transaction. Revoking that session before the write invalidates an in-flight request.
 

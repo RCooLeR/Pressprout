@@ -335,14 +335,38 @@ func CompareTypeDefinitions(current, desired TypeDefinition) []SchemaConflict {
 
 func fieldConflicts(base, target []FieldDefinition) []SchemaConflict {
 	prior := make(map[uuid.UUID]FieldDefinition, len(base))
+	existed := make(map[uuid.UUID]bool, len(base))
 	for _, field := range base {
 		prior[field.ID] = field
+		existed[field.ID] = true
+	}
+	desired := make(map[uuid.UUID]FieldDefinition, len(target))
+	for _, field := range target {
+		desired[field.ID] = field
+	}
+	inNewOptionalContainer := func(field FieldDefinition) bool {
+		seen := make(map[uuid.UUID]bool)
+		for parentID := field.ParentID; parentID != uuid.Nil; {
+			if existed[parentID] || seen[parentID] {
+				return false
+			}
+			seen[parentID] = true
+			parent, ok := desired[parentID]
+			if !ok {
+				return false
+			}
+			if !parent.Required && parent.MinRows == 0 && parent.LayoutMinRows == 0 {
+				return true
+			}
+			parentID = parent.ParentID
+		}
+		return false
 	}
 	var conflicts []SchemaConflict
 	for _, field := range target {
 		old, exists := prior[field.ID]
 		if !exists {
-			if field.Required || field.MinRows > 0 || field.LayoutMinRows > 0 {
+			if (field.Required || field.MinRows > 0 || field.LayoutMinRows > 0) && !inNewOptionalContainer(field) {
 				id := field.ID
 				conflicts = append(conflicts, SchemaConflict{Code: "required_field_added", FieldID: &id})
 			}

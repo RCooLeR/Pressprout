@@ -478,7 +478,9 @@ func (h *publicHandler) checkCanonical(w http.ResponseWriter, r *http.Request, r
 		publicError(w, r, http.StatusServiceUnavailable)
 		return "", false
 	}
-	w.Header().Set("Location", canonical.String())
+	location := canonical
+	location.RawQuery = r.URL.RawQuery
+	w.Header().Set("Location", location.String())
 	w.WriteHeader(status)
 	return "", false
 }

@@ -377,8 +377,8 @@ func (s *Store) detachPageTreeNode(ctx context.Context, tx *sql.Tx, site, group 
 		return false, err
 	}
 	for index, child := range children {
-		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE page_tree SET parent_group_id=?,ordinal=? WHERE site_id=? AND translation_group_id=?`),
-			s.nullableID(row.parent), row.ordinal+index, s.id(site), s.id(child)); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE page_tree SET parent_group_id=?,ordinal=?,ancestry=? WHERE site_id=? AND translation_group_id=?`),
+			s.nullableID(row.parent), row.ordinal+index, row.ancestry, s.id(site), s.id(child)); err != nil {
 			return false, err
 		}
 	}

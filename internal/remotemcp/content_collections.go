@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"net/url"
 	"strconv"
 
@@ -21,12 +22,17 @@ func contentCollectionFields(op string) (map[string]any, []string) {
 		"locale":   map[string]any{"type": "string", "maxLength": 35},
 	}
 	if op == "listArticles" {
-		for _, name := range []string{"after", "q", "state", "status", "author", "category", "month", "orderby", "order"} {
-			fields[name] = map[string]any{"type": "string"}
-		}
-		for _, name := range []string{"limit", "page", "per_page"} {
-			fields[name] = map[string]any{"type": "integer", "minimum": 1}
-		}
+		fields["after"] = map[string]any{"type": "string", "description": "Keyset cursor UUID (without page)."}
+		fields["limit"] = map[string]any{"type": "integer", "minimum": 1, "description": "Keyset page size (1–100, without page)."}
+		fields["state"] = map[string]any{"type": "string", "enum": []string{"active", "trash", "redirect-destinations"}, "description": "Keyset mode filter (without page): active, trash, or redirect-destinations."}
+		fields["page"] = map[string]any{"type": "integer", "minimum": 1, "description": "Numbered page (1-based). Required when using status, author, category, month, orderby, order, or per_page."}
+		fields["per_page"] = map[string]any{"type": "integer", "minimum": 1, "description": "Items per numbered page (1–100). Needs page."}
+		fields["status"] = map[string]any{"type": "string", "enum": []string{"mine", "published", "drafts", "scheduled", "private", "trash"}, "description": "Filter by status (needs page): mine, published, drafts, scheduled, private, or trash."}
+		fields["author"] = map[string]any{"type": "string", "description": "Filter by owner user_id UUID (needs page)."}
+		fields["category"] = map[string]any{"type": "string", "description": "Filter by category term_id UUID (needs page)."}
+		fields["month"] = map[string]any{"type": "string", "description": "Filter by YYYY-MM month (needs page)."}
+		fields["orderby"] = map[string]any{"type": "string", "enum": []string{"date", "title", "author"}, "description": "Sort column (needs page): date, title, or author."}
+		fields["order"] = map[string]any{"type": "string", "enum": []string{"asc", "desc"}, "description": "Sort direction (needs page): asc or desc."}
 		fields["q"] = map[string]any{"type": "string", "description": "Native current-draft search; up to 256 UTF-8 bytes and eight native terms."}
 	} else if op == "listArticleFilters" {
 		fields["after"] = map[string]any{"type": "string", "maxLength": 2048}
@@ -94,6 +100,9 @@ func (s *Server) contentCollectionTool(ctx context.Context, remote caller, op st
 		err = storage.ErrInvalid
 	}
 	if err != nil {
+		if queryErr, ok := errors.AsType[*contentservice.QueryError](err); ok {
+			return toolFailure(queryErr.Detail), nil
+		}
 		return toolFailure("The content collection is unavailable or its arguments are invalid."), nil
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(body)}}}, nil

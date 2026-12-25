@@ -2,6 +2,7 @@ package contentservice
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -133,6 +134,57 @@ func TestNativeContentListRejectsMalformedQueries(t *testing.T) {
 	for _, raw := range []string{"q=+++&locale=uk", "type_key=resource&locale=uk"} {
 		if _, err := ParseList(raw, false); err != nil {
 			t.Fatal(raw, err)
+		}
+	}
+}
+
+func TestNumberedOnlyFiltersRequirePageAndNameAllowedValues(t *testing.T) {
+	uid := uuid.NewString()
+	for _, tc := range []struct {
+		name, param string
+	}{
+		{"status", "status=drafts"},
+		{"author", "author=" + uid},
+		{"category", "category=" + uid},
+		{"month", "month=2026-11"},
+		{"orderby", "orderby=title"},
+		{"order", "order=asc"},
+		{"per_page", "per_page=10"},
+	} {
+		t.Run("missing_page_"+tc.name, func(t *testing.T) {
+			_, err := ParseList(tc.param, true)
+			native, ok := errors.AsType[*QueryError](err)
+			if !ok || native.Status != 400 || native.Detail != tc.name+" needs page. Send page=1." {
+				t.Fatalf("ParseList(%q) = %v, want 400 %q", tc.param, err, tc.name+" needs page. Send page=1.")
+			}
+			if _, err := ParseList("page=1&"+tc.param, true); err != nil {
+				t.Fatalf("ParseList(page=1&%s) failed: %v", tc.param, err)
+			}
+		})
+	}
+	// Unknown query names stay ignored over HTTP.
+	if _, err := ParseList("custom_client_param=1", true); err != nil {
+		t.Fatalf("unknown query parameter refused: %v", err)
+	}
+	// Invalid enum values name their allowed choices.
+	for _, tc := range []struct {
+		query string
+		want  []string
+	}{
+		{"page=1&status=draft", []string{"mine", "published", "drafts", "scheduled", "private", "trash"}},
+		{"page=1&orderby=views", []string{"date", "title", "author"}},
+		{"page=1&order=up", []string{"asc", "desc"}},
+		{"state=deleted", []string{"active", "trash", "redirect-destinations"}},
+	} {
+		_, err := ParseList(tc.query, true)
+		native, ok := errors.AsType[*QueryError](err)
+		if !ok || native.Status != 422 {
+			t.Fatalf("ParseList(%q) = %v, want 422 QueryError", tc.query, err)
+		}
+		for _, allowed := range tc.want {
+			if !strings.Contains(native.Detail, allowed) {
+				t.Errorf("ParseList(%q) detail %q missing allowed value %q", tc.query, native.Detail, allowed)
+			}
 		}
 	}
 }

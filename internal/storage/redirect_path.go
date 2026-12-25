@@ -5,6 +5,35 @@ import (
 	"strings"
 )
 
+// ReservedPathMessage is the user-facing error returned when a caller tries to
+// assign a path whose first segment belongs to Pressprout.
+const ReservedPathMessage = "This address belongs to Pressprout. Choose another one."
+
+// ErrReservedPath reports a route path whose first segment is reserved for Pressprout.
+var ErrReservedPath = fmt.Errorf("%w: %s", ErrInvalid, ReservedPathMessage)
+
+// IsReservedFirstSegment reports whether the first segment of a public path
+// belongs to Pressprout (matched case-insensitively).
+func IsReservedFirstSegment(segment string) bool {
+	lower := strings.ToLower(segment)
+	switch lower {
+	case "_pressprout", "_media", "admin", "api", "login", "preview", "download", "theme-assets", "robots.txt", "sitemap.xml", "llms.txt", ".well-known":
+		return true
+	}
+	return strings.HasPrefix(lower, "sitemap-")
+}
+
+// IsReservedPath reports whether a normalized route path starts with a
+// Pressprout-owned first segment. Language-prefixed paths such as /ja/download/x
+// are not reserved.
+func IsReservedPath(path string) bool {
+	if !strings.HasPrefix(path, "/") || path == "/" {
+		return false
+	}
+	segment, _, _ := strings.Cut(path[1:], "/")
+	return IsReservedFirstSegment(segment)
+}
+
 // NormalizeWordPressRedirectTarget produces the lookup key for a destination
 // in the old site. An explicit article mapping can relocate it even when its
 // old prefix is now owned by a Pressprout service.
@@ -20,13 +49,8 @@ func NormalizeArticleRedirectPath(raw string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	segment, _, _ := strings.Cut(path[1:], "/")
-	switch segment {
-	case "_pressprout", "_media", "theme-assets", "download", "admin", "api":
-		return "", fmt.Errorf("%w: path is reserved for a built-in service", ErrInvalid)
-	}
-	if path == "/robots.txt" || path == "/sitemap.xml" || strings.HasPrefix(path, "/sitemap-") {
-		return "", fmt.Errorf("%w: path is reserved for site discovery", ErrInvalid)
+	if IsReservedPath(path) {
+		return "", ErrReservedPath
 	}
 	return path, nil
 }

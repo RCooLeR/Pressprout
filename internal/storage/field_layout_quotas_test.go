@@ -164,4 +164,66 @@ func TestFlexibleLayoutQuotaDefinitions(t *testing.T) {
 	if conflicts := CompareTypeDefinitions(existing, added); len(conflicts) != 1 || conflicts[0].Code != "field_contract_changed" {
 		t.Fatalf("changing existing quota bounds was not reported: %+v", conflicts)
 	}
+
+	// Required fields and row minima are allowed inside a newly added optional
+	// container, and still refused at the top level or inside existing containers.
+	optList := FieldDefinition{ID: uuid.New(), Key: "blocks", Kind: "container", OneLayout: true}
+	existingBlock := FieldDefinition{ID: uuid.New(), ParentID: optList.ID, Key: "hero", Layout: "hero", Kind: "container"}
+	baseDef := TypeDefinition{Fields: []FieldDefinition{optList, existingBlock}}
+	with := func(extra ...FieldDefinition) TypeDefinition {
+		return TypeDefinition{Fields: append(slices.Clone(baseDef.Fields), extra...)}
+	}
+	// New optional block with optional field -> accepted.
+	optBlock := FieldDefinition{ID: uuid.New(), ParentID: optList.ID, Key: "quote", Layout: "quote", Kind: "container"}
+	optText := FieldDefinition{ID: uuid.New(), ParentID: optBlock.ID, Key: "note", Kind: "text"}
+	if conflicts := CompareTypeDefinitions(baseDef, with(optBlock, optText)); len(conflicts) != 0 {
+		t.Fatalf("new optional block with optional field rejected: %+v", conflicts)
+	}
+	// New optional block with required field and nested min-rows repeater -> accepted.
+	reqText := FieldDefinition{ID: uuid.New(), ParentID: optBlock.ID, Key: "words", Kind: "text", Required: true}
+	minEntries := FieldDefinition{ID: uuid.New(), ParentID: optBlock.ID, Key: "entries", Kind: "container", MinRows: 3}
+	if conflicts := CompareTypeDefinitions(baseDef, with(optBlock, reqText, minEntries)); len(conflicts) != 0 {
+		t.Fatalf("new optional block with required/min_rows child rejected: %+v", conflicts)
+	}
+	// New optional repeater at top level with required member -> accepted.
+	topRepeater := FieldDefinition{ID: uuid.New(), Key: "items", Kind: "container"}
+	repMember := FieldDefinition{ID: uuid.New(), ParentID: topRepeater.ID, Key: "title", Kind: "text", Required: true}
+	if conflicts := CompareTypeDefinitions(baseDef, with(topRepeater, repMember)); len(conflicts) != 0 {
+		t.Fatalf("new optional repeater with required member rejected: %+v", conflicts)
+	}
+	// Required field in an existing block -> refused.
+	inExisting := FieldDefinition{ID: uuid.New(), ParentID: existingBlock.ID, Key: "req", Kind: "text", Required: true}
+	if conflicts := CompareTypeDefinitions(baseDef, with(inExisting)); len(conflicts) != 1 || conflicts[0].Code != "required_field_added" {
+		t.Fatalf("required field in existing block = %+v, want required_field_added", conflicts)
+	}
+	// Required field at the top -> refused.
+	topReq := FieldDefinition{ID: uuid.New(), Key: "req_top", Kind: "text", Required: true}
+	if conflicts := CompareTypeDefinitions(baseDef, with(topReq)); len(conflicts) != 1 || conflicts[0].Code != "required_field_added" {
+		t.Fatalf("required field at top = %+v, want required_field_added", conflicts)
+	}
+	// New required block -> refused.
+	reqBlock := FieldDefinition{ID: uuid.New(), ParentID: optList.ID, Key: "banner", Layout: "banner", Kind: "container", LayoutMinRows: 1}
+	if conflicts := CompareTypeDefinitions(baseDef, with(reqBlock)); len(conflicts) != 1 || conflicts[0].Code != "required_field_added" {
+		t.Fatalf("new required block = %+v, want required_field_added", conflicts)
+	}
+	// New group with a minimum of rows at the top -> refused.
+	minGroup := FieldDefinition{ID: uuid.New(), Key: "min_group", Kind: "container", MinRows: 1}
+	if conflicts := CompareTypeDefinitions(baseDef, with(minGroup)); len(conflicts) != 1 || conflicts[0].Code != "required_field_added" {
+		t.Fatalf("new group with min_rows = %+v, want required_field_added", conflicts)
+	}
+	// New optional group inside a new required group inside a new optional list -> accepted.
+	newOptList := FieldDefinition{ID: uuid.New(), Key: "new_list", Kind: "container"}
+	newReqGroup := FieldDefinition{ID: uuid.New(), ParentID: newOptList.ID, Key: "req_group", Kind: "container", Required: true}
+	newOptInner := FieldDefinition{ID: uuid.New(), ParentID: newReqGroup.ID, Key: "opt_inner", Kind: "container"}
+	innerReq := FieldDefinition{ID: uuid.New(), ParentID: newOptInner.ID, Key: "leaf", Kind: "text", Required: true}
+	if conflicts := CompareTypeDefinitions(baseDef, with(newOptList, newReqGroup, newOptInner, innerReq)); len(conflicts) != 0 {
+		t.Fatalf("new optional group inside new required group inside new optional list rejected: %+v", conflicts)
+	}
+	// New optional group inside a new required group inside an EXISTING optional list -> refused on the new required group.
+	reqInExistingList := FieldDefinition{ID: uuid.New(), ParentID: optList.ID, Key: "req_in_existing", Layout: "req_in_existing", Kind: "container", Required: true}
+	optInsideReq := FieldDefinition{ID: uuid.New(), ParentID: reqInExistingList.ID, Key: "opt_in_req", Kind: "container"}
+	reqInsideOpt := FieldDefinition{ID: uuid.New(), ParentID: optInsideReq.ID, Key: "leaf_in_opt", Kind: "text", Required: true}
+	if conflicts := CompareTypeDefinitions(baseDef, with(reqInExistingList, optInsideReq, reqInsideOpt)); len(conflicts) != 1 || conflicts[0].Code != "required_field_added" || *conflicts[0].FieldID != reqInExistingList.ID {
+		t.Fatalf("new required group inside existing list = %+v, want required_field_added on req_in_existing", conflicts)
+	}
 }

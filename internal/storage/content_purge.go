@@ -187,6 +187,12 @@ func (s *Store) PurgeTrashedContent(ctx context.Context, in PurgeContentInput) (
 		if record.Source != nil {
 			kind, sourceID, sourceContent, sourceRevision = record.Source.Kind, s.id(record.Source.ID), s.id(record.SourceContentID), record.SourceRevision
 		}
+		// Deterministic WordPress imports reuse the same content_id after a prior
+		// purge; replace any earlier tombstone for this item in the same transaction.
+		if _, err = tx.ExecContext(ctx, s.bind(`DELETE FROM content_purges WHERE site_id=? AND content_id=?`),
+			s.id(in.SiteID), s.id(in.ContentID)); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO content_purges(site_id,content_id,type_id,locale,translation_group_id,owner_id,actor_id,
 			revisions,publication_generation,audit_entries,first_revision_at,wordpress_source_key,wordpress_external_id,purged_at,source_kind,source_id,source_content_id,source_revision)
 			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`), s.id(in.SiteID), s.id(in.ContentID), s.id(t.typeID), t.locale, s.id(t.groupID),
@@ -227,6 +233,28 @@ func (s *Store) checkPurgeBlockers(ctx context.Context, tx *sql.Tx, t transition
 			s.id(t.SiteID), s.id(t.ContentID), s.id(t.ContentID)).Scan(&blocked.Sections); err != nil {
 			return err
 		}
+	}
+	// Lock the article's outbox events in event_id order before checking leased
+	// deliveries or deleting them. Workers discovering new deliveries use
+	// FOR UPDATE SKIP LOCKED on outbox and will skip these locked rows,
+	// preventing a concurrent insert into outbox_deliveries before outbox rows
+	// are deleted.
+	outboxRows, err := tx.QueryContext(ctx, s.bind(`SELECT event_id FROM outbox
+		WHERE site_id=? AND content_id=? ORDER BY event_id FOR UPDATE`),
+		s.id(t.SiteID), s.id(t.ContentID))
+	if err != nil {
+		return err
+	}
+	for outboxRows.Next() {
+		var ignored uuid.UUID
+		if err := outboxRows.Scan(&ignored); err != nil {
+			outboxRows.Close()
+			return err
+		}
+	}
+	outboxRows.Close()
+	if err := outboxRows.Err(); err != nil {
+		return err
 	}
 	now, err := s.outboxNow(ctx, tx)
 	if err != nil {
@@ -347,6 +375,9 @@ func (s *Store) deletePurgedContent(ctx context.Context, tx *sql.Tx, t transitio
 			SELECT event_id FROM outbox WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {
 			return err
 		}
+	}
+	if err := s.provisionPoint("content-purge:outbox-deliveries-deleted"); err != nil {
+		return err
 	}
 	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM editorial_review_comments WHERE site_id=? AND review_id IN (
 		SELECT review_id FROM editorial_reviews WHERE site_id=? AND content_id=?)`), site, site, contentID); err != nil {

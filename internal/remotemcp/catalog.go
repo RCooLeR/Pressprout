@@ -50,7 +50,7 @@ var operationHelp = map[string]string{
 	"getAnalyticsSettings":      "Read traffic measurement settings and their etag before changing exclusions.",
 	"setAnalyticsSettings":      "Update the 404 monitor and excluded IPs with the current settings etag as if_match.",
 	"exportAnalytics":           "Export a page of analytics rows. Pass the returned cursor unchanged for the next page.",
-	"listArticles":              "Find articles by draft text, locale, type or status. Use content_id from a result to read a draft.",
+	"listArticles":              "Find articles in keyset mode (after, limit, state) or numbered mode (page=1 with status, author, category, month, orderby, order, or per_page). Filters status, author, category, month, orderby, order, and per_page require page. Use content_id from a result to read a draft.",
 	"listNavigationMenus":       "Find menu keys in a locale. Pass the last cursor as after for the next page.",
 	"getNavigationMenu":         "Read one menu by locale and key, including entries and the etag needed for changes.",
 	"saveNavigationMenu":        "Replace the complete menu tree for a locale and key. Preserve unchanged entries. Pass the current menu etag as if_match, or quoted zero to create.",

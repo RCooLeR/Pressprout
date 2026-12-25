@@ -60,6 +60,8 @@ func TestArticleRedirectMutationValidation(t *testing.T) {
 		{"foreign locale", edit, "en", `{"path":"/uk/old","status":301,"expected_version":7}`, "", 0, 403},
 		{"foreign locale deletion", remove, "en", `{"path":"/uk/old","expected_version":7}`, "", 0, 403},
 		{"reserved path", edit, "", `{"path":"/robots.txt","status":301,"expected_version":7}`, "", 0, 422},
+		{"reserved download", edit, "", `{"path":"/DOWNLOAD/brochure","status":301,"expected_version":7}`, "", 0, 422},
+		{"reserved llms", edit, "", `{"path":"/llms.txt","status":301,"expected_version":7}`, "", 0, 422},
 		{"external URL", edit, "", `{"path":"https://other.example/","status":301,"expected_version":7}`, "", 0, 422},
 		{"status not redirect", edit, "en", `{"path":"/en/old","status":201,"expected_version":7}`, "", 0, 422},
 		{"expected version missing", edit, "en", `{"path":"/en/old","status":301}`, "", 0, 422},
