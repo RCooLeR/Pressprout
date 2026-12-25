@@ -284,7 +284,7 @@ func newSiteHandler(ctx context.Context, siteID, hostID uuid.UUID, store *storag
 	})
 	var featured, inline, gallery, video, siteImages http.Handler = unavailableImage, unavailableImage, unavailableImage, unavailableImage, unavailableImage
 	if c.privateFiles != "" {
-		files, err = downloads.NewHandlerWithMirror(siteID, c.public, store, c.privateFiles, c.downloadMirror)
+		files, err = downloads.NewHandlerWithOptions(siteID, c.public, store, c.privateFiles, downloads.HandlerOptions{Mirror: c.downloadMirror, LinkKey: c.downloadGrantKey})
 		if err != nil {
 			return nil, err
 		}

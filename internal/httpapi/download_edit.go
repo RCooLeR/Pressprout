@@ -313,9 +313,11 @@ func (a *API) removeDownloadPackageFile(w http.ResponseWriter, r *http.Request, 
 // idempotency key and is never stored, so the desk shows it once.
 type DownloadGrantIssue struct {
 	storage.DownloadGrant
-	Token       string `json:"token"`
-	DownloadURL string `json:"download_url"`
-	TermsURL    string `json:"terms_url"`
+	Token               string     `json:"token"`
+	DownloadURL         string     `json:"download_url"`
+	TermsURL            string     `json:"terms_url"`
+	SignedLinkURL       string     `json:"signed_link_url,omitempty"`
+	SignedLinkExpiresAt *time.Time `json:"signed_link_expires_at,omitempty"`
 }
 
 // issueDownloadGrant issues a grant for one bound version. Repeating the
@@ -380,6 +382,15 @@ func (a *API) issueDownloadGrant(w http.ResponseWriter, r *http.Request, p acces
 	}
 	path := downloads.PathPrefix + grant.ID.String()
 	download, terms := a.publicOrigin.JoinPath(path), a.publicOrigin.JoinPath(path, "terms")
+	issue := DownloadGrantIssue{DownloadGrant: grant, Token: token, DownloadURL: download.String(), TermsURL: terms.String()}
+	linkExpires := time.Now().UTC().Add(min(ttl, downloads.SignedLinkMaxTTL)).Truncate(time.Second)
+	if !grant.ExpiresAt.IsZero() && grant.ExpiresAt.UTC().Before(linkExpires) {
+		linkExpires = grant.ExpiresAt.UTC().Truncate(time.Second)
+	}
+	if ticket, err := downloads.SignGrantLink(a.downloadGrantKey, a.siteID, grant.ID, token, linkExpires); err == nil {
+		issue.SignedLinkURL = a.publicOrigin.String() + downloads.SignedLinkPath(grant.ID, ticket)
+		issue.SignedLinkExpiresAt = &linkExpires
+	}
 	w.Header().Set("Location", "/api/v1/downloads/packages/"+id.String()+"/grants")
-	writeJSON(w, http.StatusCreated, DownloadGrantIssue{DownloadGrant: grant, Token: token, DownloadURL: download.String(), TermsURL: terms.String()})
+	writeJSON(w, http.StatusCreated, issue)
 }
