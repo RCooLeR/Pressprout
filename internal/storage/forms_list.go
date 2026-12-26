@@ -79,7 +79,13 @@ func (s *Store) ListSiteForms(ctx context.Context, scope EditorialScope, after s
 	}
 	reach := scope.effectiveReach()
 	if reach.Empty() {
+		if scope.GardenID != uuid.Nil {
+			return SiteFormsPage{}, ErrNotFound
+		}
 		return SiteFormsPage{Items: []SiteFormSummary{}}, nil
+	}
+	if scope.GardenID != uuid.Nil && !reach.coversGarden(scope.GardenID) {
+		return SiteFormsPage{}, ErrNotFound
 	}
 	query := "SELECT form_key,version,definition,garden_id,all_gardens FROM public_forms WHERE site_id=? AND form_key>?"
 	args := []any{s.id(scope.SiteID), after}

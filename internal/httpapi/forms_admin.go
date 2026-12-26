@@ -10,9 +10,12 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-func canManageFormInGarden(p access.Principal, gardenID uuid.UUID) bool {
+func canManageFormInGarden(p access.Principal, gardenID uuid.UUID, allGardens bool) bool {
 	if p.Access.Site(access.Settings) || p.Access.Place(access.Forms, storage.WholeSite) {
 		return true
+	}
+	if allGardens {
+		return false
 	}
 	if gardenID != uuid.Nil {
 		return p.Access.Place(access.Forms, storage.PlaceIn(gardenID)) ||
@@ -63,25 +66,25 @@ func (a *API) savePublicForm(w http.ResponseWriter, r *http.Request, p access.Pr
 			targetGarden = a.hostID
 			in.GardenID = targetGarden
 		}
-		if !canManageFormInGarden(p, targetGarden) {
+		if !canManageFormInGarden(p, targetGarden, in.AllGardens) {
 			problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a forms or settings grant covering this garden.")
 			return
 		}
 	} else {
 		current, _, err := a.store.FormStatus(r.Context(), a.siteID, key)
 		if err != nil {
-			if errors.Is(err, storage.ErrNotFound) && !canManageFormInGarden(p, targetGarden) {
+			if errors.Is(err, storage.ErrNotFound) && !canManageFormInGarden(p, targetGarden, in.AllGardens) {
 				problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a forms or settings grant covering this garden.")
 				return
 			}
 			failure(w, err)
 			return
 		}
-		if !canManageFormInGarden(p, current.GardenID) {
+		if !canManageFormInGarden(p, current.GardenID, current.AllGardens || in.AllGardens) {
 			problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a forms or settings grant covering this garden.")
 			return
 		}
-		if targetGarden != uuid.Nil && targetGarden != current.GardenID && !canManageFormInGarden(p, targetGarden) {
+		if targetGarden != uuid.Nil && targetGarden != current.GardenID && !canManageFormInGarden(p, targetGarden, in.AllGardens) {
 			problem(w, http.StatusForbidden, "forbidden", "Moving a form requires a forms or settings grant on both gardens.")
 			return
 		}
@@ -109,7 +112,7 @@ func (a *API) disablePublicForm(w http.ResponseWriter, r *http.Request, p access
 		failure(w, err)
 		return
 	}
-	if !canManageFormInGarden(p, current.GardenID) {
+	if !canManageFormInGarden(p, current.GardenID, current.AllGardens) {
 		problem(w, http.StatusForbidden, "forbidden", "Managing public forms requires a forms or settings grant covering this garden.")
 		return
 	}
@@ -136,7 +139,7 @@ func (a *API) deletePublicForm(w http.ResponseWriter, r *http.Request, p access.
 		failure(w, err)
 		return
 	}
-	if !canManageFormInGarden(p, current.GardenID) {
+	if !canManageFormInGarden(p, current.GardenID, current.AllGardens) {
 		problem(w, http.StatusForbidden, "forbidden", "Deleting public forms requires a forms or settings grant covering this garden.")
 		return
 	}

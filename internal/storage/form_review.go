@@ -59,7 +59,7 @@ type PromoteFormSubmissionInput struct {
 	Locale string `json:"locale,omitempty"`
 }
 
-const reviewFormReceiptColumns = "form_key,submission_id,created_at,form_version,type_id,schema_version,submission_locale,promoted_content_id"
+const reviewFormReceiptColumns = "fs.form_key,fs.submission_id,fs.created_at,fs.form_version,fs.type_id,fs.schema_version,fs.submission_locale,fs.promoted_content_id"
 
 func scanReviewFormReceipt(row interface{ Scan(...any) error }, extra ...any) (ReviewFormReceipt, error) {
 	var rec ReviewFormReceipt
@@ -97,7 +97,7 @@ func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, aft
 		if err != nil {
 			return err
 		}
-		result, err = s.listFormReceipts(ctx, tx, site, grant.Locale, uuid.Nil, FormReceiptFilter{}, after, limit)
+		result, err = s.listFormReceipts(ctx, tx, site, grant.Access().Reach(CapForms), uuid.Nil, FormReceiptFilter{}, after, limit)
 		return err
 	})
 	if err != nil {
@@ -108,43 +108,43 @@ func (s *Store) ListFormReceipts(ctx context.Context, site, actor uuid.UUID, aft
 
 // queryFormReceipts seeks one page in form and submission order. That order never changes for a
 // stored receipt, so pages neither repeat nor skip one while new receipts arrive.
-func (s *Store) queryFormReceipts(ctx context.Context, tx *sql.Tx, columns string, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) (*sql.Rows, error) {
-	q := "SELECT " + columns + " FROM form_submissions WHERE site_id=?"
+func (s *Store) queryFormReceipts(ctx context.Context, tx *sql.Tx, columns string, site uuid.UUID, reach Reach, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) (*sql.Rows, error) {
+	q := "SELECT " + columns + " FROM form_submissions fs JOIN public_forms pf ON pf.site_id=fs.site_id AND pf.form_key=fs.form_key WHERE fs.site_id=?"
 	args := []any{s.id(site)}
-	if locale != "" {
-		q += " AND submission_locale=?"
-		args = append(args, locale)
+	if clause, rArgs := s.reachFormSubmissionWhere(reach, "pf", "fs"); clause != "" {
+		q += " AND " + clause
+		args = append(args, rArgs...)
 	}
 	if typ != uuid.Nil {
-		q += " AND type_id=?"
+		q += " AND fs.type_id=?"
 		args = append(args, s.id(typ))
 	}
 	if filter.FormKey != "" {
-		q += " AND form_key=?"
+		q += " AND fs.form_key=?"
 		args = append(args, filter.FormKey)
 	}
 	if !filter.Start.IsZero() {
-		q += " AND created_at>=?"
+		q += " AND fs.created_at>=?"
 		args = append(args, filter.Start)
 	}
 	if !filter.End.IsZero() {
-		q += " AND created_at<?"
+		q += " AND fs.created_at<?"
 		args = append(args, filter.End)
 	}
 	if after != nil {
 		if s.engine == PostgreSQL {
-			q += " AND (form_key,submission_id)>(?,?)"
+			q += " AND (fs.form_key,fs.submission_id)>(?,?)"
 			args = append(args, after.FormKey, s.id(after.ID))
 		} else {
-			q += " AND (form_key>? OR (form_key=? AND submission_id>?))"
+			q += " AND (fs.form_key>? OR (fs.form_key=? AND fs.submission_id>?))"
 			args = append(args, after.FormKey, after.FormKey, s.id(after.ID))
 		}
 	}
-	return tx.QueryContext(ctx, s.bind(q+" ORDER BY form_key,submission_id LIMIT ?"), append(args, limit)...)
+	return tx.QueryContext(ctx, s.bind(q+" ORDER BY fs.form_key,fs.submission_id LIMIT ?"), append(args, limit)...)
 }
 
-func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
-	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns, site, locale, typ, filter, after, limit)
+func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID, reach Reach, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]ReviewFormReceipt, error) {
+	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns, site, reach, typ, filter, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -161,8 +161,8 @@ func (s *Store) listFormReceipts(ctx context.Context, tx *sql.Tx, site uuid.UUID
 }
 
 // listFormReceiptDetails reads the submitted fields of one page of receipts.
-func (s *Store) listFormReceiptDetails(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]FormReceiptDetail, error) {
-	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns+",fields", site, locale, typ, filter, after, limit)
+func (s *Store) listFormReceiptDetails(ctx context.Context, tx *sql.Tx, site uuid.UUID, reach Reach, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]FormReceiptDetail, error) {
+	rows, err := s.queryFormReceipts(ctx, tx, reviewFormReceiptColumns+",fs.fields", site, reach, typ, filter, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -204,15 +204,19 @@ func (s *Store) listFormReceiptDetails(ctx context.Context, tx *sql.Tx, site uui
 	return result, nil
 }
 
-func (s *Store) reviewFormSubmission(ctx context.Context, tx *sql.Tx, site uuid.UUID, key string, id uuid.UUID, scope string, lock bool) (ReviewFormReceipt, []byte, error) {
-	q := "SELECT " + reviewFormReceiptColumns + ",fields FROM form_submissions WHERE site_id=? AND form_key=? AND submission_id=?"
+func (s *Store) reviewFormSubmission(ctx context.Context, tx *sql.Tx, site uuid.UUID, key string, id uuid.UUID, reach Reach, lock bool) (ReviewFormReceipt, []byte, error) {
+	q := "SELECT " + reviewFormReceiptColumns + ",fs.fields FROM form_submissions fs JOIN public_forms pf ON pf.site_id=fs.site_id AND pf.form_key=fs.form_key WHERE fs.site_id=? AND fs.form_key=? AND fs.submission_id=?"
 	args := []any{s.id(site), key, s.id(id)}
-	if scope != "" {
-		q += " AND submission_locale=?"
-		args = append(args, scope)
+	if clause, rArgs := s.reachFormSubmissionWhere(reach, "pf", "fs"); clause != "" {
+		q += " AND " + clause
+		args = append(args, rArgs...)
 	}
 	if lock {
-		q += " FOR UPDATE"
+		if s.engine == PostgreSQL {
+			q += " FOR UPDATE OF fs"
+		} else {
+			q += " FOR UPDATE"
+		}
 	}
 	var raw []byte
 	rec, err := scanReviewFormReceipt(tx.QueryRowContext(ctx, s.bind(q), args...), &raw)
@@ -232,7 +236,7 @@ func (s *Store) ReviewFormSubmission(ctx context.Context, site, actor uuid.UUID,
 		if err != nil {
 			return err
 		}
-		rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, grant.Locale, false)
+		rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, grant.Access().Reach(CapForms), false)
 		if err != nil {
 			return err
 		}
@@ -295,7 +299,7 @@ func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID
 		if err != nil {
 			return err
 		}
-		return s.promoteFormSubmissionTx(ctx, tx, site, actor, key, id, in, grant.Access(), grant.Locale, uuid.Nil, &contentID, &created)
+		return s.promoteFormSubmissionTx(ctx, tx, site, actor, key, id, in, grant.Access(), grant.Access().Reach(CapForms), "", uuid.Nil, &contentID, &created)
 	})
 	if err != nil {
 		return uuid.Nil, false, err
@@ -303,12 +307,12 @@ func (s *Store) PromoteFormSubmission(ctx context.Context, site, actor uuid.UUID
 	return contentID, created, nil
 }
 
-func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput, acc Access, localeLimit string, typ uuid.UUID, contentID *uuid.UUID, created *bool) error {
+func (s *Store) promoteFormSubmissionTx(ctx context.Context, tx *sql.Tx, site, actor uuid.UUID, key string, id uuid.UUID, in PromoteFormSubmissionInput, acc Access, formsReach Reach, localeLimit string, typ uuid.UUID, contentID *uuid.UUID, created *bool) error {
 	*contentID, *created = uuid.Nil, false
 	if !acc.Anywhere(CapContent) {
 		return ErrForbidden
 	}
-	rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, localeLimit, true)
+	rec, raw, err := s.reviewFormSubmission(ctx, tx, site, key, id, formsReach, true)
 	if err != nil {
 		return err
 	}

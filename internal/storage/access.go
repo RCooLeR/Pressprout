@@ -687,6 +687,103 @@ func (r Reach) covers(locale string) bool {
 	return false
 }
 
+// coversGarden reports whether r includes gardenID in at least one clause.
+func (r Reach) coversGarden(gardenID uuid.UUID) bool {
+	if r.all {
+		return true
+	}
+	if gardenID == uuid.Nil {
+		return false
+	}
+	for _, c := range r.clauses {
+		if c.empty() {
+			continue
+		}
+		if c.allGardens || slices.Contains(c.gardens, gardenID) {
+			return true
+		}
+	}
+	return false
+}
+
+// reachFormSubmissionWhere returns the SQL predicate (without leading AND) and
+// bind parameters restricting form_submissions (subAlias) joined with
+// public_forms (formAlias). Garden-limited grants match only forms belonging to
+// their gardens with all_gardens=FALSE; submissions of all_gardens=TRUE forms
+// are visible only to grants covering all gardens.
+func (s *Store) reachFormSubmissionWhere(r Reach, formAlias, subAlias string) (string, []any) {
+	if r.all {
+		return "", nil
+	}
+	if len(r.clauses) == 0 {
+		return "1=0", nil
+	}
+	allGardensCol := aliasCol(formAlias, "all_gardens")
+	gardenCol := aliasCol(formAlias, "garden_id")
+	localeCol := aliasCol(subAlias, "submission_locale")
+	typeCol := aliasCol(subAlias, "type_id")
+	var clauseSQL []string
+	var args []any
+	for _, c := range r.clauses {
+		if c.empty() || c.ownerID != uuid.Nil {
+			continue
+		}
+		if c.unrestricted() {
+			return "", nil
+		}
+		var parts []string
+		if !c.allGardens {
+			parts = append(parts, allGardensCol+"=FALSE")
+			if len(c.gardens) == 1 {
+				parts = append(parts, gardenCol+"=?")
+				args = append(args, s.id(c.gardens[0]))
+			} else {
+				parts = append(parts, gardenCol+" IN ("+placeholders(len(c.gardens))+")")
+				for _, g := range c.gardens {
+					args = append(args, s.id(g))
+				}
+			}
+		}
+		if !c.allLocales {
+			if len(c.locales) == 1 {
+				parts = append(parts, localeCol+"=?")
+				args = append(args, c.locales[0])
+			} else {
+				parts = append(parts, localeCol+" IN ("+placeholders(len(c.locales))+")")
+				for _, loc := range c.locales {
+					args = append(args, loc)
+				}
+			}
+		}
+		if !c.allTypes {
+			if len(c.types) == 1 {
+				parts = append(parts, typeCol+"=?")
+				args = append(args, s.id(c.types[0]))
+			} else {
+				parts = append(parts, typeCol+" IN ("+placeholders(len(c.types))+")")
+				for _, t := range c.types {
+					args = append(args, s.id(t))
+				}
+			}
+		}
+		if len(parts) == 0 {
+			return "", nil
+		}
+		if len(parts) == 1 {
+			clauseSQL = append(clauseSQL, parts[0])
+		} else {
+			clauseSQL = append(clauseSQL, "("+strings.Join(parts, " AND ")+")")
+		}
+	}
+	if len(clauseSQL) == 0 {
+		return "1=0", nil
+	}
+	if len(clauseSQL) == 1 {
+		return clauseSQL[0], args
+	}
+	return "(" + strings.Join(clauseSQL, " OR ") + ")", args
+}
+
 // coversTarget reports whether r matches a specific (gardenID, locale, typeID).
 func (r Reach) coversTarget(gardenID uuid.UUID, locale string, typeID uuid.UUID) bool {
 	if r.all {

@@ -249,15 +249,19 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 		})
 	}
 
-	if modules.On(builtinmodules.Forms) && (grant.Access.Anywhere(storage.CapForms) || grant.Access.Site(storage.CapSettings)) {
+	if modules.On(builtinmodules.Forms) && (grant.Access.Anywhere(storage.CapForms) || grant.Access.Anywhere(storage.CapSettings)) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_public_forms",
 			Description: "List up to 200 configured public forms. Pass next_cursor as after to continue.",
-			InputSchema: objectSchema(map[string]any{"after": map[string]any{"type": "string"}}),
+			InputSchema: objectSchema(map[string]any{
+				"after":  map[string]any{"type": "string"},
+				"garden": map[string]any{"type": "string", "description": "Optional garden key or UUID filter."},
+			}),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			type cursor struct {
-				After string `json:"after"`
+				After  string `json:"after"`
+				Garden string `json:"garden"`
 			}
 			var in cursor
 			if len(req.Params.Arguments) > 0 {
@@ -268,11 +272,22 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				}
 			}
 			live, err := s.readCallerGrant(ctx, c)
-			if err != nil || (!live.Access.Anywhere(storage.CapForms) && !live.Access.Site(storage.CapSettings)) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
+			if err != nil || (!live.Access.Anywhere(storage.CapForms) && !live.Access.Anywhere(storage.CapSettings)) || !s.Store.ModuleOn(ctx, builtinmodules.Forms) {
 				return toolFailure("Listing public forms requires forms or settings capability."), nil
 			}
-			page, err := s.Store.ListSiteForms(ctx, live.EditorialScope(s.Site, storage.CapForms, storage.CapSettings), in.After)
+			scope := live.EditorialScope(s.Site, storage.CapForms, storage.CapSettings)
+			if in.Garden != "" {
+				gid, gErr := s.resolveGarden(ctx, in.Garden)
+				if gErr != nil {
+					return toolFailure("Garden not found."), nil
+				}
+				scope.GardenID = gid
+			}
+			page, err := s.Store.ListSiteForms(ctx, scope, in.After)
 			if err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					return toolFailure("Garden not found."), nil
+				}
 				return toolFailure("Could not list public forms."), nil
 			}
 			return jsonResult(page)
@@ -280,9 +295,12 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 	}
 
 	if modules.On(builtinmodules.Forms) && (grant.Access.AnyPlace(storage.CapForms) || grant.Access.AnyPlace(storage.CapSettings)) && grant.CanMutatePublic() {
-		canManageForm := func(acc storage.Access, gardenID uuid.UUID) bool {
+		canManageForm := func(acc storage.Access, gardenID uuid.UUID, allGardens bool) bool {
 			if acc.Site(storage.CapSettings) || acc.Place(storage.CapForms, storage.WholeSite) {
 				return true
+			}
+			if allGardens {
+				return false
 			}
 			place := s.gardenPlace(gardenID)
 			return acc.Place(storage.CapForms, place) || acc.Place(storage.CapSettings, place)
@@ -316,7 +334,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				}
 				return toolFailure("Could not confirm submission. Check the enabled form, field IDs, values and existing submission before retrying."), nil
 			}
-			if !canManageForm(live.Access, formStatus.GardenID) {
+			if !canManageForm(live.Access, formStatus.GardenID, formStatus.AllGardens) {
 				return toolFailure("Submitting forms in this garden requires forms or settings access over OAuth."), nil
 			}
 			receipt, err := s.Store.SubmitForm(ctx, s.Site, in.Key, in.Version, in.ID, in.Fields)
@@ -365,21 +383,21 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 					targetGarden = s.HostID
 					in.GardenID = targetGarden
 				}
-				if !canManageForm(live.Access, targetGarden) {
+				if !canManageForm(live.Access, targetGarden, in.AllGardens) {
 					return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
 				}
 			} else {
 				current, _, fErr := s.Store.FormStatus(ctx, s.Site, in.Key)
 				if fErr != nil {
-					if !canManageForm(live.Access, targetGarden) {
+					if !canManageForm(live.Access, targetGarden, in.AllGardens) {
 						return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
 					}
 					return toolFailure("Could not save public form: " + fErr.Error()), nil
 				}
-				if !canManageForm(live.Access, current.GardenID) {
+				if !canManageForm(live.Access, current.GardenID, current.AllGardens || in.AllGardens) {
 					return toolFailure("Saving public forms in this garden requires a forms or settings OAuth grant."), nil
 				}
-				if targetGarden != uuid.Nil && targetGarden != current.GardenID && !canManageForm(live.Access, targetGarden) {
+				if targetGarden != uuid.Nil && targetGarden != current.GardenID && !canManageForm(live.Access, targetGarden, in.AllGardens) {
 					return toolFailure("Moving a form requires a forms or settings OAuth grant on both gardens."), nil
 				}
 			}
@@ -417,7 +435,7 @@ func (s *Server) registerSiteConfigTools(server toolRegistrar, c caller, grant c
 				}
 				return toolFailure("Could not delete public form."), nil
 			}
-			if !canManageForm(live.Access, current.GardenID) {
+			if !canManageForm(live.Access, current.GardenID, current.AllGardens) {
 				return toolFailure("Deleting public forms in this garden requires a forms or settings OAuth grant."), nil
 			}
 			if err := s.Store.DeletePublicForm(ctx, s.Site, in.Key, in.ExpectedVersion); err != nil {

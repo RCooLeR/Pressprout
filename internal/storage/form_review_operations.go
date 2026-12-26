@@ -17,6 +17,7 @@ type FormReviewRelease struct {
 }
 
 type formReviewAccess struct {
+	reach   Reach
 	locale  string
 	typ     uuid.UUID
 	empty   bool
@@ -37,13 +38,16 @@ func (s *Store) lockFormReviewOperation(ctx context.Context, tx *sql.Tx, a Opera
 	if op == "createDraftFromFormSubmission" && !acc.Anywhere(CapContent) {
 		return formReviewAccess{}, expiry, ErrForbidden
 	}
-	result := formReviewAccess{locale: acc.locale(), release: OperationRelease{store: s, authority: a, operation: op, access: acc, key: key, oauth: oauth}}
-	if key.policy.locale != "" {
-		if result.locale != "" && result.locale != key.policy.locale {
-			result.empty = true
-		} else {
-			result.locale = key.policy.locale
-		}
+	reach := acc.Reach(CapForms)
+	localeLimit := key.policy.locale
+	if localeLimit != "" {
+		reach = reach.Narrow(localeLimit)
+	}
+	result := formReviewAccess{
+		reach:   reach,
+		locale:  localeLimit,
+		empty:   reach.Empty(),
+		release: OperationRelease{store: s, authority: a, operation: op, access: acc, key: key, oauth: oauth},
 	}
 	return result, expiry, nil
 }
@@ -71,7 +75,7 @@ func (s *Store) ReadOperationFormSubmissions(ctx context.Context, a OperationAut
 	return readFormReceiptPage(ctx, s, a, "getFormSubmission", filter, after, limit, s.listFormReceiptDetails)
 }
 
-type formReceiptPageReader[T any] func(ctx context.Context, tx *sql.Tx, site uuid.UUID, locale string, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]T, error)
+type formReceiptPageReader[T any] func(ctx context.Context, tx *sql.Tx, site uuid.UUID, reach Reach, typ uuid.UUID, filter FormReceiptFilter, after *FormReceiptCursor, limit int) ([]T, error)
 
 func readFormReceiptPage[T any](ctx context.Context, s *Store, a OperationAuthority, op string, filter FormReceiptFilter, after *FormReceiptCursor, limit int, read formReceiptPageReader[T]) ([]T, FormReviewRelease, error) {
 	if limit < 1 || limit > 101 || !after.valid() || !filter.valid() {
@@ -88,7 +92,7 @@ func readFormReceiptPage[T any](ctx context.Context, s *Store, a OperationAuthor
 		release.correlation = uuid.New()
 		items = []T{}
 		if !access.empty {
-			items, err = read(ctx, tx, a.SiteID, access.locale, access.typ, filter, after, limit)
+			items, err = read(ctx, tx, a.SiteID, access.reach, access.typ, filter, after, limit)
 		}
 		if err != nil {
 			return err
@@ -128,7 +132,7 @@ func (s *Store) ReadOperationFormSubmission(ctx context.Context, a OperationAuth
 		if access.empty {
 			return ErrNotFound
 		}
-		rec, raw, err := s.reviewFormSubmission(ctx, tx, a.SiteID, key, id, access.locale, false)
+		rec, raw, err := s.reviewFormSubmission(ctx, tx, a.SiteID, key, id, access.reach, false)
 		if err != nil {
 			return err
 		}
