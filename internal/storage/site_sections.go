@@ -173,21 +173,105 @@ func (s *Store) SiteSectionInGarden(ctx context.Context, site, gardenID uuid.UUI
 	return SiteSection{}, ErrNotFound
 }
 
+// SiteSectionsForScope lists site sections visible to scope's garden reach.
+// When scope.GardenID is set outside reach, it returns ErrNotFound.
+func (s *Store) SiteSectionsForScope(ctx context.Context, scope EditorialScope) ([]SiteSection, error) {
+	if scope.SiteID == uuid.Nil {
+		return nil, ErrInvalid
+	}
+	reach := scope.effectiveReach()
+	if scope.GardenID != uuid.Nil {
+		if reach.Empty() || !reach.coversGarden(scope.GardenID) {
+			return nil, ErrNotFound
+		}
+		return s.SiteSectionsInGarden(ctx, scope.SiteID, scope.GardenID)
+	}
+	if reach.Empty() {
+		return []SiteSection{}, nil
+	}
+	allGardens, allowedGardens := reach.gardenFilter()
+	if allGardens {
+		return s.SiteSectionsInGarden(ctx, scope.SiteID, uuid.Nil)
+	}
+	if len(allowedGardens) == 0 {
+		return []SiteSection{}, nil
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	slots, err := s.gardenSlotsForIDs(ctx, tx, scope.SiteID, allowedGardens)
+	if err != nil {
+		return nil, err
+	}
+	sections, err := s.readSiteSectionsInGardens(ctx, tx, scope.SiteID, slots)
+	if err != nil {
+		return nil, err
+	}
+	return sections, tx.Commit()
+}
+
+// SiteSectionForScope reads one site section visible to scope's garden reach.
+func (s *Store) SiteSectionForScope(ctx context.Context, scope EditorialScope, key string) (SiteSection, error) {
+	if !ValidSiteSectionKey(key) {
+		return SiteSection{}, ErrNotFound
+	}
+	sections, err := s.SiteSectionsForScope(ctx, scope)
+	if err != nil {
+		return SiteSection{}, err
+	}
+	for _, section := range sections {
+		if section.Key == key {
+			return section, nil
+		}
+	}
+	return SiteSection{}, ErrNotFound
+}
+
+func (s *Store) gardenSlotsForIDs(ctx context.Context, q rowQueryer, site uuid.UUID, gardenIDs []uuid.UUID) ([]uuid.UUID, error) {
+	slots := make([]uuid.UUID, 0, len(gardenIDs))
+	for _, gid := range gardenIDs {
+		slot, err := s.taxonomyGardenSlot(ctx, q, site, gid, false)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(slots, slot) {
+			slots = append(slots, slot)
+		}
+	}
+	return slots, nil
+}
+
 func (s *Store) readSiteSections(ctx context.Context, tx *sql.Tx, site uuid.UUID) ([]SiteSection, error) {
-	return s.readSiteSectionsQuery(ctx, tx, site, uuid.Nil, false)
+	return s.readSiteSectionsQuery(ctx, tx, site, nil, false)
 }
 
 func (s *Store) readSiteSectionsInGarden(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID) ([]SiteSection, error) {
-	return s.readSiteSectionsQuery(ctx, tx, site, gardenSlot, true)
+	return s.readSiteSectionsQuery(ctx, tx, site, []uuid.UUID{gardenSlot}, true)
 }
 
-func (s *Store) readSiteSectionsQuery(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID, scoped bool) ([]SiteSection, error) {
+func (s *Store) readSiteSectionsInGardens(ctx context.Context, tx *sql.Tx, site uuid.UUID, gardenSlots []uuid.UUID) ([]SiteSection, error) {
+	return s.readSiteSectionsQuery(ctx, tx, site, gardenSlots, true)
+}
+
+func (s *Store) readSiteSectionsQuery(ctx context.Context, tx *sql.Tx, site uuid.UUID, gardenSlots []uuid.UUID, scoped bool) ([]SiteSection, error) {
+	if scoped && len(gardenSlots) == 0 {
+		return []SiteSection{}, nil
+	}
 	q := `SELECT garden_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at
 		FROM site_sections WHERE site_id=?`
 	args := []any{s.id(site)}
 	if scoped {
-		q += ` AND garden_id=?`
-		args = append(args, s.id(gardenSlot))
+		if len(gardenSlots) == 1 {
+			q += ` AND garden_id=?`
+			args = append(args, s.id(gardenSlots[0]))
+		} else {
+			q += ` AND garden_id IN (` + placeholders(len(gardenSlots)) + `)`
+			for _, slot := range gardenSlots {
+				args = append(args, s.id(slot))
+			}
+		}
 	}
 	rows, err := tx.QueryContext(ctx, s.bind(q+` ORDER BY garden_id,section_key`), args...)
 	if err != nil {
@@ -217,8 +301,15 @@ func (s *Store) readSiteSectionsQuery(ctx context.Context, tx *sql.Tx, site, gar
 	tq := `SELECT garden_id,section_key,type_id FROM site_section_types WHERE site_id=?`
 	targs := []any{s.id(site)}
 	if scoped {
-		tq += ` AND garden_id=?`
-		targs = append(targs, s.id(gardenSlot))
+		if len(gardenSlots) == 1 {
+			tq += ` AND garden_id=?`
+			targs = append(targs, s.id(gardenSlots[0]))
+		} else {
+			tq += ` AND garden_id IN (` + placeholders(len(gardenSlots)) + `)`
+			for _, slot := range gardenSlots {
+				targs = append(targs, s.id(slot))
+			}
+		}
 	}
 	rows, err = tx.QueryContext(ctx, s.bind(tq), targs...)
 	if err != nil {

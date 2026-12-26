@@ -462,29 +462,69 @@ func (s *Store) PageTreeForGarden(ctx context.Context, site, gardenID, after, ou
 	return s.readPageTreeForGarden(ctx, site, gardenID, after, outsideType, locale, MaxPageTreeOutside)
 }
 
+// PageTreeForScope reads the page tree restricted to the caller's editorial
+// reach (garden, locale, type, and own-content limits). A named scope.GardenID
+// outside reach returns ErrNotFound.
+func (s *Store) PageTreeForScope(ctx context.Context, scope EditorialScope, after, outsideType uuid.UUID) (PageTree, error) {
+	return s.readPageTreeForScope(ctx, scope, after, outsideType, MaxPageTreeOutside)
+}
+
 func (s *Store) readPageTree(ctx context.Context, site, after, outsideType uuid.UUID, locale string, limit int) (PageTree, error) {
 	return s.readPageTreeForGarden(ctx, site, uuid.Nil, after, outsideType, locale, limit)
 }
 
 func (s *Store) readPageTreeForGarden(ctx context.Context, site, gardenID, after, outsideType uuid.UUID, locale string, limit int) (PageTree, error) {
+	reach := EverythingReach()
+	if locale != "" {
+		reach = LocaleReach(locale)
+	}
+	return s.readPageTreeForScope(ctx, EditorialScope{SiteID: site, GardenID: gardenID, Reach: reach}, after, outsideType, limit)
+}
+
+func (s *Store) readPageTreeForScope(ctx context.Context, scope EditorialScope, after, outsideType uuid.UUID, limit int) (PageTree, error) {
+	site := scope.SiteID
 	if site == uuid.Nil || limit < 1 || limit > MaxPageTreeOutside {
 		return PageTree{}, ErrInvalid
+	}
+	reach := scope.effectiveReach()
+	if scope.GardenID != uuid.Nil && (reach.Empty() || !reach.coversGarden(scope.GardenID)) {
+		return PageTree{}, ErrNotFound
 	}
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return PageTree{}, err
 	}
 	defer tx.Rollback()
-	tree := PageTree{Nodes: []PageTreeNode{}, Outside: []PageTreeNode{}}
+	tree := PageTree{Nodes: []PageTreeNode{}, Outside: []PageTreeNode{}, Sections: []SiteSection{}}
 	if tree.Version, err = s.readPageTreeVersion(ctx, tx, site); err != nil {
 		return PageTree{}, err
+	}
+	if reach.Empty() {
+		return tree, tx.Commit()
+	}
+	var allGardens bool
+	var allowedGardens []uuid.UUID
+	if scope.GardenID != uuid.Nil {
+		allowedGardens = []uuid.UUID{scope.GardenID}
+	} else {
+		allGardens, allowedGardens = reach.gardenFilter()
+		if !allGardens && len(allowedGardens) == 0 {
+			return tree, tx.Commit()
+		}
 	}
 	treeQuery := `SELECT t.translation_group_id,t.parent_group_id,t.ordinal,g.type_id FROM page_tree t
 		JOIN translation_groups g ON g.translation_group_id=t.translation_group_id WHERE t.site_id=?`
 	treeArgs := []any{s.id(site)}
-	if gardenID != uuid.Nil {
-		treeQuery += ` AND t.garden_id=?`
-		treeArgs = append(treeArgs, s.id(gardenID))
+	if !allGardens {
+		if len(allowedGardens) == 1 {
+			treeQuery += ` AND t.garden_id=?`
+			treeArgs = append(treeArgs, s.id(allowedGardens[0]))
+		} else {
+			treeQuery += ` AND t.garden_id IN (` + placeholders(len(allowedGardens)) + `)`
+			for _, gid := range allowedGardens {
+				treeArgs = append(treeArgs, s.id(gid))
+			}
+		}
 	}
 	rows, err := tx.QueryContext(ctx, s.bind(treeQuery), treeArgs...)
 	if err != nil {
@@ -509,15 +549,22 @@ func (s *Store) readPageTreeForGarden(ctx context.Context, site, gardenID, after
 	query := `SELECT g.translation_group_id,g.type_id FROM translation_groups g
 		JOIN content_types ct ON ct.type_id=g.type_id AND ct.site_id=g.site_id
 		WHERE g.site_id=?`
-	if gardenID != uuid.Nil {
-		query += ` AND g.garden_id=?`
-		args = append(args, s.id(gardenID))
+	if !allGardens {
+		if len(allowedGardens) == 1 {
+			query += ` AND g.garden_id=?`
+			args = append(args, s.id(allowedGardens[0]))
+		} else {
+			query += ` AND g.garden_id IN (` + placeholders(len(allowedGardens)) + `)`
+			for _, gid := range allowedGardens {
+				args = append(args, s.id(gid))
+			}
+		}
 	}
 	query += ` AND NOT EXISTS (SELECT 1 FROM page_tree t WHERE t.site_id=g.site_id AND t.translation_group_id=g.translation_group_id)
 			AND EXISTS (SELECT 1 FROM content_items i WHERE i.site_id=g.site_id AND i.translation_group_id=g.translation_group_id AND i.trashed=FALSE`
-	if locale != "" {
-		query += " AND i.locale=?"
-		args = append(args, locale)
+	if clause, rArgs := s.reachWhere(reach, "i"); clause != "" {
+		query += " AND " + clause
+		args = append(args, rArgs...)
 	}
 	query += ")"
 	if outsideType == uuid.Nil {
@@ -549,26 +596,26 @@ func (s *Store) readPageTreeForGarden(ctx context.Context, site, gardenID, after
 		tree.Outside, tree.OutsideTruncated = tree.Outside[:limit], true
 		tree.OutsideNext = tree.Outside[limit-1].GroupID.String()
 	}
-	if err := s.loadPageTreeItems(ctx, tx, site, tree.Nodes, false); err != nil {
+	if err := s.loadPageTreeItemsForReach(ctx, tx, site, tree.Nodes, false, reach); err != nil {
 		return PageTree{}, err
 	}
-	if err := s.loadPageTreeItems(ctx, tx, site, tree.Outside, true); err != nil {
+	if err := s.loadPageTreeItemsForReach(ctx, tx, site, tree.Outside, true, reach); err != nil {
 		return PageTree{}, err
 	}
-	if gardenID != uuid.Nil {
-		slot, sErr := s.taxonomyGardenSlot(ctx, tx, site, gardenID, false)
-		if sErr != nil {
-			return PageTree{}, sErr
-		}
-		if tree.Sections, err = s.readSiteSectionsInGarden(ctx, tx, site, slot); err != nil {
-			return PageTree{}, err
-		}
-	} else {
+	if allGardens {
 		if tree.Sections, err = s.readSiteSections(ctx, tx, site); err != nil {
 			return PageTree{}, err
 		}
+	} else {
+		slots, sErr := s.gardenSlotsForIDs(ctx, tx, site, allowedGardens)
+		if sErr != nil {
+			return PageTree{}, sErr
+		}
+		if tree.Sections, err = s.readSiteSectionsInGardens(ctx, tx, site, slots); err != nil {
+			return PageTree{}, err
+		}
 	}
-	return FilterPageTreeByLocale(tree, locale), tx.Commit()
+	return tree, tx.Commit()
 }
 
 // orderPageTree puts parents before their children and siblings in order.
@@ -596,13 +643,17 @@ func orderPageTree(nodes []PageTreeNode) []PageTreeNode {
 	return ordered
 }
 
-// loadPageTreeItems fills each node's languages in batches of groups.
-func (s *Store) loadPageTreeItems(ctx context.Context, tx *sql.Tx, site uuid.UUID, nodes []PageTreeNode, skipTrashed bool) error {
+// loadPageTreeItemsForReach fills each node's visible languages in batches of groups.
+func (s *Store) loadPageTreeItemsForReach(ctx context.Context, tx *sql.Tx, site uuid.UUID, nodes []PageTreeNode, skipTrashed bool, reach Reach) error {
 	index := make(map[uuid.UUID]int, len(nodes))
 	for i := range nodes {
 		index[nodes[i].GroupID] = i
 		nodes[i].Items = []PageTreeItem{}
 	}
+	if reach.Empty() {
+		return nil
+	}
+	reachClause, reachArgs := s.reachWhere(reach, "i")
 	const batch = 200
 	for start := 0; start < len(nodes); start += batch {
 		end := min(start+batch, len(nodes))
@@ -618,6 +669,10 @@ func (s *Store) loadPageTreeItems(ctx context.Context, tx *sql.Tx, site uuid.UUI
 			WHERE i.site_id=? AND i.translation_group_id IN (?` + strings.Repeat(",?", end-start-1) + `)`
 		if skipTrashed {
 			query += " AND i.trashed=FALSE"
+		}
+		if reachClause != "" {
+			query += " AND " + reachClause
+			args = append(args, reachArgs...)
 		}
 		rows, err := tx.QueryContext(ctx, s.bind(query+" ORDER BY i.locale"), args...)
 		if err != nil {

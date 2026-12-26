@@ -102,7 +102,9 @@ func (a *API) pageTree(w http.ResponseWriter, r *http.Request, p access.Principa
 	if !ok {
 		return
 	}
-	tree, err := a.store.PageTreeForGarden(r.Context(), a.siteID, gardenID, after, outsideType, p.Locale)
+	s := scope(p, access.ReadDraft)
+	s.GardenID = gardenID
+	tree, err := a.store.PageTreeForScope(r.Context(), s, after, outsideType)
 	if err != nil {
 		failure(w, err)
 		return
@@ -233,7 +235,9 @@ func (a *API) siteSections(w http.ResponseWriter, r *http.Request, p access.Prin
 		return
 	}
 	ctx := r.Context()
-	sections, err := a.store.SiteSectionsInGarden(ctx, a.siteID, gardenID)
+	s := scope(p, access.ReadDraft)
+	s.GardenID = gardenID
+	sections, err := a.store.SiteSectionsForScope(ctx, s)
 	if err != nil {
 		failure(w, err)
 		return
@@ -329,15 +333,23 @@ func (a *API) siteSection(w http.ResponseWriter, r *http.Request, p access.Princ
 	}
 	ctx := r.Context()
 	key := r.PathValue("key")
+	if r.Method == http.MethodGet {
+		s := scope(p, access.ReadDraft)
+		s.GardenID = gardenID
+		current, err := a.store.SiteSectionForScope(ctx, s, key)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		writeSiteSection(w, http.StatusOK, current)
+		return
+	}
 	current, err := a.store.SiteSectionInGarden(ctx, a.siteID, gardenID, key)
 	if err != nil {
 		failure(w, err)
 		return
 	}
 	switch r.Method {
-	case http.MethodGet:
-		writeSiteSection(w, http.StatusOK, current)
-		return
 	case http.MethodDelete:
 		if !condition(w, r, current.Version) {
 			return

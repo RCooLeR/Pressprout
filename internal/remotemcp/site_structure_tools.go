@@ -29,8 +29,10 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 	if grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "get_page_tree",
-			Description: "Read the page tree, site sections, version ETag and a page of unplaced groups.",
+			Description: "Read the page tree, site sections, version ETag and a page of unplaced groups visible to your account.",
 			InputSchema: objectSchema(map[string]any{
+				"garden":        map[string]any{"type": "string", "description": "Optional garden key or UUID filter."},
+				"garden_id":     map[string]any{"type": "string", "format": "uuid", "description": "Optional garden UUID filter."},
 				"outside_after": map[string]any{"type": "string", "format": "uuid", "description": "Pass tree.outside_next to read the next unplaced groups."},
 			}),
 			Annotations: readonly,
@@ -39,18 +41,34 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading the page tree requires editorial access."), nil
 			}
-			var after uuid.UUID
+			var after, gardenID uuid.UUID
 			if req != nil && req.Params != nil && len(req.Params.Arguments) > 0 {
 				in, ok := decodeTool[struct {
-					After uuid.UUID `json:"outside_after"`
+					Garden   string    `json:"garden"`
+					GardenID uuid.UUID `json:"garden_id"`
+					After    uuid.UUID `json:"outside_after"`
 				}](req.Params.Arguments, 2048)
 				if !ok {
 					return toolFailure("Use the outside_next cursor from the previous page."), nil
 				}
 				after = in.After
+				if in.GardenID != uuid.Nil {
+					gardenID = in.GardenID
+				} else if in.Garden != "" {
+					resolved, gErr := s.resolveGarden(ctx, in.Garden)
+					if gErr != nil {
+						return toolFailure("Garden not found."), nil
+					}
+					gardenID = resolved
+				}
 			}
-			tree, err := s.Store.PageTreeAfter(ctx, s.Site, after, uuid.Nil, live.Locale)
+			scope := live.EditorialScope(s.Site, storage.CapReadDraft)
+			scope.GardenID = gardenID
+			tree, err := s.Store.PageTreeForScope(ctx, scope, after, uuid.Nil)
 			if err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					return toolFailure("Garden not found."), nil
+				}
 				return toolFailure("Could not load the page tree."), nil
 			}
 			if !s.Store.SiteSectionsEnabled(ctx) {
@@ -194,16 +212,39 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 	if modules.On(builtinmodules.Sections) && grant.Access.Anywhere(storage.CapReadDraft) {
 		server.AddTool(&mcp.Tool{
 			Name:        "list_site_sections",
-			Description: "List all site sections along with the active theme's section layouts and token sets.",
-			InputSchema: objectSchema(nil),
+			Description: "List site sections visible to your account along with the active theme's section layouts and token sets.",
+			InputSchema: objectSchema(map[string]any{
+				"garden": map[string]any{"type": "string", "description": "Optional garden key or UUID filter."},
+			}),
 			Annotations: readonly,
-		}, func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			live, err := s.readCallerGrant(ctx, c)
 			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Site sections are unavailable."), nil
 			}
-			sections, err := s.Store.SiteSections(ctx, s.Site)
+			var gardenID uuid.UUID
+			if req != nil && req.Params != nil && len(req.Params.Arguments) > 0 {
+				in, ok := decodeListTool[struct {
+					Garden string `json:"garden"`
+				}](req.Params.Arguments, 1024)
+				if !ok {
+					return toolFailure("Invalid list filters."), nil
+				}
+				if in.Garden != "" {
+					resolved, gErr := s.resolveGarden(ctx, in.Garden)
+					if gErr != nil {
+						return toolFailure("Garden not found."), nil
+					}
+					gardenID = resolved
+				}
+			}
+			scope := live.EditorialScope(s.Site, storage.CapReadDraft)
+			scope.GardenID = gardenID
+			sections, err := s.Store.SiteSectionsForScope(ctx, scope)
 			if err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					return toolFailure("Garden not found."), nil
+				}
 				return toolFailure("Could not list site sections."), nil
 			}
 			offer := map[string]any{
@@ -227,12 +268,14 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			Name:        "get_site_section",
 			Description: "Read one site section by its key, including its strong version ETag.",
 			InputSchema: objectSchema(map[string]any{
-				"key": map[string]any{"type": "string"},
+				"key":    map[string]any{"type": "string"},
+				"garden": map[string]any{"type": "string", "description": "Optional garden key or UUID filter."},
 			}, "key"),
 			Annotations: readonly,
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			in, ok := decodeTool[struct {
-				Key string `json:"key"`
+				Key    string `json:"key"`
+				Garden string `json:"garden"`
 			}](req.Params.Arguments, 1024)
 			if !ok || in.Key == "" {
 				return toolFailure("Provide key."), nil
@@ -241,7 +284,15 @@ func (s *Server) registerSiteStructureTools(server toolRegistrar, c caller, gran
 			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) || !s.Store.ModuleOn(ctx, builtinmodules.Sections) {
 				return toolFailure("Site sections are unavailable."), nil
 			}
-			section, err := s.Store.SiteSection(ctx, s.Site, in.Key)
+			scope := live.EditorialScope(s.Site, storage.CapReadDraft)
+			if in.Garden != "" {
+				resolved, gErr := s.resolveGarden(ctx, in.Garden)
+				if gErr != nil {
+					return toolFailure("Garden not found."), nil
+				}
+				scope.GardenID = resolved
+			}
+			section, err := s.Store.SiteSectionForScope(ctx, scope, in.Key)
 			if err != nil {
 				return toolFailure("Site section not found."), nil
 			}
