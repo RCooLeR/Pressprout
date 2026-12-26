@@ -119,6 +119,10 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 			if limit < 1 || limit > 100 {
 				return toolFailure("limit must be between 1 and 100."), nil
 			}
+			hostID := status.GardenID
+			if hostID == uuid.Nil {
+				hostID = s.HostID
+			}
 			locale := ""
 			if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
 				locale = status.Locale
@@ -130,13 +134,13 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 					return toolFailure("Invalid redirect cursor."), nil
 				}
 				if locale != "" {
-					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
 					if err != nil || !redirectPathAllowedForLocale(layout, after, locale) {
 						return toolFailure("This connection can manage redirects in the article's locale only."), nil
 					}
 				}
 			}
-			page, err := s.Store.ArticleRedirects(ctx, s.Site, s.HostID, status.ContentID, locale, after, limit)
+			page, err := s.Store.ArticleRedirects(ctx, s.Site, hostID, status.ContentID, locale, after, limit)
 			if err != nil {
 				return toolFailure("Could not load article redirects."), nil
 			}
@@ -182,15 +186,19 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				if err != nil || !live.Access.Item(storage.CapSEO, storage.TargetOf(status)) {
 					return toolFailure("Article not found or unavailable."), nil
 				}
+				hostID := status.GardenID
+				if hostID == uuid.Nil {
+					hostID = s.HostID
+				}
 				if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
-					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
 					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
 					}
 				}
 				version, err := s.Store.SetArticleRedirect(ctx, storage.PublicationChange{
 					SiteID: s.Site, ContentID: status.ContentID, ActorID: live.ActorID, ExpectedVersion: in.ExpectedVersion,
-				}, s.HostID, normPath, in.Status)
+				}, hostID, normPath, in.Status)
 				switch {
 				case errors.Is(err, storage.ErrConflict):
 					return toolFailure("The article version or redirect conflicted. Reload list_article_redirects before retrying."), nil
@@ -230,15 +238,19 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				if err != nil || !live.Access.Item(storage.CapSEO, storage.TargetOf(status)) {
 					return toolFailure("Article not found or unavailable."), nil
 				}
+				hostID := status.GardenID
+				if hostID == uuid.Nil {
+					hostID = s.HostID
+				}
 				if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
-					layout, err := s.Store.LanguageLayout(ctx, s.Site, s.HostID)
+					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
 					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
 					}
 				}
 				version, err := s.Store.SetArticleRedirect(ctx, storage.PublicationChange{
 					SiteID: s.Site, ContentID: status.ContentID, ActorID: live.ActorID, ExpectedVersion: in.ExpectedVersion,
-				}, s.HostID, normPath, 0)
+				}, hostID, normPath, 0)
 				if err != nil {
 					return toolFailure("Could not delete redirect (reload list_article_redirects if its version changed)."), nil
 				}

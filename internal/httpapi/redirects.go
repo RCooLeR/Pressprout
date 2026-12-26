@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
@@ -19,12 +21,16 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 		problem(w, http.StatusForbidden, "forbidden", "Managing redirects requires the SEO capability.")
 		return
 	}
+	hostID := state.GardenID
+	if hostID == uuid.Nil {
+		hostID = a.hostID
+	}
 	locale := a.articleRedirectLocale(p, state)
-	// A translator limited to a language manages only the paths the host's layout gives it.
+	// A translator limited to a language manages only the paths the garden's layout gives it.
 	var layout storage.LanguageLayout
 	if locale != "" {
 		var err error
-		if layout, err = a.store.LanguageLayout(r.Context(), a.siteID, a.hostID); err != nil {
+		if layout, err = a.store.LanguageLayout(r.Context(), a.siteID, hostID); err != nil {
 			failure(w, err)
 			return
 		}
@@ -34,7 +40,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 		if !ok {
 			return
 		}
-		page, err := a.store.ArticleRedirects(r.Context(), a.siteID, a.hostID, state.ContentID, locale, after, limit)
+		page, err := a.store.ArticleRedirects(r.Context(), a.siteID, hostID, state.ContentID, locale, after, limit)
 		if err != nil {
 			failure(w, err)
 			return
@@ -53,7 +59,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	}
 	version, err := writeRedirect(r.Context(), storage.PublicationChange{
 		SiteID: a.siteID, ContentID: state.ContentID, ActorID: p.UserID, ExpectedVersion: change.ExpectedVersion,
-	}, a.hostID, change.Path, change.Status)
+	}, hostID, change.Path, change.Status)
 	if errors.Is(err, storage.ErrArticleRedirectExists) {
 		problem(w, 409, "redirect-exists", "Use Change status to edit this redirect.")
 		return
