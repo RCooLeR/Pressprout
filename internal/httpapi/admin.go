@@ -1015,7 +1015,10 @@ func (a *API) writeSession(w http.ResponseWriter, r *http.Request, p access.Prin
 // SEO, publishing, discussion and forms within the grant's language; the
 // site-wide areas only for a grant that is not narrowed.
 func sessionCapabilities(p access.Principal) []string {
-	editorial := map[access.Capability]bool{access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true}
+	editorial := map[access.Capability]bool{
+		access.Content: true, access.SEO: true, access.Publish: true, access.Discussion: true,
+		access.View: true, access.OwnContent: true, access.Review: true, access.Trash: true,
+	}
 	place := map[access.Capability]bool{access.Menus: true, access.Media: true, access.Analytics: true}
 	usable := []string{}
 	for _, name := range storage.CapabilityNames() {

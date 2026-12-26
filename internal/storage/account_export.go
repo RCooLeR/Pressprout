@@ -90,7 +90,7 @@ func (s *Store) VisitAccountExport(ctx context.Context, siteID uuid.UUID, digest
 	if err != nil {
 		return err
 	}
-	ug := buildUserGrant(grants, nextExp)
+	ug := buildUserGrant(result.UserID, grants, nextExp)
 	result.Role, result.Locale = ug.Role, ug.Locale
 	result.Capabilities = ug.CapabilityNames()
 	result.ActiveSessions.FirstExpiresAt = result.ActiveSessions.FirstExpiresAt.UTC()

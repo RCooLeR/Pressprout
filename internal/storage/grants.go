@@ -173,6 +173,9 @@ func normalizeUserGrantsWithPolicy(grants []Grant, strictAdmin bool) ([]Grant, e
 		if g.Role == "translator" && g.AllLocales {
 			return nil, fmt.Errorf("%w: translator grants require at least one language", ErrInvalid)
 		}
+		if g.Role == "garden_admin" && g.AllGardens {
+			return nil, fmt.Errorf("%w: garden administrator grants must be limited to specific gardens", ErrInvalid)
+		}
 		clean := Grant{
 			Role:         g.Role,
 			Capabilities: g.Capabilities,
@@ -452,13 +455,14 @@ func (s *Store) loadUserGrants(ctx context.Context, q interface {
 	return out, nextExpiry, nil
 }
 
-// buildUserGrant builds a UserGrant from loaded grants + nextExpiry.
-func buildUserGrant(grants []Grant, nextExpiry *time.Time) UserGrant {
+// buildUserGrant builds a UserGrant from loaded grants + nextExpiry, bound to userID.
+func buildUserGrant(userID uuid.UUID, grants []Grant, nextExpiry *time.Time) UserGrant {
 	role, locale, caps := summarizeGrants(grants)
 	if grants == nil {
 		grants = []Grant{}
 	}
 	return UserGrant{
+		UserID:       userID,
 		Role:         role,
 		Locale:       locale,
 		Capabilities: caps,
@@ -576,32 +580,98 @@ func (s *Store) loadUserGrantsMap(ctx context.Context, q interface {
 
 // === Third Form of the Access Rule: SQL User-Finder ===
 
-// grantRoleHoldsSQL returns a SQL predicate over site_user_grants alias g + site_roles alias cr
-// that is true when the grant's role holds every capability in required (or readsDrafts when anyDraftRead).
-func grantRoleHoldsSQL(gAlias, crAlias string, required RoleCapabilities, anyDraftRead bool) (string, []any) {
-	if anyDraftRead {
-		return "(" + gAlias + ".role IS NOT NULL OR (COALESCE(" + crAlias + ".capabilities,0) & 7)<>0)", nil
+// capabilitySatisfierMask returns the bitmask of stored capability bits that
+// directly grant or imply singleBit.
+func capabilitySatisfierMask(singleBit RoleCapabilities) RoleCapabilities {
+	switch singleBit {
+	case capView:
+		return draftReaders
+	case capOwnContent:
+		return capOwnContent | capContent
+	case capReview:
+		return capReview | capPublish
+	case capTrash:
+		return capTrash | capPublish
+	default:
+		return singleBit
 	}
-	var roles []string
-	for _, role := range []string{"admin", "editor", "publisher", "translator"} {
-		if builtInRoles[role]&required == required {
-			roles = append(roles, "'"+role+"'")
+}
+
+// customRoleSatisfiesSQL returns a SQL predicate over site_roles alias crAlias
+// that matches iff effectiveCapabilities(cr.capabilities) contains every bit in required.
+func customRoleSatisfiesSQL(crAlias string, required RoleCapabilities) (string, []any) {
+	if required == 0 {
+		return "1=1", nil
+	}
+	var parts []string
+	var args []any
+	for _, c := range roleCapabilities {
+		if required&c.bit == 0 {
+			continue
+		}
+		mask := capabilitySatisfierMask(c.bit)
+		parts = append(parts, "(COALESCE("+crAlias+".capabilities,0) & ?)<>0")
+		args = append(args, int64(mask))
+	}
+	if len(parts) == 0 {
+		return "1=0", nil
+	}
+	if len(parts) == 1 {
+		return parts[0], args
+	}
+	return "(" + strings.Join(parts, " AND ") + ")", args
+}
+
+// grantRoleHoldsSQL returns a SQL predicate over site_users alias uAlias,
+// site_user_grants alias gAlias, and site_roles alias crAlias that is true when
+// the grant's role holds every capability in required (or reads drafts when
+// anyDraftRead), including implied capabilities and own_content ownership when
+// ownerExpr is supplied.
+func grantRoleHoldsSQL(uAlias, gAlias, crAlias, ownerExpr string, ownerArg any, required RoleCapabilities, anyDraftRead bool) (string, []any) {
+	var branches []string
+	var args []any
+	if anyDraftRead {
+		var roles []string
+		for _, role := range builtInRoleOrder {
+			if effectiveCapabilities(builtInRoles[role])&capView != 0 {
+				roles = append(roles, "'"+role+"'")
+			}
+		}
+		branches = append(branches, gAlias+".role IN ("+strings.Join(roles, ",")+")")
+		branches = append(branches, "(COALESCE("+crAlias+".capabilities,0) & ?)<>0")
+		args = append(args, int64(draftReaders))
+	} else {
+		var roles []string
+		for _, role := range builtInRoleOrder {
+			if effectiveCapabilities(builtInRoles[role])&required == required {
+				roles = append(roles, "'"+role+"'")
+			}
+		}
+		if len(roles) > 0 {
+			branches = append(branches, gAlias+".role IN ("+strings.Join(roles, ",")+")")
+		}
+		customPred, customArgs := customRoleSatisfiesSQL(crAlias, required)
+		branches = append(branches, customPred)
+		args = append(args, customArgs...)
+	}
+	if ownerExpr != "" && (anyDraftRead || required == capContent) {
+		ownBranch := "((" + gAlias + ".role='author' OR (COALESCE(" + crAlias + ".capabilities,0) & ?)<>0) AND " + uAlias + ".user_id=" + ownerExpr + ")"
+		branches = append(branches, ownBranch)
+		args = append(args, int64(capOwnContent))
+		if ownerArg != nil {
+			args = append(args, ownerArg)
 		}
 	}
-	if len(roles) == 0 {
-		return "(COALESCE(" + crAlias + ".capabilities,0) & ?)=?", []any{int64(required), int64(required)}
-	}
-	return "(" + gAlias + ".role IN (" + strings.Join(roles, ",") + ") OR (COALESCE(" + crAlias + ".capabilities,0) & ?)=?)",
-		[]any{int64(required), int64(required)}
+	return "(" + strings.Join(branches, " OR ") + ")", args
 }
 
 // userHasArticleGrantSQL returns an EXISTS(...) SQL predicate over site_users alias uAlias
 // that is true iff the user holds at least one active grant covering the article identified by
-// (gardenExpr, localeExpr, typeExpr) with required capabilities (or draft-reading when anyDraftRead).
+// (gardenExpr, localeExpr, typeExpr, ownerExpr) with required capabilities (or draft-reading when anyDraftRead).
 // This is the SQL User-Finder form of the access rule, kept in exact parity with Access.Item
 // and Reach.where across PostgreSQL, MySQL, and MariaDB.
-func userHasArticleGrantSQL(uAlias, gardenExpr, localeExpr, typeExpr string, required RoleCapabilities, anyDraftRead bool, now time.Time) (string, []any) {
-	rolePred, roleArgs := grantRoleHoldsSQL("sug", "sugr", required, anyDraftRead)
+func userHasArticleGrantSQL(uAlias, gardenExpr, localeExpr, typeExpr, ownerExpr string, required RoleCapabilities, anyDraftRead bool, now time.Time) (string, []any) {
+	rolePred, roleArgs := grantRoleHoldsSQL(uAlias, "sug", "sugr", ownerExpr, nil, required, anyDraftRead)
 	args := []any{now.UTC()}
 	args = append(args, roleArgs...)
 	sqlText := `EXISTS (
@@ -631,9 +701,15 @@ func userHasArticleGrantSQL(uAlias, gardenExpr, localeExpr, typeExpr string, req
 }
 
 // userHasArticleGrantLitSQL is the literal-target variant of userHasArticleGrantSQL.
-// It binds gardenID, locale, and typeID safely so callers never duplicate garden parameters.
-func (s *Store) userHasArticleGrantLitSQL(uAlias string, gardenID uuid.UUID, locale string, typeID uuid.UUID, required RoleCapabilities, anyDraftRead bool, now time.Time) (string, []any) {
-	rolePred, roleArgs := grantRoleHoldsSQL("sug", "sugr", required, anyDraftRead)
+// It binds gardenID, locale, typeID, and optional ownerID safely so callers never duplicate parameters.
+func (s *Store) userHasArticleGrantLitSQL(uAlias string, gardenID uuid.UUID, locale string, typeID, ownerID uuid.UUID, required RoleCapabilities, anyDraftRead bool, now time.Time) (string, []any) {
+	ownerExpr := ""
+	var ownerArg any
+	if ownerID != uuid.Nil {
+		ownerExpr = "?"
+		ownerArg = s.id(ownerID)
+	}
+	rolePred, roleArgs := grantRoleHoldsSQL(uAlias, "sug", "sugr", ownerExpr, ownerArg, required, anyDraftRead)
 	args := []any{now.UTC()}
 	args = append(args, roleArgs...)
 	args = append(args, s.id(gardenID), s.id(gardenID), locale, s.id(typeID))
@@ -667,7 +743,7 @@ func (s *Store) userHasArticleGrantLitSQL(uAlias string, gardenID uuid.UUID, loc
 // that is true iff the user holds at least one active unrestricted site-wide grant
 // with the required capabilities.
 func userHasSiteGrantSQL(uAlias string, required RoleCapabilities, now time.Time) (string, []any) {
-	rolePred, roleArgs := grantRoleHoldsSQL("sug", "sugr", required, false)
+	rolePred, roleArgs := grantRoleHoldsSQL(uAlias, "sug", "sugr", "", nil, required, false)
 	args := []any{now.UTC()}
 	args = append(args, roleArgs...)
 	sqlText := `EXISTS (
@@ -954,10 +1030,10 @@ func (s *Store) createSiteUserWithGrantsTx(ctx context.Context, tx *sql.Tx, site
 }
 
 // ListSiteUsersForArticle uses the SQL User-Finder (Form 3) to list active user IDs
-// that hold required capabilities on (gardenID, locale, typeID). Primarily used to
+// that hold required capabilities on (gardenID, locale, typeID, ownerID). Primarily used to
 // assert exact three-form parity across Go Access, SQL Reach, and SQL User-Finder.
-func (s *Store) ListSiteUsersForArticle(ctx context.Context, siteID, gardenID uuid.UUID, locale string, typeID uuid.UUID, required RoleCapabilities, anyDraftRead bool) ([]uuid.UUID, error) {
-	pred, predArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, required, anyDraftRead, s.now().UTC())
+func (s *Store) ListSiteUsersForArticle(ctx context.Context, siteID, gardenID uuid.UUID, locale string, typeID, ownerID uuid.UUID, required RoleCapabilities, anyDraftRead bool) ([]uuid.UUID, error) {
+	pred, predArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, ownerID, required, anyDraftRead, s.now().UTC())
 	args := make([]any, 0, len(predArgs)+1)
 	args = append(args, s.id(siteID))
 	args = append(args, predArgs...)

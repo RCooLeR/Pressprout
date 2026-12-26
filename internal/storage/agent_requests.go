@@ -233,7 +233,7 @@ func (s *Store) ListAgentRequests(ctx context.Context, a EditorialAuthority, sta
 			if reach.Empty() {
 				where += " AND r.actor_id=?"
 				args = append(args, s.id(a.ActorID))
-			} else if clause, reachArgs := s.reachWhereCols(reach, "i.garden_id", "COALESCE(i.locale,r.locale)", "i.type_id"); clause != "" {
+			} else if clause, reachArgs := s.reachWhereCols(reach, "i.garden_id", "COALESCE(i.locale,r.locale)", "i.type_id", "i.owner_id"); clause != "" {
 				where += " AND (" + clause + " OR r.actor_id=?)"
 				args = append(args, append(reachArgs, s.id(a.ActorID))...)
 			}

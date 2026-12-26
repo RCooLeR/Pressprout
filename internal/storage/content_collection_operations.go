@@ -16,6 +16,7 @@ type ContentCollection struct {
 	Scope      EditorialScope
 	ActorID    uuid.UUID
 	CanPublish bool
+	CanTrash   bool
 	CanOperate bool
 	Empty      bool
 	Release    OperationRelease
@@ -50,6 +51,7 @@ func (s *Store) PrepareContentCollection(ctx context.Context, a OperationAuthori
 			Scope:      EditorialScope{SiteID: a.SiteID, Reach: reach},
 			ActorID:    a.ActorID,
 			CanPublish: acc.Anywhere(CapPublish),
+			CanTrash:   acc.Anywhere(CapTrash),
 			Empty:      reach.Empty(),
 		}
 		if a.Kind == EditorialOAuth {

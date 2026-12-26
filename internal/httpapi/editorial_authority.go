@@ -55,6 +55,10 @@ func editorialAuthorityFailure(w http.ResponseWriter, err error) {
 	if errors.Is(err, storage.ErrEditorialCredentials) {
 		err = access.ErrCredentials
 	}
+	if errors.Is(err, storage.ErrSharedFieldsForbidden) {
+		problem(w, http.StatusForbidden, "shared-fields-forbidden", "Editing fields shared across all languages requires content access in every language of this article.")
+		return
+	}
 	failure(w, err)
 }
 

@@ -50,6 +50,8 @@ func TestStorageWritesUseIssuerHelpers(t *testing.T) {
 		"ForgetPrivateBlobReleases":    {reason: "background media prune"},
 		"RestartReferenceUsageRebuild": {reason: "CLI/worker reference usage rebuild"},
 		"backfillNewsPublicationDates": {reason: "schema upgrade helper"},
+		"runGuardedDDL":                {reason: "schema migration DDL runner"},
+		"dropForeignKeyByReference":    {reason: "schema migration FK drop helper"},
 		"RestoreIntoEmpty":             {reason: "CLI restore lifecycle"},
 		"refreshStatistics":            {reason: "CLI restore lifecycle"},
 		"changeRestorePhase":           {reason: "CLI restore lifecycle"},

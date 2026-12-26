@@ -66,6 +66,7 @@ type CreateDraftInput struct {
 	ModuleOverrides        map[string]*int64 `json:"module_overrides,omitempty"`
 	ReferenceScope         *EditorialScope   `json:"-"`
 	CanSelectPrivateMedia  bool              `json:"-"`
+	Access                 *Access           `json:"-"`
 	// AgentName is set only by agent authority, never from request JSON.
 	AgentName   string `json:"-"`
 	attribution WordPressAttribution
@@ -87,6 +88,7 @@ type SaveDraftInput struct {
 	TermIDs               []uuid.UUID     `json:"term_ids"`
 	ReferenceScope        *EditorialScope `json:"-"`
 	CanSelectPrivateMedia bool            `json:"-"`
+	Access                *Access         `json:"-"`
 	// AgentName is set only by agent authority, never from request JSON.
 	AgentName string `json:"-"`
 	// Missing keys preserve the current draft override. Null values clear individual keys.
@@ -391,7 +393,7 @@ func (s *Store) createDraftFrom(ctx context.Context, tx *sql.Tx, in CreateDraftI
 	if err = s.insertRevisionTerms(ctx, tx, &snap, in.SiteID, in.Locale); err != nil {
 		return Snapshot{}, err
 	}
-	if err = s.persistSharedEdition(ctx, tx, &snap, target, fields, policies, 0, edition); err != nil {
+	if err = s.persistSharedEdition(ctx, tx, &snap, target, gardenID, in.OwnerID, in.Access, fields, policies, 0, edition); err != nil {
 		return Snapshot{}, err
 	}
 	return snap, nil
@@ -430,7 +432,7 @@ func (s *Store) saveCurrentDraft(ctx context.Context, tx *sql.Tx, in SaveDraftIn
 
 func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDraftInput, body revisionBody, edition uuid.UUID, restore bool) (Snapshot, error) {
 	var revision, current int64
-	var gardenID uuid.UUID
+	var gardenID, ownerID uuid.UUID
 	var locale string
 	var hasTerms bool
 	var priorFeaturedImage uuid.NullUUID
@@ -438,14 +440,14 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	var priorPublished sql.NullTime
 	var priorOverrides sql.NullString
 	target := translationTarget{typeID: in.TypeID}
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.draft_revision,i.concurrency_version,i.translation_group_id,i.site_id,i.garden_id,i.locale,
+	err := tx.QueryRowContext(ctx, s.bind(`SELECT i.draft_revision,i.concurrency_version,i.translation_group_id,i.site_id,i.garden_id,i.owner_id,i.locale,
 		EXISTS (SELECT 1 FROM term_assignments a WHERE a.content_id=i.content_id AND a.revision=i.draft_revision),
 		(SELECT r.featured_image_version_id FROM article_revisions r WHERE r.content_id=i.content_id AND r.revision=i.draft_revision),
 		(SELECT w.author_id FROM wordpress_revision_attribution w WHERE w.content_id=i.content_id AND w.revision=i.draft_revision),
 		(SELECT w.source_published_at FROM wordpress_revision_attribution w WHERE w.content_id=i.content_id AND w.revision=i.draft_revision),
 		(SELECT r.module_overrides FROM article_revisions r WHERE r.content_id=i.content_id AND r.revision=i.draft_revision)
 		FROM content_items i WHERE i.content_id=? AND i.type_id=? AND i.trashed=FALSE FOR UPDATE`),
-		s.id(in.ContentID), s.id(in.TypeID)).Scan(&revision, &current, &target.groupID, &target.siteID, &gardenID, &locale, &hasTerms, &priorFeaturedImage, &priorAuthor, &priorPublished, &priorOverrides)
+		s.id(in.ContentID), s.id(in.TypeID)).Scan(&revision, &current, &target.groupID, &target.siteID, &gardenID, &ownerID, &locale, &hasTerms, &priorFeaturedImage, &priorAuthor, &priorPublished, &priorOverrides)
 	if err == sql.ErrNoRows {
 		return Snapshot{}, ErrNotFound
 	}
@@ -533,7 +535,7 @@ func (s *Store) saveDraftWithEdition(ctx context.Context, tx *sql.Tx, in SaveDra
 	if err = s.insertRevisionTerms(ctx, tx, &snap, target.siteID, locale); err != nil {
 		return Snapshot{}, err
 	}
-	if err = s.persistSharedEdition(ctx, tx, &snap, target, fields, policies, revision, edition); err != nil {
+	if err = s.persistSharedEdition(ctx, tx, &snap, target, gardenID, ownerID, in.Access, fields, policies, revision, edition); err != nil {
 		return Snapshot{}, err
 	}
 	result, err := tx.ExecContext(ctx, s.bind("UPDATE content_items SET draft_revision=?,concurrency_version=? WHERE content_id=? AND type_id=? AND concurrency_version=?"), snap.Revision, snap.Version, s.id(in.ContentID), s.id(in.TypeID), current)

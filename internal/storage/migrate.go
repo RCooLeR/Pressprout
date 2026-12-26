@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 467
+const coreSchemaVersion = 470
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -617,6 +617,8 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 	"-- require_no_subgarden_site_sections":                {"site_sections WRITE, page_tree READ", "site_sections WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site sections before downgrading"},
 	"-- require_no_subgarden_site_section_types":           {"site_section_types WRITE, site_sections READ, content_types READ", "site_section_types WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site section types before downgrading"},
 	"-- require_no_subgarden_site_option_editions":         {"site_option_editions WRITE, site_option_pages READ", "site_option_editions WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site option editions before downgrading"},
+	"-- require_no_extended_role_capabilities":             {"site_roles WRITE", "site_roles WHERE capabilities > 65535", "remove view, own_content, review or trash capabilities from custom roles before downgrading"},
+	"-- require_no_new_builtin_roles":                      {"site_user_grants WRITE", "site_user_grants WHERE role IN ('viewer', 'author', 'reviewer', 'garden_admin')", "remove viewer, author, reviewer or garden_admin grants before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

@@ -13,6 +13,7 @@ import (
 // Role, Locale and Capabilities summarize grant 0 for legacy single-grant callers;
 // Grants holds the complete multi-grant list when loaded from site_user_grants.
 type UserGrant struct {
+	UserID       uuid.UUID
 	Role         string
 	Locale       string
 	Capabilities RoleCapabilities
@@ -311,7 +312,7 @@ func (s *Store) UserForSession(ctx context.Context, siteID uuid.UUID, digest [32
 	if err != nil {
 		return SiteUser{}, err
 	}
-	user.UserGrant = buildUserGrant(grants, nextExp)
+	user.UserGrant = buildUserGrant(user.UserID, grants, nextExp)
 	return user, tx.Commit()
 }
 

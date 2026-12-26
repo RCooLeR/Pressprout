@@ -381,7 +381,7 @@ func (s *Store) lockSiteUserGrant(ctx context.Context, tx *sql.Tx, siteID, actor
 	if err != nil {
 		return UserGrant{}, err
 	}
-	return buildUserGrant(grants, nextExp), nil
+	return buildUserGrant(actorID, grants, nextExp), nil
 }
 
 // RunSchedule processes one due publication. Claim, grant checks, publication

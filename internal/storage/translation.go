@@ -21,6 +21,10 @@ const (
 	TranslationShared     = "shared"
 )
 
+// ErrSharedFieldsForbidden means saving changed values for fields shared across
+// all languages requires content access in every language of the article.
+var ErrSharedFieldsForbidden = fmt.Errorf("%w: editing fields shared across all languages requires content access in every language of this article", ErrForbidden)
+
 // TranslationDraftInput pins a readable source revision and its item
 // concurrency token. Localized fields, title, slug and body are supplied by
 // the editor. Source content is never used as a public language fallback.
@@ -36,6 +40,7 @@ type TranslationDraftInput struct {
 	ModuleOverrides                            map[string]*int64 `json:"module_overrides,omitempty"`
 	ReferenceScope                             *EditorialScope   `json:"-"`
 	CanSelectPrivateMedia                      bool              `json:"-"`
+	Access                                     *Access           `json:"-"`
 }
 
 // SharedAdoptionInput adopts one edition into the current localized draft.
@@ -253,7 +258,7 @@ func (s *Store) readSharedValues(ctx context.Context, tx *sql.Tx, target transla
 }
 
 func (s *Store) persistSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapshot, target translationTarget,
-	fields []FieldDefinition, policies map[uuid.UUID]string, priorRevision int64, edition uuid.UUID) error {
+	gardenID, ownerID uuid.UUID, access *Access, fields []FieldDefinition, policies map[uuid.UUID]string, priorRevision int64, edition uuid.UUID) error {
 	sharedDefs := sharedDefinitions(fields, policies)
 	if len(sharedDefs) == 0 {
 		return nil
@@ -262,7 +267,7 @@ func (s *Store) persistSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snap
 	// indexing. The link preserves the immutable shared edition's identity.
 	if edition == uuid.Nil {
 		var err error
-		edition, err = s.writeSharedEdition(ctx, tx, snap, target, sharedDefs, policies, priorRevision)
+		edition, err = s.writeSharedEdition(ctx, tx, snap, target, gardenID, ownerID, access, sharedDefs, policies, priorRevision)
 		if err != nil {
 			return err
 		}
@@ -323,12 +328,13 @@ func (s *Store) selectDraftEdition(ctx context.Context, tx *sql.Tx, target trans
 }
 
 func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapshot, target translationTarget,
-	sharedDefs []FieldDefinition, policies map[uuid.UUID]string, priorRevision int64) (uuid.UUID, error) {
+	gardenID, ownerID uuid.UUID, access *Access, sharedDefs []FieldDefinition, policies map[uuid.UUID]string, priorRevision int64) (uuid.UUID, error) {
 	values := filterTranslationValues(snap.Values, policies, TranslationShared, true)
 	encoded, err := encodeFieldValues(sharedDefs, rebaseOrdinals(values))
 	if err != nil {
 		return uuid.Nil, err
 	}
+	hadPrior := false
 	if priorRevision > 0 {
 		var prior uuid.UUID
 		var raw []byte
@@ -336,6 +342,7 @@ func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapsh
 			JOIN shared_field_editions e ON e.edition_id=l.edition_id WHERE l.content_id=? AND l.revision=?`),
 			s.id(snap.ContentID), priorRevision).Scan(&prior, &raw)
 		if err == nil {
+			hadPrior = true
 			previous, decodeErr := decodeFieldValues(raw)
 			if decodeErr != nil {
 				return uuid.Nil, decodeErr
@@ -346,6 +353,39 @@ func (s *Store) writeSharedEdition(ctx context.Context, tx *sql.Tx, snap *Snapsh
 			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return uuid.Nil, err
+		}
+	}
+	// Owner Decision Q3: modifying shared-field values requires content rights
+	// in every active language of the translation group, enforced immediately on
+	// all sites. Leaving shared values unchanged (or empty when no prior shared
+	// edition existed after schema evolution) does not require EveryLanguage.
+	if access != nil && (hadPrior || len(values) > 0) {
+		rows, qErr := tx.QueryContext(ctx, s.bind(`SELECT locale,owner_id FROM content_items
+			WHERE site_id=? AND translation_group_id=? AND trashed=FALSE`),
+			s.id(target.siteID), s.id(target.groupID))
+		if qErr != nil {
+			return uuid.Nil, qErr
+		}
+		type groupMember struct {
+			locale  string
+			ownerID uuid.UUID
+		}
+		var members []groupMember
+		for rows.Next() {
+			var m groupMember
+			if scanErr := rows.Scan(&m.locale, &m.ownerID); scanErr != nil {
+				rows.Close()
+				return uuid.Nil, scanErr
+			}
+			members = append(members, m)
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return uuid.Nil, err
+		}
+		for _, m := range members {
+			if !access.Item(CapContent, Target{GardenID: gardenID, Locale: m.locale, TypeID: target.typeID, OwnerID: m.ownerID}) {
+				return uuid.Nil, ErrSharedFieldsForbidden
+			}
 		}
 	}
 	id, err := s.newID()
@@ -467,7 +507,7 @@ func (s *Store) createTranslationDraftFrom(ctx context.Context, tx *sql.Tx, in T
 		TranslationGroupID: source.TranslationGroupID, OwnerID: in.OwnerID, EditorID: in.EditorID, AgentName: in.AgentName,
 		Locale: in.Locale, Title: in.Title, Slug: in.Slug, LayoutKey: source.LayoutKey,
 		Values: in.Values, TermIDs: in.TermIDs, FeaturedImageVersionID: in.FeaturedImageVersionID,
-		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope}, body, &source)
+		ModuleOverrides: in.ModuleOverrides, ReferenceScope: in.ReferenceScope, Access: in.Access}, body, &source)
 	if err != nil {
 		return Snapshot{}, err
 	}

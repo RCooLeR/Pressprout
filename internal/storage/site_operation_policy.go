@@ -5,16 +5,32 @@ import (
 )
 
 // mediaSelectionOperations serve choosing images while writing: the media
-// capability or draft reading is enough.
+// capability or draft reading (including own_content) is enough.
 var mediaSelectionOperations = map[string]bool{"getMediaTexts": true, "listMediaSelections": true, "mediaSelectionSummaries": true}
+
+// trashOperations require trash (which publish implies); trashing a live
+// published article additionally enforces publish inside lockLifecycleAccess.
+var trashOperations = map[string]bool{"trashArticle": true, "restoreTrashedArticle": true}
+
+// reviewDecisionOperations require review (which publish implies).
+var reviewDecisionOperations = map[string]bool{"decideEditorialReview": true}
 
 // holdsOperation reports whether capability bits cover an operation's
 // capability. Language and target checks are separate.
 func holdsOperation(bits RoleCapabilities, definition machineops.Definition) bool {
-	if mediaSelectionOperations[definition.ID] {
-		return bits&(capMedia|draftReaders) != 0
+	eff := effectiveCapabilities(bits)
+	switch {
+	case mediaSelectionOperations[definition.ID]:
+		return eff&(capMedia|draftReaders|capOwnContent) != 0
+	case trashOperations[definition.ID]:
+		return eff&capTrash != 0
+	case reviewDecisionOperations[definition.ID]:
+		return eff&capReview != 0
+	case definition.Capability == "content" || definition.Capability == "content.read_draft" || definition.Capability == "content.preview":
+		return eff.holds(definition.Capability) || eff&capOwnContent != 0
+	default:
+		return eff.holds(definition.Capability)
 	}
-	return bits.holds(definition.Capability)
 }
 
 // AllowsOperation reports whether a grant may run a machine operation: it holds
@@ -34,6 +50,11 @@ func allowsOperationAccess(acc Access, id string) bool {
 		return acc.Place(CapMedia, Place{}) || acc.Anywhere(CapReadDraft)
 	}
 	need := Capability(definition.Capability)
+	if trashOperations[id] {
+		need = CapTrash
+	} else if reviewDecisionOperations[id] {
+		need = CapReview
+	}
 	if definition.ScopeKind == "site" {
 		switch definition.Domain {
 		case "navigation", "media", "redirects", "analytics":

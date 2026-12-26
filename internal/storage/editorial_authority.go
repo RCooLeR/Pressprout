@@ -329,7 +329,8 @@ func (s *Store) SaveEditorialDraft(ctx context.Context, a EditorialAuthority, ch
 		in := SaveDraftInput{ContentID: change.ContentID, TypeID: status.TypeID, EditorID: actor, AgentName: oauth.agent.client, ExpectedVersion: change.ExpectedVersion,
 			Title: change.Title, Slug: change.Slug, LayoutKey: change.LayoutKey, Body: data, Values: change.Values, TermIDs: change.TermIDs,
 			FeaturedImageVersionID: change.FeaturedImageVersionID, ModuleOverrides: change.ModuleOverrides,
-			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Place(CapMedia, Place{GardenID: status.GardenID})}
+			ReferenceScope: &references, CanSelectPrivateMedia: a.Kind == EditorialSession && grant.Place(CapMedia, Place{GardenID: status.GardenID}),
+			Access: &grant}
 		snap, err := s.saveCurrentDraft(ctx, tx, in, data)
 		if err != nil {
 			return err

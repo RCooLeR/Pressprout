@@ -574,7 +574,7 @@ func (s *Store) ContentQualityAssignees(ctx context.Context, site, actor, id, af
 		if !canEditQuality(grant, Target{GardenID: gardenID, Locale: locale, TypeID: typeID, OwnerID: ownerID}) {
 			return ErrQualityForbidden
 		}
-		holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, capContent, false, s.now().UTC())
+		holds, holdArgs := s.userHasArticleGrantLitSQL("u", gardenID, locale, typeID, ownerID, capContent, false, s.now().UTC())
 		query := `SELECT u.user_id,u.username FROM site_users u
 			WHERE u.site_id=? AND u.username IS NOT NULL AND u.erased_at IS NULL
 			AND ` + holds

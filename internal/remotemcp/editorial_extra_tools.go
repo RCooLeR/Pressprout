@@ -477,7 +477,7 @@ func (s *Server) registerEditorialExtraTools(server toolRegistrar, c caller, gra
 			if err != nil || !live.Access.Anywhere(storage.CapReadDraft) {
 				return toolFailure("Reading content counts requires draft access."), nil
 			}
-			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), live.ActorID, live.Access.Anywhere(storage.CapPublish))
+			counts, err := s.Store.ContentCounts(ctx, live.EditorialScope(s.Site, storage.CapReadDraft), live.ActorID, live.Access.Anywhere(storage.CapTrash))
 			if err != nil {
 				return toolFailure("Could not count articles."), nil
 			}

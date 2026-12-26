@@ -63,7 +63,16 @@ func ParseQuery(raw string, roles bool) (string, int, error) {
 
 // capabilityMatrix lists the area capabilities and the fixed sets of the built-in roles.
 func capabilityMatrix() Matrix {
-	out := Matrix{Capabilities: storage.CapabilityNames(), Roles: []BuiltInRole{{ID: "admin", Label: "Administrator", Scope: "site-wide"}, {ID: "editor", Label: "Editor", Scope: "any"}, {ID: "publisher", Label: "Publisher", Scope: "any"}, {ID: "translator", Label: "Translator", Scope: "locale"}}}
+	out := Matrix{Capabilities: storage.CapabilityNames(), Roles: []BuiltInRole{
+		{ID: "admin", Label: "Administrator", Scope: "site-wide"},
+		{ID: "garden_admin", Label: "Garden admin", Scope: "garden"},
+		{ID: "editor", Label: "Editor", Scope: "any"},
+		{ID: "publisher", Label: "Publisher", Scope: "any"},
+		{ID: "translator", Label: "Translator", Scope: "locale"},
+		{ID: "reviewer", Label: "Reviewer", Scope: "any"},
+		{ID: "author", Label: "Author", Scope: "any"},
+		{ID: "viewer", Label: "Viewer", Scope: "any"},
+	}}
 	for i := range out.Roles {
 		out.Roles[i].Capabilities = storage.BuiltInRoleCapabilities(out.Roles[i].ID)
 	}

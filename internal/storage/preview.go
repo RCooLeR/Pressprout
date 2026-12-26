@@ -72,7 +72,7 @@ type PreviewFeaturedAsset struct {
 // evaluated across the user's active multi-grants on the article's garden,
 // language and content type.
 func previewArticleGrantGate(now time.Time) (string, []any) {
-	pred, args := userHasArticleGrantSQL("u", "i.garden_id", "i.locale", "i.type_id", 0, true, now)
+	pred, args := userHasArticleGrantSQL("u", "i.garden_id", "i.locale", "i.type_id", "i.owner_id", 0, true, now)
 	return " AND " + pred, args
 }
 
@@ -140,7 +140,7 @@ func (s *Store) PreviewTarget(ctx context.Context, siteID uuid.UUID, session [32
 	if err != nil {
 		return PreviewTarget{}, err
 	}
-	result.User.UserGrant = buildUserGrant(grants, nextExp)
+	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
 	result.SessionExpiry = minExpiry(result.SessionExpiry, nextExp)
 	return result, nil
 }
@@ -352,7 +352,7 @@ LEFT JOIN site_seo_settings seo ON seo.site_id=i.site_id `+previewGrantScopeBase
 	if err != nil {
 		return PreviewPage{}, err
 	}
-	result.User.UserGrant = buildUserGrant(grants, nextExp)
+	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
 	if err := result.SiteProfile.validate(); err != nil {
 		return PreviewPage{}, err
 	}
@@ -442,7 +442,7 @@ func (s *Store) PreviewFeaturedRendition(ctx context.Context, siteID uuid.UUID, 
 	if err != nil {
 		return PreviewFeaturedAsset{}, err
 	}
-	result.User.UserGrant = buildUserGrant(grants, nextExp)
+	result.User.UserGrant = buildUserGrant(result.User.UserID, grants, nextExp)
 	return result, tx.Commit()
 }
 

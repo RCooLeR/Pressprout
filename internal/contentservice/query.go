@@ -105,12 +105,15 @@ func ParseFilters(raw string) (FiltersQuery, error) {
 	return q, nil
 }
 func ParseList(raw string, canPublish bool) (ListQuery, error) {
+	return ParseListWithTrash(raw, canPublish, canPublish)
+}
+func ParseListWithTrash(raw string, canPublish, canTrash bool) (ListQuery, error) {
 	values, err := url.ParseQuery(raw)
 	if err != nil {
 		return ListQuery{}, problem(400, "query", "Invalid query encoding.")
 	}
 	if values.Has("page") {
-		return parseNumbered(values, canPublish)
+		return parseNumbered(values, canTrash)
 	}
 	for _, key := range []string{"status", "author", "category", "month", "orderby", "order", "per_page"} {
 		if values.Has(key) {
@@ -144,8 +147,8 @@ func ParseList(raw string, canPublish bool) (ListQuery, error) {
 		switch result.State {
 		case "active":
 		case "trash":
-			if !canPublish {
-				return result, problem(403, "forbidden", "Viewing Trash requires publication access.")
+			if !canTrash {
+				return result, problem(403, "forbidden", "Viewing Trash requires trash or publication access.")
 			}
 			if searching {
 				return result, problem(422, "invalid", "Draft search is available for active articles.")
@@ -191,7 +194,7 @@ func ParseList(raw string, canPublish bool) (ListQuery, error) {
 	}
 	return result, nil
 }
-func parseNumbered(values url.Values, canPublish bool) (ListQuery, error) {
+func parseNumbered(values url.Values, canTrash bool) (ListQuery, error) {
 	result := ListQuery{Numbered: true}
 	for _, key := range []string{"after", "limit", "state"} {
 		if values.Has(key) {
@@ -220,8 +223,8 @@ func parseNumbered(values url.Values, canPublish bool) (ListQuery, error) {
 	if !storage.ValidLibraryStatus(q.Status) {
 		return result, problem(422, "invalid", "Invalid status. Allowed values: mine, published, drafts, scheduled, private, trash.")
 	}
-	if q.Status == storage.LibraryTrash && !canPublish {
-		return result, problem(403, "forbidden", "Viewing Trash requires publication access.")
+	if q.Status == storage.LibraryTrash && !canTrash {
+		return result, problem(403, "forbidden", "Viewing Trash requires trash or publication access.")
 	}
 	q.Search, ok = single(values, "q")
 	if !ok {
