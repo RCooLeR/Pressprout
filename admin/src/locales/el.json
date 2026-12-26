@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Εκκρεμεί ο έλεγχος των εξής μερών της εξωτερικής πρότασης: {parts}. Αν αποθηκεύσετε τώρα, αυτές οι αλλαγές δεν θα είναι πλέον διαθέσιμες. Αποθηκεύστε ούτως ή άλλως ή ακυρώστε για να επιστρέψετε στον έλεγχο.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Μπορείτε να υποβάλετε μόνο μεταφραζόμενα πεδία. Ελέγξτε την καταχώριση JSON του προσαρμοσμένου πεδίου",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Εδώ εμφανίζονται μόνο τα μεταφραζόμενα πεδία. Τα αντιγραμμένα πεδία γίνονται επεξεργάσιμα μετά τη δημιουργία. Τα κοινά πεδία χρησιμοποιούν την αρχική έκδοση. Τα εξαιρούμενα πεδία παραλείπονται.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Οι επισκέπτες δεν θα βλέπουν αυτό το κείμενο. Περιέχει μορφοποίηση που δεν υποστηρίζεται."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Οι επισκέπτες δεν θα βλέπουν αυτό το κείμενο. Περιέχει μορφοποίηση που δεν υποστηρίζεται.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Ενεργειακές ενότητες",
@@ -3288,7 +3293,6 @@
     "Search": "Αναζήτηση",
     "Search {type}": "Αναζήτηση {type}",
     "Add to menu": "Προσθήκη στο μενού",
-    "A menu holds up to 100 items.": "Ένα μενού μπορεί να περιέχει έως και 100 στοιχεία.",
     "Draft": "Πρόχειρο",
     "(no title)": "(χωρίς τίτλο)",
     "Could not load these articles.": "Δεν μπορώ να φορτώσω αυτά τα άρθρα.",
@@ -3404,7 +3408,12 @@
     "Fall back to default language when untranslated": "Επιστροφή στην προεπιλεγμένη γλώσσα όταν δεν υπάρχει μετάφραση",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Ένα μενού μπορεί να περιέχει έως και 300 στοιχεία.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Επισκόπηση",

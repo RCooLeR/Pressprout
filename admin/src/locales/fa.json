@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "این بخش‌های پیشنهاد خارجی هنوز به بررسی نیاز دارند: {parts}. اگر اکنون ذخیره کنید، دیگر به این تغییرات دسترسی نخواهید داشت. در هر صورت ذخیره کنید یا برای بازگشت به بررسی، لغو کنید.",
     "Only translated fields can be submitted. Check custom field JSON entry": "فقط فیلدهای ترجمه‌شده را می‌توان ارسال کرد. ورودی JSON فیلد سفارشی را بررسی کنید",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "فقط فیلدهای ترجمه‌شده اینجا دیده می‌شوند. فیلدهای کپی‌شده پس از ایجاد قابل ویرایش هستند. فیلدهای مشترک از نسخهٔ مبدأ استفاده می‌کنند و فیلدهای مستثنا نادیده گرفته می‌شوند.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "بازدیدکنندگان این متن را نخواهند دید. این متن شامل قالب‌بندی است که پشتیبانی نمی‌شود."
+    "Visitors will not see this text. It contains formatting that is not supported.": "بازدیدکنندگان این متن را نخواهند دید. این متن شامل قالب‌بندی است که پشتیبانی نمی‌شود.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "مدل های فعالیت",
@@ -3288,7 +3293,6 @@
     "Search": "جستجو",
     "Search {type}": "جستجو {type}",
     "Add to menu": "اضافه کردن به منوی",
-    "A menu holds up to 100 items.": "یک نان تا 100 ماده دارد.",
     "Draft": "پیش‌نویس",
     "(no title)": "(نظرات نام)",
     "Could not load these articles.": "نمی توانم این مقالات را دانلود کنم.",
@@ -3404,7 +3408,12 @@
     "Fall back to default language when untranslated": "بازگشت به زبان پیش‌فرض در صورت نبود ترجمه",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "یک نان تا 300 ماده دارد.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "نمای کلی",

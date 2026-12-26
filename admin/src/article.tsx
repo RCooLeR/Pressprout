@@ -200,10 +200,23 @@ function draftFromArticle(article: Article | null, preferredLocale: string) {
   };
 }
 
-/** A new translation starts with its source edition's slug. */
+/** Suggests a URL slug from any language's title, keeping Unicode letters and digits. */
+export function suggestSlugFromTitle(title: string): string {
+  return title
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
+/** A new translation starts with its source edition's slug and featured image. */
 function startingDraft(article: Article | null, preferredLocale: string, source: Article | null) {
   const draft = draftFromArticle(article, preferredLocale);
-  return !article && source ? {...draft, slug: source.slug} : draft;
+  return !article && source
+    ? {...draft, slug: source.slug, featuredImage: source.featured_image_version_id ?? ""}
+    : draft;
 }
 
 /** A new translation's address: what the type's permalink template suggests, else the slug under the
@@ -254,6 +267,9 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
   const reportProblem = (detail: string, prefix?: ArticleMessage, suffix?: ArticleMessage) => setProblem({detail, prefix, suffix});
   const [previews, setPreviews] = usePreviewLinks<PublishPreview>();
   const [preview, setPreview] = useState<string | null>(null);
+  const [prefixRename, setPrefixRename] = useState<{old_prefix: string; new_prefix: string; can_rename: boolean; items: {content_id: string; locale: string; title: string; current_path: string; new_path: string; conflict?: string}[]} | null>(null);
+  const [prefixRenameBusy, setPrefixRenameBusy] = useState(false);
+  const [prefixRenameDone, setPrefixRenameDone] = useState("");
   const [previewTheme, setPreviewTheme] = useState<PreviewTheme | null>(null);
   const [previewProblem, setPreviewProblem] = useState("");
   const [recoveredSource, setRecoveredSource] = useState<Article>();
@@ -308,6 +324,24 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     const fields = schema?.definition.fields ?? [];
     return creatingTranslation ? translatedFields(fields) : fields;
   }, [schema, creatingTranslation]);
+  useEffect(() => {
+    if (!creatingTranslation || !source?.term_ids?.length || !draft.locale) return;
+    const sourceSet = new Set(source.term_ids);
+    const controller = new AbortController();
+    Promise.all([
+      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=category&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
+      api<{items: {term_id: string}[]}>(`/taxonomy/terms?locale=${encodeURIComponent(draft.locale)}&kind=tag&limit=100`, "GET", undefined, undefined, controller.signal).catch(() => ({items: []})),
+    ]).then(([cats, tags]) => {
+      if (controller.signal.aborted) return;
+      const available = new Set([...(cats.items ?? []), ...(tags.items ?? [])].map(item => item.term_id));
+      const matched = [...sourceSet].filter(id => available.has(id)).sort().join(",");
+      if (matched) {
+        setDraft(prev => prev.termIDs === "" ? {...prev, termIDs: matched} : prev);
+      }
+    });
+    return () => controller.abort();
+  }, [creatingTranslation, source?.content_id, draft.locale]);
+
   useEffect(() => {
     if (article || translationSource || !schema) return;
     if (startingValues?.scope === schemaScope) return;
@@ -628,8 +662,45 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     void liveSyncRef.current(event ?? undefined);
   }, [busy, pendingRecovery]);
   useEffect(() => { if (!conflict) setConflictActor(""); }, [conflict]);
-  const publishRevision = (saved: Article) => api<Article>(`/content/${saved.content_id}/publication`, "POST",
-    {revision: saved.draft_revision, path, visibility}, saved.version);
+  const publishRevision = async (saved: Article) => {
+    const previousPath = saved.path ?? "";
+    const published = await api<Article>(`/content/${saved.content_id}/publication`, "POST",
+      {revision: saved.draft_revision, path, visibility}, saved.version);
+    if (previousPath && published.path && previousPath !== published.path && previousPath !== "/" && published.path !== "/") {
+      const gardenParam = saved.garden_id ? `?garden=${encodeURIComponent(saved.garden_id)}` : "";
+      api<{old_prefix: string; new_prefix: string; can_rename: boolean; items: {content_id: string; locale: string; title: string; current_path: string; new_path: string; conflict?: string}[]}>(
+        `/routes/rename-prefix/preview${gardenParam}`, "POST",
+        {old_prefix: previousPath, new_prefix: published.path, locale: saved.locale},
+      ).then(res => {
+        if (res.items?.length) {
+          setPrefixRename(res);
+          setPrefixRenameDone("");
+        } else {
+          setPrefixRename(null);
+        }
+      }, () => undefined);
+    }
+    return published;
+  };
+  const runPrefixRename = async () => {
+    if (!prefixRename || !article || prefixRenameBusy) return;
+    setPrefixRenameBusy(true);
+    try {
+      const gardenParam = article.garden_id ? `?garden=${encodeURIComponent(article.garden_id)}` : "";
+      const res = await api<{renamed_count: number; new_prefix: string}>(
+        `/routes/rename-prefix${gardenParam}`, "POST",
+        {old_prefix: prefixRename.old_prefix, new_prefix: prefixRename.new_prefix, locale: article.locale},
+      );
+      setPrefixRename(null);
+      setPrefixRenameDone(t("Moved {count} descendant page(s) to {next}.")
+        .replace("{count}", String(res.renamed_count))
+        .replace("{next}", res.new_prefix));
+    } catch (error) {
+      reportProblem(errorText(error));
+    } finally {
+      setPrefixRenameBusy(false);
+    }
+  };
   const perform = async (request: () => Promise<Article>, success: ArticleMessage, reload: boolean, preservePublication = reload,
     revision?: string, publishSaved = false) => {
     let saved: Article | undefined;
@@ -1104,6 +1175,22 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
     {missedLive && <p className="ps-notice" role="alert">{pt("Could not refresh the draft. Newer edits may be missing.")}{" "}
       <button type="button" disabled={locked && !conflict} onClick={() => void liveSync(missedLive.event)}>{pt("Retry live update")}</button></p>}
     <Snackbar notice={liveNotice} onDismiss={() => setLiveNotice(null)} dismissLabel={pt("Dismiss")}/>
+    {prefixRenameDone && <p className="ps-notice" role="status">{prefixRenameDone}</p>}
+    {prefixRename && prefixRename.items.length > 0 && <div className="ps-notice" role="status">
+      <p>{t("{count} page(s) stand below {old}. Move them to {next} too?")
+        .replace("{count}", String(prefixRename.items.length))
+        .replace("{old}", prefixRename.old_prefix)
+        .replace("{next}", prefixRename.new_prefix)}</p>
+      <ul>
+        {prefixRename.items.slice(0, 10).map(item => (
+          <li key={item.content_id}><code>{item.current_path}</code> → <code>{item.new_path}</code>{item.conflict ? ` (${item.conflict})` : ""}</li>
+        ))}
+      </ul>
+      <div className="ps-actions">
+        <button type="button" className="ps-primary" disabled={prefixRenameBusy || !prefixRename.can_rename} onClick={() => void runPrefixRename()}>{t("Move them too")}</button>
+        <button type="button" disabled={prefixRenameBusy} onClick={() => setPrefixRename(null)}>{t("Dismiss")}</button>
+      </div>
+    </div>}
     <div className="ps-editor-layout">
       <div className="ps-editor-main">
       <form id="article-draft-form" className="ps-edit-form" onSubmit={save} onInvalidCapture={event => { if (revealInvalidField(event.target)) event.preventDefault(); }}>
@@ -1128,6 +1215,10 @@ export function ArticleEditor({initial, session, types, onSaved, onTrashed, onDi
             ? <a className="ps-permalink-url" href={publicURL} target="_blank" rel="noreferrer">{session.public_origin}{publicPathDisplay(article.path ?? "", articleLanguages)}</a>
             : <span className="ps-permalink-url ps-muted">{session.public_origin}{publicPathDisplay((!article && source ? translationPath(type, draft.locale, draft.slug, session) : path) || `/${draft.locale}/${draft.slug || "…"}`, articleLanguages)}</span>}
           <PresenceScope path="slug"><label className="ps-permalink-slug">{t("Slug")}<input form="article-draft-form" lang={draft.locale || undefined} dir="auto" value={draft.slug} onChange={event => set("slug", event.target.value)} disabled={!can(session, "content") || locked} maxLength={512} /></label></PresenceScope>
+          {can(session, "content") && !locked && draft.title.trim() && <button type="button" className="ps-link-button" onClick={() => {
+            const suggested = suggestSlugFromTitle(draft.title);
+            if (suggested) set("slug", suggested);
+          }}>{t("Suggest from title")}</button>}
         </div>
         {fieldBoxes.some(box => box.position === "after_title") && <PostBoxColumn boxes={fieldBoxes.filter(box => box.position === "after_title")}
           state={boxes} labels={labels.postBox} className="ps-field-group-boxes ps-field-groups-after-title"/>}

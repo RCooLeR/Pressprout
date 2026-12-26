@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "外部提案中尚待审核的部分为 {parts}。现在保存将无法再使用这些更改。继续保存，或取消以返回审核。",
     "Only translated fields can be submitted. Check custom field JSON entry": "只能提交可翻译字段。请检查自定义字段的 JSON 输入",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "此处仅显示可翻译字段。复制的字段在创建后可编辑。共享字段使用源版本的值。已排除的字段将被省略。",
-    "Visitors will not see this text. It contains formatting that is not supported.": "访客将看不到这段文本。其中包含不受支持的格式。"
+    "Visitors will not see this text. It contains formatting that is not supported.": "访客将看不到这段文本。其中包含不受支持的格式。",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "模块行动",
@@ -3282,7 +3287,6 @@
     "Search": "搜索",
     "Search {type}": "搜索 {type}",
     "Add to menu": "添加到菜单",
-    "A menu holds up to 100 items.": "一个菜单可以容纳100个项目。",
     "Draft": "草稿",
     "(no title)": "(没有标题)",
     "Could not load these articles.": "不能加载这些文章。",
@@ -3398,7 +3402,12 @@
     "Fall back to default language when untranslated": "未翻译时回退到默认语言",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "一个菜单可以容纳300个项目。",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "概览",

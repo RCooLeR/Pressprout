@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Bagian usulan eksternal yang masih perlu ditinjau: {parts}. Jika disimpan sekarang, perubahan ini tidak lagi tersedia. Tetap simpan atau batalkan untuk kembali meninjau.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Hanya bidang terjemahan yang dapat dikirim. Periksa entri JSON bidang kustom",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Hanya bidang terjemahan yang muncul di sini. Bidang yang disalin dapat diedit setelah dibuat. Bidang bersama menggunakan edisi sumber. Bidang yang dikecualikan diabaikan.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Pengunjung tidak akan melihat teks ini. Teks ini berisi pemformatan yang tidak didukung."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Pengunjung tidak akan melihat teks ini. Teks ini berisi pemformatan yang tidak didukung.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Modul kegiatan",
@@ -3282,7 +3287,6 @@
     "Search": "Cari",
     "Search {type}": "Pencarian {type}",
     "Add to menu": "Menambahkan menu",
-    "A menu holds up to 100 items.": "Menu ini bisa menampung hingga 100 item.",
     "Draft": "Draf",
     "(no title)": "(Tidak ada judulnya)",
     "Could not load these articles.": "Tidak bisa mengisi artikel ini.",
@@ -3398,7 +3402,12 @@
     "Fall back to default language when untranslated": "Gunakan bahasa bawaan saat belum diterjemahkan",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Menu ini bisa menampung hingga 300 item.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Ringkasan",

@@ -5,7 +5,7 @@ import {countNodes, treeHeight} from "./ui/tree-moves";
 // The editable form of a menu's entries. Items carry a stable id for moves and React keys; the
 // saved form (MenuEntry) has none. Limits match internal/storage/navigation.go.
 
-export const maxMenuItems = 100;
+export const maxMenuItems = 300;
 export const maxMenuDepth = 4;
 export const maxLabelLength = 160;
 export const maxNameLength = 160;
@@ -19,6 +19,7 @@ export interface MenuItem {
   contentID: string;
   fallbackDefaultLocale: boolean;
   termID: string;
+  query: string;
   url: string;
   newTab: boolean;
   rel: string;
@@ -29,14 +30,14 @@ export interface MenuItem {
 }
 
 export function newMenuItem(values: Partial<Omit<MenuItem, "id" | "children">> = {}): MenuItem {
-  return {id: newID(), label: "", kind: "url", contentID: "", fallbackDefaultLocale: false, termID: "", url: "", newTab: false, rel: "", title: "", className: "", children: [], ...values};
+  return {id: newID(), label: "", kind: "url", contentID: "", fallbackDefaultLocale: false, termID: "", query: "", url: "", newTab: false, rel: "", title: "", className: "", children: [], ...values};
 }
 
 export function editableItems(entries: readonly MenuEntry[]): MenuItem[] {
   return entries.map(entry => newMenuItem({
     label: entry.label,
     kind: entry.group ? "group" : entry.content_id ? "article" : entry.term_id ? "term" : "url",
-    contentID: entry.content_id ?? "", fallbackDefaultLocale: entry.fallback_default_locale ?? false, termID: entry.term_id ?? "", url: entry.url ?? "",
+    contentID: entry.content_id ?? "", fallbackDefaultLocale: entry.fallback_default_locale ?? false, termID: entry.term_id ?? "", query: entry.query ?? "", url: entry.url ?? "",
     newTab: entry.new_tab ?? false, rel: entry.rel ?? "", title: entry.title ?? "", className: entry.class ?? "",
   })).map((item, index) => ({...item, children: editableItems(entries[index].children ?? [])}));
 }
@@ -52,8 +53,12 @@ export function savedEntries(items: readonly MenuItem[]): MenuEntry[] {
       if (item.kind === "article") {
         entry.content_id = item.contentID;
         if (item.fallbackDefaultLocale) entry.fallback_default_locale = true;
+        if (item.query.trim()) entry.query = item.query.trim();
       }
-      else if (item.kind === "term") entry.term_id = item.termID;
+      else if (item.kind === "term") {
+        entry.term_id = item.termID;
+        if (item.query.trim()) entry.query = item.query.trim();
+      }
       else entry.url = item.url;
       if (item.newTab) entry.new_tab = true;
       if (item.rel) entry.rel = item.rel;
@@ -75,6 +80,7 @@ export type ItemProblem =
   | "Use 160 characters or fewer."
   | "Use a site path such as /about, a section link such as #map, or an HTTPS address."
   | "Use an address of 2048 bytes or fewer."
+  | "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #)."
   | "Enter a plain-text title or leave it blank."
   | "Use relationship words such as nofollow, separated by spaces."
   | "Remove opener to open this link in a new tab."
@@ -129,9 +135,19 @@ export function classProblem(className: string): ItemProblem | "" {
   return "";
 }
 
+export function queryProblem(query: string): ItemProblem | "" {
+  const trimmed = query.trim();
+  if (!trimmed) return "";
+  if (!trimmed.startsWith("?") || trimmed.length < 2 || /[\s#\\]/.test(trimmed) || controls.test(trimmed) || new TextEncoder().encode(trimmed).length > 512) {
+    return "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).";
+  }
+  return "";
+}
+
 export interface ItemProblems {
   label: ItemProblem | "";
   url: ItemProblem | "";
+  query: ItemProblem | "";
   title: ItemProblem | "";
   rel: ItemProblem | "";
   className: ItemProblem | "";
@@ -142,6 +158,7 @@ export function itemProblems(item: MenuItem): ItemProblems {
   return {
     label: labelProblem(item.label),
     url: item.kind === "url" ? urlProblem(item.url) : "",
+    query: item.kind === "article" || item.kind === "term" ? queryProblem(item.query) : "",
     title: item.kind === "group" ? "" : titleProblem(item.title),
     rel: item.kind === "group" ? "" : relProblem(item.rel, item.newTab),
     className: classProblem(item.className),

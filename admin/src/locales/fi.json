@@ -564,7 +564,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Ulkoisesta ehdotuksesta on vielä tarkistettava: {parts}. Jos tallennat nyt, nämä muutokset eivät enää ole käytettävissä. Tallenna silti tai palaa tarkistukseen peruuttamalla.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Voit lähettää vain käännettäviä kenttiä. Tarkista mukautettujen kenttien JSON-tietue",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Tässä näkyvät vain käännettävät kentät. Kopioituja kenttiä voi muokata luonnin jälkeen. Jaetut kentät käyttävät lähdeversiota. Pois rajatut kentät ohitetaan.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Vierailijat eivät näe tätä tekstiä. Se sisältää muotoilua, jota ei tueta."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Vierailijat eivät näe tätä tekstiä. Se sisältää muotoilua, jota ei tueta.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Moduuli toiminnot",
@@ -3212,7 +3217,6 @@
     "Search": "Hae",
     "Search {type}": "Etsijä {type}",
     "Add to menu": "Lisää menu",
-    "A menu holds up to 100 items.": "Yksi valikko sisältää jopa 100 kappaletta.",
     "Draft": "Luonnos",
     "(no title)": "(ei ole otsikkoa",
     "Could not load these articles.": "En voinut ladata näitä artikkeleita.",
@@ -3328,7 +3332,12 @@
     "Fall back to default language when untranslated": "Käytä oletuskieltä, kun käännöstä ei ole",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Yksi valikko sisältää jopa 300 kappaletta.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Yleiskatsaus",

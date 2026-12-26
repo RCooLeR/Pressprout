@@ -564,7 +564,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Iz vanjskog prijedloga još treba pregledati: {parts}. Nakon spremanja te promjene više neće biti dostupne. Ipak spremite ili odustanite za povratak na pregled.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Možete poslati samo polja koja se prevode. Provjerite JSON zapis prilagođenih polja",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Ovdje se prikazuju samo polja koja se prevode. Kopirana polja možete uređivati nakon izrade. Dijeljena polja koriste izvorno izdanje. Izuzeta polja se preskaču.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Posjetitelji neće vidjeti ovaj tekst. Sadrži oblikovanje koje nije podržano."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Posjetitelji neće vidjeti ovaj tekst. Sadrži oblikovanje koje nije podržano.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Modularne akcije",
@@ -3218,7 +3223,6 @@
     "Search": "Traži",
     "Search {type}": "Pretraga {type}",
     "Add to menu": "Dodaj u Menu",
-    "A menu holds up to 100 items.": "Jedan jelovnik može sadržavati do 100 stavki.",
     "Draft": "Skica",
     "(no title)": "(ne može se nazvati)",
     "Could not load these articles.": "Ne mogu se natrag staviti ti članci.",
@@ -3334,7 +3338,12 @@
     "Fall back to default language when untranslated": "Koristi zadani jezik ako prijevod ne postoji",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Jedan jelovnik može sadržavati do 300 stavki.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Pregled",

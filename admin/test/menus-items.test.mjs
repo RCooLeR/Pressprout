@@ -9,10 +9,11 @@ const {outputFiles} = await build({entryPoints:[fileURLToPath(new URL("../src/fe
 const items = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 test("round-trips saved entries through editable items", () => {
+  assert.equal(items.maxMenuItems, 300);
   const entries = [
     {label:"Home", url:"/"},
-    {label:"About", content_id:"0190a0b0-0000-7000-8000-000000000001", title:"Who we are", children:[
-      {label:"Team", term_id:"0190a0b0-0000-7000-8000-000000000002", new_tab:true, rel:"nofollow", class:"menu-cta"},
+    {label:"About", content_id:"0190a0b0-0000-7000-8000-000000000001", query:"?edition=2026", title:"Who we are", children:[
+      {label:"Team", term_id:"0190a0b0-0000-7000-8000-000000000002", query:"?sort=az", new_tab:true, rel:"nofollow", class:"menu-cta"},
     ]},
     {label:"Visit", group:true, class:"menu-group is-wide", children:[{label:"Map", url:"#map"}]},
   ];
@@ -22,6 +23,10 @@ test("round-trips saved entries through editable items", () => {
   assert.deepEqual(items.savedEntries(editable), entries);
   assert.equal(items.itemCount(editable), 5);
   assert.equal(items.itemsDepth(editable), 2);
+  assert.equal(items.queryProblem(""), "");
+  assert.equal(items.queryProblem("?edition=2026&page=2"), "");
+  assert.notEqual(items.queryProblem("edition=2026"), "");
+  assert.notEqual(items.queryProblem("?a=1#frag"), "");
 });
 
 test("checks items as the server does", () => {

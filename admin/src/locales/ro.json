@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "Mai sunt de verificat din propunerea externă: {parts}. Dacă salvezi acum, aceste modificări nu vor mai fi disponibile. Salvează oricum sau anulează pentru a reveni la verificare.",
     "Only translated fields can be submitted. Check custom field JSON entry": "Poți trimite doar câmpurile traduse. Verifică intrarea JSON a câmpului personalizat",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "Aici apar doar câmpurile traduse. Câmpurile copiate devin editabile după creare. Câmpurile partajate folosesc ediția sursă. Câmpurile excluse sunt omise.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "Vizitatorii nu vor vedea acest text. Conține formatare care nu este acceptată."
+    "Visitors will not see this text. It contains formatting that is not supported.": "Vizitatorii nu vor vedea acest text. Conține formatare care nu este acceptată.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "Modulul de acțiune",
@@ -3294,7 +3299,6 @@
     "Search": "Caută",
     "Search {type}": "Cautare {type}",
     "Add to menu": "Adaugă la meniu",
-    "A menu holds up to 100 items.": "Un meniu poate conține până la 100 de elemente.",
     "Draft": "Ciornă",
     "(no title)": "(nu există titlu)",
     "Could not load these articles.": "Nu puteam încărca aceste articole.",
@@ -3410,7 +3414,12 @@
     "Fall back to default language when untranslated": "Revino la limba implicită când nu există traducere",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "Un meniu poate conține până la 300 de elemente.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "Prezentare generală",

@@ -640,7 +640,12 @@
     "Still to review from the external proposal: {parts}. Saving now makes these changes unavailable. Save anyway or cancel to return to review.": "ما زال عليك مراجعة هذه الأجزاء من المقترح الخارجي: {parts}. لن تتاح هذه التغييرات إذا حفظت الآن. احفظ على أي حال أو ألغِ للعودة إلى المراجعة.",
     "Only translated fields can be submitted. Check custom field JSON entry": "لا يمكن إرسال سوى الحقول المترجمة. تحقق من بيانات JSON للحقل المخصص",
     "Only translated fields appear here. Copied fields become editable after creation. Shared fields use the source edition. Excluded fields are omitted.": "تظهر هنا الحقول المترجمة فقط. يمكنك تعديل الحقول المنسوخة بعد الإنشاء. تستخدم الحقول المشتركة النسخة المصدر، ولا تُدرج الحقول المستبعدة.",
-    "Visitors will not see this text. It contains formatting that is not supported.": "لن يرى الزوار هذا النص. يحتوي على تنسيق غير مدعوم."
+    "Visitors will not see this text. It contains formatting that is not supported.": "لن يرى الزوار هذا النص. يحتوي على تنسيق غير مدعوم.",
+    "Suggest from title": "Suggest from title",
+    "{count} page(s) stand below {old}. Move them to {next} too?": "{count} page(s) stand below {old}. Move them to {next} too?",
+    "Move them too": "Move them too",
+    "Dismiss": "Dismiss",
+    "Moved {count} descendant page(s) to {next}.": "Moved {count} descendant page(s) to {next}."
   },
   "article-module-actions": {
     "Module actions": "- مايكروسوفت",
@@ -3312,7 +3317,6 @@
     "Search": "بحث",
     "Search {type}": "البحث عن {type}",
     "Add to menu": "ارفع عن النسخة",
-    "A menu holds up to 100 items.": "يضم كل من الملفات ما يصل إلى 100 عنصر.",
     "Draft": "مسودة",
     "(no title)": "(لا يوجد عنوان)",
     "Could not load these articles.": "لا يمكن تحميل هذه المواد.",
@@ -3428,7 +3432,12 @@
     "Fall back to default language when untranslated": "العودة إلى اللغة الافتراضية عند عدم توفر ترجمة",
     "Viewing menus for garden: {name}": "Viewing menus for garden: {name}",
     "Inherited from {garden} ({menu})": "Inherited from {garden} ({menu})",
-    "Inherit ({menu})": "Inherit ({menu})"
+    "Inherit ({menu})": "Inherit ({menu})",
+    "A menu holds up to 300 items.": "يضم كل من الملفات ما يصل إلى 300 عنصر.",
+    "Query parameters (optional)": "Query parameters (optional)",
+    "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
+    "Expose in public navigation API": "Expose in public navigation API",
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
   },
   "features/overview/overview-messages": {
     "Overview": "نظرة عامة",
