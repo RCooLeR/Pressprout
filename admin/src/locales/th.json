@@ -3407,7 +3407,15 @@
     "Query parameters (optional)": "Query parameters (optional)",
     "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).",
     "Expose in public navigation API": "Expose in public navigation API",
-    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key})."
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Allow public clients to fetch this menu by key (?menu={key}).",
+    "History": "History",
+    "Menu history": "Menu history",
+    "No saved versions yet.": "No saved versions yet.",
+    "Version {version}": "Version {version}",
+    "Restore": "Restore",
+    "Menu restored to version {version}.": "Menu restored to version {version}.",
+    "Could not load menu history.": "Could not load menu history.",
+    "Loading history…": "Loading history…"
   },
   "features/overview/overview-messages": {
     "Overview": "ภาพรวม",
@@ -5741,7 +5749,10 @@
     "Numeric bounds": "Numeric bounds",
     "Saved bounds can only be widened or cleared.": "Saved bounds can only be widened or cleared.",
     "Target content types": "Target content types",
-    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type."
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
+    "Retire field": "Retire field",
+    "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
+    "Retired": "Retired"
   },
   "features/users/identity-messages": {
     "Add role": "เพิ่มบทบาท",

@@ -3063,7 +3063,15 @@
     "Query parameters (optional)": "Параметри запиту (необов’язково)",
     "Use query parameters starting with ? such as ?edition=2026 (up to 512 bytes, no spaces or #).": "Використовуйте параметри запиту з ?, наприклад ?edition=2026 (до 512 байтів, без пробілів і #).",
     "Expose in public navigation API": "Відкрити в публічному API навігації",
-    "Allow public clients to fetch this menu by key (?menu={key}).": "Дозволити публічним клієнтам отримувати це меню за ключем (?menu={key})."
+    "Allow public clients to fetch this menu by key (?menu={key}).": "Дозволити публічним клієнтам отримувати це меню за ключем (?menu={key}).",
+    "History": "Історія",
+    "Menu history": "Історія меню",
+    "No saved versions yet.": "Збережених версій ще немає.",
+    "Version {version}": "Версія {version}",
+    "Restore": "Відновити",
+    "Menu restored to version {version}.": "Меню відновлено до версії {version}.",
+    "Could not load menu history.": "Не вдалося завантажити історію меню.",
+    "Loading history…": "Завантаження історії…"
   },
   "features/overview/overview-messages": {
     "Overview": "Огляд",
@@ -5346,7 +5354,10 @@
     "Numeric bounds": "Числові межі",
     "Saved bounds can only be widened or cleared.": "Збережені межі можна лише розширити або очистити.",
     "Target content types": "Цільові типи вмісту",
-    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Ключі типів через кому (наприклад, news, case-study) для обмеження нових виборів. Залиште порожнім для будь-якого типу."
+    "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.": "Ключі типів через кому (наприклад, news, case-study) для обмеження нових виборів. Залиште порожнім для будь-якого типу.",
+    "Retire field": "Вивести поле з ужитку",
+    "Hide this field from new edit forms and AI summaries while keeping values in past revisions.": "Приховати це поле з нових форм редагування та ШІ-зведень, зберігши значення у попередніх ревізіях.",
+    "Retired": "Виведено з ужитку"
   },
   "features/users/identity-messages": {
     "Add role": "Додати роль",

@@ -36,6 +36,13 @@ export interface MenuSummary {
   version: number;
 }
 
+export interface MenuHistoryEntry {
+  version: number;
+  actor_id: string;
+  created_at: string;
+  entries: MenuEntry[];
+}
+
 export interface MenuLocation {
   location: string;
   /** The active theme's name for the location (navigation_locations in theme.json). */
@@ -124,6 +131,17 @@ export function saveMenu(locale: string, key: string, version: JSONInteger, entr
 
 export function deleteMenu(locale: string, key: string, version: JSONInteger, garden = "") {
   return api<null>(menuPath(locale, key, garden), "DELETE", undefined, version);
+}
+
+export async function loadMenuHistory(locale: string, key: string, signal?: AbortSignal, garden = ""): Promise<MenuHistoryEntry[]> {
+  const path = `/navigation/${encodeURIComponent(locale)}/${encodeURIComponent(key)}/history${gardenQuery(garden)}`;
+  const res = await api<{items: MenuHistoryEntry[]}>(path, "GET", undefined, undefined, signal);
+  return res.items ?? [];
+}
+
+export function restoreMenuVersion(locale: string, key: string, currentVersion: JSONInteger, targetVersion: number, garden = "") {
+  const path = `/navigation/${encodeURIComponent(locale)}/${encodeURIComponent(key)}/history/${targetVersion}/restore${gardenQuery(garden)}`;
+  return api<Menu>(path, "POST", {}, currentVersion);
 }
 
 export function loadLocations(locale: string, signal?: AbortSignal, garden = "") {

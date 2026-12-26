@@ -11,8 +11,8 @@ import type {ItemTarget} from "./menu-item-row";
 import {editableItems, invalidItems, itemCount, maxMenuDepth, maxMenuItems, nameProblem, savedEntries} from "./menu-items";
 import type {MenuItem} from "./menu-items";
 import {MenuSources} from "./menu-sources";
-import {assignLocations, deleteMenu, loadArticleSummaries, loadMenu, loadTerms, saveMenu} from "./menus-api";
-import type {ArticleSummary, Menu, MenuEntry, MenuLocations, TermChoice} from "./menus-api";
+import {assignLocations, deleteMenu, loadArticleSummaries, loadMenu, loadMenuHistory, loadTerms, restoreMenuVersion, saveMenu} from "./menus-api";
+import type {ArticleSummary, Menu, MenuEntry, MenuHistoryEntry, MenuLocations, TermChoice} from "./menus-api";
 import {menusMessages} from "./menus-messages";
 import {SortableTree} from "./ui/sortable-tree";
 import {availableMoves, findPath, flattenTree, moveNode, nodeAt, updateNode} from "./ui/tree-moves";
@@ -78,6 +78,10 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
   const [latest, setLatest] = useState<Menu>();
   const [review, setReview] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [historyItems, setHistoryItems] = useState<MenuHistoryEntry[]>([]);
   const [summaries, setSummaries] = useState<ReadonlyMap<string, ArticleSummary>>(() => new Map());
   const [summariesLoaded, setSummariesLoaded] = useState(false);
   const [terms, setTerms] = useState<ReadonlyMap<string, TermChoice>>();
@@ -261,6 +265,39 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
     }
   };
 
+  const toggleHistory = async () => {
+    if (historyOpen) {
+      setHistoryOpen(false);
+      return;
+    }
+    setHistoryOpen(true);
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      setHistoryItems(await loadMenuHistory(locale, menuKey, undefined, garden));
+    } catch (error) {
+      setHistoryError(errorText(error));
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const restoreHistoryVersion = async (targetVersion: number) => {
+    if (!menu || busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      const updated = await restoreMenuVersion(locale, menuKey, menu.version, targetVersion, garden);
+      accept(updated);
+      setHistoryOpen(false);
+      onSaved(t("Menu restored to version {version}.", {version: targetVersion}));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const deleteMenuNow = async () => {
     if (!menu) return;
     setBusy(true);
@@ -298,11 +335,24 @@ export function MenuEditor({garden = "", locale, menuKey, locations, initialLoca
           aria-invalid={!!nameError} aria-describedby={nameError ? `${id}-name-error` : `${id}-key`} onChange={event => setName(event.target.value)}/>
         <span id={`${id}-key`} className="ps-menus-key">{t("Key")} <code>{menu.key}</code></span>
         <span className="ps-menus-grow"/>
+        {saved && <button type="button" className="rc-button" disabled={locked} aria-expanded={historyOpen} onClick={() => void toggleHistory()}>{t("History")}</button>}
         <button type="submit" className="rc-button rc-button-primary" disabled={locked || !dirty || needsItems}>{saveLabel}</button>
         {nameError && <p id={`${id}-name-error`} className="ps-menus-error ps-menus-wide">{t(nameError)}</p>}
       </div>
       <div className="ps-menus-editor-body">
         {problem && <Notice tone="error" inline><p>{problem}</p></Notice>}
+        {historyOpen && <section className="ps-menus-settings" aria-label={t("Menu history")}>
+          <h3>{t("Menu history")}</h3>
+          {historyLoading ? <p className="ps-menus-muted">{t("Loading history…")}</p>
+            : historyError ? <Notice tone="error" inline><p>{t("Could not load menu history.")} <span lang="en">{historyError}</span></p></Notice>
+              : historyItems.length === 0 ? <p className="ps-menus-muted">{t("No saved versions yet.")}</p>
+                : <ol>{historyItems.map(entry => <li key={entry.version}>
+                  <strong>{t("Version {version}", {version: entry.version})}</strong>{" "}
+                  <span className="ps-menus-muted">· {entry.created_at} · {entry.entries.length}</span>{" "}
+                  {entry.version !== menu.version && <button type="button" className="rc-button" disabled={busy}
+                    onClick={() => void restoreHistoryVersion(entry.version)}>{t("Restore")}</button>}
+                </li>)}</ol>}
+        </section>}
         {assignmentError && dirty && <Notice tone="error" inline><p>{t("The menu was saved, but its display locations could not be updated.")} <span lang="en">{assignmentError}</span></p></Notice>}
         {review && <MenuConflict latest={latest} busy={busy}
           onKeep={() => { if (latest) { setMenu(latest); setReview(false); setLatest(undefined); } }}

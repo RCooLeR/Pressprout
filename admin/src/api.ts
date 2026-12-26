@@ -137,6 +137,7 @@ export interface Session {
   ai_writing_guides?: boolean;
   external_editorial?: boolean;
   remote_mcp?: boolean;
+  remote_mcp_disabled_by_restore?: boolean;
   /** The built-in modules that are on (Settings › Modules); their screens, menu entries and panels show only then. */
   modules?: string[];
   /** Linked external analytics provider hubs (google, microsoft, meta, linkedin, etc.) for dynamic submenus. */
@@ -223,7 +224,7 @@ export type FieldConditions = FieldPredicate[][];
 export type EditorDefault = string | boolean | string[];
 export interface ConditionalFieldDefault {when: FieldConditions; value: EditorDefault;}
 export interface FieldTab {group_id: string; id: string; label: string; placement: "top" | "left";}
-export interface Field {id: string; key: string; label?: string; instructions?: string; group?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; min_value?: string; max_value?: string; filterable?: boolean; public?: boolean; visibility?: "private" | "theme_only" | "public_api"; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; fallback_default_locale?: boolean; target_types?: string[]; editor_tab?: FieldTab; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[]; presentation?: FieldPresentation;}
+export interface Field {id: string; key: string; label?: string; instructions?: string; retired?: boolean; group?: string; kind: string; parent_id?: string; layout?: string; required?: boolean; min_rows?: number; max_rows?: number; layout_min_rows?: number; layout_max_rows?: number; max_length?: number; min_value?: string; max_value?: string; filterable?: boolean; public?: boolean; visibility?: "private" | "theme_only" | "public_api"; searchable?: boolean; one_layout?: boolean; translation_policy?: string; choices?: {value: string; label: string}[]; choice_list?: boolean; conditions?: FieldConditions; text_editor?: "textarea" | "code" | "html_source" | "color"; reference_editor?: ReferenceEditor; reference_list?: boolean; fallback_default_locale?: boolean; target_types?: string[]; editor_tab?: FieldTab; editor_default?: EditorDefault; conditional_defaults?: ConditionalFieldDefault[]; presentation?: FieldPresentation;}
 /** How the desk draws a field (editor-only, except format and range bounds, which also check values). */
 export interface FieldPresentation {
   hidden?: boolean;
