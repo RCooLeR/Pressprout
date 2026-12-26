@@ -75,29 +75,37 @@ func (s *Store) WordPressImportItemTypes(ctx context.Context, site uuid.UUID, so
 	return found, rows.Err()
 }
 
-// NormalizeWordPressRoute supports checking planned route collisions before import. The
-// path may be a public address (with or without a trailing slash, and with a configured
-// language address code or former code) and is translated to the internal storage path
-// belonging to locale in the host's language layout.
-func NormalizeWordPressRoute(layout LanguageLayout, locale, rawPath string) (string, error) {
+// NormalizeWordPressRouteForHost supports checking planned route collisions
+// before import, applying host-root reserved prefixes when hostRoot is true
+// and sub-garden reserved prefixes when hostRoot is false.
+func NormalizeWordPressRouteForHost(layout LanguageLayout, locale, rawPath string, hostRoot bool) (string, error) {
 	path, err := normalizePath(rawPath)
 	if err != nil {
 		return "", err
 	}
-	if IsReservedPath(path) {
+	if IsReservedPathForHost(path, hostRoot) {
 		return "", ErrReservedPath
 	}
 	policy := layout.AddressPolicy(false)
 	if resolved, ok := policy.ResolveRequest((&url.URL{Path: path}).EscapedPath()); ok && resolved.InsidePath != "" {
 		path = resolved.InsidePath
 	}
-	if IsReservedPath(path) {
+	if IsReservedPathForHost(path, hostRoot) {
 		return "", ErrReservedPath
 	}
 	if !layout.Fits(path, locale) {
 		return "", ErrInvalid
 	}
 	return path, nil
+}
+
+// NormalizeWordPressRoute supports checking planned route collisions before import
+// on a host root. The path may be a public address (with or without a trailing
+// slash, and with a configured language address code or former code) and is
+// translated to the internal storage path belonging to locale in the host's
+// language layout.
+func NormalizeWordPressRoute(layout LanguageLayout, locale, rawPath string) (string, error) {
+	return NormalizeWordPressRouteForHost(layout, locale, rawPath, true)
 }
 
 type WordPressImportInput struct {

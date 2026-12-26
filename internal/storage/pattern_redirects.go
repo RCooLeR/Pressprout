@@ -26,9 +26,15 @@ type PatternRedirect struct {
 	Version int64  `json:"version"`
 }
 
-// NormalizePatternRedirectSource normalizes a rule key or list cursor.
+// NormalizePatternRedirectSource normalizes a host-root rule key or list cursor.
 func NormalizePatternRedirectSource(raw string) (string, error) {
-	prefix, err := patternRedirectPrefix(raw)
+	return NormalizePatternRedirectSourceForHost(raw, true)
+}
+
+// NormalizePatternRedirectSourceForHost normalizes a rule key or list cursor
+// for a host root (hostRoot=true) or a path-prefixed sub-garden (hostRoot=false).
+func NormalizePatternRedirectSourceForHost(raw string, hostRoot bool) (string, error) {
+	prefix, err := patternRedirectPrefixForHost(raw, hostRoot)
 	if err != nil {
 		return "", err
 	}
@@ -36,11 +42,15 @@ func NormalizePatternRedirectSource(raw string) (string, error) {
 }
 
 func patternRedirectPrefix(raw string) (prefix string, err error) {
+	return patternRedirectPrefixForHost(raw, true)
+}
+
+func patternRedirectPrefixForHost(raw string, hostRoot bool) (prefix string, err error) {
 	literal, wildcard := strings.CutSuffix(raw, "/*")
 	if !wildcard || literal == "" || strings.HasSuffix(literal, "/") {
 		return "", fmt.Errorf("%w: pattern must end in one /* marker", ErrInvalid)
 	}
-	prefix, err = NormalizeArticleRedirectPath(literal)
+	prefix, err = NormalizeArticleRedirectPathForHost(literal, hostRoot)
 	if err != nil {
 		return "", err
 	}
@@ -50,12 +60,12 @@ func patternRedirectPrefix(raw string) (prefix string, err error) {
 	return prefix, nil
 }
 
-func normalizePatternRedirect(layout LanguageLayout, rule PatternRedirect) (source, target, locale string, err error) {
-	source, err = patternRedirectPrefix(rule.Source)
+func normalizePatternRedirect(layout LanguageLayout, rule PatternRedirect, hostRoot bool) (source, target, locale string, err error) {
+	source, err = patternRedirectPrefixForHost(rule.Source, hostRoot)
 	if err != nil {
 		return "", "", "", err
 	}
-	target, err = patternRedirectPrefix(rule.Target)
+	target, err = patternRedirectPrefixForHost(rule.Target, hostRoot)
 	if err != nil {
 		return "", "", "", err
 	}
@@ -75,11 +85,15 @@ func (s *Store) SetPatternRedirect(ctx context.Context, site, host uuid.UUID, ex
 	if site == uuid.Nil || host == uuid.Nil || expected < 0 || expected == math.MaxInt64 {
 		return PatternRedirect{}, ErrInvalid
 	}
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
+	if err != nil {
+		return PatternRedirect{}, err
+	}
 	layout, err := s.languageLayout(ctx, s.db, site, host)
 	if err != nil {
 		return PatternRedirect{}, err
 	}
-	source, target, locale, err := normalizePatternRedirect(layout, rule)
+	source, target, locale, err := normalizePatternRedirect(layout, rule, hostRoot)
 	if err != nil {
 		return PatternRedirect{}, err
 	}
@@ -134,7 +148,11 @@ func (s *Store) RemovePatternRedirect(ctx context.Context, site, host uuid.UUID,
 	if site == uuid.Nil || host == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
 		return ErrInvalid
 	}
-	source, err := patternRedirectPrefix(rawSource)
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
+	if err != nil {
+		return err
+	}
+	source, err := patternRedirectPrefixForHost(rawSource, hostRoot)
 	if err != nil {
 		return err
 	}
@@ -159,8 +177,11 @@ func (s *Store) ListPatternRedirects(ctx context.Context, site, host uuid.UUID, 
 		return nil, ErrInvalid
 	}
 	if after != "" {
-		var err error
-		after, err = patternRedirectPrefix(after)
+		hostRoot, err := s.HostIsRoot(ctx, site, host)
+		if err != nil {
+			return nil, err
+		}
+		after, err = patternRedirectPrefixForHost(after, hostRoot)
 		if err != nil {
 			return nil, err
 		}
@@ -194,7 +215,11 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 	if site == uuid.Nil || host == uuid.Nil {
 		return "", 0, ErrInvalid
 	}
-	path, err := NormalizeArticleRedirectPath(escapedPath)
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
+	if err != nil {
+		return "", 0, err
+	}
+	path, err := NormalizeArticleRedirectPathForHost(escapedPath, hostRoot)
 	if err != nil {
 		return "", 0, ErrNotFound
 	}
@@ -240,13 +265,13 @@ func (s *Store) ResolvePatternRedirect(ctx context.Context, site, host uuid.UUID
 	if !found || suffix == "" {
 		return "", 0, ErrNotFound
 	}
-	prefix, err := patternRedirectPrefix(targetPrefix + "/*")
+	prefix, err := patternRedirectPrefixForHost(targetPrefix+"/*", hostRoot)
 	if err != nil || prefix != targetPrefix {
 		return "", 0, ErrNotFound
 	}
 	// The target must be a public article in the rule's language.
 	target := targetPrefix + "/" + suffix
-	normalized, err := NormalizeArticleRedirectPath(target)
+	normalized, err := NormalizeArticleRedirectPathForHost(target, hostRoot)
 	if err != nil || normalized != target || target == path || !ValidArticleRedirectStatus(status) {
 		return "", 0, ErrNotFound
 	}

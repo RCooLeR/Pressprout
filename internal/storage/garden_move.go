@@ -953,7 +953,7 @@ func (s *Store) buildGardenMovePlan(ctx context.Context, tx *sql.Tx, in GardenMo
 						ProposedPath: proposed,
 						Message:      fmt.Sprintf("Target path %q does not match language %s in the target garden.", proposed, rec.locale),
 					})
-				} else if IsReservedPath(proposed) {
+				} else if IsReservedPathForHost(proposed, plan.targetGarden.Main || plan.targetGarden.State == GardenStateSeparate) {
 					itemPrev.PathConflict = true
 					plan.preview.Blockers = append(plan.preview.Blockers, GardenMoveBlocker{
 						Code:         "path_invalid",

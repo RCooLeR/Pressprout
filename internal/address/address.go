@@ -93,8 +93,9 @@ func ValidAddressCode(raw string) bool {
 	return true
 }
 
-// IsRootPlatformPath reports paths that always stay anchored at the origin root
-// without a garden prefix or trailing slash.
+// IsRootPlatformPath reports paths that stay anchored at a host root without
+// trailing slashes. Inside a path-prefixed sub-garden these first segments do
+// not collide with root platform routes and belong to ordinary garden pages.
 func IsRootPlatformPath(p string) bool {
 	if !strings.HasPrefix(p, "/") {
 		return false
@@ -103,7 +104,7 @@ func IsRootPlatformPath(p string) bool {
 	lower := strings.ToLower(seg)
 	switch lower {
 	case "_media", "theme-assets", "download", "preview", "admin", "api", "oauth", "mcp",
-		"login", "robots.txt", "llms.txt", "favicon.ico", ".well-known":
+		"login", "robots.txt", "favicon.ico", ".well-known", "hooks":
 		return true
 	}
 	return false
@@ -117,10 +118,13 @@ func IsGardenPlatformPath(p string) bool {
 	}
 	seg, _, _ := strings.Cut(p[1:], "/")
 	lower := strings.ToLower(seg)
-	if lower == "_pressprout" || lower == "sitemap.xml" || strings.HasPrefix(lower, "sitemap-") {
+	switch lower {
+	case "_pressprout", "sitemap.xml", "image-sitemap.xml", "news-sitemap.xml", "llms.txt":
 		return true
 	}
-	return false
+	return strings.HasPrefix(lower, "sitemap-") ||
+		strings.HasPrefix(lower, "image-sitemap-") ||
+		strings.HasPrefix(lower, "news-sitemap-")
 }
 
 // IsPlatformPath reports any Pressprout-owned platform or discovery path.
@@ -243,7 +247,7 @@ func (p Policy) PublicPath(insidePath string) (string, bool) {
 	if clean != "/" {
 		clean = strings.TrimSuffix(clean, "/")
 	}
-	if IsRootPlatformPath(clean) {
+	if len(p.Garden.Segments) == 0 && IsRootPlatformPath(clean) {
 		return clean, true
 	}
 	if IsGardenPlatformPath(clean) {

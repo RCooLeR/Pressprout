@@ -239,13 +239,19 @@ func (s *Store) checkLanguagePath(ctx context.Context, tx *sql.Tx, site, host, c
 }
 
 // checkReservedPath refuses new reserved addresses while letting a page that
-// already holds that canonical path publish again at it.
+// already holds that canonical path publish again at it. Path-prefixed
+// sub-gardens reserve only garden-scoped platform routes; host roots (the main
+// garden and separate-host gardens) reserve all platform routes.
 func (s *Store) checkReservedPath(ctx context.Context, tx *sql.Tx, site, host, content uuid.UUID, path string) error {
-	if !IsReservedPath(path) {
+	hostRoot, err := s.hostIsRootTx(ctx, tx, site, host)
+	if err != nil {
+		return err
+	}
+	if !IsReservedPathForHost(path, hostRoot) {
 		return nil
 	}
 	var current string
-	err := tx.QueryRowContext(ctx, s.bind(`SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?`),
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT canonical_path FROM published_items WHERE site_id=? AND host_id=? AND content_id=?`),
 		s.id(site), s.id(host), s.id(content)).Scan(&current)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err

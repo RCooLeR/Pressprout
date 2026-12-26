@@ -37,7 +37,14 @@ type PrefixPage struct {
 	Next  string                    `json:"next,omitempty"`
 }
 
+// ParseQuery validates redirect listing query parameters for a host root.
 func ParseQuery(operation, raw string) (Query, error) {
+	return ParseQueryForHost(operation, raw, true)
+}
+
+// ParseQueryForHost validates redirect listing query parameters for a host
+// root (hostRoot=true) or a path-prefixed sub-garden (hostRoot=false).
+func ParseQueryForHost(operation, raw string, hostRoot bool) (Query, error) {
 	invalid := func(category, detail string) (Query, error) { return Query{}, &QueryError{category, detail} }
 	if operation != "listSiteRedirects" && operation != "listPrefixRedirects" {
 		return Query{}, storage.ErrInvalid
@@ -63,12 +70,12 @@ func ParseQuery(operation, raw string) (Query, error) {
 	}
 	if values.Has("after") {
 		if operation == "listSiteRedirects" {
-			normalized, e := storage.NormalizeArticleRedirectPath(q.After)
+			normalized, e := storage.NormalizeArticleRedirectPathForHost(q.After, hostRoot)
 			if e != nil || normalized != q.After {
 				return invalid("cursor", "Invalid redirect page cursor.")
 			}
 		} else {
-			q.After, err = storage.NormalizePatternRedirectSource(q.After)
+			q.After, err = storage.NormalizePatternRedirectSourceForHost(q.After, hostRoot)
 			if err != nil {
 				return invalid("cursor", "Invalid prefix redirect cursor.")
 			}
@@ -90,12 +97,16 @@ func (s Service) Read(ctx context.Context, a storage.OperationAuthority, operati
 		}
 		return Result{}, err
 	}
-	q, err := ParseQuery(operation, raw)
+	if s.HostID == uuid.Nil {
+		return fail(storage.ErrInvalid)
+	}
+	hostRoot, err := s.Store.HostIsRoot(ctx, a.SiteID, s.HostID)
 	if err != nil {
 		return fail(err)
 	}
-	if s.HostID == uuid.Nil {
-		return fail(storage.ErrInvalid)
+	q, err := ParseQueryForHost(operation, raw, hostRoot)
+	if err != nil {
+		return fail(err)
 	}
 	if !proof.Access().Place(storage.CapSEO, storage.PlaceIn(s.HostID)) {
 		return fail(storage.ErrForbidden)

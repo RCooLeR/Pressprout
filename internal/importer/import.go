@@ -446,7 +446,7 @@ func (run *wordpressRun) preflight(ctx context.Context, input io.Reader) error {
 			groups[override.Group] = prior
 		}
 		if override.PublishPath != "" {
-			path, err := storage.NormalizeWordPressRoute(layout, locale, override.PublishPath)
+			path, err := storage.NormalizeWordPressRouteForHost(layout, locale, override.PublishPath, run.gardenHostRoot(gardenID))
 			if err != nil {
 				return fmt.Errorf("invalid approved route for WXR item %d: %w", id, err)
 			}
@@ -665,7 +665,7 @@ func (run *wordpressRun) prepare(id int64, item sourceItem) (*storage.WordPressI
 			published = time.Now()
 		}
 		if suggested, err := suggestPath(destination.TypeID, locale, item.Slug, published); err == nil {
-			if normalized, err := storage.NormalizeWordPressRoute(layout, locale, suggested); err == nil {
+			if normalized, err := storage.NormalizeWordPressRouteForHost(layout, locale, suggested, run.gardenHostRoot(gardenID)); err == nil {
 				override.PublishPath = normalized
 				report.SuggestedPaths++
 			}

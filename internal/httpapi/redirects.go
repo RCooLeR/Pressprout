@@ -25,18 +25,22 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 	if hostID == uuid.Nil {
 		hostID = a.hostID
 	}
+	hostRoot, err := a.store.HostIsRoot(r.Context(), a.siteID, hostID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
 	locale := a.articleRedirectLocale(p, state)
 	// A translator limited to a language manages only the paths the garden's layout gives it.
 	var layout storage.LanguageLayout
 	if locale != "" {
-		var err error
 		if layout, err = a.store.LanguageLayout(r.Context(), a.siteID, hostID); err != nil {
 			failure(w, err)
 			return
 		}
 	}
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		after, limit, ok := articleRedirectPageParams(w, r.URL.RawQuery, layout, locale)
+		after, limit, ok := articleRedirectPageParams(w, r.URL.RawQuery, layout, locale, hostRoot)
 		if !ok {
 			return
 		}
@@ -49,7 +53,7 @@ func (a *API) articleRedirects(w http.ResponseWriter, r *http.Request, p access.
 		writeJSON(w, http.StatusOK, page)
 		return
 	}
-	change, ok := readArticleRedirectMutation(w, r, layout, locale, state.Version)
+	change, ok := readArticleRedirectMutation(w, r, layout, locale, state.Version, hostRoot)
 	if !ok {
 		return
 	}
@@ -92,7 +96,7 @@ func (a *API) articleRedirectLocale(p access.Principal, state storage.ContentSta
 	return state.Locale
 }
 
-func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout storage.LanguageLayout, locale string) (after string, limit int, ok bool) {
+func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout storage.LanguageLayout, locale string, hostRoot bool) (after string, limit int, ok bool) {
 	query, err := url.ParseQuery(rawQuery)
 	if err != nil || len(query["limit"]) > 1 || len(query["after"]) > 1 {
 		problem(w, http.StatusBadRequest, "query", "Invalid redirect pagination query.")
@@ -107,7 +111,7 @@ func articleRedirectPageParams(w http.ResponseWriter, rawQuery string, layout st
 		}
 	}
 	if query.Has("after") {
-		after, err = storage.NormalizeArticleRedirectPath(query.Get("after"))
+		after, err = storage.NormalizeArticleRedirectPathForHost(query.Get("after"), hostRoot)
 		if err != nil {
 			problem(w, http.StatusBadRequest, "cursor", "Invalid redirect page cursor.")
 			return "", 0, false
@@ -127,7 +131,7 @@ type articleRedirectMutation struct {
 	ExpectedVersion int64
 }
 
-func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout storage.LanguageLayout, locale string, version int64) (articleRedirectMutation, bool) {
+func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout storage.LanguageLayout, locale string, version int64, hostRoot bool) (articleRedirectMutation, bool) {
 	var input struct {
 		Path            string `json:"path"`
 		ExpectedVersion int64  `json:"expected_version"`
@@ -161,7 +165,7 @@ func readArticleRedirectMutation(w http.ResponseWriter, r *http.Request, layout 
 	if r.Method == http.MethodDelete {
 		path, err = storage.NormalizeWordPressRedirectTarget(input.Path)
 	} else {
-		path, err = storage.NormalizeArticleRedirectPath(input.Path)
+		path, err = storage.NormalizeArticleRedirectPathForHost(input.Path, hostRoot)
 	}
 	if err != nil {
 		if errors.Is(err, storage.ErrReservedPath) {

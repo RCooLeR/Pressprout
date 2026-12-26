@@ -240,11 +240,15 @@ func (s *Store) buildPathPrefixRenamePreviewTx(ctx context.Context, tx *sql.Tx, 
 		CanRename: true,
 		Items:     make([]PathPrefixRenameItem, 0, len(matched)),
 	}
+	hostRoot, err := s.hostIsRootTx(ctx, tx, in.SiteID, hostID)
+	if err != nil {
+		return PathPrefixRenamePreview{}, err
+	}
 	seenTargets := make(map[string]bool, len(matched))
 	for _, c := range matched {
 		item := c.item
 		switch {
-		case IsReservedPath(item.NewPath):
+		case IsReservedPathForHost(item.NewPath, hostRoot):
 			item.Conflict = "Target address belongs to Pressprout."
 		case !layout.Fits(item.NewPath, item.Locale):
 			item.Conflict = "Target address does not match the language layout."

@@ -122,8 +122,14 @@ func TestPublicPathAndResolveRequest(t *testing.T) {
 		if got, ok := insideStyle.PublicPath("/sitemap.xml"); !ok || got != "/patents/sitemap.xml" {
 			t.Fatalf("insideStyle sitemap = (%q, %v)", got, ok)
 		}
-		if got, ok := insideStyle.PublicPath("/theme-assets/app.css"); !ok || got != "/theme-assets/app.css" {
-			t.Fatalf("theme-assets must stay at root, got %q", got)
+		if got, ok := insideStyle.PublicPath("/llms.txt"); !ok || got != "/patents/llms.txt" {
+			t.Fatalf("insideStyle llms.txt = (%q, %v)", got, ok)
+		}
+		if got, ok := insideStyle.PublicPath("/download/brochure"); !ok || got != "/patents/download/brochure/" {
+			t.Fatalf("sub-garden /download/brochure must keep garden prefix, got %q", got)
+		}
+		if got, ok := insideStyle.PublicPath("/theme-assets/spec"); !ok || got != "/patents/theme-assets/spec/" {
+			t.Fatalf("sub-garden /theme-assets/spec must keep garden prefix, got %q", got)
 		}
 		// Language-first spelling redirects to language-inside spelling.
 		res, ok := insideStyle.ResolveRequest("/ja/patents/page/")

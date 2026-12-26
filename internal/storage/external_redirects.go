@@ -45,10 +45,17 @@ type ExternalRedirectAudit struct {
 }
 
 // NormalizeExternalRedirectSource validates an exact redirect path or a prefix
-// rule ending in /*.
+// rule ending in /* on a host root.
 func NormalizeExternalRedirectSource(raw string) (source string, isPrefix bool, err error) {
+	return NormalizeExternalRedirectSourceForHost(raw, true)
+}
+
+// NormalizeExternalRedirectSourceForHost validates an exact redirect path or a
+// prefix rule ending in /* on a host root (hostRoot=true) or sub-garden
+// (hostRoot=false).
+func NormalizeExternalRedirectSourceForHost(raw string, hostRoot bool) (source string, isPrefix bool, err error) {
 	if strings.HasSuffix(raw, "/*") {
-		prefix, err := patternRedirectPrefix(raw)
+		prefix, err := patternRedirectPrefixForHost(raw, hostRoot)
 		if err != nil {
 			return "", false, err
 		}
@@ -58,7 +65,7 @@ func NormalizeExternalRedirectSource(raw string) (source string, isPrefix bool, 
 		}
 		return full, true, nil
 	}
-	normalized, err := NormalizeArticleRedirectPath(raw)
+	normalized, err := NormalizeArticleRedirectPathForHost(raw, hostRoot)
 	if err != nil {
 		return "", false, err
 	}
@@ -72,6 +79,13 @@ func NormalizeExternalRedirectSource(raw string) (source string, isPrefix bool, 
 // site-relative /path target, supporting optional query strings, #fragments,
 // and (when isPrefix is true) a trailing /* rest-of-path placeholder.
 func NormalizeExternalRedirectTarget(raw string, isPrefix bool) (string, error) {
+	return NormalizeExternalRedirectTargetForHost(raw, isPrefix, true)
+}
+
+// NormalizeExternalRedirectTargetForHost validates an external https:// URL or
+// site-relative /path target for a host root (hostRoot=true) or sub-garden
+// (hostRoot=false).
+func NormalizeExternalRedirectTargetForHost(raw string, isPrefix, hostRoot bool) (string, error) {
 	if raw == "" || len(raw) > maxExternalRedirectTargetBytes || !utf8.ValidString(raw) ||
 		strings.IndexFunc(raw, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
 		return "", fmt.Errorf("%w: invalid redirect target", ErrInvalid)
@@ -110,7 +124,7 @@ func NormalizeExternalRedirectTarget(raw string, isPrefix bool) (string, error) 
 		if !isPrefix {
 			return "", fmt.Errorf("%w: target /* requires a prefix source ending in /*", ErrInvalid)
 		}
-		prefix, err := patternRedirectPrefix(pathPart)
+		prefix, err := patternRedirectPrefixForHost(pathPart, hostRoot)
 		if err != nil {
 			return "", err
 		}
@@ -123,7 +137,7 @@ func NormalizeExternalRedirectTarget(raw string, isPrefix bool) (string, error) 
 			normalizedPath = "/"
 		} else {
 			var err error
-			normalizedPath, err = NormalizeArticleRedirectPath(pathPart)
+			normalizedPath, err = NormalizeArticleRedirectPathForHost(pathPart, hostRoot)
 			if err != nil {
 				return "", err
 			}
@@ -149,11 +163,15 @@ func (s *Store) SetExternalRedirect(ctx context.Context, site, host, actor uuid.
 	if site == uuid.Nil || host == uuid.Nil || expected < 0 || expected == math.MaxInt64 || !ValidArticleRedirectStatus(rule.Status) {
 		return ExternalRedirect{}, ErrInvalid
 	}
-	source, isPrefix, err := NormalizeExternalRedirectSource(rule.Source)
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
 	if err != nil {
 		return ExternalRedirect{}, err
 	}
-	target, err := NormalizeExternalRedirectTarget(rule.Target, isPrefix)
+	source, isPrefix, err := NormalizeExternalRedirectSourceForHost(rule.Source, hostRoot)
+	if err != nil {
+		return ExternalRedirect{}, err
+	}
+	target, err := NormalizeExternalRedirectTargetForHost(rule.Target, isPrefix, hostRoot)
 	if err != nil {
 		return ExternalRedirect{}, err
 	}
@@ -239,7 +257,11 @@ func (s *Store) RemoveExternalRedirect(ctx context.Context, site, host, actor uu
 	if site == uuid.Nil || host == uuid.Nil || expected < 1 || expected == math.MaxInt64 {
 		return ErrInvalid
 	}
-	source, _, err := NormalizeExternalRedirectSource(rawSource)
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
+	if err != nil {
+		return err
+	}
+	source, _, err := NormalizeExternalRedirectSourceForHost(rawSource, hostRoot)
 	if err != nil {
 		return err
 	}
@@ -284,8 +306,11 @@ func (s *Store) ListExternalRedirects(ctx context.Context, site, host uuid.UUID,
 		return nil, ErrInvalid
 	}
 	if after != "" {
-		var err error
-		after, _, err = NormalizeExternalRedirectSource(after)
+		hostRoot, err := s.HostIsRoot(ctx, site, host)
+		if err != nil {
+			return nil, err
+		}
+		after, _, err = NormalizeExternalRedirectSourceForHost(after, hostRoot)
 		if err != nil {
 			return nil, err
 		}
@@ -325,7 +350,11 @@ func (s *Store) ListExternalRedirectHistory(ctx context.Context, site, host uuid
 	var query string
 	var args []any
 	if rawSource != "" {
-		source, _, err := NormalizeExternalRedirectSource(rawSource)
+		hostRoot, err := s.HostIsRoot(ctx, site, host)
+		if err != nil {
+			return nil, err
+		}
+		source, _, err := NormalizeExternalRedirectSourceForHost(rawSource, hostRoot)
 		if err != nil {
 			return nil, err
 		}
@@ -369,7 +398,11 @@ func (s *Store) ResolveExternalRedirect(ctx context.Context, site, host uuid.UUI
 	if site == uuid.Nil || host == uuid.Nil {
 		return "", 0, ErrInvalid
 	}
-	path, err := NormalizeArticleRedirectPath(escapedPath)
+	hostRoot, err := s.HostIsRoot(ctx, site, host)
+	if err != nil {
+		return "", 0, err
+	}
+	path, err := NormalizeArticleRedirectPathForHost(escapedPath, hostRoot)
 	if err != nil {
 		return "", 0, ErrNotFound
 	}

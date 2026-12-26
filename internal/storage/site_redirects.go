@@ -40,7 +40,11 @@ func (s *Store) SiteRedirects(ctx context.Context, site, host uuid.UUID, after, 
 		return SiteRedirectPage{}, ErrInvalid
 	}
 	if after != "" {
-		normalized, err := NormalizeArticleRedirectPath(after)
+		hostRoot, err := s.HostIsRoot(ctx, site, host)
+		if err != nil {
+			return SiteRedirectPage{}, err
+		}
+		normalized, err := NormalizeArticleRedirectPathForHost(after, hostRoot)
 		if err != nil || normalized != after {
 			return SiteRedirectPage{}, ErrInvalid
 		}

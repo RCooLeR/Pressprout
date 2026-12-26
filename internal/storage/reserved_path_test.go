@@ -50,6 +50,25 @@ func TestReservedPaths(t *testing.T) {
 			t.Errorf("NormalizeArticleRedirectPath(%q) = %q, %v", p, got, err)
 		}
 	}
+
+	// Path-prefixed sub-gardens allow root-only prefixes while still reserving
+	// garden-scoped platform routes.
+	for _, p := range []string{"/download/brochure", "/preview/demo", "/admin/help", "/api/v1", "/login", "/_media/x", "/theme-assets/x", "/robots.txt", "/.well-known/a", "/hooks/x", "/mcp/x", "/oauth/x"} {
+		if IsReservedPathForHost(p, false) {
+			t.Errorf("IsReservedPathForHost(%q, false) = true, want false", p)
+		}
+		if got, err := NormalizeArticleRedirectPathForHost(p, false); err != nil || got != p {
+			t.Errorf("NormalizeArticleRedirectPathForHost(%q, false) = %q, %v", p, got, err)
+		}
+	}
+	for _, p := range []string{"/_pressprout/api/v1", "/sitemap.xml", "/sitemap-posts.xml", "/image-sitemap.xml", "/image-sitemap-1.xml", "/news-sitemap.xml", "/news-sitemap-1.xml", "/llms.txt", "/feed", "/feed/rss", "/comments/feed"} {
+		if !IsReservedPathForHost(p, false) {
+			t.Errorf("IsReservedPathForHost(%q, false) = false, want true", p)
+		}
+		if _, err := NormalizeArticleRedirectPathForHost(p, false); !errors.Is(err, ErrReservedPath) {
+			t.Errorf("NormalizeArticleRedirectPathForHost(%q, false) = %v, want ErrReservedPath", p, err)
+		}
+	}
 }
 
 func TestReservedPathContract(t *testing.T) {
@@ -177,5 +196,78 @@ func TestReservedPathContract(t *testing.T) {
 	must(err)
 	if ran.State != "completed" || ran.Path != "/download/preexisting" {
 		t.Fatalf("pre-existing schedule = %+v, want completed at /download/preexisting", ran)
+	}
+
+	// 5. Path-prefixed sub-gardens allow root-only prefixes (/download/x, /admin/x,
+	// /preview/x) while separate-host gardens act as host roots and refuse them.
+	subGarden, err := store.CreateGarden(ctx, CreateGardenInput{
+		SiteID: contractSite, ActorID: actor, Key: "library", Name: "Library", Address: "library",
+		SegmentsBeforeLanguage: 1, AllTypes: true, DefaultLocale: "en", Locales: []string{"en"},
+	})
+	must(err)
+	subDraft, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, GardenID: subGarden.GardenID, TypeID: contractType, OwnerID: actor, EditorID: actor,
+		Locale: "en", Title: "Sub Brochure", Slug: "sub-brochure", Body: []byte("[]"),
+	})
+	must(err)
+	_, err = store.Publish(ctx, PublishInput{
+		PublicationChange: PublicationChange{SiteID: contractSite, ContentID: subDraft.ContentID, ActorID: actor, ExpectedVersion: subDraft.Version},
+		HostID: subGarden.GardenID, Revision: subDraft.Revision, Path: "/download/brochure", Visibility: "public",
+	})
+	must(err)
+	if _, err := store.SetArticleRedirect(ctx, PublicationChange{
+		SiteID: contractSite, ContentID: subDraft.ContentID, ActorID: actor, ExpectedVersion: 2,
+	}, subGarden.GardenID, "/download/old-brochure", 301); err != nil {
+		t.Fatalf("sub-garden SetArticleRedirect(/download/old-brochure) = %v", err)
+	}
+	if _, err := store.SetPatternRedirect(ctx, contractSite, subGarden.GardenID, 0, PatternRedirect{
+		Source: "/download/*", Target: "/files/*", Status: 301,
+	}); err != nil {
+		t.Fatalf("sub-garden SetPatternRedirect(/download/*) = %v", err)
+	}
+	if _, err := store.SetExternalRedirect(ctx, contractSite, subGarden.GardenID, actor, 0, ExternalRedirect{
+		Source: "/preview/external", Target: "https://example.org/demo", Status: 302,
+	}); err != nil {
+		t.Fatalf("sub-garden SetExternalRedirect(/preview/external) = %v", err)
+	}
+	// Garden-scoped platform paths stay refused in path-prefixed sub-gardens.
+	subBad, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, GardenID: subGarden.GardenID, TypeID: contractType, OwnerID: actor, EditorID: actor,
+		Locale: "en", Title: "Sub Sitemap", Slug: "sub-sitemap", Body: []byte("[]"),
+	})
+	must(err)
+	for _, bad := range []string{"/sitemap.xml", "/image-sitemap.xml", "/news-sitemap.xml", "/llms.txt", "/_pressprout/api/v1/x", "/feed/rss", "/comments/feed"} {
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: contractSite, ContentID: subBad.ContentID, ActorID: actor, ExpectedVersion: subBad.Version},
+			HostID: subGarden.GardenID, Revision: subBad.Revision, Path: bad, Visibility: "public",
+		}); !errors.Is(err, ErrReservedPath) {
+			t.Fatalf("sub-garden Publish(%q) = %v, want ErrReservedPath", bad, err)
+		}
+	}
+
+	// Separate-host garden acts as a host root and refuses /download/x, /preview/x, /admin/x.
+	sepHost := uuid.New()
+	_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO gardens
+		(site_id,garden_id,garden_key,name,main_slot,parent_garden_id,address,segments_before_language,state,all_types,version,updated_by,updated_at)
+		VALUES (?,?,'standalone','Standalone',NULL,NULL,'',0,?,TRUE,1,?,?)`),
+		store.id(contractSite), store.id(sepHost), GardenStateSeparate, store.id(actor), now)
+	must(err)
+	if _, err := store.SetReadingSettings(ctx, contractSite, sepHost, 0, ReadingSettings{
+		DefaultLocale: "en", Locales: []HomepageLocale{{Locale: "en"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sepDraft, err := store.CreateDraft(ctx, CreateDraftInput{
+		SiteID: contractSite, GardenID: sepHost, TypeID: contractType, OwnerID: actor, EditorID: actor,
+		Locale: "en", Title: "Sep Download", Slug: "sep-dl", Body: []byte("[]"),
+	})
+	must(err)
+	for _, bad := range []string{"/download/brochure", "/preview/demo", "/admin/help", "/llms.txt", "/sitemap.xml"} {
+		if _, err := store.Publish(ctx, PublishInput{
+			PublicationChange: PublicationChange{SiteID: contractSite, ContentID: sepDraft.ContentID, ActorID: actor, ExpectedVersion: sepDraft.Version},
+			HostID: sepHost, Revision: sepDraft.Revision, Path: bad, Visibility: "public",
+		}); !errors.Is(err, ErrReservedPath) {
+			t.Fatalf("separate-host Publish(%q) = %v, want ErrReservedPath", bad, err)
+		}
 	}
 }

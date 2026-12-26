@@ -16,9 +16,10 @@ var gardenRefKey = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 
 // GardenTarget describes one destination garden for multi-garden WordPress imports.
 type GardenTarget struct {
-	GardenID    uuid.UUID
-	Languages   storage.LanguageLayout
-	SuggestPath func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error)
+	GardenID     uuid.UUID
+	PathPrefixed bool
+	Languages    storage.LanguageLayout
+	SuggestPath  func(typeID uuid.UUID, locale, slug string, published time.Time) (string, error)
 }
 
 type gardenLoaderStore interface {
@@ -41,8 +42,9 @@ func LoadGardenTargets(ctx context.Context, store gardenLoaderStore, siteID uuid
 			return nil, err
 		}
 		target := GardenTarget{
-			GardenID:  g.GardenID,
-			Languages: layout,
+			GardenID:     g.GardenID,
+			PathPrefixed: !g.Main && g.State != storage.GardenStateSeparate,
+			Languages:    layout,
 		}
 		if withSuggest {
 			target.SuggestPath = store.PathSuggester(ctx, siteID, g.GardenID)
@@ -81,6 +83,16 @@ func validMappingGardenRef(ref string) bool {
 		return true
 	}
 	return gardenRefKey.MatchString(ref)
+}
+
+func (run *wordpressRun) gardenHostRoot(gardenID uuid.UUID) bool {
+	if gardenID == uuid.Nil || len(run.opts.Gardens) == 0 {
+		return true
+	}
+	if target, ok := run.opts.Gardens[gardenID.String()]; ok {
+		return !target.PathPrefixed
+	}
+	return true
 }
 
 func (run *wordpressRun) resolveGarden(destination TypeMapping, override ItemMapping) (uuid.UUID, storage.LanguageLayout, func(uuid.UUID, string, string, time.Time) (string, error), error) {

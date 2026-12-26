@@ -11,11 +11,11 @@ import (
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
-func redirectPathAllowedForLocale(layout storage.LanguageLayout, path, locale string) bool {
+func redirectPathAllowedForLocale(layout storage.LanguageLayout, path, locale string, hostRoot bool) bool {
 	if locale == "" {
 		return true
 	}
-	_, err := storage.NormalizeWordPressRoute(layout, locale, path)
+	_, err := storage.NormalizeWordPressRouteForHost(layout, locale, path, hostRoot)
 	return err == nil
 }
 
@@ -123,19 +123,23 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 			if hostID == uuid.Nil {
 				hostID = s.HostID
 			}
+			hostRoot, err := s.Store.HostIsRoot(ctx, s.Site, hostID)
+			if err != nil {
+				return toolFailure("Could not load article redirects."), nil
+			}
 			locale := ""
 			if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
 				locale = status.Locale
 			}
 			after := ""
 			if in.After != "" {
-				after, err = storage.NormalizeArticleRedirectPath(in.After)
+				after, err = storage.NormalizeArticleRedirectPathForHost(in.After, hostRoot)
 				if err != nil {
 					return toolFailure("Invalid redirect cursor."), nil
 				}
 				if locale != "" {
 					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
-					if err != nil || !redirectPathAllowedForLocale(layout, after, locale) {
+					if err != nil || !redirectPathAllowedForLocale(layout, after, locale, hostRoot) {
 						return toolFailure("This connection can manage redirects in the article's locale only."), nil
 					}
 				}
@@ -171,13 +175,6 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				if !storage.ValidArticleRedirectStatus(in.Status) {
 					return toolFailure("Choose status 301, 302, 307, or 308."), nil
 				}
-				normPath, err := storage.NormalizeArticleRedirectPath(in.Path)
-				if err != nil {
-					if errors.Is(err, storage.ErrReservedPath) {
-						return toolFailure(storage.ReservedPathMessage), nil
-					}
-					return toolFailure("Enter a usable local route path."), nil
-				}
 				live, err := s.readCallerGrant(ctx, c)
 				if err != nil || !live.Access.Anywhere(storage.CapSEO) || !live.CanMutatePublic() {
 					return toolFailure("Managing redirects requires an SEO OAuth grant."), nil
@@ -190,9 +187,20 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 				if hostID == uuid.Nil {
 					hostID = s.HostID
 				}
+				hostRoot, err := s.Store.HostIsRoot(ctx, s.Site, hostID)
+				if err != nil {
+					return toolFailure("Could not save redirect."), nil
+				}
+				normPath, err := storage.NormalizeArticleRedirectPathForHost(in.Path, hostRoot)
+				if err != nil {
+					if errors.Is(err, storage.ErrReservedPath) {
+						return toolFailure(storage.ReservedPathMessage), nil
+					}
+					return toolFailure("Enter a usable local route path."), nil
+				}
 				if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
 					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
-					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
+					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale, hostRoot) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
 					}
 				}
@@ -243,8 +251,12 @@ func (s *Server) registerRedirectTools(server toolRegistrar, c caller, grant cal
 					hostID = s.HostID
 				}
 				if !live.Access.Place(storage.CapSEO, s.gardenPlace(status.GardenID)) {
+					hostRoot, err := s.Store.HostIsRoot(ctx, s.Site, hostID)
+					if err != nil {
+						return toolFailure("Could not delete redirect."), nil
+					}
 					layout, err := s.Store.LanguageLayout(ctx, s.Site, hostID)
-					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale) {
+					if err != nil || !redirectPathAllowedForLocale(layout, normPath, status.Locale, hostRoot) {
 						return toolFailure("This connection can manage redirect paths in the article's locale only."), nil
 					}
 				}

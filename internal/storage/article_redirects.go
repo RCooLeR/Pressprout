@@ -35,7 +35,11 @@ func (s *Store) ArticleRedirects(ctx context.Context, site, host, contentID uuid
 		return ArticleRedirectPage{}, ErrInvalid
 	}
 	if after != "" {
-		normalized, err := NormalizeArticleRedirectPath(after)
+		hostRoot, err := s.HostIsRoot(ctx, site, host)
+		if err != nil {
+			return ArticleRedirectPage{}, err
+		}
+		normalized, err := NormalizeArticleRedirectPathForHost(after, hostRoot)
 		if err != nil || normalized != after {
 			return ArticleRedirectPage{}, ErrInvalid
 		}
@@ -177,19 +181,22 @@ func (s *Store) editArticleRedirect(ctx context.Context, change PublicationChang
 	if host == uuid.Nil || (status != 0 && !ValidArticleRedirectStatus(status)) {
 		return 0, ErrInvalid
 	}
-	var path string
-	var err error
-	if status == 0 {
-		path, err = normalizePath(rawPath)
-	} else {
-		path, err = NormalizeArticleRedirectPath(rawPath)
-	}
+	path, err := normalizePath(rawPath)
 	if err != nil {
 		return 0, err
 	}
 
 	var version int64
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		if status != 0 {
+			hostRoot, err := s.hostIsRootTx(ctx, tx, change.SiteID, host)
+			if err != nil {
+				return err
+			}
+			if IsReservedPathForHost(path, hostRoot) {
+				return ErrReservedPath
+			}
+		}
 		t, err := s.lockPublication(ctx, tx, change)
 		if err != nil {
 			return err
