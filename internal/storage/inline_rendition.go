@@ -23,8 +23,8 @@ func (s *Store) PublishedInlineRendition(ctx context.Context, site, host, articl
 	var out FeaturedRendition
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+inlineRenditionJoins+`
-		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND im.version_id=? AND p.visibility='public'`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
+		WHERE p.site_id=? AND `+publicMediaHostSQL+` AND p.content_id=? AND im.version_id=? AND p.visibility='public'`),
+		s.id(site), s.id(host), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

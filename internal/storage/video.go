@@ -449,13 +449,13 @@ func (s *Store) publishedVideo(ctx context.Context, site, host, article, version
 		return err
 	}
 	defer tx.Rollback()
-	item := PublishedItem{SiteID: site, HostID: host, ContentID: article}
+	item := PublishedItem{SiteID: site, ContentID: article}
 	var retained, active int64
-	err = tx.QueryRowContext(ctx, s.bind(`SELECT p.type_id,a.revision,a.schema_version,t.active_schema_version FROM published_items p`+
+	err = tx.QueryRowContext(ctx, s.bind(`SELECT p.host_id,p.type_id,a.revision,a.schema_version,t.active_schema_version FROM published_items p`+
 		canonicalPublicationJoins+`
 		JOIN public_video_media v ON v.site_id=p.site_id AND v.version_id=?
-		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND p.visibility='public'`), s.id(version), s.id(site), s.id(host), s.id(article)).
-		Scan(&item.TypeID, &item.Revision, &retained, &active)
+		WHERE p.site_id=? AND `+publicMediaHostSQL+` AND p.content_id=? AND p.visibility='public'`), s.id(version), s.id(site), s.id(host), s.id(host), s.id(article)).
+		Scan(&item.HostID, &item.TypeID, &item.Revision, &retained, &active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}

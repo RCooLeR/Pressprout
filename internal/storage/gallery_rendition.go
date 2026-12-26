@@ -34,8 +34,8 @@ func (s *Store) PublishedGalleryRendition(ctx context.Context, site, host, artic
 	var result FeaturedRendition
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+galleryDeliveryJoins+`
-		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND g.version_id=? AND p.visibility='public' LIMIT 1`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&result.Checksum, &result.Size, &result.Width, &result.Height, &result.MediaType)
+		WHERE p.site_id=? AND `+publicMediaHostSQL+` AND p.content_id=? AND g.version_id=? AND p.visibility='public' LIMIT 1`),
+		s.id(site), s.id(host), s.id(host), s.id(article), s.id(version)).Scan(&result.Checksum, &result.Size, &result.Width, &result.Height, &result.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}

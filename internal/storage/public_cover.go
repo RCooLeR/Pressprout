@@ -130,10 +130,35 @@ func (s *Store) advanceInlineImagesGeneration(ctx context.Context, tx *sql.Tx, s
 	return err
 }
 
-// PublishedFeaturedRendition scopes access to one article on its current
-// canonical host. Knowing a source UUID or an old cover URL grants no access.
-// It also permits a published article's explicit seo.image_version_id override
-// when it has a raster public rendition.
+// publicMediaHostSQL authorizes public media delivery for a request served by host:
+//   - directly on p.host_id when its garden (and parent, if nested) is not closed
+//     (covering bare fixtures, main garden, separate-host gardens, and direct garden lookups), OR
+//   - from the site's main garden host (main_slot = 1) for any article published in an
+//     effectively open path-prefixed garden or child garden of the same site.
+// Closed gardens, children of closed parents, and separate-host gardens accessed via
+// another host are refused.
+const publicMediaHostSQL = `(
+	(p.host_id=? AND NOT EXISTS (
+		SELECT 1 FROM gardens g
+		LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+		WHERE g.site_id=p.site_id AND g.garden_id=p.host_id
+			AND (g.state='closed' OR (gp.garden_id IS NOT NULL AND gp.state='closed'))
+	))
+	OR (
+		EXISTS (SELECT 1 FROM gardens mh WHERE mh.site_id=p.site_id AND mh.garden_id=? AND mh.main_slot=1)
+		AND EXISTS (
+			SELECT 1 FROM gardens g
+			LEFT JOIN gardens gp ON gp.site_id=g.site_id AND gp.garden_id=g.parent_garden_id
+			WHERE g.site_id=p.site_id AND g.garden_id=p.host_id
+				AND g.state='open' AND (gp.garden_id IS NULL OR gp.state='open')
+		)
+	)
+)`
+
+// PublishedFeaturedRendition scopes access to one article published on host
+// (or on an open path-prefixed garden served by the main host). Knowing a
+// source UUID or an old cover URL grants no access. It also permits a published
+// article's explicit seo.image_version_id override when it has a raster public rendition.
 func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, article, version uuid.UUID) (FeaturedRendition, error) {
 	if site == uuid.Nil || host == uuid.Nil || article == uuid.Nil || version == uuid.Nil {
 		return FeaturedRendition{}, ErrInvalid
@@ -141,8 +166,8 @@ func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, arti
 	var out FeaturedRendition
 	err := s.db.QueryRowContext(ctx, s.bind(`SELECT f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+" "+featuredRenditionJoin+`
-		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND f.version_id=? AND p.visibility='public'`),
-		s.id(site), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
+		WHERE p.site_id=? AND `+publicMediaHostSQL+` AND p.content_id=? AND f.version_id=? AND p.visibility='public'`),
+		s.id(site), s.id(host), s.id(host), s.id(article), s.id(version)).Scan(&out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if err == nil {
 		return out, nil
 	}
@@ -152,8 +177,8 @@ func (s *Store) PublishedFeaturedRendition(ctx context.Context, site, host, arti
 	var body []byte
 	err = s.db.QueryRowContext(ctx, s.bind(`SELECT a.body,f.checksum,f.byte_length,f.width,f.height,f.media_type FROM published_items p`+
 		canonicalPublicationJoins+` JOIN public_featured_media f ON f.site_id=p.site_id AND f.version_id=?
-		WHERE p.site_id=? AND p.host_id=? AND p.content_id=? AND p.visibility='public' AND f.media_type IN ('image/jpeg','image/webp')`),
-		s.id(version), s.id(site), s.id(host), s.id(article)).Scan(&body, &out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
+		WHERE p.site_id=? AND `+publicMediaHostSQL+` AND p.content_id=? AND p.visibility='public' AND f.media_type IN ('image/jpeg','image/webp')`),
+		s.id(version), s.id(site), s.id(host), s.id(host), s.id(article)).Scan(&body, &out.Checksum, &out.Size, &out.Width, &out.Height, &out.MediaType)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FeaturedRendition{}, ErrNotFound
 	}
