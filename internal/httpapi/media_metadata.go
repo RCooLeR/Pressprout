@@ -6,13 +6,19 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/RCooLeR/Pressprout/internal/access"
 	"github.com/RCooLeR/Pressprout/internal/mediaservice"
 	"github.com/RCooLeR/Pressprout/internal/storage"
 )
 
 func (a *API) nativeMediaMetadata(w http.ResponseWriter, r *http.Request, p access.Principal, operation string) {
-	if !operatorMedia(w, p) {
+	if operation == "listMediaMonths" {
+		if !operatorMediaAny(w, p) {
+			return
+		}
+	} else if !operatorMedia(w, p) {
 		return
 	}
 	authority, ok := a.draftAuthority(w, r, p)
@@ -31,6 +37,16 @@ func (a *API) authorityMediaMetadata(w http.ResponseWriter, r *http.Request, aut
 		failure(w, storage.ErrInvalid)
 		return
 	}
+	var gardenID uuid.UUID
+	if operation == "listMediaMonths" {
+		var ok bool
+		gardenID, ok = a.resolveGardenFilter(w, r)
+		if !ok {
+			return
+		}
+		values.Del("garden")
+		values.Del("garden_id")
+	}
 	query, err := mediaservice.ParseMetadataQuery(operation, values)
 	if err != nil {
 		if territory := values.Get("territory"); (operation == "getMediaRights" || operation == "listMediaRightsHistory") && len(values["territory"]) == 1 && territory != "" && !storage.ValidMediaRightsTerritory(territory) {
@@ -40,6 +56,7 @@ func (a *API) authorityMediaMetadata(w http.ResponseWriter, r *http.Request, aut
 		mediaRightsFailure(w, err)
 		return
 	}
+	query.GardenID = gardenID
 	if operation != "listMediaMonths" {
 		var ok bool
 		query.VersionID, ok = pathID(w, r)

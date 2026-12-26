@@ -21,16 +21,24 @@ type publicFormReader interface {
 	PublicForm(context.Context, uuid.UUID, string) (storage.PublicForm, error)
 }
 
+type publicGardenFormReader interface {
+	PublicFormForGarden(context.Context, uuid.UUID, uuid.UUID, string) (storage.PublicForm, error)
+}
+
 type recaptchaSettingsReader interface {
 	ReadRecaptchaSettings(context.Context, uuid.UUID) (storage.RecaptchaSettings, error)
 }
 
 func (a *ContentAPI) readFormDefinition(ctx context.Context, key string) (formservice.PublicDefinition, error) {
-	reader, ok := a.reader.(publicFormReader)
-	if !ok {
+	var form storage.PublicForm
+	var err error
+	if gardenReader, ok := a.reader.(publicGardenFormReader); ok {
+		form, err = gardenReader.PublicFormForGarden(ctx, a.site, a.host, key)
+	} else if reader, ok := a.reader.(publicFormReader); ok {
+		form, err = reader.PublicForm(ctx, a.site, key)
+	} else {
 		return formservice.PublicDefinition{}, storage.ErrNotFound
 	}
-	form, err := reader.PublicForm(ctx, a.site, key)
 	if err != nil {
 		return formservice.PublicDefinition{}, err
 	}

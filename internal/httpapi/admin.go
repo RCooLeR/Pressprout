@@ -382,6 +382,8 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/media/files/{id}/versions", api.auth(api.mediaFiles))
 	api.mux.HandleFunc("GET /api/v1/media/files/months", api.auth(api.mediaFileMonths))
 	api.mux.HandleFunc("DELETE /api/v1/media/files/{id}", api.auth(api.deleteMediaFile))
+	api.mux.HandleFunc("PUT /api/v1/media/files/{id}/sharing", api.auth(api.setMediaFileSharing))
+	api.mux.HandleFunc("PUT /api/v1/media/files/{id}/garden", api.auth(api.moveMediaFileGarden))
 	api.mux.HandleFunc(mediaReplacementRoute, api.auth(api.mediaFiles))
 	api.mux.HandleFunc("POST /api/v1/media/packages", api.auth(api.mediaPackage))
 	api.mux.HandleFunc("GET /api/v1/media/selections", api.auth(api.mediaSelections))

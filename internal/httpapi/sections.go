@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -27,7 +29,13 @@ func (a *API) sectionChoices(w http.ResponseWriter, r *http.Request, p access.Pr
 	if !ok {
 		return
 	}
-	items, err := a.store.EditorialSections(r.Context(), scope(p, access.ReadDraft), query.Get("locale"), after, limit+1)
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	s := scope(p, access.ReadDraft)
+	s.GardenID = gardenID
+	items, err := a.store.EditorialSections(r.Context(), s, query.Get("locale"), after, limit+1)
 	if err != nil {
 		failure(w, err)
 		return
@@ -86,24 +94,49 @@ func (a *API) sectionApproval(w http.ResponseWriter, r *http.Request, p access.P
 		return
 	}
 	if r.Method == http.MethodPut {
-		if !p.Access.Item(access.Publish, storage.Target{Locale: target.Locale}) {
+		if !p.Access.Item(access.Publish, storage.Target{GardenID: target.GardenID, Locale: target.Locale, TypeID: target.TypeID, OwnerID: target.OwnerID}) {
 			problem(w, http.StatusForbidden, "forbidden", "This account cannot approve reusable sections.")
 			return
 		}
 		if !condition(w, r, target.Version) {
 			return
 		}
-		if err := a.store.ApproveReusableSection(r.Context(), storage.PublicationChange{
+		allGardens := false
+		if r.Body != nil {
+			raw, err := io.ReadAll(io.LimitReader(r.Body, 1025))
+			if err != nil || len(raw) > 1024 {
+				failure(w, storage.ErrInvalid)
+				return
+			}
+			if len(bytes.TrimSpace(raw)) > 0 {
+				var in struct {
+					AllGardens bool `json:"all_gardens"`
+				}
+				dec := json.NewDecoder(bytes.NewReader(raw))
+				dec.DisallowUnknownFields()
+				if err := dec.Decode(&in); err != nil {
+					failure(w, storage.ErrInvalid)
+					return
+				}
+				allGardens = in.AllGardens
+			}
+		}
+		if err := a.store.ApproveReusableSectionWithScope(r.Context(), storage.PublicationChange{
 			SiteID: p.SiteID, ContentID: target.ContentID, ActorID: p.UserID, ExpectedVersion: target.Version,
-		}, target.DraftRevision); err != nil {
+		}, target.DraftRevision, allGardens); err != nil {
 			failure(w, err)
 			return
 		}
 	}
-	approved, err := a.store.ReusableSectionApproved(r.Context(), p.SiteID, target.ContentID, target.DraftRevision)
+	approved, allGardens, _, err := a.store.ReusableSectionApprovalStatus(r.Context(), p.SiteID, target.ContentID, target.DraftRevision)
 	if err != nil {
 		failure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"approved": approved, "revision": target.DraftRevision})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"approved":    approved,
+		"revision":    target.DraftRevision,
+		"all_gardens": allGardens,
+		"garden_id":   target.GardenID,
+	})
 }

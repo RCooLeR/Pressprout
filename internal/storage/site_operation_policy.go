@@ -56,7 +56,7 @@ func allowsOperationAccess(acc Access, id string) bool {
 		need = CapReview
 	}
 	if definition.ScopeKind == "site" {
-		if id == "listMedia" || id == "listMediaVersions" {
+		if id == "listMedia" || id == "listMediaVersions" || id == "listMediaMonths" {
 			all, gardens := acc.PlaceGardens(need)
 			return all || len(gardens) > 0
 		}

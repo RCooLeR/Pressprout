@@ -42,7 +42,7 @@ func ParseQuery(query url.Values) (storage.MediaLibraryQuery, error) {
 			return storage.MediaLibraryQuery{}, storage.ErrInvalid
 		}
 	}
-	for _, name := range []string{"view", "type", "month", "unattached", "prefix"} {
+	for _, name := range []string{"view", "type", "month", "unattached", "prefix", "garden", "garden_id"} {
 		if len(query[name]) > 1 {
 			return storage.MediaLibraryQuery{}, storage.ErrInvalid
 		}
@@ -90,12 +90,29 @@ func List(ctx context.Context, store *storage.Store, authority storage.Operation
 		return Result{}, storage.ErrInvalid
 	}
 	query.SiteID = authority.SiteID
+	allGardens, allowedGardens := release.Access().PlaceGardens(storage.CapMedia)
+	if !allGardens {
+		if query.GardenID != uuid.Nil && !slices.Contains(allowedGardens, query.GardenID) {
+			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
+				return Result{}, fence
+			}
+			return Result{}, storage.ErrForbidden
+		}
+		query.AllowedGardens = allowedGardens
+	}
 	if query.FileID != uuid.Nil {
-		if err = store.MediaFileExists(ctx, authority.SiteID, query.FileID); err != nil {
+		fileGarden, shared, err := store.MediaFileGarden(ctx, authority.SiteID, query.FileID)
+		if err != nil {
 			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
 				return Result{}, fence
 			}
 			return Result{}, err
+		}
+		if !allGardens && !shared && !slices.Contains(allowedGardens, fileGarden) {
+			if fence := store.FenceOperationRelease(ctx, release); fence != nil {
+				return Result{}, fence
+			}
+			return Result{}, storage.ErrForbidden
 		}
 	}
 	items, err := store.MediaLibrary(ctx, query)

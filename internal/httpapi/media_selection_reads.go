@@ -28,7 +28,11 @@ func (a *API) authorityMediaSelections(w http.ResponseWriter, r *http.Request, a
 	if !validMediaSelectionQuery(w, r, op, strict) {
 		return
 	}
-	result, err := mediaservice.ReadSelections(r.Context(), a.store, authority, op, r.URL.RawQuery, strict)
+	gardenID, ok := a.resolveGardenFilter(w, r)
+	if !ok {
+		return
+	}
+	result, err := mediaservice.ReadSelectionsInGarden(r.Context(), a.store, authority, op, gardenID, r.URL.RawQuery, strict)
 	if err != nil {
 		editorialAuthorityFailure(w, err)
 		return
