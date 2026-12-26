@@ -22,7 +22,7 @@ import (
 //go:embed migrations/*/*.sql
 var coreMigrations embed.FS
 
-const coreSchemaVersion = 438
+const coreSchemaVersion = 467
 
 // coreBaselineVersion is the squashed baseline: one migration per engine family that creates the
 // whole schema the earlier chain built. A database below it cannot be upgraded and is rebuilt.
@@ -448,6 +448,24 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		table, column, expected = "site_user_grant_changes", "before_grants", "text"
 	case 438:
 		table, column, expected = "site_user_grant_changes", "after_grants", "text"
+	case 439:
+		table, column, expected = "gardens", "layout_key", "varchar(64)"
+	case 440:
+		table, column, expected = "navigation_menus", "garden_id", "binary(16)"
+	case 442:
+		table, column, expected = "navigation_locations", "garden_id", "binary(16)"
+	case 444:
+		table, column, expected = "navigation_menu_targets", "garden_id", "binary(16)"
+	case 446:
+		table, column, expected = "navigation_menu_term_targets", "garden_id", "binary(16)"
+	case 448:
+		table, column, expected = "navigation_menu_audit", "garden_id", "binary(16)"
+	case 458:
+		table, column, expected = "site_sections", "garden_id", "binary(16)"
+	case 460:
+		table, column, expected = "site_section_types", "garden_id", "binary(16)"
+	case 465:
+		table, column, expected = "site_option_editions", "garden_id", "binary(16)"
 	default:
 		return false, nil
 	}
@@ -474,9 +492,9 @@ func migrationAlreadyApplied(ctx context.Context, db *sql.DB, migration coreUpMi
 		}
 		return true, nil
 	}
-	if version == 388 {
+	if version == 388 || version == 439 {
 		if columnType != expected || nullable != "NO" || extra != "" || !def.Valid || (def.String != "" && def.String != "''") {
-			return false, fmt.Errorf("unexpected definition of %s.%s; expected VARCHAR(4096) NOT NULL DEFAULT ''", table, column)
+			return false, fmt.Errorf("unexpected definition of %s.%s; expected %s NOT NULL DEFAULT ''", table, column, strings.ToUpper(expected))
 		}
 		return true, nil
 	}
@@ -590,6 +608,15 @@ var mysqlDowngradeGuards = map[string]mysqlDowngradeGuard{
 		`site_users LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS grant_count, MIN(ordinal) AS min_ord, MAX(ordinal) AS max_ord, SUM(CASE WHEN all_gardens AND all_types AND ends_at IS NULL THEN 1 ELSE 0 END) AS legacy_ok, SUM(CASE WHEN all_locales THEN 1 ELSE 0 END) AS all_loc_ok FROM site_user_grants GROUP BY site_id, user_id) AS gsum ON gsum.site_id = site_users.site_id AND gsum.user_id = site_users.user_id LEFT JOIN (SELECT site_id, user_id, COUNT(*) AS loc_count FROM site_user_grant_locales GROUP BY site_id, user_id) AS lsum ON lsum.site_id = site_users.site_id AND lsum.user_id = site_users.user_id WHERE site_users.erased_at IS NULL AND (COALESCE(gsum.grant_count, 0) <> 1 OR gsum.min_ord <> 0 OR gsum.max_ord <> 0 OR gsum.legacy_ok <> 1 OR (gsum.all_loc_ok = 1 AND COALESCE(lsum.loc_count, 0) <> 0) OR (gsum.all_loc_ok = 0 AND COALESCE(lsum.loc_count, 0) <> 1))`,
 		"accounts with multiple grants, no grants, garden/type limits, multiple languages or end dates cannot be downgraded",
 	},
+	"-- require_no_garden_look":                            {"gardens WRITE", "gardens WHERE layout_key <> '' OR token_set <> '' OR navigation_mode <> '' OR menu_key <> ''", "remove per-garden look settings before downgrading"},
+	"-- require_no_subgarden_navigation_menus":             {"navigation_menus WRITE", "navigation_menus WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden navigation menus before downgrading"},
+	"-- require_no_subgarden_navigation_locations":         {"navigation_locations WRITE, navigation_menus READ", "navigation_locations WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden navigation locations before downgrading"},
+	"-- require_no_subgarden_navigation_menu_targets":      {"navigation_menu_targets WRITE, navigation_menus READ, content_items READ", "navigation_menu_targets WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden navigation menu targets before downgrading"},
+	"-- require_no_subgarden_navigation_menu_term_targets": {"navigation_menu_term_targets WRITE, navigation_menus READ, taxonomy_terms READ", "navigation_menu_term_targets WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden navigation menu term targets before downgrading"},
+	"-- require_no_subgarden_navigation_menu_audit":        {"navigation_menu_audit WRITE", "navigation_menu_audit WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden navigation menu audit rows before downgrading"},
+	"-- require_no_subgarden_site_sections":                {"site_sections WRITE, page_tree READ", "site_sections WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site sections before downgrading"},
+	"-- require_no_subgarden_site_section_types":           {"site_section_types WRITE, site_sections READ, content_types READ", "site_section_types WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site section types before downgrading"},
+	"-- require_no_subgarden_site_option_editions":         {"site_option_editions WRITE, site_option_pages READ", "site_option_editions WHERE garden_id <> UNHEX('00000000000000000000000000000000')", "remove sub-garden site option editions before downgrading"},
 }
 
 // mysqlDowngradeCleanup deletes, under the same lock as its DDL, rows only the newer schema can

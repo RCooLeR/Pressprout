@@ -17,6 +17,13 @@ import (
 
 func navigationScopeKey(locale, key string) string { return locale + "/" + key }
 
+func gardenNavigationScopeKey(gardenSlot uuid.UUID, locale, key string) string {
+	if gardenSlot == uuid.Nil {
+		return locale + "/" + key
+	}
+	return gardenSlot.String() + "/" + locale + "/" + key
+}
+
 // PublicNavigation loads one menu and its eligible links in a single
 // snapshot. Cached article hydration uses the same code inside its render gate.
 func (s *Store) PublicNavigation(ctx context.Context, site, host uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
@@ -49,25 +56,58 @@ func (s *Store) navigationGeneration(ctx context.Context, tx *sql.Tx, site uuid.
 	return generation, err
 }
 
-// navigationLinks prepares the menu a theme location shows: the menu assigned
-// to the location in the locale, otherwise the menu whose key is the location.
+// navigationLinks prepares the menu a theme location shows for host, checking
+// own garden -> parent garden -> main garden.
 func (s *Store) navigationLinks(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, location string) ([]content.NavigationLink, error) {
+	slots, _, err := s.gardenFallbackSlots(ctx, tx, site, host)
+	if err != nil {
+		return nil, err
+	}
 	started := time.Now()
-	key, err := s.navigationMenuForLocation(ctx, tx, site, locale, location)
+	slot, key, err := s.navigationMenuForLocationInChain(ctx, tx, site, slots, locale, location)
 	diagnostics.SQL(ctx, "public_navigation_location", navigationLocationSQL, started)
 	if err != nil {
 		return nil, err
 	}
-	return s.navigationMenuLinks(ctx, tx, site, host, locale, key)
+	return s.navigationMenuLinksInSlot(ctx, tx, site, host, slot, locale, key)
 }
 
-// navigationMenuLinks loads a saved menu by its own key, without a location.
+// navigationMenuLinks loads a saved menu by its own key for host, walking
+// own garden -> parent garden -> main garden until a saved menu is found.
 func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
-	started := time.Now()
-	menu, err := s.readNavigationMenu(ctx, tx, site, locale, key)
-	diagnostics.SQL(ctx, "public_navigation_definition", readNavigationMenuSQL, started)
-	if err != nil || len(menu.Entries) == 0 {
+	slots, _, err := s.gardenFallbackSlots(ctx, tx, site, host)
+	if err != nil {
 		return nil, err
+	}
+	for _, slot := range slots {
+		links, found, err := s.tryNavigationMenuLinksInSlot(ctx, tx, site, host, slot, locale, key)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			return links, nil
+		}
+	}
+	return nil, nil
+}
+
+func (s *Store) navigationMenuLinksInSlot(ctx context.Context, tx *sql.Tx, site, host, menuSlot uuid.UUID, locale, key string) ([]content.NavigationLink, error) {
+	links, _, err := s.tryNavigationMenuLinksInSlot(ctx, tx, site, host, menuSlot, locale, key)
+	return links, err
+}
+
+func (s *Store) tryNavigationMenuLinksInSlot(ctx context.Context, tx *sql.Tx, site, host, menuSlot uuid.UUID, locale, key string) ([]content.NavigationLink, bool, error) {
+	started := time.Now()
+	menu, err := s.readNavigationMenu(ctx, tx, site, menuSlot, locale, key)
+	diagnostics.SQL(ctx, "public_navigation_definition", readNavigationMenuSQL, started)
+	if err != nil {
+		return nil, false, err
+	}
+	if menu.Version == 0 {
+		return nil, false, nil
+	}
+	if len(menu.Entries) == 0 {
+		return nil, true, nil
 	}
 	articlePaths, termPaths := make(map[uuid.UUID]string), make(map[uuid.UUID]string)
 	const query = `SELECT p.content_id,p.host_id,p.canonical_path,'' FROM navigation_menu_targets n
@@ -78,23 +118,23 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		JOIN content_items i ON i.site_id=p.site_id AND i.content_id=p.content_id AND i.trashed=FALSE
 		JOIN content_types t ON t.site_id=p.site_id AND t.type_id=p.type_id AND t.provisioning_state='active'
 		JOIN article_revisions a ON a.content_id=p.content_id AND a.type_id=p.type_id AND a.revision=p.revision
-		WHERE n.site_id=? AND n.locale=? AND n.menu_key=?
+		WHERE n.site_id=? AND n.garden_id=? AND n.locale=? AND n.menu_key=?
 		UNION ALL
 		SELECT l.term_id,l.garden_id,l.normalized_slug,l.kind FROM navigation_menu_term_targets n
 		JOIN taxonomy_localizations l ON l.site_id=n.site_id AND l.locale=n.locale AND l.term_id=n.term_id
-		WHERE n.site_id=? AND n.locale=? AND n.menu_key=?`
+		WHERE n.site_id=? AND n.garden_id=? AND n.locale=? AND n.menu_key=?`
 	policy, err := s.addressPolicy(ctx, tx, site, host)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	bases, err := s.readPermalinkBases(ctx, tx, site)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer diagnostics.SQL(ctx, "public_navigation_targets", query, time.Now())
-	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), locale, key, s.id(site), locale, key)
+	rows, err := tx.QueryContext(ctx, s.bind(query), s.id(host), s.id(site), s.id(menuSlot), locale, key, s.id(site), s.id(menuSlot), locale, key)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	type navTargetRow struct {
 		id     uuid.UUID
@@ -107,23 +147,23 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 		var r navTargetRow
 		if err := rows.Scan(&r.id, &r.hostID, &r.path, &r.kind); err != nil {
 			rows.Close()
-			return nil, err
+			return nil, false, err
 		}
 		fetched = append(fetched, r)
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
-		return nil, err
+		return nil, false, err
 	}
 	if err := rows.Close(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	policies := map[uuid.UUID]address.Policy{host: policy}
 	for _, r := range fetched {
 		if r.kind == "" {
 			targetPolicy, err := s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
 			if err != nil {
-				return nil, err
+				return nil, false, err
 			}
 			if href, ok := targetPolicy.PublicHref(r.path); ok {
 				articlePaths[r.id] = href
@@ -132,13 +172,13 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 			termPolicy := policy
 			if r.hostID != uuid.Nil && r.hostID != host {
 				if open, oErr := s.isGardenOpenTx(ctx, tx, site, r.hostID); oErr != nil {
-					return nil, oErr
+					return nil, false, oErr
 				} else if !open {
 					continue
 				}
 				termPolicy, err = s.cachedHostAddressPolicy(ctx, tx, site, r.hostID, policies)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
 			}
 			if href, ok := termPublicHref(termPolicy, bases, locale, r.kind, r.path); ok {
@@ -150,10 +190,10 @@ func (s *Store) navigationMenuLinks(ctx context.Context, tx *sql.Tx, site, host 
 	if missing := missingNavigationFallbackIDs(menu.Entries, articlePaths); len(missing) > 0 {
 		fallbackArticles, err = s.resolveNavigationFallbackArticles(ctx, tx, site, host, locale, policy, missing)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
-	return publicNavigationEntriesWithFallback(menu.Entries, articlePaths, fallbackArticles, termPaths), nil
+	return publicNavigationEntriesWithFallback(menu.Entries, articlePaths, fallbackArticles, termPaths), true, nil
 }
 
 func termPublicHref(policy address.Policy, bases PermalinkBases, locale, kind, slug string) (string, bool) {
@@ -297,78 +337,89 @@ func publicNavigationEntriesWithFallback(entries []NavigationEntry, articlePaths
 	return links
 }
 
-// The reverse index starts with (site_id,content_id,locale), so publishing
-// touches only generations for menus actually linked to this item or its
-// translation siblings (supporting cross-language menu fallbacks).
+// The reverse index starts with (site_id,content_id), so publishing touches only
+// generations for menus actually linked to this item or its translation siblings
+// across all gardens.
 func (s *Store) bumpLinkedNavigation(ctx context.Context, tx *sql.Tx, t transition) error {
-	menus := `UPDATE dependency_generations g SET generation=g.generation+1
-		FROM (SELECT DISTINCT n.site_id,CONCAT(n.locale,'/',n.menu_key) AS scope_key
-			FROM content_items src
-			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
-			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
-			WHERE src.site_id=? AND src.content_id=?) l
-		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
-	if s.engine != PostgreSQL {
-		menus = `UPDATE (SELECT DISTINCT n.site_id,CAST(CONCAT(n.locale,'/',n.menu_key) AS BINARY) AS scope_key
-			FROM content_items src
-			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
-			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
-			WHERE src.site_id=? AND src.content_id=?) l
-			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
-			SET g.generation=g.generation+1`
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(menus), s.id(t.SiteID), s.id(t.ContentID)); err != nil {
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT DISTINCT n.garden_id,n.locale,n.menu_key
+		FROM content_items src
+		JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+		JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+		WHERE src.site_id=? AND src.content_id=?
+		UNION
+		SELECT DISTINCT a.garden_id,a.locale,a.location
+		FROM content_items src
+		JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
+		JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
+		JOIN navigation_locations a ON a.site_id=n.site_id AND a.garden_id=n.garden_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+		WHERE src.site_id=? AND src.content_id=?`), s.id(t.SiteID), s.id(t.ContentID), s.id(t.SiteID), s.id(t.ContentID))
+	if err != nil {
 		return err
 	}
-	locations := `UPDATE dependency_generations g SET generation=g.generation+1
-		FROM (SELECT DISTINCT a.site_id,CONCAT(a.locale,'/',a.location) AS scope_key
-			FROM content_items src
-			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
-			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
-			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
-			WHERE src.site_id=? AND src.content_id=?) l
-		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
-	if s.engine != PostgreSQL {
-		locations = `UPDATE (SELECT DISTINCT a.site_id,CAST(CONCAT(a.locale,'/',a.location) AS BINARY) AS scope_key
-			FROM content_items src
-			JOIN content_items sib ON sib.site_id=src.site_id AND sib.translation_group_id=src.translation_group_id
-			JOIN navigation_menu_targets n ON n.site_id=sib.site_id AND n.content_id=sib.content_id
-			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
-			WHERE src.site_id=? AND src.content_id=?) l
-			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
-			SET g.generation=g.generation+1`
+	var scopeKeys []string
+	for rows.Next() {
+		var gardenSlot uuid.UUID
+		var loc, key string
+		if err := rows.Scan(&gardenSlot, &loc, &key); err != nil {
+			rows.Close()
+			return err
+		}
+		scopeKeys = append(scopeKeys, gardenNavigationScopeKey(gardenSlot, loc, key))
 	}
-	_, err := tx.ExecContext(ctx, s.bind(locations), s.id(t.SiteID), s.id(t.ContentID))
-	return err
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	return s.incrementExistingNavigationScopes(ctx, tx, t.SiteID, scopeKeys)
 }
 
 func (s *Store) bumpNavigationTarget(ctx context.Context, tx *sql.Tx, site, id uuid.UUID, locale, table, column string) error {
-	query := `UPDATE dependency_generations g SET generation=g.generation+1
-		FROM ` + table + ` n
-		WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?
-			AND g.site_id=n.site_id AND g.scope='navigation' AND g.scope_key=CONCAT(n.locale,'/',n.menu_key)`
-	if s.engine != PostgreSQL {
-		query = `UPDATE ` + table + ` n STRAIGHT_JOIN dependency_generations g
-			ON g.site_id=n.site_id AND g.scope='navigation' AND g.scope_key=CAST(CONCAT(n.locale,'/',n.menu_key) AS BINARY)
-			SET g.generation=g.generation+1 WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?`
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(query), s.id(site), s.id(id), locale); err != nil {
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT DISTINCT n.garden_id,n.locale,n.menu_key
+		FROM `+table+` n WHERE n.site_id=? AND n.`+column+`=? AND n.locale=?
+		UNION
+		SELECT DISTINCT a.garden_id,a.locale,a.location
+		FROM `+table+` n
+		JOIN navigation_locations a ON a.site_id=n.site_id AND a.garden_id=n.garden_id AND a.locale=n.locale AND a.menu_key=n.menu_key
+		WHERE n.site_id=? AND n.`+column+`=? AND n.locale=?`), s.id(site), s.id(id), locale, s.id(site), s.id(id), locale)
+	if err != nil {
 		return err
 	}
-	// Theme locations that show a linked menu count as their pages' menus too. Their counters
-	// exist from the assignment on, so one update covers them without another read.
-	locations := `UPDATE dependency_generations g SET generation=g.generation+1
-		FROM (SELECT DISTINCT a.site_id,CONCAT(a.locale,'/',a.location) AS scope_key FROM ` + table + ` n
-			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
-			WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?) l
-		WHERE g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key`
-	if s.engine != PostgreSQL {
-		locations = `UPDATE (SELECT DISTINCT a.site_id,CAST(CONCAT(a.locale,'/',a.location) AS BINARY) AS scope_key FROM ` + table + ` n
-			JOIN navigation_locations a ON a.site_id=n.site_id AND a.locale=n.locale AND a.menu_key=n.menu_key
-			WHERE n.site_id=? AND n.` + column + `=? AND n.locale=?) l
-			STRAIGHT_JOIN dependency_generations g ON g.site_id=l.site_id AND g.scope='navigation' AND g.scope_key=l.scope_key
-			SET g.generation=g.generation+1`
+	var scopeKeys []string
+	for rows.Next() {
+		var gardenSlot uuid.UUID
+		var loc, key string
+		if err := rows.Scan(&gardenSlot, &loc, &key); err != nil {
+			rows.Close()
+			return err
+		}
+		scopeKeys = append(scopeKeys, gardenNavigationScopeKey(gardenSlot, loc, key))
 	}
-	_, err := tx.ExecContext(ctx, s.bind(locations), s.id(site), s.id(id), locale)
-	return err
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	return s.incrementExistingNavigationScopes(ctx, tx, site, scopeKeys)
+}
+
+func (s *Store) incrementExistingNavigationScopes(ctx context.Context, tx *sql.Tx, site uuid.UUID, scopeKeys []string) error {
+	if len(scopeKeys) == 0 {
+		return nil
+	}
+	unique := slices.Compact(slices.Sorted(slices.Values(scopeKeys)))
+	for batch := range slices.Chunk(unique, 100) {
+		placeholders := strings.Repeat("?,", len(batch)-1) + "?"
+		args := make([]any, 0, len(batch)+1)
+		args = append(args, s.id(site))
+		for _, k := range batch {
+			args = append(args, k)
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE dependency_generations SET generation=generation+1 WHERE site_id=? AND scope='navigation' AND scope_key IN (`+placeholders+`)`), args...); err != nil {
+			return err
+		}
+	}
+	return nil
 }

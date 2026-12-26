@@ -29,13 +29,17 @@ type OptionPageDefinition struct {
 	Fields []FieldDefinition `json:"fields"`
 }
 
-// OptionPageEdition contains the editable values in one exact locale.
-// Version zero identifies an edition that has never been saved.
+// OptionPageEdition contains the editable values in one exact garden and locale.
+// Version zero identifies an edition that has never been saved in this garden
+// (Values may still be populated from an ancestor garden when Inherited is true).
 type OptionPageEdition struct {
-	Page    OptionPageDefinition `json:"page"`
-	Locale  string               `json:"locale"`
-	Version int64                `json:"version"`
-	Values  []FieldValue         `json:"values"`
+	Page                  OptionPageDefinition `json:"page"`
+	GardenID              uuid.UUID            `json:"garden_id,omitzero"`
+	Locale                string               `json:"locale"`
+	Version               int64                `json:"version"`
+	Inherited             bool                 `json:"inherited,omitempty"`
+	InheritedFromGardenID uuid.UUID            `json:"inherited_from_garden_id,omitzero"`
+	Values                []FieldValue         `json:"values"`
 }
 
 var optionPageKey = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
@@ -167,16 +171,17 @@ func (s *Store) DefineOptionPage(ctx context.Context, site uuid.UUID, expected i
 
 func (s *Store) verifyCompatibleOptionEditions(ctx context.Context, tx *sql.Tx, site uuid.UUID, def OptionPageDefinition) error {
 	// No edition can change while this transaction owns the page row.
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT locale,fields FROM site_option_editions WHERE site_id=? AND page_key=? ORDER BY locale`),
+	rows, err := tx.QueryContext(ctx, s.bind(`SELECT garden_id,locale,fields FROM site_option_editions WHERE site_id=? AND page_key=? ORDER BY garden_id,locale`),
 		s.id(site), def.Key)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
+		var gardenID uuid.UUID
 		var locale string
 		var raw []byte
-		if err := rows.Scan(&locale, &raw); err != nil {
+		if err := rows.Scan(&gardenID, &locale, &raw); err != nil {
 			return err
 		}
 		if _, err := decodePrivateFieldValues(def.Fields, raw); err != nil {
@@ -208,40 +213,101 @@ func (s *Store) ListOptionPages(ctx context.Context, site uuid.UUID, after strin
 	return pages, rows.Err()
 }
 
-// OptionEdition reads the shared definition and localized values from one snapshot.
+// OptionEdition reads the shared definition and main-garden localized values from one snapshot.
 func (s *Store) OptionEdition(ctx context.Context, site uuid.UUID, key, locale string) (OptionPageEdition, error) {
+	return s.OptionEditionInGarden(ctx, site, uuid.Nil, key, locale)
+}
+
+// OptionEditionInGarden reads the shared definition and localized values for gardenID
+// (uuid.Nil selects main), falling back through parent garden -> main garden when this
+// garden has no saved override. Inherited editions return Version 0 with Inherited=true.
+func (s *Store) OptionEditionInGarden(ctx context.Context, site, gardenID uuid.UUID, key, locale string) (OptionPageEdition, error) {
 	locale, err := normalizeLocale(locale)
 	if site == uuid.Nil || !ValidOptionPageKey(key) || err != nil {
 		return OptionPageEdition{}, ErrInvalid
 	}
-	edition := OptionPageEdition{Page: OptionPageDefinition{OptionPageSummary: OptionPageSummary{Key: key}},
-		Locale: locale, Values: []FieldValue{}}
-	var definition, values []byte
-	var version sql.NullInt64
-	err = s.db.QueryRowContext(ctx, s.bind(`SELECT p.title,p.version,p.definition,e.version,e.fields FROM site_option_pages p
-		LEFT JOIN site_option_editions e ON e.site_id=p.site_id AND e.page_key=p.page_key AND e.locale=?
-		WHERE p.site_id=? AND p.page_key=?`), locale, s.id(site), key).
-		Scan(&edition.Page.Title, &edition.Page.Version, &definition, &version, &values)
-	if errors.Is(err, sql.ErrNoRows) {
-		return OptionPageEdition{}, ErrNotFound
-	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
 		return OptionPageEdition{}, err
 	}
-	edition.Page.Fields, err = decodePrivateFieldDefinition(definition)
-	if err == nil && version.Valid {
-		edition.Version = version.Int64
-		edition.Values, err = decodePrivateFieldValues(edition.Page.Fields, values)
+	defer tx.Rollback()
+	if gardenID != uuid.Nil {
+		if _, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, true); err != nil {
+			return OptionPageEdition{}, err
+		}
 	}
+	edition, err := s.readOptionEditionInChain(ctx, tx, site, gardenID, key, locale)
 	if err != nil {
 		return OptionPageEdition{}, err
+	}
+	return edition, tx.Commit()
+}
+
+// ResolveOptionEditionForHost resolves an option page's effective values for a public host
+// (own garden -> parent garden -> main garden) in one snapshot.
+func (s *Store) ResolveOptionEditionForHost(ctx context.Context, site, host uuid.UUID, key, locale string) (OptionPageEdition, error) {
+	locale, err := normalizeLocale(locale)
+	if site == uuid.Nil || !ValidOptionPageKey(key) || err != nil {
+		return OptionPageEdition{}, ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	defer tx.Rollback()
+	edition, err := s.readOptionEditionInChain(ctx, tx, site, host, key, locale)
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	return edition, tx.Commit()
+}
+
+func (s *Store) readOptionEditionInChain(ctx context.Context, tx *sql.Tx, site, gardenID uuid.UUID, key, locale string) (OptionPageEdition, error) {
+	page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage), s.id(site), key))
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	slots, realIDs, err := s.gardenFallbackSlots(ctx, tx, site, gardenID)
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	edition := OptionPageEdition{Page: page, GardenID: slots[0], Locale: locale, Values: []FieldValue{}}
+	for i, slot := range slots {
+		var version int64
+		var raw []byte
+		err := tx.QueryRowContext(ctx, s.bind(`SELECT version,fields FROM site_option_editions WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`),
+			s.id(site), key, s.id(slot), locale).Scan(&version, &raw)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return OptionPageEdition{}, err
+		}
+		values, err := decodePrivateFieldValues(page.Fields, raw)
+		if err != nil {
+			return OptionPageEdition{}, err
+		}
+		edition.Values = values
+		if i == 0 {
+			edition.Version = version
+		} else {
+			edition.Inherited = true
+			edition.InheritedFromGardenID = realIDs[i]
+		}
+		return edition, nil
 	}
 	return edition, nil
 }
 
-// SaveOptionEdition replaces one edition after authorizing the live session and
-// checking both its own version and the shared definition version.
+// SaveOptionEdition replaces one main-garden edition after authorizing the live session.
 func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, digest [32]byte, key, locale string,
+	expected, schemaVersion int64, values []FieldValue) (OptionPageEdition, error) {
+	return s.SaveOptionEditionInGarden(ctx, site, uuid.Nil, actor, digest, key, locale, expected, schemaVersion, values)
+}
+
+// SaveOptionEditionInGarden replaces one garden's edition after authorizing the live session
+// (Place(CapSettings, Place{GardenID}) for a sub-garden, Site(CapSettings) for main).
+func (s *Store) SaveOptionEditionInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, digest [32]byte, key, locale string,
 	expected, schemaVersion int64, values []FieldValue) (OptionPageEdition, error) {
 	locale, err := normalizeLocale(locale)
 	if site == uuid.Nil || actor == uuid.Nil || digest == [32]byte{} || !ValidOptionPageKey(key) || err != nil ||
@@ -251,11 +317,22 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 	edition := OptionPageEdition{Locale: locale, Version: expected + 1}
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
 		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
-		if errors.Is(err, ErrNotFound) || (err == nil && !grant.Access().Site(CapSettings)) {
+		if errors.Is(err, ErrNotFound) {
 			return ErrForbidden
 		}
 		if err != nil {
 			return err
+		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
+		if slot == uuid.Nil {
+			if !grant.Access().Site(CapSettings) {
+				return ErrForbidden
+			}
+		} else if !grant.Access().Place(CapSettings, Place{GardenID: gardenID}) {
+			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(site), key))
 		if err != nil {
@@ -265,11 +342,12 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 			return ErrConflict
 		}
 		edition.Page = page
+		edition.GardenID = slot
 		edition.Values, err = s.savePrivateFieldValues(ctx, tx, privateFieldEditionStatements{
-			version: `SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND locale=?`,
-			insert:  `INSERT INTO site_option_editions(site_id,page_key,locale,version,fields) VALUES (?,?,?,?,?)`,
-			update:  `UPDATE site_option_editions SET version=?,fields=? WHERE site_id=? AND page_key=? AND locale=?`,
-		}, []any{s.id(site), key, locale}, expected, page.Fields, values)
+			version: `SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`,
+			insert:  `INSERT INTO site_option_editions(site_id,page_key,garden_id,locale,version,fields) VALUES (?,?,?,?,?,?)`,
+			update:  `UPDATE site_option_editions SET version=?,fields=? WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`,
+		}, []any{s.id(site), key, s.id(slot), locale}, expected, page.Fields, values)
 		return err
 	})
 	if err != nil {
@@ -278,10 +356,70 @@ func (s *Store) SaveOptionEdition(ctx context.Context, site, actor uuid.UUID, di
 	return edition, nil
 }
 
-// SaveOptionEditionForAgent updates one language edition of a site option page
-// on behalf of a live Remote MCP agent connection holding the site-wide settings
-// capability.
+// DeleteOptionEditionInGarden removes a sub-garden's override so it inherits from its
+// parent or the main garden again. Refuses on the main garden.
+func (s *Store) DeleteOptionEditionInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, digest [32]byte, key, locale string, expected int64) (OptionPageEdition, error) {
+	locale, err := normalizeLocale(locale)
+	if site == uuid.Nil || gardenID == uuid.Nil || actor == uuid.Nil || digest == [32]byte{} || !ValidOptionPageKey(key) || err != nil || expected < 1 {
+		return OptionPageEdition{}, ErrInvalid
+	}
+	var after OptionPageEdition
+	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		grant, _, err := s.lockSessionGrant(ctx, tx, site, actor, digest)
+		if errors.Is(err, ErrNotFound) {
+			return ErrForbidden
+		}
+		if err != nil {
+			return err
+		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, true)
+		if err != nil {
+			return err
+		}
+		if slot == uuid.Nil {
+			return fmt.Errorf("%w: main garden option values cannot be reset to inherited", ErrInvalid)
+		}
+		if !grant.Access().Place(CapSettings, Place{GardenID: gardenID}) {
+			return ErrForbidden
+		}
+		if _, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(site), key)); err != nil {
+			return err
+		}
+		var current int64
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND garden_id=? AND locale=? FOR UPDATE`),
+			s.id(site), key, s.id(slot), locale).Scan(&current)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if current != expected {
+			return ErrConflict
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_option_editions WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`),
+			s.id(site), key, s.id(slot), locale); err != nil {
+			return err
+		}
+		after, err = s.readOptionEditionInChain(ctx, tx, site, gardenID, key, locale)
+		return err
+	})
+	if err != nil {
+		return OptionPageEdition{}, err
+	}
+	return after, nil
+}
+
+// SaveOptionEditionForAgent updates one language edition of a main-garden site option page
+// on behalf of a live Remote MCP agent connection holding the site-wide settings capability.
 func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthority, key, locale string,
+	expected, schemaVersion int64, values []FieldValue) (OptionPageEdition, error) {
+	return s.SaveOptionEditionForAgentInGarden(ctx, a, uuid.Nil, key, locale, expected, schemaVersion, values)
+}
+
+// SaveOptionEditionForAgentInGarden updates one garden's language edition of a site option page
+// on behalf of a live Remote MCP agent connection.
+func (s *Store) SaveOptionEditionForAgentInGarden(ctx context.Context, a RemoteMCPAuthority, gardenID uuid.UUID, key, locale string,
 	expected, schemaVersion int64, values []FieldValue) (OptionPageEdition, error) {
 	locale, err := normalizeLocale(locale)
 	if a.SiteID == uuid.Nil || !ValidOptionPageKey(key) || err != nil ||
@@ -294,7 +432,15 @@ func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthor
 		if err != nil {
 			return remoteMCPEditorialError(err)
 		}
-		if !acc.Site(CapSettings) {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, a.SiteID, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
+		if slot == uuid.Nil {
+			if !acc.Site(CapSettings) {
+				return ErrForbidden
+			}
+		} else if !acc.Place(CapSettings, Place{GardenID: gardenID}) {
 			return ErrForbidden
 		}
 		page, err := scanOptionPage(key, tx.QueryRowContext(ctx, s.bind(readOptionPage+` FOR UPDATE`), s.id(a.SiteID), key))
@@ -305,11 +451,12 @@ func (s *Store) SaveOptionEditionForAgent(ctx context.Context, a RemoteMCPAuthor
 			return ErrConflict
 		}
 		edition.Page = page
+		edition.GardenID = slot
 		edition.Values, err = s.savePrivateFieldValues(ctx, tx, privateFieldEditionStatements{
-			version: `SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND locale=?`,
-			insert:  `INSERT INTO site_option_editions(site_id,page_key,locale,version,fields) VALUES (?,?,?,?,?)`,
-			update:  `UPDATE site_option_editions SET version=?,fields=? WHERE site_id=? AND page_key=? AND locale=?`,
-		}, []any{s.id(a.SiteID), key, locale}, expected, page.Fields, values)
+			version: `SELECT version FROM site_option_editions WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`,
+			insert:  `INSERT INTO site_option_editions(site_id,page_key,garden_id,locale,version,fields) VALUES (?,?,?,?,?,?)`,
+			update:  `UPDATE site_option_editions SET version=?,fields=? WHERE site_id=? AND page_key=? AND garden_id=? AND locale=?`,
+		}, []any{s.id(a.SiteID), key, s.id(slot), locale}, expected, page.Fields, values)
 		if err != nil {
 			return err
 		}
@@ -335,9 +482,9 @@ func (s *Store) VerifySiteOptionPages(ctx context.Context) error {
 	if orphan {
 		return errors.New("retained site option edition has no page")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT p.site_id,p.page_key,p.title,p.version,p.definition,e.locale,e.version,e.fields
+	rows, err := s.db.QueryContext(ctx, `SELECT p.site_id,p.page_key,p.title,p.version,p.definition,e.garden_id,e.locale,e.version,e.fields
 		FROM site_option_pages p LEFT JOIN site_option_editions e ON e.site_id=p.site_id AND e.page_key=p.page_key
-		ORDER BY p.site_id,p.page_key,e.locale`)
+		ORDER BY p.site_id,p.page_key,e.garden_id,e.locale`)
 	if err != nil {
 		return err
 	}
@@ -349,10 +496,11 @@ func (s *Store) VerifySiteOptionPages(ctx context.Context) error {
 		var site uuid.UUID
 		var key, title string
 		var pageVersion int64
+		var gardenID uuid.NullUUID
 		var locale sql.NullString
 		var editionVersion sql.NullInt64
 		var definition, values []byte
-		if err := rows.Scan(&site, &key, &title, &pageVersion, &definition, &locale, &editionVersion, &values); err != nil {
+		if err := rows.Scan(&site, &key, &title, &pageVersion, &definition, &gardenID, &locale, &editionVersion, &values); err != nil {
 			return err
 		}
 		if site != lastSite || key != lastKey {

@@ -48,6 +48,7 @@ const (
 
 // SiteSection is a stored section.
 type SiteSection struct {
+	GardenID    uuid.UUID   `json:"garden_id,omitzero"`
 	Key         string      `json:"key"`
 	RootGroupID uuid.UUID   `json:"root_group_id"`
 	Layout      string      `json:"layout,omitempty"`
@@ -124,8 +125,13 @@ func normalizeSiteSectionSettings(in SiteSectionSettings) (SiteSectionSettings, 
 	return in, nil
 }
 
-// SiteSections lists a site's sections in key order.
+// SiteSections lists the main garden's sections in key order.
 func (s *Store) SiteSections(ctx context.Context, site uuid.UUID) ([]SiteSection, error) {
+	return s.SiteSectionsInGarden(ctx, site, uuid.Nil)
+}
+
+// SiteSectionsInGarden lists one garden's sections in key order (uuid.Nil selects the main garden).
+func (s *Store) SiteSectionsInGarden(ctx context.Context, site, gardenID uuid.UUID) ([]SiteSection, error) {
 	if site == uuid.Nil {
 		return nil, ErrInvalid
 	}
@@ -134,19 +140,28 @@ func (s *Store) SiteSections(ctx context.Context, site uuid.UUID) ([]SiteSection
 		return nil, err
 	}
 	defer tx.Rollback()
-	sections, err := s.readSiteSections(ctx, tx, site)
+	slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+	sections, err := s.readSiteSectionsInGarden(ctx, tx, site, slot)
 	if err != nil {
 		return nil, err
 	}
 	return sections, tx.Commit()
 }
 
-// SiteSection reads one section.
+// SiteSection reads one section in the main garden.
 func (s *Store) SiteSection(ctx context.Context, site uuid.UUID, key string) (SiteSection, error) {
+	return s.SiteSectionInGarden(ctx, site, uuid.Nil, key)
+}
+
+// SiteSectionInGarden reads one section in the named garden (uuid.Nil selects the main garden).
+func (s *Store) SiteSectionInGarden(ctx context.Context, site, gardenID uuid.UUID, key string) (SiteSection, error) {
 	if !ValidSiteSectionKey(key) {
 		return SiteSection{}, ErrNotFound
 	}
-	sections, err := s.SiteSections(ctx, site)
+	sections, err := s.SiteSectionsInGarden(ctx, site, gardenID)
 	if err != nil {
 		return SiteSection{}, err
 	}
@@ -159,40 +174,64 @@ func (s *Store) SiteSection(ctx context.Context, site uuid.UUID, key string) (Si
 }
 
 func (s *Store) readSiteSections(ctx context.Context, tx *sql.Tx, site uuid.UUID) ([]SiteSection, error) {
-	rows, err := tx.QueryContext(ctx, s.bind(`SELECT section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at
-		FROM site_sections WHERE site_id=? ORDER BY section_key`), s.id(site))
+	return s.readSiteSectionsQuery(ctx, tx, site, uuid.Nil, false)
+}
+
+func (s *Store) readSiteSectionsInGarden(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID) ([]SiteSection, error) {
+	return s.readSiteSectionsQuery(ctx, tx, site, gardenSlot, true)
+}
+
+func (s *Store) readSiteSectionsQuery(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID, scoped bool) ([]SiteSection, error) {
+	q := `SELECT garden_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at
+		FROM site_sections WHERE site_id=?`
+	args := []any{s.id(site)}
+	if scoped {
+		q += ` AND garden_id=?`
+		args = append(args, s.id(gardenSlot))
+	}
+	rows, err := tx.QueryContext(ctx, s.bind(q+` ORDER BY garden_id,section_key`), args...)
 	if err != nil {
 		return nil, err
 	}
+	type secKey struct {
+		garden uuid.UUID
+		key    string
+	}
 	sections := []SiteSection{}
-	index := map[string]int{}
+	index := map[secKey]int{}
 	for rows.Next() {
 		var section SiteSection
-		if err := rows.Scan(&section.Key, &section.RootGroupID, &section.Layout, &section.TokenSet, &section.Navigation, &section.MenuKey,
+		if err := rows.Scan(&section.GardenID, &section.Key, &section.RootGroupID, &section.Layout, &section.TokenSet, &section.Navigation, &section.MenuKey,
 			&section.Version, &section.UpdatedBy, &section.UpdatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		section.UpdatedAt = section.UpdatedAt.UTC()
 		section.TypeIDs = []uuid.UUID{}
-		index[section.Key] = len(sections)
+		index[secKey{section.GardenID, section.Key}] = len(sections)
 		sections = append(sections, section)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
 	}
-	rows, err = tx.QueryContext(ctx, s.bind(`SELECT section_key,type_id FROM site_section_types WHERE site_id=?`), s.id(site))
+	tq := `SELECT garden_id,section_key,type_id FROM site_section_types WHERE site_id=?`
+	targs := []any{s.id(site)}
+	if scoped {
+		tq += ` AND garden_id=?`
+		targs = append(targs, s.id(gardenSlot))
+	}
+	rows, err = tx.QueryContext(ctx, s.bind(tq), targs...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
+		var gID, typeID uuid.UUID
 		var key string
-		var typeID uuid.UUID
-		if err := rows.Scan(&key, &typeID); err != nil {
+		if err := rows.Scan(&gID, &key, &typeID); err != nil {
 			return nil, err
 		}
-		if i, ok := index[key]; ok {
+		if i, ok := index[secKey{gID, key}]; ok {
 			sections[i].TypeIDs = append(sections[i].TypeIDs, typeID)
 		}
 	}
@@ -202,9 +241,13 @@ func (s *Store) readSiteSections(ctx context.Context, tx *sql.Tx, site uuid.UUID
 	return sections, rows.Err()
 }
 
-// CreateSiteSection makes a placed page the root of a new section. It returns
-// the section and the page tree version afterwards.
+// CreateSiteSection makes a placed page in the main garden the root of a new section.
 func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, root uuid.UUID, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
+	return s.CreateSiteSectionInGarden(ctx, site, uuid.Nil, actor, key, root, treeVersion, in)
+}
+
+// CreateSiteSectionInGarden makes a placed page the root of a new section inside gardenID (uuid.Nil for main).
+func (s *Store) CreateSiteSectionInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, key string, root uuid.UUID, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
 	if site == uuid.Nil || actor == uuid.Nil || root == uuid.Nil || treeVersion < 1 || !ValidSiteSectionKey(key) {
 		return SiteSection{}, 0, ErrInvalid
 	}
@@ -215,21 +258,38 @@ func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 	var section SiteSection
 	var version int64
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		if err := s.lockPageTree(ctx, tx, site, treeVersion); err != nil {
 			if errors.Is(err, ErrConflict) {
 				return ErrSectionTreeChanged
 			}
 			return err
 		}
-		if _, placed, err := s.readPageTreeRow(ctx, tx, site, root); err != nil {
+		ptRow, placed, err := s.readPageTreeRow(ctx, tx, site, root)
+		if err != nil {
 			return err
-		} else if !placed {
+		}
+		if !placed {
+			return ErrPageTreePlacement
+		}
+		rootSlot, err := s.taxonomyGardenSlot(ctx, tx, site, ptRow.garden, false)
+		if err != nil {
+			return err
+		}
+		if rootSlot != slot {
 			return ErrPageTreePlacement
 		}
 		var count, sameKey, sameRoot int
 		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*),
-			COALESCE(SUM(CASE WHEN section_key=? THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN root_group_id=? THEN 1 ELSE 0 END),0)
-			FROM site_sections WHERE site_id=?`), key, s.id(root), s.id(site)).Scan(&count, &sameKey, &sameRoot); err != nil {
+			COALESCE(SUM(CASE WHEN section_key=? THEN 1 ELSE 0 END),0)
+			FROM site_sections WHERE site_id=? AND garden_id=?`), key, s.id(site), s.id(slot)).Scan(&count, &sameKey); err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM site_sections WHERE site_id=? AND root_group_id=?`),
+			s.id(site), s.id(root)).Scan(&sameRoot); err != nil {
 			return err
 		}
 		switch {
@@ -245,26 +305,30 @@ func (s *Store) CreateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 			return err
 		}
 		now := time.Now().UTC().Truncate(time.Microsecond)
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_sections(site_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?)`), s.id(site), key, s.id(root), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_sections(site_id,garden_id,section_key,root_group_id,layout_key,token_set,navigation_mode,menu_key,version,updated_by,updated_at)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?)`), s.id(site), s.id(slot), key, s.id(root), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now); err != nil {
 			if uniqueViolation(err) {
 				return ErrConflict
 			}
 			return err
 		}
-		if err := s.writeSiteSectionTypes(ctx, tx, site, key, in.TypeIDs); err != nil {
+		if err := s.writeSiteSectionTypes(ctx, tx, site, slot, key, in.TypeIDs); err != nil {
 			return err
 		}
-		section = SiteSection{Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
+		section = SiteSection{GardenID: slot, Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
 			TypeIDs: in.TypeIDs, Version: version, UpdatedBy: actor, UpdatedAt: now}
 		return nil
 	})
 	return section, version, err
 }
 
-// UpdateSiteSection replaces a section's settings when its version still
-// matches. It returns the section and the page tree version afterwards.
+// UpdateSiteSection replaces a main-garden section's settings when its version still matches.
 func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, key string, expected, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
+	return s.UpdateSiteSectionInGarden(ctx, site, uuid.Nil, actor, key, expected, treeVersion, in)
+}
+
+// UpdateSiteSectionInGarden replaces a section's settings inside gardenID (uuid.Nil for main).
+func (s *Store) UpdateSiteSectionInGarden(ctx context.Context, site, gardenID, actor uuid.UUID, key string, expected, treeVersion int64, in SiteSectionSettings) (SiteSection, int64, error) {
 	if site == uuid.Nil || actor == uuid.Nil || !ValidSiteSectionKey(key) || expected < 1 || treeVersion < 1 {
 		return SiteSection{}, 0, ErrInvalid
 	}
@@ -275,6 +339,10 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 	var section SiteSection
 	var version int64
 	err = s.runWrite(ctx, func(tx *sql.Tx) error {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		if err := s.lockPageTree(ctx, tx, site, treeVersion); err != nil {
 			if errors.Is(err, ErrConflict) {
 				return ErrSectionTreeChanged
@@ -283,8 +351,8 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 		}
 		var current int64
 		var root uuid.UUID
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT version,root_group_id FROM site_sections WHERE site_id=? AND section_key=? FOR UPDATE`),
-			s.id(site), key).Scan(&current, &root)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT version,root_group_id FROM site_sections WHERE site_id=? AND garden_id=? AND section_key=? FOR UPDATE`),
+			s.id(site), s.id(slot), key).Scan(&current, &root)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -300,36 +368,44 @@ func (s *Store) UpdateSiteSection(ctx context.Context, site, actor uuid.UUID, ke
 		}
 		now := time.Now().UTC().Truncate(time.Microsecond)
 		if _, err := tx.ExecContext(ctx, s.bind(`UPDATE site_sections SET layout_key=?,token_set=?,navigation_mode=?,menu_key=?,version=?,updated_by=?,updated_at=?
-			WHERE site_id=? AND section_key=?`), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now, s.id(site), key); err != nil {
+			WHERE site_id=? AND garden_id=? AND section_key=?`), in.Layout, in.TokenSet, in.Navigation, in.MenuKey, version, s.id(actor), now, s.id(site), s.id(slot), key); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_section_types WHERE site_id=? AND section_key=?`), s.id(site), key); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_section_types WHERE site_id=? AND garden_id=? AND section_key=?`), s.id(site), s.id(slot), key); err != nil {
 			return err
 		}
-		if err := s.writeSiteSectionTypes(ctx, tx, site, key, in.TypeIDs); err != nil {
+		if err := s.writeSiteSectionTypes(ctx, tx, site, slot, key, in.TypeIDs); err != nil {
 			return err
 		}
-		section = SiteSection{Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
+		section = SiteSection{GardenID: slot, Key: key, RootGroupID: root, Layout: in.Layout, TokenSet: in.TokenSet, Navigation: in.Navigation, MenuKey: in.MenuKey,
 			TypeIDs: in.TypeIDs, Version: version, UpdatedBy: actor, UpdatedAt: now}
 		return nil
 	})
 	return section, version, err
 }
 
-// DeleteSiteSection removes a section and its member types when its version
-// still matches. The root page and its subtree stay in the tree.
+// DeleteSiteSection removes a main-garden section and its member types when its version still matches.
 func (s *Store) DeleteSiteSection(ctx context.Context, site uuid.UUID, key string, expected int64) (int64, error) {
+	return s.DeleteSiteSectionInGarden(ctx, site, uuid.Nil, key, expected)
+}
+
+// DeleteSiteSectionInGarden removes a section inside gardenID (uuid.Nil for main).
+func (s *Store) DeleteSiteSectionInGarden(ctx context.Context, site, gardenID uuid.UUID, key string, expected int64) (int64, error) {
 	if site == uuid.Nil || !ValidSiteSectionKey(key) || expected < 1 {
 		return 0, ErrInvalid
 	}
 	var version int64
 	err := s.runWrite(ctx, func(tx *sql.Tx) error {
+		slot, err := s.taxonomyGardenSlot(ctx, tx, site, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		if err := s.lockPageTree(ctx, tx, site, -1); err != nil {
 			return err
 		}
 		var current int64
-		err := tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_sections WHERE site_id=? AND section_key=? FOR UPDATE`),
-			s.id(site), key).Scan(&current)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT version FROM site_sections WHERE site_id=? AND garden_id=? AND section_key=? FOR UPDATE`),
+			s.id(site), s.id(slot), key).Scan(&current)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -339,10 +415,10 @@ func (s *Store) DeleteSiteSection(ctx context.Context, site uuid.UUID, key strin
 		if current != expected {
 			return ErrConflict
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_section_types WHERE site_id=? AND section_key=?`), s.id(site), key); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_section_types WHERE site_id=? AND garden_id=? AND section_key=?`), s.id(site), s.id(slot), key); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_sections WHERE site_id=? AND section_key=?`), s.id(site), key); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM site_sections WHERE site_id=? AND garden_id=? AND section_key=?`), s.id(site), s.id(slot), key); err != nil {
 			return err
 		}
 		version, err = s.advancePageTree(ctx, tx, site)
@@ -351,10 +427,8 @@ func (s *Store) DeleteSiteSection(ctx context.Context, site uuid.UUID, key strin
 	return version, err
 }
 
-// writeSiteSectionTypes claims member types for a section. Each must be an
-// active type of the site other than pages (which join through the tree) and
-// reusable sections, and no other section may claim it.
-func (s *Store) writeSiteSectionTypes(ctx context.Context, tx *sql.Tx, site uuid.UUID, key string, types []uuid.UUID) error {
+// writeSiteSectionTypes claims member types for a section within one garden.
+func (s *Store) writeSiteSectionTypes(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID, key string, types []uuid.UUID) error {
 	for _, typeID := range types {
 		var namespace, apiKey string
 		err := tx.QueryRowContext(ctx, s.bind(`SELECT namespace,api_key FROM content_types WHERE site_id=? AND type_id=? AND provisioning_state='active'`),
@@ -366,15 +440,16 @@ func (s *Store) writeSiteSectionTypes(ctx context.Context, tx *sql.Tx, site uuid
 			return err
 		}
 		var owner string
-		err = tx.QueryRowContext(ctx, s.bind(`SELECT section_key FROM site_section_types WHERE site_id=? AND type_id=?`), s.id(site), s.id(typeID)).Scan(&owner)
+		err = tx.QueryRowContext(ctx, s.bind(`SELECT section_key FROM site_section_types WHERE site_id=? AND garden_id=? AND type_id=?`),
+			s.id(site), s.id(gardenSlot), s.id(typeID)).Scan(&owner)
 		if err == nil {
 			return &SiteSectionTypeConflict{TypeID: typeID, Section: owner}
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_section_types(site_id,type_id,section_key) VALUES (?,?,?)`),
-			s.id(site), s.id(typeID), key); err != nil {
+		if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO site_section_types(site_id,garden_id,type_id,section_key) VALUES (?,?,?,?)`),
+			s.id(site), s.id(gardenSlot), s.id(typeID), key); err != nil {
 			return err
 		}
 	}
@@ -407,6 +482,12 @@ type SiteSectionPlacement struct {
 
 // InSiteSection reports whether the article belongs to a section.
 func (p SiteSectionPlacement) InSiteSection() bool { return p.Key != "" }
+
+// HasLook reports whether the article carries a layout, token set, or navigation choice
+// from an enclosing site section or its garden's effective look.
+func (p SiteSectionPlacement) HasLook() bool {
+	return p.Layout != "" || p.TokenSet != "" || p.Navigation != ""
+}
 
 // Reads reports whether the article reads the page tree at all.
 func (p SiteSectionPlacement) Reads() bool { return p.PageTree || p.Key != "" }
@@ -473,10 +554,10 @@ func reversed[T any](values []T) []T {
 	return values
 }
 
-// readSectionChain loads every section of a site with its root's ancestry.
-func (s *Store) readSectionChain(ctx context.Context, tx *sql.Tx, site uuid.UUID) ([]sectionChainRow, error) {
+// readSectionChain loads every section of one garden with its root's ancestry.
+func (s *Store) readSectionChain(ctx context.Context, tx *sql.Tx, site, gardenSlot uuid.UUID) ([]sectionChainRow, error) {
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT s.section_key,s.root_group_id,t.ancestry,s.layout_key,s.token_set,s.navigation_mode,s.menu_key
-		FROM site_sections s JOIN page_tree t ON t.site_id=s.site_id AND t.translation_group_id=s.root_group_id WHERE s.site_id=?`), s.id(site))
+		FROM site_sections s JOIN page_tree t ON t.site_id=s.site_id AND t.translation_group_id=s.root_group_id WHERE s.site_id=? AND s.garden_id=?`), s.id(site), s.id(gardenSlot))
 	if err != nil {
 		return nil, err
 	}

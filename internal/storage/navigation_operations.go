@@ -16,9 +16,14 @@ type OperationNavigationResult struct {
 	Conflict bool
 }
 
-// WriteOperationNavigationMenu applies the native menu transaction under the
+// WriteOperationNavigationMenu applies the native main-garden menu transaction under the
 // issuing credential lock. Targets are locked before the menu as in Desk.
 func (s *Store) WriteOperationNavigationMenu(ctx context.Context, a OperationAuthority, locale, key string, expected int64, entries []NavigationEntry, name *string) (OperationNavigationResult, error) {
+	return s.WriteOperationNavigationMenuInGarden(ctx, a, uuid.Nil, locale, key, expected, entries, name)
+}
+
+// WriteOperationNavigationMenuInGarden applies the native menu transaction for gardenID (uuid.Nil for main).
+func (s *Store) WriteOperationNavigationMenuInGarden(ctx context.Context, a OperationAuthority, gardenID uuid.UUID, locale, key string, expected int64, entries []NavigationEntry, name *string) (OperationNavigationResult, error) {
 	locale, err := navigationIdentity(a.SiteID, locale, key)
 	if err != nil || expected < 0 || expected == math.MaxInt64 || entries == nil || (name != nil && !ValidNavigationMenuName(*name)) {
 		return OperationNavigationResult{}, ErrInvalid
@@ -38,21 +43,25 @@ func (s *Store) WriteOperationNavigationMenu(ctx context.Context, a OperationAut
 		if err != nil {
 			return err
 		}
+		slot, err := s.taxonomyGardenSlot(ctx, tx, a.SiteID, gardenID, gardenID != uuid.Nil)
+		if err != nil {
+			return err
+		}
 		result.Release = OperationRelease{store: s, authority: a, operation: "saveNavigationMenu", access: grant, key: keyProof, oauth: oauth, correlation: uuid.New()}
-		if err = s.lockNavigationTargets(ctx, tx, a.SiteID, locale, targets.articles, "content_id", "FROM content_items WHERE site_id=? AND locale=?"); err != nil {
+		if err = s.lockNavigationArticleTargets(ctx, tx, a.SiteID, locale, targets.articles, targets.strictArticles); err != nil {
 			return err
 		}
 		if err = s.lockNavigationTargets(ctx, tx, a.SiteID, locale, targets.terms, "t.term_id", `FROM taxonomy_terms t WHERE t.site_id=? AND EXISTS (SELECT 1 FROM taxonomy_localizations l WHERE l.site_id=t.site_id AND l.term_id=t.term_id AND l.locale=?)`); err != nil {
 			return err
 		}
-		result.Menu = NavigationMenu{Locale: locale, Key: key, Entries: entries}
+		result.Menu = NavigationMenu{GardenID: slot, Locale: locale, Key: key, Entries: entries}
 		actor := a.ActorID
 		if a.Kind == EditorialOAuth {
 			actor = oauth.grant.actor
 		}
-		err = s.replaceNavigationMenu(ctx, tx, a.SiteID, actor, expected, name, &result.Menu, raw, targets)
+		err = s.replaceNavigationMenu(ctx, tx, a.SiteID, slot, actor, expected, name, &result.Menu, raw, targets)
 		if errors.Is(err, ErrConflict) {
-			result.Menu, err = s.readNavigationMenu(ctx, tx, a.SiteID, locale, key)
+			result.Menu, err = s.readNavigationMenu(ctx, tx, a.SiteID, slot, locale, key)
 			result.Conflict = true
 		}
 		if err != nil {
