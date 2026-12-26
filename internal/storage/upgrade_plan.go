@@ -18,13 +18,23 @@ import (
 // CoreUpgradePlan is an observation, not a reservation or permission to migrate.
 // The inventory identifies embedded SQL; migrate also runs Go data upgrades.
 type CoreUpgradePlan struct {
-	Current int64             `json:"current"`
-	Target  int               `json:"target"`
-	Dirty   bool              `json:"dirty"`
-	Journal string            `json:"journal"`
-	Status  string            `json:"status"`
-	Reason  string            `json:"reason,omitempty"`
-	Pending []CoreUpgradeStep `json:"pending_sql"`
+	Current int64               `json:"current"`
+	Target  int                 `json:"target"`
+	Dirty   bool                `json:"dirty"`
+	Journal string              `json:"journal"`
+	Status  string              `json:"status"`
+	Reason  string              `json:"reason,omitempty"`
+	Pending []CoreUpgradeStep   `json:"pending_sql"`
+	Notices []CoreUpgradeNotice `json:"notices,omitempty"`
+}
+
+// CoreUpgradeNotice warns operators about behavioral changes that pending
+// core migrations introduce on existing installations.
+type CoreUpgradeNotice struct {
+	Version int    `json:"version"`
+	Code    string `json:"code"`
+	Summary string `json:"summary"`
+	Action  string `json:"action,omitempty"`
 }
 
 type CoreUpgradeStep struct {
@@ -62,7 +72,37 @@ func (s *Store) InspectCoreUpgrade(ctx context.Context) (CoreUpgradePlan, error)
 		return plan, nil
 	}
 	plan.Pending, err = coreUpgradeSteps(s.engine, version)
-	return plan, err
+	if err != nil {
+		return plan, err
+	}
+	if plan.Status == "migration_required" {
+		plan.Notices, err = s.coreUpgradeNotices(ctx, version)
+		if err != nil {
+			return plan, err
+		}
+	}
+	return plan, nil
+}
+
+// coreUpgradeNotices inspects read-only installation state to flag pending core
+// migrations that alter public behavior on existing sites.
+func (s *Store) coreUpgradeNotices(ctx context.Context, current int64) ([]CoreUpgradeNotice, error) {
+	var notices []CoreUpgradeNotice
+	if current > 0 && current < 393 && coreSchemaVersion >= 393 {
+		var published int64
+		if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM published_items").Scan(&published); err != nil {
+			return nil, errors.New("cannot inspect published items for upgrade notices")
+		}
+		if published > 0 {
+			notices = append(notices, CoreUpgradeNotice{
+				Version: 393,
+				Code:    "permalink_trailing_slash_enabled",
+				Summary: fmt.Sprintf("Migration 000393 enables trailing slashes on canonical public URLs by default (%d published items will return 308 Permanent Redirect to the trailing-slash URL).", published),
+				Action:  "To keep existing non-slash URLs after upgrading, switch off Trailing slash in Desk -> Settings -> Permalinks (or PUT /api/v1/site/permalinks with trailing_slash: false).",
+			})
+		}
+	}
+	return notices, nil
 }
 
 func coreUpgradeSteps(engine Engine, after int64) ([]CoreUpgradeStep, error) {

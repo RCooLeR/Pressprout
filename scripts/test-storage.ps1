@@ -18,7 +18,7 @@ param(
     [switch]$ProfileMySQLWrites,
     [switch]$EnforceWriteBudgets,
     [ValidatePattern('^Test[A-Za-z0-9]+$')]
-    [string[]]$UpgradeContract = @('TestStorageUpgradePlan','TestStorageRestoreGuard','TestStorageRestoreFinish','TestStorageModuleMigrations'),
+    [string[]]$UpgradeContract = @('TestStorageUpgradePlan','TestUpgradePlanTrailingSlashNotice','TestStorageRestoreGuard','TestStorageRestoreFinish','TestStorageModuleMigrations'),
     [switch]$RestoredOnly,
     [switch]$BackupOnly,
     [switch]$DiscussionFeedOnly,

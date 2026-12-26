@@ -127,6 +127,7 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 				if err = s.CheckUpgradeModules(ctx, registry); err != nil {
 					return err
 				}
+				plan, _ := s.InspectCoreUpgrade(ctx)
 				if err = storage.MigrateWithStatementTimeout(ctx, engine, dsn, statementTimeout); err != nil {
 					return err
 				}
@@ -135,6 +136,11 @@ func rootCommand(output io.Writer, registry *extension.Registry, bundle *admin.B
 				}
 				if path != "" {
 					if err = s.ProvisionType(ctx, definition); err != nil {
+						return err
+					}
+				}
+				for _, notice := range plan.Notices {
+					if _, err = fmt.Fprintf(output, "Upgrade notice (migration %d): %s %s\n", notice.Version, notice.Summary, notice.Action); err != nil {
 						return err
 					}
 				}

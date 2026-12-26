@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database"
+	"github.com/google/uuid"
 
 	"github.com/RCooLeR/Pressprout/internal/modules/resourcetools"
 	"github.com/RCooLeR/Pressprout/pkg/extension"
@@ -280,5 +281,76 @@ func testPostgresLockWait(t *testing.T, ctx context.Context, s *Store, id, name 
 	defer cancel()
 	if err := run(wait); !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), name+" lock") {
 		t.Fatalf("expected bounded %s lock wait: %v", name, err)
+	}
+}
+
+func TestUpgradePlanTrailingSlashNotice(t *testing.T) {
+	ctx, s, engine, dsn := openUpgradeFixture(t)
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Migrate to 392 (immediately before 000393_permalink_trailing_slash).
+	db, err := openPool(engine, dsn, true)
+	check(err)
+	defer db.Close()
+	source, err := newCoreMigrationSource(engine)
+	check(err)
+	driver, err := newCoreMigrationDriver(ctx, db, engine, DefaultMigrationStatementTimeout)
+	check(err)
+	runner, err := migrate.NewWithInstance("iofs", source, string(engine), driver)
+	check(err)
+	defer runner.Close()
+	check(runner.Migrate(392))
+
+	// Without published items, no trailing-slash migration notice is emitted.
+	beforeContent, err := s.InspectCoreUpgrade(ctx)
+	check(err)
+	if beforeContent.Status != "migration_required" || beforeContent.Current != 392 {
+		t.Fatalf("pre-393 plan = %+v", beforeContent)
+	}
+	if len(beforeContent.Notices) != 0 {
+		t.Fatalf("expected no notice without published articles, got %+v", beforeContent.Notices)
+	}
+
+	// Seed one published article at schema 392.
+	siteID, hostID, typeID, contentID, groupID, ownerID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO content_types (type_id,site_id,namespace,api_key,label,active_schema_version,provisioning_state) VALUES (?,?,'core','page','Page',1,'active')`), s.id(typeID), s.id(siteID))
+	check(err)
+	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO translation_groups (translation_group_id,site_id,type_id) VALUES (?,?,?)`), s.id(groupID), s.id(siteID), s.id(typeID))
+	check(err)
+	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO content_items (content_id,site_id,type_id,locale,translation_group_id,owner_id,draft_revision,concurrency_version,publication_generation,trashed) VALUES (?,?,?,'en',?,?,1,1,1,FALSE)`), s.id(contentID), s.id(siteID), s.id(typeID), s.id(groupID), s.id(ownerID))
+	check(err)
+	_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO published_items (content_id,site_id,type_id,locale,revision,title,host_id,canonical_path,visibility,published_at,publication_generation,noindex,wordpress_feed_member,sticky) VALUES (?,?,?,'en',1,'Existing Page',?,'/existing','public',?,1,FALSE,TRUE,FALSE)`), s.id(contentID), s.id(siteID), s.id(typeID), s.id(hostID), now)
+	check(err)
+
+	// Upgrade plan from < 393 with published articles must warn about 000393.
+	plan, err := s.InspectCoreUpgrade(ctx)
+	check(err)
+	if len(plan.Notices) != 1 {
+		t.Fatalf("expected 1 upgrade notice, got %+v", plan.Notices)
+	}
+	notice := plan.Notices[0]
+	if notice.Version != 393 || notice.Code != "permalink_trailing_slash_enabled" ||
+		!strings.Contains(notice.Summary, "308") || !strings.Contains(notice.Action, "Permalinks") {
+		t.Fatalf("unexpected trailing-slash notice: %+v", notice)
+	}
+
+	// After migrating to current schema, the notice is no longer pending,
+	// and a newly installed site starts with trailing slash enabled.
+	check(runner.Migrate(uint(coreSchemaVersion)))
+	after, err := s.InspectCoreUpgrade(ctx)
+	check(err)
+	if after.Status != "schema_current" || len(after.Notices) != 0 {
+		t.Fatalf("post-migrate plan = %+v", after)
+	}
+	freshSite := uuid.New()
+	bases, err := s.ReadPermalinkBases(ctx, freshSite)
+	check(err)
+	if !bases.UseTrailingSlash() {
+		t.Fatalf("new site UseTrailingSlash() = false, want true")
 	}
 }
