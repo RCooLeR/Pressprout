@@ -177,7 +177,7 @@ test("Article views list, one article's statistics, referrers, searches and 404s
     assert.equal(await botPath.count(), 0);
     await page.getByRole("checkbox", {name: /Hide common bot probes/}).uncheck();
     await botPath.waitFor();
-    assert.equal(await page.getByRole("link", {name: "Open Tools › 404 report"}).getAttribute("href"), "/admin/tools/404");
+    assert.equal(await page.getByRole("link", {name: "Open SEO › 404 report"}).getAttribute("href"), "/admin/tools/404");
     data.probes = true;
     await page.reload();
     await page.getByText("All listed paths are hidden by the bot filter.").waitFor();

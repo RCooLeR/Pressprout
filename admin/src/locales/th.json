@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "ใช้คำค้นหาบทความที่ไม่ซ้ำกันได้ไม่เกินแปดคำและไม่เกิน 256 ไบต์",
     "Could not search articles.": "ไม่สามารถค้นหาบทความ",
     "Retry article search": "ลองค้นหาบทความอีกครั้ง",
-    "View all matching articles": "ดูบทความที่ตรงกันทั้งหมด"
+    "View all matching articles": "ดูบทความที่ตรงกันทั้งหมด",
+    "AI & Agents": "AI และเอเจนต์"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "โมดูลบล็อกการเรียกใช้: {count}",
@@ -1666,7 +1667,7 @@
     "Most searched": "มากที่สุดค้นหา",
     "Without results first": "ไม่มีผลลัพธ์ก่อน",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} ค้นหาถูกนับโดยไม่มีคําศัพท์ของพวกเขา: มันดูเหมือนข้อมูลส่วนบุคคลหรือวันที่มี 500 คําแล้ว",
-    "Open Tools › 404 report": "เครื่องมือเปิด › รายงาน 404",
+    "Open SEO › 404 report": "เปิด SEO › รายงาน 404",
     "The 404 monitor is off, so no new missing pages are counted.": "หน้าจอ 404 จะปิดดังนั้นหน้าเว็บที่หายไปใหม่จะไม่ถูกคํานวณ",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "หน้าสาธารณะที่ขาดหายไปจากรายงาน 404 ซึ่งเก็บไว้ 30 วัน มีคําขอจากบอท: พวกเขาแสดงที่อยู่เก่าที่ยังคงได้รับการเข้าชม",
     "{from} to {to}: {count} missing page requests.": "{from} ถึง {to} : {count} คําขอหน้าที่หายไป",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "ค้นหาคุณภาพที่เปิด",
     "Redirects and 404s": "การเปลี่ยนทิศทางและ 404s",
     "Article and prefix redirects": "บทความและตัวอักษรการนําทาง",
-    "Tools › Redirects": "เครื่องมือ › Redirect",
+    "SEO › Redirects": "SEO › การเปลี่ยนเส้นทาง",
     "Addresses visitors could not find": "ที่อยู่ ผู้เข้าชมไม่สามารถหาได้",
-    "Tools › 404 report": "เครื่องมือ › รายงาน 404",
+    "SEO › 404 report": "SEO › รายงาน 404",
     "Sitemaps": "ภาษาไทย",
     "Sitemap index": "หมายเลขรุ่น: Sitemap Index",
     "Image sitemap": "รูปภาพ sitemap",

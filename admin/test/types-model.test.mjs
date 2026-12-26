@@ -185,18 +185,24 @@ test("each visible type gets its own menu section with its list and Add new", ()
   assert.equal(m.typeMenuIcon("unknown"), "articles");
   const menu = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:"/admin/articles?type=book&s=moby"}, {canCreate:true, types});
   const ids = menu.map(section => section.id);
+  assert.ok(ids.indexOf(`type:${id(1)}`) < ids.indexOf(`type:${id(3)}`), "Posts defaults to order 5 above menu_position 6");
   assert.ok(ids.indexOf(`type:${id(3)}`) < ids.indexOf("media"), "a menu position of 6 sits above Media");
-  assert.ok(ids.indexOf(`type:${id(1)}`) > ids.indexOf("media") && ids.indexOf(`type:${id(1)}`) < ids.indexOf("editorial"));
+  assert.ok(ids.indexOf("media") < ids.indexOf("editorial"));
   assert.ok(!ids.includes(`type:${id(2)}`));
+  assert.ok(!ids.includes("articles"), "top-level Articles section is replaced by per-type sections and Editorial");
+  const posts = menu.find(section => section.id === `type:${id(1)}`);
+  assert.deepEqual(posts.items.map(item => item.href),
+    ["/admin/articles?type=post", "/admin/articles/new?type=post", "/admin/taxonomies/category", "/admin/taxonomies/tag"],
+    "Categories and Tags attach under Posts when Posts is visible");
   const books = menu.find(section => section.id === `type:${id(3)}`);
   assert.equal(m.translateMessage("en", books.label.catalog, books.label.key), "Books");
   assert.deepEqual(books.items.map(item => [m.translateMessage("en", item.label.catalog, item.label.key, item.label.values), item.href]),
     [["All Books", "/admin/articles?type=book"], ["Add new Book", "/admin/articles/new?type=book"]]);
   assert.deepEqual(books.items.map(item => m.translateMessage("uk", item.label.catalog, item.label.key, item.label.values)), ["Усі: Books", "Додати: Book"]);
   assert.equal(books.current, true, "a search inside Books keeps Books current");
-  assert.equal(menu.find(section => section.id === "articles").current, false);
+  assert.equal(menu.find(section => section.id === "editorial").current, false);
   const editing = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, operator, {screen:"articles", href:`/admin/articles/${id(9)}`}, {canCreate:true, types});
-  assert.equal(editing.filter(section => section.current).map(section => section.id).join(), "articles", "per-type entries never claim the editor");
+  assert.equal(editing.filter(section => section.current).map(section => section.id).join(), "editorial", "per-type entries never claim the editor");
   const reader = m.buildDeskMenu(m.deskFeatures, m.deskMenuSections, {...operator, capabilities:["content", "publish"]}, {screen:"articles", href:"/admin/articles"}, {canCreate:false, types});
   assert.deepEqual(reader.find(section => section.id === `type:${id(1)}`).items.length, 1, "Add new needs the right to create");
   assert.equal(reader.some(section => section.id === "types"), false);

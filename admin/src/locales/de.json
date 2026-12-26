@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Verwenden Sie für die Artikelsuche höchstens acht verschiedene Wörter und 256 Byte.",
     "Could not search articles.": "Die Artikel konnten nicht durchsucht werden.",
     "Retry article search": "Artikelsuche wiederholen",
-    "View all matching articles": "Alle passenden Artikel anzeigen"
+    "View all matching articles": "Alle passenden Artikel anzeigen",
+    "AI & Agents": "KI & Agenten"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Render-Aufrufe von Modulblöcken: {count}.",
@@ -1595,7 +1596,7 @@
     "Most searched": "Meist gesucht",
     "Without results first": "Ohne Ergebnisse zuerst",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} Suchanfragen wurden ohne ihren Begriff gezählt: Er sah nach personenbezogenen Daten aus, oder für den Tag gab es bereits 500 Begriffe.",
-    "Open Tools › 404 report": "Werkzeuge › 404-Bericht öffnen",
+    "Open SEO › 404 report": "SEO › 404-Bericht öffnen",
     "The 404 monitor is off, so no new missing pages are counted.": "Der 404-Monitor ist ausgeschaltet, daher werden keine neuen fehlenden Seiten gezählt.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Fehlende öffentliche Seiten aus dem 404-Bericht, der 30 Tage umfasst. Anfragen von Bots sind enthalten: Sie zeigen, welche alten Adressen noch besucht werden.",
     "{from} to {to}: {count} missing page requests.": "{from} bis {to}: {count} Anfragen nach fehlenden Seiten.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Qualitätshinweise öffnen",
     "Redirects and 404s": "Weiterleitungen und 404-Fehler",
     "Article and prefix redirects": "Artikel- und Präfix-Weiterleitungen",
-    "Tools › Redirects": "Werkzeuge › Weiterleitungen",
+    "SEO › Redirects": "SEO › Weiterleitungen",
     "Addresses visitors could not find": "Adressen, die Besucher nicht finden konnten",
-    "Tools › 404 report": "Werkzeuge › 404-Bericht",
+    "SEO › 404 report": "SEO › 404-Bericht",
     "Sitemaps": "Sitemaps",
     "Sitemap index": "Sitemap-Index",
     "Image sitemap": "Bilder-Sitemap",

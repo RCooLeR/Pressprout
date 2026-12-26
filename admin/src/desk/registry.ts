@@ -88,7 +88,7 @@ export interface DeskScreen {
 }
 
 /** The fixed top-level sections, and the runtime ones built per content type ("type:<key>") and per admin extension that declares a section ("ext:<owner ID>"). */
-export type DeskSectionId = "overview" | "analytics" | "articles" | "media" | "editorial" | "downloads" | "seo" | "appearance" | "users" | "tools" | "settings" | "types" | "security" | "network" | `type:${string}` | `ext:${string}`;
+export type DeskSectionId = "overview" | "analytics" | "articles" | "media" | "editorial" | "forms" | "announcements" | "downloads" | "appearance" | "types" | "seo" | "ai" | "users" | "tools" | "settings" | "security" | "network" | `type:${string}` | `ext:${string}`;
 
 export interface DeskMenuSectionDefinition {
   id: DeskSectionId;

@@ -22,11 +22,10 @@ export const contentFeature = defineDeskFeature({
       render: context => <Trash context={context}/>},
   ],
   menu: [
-    {section: "articles", screen: articlesScreen, label: deskMessage(workspaceMessages, "All articles"), order: 10},
-    {section: "articles", screen: articlesScreen, label: deskMessage(workspaceMessages, "New article"), path: "articles/new", order: 20,
-      visible: (_session, {canCreate}) => canCreate},
-    {section: "articles", screen: "pending-comments", order: 35},
-    {section: "articles", screen: "packages", order: 40},
-    {section: "articles", screen: "trash", order: 90},
+    {section: "editorial", screen: articlesScreen, label: deskMessage(workspaceMessages, "All articles"), order: 5},
+    {section: "editorial", screen: articlesScreen, label: deskMessage(workspaceMessages, "New article"), path: "articles/new", exact: true, order: 7, visible: (_session, {canCreate}) => canCreate},
+    {section: "editorial", screen: "pending-comments", order: 45},
+    {section: "editorial", screen: "packages", order: 50},
+    {section: "editorial", screen: "trash", order: 90},
   ],
 });

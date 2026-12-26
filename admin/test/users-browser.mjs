@@ -155,7 +155,7 @@ test("operators filter users by role, search them and change roles in bulk", {ti
   const rows = () => page.locator(".rc-list-table tbody tr").filter({has: page.locator(".ps-users-name")});
 
   await page.goto(origin + "/admin/");
-  await menuEntry(page, "Articles").waitFor();
+  await menuEntry(page, "All articles").waitFor();
   assert.equal(await menuEntry(page, "All users").count(), 0);
   await menuEntry(page, "Profile").waitFor({state: "attached"});
   assert.equal(requests.some(request => request.path.startsWith("/api/v1/users")), false);
@@ -342,7 +342,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   await role.selectOption("custom:desk");
   await language.fill("uk");
   const confirm = page.waitForEvent("dialog");
-  const leaving = openMenuEntry(page, "Articles");
+  const leaving = openMenuEntry(page, "All articles");
   await (await confirm).dismiss();
   await leaving;
   assert.equal(await role.inputValue(), "custom:desk");
@@ -351,7 +351,7 @@ test("operators edit a grant, resolve concurrent edits and lose access cleanly",
   const submitted = page.waitForRequest(request => request.method() === "PUT");
   await save.click();
   await submitted;
-  await openMenuEntry(page, "Articles");
+  await openMenuEntry(page, "All articles");
   await page.getByRole("heading", {name: "Edit user edit_name", exact: true}).waitFor();
   assert.equal(await save.isDisabled(), true);
   finishWrite();

@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "글 검색 시 서로 다른 단어를 최대 8개, 총 256바이트까지 사용하세요.",
     "Could not search articles.": "기사 검색을 할 수 없습니다.",
     "Retry article search": "글 검색 다시 시도",
-    "View all matching articles": "일치하는 모든 글 보기"
+    "View all matching articles": "일치하는 모든 글 보기",
+    "AI & Agents": "AI 및 에이전트"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "모듈 블록 렌더링 통화 : {count} .",
@@ -1666,7 +1667,7 @@
     "Most searched": "대부분 검색",
     "Without results first": "결과가 없음 첫째",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} 검색은 그들의 용어없이 계산되었습니다 : 그것은 개인 데이터처럼 보였거나, 하루에는 이미 500 용어가있었습니다.",
-    "Open Tools › 404 report": "404 보고서 > 404 보고서",
+    "Open SEO › 404 report": "SEO › 404 보고서 열기",
     "The 404 monitor is off, so no new missing pages are counted.": "404 모니터가 꺼져 있기 때문에 새로운 실종 페이지가 계산되지 않습니다.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "30일간 지속되는 404 보고서의 공개 페이지가 없어집니다. 로봇의 요청이 포함되어 있습니다 : 그들은 어떤 오래된 주소가 여전히 방문을받는지 보여줍니다.",
     "{from} to {to}: {count} missing page requests.": "{from} to {to} : {count} 잃어버린 페이지 요청.",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "Open Quality 검색결과",
     "Redirects and 404s": "404s 및 404s 리디렉션",
     "Article and prefix redirects": "이전글 및 프리픽스 리디렉트",
-    "Tools › Redirects": "도구 › 리디렉트",
+    "SEO › Redirects": "SEO › 리디렉션",
     "Addresses visitors could not find": "방문자가 찾을 수 없는 주소",
-    "Tools › 404 report": "404 보고서 > 도구",
+    "SEO › 404 report": "SEO › 404 보고서",
     "Sitemaps": "⁇ 이",
     "Sitemap index": "⁇ 이즈 인덱스",
     "Image sitemap": "이미지 시트마프",

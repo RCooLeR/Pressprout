@@ -1182,7 +1182,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "استخدم ثماني كلمات مختلفة على الأكثر وبحد أقصى 256 بايت للبحث عن المقالات.",
     "Could not search articles.": "لا يمكنني البحث عن المواد.",
     "Retry article search": "إعادة محاولة البحث عن المقالات",
-    "View all matching articles": "عرض كل المقالات المطابقة"
+    "View all matching articles": "عرض كل المقالات المطابقة",
+    "AI & Agents": "الذكاء الاصطناعي والوكلاء"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "أندرويد بلاي ستيشن {count}.",
@@ -1691,7 +1692,7 @@
     "Most searched": "معظم البحث",
     "Without results first": "لا نتائج أولا",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "تم حساب {count} البحث دون تاريخها: كان يبدو وكأنه بيانات شخصية، أو كان اليوم قد كان 500 كلمة.",
-    "Open Tools › 404 report": "أدوات مفتوحة › تقرير 404",
+    "Open SEO › 404 report": "فتح SEO › تقرير 404",
     "The 404 monitor is off, so no new missing pages are counted.": "يتم إلغاء 404 ، لذلك لا يتم حساب صفحات جديدة المفقودة.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "لا يوجد صفحات عامة من التقرير 404 ، الذي يستمر لمدة 30 يومًا. يتم تضمين طلبات من البنوك: فإنها تظهر ما هي الملفات القديمة التي لا تزال تحصل على زيارة.",
     "{from} to {to}: {count} missing page requests.": "{from} إلى {to} : {count} طلبات الصفحات المفقودة.",
@@ -4192,9 +4193,9 @@
     "Open quality findings": "نتائج الجودة المفتوحة",
     "Redirects and 404s": "إعادة توجيه وإعادة توجيه 404s",
     "Article and prefix redirects": "المقالة و الملفات المرفقة",
-    "Tools › Redirects": "أدوات » إعادة توجيه",
+    "SEO › Redirects": "SEO › إعادة التوجيه",
     "Addresses visitors could not find": "المواقع التي لم تتمكن زوارها من العثور عليها",
-    "Tools › 404 report": "أدوات » تقرير 404",
+    "SEO › 404 report": "SEO › تقرير 404",
     "Sitemaps": "موقع",
     "Sitemap index": "إندونيسيا Index",
     "Image sitemap": "صورة Sitemap",

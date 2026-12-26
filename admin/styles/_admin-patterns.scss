@@ -192,8 +192,34 @@
     font-size: .95rem;
   }
 
+  .rc-list-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .rc-list-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .rc-list-table th, .rc-list-table td {
     overflow-wrap: anywhere;
+  }
+
+  .ps-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+      margin: 0;
+      flex: none;
+      accent-color: var(--ps-green);
+    }
   }
 }
 

@@ -751,6 +751,8 @@
   }
   .ps-import-history { margin-top: 1.5rem; }
   .ps-import-nowrap { white-space: nowrap; }
+  .ps-backups .ps-backup-nowrap { white-space: nowrap; overflow-wrap: normal; }
+  .ps-backups .ps-backup-bundle { min-inline-size: 12rem; }
   .ps-import-actions {
     display: inline-flex;
     flex-wrap: wrap;

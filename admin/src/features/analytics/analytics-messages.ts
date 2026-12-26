@@ -130,7 +130,7 @@ export const analyticsMessages = defineMessages("features/analytics/analytics-me
   "Without results first",
   "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.",
   // Not found
-  "Open Tools › 404 report",
+  "Open SEO › 404 report",
   "The 404 monitor is off, so no new missing pages are counted.",
   "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.",
   "{from} to {to}: {count} missing page requests.",

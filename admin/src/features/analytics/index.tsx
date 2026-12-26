@@ -106,12 +106,12 @@ export const analyticsFeature = defineDeskFeature({
     {section: "analytics", screen: "analytics", label: deskMessage(analyticsMessages, "Statistics"), order: 10},
     {section: "analytics", screen: "analytics-articles", order: 20},
     {section: "analytics", screen: "analytics-listings", order: 25},
-    {section: "analytics", screen: "analytics-announcements", order: 27},
     {section: "analytics", screen: "analytics-referrers", order: 30},
     {section: "analytics", screen: "analytics-searches", label: deskMessage(analyticsMessages, "Searches"), order: 40},
     {section: "analytics", screen: "analytics-not-found", order: 50},
     {section: "analytics", screen: "analytics-settings", order: 60},
-    {section: "analytics", screen: "consent-settings", order: 95},
+    {section: "announcements", screen: "analytics-announcements", label: deskMessage(analyticsMessages, "Statistics"), order: 20},
+    {section: "settings", screen: "consent-settings", order: 19},
   ],
   runtimeMenu: session => {
     const linked = session.analytics_providers ?? [];

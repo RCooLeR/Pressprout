@@ -1162,7 +1162,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Yazı aramak için en fazla sekiz farklı sözcük ve 256 bayt kullanın.",
     "Could not search articles.": "Makaleler aramadım.",
     "Retry article search": "Yazı aramayı yeniden dene",
-    "View all matching articles": "Eşleşen tüm yazıları görüntüle"
+    "View all matching articles": "Eşleşen tüm yazıları görüntüle",
+    "AI & Agents": "Yapay Zeka ve Ajanlar"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modül Blok Yönlendirme Çağrıları: {count}",
@@ -1671,7 +1672,7 @@
     "Most searched": "Arama Sonuçları",
     "Without results first": "Önce sonuç yok",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} arama, terim olmadan sayıldı: kişisel veriler gibi görünüyordu, ya da günün zaten 500 terimi vardı.",
-    "Open Tools › 404 report": "404 raporu için tıklayın",
+    "Open SEO › 404 report": "SEO › 404 raporunu aç",
     "The 404 monitor is off, so no new missing pages are counted.": "404 monitörü kapatılmıştır, böylece yeni eksik sayfalar sayılmamaktadır.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "404 raporundan eksik olan 30 gün süren kamu sayfaları. Botlardan gelen talepler de dahil edilir: Hangi eski adreslerin hala ziyaretleri olduğunu gösterirler.",
     "{from} to {to}: {count} missing page requests.": "{from} - {to} : {count} sayfa isteği eksik.",
@@ -4152,9 +4153,9 @@
     "Open quality findings": "Açık Kalite Bulguları",
     "Redirects and 404s": "404s ve çeviriler",
     "Article and prefix redirects": "Önceki yazıPrefix ve Article",
-    "Tools › Redirects": "Araçlar › Redirect",
+    "SEO › Redirects": "SEO › Yönlendirmeler",
     "Addresses visitors could not find": "Ziyaretçiler bulamadığı adresler",
-    "Tools › 404 report": "404 raporu için araçlar",
+    "SEO › 404 report": "SEO › 404 raporu",
     "Sitemaps": "Sitemapları",
     "Sitemap index": "İndeksin indeksi",
     "Image sitemap": "Resim Sitemap",

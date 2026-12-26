@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Dùng tối đa tám từ khác nhau và 256 byte để tìm bài viết.",
     "Could not search articles.": "Không tìm kiếm được các bài viết",
     "Retry article search": "Thử tìm bài viết lại",
-    "View all matching articles": "Xem tất cả bài viết phù hợp"
+    "View all matching articles": "Xem tất cả bài viết phù hợp",
+    "AI & Agents": "AI & Tác nhân"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module Block render calls: {count}",
@@ -1666,7 +1667,7 @@
     "Most searched": "Đa số tìm kiếm",
     "Without results first": "Không có kết quả trước",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} tìm kiếm được tính mà không có cụm từ của họ: nó trông giống như dữ liệu cá nhân, hoặc ngày đã có 500 thuật ngữ.",
-    "Open Tools › 404 report": "Công cụ mở › Báo cáo 404",
+    "Open SEO › 404 report": "Mở SEO › Báo cáo 404",
     "The 404 monitor is off, so no new missing pages are counted.": "404 monitor đã tắt, vì vậy không có trang mới bị mất được đếm.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Thiếu các trang công khai từ báo cáo 404, mà giữ 30 ngày. Các yêu cầu từ các bot được bao gồm: chúng cho thấy những địa chỉ cũ nào vẫn nhận được lượt truy cập.",
     "{from} to {to}: {count} missing page requests.": "{from} đến {to} : {count} yêu cầu trang bị mất.",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "Open Quality phát hiện",
     "Redirects and 404s": "Chuyển hướng và 404s",
     "Article and prefix redirects": "Bài viết và Prefix Redirect",
-    "Tools › Redirects": "Công cụ > Redirect",
+    "SEO › Redirects": "SEO › Chuyển hướng",
     "Addresses visitors could not find": "Địa chỉ khách không thể tìm thấy",
-    "Tools › 404 report": "Công cụ báo cáo 404",
+    "SEO › 404 report": "SEO › Báo cáo 404",
     "Sitemaps": "Bản đồ trang web",
     "Sitemap index": "Index Đánh giá",
     "Image sitemap": "Hình ảnh sitemap",

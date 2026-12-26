@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "A cikkek keresésekor legfeljebb nyolc különböző szót és 256 bájtot használjon.",
     "Could not search articles.": "Nem tudtam keresni a cikkeket.",
     "Retry article search": "Cikkkeresés újra",
-    "View all matching articles": "Összes találat megtekintése"
+    "View all matching articles": "Összes találat megtekintése",
+    "AI & Agents": "MI és ügynökök"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul blokkoló hívások: {count} .",
@@ -1595,7 +1596,7 @@
     "Most searched": "Legtöbbet keresett",
     "Without results first": "Első eredmény nélkül",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} keresés számolt a határidő nélkül: úgy nézett ki, mint személyes adatok, vagy a nap már 500 kifejezés.",
-    "Open Tools › 404 report": "Nyitott eszközök › 404 jelentés",
+    "Open SEO › 404 report": "Megnyitás: SEO › 404 jelentés",
     "The 404 monitor is off, so no new missing pages are counted.": "A 404-es monitor le van kapcsolva, így nem számítanak új hiányzó oldalak.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Hiányzó nyilvános oldalak a 404-es jelentésből, amely 30 napig tart. A botok kérései is szerepelnek: megmutatják, hogy mely régi címek kapnak még látogatást.",
     "{from} to {to}: {count} missing page requests.": "{from} - {to} : {count} hiányzó oldalkérelmek.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Nyílt minőségű eredmények",
     "Redirects and 404s": "404 és 404 átirányítások",
     "Article and prefix redirects": "Cikk és prefix átirányítás",
-    "Tools › Redirects": "Eszközök › Átirányítások",
+    "SEO › Redirects": "SEO › Átirányítások",
     "Addresses visitors could not find": "A látogatók nem találhatják meg a",
-    "Tools › 404 report": "404 jelentés > 404 jelentés",
+    "SEO › 404 report": "SEO › 404 jelentés",
     "Sitemaps": "Szemléltetés",
     "Sitemap index": "Indexek listája",
     "Image sitemap": "Képek sitemap",

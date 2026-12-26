@@ -200,7 +200,7 @@ test("readers manage their own password, authenticator, sessions and linked sign
     await page.getByText("Enter your current password.").waitFor();
     assert.equal(await field("Current password").inputValue(), "");
     const dirty = page.waitForEvent("dialog");
-    const leaving = menuEntry(page, "Articles").first().evaluate(link => link.click());
+    const leaving = menuEntry(page, "All articles").first().evaluate(link => link.click());
     await (await dirty).dismiss();
     await leaving;
     await field("Current password").fill("old secret password");

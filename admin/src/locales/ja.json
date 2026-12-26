@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "記事の検索には異なる単語を 8 語まで、合計 256 バイト以内で入力してください。",
     "Could not search articles.": "記事を検索できませんでした。",
     "Retry article search": "記事の検索を再試行",
-    "View all matching articles": "一致する記事をすべて表示"
+    "View all matching articles": "一致する記事をすべて表示",
+    "AI & Agents": "AIとエージェント"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "モジュールブロックレンダリング通話:{count}",
@@ -1666,7 +1667,7 @@
     "Most searched": "検索多数",
     "Without results first": "結果がまずない",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count}件の検索が、その用語なしで数えられました:それは個人データのように見えました、またはその日にはすでに500の用語がありました。",
-    "Open Tools › 404 report": "オープンツール 404レポート",
+    "Open SEO › 404 report": "SEO › 404レポートを開く",
     "The 404 monitor is off, so no new missing pages are counted.": "404 モニターがオフになっているので、新しいページがなくなることはありません。",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "404 レポートの公開ページがなくなり、30 日間保持されます。ボットからのリクエストが含まれています:それらは、どの古いアドレスがまだ訪問を受けているかを示します。",
     "{from} to {to}: {count} missing page requests.": "{from} to {to} : {count} missing page requests. ページのリクエストがなくなった。",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "オープン品質の発見",
     "Redirects and 404s": "リダイレクトと404S",
     "Article and prefix redirects": "記事とプレフィックスのリダイレクト",
-    "Tools › Redirects": "ツール > リダイレクト",
+    "SEO › Redirects": "SEO › リダイレクト",
     "Addresses visitors could not find": "訪問者が見つからないアドレス",
-    "Tools › 404 report": "ツール > 404レポート",
+    "SEO › 404 report": "SEO › 404レポート",
     "Sitemaps": "シートマップ",
     "Sitemap index": "インデックス シートマップ",
     "Image sitemap": "画像SITEMAP",

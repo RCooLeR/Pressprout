@@ -1162,7 +1162,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Använd högst åtta olika ord och 256 byte när du söker efter artiklar.",
     "Could not search articles.": "Kan inte söka efter artiklar.",
     "Retry article search": "Försök söka efter artiklar igen",
-    "View all matching articles": "Visa alla matchande artiklar"
+    "View all matching articles": "Visa alla matchande artiklar",
+    "AI & Agents": "AI och agenter"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul block rendering samtal: {count} .",
@@ -1671,7 +1672,7 @@
     "Most searched": "Mest sökta",
     "Without results first": "Inga resultat först",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} sökningar räknades utan deras term: det såg ut som personuppgifter, eller dagen hade redan 500 termer.",
-    "Open Tools › 404 report": "Öppna verktyg › 404 rapport",
+    "Open SEO › 404 report": "Öppna SEO › 404-rapport",
     "The 404 monitor is off, so no new missing pages are counted.": "404-skärmen är avstängd, så inga nya saknade sidor räknas.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Saknar offentliga sidor från 404-rapporten, som håller i 30 dagar. Förfrågningar från bots ingår: de visar vilka gamla adresser som fortfarande får besök.",
     "{from} to {to}: {count} missing page requests.": "{from} till {to} : {count} saknade sidförfrågningar.",
@@ -4152,9 +4153,9 @@
     "Open quality findings": "Öppna kvalitetsresultat",
     "Redirects and 404s": "Omdirigeringar och 404s",
     "Article and prefix redirects": "Artikel och prefix omdirigera",
-    "Tools › Redirects": "Verktyg › Omdirigera",
+    "SEO › Redirects": "SEO › Omdirigeringar",
     "Addresses visitors could not find": "Adresser som besökare inte kunde hitta",
-    "Tools › 404 report": "Verktyg › 404 rapport",
+    "SEO › 404 report": "SEO › 404-rapport",
     "Sitemaps": "Karta över webbplatsen",
     "Sitemap index": "Sittemap index",
     "Image sitemap": "Bild från Sitemap",

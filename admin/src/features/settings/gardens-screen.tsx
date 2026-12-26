@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from "react";
 import {FormActions, FormTable, FormTableRow, Notice, PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {errorText} from "../../api";
 import type {ContentType, SiteLanguages} from "../../api";
-import {useMessages} from "../../desk-language";
+import {useDeskLanguage, useMessages} from "../../desk-language";
 import {useAdminPatternLabels} from "../../desk/admin-pattern-labels";
 import {isReusableSectionType} from "../../sections";
 import {copyGarden, createGarden, deleteGarden, deleteGardenFormerAddress, listGardensWithTheme, updateGarden} from "./gardens-api";
@@ -39,6 +39,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   refreshSession: () => Promise<void>;
 }) {
   const t = useMessages(gardensMessages);
+  const {locale} = useDeskLanguage();
   const labels = useAdminPatternLabels();
   const selectableTypes = useMemo(() => types.filter(type => !isReusableSectionType(type)), [types]);
   const trailing = languages?.trailing_slash !== false;
@@ -416,9 +417,9 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
   );
 
   return (
-    <div className="ps-settings-screen">
+    <main id="main" className="ps-main ps-settings-screen" lang={locale}>
       <ScreenHeader title={t("Gardens")} />
-      <p className="ps-screen-intro">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}</p>
+      <p className="ps-screen-lead">{t("Gardens divide one site into independent sections with their own public address prefix, languages, home page, archives, and page tree.")}</p>
       {notice && <Notice tone="success" dismissLabel={labels.dismiss} onDismiss={() => setNotice("")}>{notice}</Notice>}
       {problem && <Notice tone="error" dismissLabel={labels.dismiss} onDismiss={() => setProblem("")}>{problem}</Notice>}
 
@@ -433,7 +434,8 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
         {!loading && !loadFailed && (
           <>
             {gardens.length <= 1 && <p className="ps-muted">{t("No additional gardens yet. Everything lives in the Main garden at /.")}</p>}
-            <table className="ps-table">
+            <div className="ps-table-scroll">
+              <table className="widefat striped">
               <thead>
                 <tr>
                   <th>{t("Name")}</th>
@@ -495,17 +497,17 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                               <FormTableRow group label={t("Content types")}>
                                 {() => (
                                   <div>
-                                    <label>
-                                      <input type="checkbox" checked={editAllTypes} onChange={e => setEditAllTypes(e.target.checked)} />{" "}
-                                      {t("All content types")}
+                                    <label className="ps-check">
+                                      <input type="checkbox" checked={editAllTypes} onChange={e => setEditAllTypes(e.target.checked)} />
+                                      <span>{t("All content types")}</span>
                                     </label>
                                     {!editAllTypes && (
                                       <div className="ps-gardens-types">
                                         {selectableTypes.map(type => (
-                                          <label key={type.type_id}>
+                                          <label key={type.type_id} className="ps-check">
                                             <input type="checkbox" checked={editTypeIDs.includes(type.type_id)}
-                                              onChange={e => setEditTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />{" "}
-                                            {type.label}
+                                              onChange={e => setEditTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />
+                                            <span>{type.label}</span>
                                           </label>
                                         ))}
                                       </div>
@@ -516,8 +518,8 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                               {lookFields(editLayout, setEditLayout, editTokenSet, setEditTokenSet, editNavigation, setEditNavigation, editMenuKey, setEditMenuKey)}
                             </FormTable>
                             <FormActions>
-                              <button type="button" className="rc-btn rc-btn-primary" disabled={busy || !editName.trim()} onClick={() => void saveEdit(g)}>{t("Save changes")}</button>
-                              <button type="button" className="rc-btn" disabled={busy} onClick={() => setEditingID(null)}>{t("Cancel")}</button>
+                              <button type="button" className="rc-button rc-button-primary" disabled={busy || !editName.trim()} onClick={() => void saveEdit(g)}>{t("Save changes")}</button>
+                              <button type="button" className="rc-button" disabled={busy} onClick={() => setEditingID(null)}>{t("Cancel")}</button>
                             </FormActions>
                           </div>
                         )}
@@ -549,16 +551,16 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                               </FormTableRow>
                               <FormTableRow group label={t("Copy garden")} description={t("Unpublished copies start as drafts. Internal links, menus, page tree, taxonomies, and garden-only media are cloned into the new garden.")}>
                                 {() => (
-                                  <label>
-                                    <input type="checkbox" checked={copyPublish} onChange={e => setCopyPublish(e.target.checked)} />{" "}
-                                    {t("Publish copied articles that were published in the source garden")}
+                                  <label className="ps-check">
+                                    <input type="checkbox" checked={copyPublish} onChange={e => setCopyPublish(e.target.checked)} />
+                                    <span>{t("Publish copied articles that were published in the source garden")}</span>
                                   </label>
                                 )}
                               </FormTableRow>
                             </FormTable>
                             <FormActions>
-                              <button type="button" className="rc-btn rc-btn-primary" disabled={busy || !copyName.trim() || !copyKey.trim() || !copyAddress.trim()} onClick={() => void submitCopy(g)}>{t("Copy garden")}</button>
-                              <button type="button" className="rc-btn" disabled={busy} onClick={() => setCopyingID(null)}>{t("Cancel")}</button>
+                              <button type="button" className="rc-button rc-button-primary" disabled={busy || !copyName.trim() || !copyKey.trim() || !copyAddress.trim()} onClick={() => void submitCopy(g)}>{t("Copy garden")}</button>
+                              <button type="button" className="rc-button" disabled={busy} onClick={() => setCopyingID(null)}>{t("Cancel")}</button>
                             </FormActions>
                           </div>
                         )}
@@ -594,6 +596,7 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
                 })}
               </tbody>
             </table>
+            </div>
           </>
         )}
       </PostBox>
@@ -634,17 +637,17 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
             <FormTableRow group label={t("Content types")}>
               {() => (
                 <div>
-                  <label>
-                    <input type="checkbox" checked={allTypes} onChange={e => setAllTypes(e.target.checked)} />{" "}
-                    {t("All content types")}
+                  <label className="ps-check">
+                    <input type="checkbox" checked={allTypes} onChange={e => setAllTypes(e.target.checked)} />
+                    <span>{t("All content types")}</span>
                   </label>
                   {!allTypes && (
                     <div className="ps-gardens-types">
                       {selectableTypes.map(type => (
-                        <label key={type.type_id}>
+                        <label key={type.type_id} className="ps-check">
                           <input type="checkbox" checked={selectedTypeIDs.includes(type.type_id)}
-                            onChange={e => setSelectedTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />{" "}
-                          {type.label}
+                            onChange={e => setSelectedTypeIDs(prev => e.target.checked ? [...prev, type.type_id] : prev.filter(id => id !== type.type_id))} />
+                          <span>{type.label}</span>
                         </label>
                       ))}
                     </div>
@@ -655,12 +658,12 @@ export function GardensScreen({types, languages, onBusy, refreshSession}: {
             {lookFields(layout, setLayout, tokenSet, setTokenSet, navigation, setNavigation, menuKey, setMenuKey)}
           </FormTable>
           <FormActions>
-            <button type="submit" className="rc-btn rc-btn-primary" disabled={busy || !name.trim() || !key.trim() || !address.trim()}>
+            <button type="submit" className="rc-button rc-button-primary" disabled={busy || !name.trim() || !key.trim() || !address.trim()}>
               {t("Create garden")}
             </button>
           </FormActions>
         </form>
       </PostBox>
-    </div>
+    </main>
   );
 }

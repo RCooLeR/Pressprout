@@ -1091,7 +1091,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Za pretraživanje članaka upotrijebite najviše osam različitih riječi i 256 bajtova.",
     "Could not search articles.": "Ne mogu tražiti članke.",
     "Retry article search": "Ponovi pretraživanje članaka",
-    "View all matching articles": "Prikaži sve pronađene članke"
+    "View all matching articles": "Prikaži sve pronađene članke",
+    "AI & Agents": "AI i agenti"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulski blok prikazuje pozive: {count} .",
@@ -1600,7 +1601,7 @@
     "Most searched": "Najviše traženih",
     "Without results first": "Bez rezultata prije",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} pretraživanja je izračunano bez njihovog termina: izgledalo je kao osobni podaci, ili dan već imao 500 termina.",
-    "Open Tools › 404 report": "Održan 404 izvještaj",
+    "Open SEO › 404 report": "Otvori SEO › 404 izvješće",
     "The 404 monitor is off, so no new missing pages are counted.": "404 monitor je isključen, tako da se ne broje nove nedostajuće stranice.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Nedostaju javne stranice iz 404 izvješća, koji traje 30 dana. Uključeni su zahtjevi od robota: pokazuju koje stare adrese još uvijek dobivaju posjete.",
     "{from} to {to}: {count} missing page requests.": "{from} do {to} : {count} nedostaju zahtjevi za stranicu.",
@@ -4086,9 +4087,9 @@
     "Open quality findings": "Otvoreni kvalitativni rezultati",
     "Redirects and 404s": "Preusmjeravanje i 404s",
     "Article and prefix redirects": "Preusmjeravanje članaka i prefiksa",
-    "Tools › Redirects": "Oprema za preusmjeravanje",
+    "SEO › Redirects": "SEO › Preusmjeravanja",
     "Addresses visitors could not find": "Posjetitelji ne mogu pronaći",
-    "Tools › 404 report": "404 izvješće",
+    "SEO › 404 report": "SEO › 404 izvješće",
     "Sitemaps": "Sitemapovi",
     "Sitemap index": "Indeksni sitemap",
     "Image sitemap": "Slike Sitemap",

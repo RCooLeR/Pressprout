@@ -16,7 +16,7 @@
   // Needs attention.
   .ps-overview-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: .75rem;
     margin: 1rem 0 1.25rem;
   }

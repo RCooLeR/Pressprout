@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import {PostBox, ScreenHeader} from "@rcooler/react-admin";
 import {api, APIError, errorText} from "./api";
 import {useDeskLanguage, useMessages} from "./desk-language";
 import {defineMessages} from "./desk-language-packs";
@@ -140,19 +141,24 @@ export function PendingDiscussion({query}: {query: URLSearchParams}) {
   const articleID = query.get("article") ?? "";
   const status = query.get("status") ?? "";
   const t = useMessages(discussionMessages);
+  const {locale} = useDeskLanguage();
   if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(articleID)) {
-    return <section>
-      <h1>{t("Discussion")}</h1>
-      <a href="/admin/pending-comments">{t("Pending comments")}</a>
-      <p><code>{articleID}</code></p>
-      <DiscussionModeration key={articleID + status} articleID={articleID}
-        initialStatus={Object.hasOwn(statusLabels, status) ? status as Status : ""}/>
-    </section>;
+    return <main id="main" className="ps-main ps-settings-screen" lang={locale}>
+      <ScreenHeader title={t("Discussion")} actions={<a className="rc-button" href="/admin/pending-comments">{t("Pending comments")}</a>}>
+        <p className="ps-settings-note"><code>{articleID}</code></p>
+      </ScreenHeader>
+      <PostBox title={t("Visitor comments")}>
+        <DiscussionModeration key={articleID + status} articleID={articleID}
+          initialStatus={Object.hasOwn(statusLabels, status) ? status as Status : ""}/>
+      </PostBox>
+    </main>;
   }
-  return <section>
-    <h1>{t("Pending comments")}</h1>
-    <DiscussionModeration />
-  </section>;
+  return <main id="main" className="ps-main ps-settings-screen" lang={locale}>
+    <ScreenHeader title={t("Pending comments")} />
+    <PostBox title={t("Visitor comments")}>
+      <DiscussionModeration />
+    </PostBox>
+  </main>;
 }
 
 function DiscussionModeration({articleID, initialStatus = ""}: {articleID?: string; initialStatus?: Status | ""}) {

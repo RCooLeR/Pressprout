@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Käytä artikkelihaussa enintään kahdeksaa eri sanaa ja 256 tavua.",
     "Could not search articles.": "En pystynyt etsimään artikkeleita.",
     "Retry article search": "Yritä artikkelihakua uudelleen",
-    "View all matching articles": "Näytä kaikki hakua vastaavat artikkelit"
+    "View all matching articles": "Näytä kaikki hakua vastaavat artikkelit",
+    "AI & Agents": "Tekoäly ja agentit"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Moduuli blokkien puhelut: {count} .",
@@ -1595,7 +1596,7 @@
     "Most searched": "Eniten etsitään",
     "Without results first": "Ei tuloksia ensin",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} hakua laskettiin ilman niiden määräaikaa: se näytti henkilötiedoilta, tai päivällä oli jo 500 termiä.",
-    "Open Tools › 404 report": "Avainsanat: 404 raportti",
+    "Open SEO › 404 report": "Avaa SEO › 404-raportti",
     "The 404 monitor is off, so no new missing pages are counted.": "404-näyttö on pois päältä, joten uusia puuttuvia sivuja ei lasketa.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Puuttuvat julkiset sivut 404-raportista, joka kestää 30 päivää. Bottien pyynnöt sisältyvät: ne osoittavat, mitkä vanhat osoitteet saavat vielä käyntejä.",
     "{from} to {to}: {count} missing page requests.": "{from} - {to} : {count} puuttuvaa sivua pyydetään.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Avoimen laadun havainnot",
     "Redirects and 404s": "Suuntaukset ja 404s",
     "Article and prefix redirects": "Artikkelin ja prefiilin uudelleenohjaus",
-    "Tools › Redirects": "Työkalut › Uudelleenohjaus",
+    "SEO › Redirects": "SEO › Uudelleenohjaukset",
     "Addresses visitors could not find": "Vierailijat eivät löytäneet osoitteita",
-    "Tools › 404 report": "Työkalut › 404 raportti",
+    "SEO › 404 report": "SEO › 404-raportti",
     "Sitemaps": "Sitemapit",
     "Sitemap index": "Indeksin tulos",
     "Image sitemap": "Kuvakäsikirjoitus",

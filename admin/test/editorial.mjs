@@ -66,7 +66,7 @@ async function articleLibrary(page) {
   if (!await library.isVisible()) {
     const back = page.getByRole("button", {name:"All articles", exact:true});
     if (await back.isVisible()) await back.click();
-    else await openMenuEntry(page, "Articles");
+    else await openMenuEntry(page, "All articles");
   }
   await library.waitFor({state:"visible"});
   return library;
@@ -414,7 +414,7 @@ async function authorSchemaDefaults(page, workspace, admin, slug) {
     await saved(page);
   } finally { await second.close(); }
 
-  await openMenuEntry(page, "Articles");
+  await openMenuEntry(page, "All articles");
   await chooseArticle(page, `ACF field report ${slug}`);
   const feature = group(group(page, "sections · Row 1"), "feature");
   const details = number => group(group(feature, `entries · Row ${number}`), "details");
@@ -474,7 +474,7 @@ async function authorRelatedArticles(page, browser, admin, password, slug) {
   await editor.selectOption({label:"Article picker"});
   await button(page, "Save schema").click();
   await visible(page.getByText("Schema updated.", {exact:true}));
-  await openMenuEntry(page, "Articles");
+  await openMenuEntry(page, "All articles");
   await button(page, "New article").click();
   await field(page, "Content type").selectOption({label});
   await field(page, "Locale").fill("uk");
@@ -795,7 +795,7 @@ async function authorPagedSchema(page, slug) {
   assert.equal(stored[50].key, "moved_field");
   assert.equal(stored[50].editor_default, "x");
   assert.equal(stored[52].parent_id, fields[0].id);
-  await openMenuEntry(page, "Articles");
+  await openMenuEntry(page, "All articles");
 }
 
 async function authorArticleLayout(page, workspace, publicSite, previewSite, slug) {
@@ -1293,7 +1293,7 @@ async function inspectRepeatedSQL(page) {
     releaseDelayedResponse?.();
     await page.unroute(endpoint, diagnosticFixture);
   }
-  await openMenuEntry(page, "Articles");
+  await openMenuEntry(page, "All articles");
 }
 
 test("diagnostics load selected traces and recover from unavailable details [mocked]", {timeout: 30000}, async () => {
@@ -1381,7 +1381,7 @@ test("desk pages fit phone, tablet and desktop viewports", {timeout:120_000}, as
     }
     await page.setViewportSize({width:360, height:900});
     await button(page, "Menu").click();
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     const library = page.getByRole("region", {name:"Articles", exact:true});
     await field(library, "Search articles").fill(articleTitle);
     await button(library, "Search").click();
@@ -1600,7 +1600,7 @@ test("Reading settings routes readers by language and falls back from an unavail
     await field(desk,"Language tag").fill("uk");
     await button(desk,"Add language").click();
     desk.once("dialog",dialog=>dialog.dismiss());
-    await openMenuEntry(desk, "Articles");
+    await openMenuEntry(desk, "All articles");
     await visible(desk.getByRole("heading",{name:"Reading settings",exact:true}));
     const home = locale=>desk.getByRole("group",{name:`Homepage for ${locale}`,exact:true});
     const pick = async (locale,entry) => {
@@ -2616,7 +2616,7 @@ test("publication event lookup works with sampling disabled and supersedes stale
     await visible(table);
     assert.equal(await input.inputValue(), eventID);
     assert.equal(firstPageRequests, 3);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await page.waitForURL(`${desk}/admin/articles`);
     assert.deepEqual(await page.evaluate(() => [history.length, history.state]), [historyLength + 2, {source:"desk"}]);
     await page.reload();
@@ -2652,7 +2652,7 @@ test("translation quality policy retains deadlines and the inspected source revi
     const changed = await page.request.put(api(`/content/${source.content_id}`), {headers:{...headers,"If-Match":`"${source.version}"`},
       data:{title:"Updated source " + suffix, slug:input.slug, body:[], values:[]}});
     assert.equal(changed.status(), 200);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await chooseArticle(page, childTitle);
     await page.locator("summary").filter({hasText:/^Review date and translation source$/}).click();
     await visible(page.getByText("The source edition has changed since this translation was reviewed.", {exact:true}));
@@ -3099,7 +3099,7 @@ test("reference usage shows article and media occurrences without disclosing res
     const articleURL = new URL(`content/${target.content_id}/usage`, base).href;
     const imageURL = new URL(`media/versions/${media.version_id}/usage`, base).href;
 
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await chooseArticle(page, targetTitle);
     await openDisclosure(page, "Where used");
     const articleUsage = page.getByRole("region", {name:"Reference usage"});
@@ -3242,7 +3242,7 @@ test("selective reference changes preserve unselected pins and immutable media h
     const pinnedImage = await create(type.type_id, `pinned-image-${suffix}`, `Pinned image edition ${suffix}`,
       [block("core.section", {section_id:imageSection.content_id,revision:1})]);
     await closeMediaDetails(page);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     const again = await openMediaVersions(page, replacement.name);
     await button(again.getByRole("listitem").filter({hasText:original.name}), "View usage").click();
     const inherited = page.getByRole("region", {name:"Media reference usage"}).getByRole("listitem").filter({hasText:pinnedImage.title});
@@ -4397,7 +4397,7 @@ test("ordered article reference lists preserve parent scope and occurrence IDs",
     assert.equal(configured.reference_list, true);
     assert.equal(configured.public, true);
     assert.equal(configured.max_rows, 3);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await button(page, "New article").click();
     await field(page, "Content type").selectOption({label});
     await field(page, "Locale").fill("uk");
@@ -4646,7 +4646,7 @@ test("ordered image galleries preserve draft versions and require public opt-in"
       return {status:response.status, type:response.headers.get("content-type")};
     }, path(version));
     assert.equal((await readImage(original)).status, 404);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     const openDraft = within => chooseArticle(within, title);
     await openDraft(page);
     await field(page, "Path").fill(`/en/${slug}`);
@@ -4844,7 +4844,7 @@ test("featured images follow revision and public rendition approval", {timeout: 
       // Other sessions can create revisions while this workspace is on Media, where the
       // attachment details dialog is modal.
       await closeMediaDetails(page);
-      await openMenuEntry(page, "Articles");
+      await openMenuEntry(page, "All articles");
       await chooseArticle(page, revisedTitle);
     };
     await openPublishedArticle();
@@ -5021,7 +5021,7 @@ test("inline images use scoped preview and independent public approval", {timeou
       }
     }
 
-    await openMenuEntry(operator, "Articles");
+    await openMenuEntry(operator, "All articles");
     await chooseArticle(operator, title);
     await field(operator, "Path").fill(route);
     await button(operator, "Publish").click();
@@ -5418,7 +5418,7 @@ test("module block render timings reach the request diagnostics desk", {timeout:
     await visible(cachedTrace.getByRole("link", {name:"Open trace JSON"}));
     assert.equal(await cachedTrace.getByRole("table", {name:"Module block renders"}).count(), 0);
     assert.deepEqual(deskRequests, ["/api/v1/diagnostics?view=summary", tracePath, `/api/v1/diagnostics/${hit.id}`]);
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await chooseArticle(page, `Timed resource ${suffix}`);
     const traceRoute = `/api/v1/content/${target.draft.content_id}/diagnostics`;
     const explicitResponse = page.waitForResponse(response => new URL(response.url()).pathname === traceRoute);
@@ -6893,7 +6893,7 @@ test("taxonomy translations retain identity in localized menus", {timeout: 90000
     assert.equal(await aliases.getByRole("link", {name:archive("en",original), exact:true}).count(), 0);
     await visible(languages.getByRole("link", {name:archive("en",newEnglish), exact:true}));
 
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await button(page, "New article").click();
     await field(page, "Content type").selectOption({label:"Book"});
     await field(page, "Locale").fill("uk");

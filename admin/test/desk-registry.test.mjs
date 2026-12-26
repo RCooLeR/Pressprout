@@ -16,6 +16,7 @@ async function load() {
         export {deskFeatures} from './desk/features';
         export {capabilityShown, moduleOn} from './desk/modules';
         export {deskMenuSections} from './desk/menu-sections';
+        export {menuStickyTop} from './desk/menu-flyouts';
         export {defineMessages} from './desk-language-packs';
         export {translateMessage} from './desk-language';`,
       resolveDir:fileURLToPath(new URL("../src/", import.meta.url)), loader:"ts",
@@ -204,4 +205,19 @@ test("every desk feature declares unique screens and menu entries that resolve",
   }
   assert.equal(resolveDeskScreen(deskFeatures, {path:"", query:new URLSearchParams()}, operator).screen.id, "articles");
   assert.equal(resolveDeskScreen(deskFeatures, {path:"", query:new URLSearchParams("publication_event=e1")}, operator).screen.id, "diagnostics");
+});
+
+test("desk navigation groups engagement, SEO, AI and tall-menu sticky scroll", async () => {
+  const {buildDeskMenu, deskFeatures, deskMenuSections, menuStickyTop} = await load();
+  const full = {...operator, capabilities:[...operator.capabilities, "agents"], remote_mcp:true};
+  const menu = buildDeskMenu(deskFeatures, deskMenuSections, full, {href:"/admin/"}, {canCreate:true, types:[]});
+  const byId = new Map(menu.map(section => [section.id, section.items.map(item => item.screen)]));
+  assert.deepEqual(byId.get("forms"), ["contributions", "form-builder"]);
+  assert.deepEqual(byId.get("announcements"), ["announcements", "analytics-announcements"]);
+  assert.deepEqual(byId.get("ai"), ["agent-requests", "agents", "remote-mcp", "writing-guides", "agent-settings"]);
+  assert.ok(byId.get("seo")?.includes("redirects") && byId.get("seo")?.includes("not-found"), "Redirects and 404 report live under SEO");
+  assert.ok(byId.get("settings")?.includes("consent-settings"), "Services & Consent lives under Settings");
+  assert.ok(!byId.get("tools")?.includes("form-builder") && !byId.get("tools")?.includes("redirects") && !byId.get("tools")?.includes("not-found"));
+  assert.equal(menuStickyTop(600, 44, 800), undefined, "menus that fit stay pinned below the top bar");
+  assert.equal(menuStickyTop(920, 44, 800), -120, "tall menus anchor their bottom to the viewport edge");
 });
