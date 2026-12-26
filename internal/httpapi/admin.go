@@ -510,6 +510,7 @@ func newAPI(c Config, mux editorialMux) (*API, error) {
 	api.mux.HandleFunc("GET /api/v1/options", api.auth(api.listOptionPages))
 	api.mux.HandleFunc("GET /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
 	api.mux.HandleFunc("PUT /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
+	api.mux.HandleFunc("DELETE /api/v1/options/{key}/{locale}", api.auth(api.optionEdition))
 	api.mux.HandleFunc("GET /api/v1/navigation/{locale}", api.auth(api.listNavigation))
 	api.mux.HandleFunc("GET /api/v1/site/reading", api.auth(api.reading))
 	api.mux.HandleFunc("PUT /api/v1/site/reading", api.auth(api.reading))

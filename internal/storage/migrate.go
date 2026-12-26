@@ -644,6 +644,12 @@ func (d mysqlMigrationDriver) Run(reader io.Reader) error {
 			return err
 		})
 	}
+	if spec, ok := strings.CutPrefix(strings.TrimSpace(marker), "-- drop_fk "); ok {
+		parts := strings.Fields(spec)
+		if len(parts) == 2 {
+			return d.dropForeignKeyByReference(parts[0], parts[1])
+		}
+	}
 	for _, statement := range splitMigrationStatements(script) {
 		if err := d.Driver.Run(strings.NewReader(statement)); err != nil {
 			return err
@@ -684,6 +690,40 @@ func (d mysqlMigrationDriver) runGuardedDDL(guard mysqlDowngradeGuard, ddl strin
 		}
 		return nil
 	})
+}
+
+func (d mysqlMigrationDriver) dropForeignKeyByReference(table, refTable string) error {
+	rows, err := d.db.QueryContext(d.ctx, `SELECT DISTINCT CONSTRAINT_NAME
+		FROM information_schema.KEY_COLUMN_USAGE
+		WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND REFERENCED_TABLE_NAME=?`, table, refTable)
+	if err != nil {
+		return err
+	}
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			rows.Close()
+			return err
+		}
+		names = append(names, name)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(names) == 0 {
+		return fmt.Errorf("foreign key from %s to %s not found", table, refTable)
+	}
+	for _, name := range names {
+		stmt := fmt.Sprintf("ALTER TABLE %s DROP FOREIGN KEY %s;", quoteMigrationIdentifier(table), quoteMigrationIdentifier(name))
+		if _, err := d.db.ExecContext(d.ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // runLockedDDL runs before, then the DDL, on one connection holding the table locks.

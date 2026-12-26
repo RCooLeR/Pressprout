@@ -73,6 +73,33 @@ func (n hostNavigation) siteMeta(ctx context.Context) ([]seo.MetaTag, error) {
 	return seo.SiteMetaTags(current.Settings), nil
 }
 
+// gardenLookReader supplies a garden's inherited look to public archive renders.
+type gardenLookReader interface {
+	GardenEffectiveLook(context.Context, uuid.UUID, uuid.UUID) (layout, tokenSet, navigation, menuKey string, err error)
+}
+
+func (n hostNavigation) gardenLook(ctx context.Context, locale string) (*content.SiteSectionView, error) {
+	reader, ok := n.reader.(gardenLookReader)
+	if !ok {
+		return nil, nil
+	}
+	layout, tokenSet, nav, menuKey, err := reader.GardenEffectiveLook(ctx, n.site, n.host)
+	if err != nil {
+		return nil, err
+	}
+	if layout == "" && tokenSet == "" && nav == "" {
+		return nil, nil
+	}
+	view := &content.SiteSectionView{Layout: layout, TokenSet: tokenSet}
+	if nav == storage.SiteSectionNavigationMenu && menuKey != "" && locale != "" {
+		view.Menu, err = n.links(ctx, locale, menuKey)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return view, nil
+}
+
 // siteDatesReader supplies the site's General settings to date helpers.
 type siteDatesReader interface {
 	SiteDates(context.Context, uuid.UUID) (content.SiteDates, error)
@@ -585,7 +612,7 @@ func (h *publicHandler) articleBreadcrumbs(ctx context.Context, page storage.Pub
 	// A trail built from the page tree or a site section starts at the language's homepage. Other
 	// articles keep the archive start, and their render needs no Reading settings read.
 	var homePath string
-	if page.PageTree != nil || page.SiteSection != nil {
+	if page.PageTree != nil || (page.SiteSection != nil && page.SiteSection.Key != "") {
 		var homeURL string
 		var err error
 		if homeURL, homePath, err = h.breadcrumbHome(ctx, page.Locale); err != nil {

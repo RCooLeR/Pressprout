@@ -73,6 +73,7 @@ type ArchivePage struct {
 	ShowTagline                                                                             bool
 	Items                                                                                   []ArchiveItem
 	Navigation                                                                              []article.NavigationLink
+	SiteSection                                                                             *article.SiteSectionView
 	// Dates formats item dates with the site's General settings.
 	Dates article.SiteDates
 	// SiteMeta holds the site-level meta tags of the head (seo.SiteMetaTags).
@@ -199,11 +200,15 @@ func (r *Renderer) RenderArchive(w io.Writer, page ArchivePage) error {
 	if r.NavigationMenu(entry.Name()) == "" {
 		page.Navigation = nil
 	}
-	return renderArchive(w, entry, page)
+	return r.renderArchive(w, entry, page)
 }
 
-func renderArchive(w io.Writer, entry *template.Template, page ArchivePage) error {
+func (r *Renderer) renderArchive(w io.Writer, entry *template.Template, page ArchivePage) error {
 	view := page.presentation()
+	if r != nil {
+		view.SiteSection = r.presentSection(page.SiteSection)
+		view.TokensURL = r.tokensURL(page.SiteSection)
+	}
 	var head strings.Builder
 	if err := execute(&head, archiveHead, view); err != nil {
 		return err
@@ -218,6 +223,11 @@ func renderArchive(w io.Writer, entry *template.Template, page ArchivePage) erro
 	}
 	view.Head = template.HTML(head.String())
 	return execute(w, entry, view)
+}
+
+func renderArchive(w io.Writer, entry *template.Template, page ArchivePage) error {
+	var r *Renderer
+	return r.renderArchive(w, entry, page)
 }
 
 func smokeArchive(entry *template.Template, locale string, navigation bool) error {

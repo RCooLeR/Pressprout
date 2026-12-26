@@ -1829,6 +1829,34 @@
           "type":"object","additionalProperties":false,"required":["values"],"properties":{"values":{"type":"array","items":{"$ref":"#/components/schemas/Value"}}}
         }}}},
         "responses":{"200":{"$ref":"#/components/responses/OptionEdition"},"409":{"description":"The definition or published settings changed during editing."},"412":{"description":"The validator is malformed."},"428":{"description":"If-Match is required."},"default":{"$ref":"#/components/responses/Problem"}}
+      },
+      "delete":{
+        "operationId":"resetOptionEdition",
+        "x-pressprout-operation": {
+          "version": 1,
+          "domain": "settings",
+          "credential": "cookie_session",
+          "scope": "site",
+          "interaction": "business",
+          "effects": [
+            "state_write"
+          ],
+          "preconditions": [
+            "admin_origin",
+            "if_match"
+          ],
+          "replay": "conditional_version",
+          "registration": "base",
+          "dispatch": "direct",
+          "machine_http": "unsupported",
+          "admin_mcp": "unsupported"
+        },"summary":"Reset a sub-garden option edition override to inherit from its parent garden",
+        "parameters":[
+          {"in":"header","name":"If-Match","required":true,"description":"Strong ETag from this garden's saved option edition.","schema":{"type":"string"}},
+          {"in":"query","name":"garden","required":false,"schema":{"type":"string"}},
+          {"in":"query","name":"garden_id","required":false,"schema":{"type":"string","format":"uuid"}}
+        ],
+        "responses":{"200":{"$ref":"#/components/responses/OptionEdition"},"409":{"description":"The definition or published settings changed during editing."},"412":{"description":"The validator is malformed."},"428":{"description":"If-Match is required."},"default":{"$ref":"#/components/responses/Problem"}}
       }
     },
     "/site/reading": {
@@ -19046,7 +19074,10 @@
       "OptionEdition":{
         "type":"object","required":["page","locale","version","values"],"properties":{
           "page":{"allOf":[{"$ref":"#/components/schemas/OptionPageSummary"},{"type":"object","required":["fields"],"properties":{"fields":{"type":"array","items":{"$ref":"#/components/schemas/Field"}}}}]},
-          "locale":{"type":"string","maxLength":35},"version":{"type":"integer","format":"int64","minimum":0,"description":"Zero for a locale without saved values."},
+          "garden_id":{"type":"string","format":"uuid","description":"Present when scoped to a sub-garden."},
+          "locale":{"type":"string","maxLength":35},"version":{"type":"integer","format":"int64","minimum":0,"description":"Zero for a locale without saved values in this garden."},
+          "inherited":{"type":"boolean","description":"True when values are inherited from a parent or main garden."},
+          "inherited_from_garden_id":{"type":"string","format":"uuid","description":"Garden supplying the inherited values."},
           "values":{"type":"array","items":{"$ref":"#/components/schemas/Value"}}
         }
       },
@@ -20063,7 +20094,9 @@
               "label":{"type":"string","maxLength":120,"description":"The active theme's name for the location from its navigation_locations, inherited from parents; absent when the theme names none."},
               "menu_key":{"type":"string","description":"The assigned menu; empty shows the menu whose key is the location."},
               "templates":{"type":"array","items":{"type":"string"},"description":"Entry templates of the active theme that show the location; empty for primary when only the built-in templates show it."},
-              "declared":{"type":"boolean","description":"False for an assignment the active theme does not show."}
+              "declared":{"type":"boolean","description":"False for an assignment the active theme does not show."},
+              "inherited":{"type":"boolean","description":"True when the location assignment is inherited from a parent or main garden."},
+              "inherited_from_garden_id":{"type":"string","format":"uuid","description":"Garden supplying the inherited assignment."}
             }
           }}
         }
@@ -20071,6 +20104,7 @@
       "NavigationMenu": {
         "type":"object","required":["locale","key","name","version","entries"],
         "properties":{
+          "garden_id":{"type":"string","format":"uuid"},
           "locale":{"type":"string","maxLength":35},
           "key":{"$ref":"#/components/schemas/NavigationMenuKey"},
           "name":{"$ref":"#/components/schemas/NavigationMenuName"},
