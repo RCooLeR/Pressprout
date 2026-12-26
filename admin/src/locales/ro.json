@@ -1167,7 +1167,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Folosește maximum opt cuvinte distincte și 256 de octeți pentru căutarea articolelor.",
     "Could not search articles.": "Nu puteam căuta articole.",
     "Retry article search": "Reîncearcă să cauți articole",
-    "View all matching articles": "Vezi toate articolele găsite"
+    "View all matching articles": "Vezi toate articolele găsite",
+    "AI & Agents": "AI și agenți"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulul de blocare a apelurilor: {count} .",
@@ -1676,7 +1677,7 @@
     "Most searched": "Cele mai căutate",
     "Without results first": "Fără rezultate în primul rând",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} de căutări au fost numărate fără termenul lor: părea ca date personale, sau ziua avea deja 500 de termeni.",
-    "Open Tools › 404 report": "Instrumente deschise › Raport 404",
+    "Open SEO › 404 report": "Deschide SEO › Raport 404",
     "The 404 monitor is off, so no new missing pages are counted.": "Monitorul 404 este oprit, astfel încât nu se numără paginile noi lipsă.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Lipsesc paginile publice din raportul 404, care durează 30 de zile. Cererile de la bots sunt incluse: ele arată care adrese vechi încă primesc vizite.",
     "{from} to {to}: {count} missing page requests.": "{from} până la {to} : {count} pagini lipsă de solicitare.",
@@ -4162,9 +4163,9 @@
     "Open quality findings": "Calitatea descoperirilor deschise",
     "Redirects and 404s": "Redirecții și 404s",
     "Article and prefix redirects": "Articol și prefix redirecționare",
-    "Tools › Redirects": "Instrumente › Redirecții",
+    "SEO › Redirects": "SEO › Redirecționări",
     "Addresses visitors could not find": "Adresele pe care vizitatorii nu le-au putut găsi",
-    "Tools › 404 report": "Instrumente › Raportul 404",
+    "SEO › 404 report": "SEO › Raport 404",
     "Sitemaps": "Sitemapuri",
     "Sitemap index": "Indexul de sitemap",
     "Image sitemap": "Imagini sitemap",

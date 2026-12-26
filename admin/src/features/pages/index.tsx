@@ -14,13 +14,13 @@ const readsTree = (session: Session) => readsDrafts(session);
 /** Site sections are the "sections" module (the screen names it); the tree is always on. */
 const readsSections = (session: Session) => readsTree(session);
 
-/** The entries sit in the Pages type's menu section, or under Articles when Pages is hidden. */
+/** The entries sit in the Pages type's menu section, or under Editorial when Pages is hidden. */
 function pagesMenu(_session: Session, {types = []}: DeskMenuContext): {sections: []; entries: DeskMenuEntry[]} {
   const page = menuTypes(types).find(type => type.key === "page" && (type.namespace ?? "core") === "core");
-  const section: DeskSectionId = page ? `type:${page.type_id}` : "articles";
+  const section: DeskSectionId = page ? `type:${page.type_id}` : "editorial";
   return {sections: [], entries: [
-    {section, screen: "page-tree", order: 30},
-    {section, screen: "site-sections", order: 40},
+    {section, screen: "page-tree", order: page ? 30 : 35},
+    {section, screen: "site-sections", order: page ? 40 : 36},
   ]};
 }
 

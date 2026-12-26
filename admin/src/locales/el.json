@@ -1162,7 +1162,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Για αναζήτηση άρθρων χρησιμοποιήστε έως οκτώ διαφορετικές λέξεις και 256 byte.",
     "Could not search articles.": "Δεν μπορώ να ψάξω για άρθρα.",
     "Retry article search": "Επανάληψη αναζήτησης άρθρων",
-    "View all matching articles": "Προβολή όλων των σχετικών άρθρων"
+    "View all matching articles": "Προβολή όλων των σχετικών άρθρων",
+    "AI & Agents": "ΤΝ και πράκτορες"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Μονάδα αναπαραγωγής μπλοκ κλήσεων: {count} .",
@@ -1671,7 +1672,7 @@
     "Most searched": "Οι περισσότεροι αναζητούνται",
     "Without results first": "Χωρίς πρώτα αποτελέσματα",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} αναζητήσεις μετρούνταν χωρίς την έννοια τους: έμοιαζε με προσωπικά δεδομένα, ή η ημέρα είχε ήδη 500 όρους.",
-    "Open Tools › 404 report": "Ανοιχτά Εργαλεία › 404 αναφορά",
+    "Open SEO › 404 report": "Άνοιγμα SEO › Αναφορά 404",
     "The 404 monitor is off, so no new missing pages are counted.": "Η οθόνη 404 είναι απενεργοποιημένη, οπότε δεν μετράται καμία νέα λείπουσα σελίδα.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Λείπουν δημόσιες σελίδες από την αναφορά 404, η οποία διαρκεί 30 ημέρες. Περιλαμβάνονται αιτήματα από bots: δείχνουν ποιες παλιές διευθύνσεις εξακολουθούν να λαμβάνουν επισκέψεις.",
     "{from} to {to}: {count} missing page requests.": "{from} έως {to} : {count} λείπουν αιτήματα σελίδας.",
@@ -4152,9 +4153,9 @@
     "Open quality findings": "Ανοικτές ποιοτικές ανακαλύψεις",
     "Redirects and 404s": "Ανακατευθύνσεις και 404s",
     "Article and prefix redirects": "ΑΡΘΡΟ ΚΑΙ ΠΡΟΛΟΓΙΚΟ ΑΝΑΠΟΣΤΟΛΗ",
-    "Tools › Redirects": "Εργαλεία › Ανακατευθύνσεις",
+    "SEO › Redirects": "SEO › Ανακατευθύνσεις",
     "Addresses visitors could not find": "Οι επισκέπτες δεν μπορούν να βρουν",
-    "Tools › 404 report": "Εργαλεία › 404 αναφορά",
+    "SEO › 404 report": "SEO › Αναφορά 404",
     "Sitemaps": "Σιτμάπες",
     "Sitemap index": "Ινστιτούτο Ινδίας",
     "Image sitemap": "Εικόνα Σίτι",

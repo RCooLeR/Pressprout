@@ -1162,7 +1162,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "برای جست‌وجوی مقاله حداکثر هشت واژهٔ متفاوت و 256 بایت به کار ببرید.",
     "Could not search articles.": "نمی توانم مقالات را جستجو کنم.",
     "Retry article search": "تلاش دوباره برای جست‌وجوی مقاله",
-    "View all matching articles": "نمایش همهٔ مقاله‌های منطبق"
+    "View all matching articles": "نمایش همهٔ مقاله‌های منطبق",
+    "AI & Agents": "هوش مصنوعی و عامل‌ها"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "تعداد تماس های بلاک: {count}",
@@ -1671,7 +1672,7 @@
     "Most searched": "بیشتر جستجو",
     "Without results first": "بدون نتیجه اول",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} جستجو بدون عنوان خود را محاسبه شد: به نظر می رسد اطلاعات شخصی، یا روز در حال حاضر 500 عبارت بود.",
-    "Open Tools › 404 report": "ابزار های باز » گزارش 404",
+    "Open SEO › 404 report": "باز کردن SEO › گزارش 404",
     "The 404 monitor is off, so no new missing pages are counted.": "صفحه 404 خاموش است، بنابراین هیچ صفحه جدید ناپدید به شمار نمی آید.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "صفحه های عمومی از گزارش 404 که 30 روز طول می کشد، گم شده اند. درخواست های از بوت ها شامل می شوند: آنها نشان می دهند که کدام آدرس های قدیمی هنوز هم بازدید می کنند.",
     "{from} to {to}: {count} missing page requests.": "{from} تا {to} : {count} درخواست صفحه ای گم شده است.",
@@ -4152,9 +4153,9 @@
     "Open quality findings": "کشف کیفیت باز",
     "Redirects and 404s": "بازگرداندن و 404s",
     "Article and prefix redirects": "مقاله و پیشکسوت ها را بازگردانید",
-    "Tools › Redirects": "ابزارهای بازگرداندن",
+    "SEO › Redirects": "SEO › تغییر مسیرها",
     "Addresses visitors could not find": "آدرس هایی که بازدیدکنندگان نمی توانند پیدا کنند",
-    "Tools › 404 report": "ابزار 404 گزارش",
+    "SEO › 404 report": "SEO › گزارش 404",
     "Sitemaps": "نقشه سایت",
     "Sitemap index": "برچسب ها: index",
     "Image sitemap": "تصویر Sitemap",

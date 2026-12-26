@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "搜索文章时最多可使用八个不同的词，总长不超过 256 字节。",
     "Could not search articles.": "无法搜索文章。",
     "Retry article search": "重试文章搜索",
-    "View all matching articles": "查看所有匹配的文章"
+    "View all matching articles": "查看所有匹配的文章",
+    "AI & Agents": "AI 与智能体"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "模块块传递呼叫: {count}。",
@@ -1666,7 +1667,7 @@
     "Most searched": "最搜索",
     "Without results first": "没有结果先",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "没有他们的术语,{count}个搜索被计算:它看起来像个人数据,或者一天已经有500个术语。",
-    "Open Tools › 404 report": "开放工具 › 404 报告",
+    "Open SEO › 404 report": "打开 SEO › 404 报告",
     "The 404 monitor is off, so no new missing pages are counted.": "404 显示器已关闭,因此没有新缺失的页面被计算。",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "404 报告中缺少的公共页面,它持有 30 天。包括来自机器人的请求:它们显示哪些旧地址仍然得到访问。",
     "{from} to {to}: {count} missing page requests.": "{from} 到 {to} : {count} 缺失的页面请求。",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "开放质量发现",
     "Redirects and 404s": "重定向和404s",
     "Article and prefix redirects": "文章和前缀重定向",
-    "Tools › Redirects": "工具 › 重定向",
+    "SEO › Redirects": "SEO › 重定向",
     "Addresses visitors could not find": "访问者无法找到的地址",
-    "Tools › 404 report": "工具 › 404 报告",
+    "SEO › 404 report": "SEO › 404 报告",
     "Sitemaps": "站点",
     "Sitemap index": "地图指数",
     "Image sitemap": "图像 地图",

@@ -95,7 +95,7 @@ test("Network is independent of site permissions and preserves stale edits", {ti
     const field = name => page.getByLabel(name,{exact:true});
     await page.goto(origin);
     await menuEntry(page, "Profile").waitFor();
-    assert.equal(await menuEntry(page, "Articles").count(),0);
+    assert.equal(await menuEntry(page, "All articles").count(),0);
     assert.equal(await menuEntry(page, "Network").count(),0);
     assert.equal(reads.length,0);
     await page.goto(origin+"?network=yes");

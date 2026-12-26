@@ -1091,7 +1091,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Use até oito palavras diferentes e 256 bytes para pesquisar artigos.",
     "Could not search articles.": "Não consegui procurar artigos.",
     "Retry article search": "Repetir a pesquisa de artigos",
-    "View all matching articles": "Ver todos os artigos encontrados"
+    "View all matching articles": "Ver todos os artigos encontrados",
+    "AI & Agents": "IA e agentes"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulo de renderização de blocos de chamadas: {count} .",
@@ -1600,7 +1601,7 @@
     "Most searched": "Mais procurados",
     "Without results first": "Sem resultados em primeiro lugar",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} buscas foram contadas sem seu termo: parecia dados pessoais, ou o dia já tinha 500 termos.",
-    "Open Tools › 404 report": "Instrumento de Avaliação 404",
+    "Open SEO › 404 report": "Abrir SEO › Relatório 404",
     "The 404 monitor is off, so no new missing pages are counted.": "O monitor 404 está desligado, então nenhuma nova página perdida é contada.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Faltam páginas públicas do relatório 404, que dura 30 dias. As solicitações de bots estão incluídas: elas mostram quais endereços antigos ainda recebem visitas.",
     "{from} to {to}: {count} missing page requests.": "{from} a {to} : {count} solicitações de página em falta.",
@@ -4086,9 +4087,9 @@
     "Open quality findings": "Descobertas de qualidade aberta",
     "Redirects and 404s": "Redirecionamentos e 404s",
     "Article and prefix redirects": "Artigo e prefixo Redirecionamentos",
-    "Tools › Redirects": "Ferramentas › Redirecionamentos",
+    "SEO › Redirects": "SEO › Redirecionamentos",
     "Addresses visitors could not find": "Endereços que os visitantes não conseguiram encontrar",
-    "Tools › 404 report": "Ferramentas > Relatório 404",
+    "SEO › 404 report": "SEO › Relatório 404",
     "Sitemaps": "Mapa do site",
     "Sitemap index": "Índice de Sitemap",
     "Image sitemap": "Imagem Sitemap",

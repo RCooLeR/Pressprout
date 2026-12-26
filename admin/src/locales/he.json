@@ -1167,7 +1167,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "לחיפוש מאמרים אפשר להשתמש בעד שמונה מילים שונות וב־256 בתים לכל היותר.",
     "Could not search articles.": "לא הצלחתי לחפש מאמרים.",
     "Retry article search": "ניסיון נוסף לחיפוש מאמרים",
-    "View all matching articles": "הצגת כל המאמרים התואמים"
+    "View all matching articles": "הצגת כל המאמרים התואמים",
+    "AI & Agents": "בינה מלאכותית וסוכנים"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "תגיות קשורות לתגובות: {count}",
@@ -1676,7 +1677,7 @@
     "Most searched": "רוב החיפושים",
     "Without results first": "ללא תוצאות ראשונות",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} חיפושים נכללו ללא המונחים שלהם: זה נראה כמו נתונים אישיים, או שהיום כבר היה 500 מונחים.",
-    "Open Tools › 404 report": "כלים פתוחים › 404 דו\"ח",
+    "Open SEO › 404 report": "פתיחת SEO › דוח 404",
     "The 404 monitor is off, so no new missing pages are counted.": "404 מונח הוא מנוגד, כך שאין דפים חדשים חסרים נחשב.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "חסרים דפים ציבוריים מהדו\"ח 404, אשר נשמר 30 ימים. ביקורות מבוטים כוללות: הם מראים אילו כתובות ישנות עדיין מקבלים ביקורים.",
     "{from} to {to}: {count} missing page requests.": "{from} עד {to} : {count} דפים חסרים.",
@@ -4162,9 +4163,9 @@
     "Open quality findings": "תוצאות איכותיות פתוחות",
     "Redirects and 404s": "404s ו- 404s",
     "Article and prefix redirects": "מאמרים ופרקים Prefix Redirect",
-    "Tools › Redirects": "כלים › Redirect",
+    "SEO › Redirects": "SEO › הפניות",
     "Addresses visitors could not find": "כתובת המבקרים לא מצאו",
-    "Tools › 404 report": "ארכיון תגיות: 404 report",
+    "SEO › 404 report": "SEO › דוח 404",
     "Sitemaps": "סיטמפטומים",
     "Sitemap index": "אינדקס סיטואציה",
     "Image sitemap": "תמונה Sitemap",

@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Brug højst otte forskellige ord og 256 byte til artikelsøgning.",
     "Could not search articles.": "Kan ikke søge efter artikler.",
     "Retry article search": "Prøv artikelsøgning igen",
-    "View all matching articles": "Vis alle matchende artikler"
+    "View all matching articles": "Vis alle matchende artikler",
+    "AI & Agents": "AI og agenter"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul blok rendering opkald: {count} .",
@@ -1595,7 +1596,7 @@
     "Most searched": "Mest eftersøgt",
     "Without results first": "Ingen resultater først",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} søgninger blev talt uden deres term: det lignede personlige data, eller dagen havde allerede 500 termer.",
-    "Open Tools › 404 report": "Åbne værktøjer › 404 rapport",
+    "Open SEO › 404 report": "Åbn SEO › 404-rapport",
     "The 404 monitor is off, so no new missing pages are counted.": "404-skærmen er slukket, så der ikke tælles nye manglende sider.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Der mangler offentlige sider fra 404-rapporten, som holder 30 dage. Anmodninger fra bots er inkluderet: de viser, hvilke gamle adresser stadig får besøg.",
     "{from} to {to}: {count} missing page requests.": "{from} til {to} : {count} manglende sideforespørgsler.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Åbne kvalitetsresultater",
     "Redirects and 404s": "Omdirigeringer og 404s",
     "Article and prefix redirects": "Artikel og præfiks omdirigerer",
-    "Tools › Redirects": "Værktøjer › Omdirigeringer",
+    "SEO › Redirects": "SEO › Omdirigeringer",
     "Addresses visitors could not find": "Adresser, som besøgende ikke kunne finde",
-    "Tools › 404 report": "Værktøjer › 404 rapport",
+    "SEO › 404 report": "SEO › 404-rapport",
     "Sitemaps": "Sæt",
     "Sitemap index": "Indeks af sitemap",
     "Image sitemap": "Billeder sitemap",

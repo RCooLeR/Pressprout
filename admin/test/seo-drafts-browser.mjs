@@ -131,7 +131,7 @@ test("SEO drafts stage sparse edits, continue past conflicts and reconcile only 
     await page.getByRole("button", {name: "Clear selected override"}).click();
     assert.equal(await row("Alpha").getByRole("textbox", {name: "Search description"}).inputValue(), "");
     page.once("dialog", dialog => dialog.dismiss());
-    await openMenuEntry(page, "Articles");
+    await openMenuEntry(page, "All articles");
     await page.getByRole("heading", {name: "SEO drafts", exact: true}).waitFor();
     identity = {...session, username: "other", user_id: "other-id"};
     await save.click();

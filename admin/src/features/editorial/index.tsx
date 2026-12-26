@@ -29,9 +29,9 @@ export const editorialFeature = defineDeskFeature({
   ],
   menu: [
     {section: "editorial", screen: "reviews", order: 10},
-    {section: "editorial", screen: "contributions", order: 20},
-    {section: "editorial", screen: "calendar", order: 30},
-    {section: "editorial", screen: "quality", order: 40},
-    {section: "editorial", screen: "writing-guides", order: 60},
+    {section: "editorial", screen: "calendar", order: 20},
+    {section: "editorial", screen: "quality", order: 30},
+    {section: "forms", screen: "contributions", order: 10},
+    {section: "ai", screen: "writing-guides", order: 40},
   ],
 });

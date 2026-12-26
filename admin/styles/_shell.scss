@@ -344,15 +344,30 @@
     border: 0;
     margin-top: 1rem;
   }
-  // Sidebar visual grouping dividers & submenu icons.
-  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/articles"]),
+  // Compact desktop sidebar rows so all sections fit comfortably on standard laptop screens.
+  .rc-admin-menu .rc-admin-menu-top {
+    min-height: 36px;
+  }
+
+  .rc-admin-menu .rc-admin-menu-item {
+    padding-block: 4px;
+  }
+
+  // Sidebar visual grouping dividers (Content, Design & SEO, AI & System, Security) & submenu icons.
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href*="type=post"]),
   .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/themes"]),
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/agents/requests"]),
   .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/users"]),
-  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/seo/dashboard"]),
   .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/security"]) {
-    margin-top: .45rem;
-    padding-top: .45rem;
+    margin-top: .4rem;
+    padding-top: .4rem;
     border-top: 1px solid rgb(255 255 255 / .12);
+  }
+  // Avoid double divider when AI & Agents is directly above Users.
+  .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/agents/requests"]) + .rc-admin-menu-section:has(> .rc-admin-menu-top[href$="/users"]) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
 
   .ps-submenu-item {

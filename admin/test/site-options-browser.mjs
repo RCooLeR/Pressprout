@@ -75,7 +75,7 @@ test("site options preserve nested values across locale and version conflicts", 
   }
   try {
     const notOperator = await open(false);
-    await menuEntry(notOperator, "Articles").waitFor();
+    await menuEntry(notOperator, "All articles").waitFor();
     assert.equal(await menuEntry(notOperator, "Site options").count(),0);
     const page = await open(true);
     const button = name=>page.getByRole("button",{name,exact:true});

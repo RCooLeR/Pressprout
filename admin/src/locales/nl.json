@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Gebruik bij het zoeken naar artikelen maximaal acht verschillende woorden en 256 bytes.",
     "Could not search articles.": "Ik kon geen artikelen zoeken.",
     "Retry article search": "Opnieuw naar artikelen zoeken",
-    "View all matching articles": "Alle overeenkomende artikelen bekijken"
+    "View all matching articles": "Alle overeenkomende artikelen bekijken",
+    "AI & Agents": "AI en agents"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Module blok rendering oproepen: {count} .",
@@ -1595,7 +1596,7 @@
     "Most searched": "Meest gezocht",
     "Without results first": "Geen resultaten eerst",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} zoekopdrachten werden geteld zonder hun term: het leek op persoonlijke gegevens, of de dag had al 500 termen.",
-    "Open Tools › 404 report": "Open Tools › 404 rapport",
+    "Open SEO › 404 report": "Open SEO › 404-rapport",
     "The 404 monitor is off, so no new missing pages are counted.": "De 404-monitor is uitgeschakeld, dus er worden geen nieuwe ontbrekende pagina's geteld.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Het ontbreken van openbare pagina's uit het 404-rapport, dat 30 dagen duurt. Verzoeken van bots zijn inbegrepen: ze laten zien welke oude adressen nog steeds bezoeken krijgen.",
     "{from} to {to}: {count} missing page requests.": "{from} tot {to} : {count} ontbrekende pagina-verzoeken.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Open kwaliteit bevindingen",
     "Redirects and 404s": "Omleidingen en 404s",
     "Article and prefix redirects": "Artikel en prefix omleidingen",
-    "Tools › Redirects": "Tools › Omleidingen",
+    "SEO › Redirects": "SEO › Omleidingen",
     "Addresses visitors could not find": "Adresen die bezoekers niet konden vinden",
-    "Tools › 404 report": "Tools › 404 rapportage",
+    "SEO › 404 report": "SEO › 404-rapport",
     "Sitemaps": "Kaart van de site",
     "Sitemap index": "Indicator voor Sitemap",
     "Image sitemap": "Afbeelding sitemap",

@@ -1,11 +1,13 @@
 import {can} from "../../api";
+import type {Session} from "../../api";
 import {deskMessage, defineDeskFeature} from "../../desk/registry";
-import type {DeskScreen} from "../../desk/registry";
+import type {DeskMenuContext, DeskMenuEntry, DeskScreen, DeskSectionId} from "../../desk/registry";
+import {menuTypes} from "../types/type-menu";
 import {taxonomyDescriptors, taxonomyIndexPath} from "./taxonomies";
 import {taxonomiesMessages, taxonomyTexts} from "./taxonomies-messages";
 import {TaxonomyIndex, TaxonomyScreen} from "./taxonomy-screen";
 
-// Categories and tags, one screen each under Articles, as in WordPress. Owner session: Taxonomies.
+// Categories and tags sit under Posts (like WordPress), or fall back to Editorial when Posts is hidden.
 const taxonomyScreens: DeskScreen[] = taxonomyDescriptors.map(taxonomy => ({
   id: taxonomy.screen,
   path: taxonomy.path,
@@ -15,6 +17,19 @@ const taxonomyScreens: DeskScreen[] = taxonomyDescriptors.map(taxonomy => ({
   render: context => <TaxonomyScreen key={taxonomy.key} taxonomy={taxonomy} context={context}/>,
 }));
 
+function taxonomyMenu(_session: Session, {types = []}: DeskMenuContext): {sections: []; entries: DeskMenuEntry[]} {
+  const post = menuTypes(types).find(type => type.key === "post" && (type.namespace ?? "core") === "core");
+  const section: DeskSectionId = post ? `type:${post.type_id}` : "editorial";
+  return {
+    sections: [],
+    entries: taxonomyDescriptors.map(taxonomy => ({
+      section,
+      screen: taxonomy.screen,
+      order: post ? taxonomy.menuOrder : taxonomy.menuOrder + 30,
+    })),
+  };
+}
+
 export const taxonomiesFeature = defineDeskFeature({
   key: "taxonomies",
   screens: [
@@ -23,5 +38,6 @@ export const taxonomiesFeature = defineDeskFeature({
     {id: "taxonomy", path: taxonomyIndexPath, prefix: true, title: deskMessage(taxonomiesMessages, "Taxonomies"),
       visible: session => can(session, "taxonomy"), render: ({rest}) => <TaxonomyIndex rest={rest}/>},
   ],
-  menu: taxonomyDescriptors.map(taxonomy => ({section: "articles" as const, screen: taxonomy.screen, order: taxonomy.menuOrder})),
+  menu: [],
+  runtimeMenu: taxonomyMenu,
 });

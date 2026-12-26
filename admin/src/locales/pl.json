@@ -836,7 +836,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Wyszukując artykuły, użyj najwyżej ośmiu różnych słów i 256 bajtów.",
     "Could not search articles.": "Nie udało się wyszukać artykułów.",
     "Retry article search": "Ponów wyszukiwanie artykułów",
-    "View all matching articles": "Zobacz wszystkie pasujące artykuły"
+    "View all matching articles": "Zobacz wszystkie pasujące artykuły",
+    "AI & Agents": "AI i agenci"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Działania zbiorcze",
@@ -1072,7 +1073,7 @@
     "Most searched": "Najczęstsze",
     "Without results first": "Najpierw bez wyników",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "Wyszukiwania policzone bez frazy: {count} (fraza przypominała dane osobowe lub dzień miał już 500 fraz).",
-    "Open Tools › 404 report": "Otwórz Narzędzia › Raport 404",
+    "Open SEO › 404 report": "Otwórz SEO › Raport 404",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Brakujące strony publiczne z raportu 404, który przechowuje 30 dni. Żądania botów są uwzględnione: pokazują, które stare adresy wciąż są odwiedzane.",
     "{from} to {to}: {count} missing page requests.": "Od {from} do {to}: żądania brakujących stron — {count}.",
     "404 errors per day": "Błędy 404 dziennie",
@@ -3568,9 +3569,9 @@
     "Broken links to this site": "Niedziałające linki do tej witryny",
     "Open quality findings": "Otwórz uwagi dotyczące jakości",
     "Article and prefix redirects": "Przekierowania artykułów i prefiksów",
-    "Tools › Redirects": "Narzędzia › Przekierowania",
+    "SEO › Redirects": "SEO › Przekierowania",
     "Addresses visitors could not find": "Adresy, których odwiedzający nie mogli znaleźć",
-    "Tools › 404 report": "Narzędzia › Raport błędów 404",
+    "SEO › 404 report": "SEO › Raport 404",
     "Sitemap index": "Indeks map witryny",
     "Image sitemap": "Mapa obrazów",
     "Featured, inline and gallery images with a public rendition, on servers that store media files.": "Obrazy wyróżniające, w treści i z galerii, które mają publiczny wariant, na serwerach przechowujących pliki multimedialne.",

@@ -20,7 +20,7 @@ const settingsHref = (tab?: string) => deskHref("seo/settings", tab ? {tab} : un
 
 // The SEO dashboard: counts over the drafts the reader may edit (GET /seo/overview), their open
 // quality findings, and for SEO managers the state of the site's SEO defaults, with links to the
-// screens that change each one. Redirects and the 404 report stay under Tools.
+// screens that change each one. Redirects and the 404 report live under SEO.
 export function SEODashboard({session}: {session: Session}) {
   const t = useMessages(seoMessages);
   const readinessText = useMessages(crawlerReadinessMessages);
@@ -50,12 +50,19 @@ export function SEODashboard({session}: {session: Session}) {
   const overview = data?.overview;
   const stateLabels = {done: t("Set"), attention: t("Needs attention")};
 
-  return <main id="main" className="ps-main ps-seo-screen" lang={locale}>
-    <ScreenHeader title={t("SEO dashboard")} actions={siteSEO && data?.settings && data.version !== undefined ? (
+  const showWizardAction = Boolean(siteSEO && data?.settings && data.version !== undefined);
+  const showReadinessAction = can(session, "settings");
+  const headerActions = showWizardAction || showReadinessAction ? <>
+    {showReadinessAction && <a className="rc-button" href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a>}
+    {showWizardAction && (
       <button type="button" className="ps-primary btn btn-primary ps-inline-icon-heading" onClick={() => { setWizardNotice(false); setWizardOpen(v => !v); }}>
         <DeskIcon name="wand" size={15}/><span>{wizardOpen ? t("Close wizard") : t("Quick setup wizard")}</span>
       </button>
-    ) : undefined}>
+    )}
+  </> : undefined;
+
+  return <main id="main" className="ps-main ps-seo-screen" lang={locale}>
+    <ScreenHeader title={t("SEO dashboard")} actions={headerActions}>
       {wizardNotice && <Notice tone="success">{t("SEO defaults saved.")}</Notice>}
       {problem !== undefined && <Notice tone="error">
         <p>{t("Could not load the SEO overview.")} <span lang="en">{errorText(problem)}</span></p>
@@ -63,7 +70,6 @@ export function SEODashboard({session}: {session: Session}) {
       </Notice>}
       {overview && !overview.complete && <Notice tone="warning">{t("This site has more than 5,000 drafts: the counts cover the first 5,000.")}</Notice>}
     </ScreenHeader>
-    {can(session, "settings") && <p><a href={deskHref("seo/crawler-readiness")}>{readinessText("Crawler readiness")}</a></p>}
     <p className="ps-screen-lead">{t("Counts over the current drafts you can edit, their quality findings and the site's SEO defaults.")}</p>
     {wizardOpen && data?.settings && data.version !== undefined && <SEOQuickStartWizard
       settings={data.settings}
@@ -96,9 +102,9 @@ export function SEODashboard({session}: {session: Session}) {
         </PostBox>}
         {siteSEO && <PostBox title={t("Redirects and 404s")} className="ps-seo-tools">
           <StatusList stateLabels={stateLabels} items={[
-            {key: "redirects", title: t("Article and prefix redirects"), detail: t("Tools › Redirects"),
+            {key: "redirects", title: t("Article and prefix redirects"), detail: t("SEO › Redirects"),
               action: {label: t("Open"), href: deskHref("tools/redirects")}},
-            {key: "404", title: t("Addresses visitors could not find"), detail: t("Tools › 404 report"),
+            {key: "404", title: t("Addresses visitors could not find"), detail: t("SEO › 404 report"),
               action: {label: t("Open"), href: deskHref("tools/404")}},
           ]}/>
         </PostBox>}

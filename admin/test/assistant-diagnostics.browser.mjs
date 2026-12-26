@@ -72,7 +72,7 @@ test("operators can read redacted provider and module timings in both Desk langu
   }
   try {
     const editor = await open(false);
-    await menuEntry(editor, "Articles").waitFor();
+    await menuEntry(editor, "All articles").waitFor();
     assert.equal(await menuEntry(editor, "Diagnostics").count(),0);
     const operator = await open(true);
     await openMenuEntry(operator, "Diagnostics");

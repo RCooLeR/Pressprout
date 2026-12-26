@@ -1010,7 +1010,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Для пошуку статей використовуйте до восьми різних слів і не більше 256 байтів.",
     "Could not search articles.": "Не вдалося знайти статті.",
     "Retry article search": "Повторити пошук статей",
-    "View all matching articles": "Переглянути всі знайдені статті"
+    "View all matching articles": "Переглянути всі знайдені статті",
+    "AI & Agents": "ШІ та агенти"
   },
   "desk/admin-pattern-labels": {
     "Bulk actions": "Масові дії",
@@ -1296,7 +1297,7 @@
     "Most searched": "Найчастіші",
     "Without results first": "Спершу без результатів",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "Пошуки, пораховані без запиту: {count} (запит скидався на персональні дані або за день уже було 500 запитів).",
-    "Open Tools › 404 report": "Відкрити Інструменти › Звіт 404",
+    "Open SEO › 404 report": "Відкрити SEO › Звіт 404",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Відсутні публічні сторінки зі звіту 404, який зберігає 30 днів. Запити ботів враховано: вони показують, які старі адреси досі відвідують.",
     "{from} to {to}: {count} missing page requests.": "З {from} до {to}: запитів до відсутніх сторінок — {count}.",
     "404 errors per day": "Помилки 404 за днями",
@@ -3747,9 +3748,9 @@
     "Open quality findings": "Відкрити зауваження якості",
     "Redirects and 404s": "Переспрямування й помилки 404",
     "Article and prefix redirects": "Переспрямування статей і префіксів",
-    "Tools › Redirects": "Інструменти › Переспрямування",
+    "SEO › Redirects": "SEO › Переспрямування",
     "Addresses visitors could not find": "Адреси, яких відвідувачі не знайшли",
-    "Tools › 404 report": "Інструменти › Звіт 404",
+    "SEO › 404 report": "SEO › Звіт 404",
     "Sitemaps": "Карти сайту",
     "Sitemap index": "Індекс карт сайту",
     "Image sitemap": "Карта зображень",

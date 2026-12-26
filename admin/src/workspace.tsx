@@ -44,8 +44,10 @@ function submenuIcon(href: string, fallback: DeskIconName): DeskIconName {
   if (/\/pages\/tree/.test(href)) return "pageTree";
   if (/\/pages\/sections/.test(href)) return "sections";
   if (/\/media\/rights/.test(href)) return "lock";
+  if (/\/pending-comments(\?|$)/.test(href)) return "reviews";
   if (/\/reviews(\?|$)/.test(href)) return "reviews";
   if (/\/contributions(\?|$)/.test(href)) return "contributions";
+  if (/\/tools\/forms(\?|$)/.test(href)) return "list";
   if (/\/calendar(\?|$)/.test(href)) return "calendar";
   if (/\/quality(\?|$)/.test(href)) return "quality";
   if (/\/writing-guides(\?|$)/.test(href)) return "guides";
@@ -59,6 +61,9 @@ function submenuIcon(href: string, fallback: DeskIconName): DeskIconName {
   if (/\/tools\/import/.test(href)) return "fileImport";
   if (/\/tools\/export/.test(href)) return "fileExport";
   if (/\/tools\/mail/.test(href)) return "mail";
+  if (/\/tools\/queue/.test(href)) return "list";
+  if (/\/tools\/webhooks/.test(href)) return "plug";
+  if (/\/tools\/audit/.test(href)) return "list";
   if (/\/remote-mcp/.test(href)) return "plug";
   if (/\/tools\/redirects/.test(href)) return "redirects";
   if (/\/agents\/requests/.test(href)) return "inbox";
@@ -66,13 +71,16 @@ function submenuIcon(href: string, fallback: DeskIconName): DeskIconName {
   if (/\/tools\/404|\/not-found/.test(href)) return "alertTriangle";
   if (/\/tools\/backups/.test(href)) return "backup";
   if (/\/tools\/diagnostics/.test(href)) return "diagnostics";
+  if (/\/settings\/announcements/.test(href)) return "announcements";
   if (/\/settings\/modules/.test(href)) return "plug";
+  if (/\/settings\/gardens/.test(href)) return "network";
   if (/\/settings\/agents/.test(href)) return "bot";
   if (/\/settings\/search/.test(href)) return "search";
   if (/\/settings\/permalinks/.test(href)) return "redirects";
   if (/\/settings\//.test(href)) return "sliders";
   if (/\/analytics\/consent/.test(href)) return "shield";
   if (/\/analytics\//.test(href)) return "analytics";
+  if (/\/articles(\?|$)/.test(href)) return "articles";
   if (/\/seo\//.test(href)) return "seo";
   if (/\/types\/fields/.test(href)) return "list";
   if (/\/types\/tools/.test(href)) return "fileExport";

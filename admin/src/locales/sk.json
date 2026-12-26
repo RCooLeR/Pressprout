@@ -1172,7 +1172,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Na vyhľadávanie článkov použite najviac osem rôznych slov a 256 bajtov.",
     "Could not search articles.": "Nedokázal som hľadať články.",
     "Retry article search": "Znova vyhľadať články",
-    "View all matching articles": "Zobraziť všetky zodpovedajúce články"
+    "View all matching articles": "Zobraziť všetky zodpovedajúce články",
+    "AI & Agents": "AI a agenti"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modulové blokové vysielanie hovorov: {count} .",
@@ -1681,7 +1682,7 @@
     "Most searched": "Najviac vyhľadávané",
     "Without results first": "Bez výsledkov ako prvé",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} vyhľadávaní bolo spočítaných bez ich termínu: vyzeralo to ako osobné údaje, alebo deň už mal 500 termínov.",
-    "Open Tools › 404 report": "Otvorené nástroje › 404 report",
+    "Open SEO › 404 report": "Otvoriť SEO › Prehľad 404",
     "The 404 monitor is off, so no new missing pages are counted.": "404 monitor je vypnutý, takže žiadne nové chýbajúce stránky sa nepočítajú.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Chýbajúce verejné stránky zo správy 404, ktorá trvá 30 dní. Zahŕňajú sa aj požiadavky od robotov: ukazujú, ktoré staré adresy stále dostávajú návštevy.",
     "{from} to {to}: {count} missing page requests.": "{from} až {to} : {count} chýbajúcich žiadostí o stránku.",
@@ -4172,9 +4173,9 @@
     "Open quality findings": "Otvorené kvalitné výsledky",
     "Redirects and 404s": "Presmerovanie a 404s",
     "Article and prefix redirects": "Prepínače a prefix presmerovanie",
-    "Tools › Redirects": "Nástroje › Presmerovanie",
+    "SEO › Redirects": "SEO › Presmerovania",
     "Addresses visitors could not find": "Adresy, ktoré návštevníci nenašli",
-    "Tools › 404 report": "Nástroje > 404 report",
+    "SEO › 404 report": "SEO › Prehľad 404",
     "Sitemaps": "Mapa stránok",
     "Sitemap index": "Indexovanie",
     "Image sitemap": "Obrázok Sitemap",

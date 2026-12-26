@@ -185,12 +185,12 @@ export function BackupsScreen() {
           rowKey={item => item.name} empty={t("No bundles in the backups folder.")}
           rowClassName={item => item.state === "complete" && item.this_site ? undefined : "is-muted"}
           columns={[
-            {key: "name", header: t("Bundle"), primary: true, render: item => <code>{item.name}</code>},
-            {key: "created", header: t("Created at"), render: item => item.created_at ? <time dateTime={item.created_at}>{date(item.created_at)}</time> : "—"},
-            {key: "engine", header: t("Database"), render: item => item.engine ? engines[item.engine] ?? item.engine : "—"},
-            {key: "modules", header: t("Modules"), render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
-            {key: "inventory", header: t("Inventory"), render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
-            {key: "state", header: t("State"), render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
+            {key: "name", header: t("Bundle"), primary: true, className: "ps-backup-bundle", render: item => <code>{item.name}</code>},
+            {key: "created", header: t("Created at"), className: "ps-backup-nowrap", render: item => item.created_at ? <time dateTime={item.created_at}>{date(item.created_at)}</time> : "—"},
+            {key: "engine", header: t("Database"), className: "ps-backup-nowrap", render: item => item.engine ? engines[item.engine] ?? item.engine : "—"},
+            {key: "modules", header: t("Modules"), className: "ps-backup-nowrap", render: item => item.state === "complete" ? new Intl.NumberFormat(locale).format(item.modules) : "—"},
+            {key: "inventory", header: t("Inventory"), className: "ps-backup-nowrap", render: item => item.inventory_bytes ? formatBytes(item.inventory_bytes, locale) : "—"},
+            {key: "state", header: t("State"), className: "ps-backup-nowrap", render: item => <span className={item.state === "complete" && item.this_site ? "ps-badge" : "ps-badge is-pending"}>{stateLabel(item)}</span>},
             {key: "actions", header: t("Actions"), render: item => item.state === "complete" && item.this_site ? !item.manageable ? <span>{t("Rename this folder on the server using a name like Before-upgrade, then refresh.")}</span> : <div style={{display: "flex", gap: "0.4rem", flexWrap: "wrap"}}>
               <button className="rc-button" type="button" disabled={verifying} onClick={() => void verifyBundle(item.name)}>{t("Verify files")}</button>
               {status.can_download && <a className="rc-button" href={`/api/v1/backups/bundles/${encodeURIComponent(item.name)}/archive`}>{t("Download")}</a>}

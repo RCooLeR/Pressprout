@@ -41,9 +41,9 @@ export const remoteMCPFeature = defineDeskFeature({
     render: ({setDirty, setBusy}) => <AgentSettingsScreen onDirty={setDirty} onBusy={setBusy}/>,
   }],
   menu: [
-    {section: "tools", screen: "remote-mcp", order: 30},
-    {section: "tools", screen: "agents", order: 31},
-    {section: "tools", screen: "agent-requests", order: 32},
-    {section: "settings", screen: "agent-settings", order: 60},
+    {section: "ai", screen: "agent-requests", order: 10},
+    {section: "ai", screen: "agents", order: 20},
+    {section: "ai", screen: "remote-mcp", order: 30},
+    {section: "ai", screen: "agent-settings", order: 50},
   ],
 });

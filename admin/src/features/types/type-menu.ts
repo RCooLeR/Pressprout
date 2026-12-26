@@ -17,9 +17,17 @@ export const typeMenuIcons = [
   ["taxonomy", "Icon: Taxonomy"], ["users", "Icon: Users"], ["network", "Icon: Network"], ["mail", "Icon: Mail"], ["reading", "Icon: Reading"],
 ] as const satisfies readonly (readonly [DeskIconName, keyof typeof typesMessages])[];
 
-/** Below Media (10) and above Editorial (25), as WordPress places Pages and custom types. */
-export const defaultTypeMenuOrder = 20;
+/** Below Pages (6) and above Media (12), keeping all content types grouped together. */
+export const defaultTypeMenuOrder = 8;
 const articlesScreen = "articles";
+
+function defaultOrderForType(type: ContentType): number {
+  if ((type.namespace ?? "core") === "core") {
+    if (type.key === "post") return 5;
+    if (type.key === "page") return 6;
+  }
+  return defaultTypeMenuOrder;
+}
 
 const messageCache = new Map<string, DeskMessage>();
 
@@ -76,7 +84,7 @@ export function typeMenu(_session: Session, {types = []}: DeskMenuContext): {sec
     const label = settings.menu_label || settings.plural_label ? literal(settings.menu_label || plural)
       : own ? deskMessage(typesMessages, own.plural) : literal(plural);
     sections.push({id, label, icon: defaultTypeMenuIcon(type),
-      order: (settings.menu_position || defaultTypeMenuOrder) + index / 1000});
+      order: (settings.menu_position || defaultOrderForType(type)) + index / 1000});
     const typeParam = typeQueryValue(type, types);
     entries.push({section: id, screen: articlesScreen, order: 10, path: "articles", query: {type: typeParam}, exact: true,
       label: settings.all_items_label ? literal(settings.all_items_label)

@@ -1157,7 +1157,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "Gunakan hingga delapan kata berbeda dan maksimal 256 bita untuk mencari artikel.",
     "Could not search articles.": "Tidak bisa mencari artikel.",
     "Retry article search": "Ulangi pencarian artikel",
-    "View all matching articles": "Lihat semua artikel yang cocok"
+    "View all matching articles": "Lihat semua artikel yang cocok",
+    "AI & Agents": "AI & Agen"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Modul Block render panggilan: {count} .",
@@ -1666,7 +1667,7 @@
     "Most searched": "Kebanyakan pencarian",
     "Without results first": "Tidak ada hasil pertama",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} pencarian dihitung tanpa istilah mereka: terlihat seperti data pribadi, atau hari sudah memiliki 500 istilah.",
-    "Open Tools › 404 report": "Open Tools › 404 laporan",
+    "Open SEO › 404 report": "Buka SEO › Laporan 404",
     "The 404 monitor is off, so no new missing pages are counted.": "404 monitor telah dimatikan, jadi tidak ada halaman baru yang hilang dihitung.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Halaman publik yang hilang dari laporan 404, yang bertahan 30 hari. Permintaan dari bot disertakan: mereka menunjukkan alamat lama mana yang masih mendapatkan kunjungan.",
     "{from} to {to}: {count} missing page requests.": "{from} sampai {to} : {count} permintaan halaman yang hilang.",
@@ -4142,9 +4143,9 @@
     "Open quality findings": "Hasil Kualitas Terbuka",
     "Redirects and 404s": "Pengalihan dan 404s",
     "Article and prefix redirects": "Artikel dan Prefix Redirect",
-    "Tools › Redirects": "Alat-alat untuk Redirect",
+    "SEO › Redirects": "SEO › Pengalihan",
     "Addresses visitors could not find": "Alamat yang pengunjung tidak dapat menemukan",
-    "Tools › 404 report": "Alat-alat untuk 404 Report",
+    "SEO › 404 report": "SEO › Laporan 404",
     "Sitemaps": "Sitemap",
     "Sitemap index": "Indeks Indeks",
     "Image sitemap": "Gambar Sitemap",

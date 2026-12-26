@@ -1086,7 +1086,8 @@
     "Use up to eight distinct words and 256 bytes for article search.": "За търсене на статии използвайте до осем различни думи и не повече от 256 байта.",
     "Could not search articles.": "Не можех да търся статии.",
     "Retry article search": "Повторно търсене на статии",
-    "View all matching articles": "Преглед на всички намерени статии"
+    "View all matching articles": "Преглед на всички намерени статии",
+    "AI & Agents": "ИИ и агенти"
   },
   "diagnostics#screen": {
     "Module block render calls: {count}.": "Модул за блокиране на обаждания: {count} .",
@@ -1595,7 +1596,7 @@
     "Most searched": "Най-търсените",
     "Without results first": "Без резултати първо",
     "{count} searches were counted without their term: it looked like personal data, or the day already had 500 terms.": "{count} търсения са били преброени без техния срок: изглеждаше като лични данни, или денят вече имаше 500 термина.",
-    "Open Tools › 404 report": "Отворени инструменти › 404 отчет",
+    "Open SEO › 404 report": "Отвори SEO › Доклад 404",
     "The 404 monitor is off, so no new missing pages are counted.": "404 е изключен, така че няма да има нови липсващи страници.",
     "Missing public pages from the 404 report, which keeps 30 days. Requests from bots are included: they show which old addresses still get visits.": "Липсват публични страници от доклада 404, който продължава 30 дни. Включени са заявки от ботове: те показват кои стари адреси все още получават посещения.",
     "{from} to {to}: {count} missing page requests.": "{from} до {to} : {count} липсващи заявки за страница.",
@@ -4076,9 +4077,9 @@
     "Open quality findings": "Отворени качествени резултати",
     "Redirects and 404s": "Пренасочване и 404s",
     "Article and prefix redirects": "Пренасочване на статия и префикс",
-    "Tools › Redirects": "Инструменти › Пренасочване",
+    "SEO › Redirects": "SEO › Пренасочвания",
     "Addresses visitors could not find": "Адресът, който посетителите не могат да намерят",
-    "Tools › 404 report": "Инструменти › 404 доклад",
+    "SEO › 404 report": "SEO › Доклад 404",
     "Sitemaps": "Ситоми",
     "Sitemap index": "Индекс на мястото",
     "Image sitemap": "Снимка Sitemap",

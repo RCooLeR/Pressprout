@@ -10,6 +10,7 @@ export const deskShellMessages = defineMessages("desk-shell-messages", [
   "Expand menu",
   "View site",
   "Editorial",
+  "AI & Agents",
   "Appearance",
   "Tools",
   "Settings",
