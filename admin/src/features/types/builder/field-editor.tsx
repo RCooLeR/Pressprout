@@ -242,6 +242,11 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       <Switch checked={!!presentation.hidden} disabled={locked || (!presentation.hidden && !canHide)} aria-label={tt("Hide from editor")}
         onText={tt("Yes")} offText={tt("No")} onChange={checked => setPresentation({hidden: checked || undefined})}/>
     </SettingRow>}
+    {registered && existing && <SettingRow label={tt("Retire field")}
+      hint={tt("Hide this field from new edit forms and AI summaries while keeping values in past revisions.")}>
+      <Switch checked={!!field.retired} disabled={locked} aria-label={tt("Retire field")}
+        onText={tt("Yes")} offText={tt("No")} onChange={checked => patch({retired: checked || undefined})}/>
+    </SettingRow>}
     <SettingRow label={tt("Width")} hint={tt("Fields share a row while their widths add up to 100%.")}>
       <SegmentedControl label={tt("Width")} size="small" disabled={locked} value={String(presentation.width ?? 100)}
         options={widths.map(width => ({value: width, label: `${width}%`}))}
@@ -350,7 +355,8 @@ export function FieldEditor({field, order, handle, depth, moveUp, moveDown, star
       <div className="ps-fg-name">
         <button type="button" className="ps-fg-toggle" aria-expanded={open} onClick={() => builder.toggle(field)}>
           <span className="ps-fg-label">{name}</span>
-          {field.required && <span className="ps-fg-required" aria-label={t("Required")}> *</span>}
+          {field.required && !field.retired && <span className="ps-fg-required" aria-label={t("Required")}> *</span>}
+          {field.retired && <span className="ps-muted"> ({tt("Retired")})</span>}
           <span className="visually-hidden"> · {tt(open ? "Close field" : "Edit field")}</span>
         </button>
         <span className="ps-fg-row-actions">

@@ -467,6 +467,9 @@ export const typesMessages = defineMessages("features/types/types-messages", [
   "Saved bounds can only be widened or cleared.",
   "Target content types",
   "Comma-separated type keys (e.g. news, case-study) to restrict new picks. Leave empty for any type.",
+  "Retire field",
+  "Hide this field from new edit forms and AI summaries while keeping values in past revisions.",
+  "Retired",
 ]);
 
 export type TypesMessage = keyof typeof typesMessages;

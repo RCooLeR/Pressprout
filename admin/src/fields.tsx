@@ -97,7 +97,7 @@ function fieldConditionsMatch(conditions: NonNullable<Field["conditions"]>, scop
 }
 
 function fieldVisible(field: Field, scope: FieldScope, fields: ReadonlyMap<string,Field>, children: ReadonlyMap<string,Value[]>) {
-  return !field.presentation?.hidden && (!field.conditions?.length || fieldConditionsMatch(field.conditions,scope,fields,children));
+  return !field.retired && !field.presentation?.hidden && (!field.conditions?.length || fieldConditionsMatch(field.conditions,scope,fields,children));
 }
 
 function groupValues(values: Value[]) {
